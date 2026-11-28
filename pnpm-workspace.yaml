@@ -6,11 +6,11 @@ catalog:
   "@aooth/arbac": ^0.2.30
   "@aooth/arbac-moost": ^0.2.30
   "@atscript/core": ^0.2.24
-  "@atscript/db": ^0.1.198
-  "@atscript/db-client": ^0.1.198
-  "@atscript/db-sql-tools": ^0.1.198
-  "@atscript/db-sqlite": ^0.1.198
-  "@atscript/moost-db": ^0.1.198
+  "@atscript/db": ^0.1.199
+  "@atscript/db-client": ^0.1.199
+  "@atscript/db-sql-tools": ^0.1.199
+  "@atscript/db-sqlite": ^0.1.199
+  "@atscript/moost-db": ^0.1.199
   "@atscript/moost-validator": ^0.2.24
   "@atscript/typescript": ^0.2.24
   "@iconify/utils": ^3.1.3
