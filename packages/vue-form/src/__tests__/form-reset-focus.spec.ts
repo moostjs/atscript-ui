@@ -8,6 +8,7 @@ import { mountForm, objectType, stringProp } from "./helpers";
 // the field tree removes the focused element, focus moves to the first field
 // control (a checkbox or radio counts) instead of falling to `<body>`. Focus on
 // anything the remount leaves in place, or outside the form, is not moved.
+// Since 0.1.196 a revert, which remounts the same way, moves focus alike.
 
 const mounted: VueWrapper[] = [];
 afterEach(() => {
@@ -29,9 +30,17 @@ function mountFocusForm(
     components: { "out-of-tab-order": OutOfTabOrder },
     attachTo: opts.attachTo ?? document.body,
     // Slot content before the fields survives the remount: an input that must
-    // not take focus, and a Reset button wired to the slot's `reset` — with
-    // `trackChanges`, disabled while the form is clean.
-    slot: ({ reset, isDirty }: { reset: () => Promise<void>; isDirty: boolean }) => [
+    // not take focus, and Reset / Discard buttons wired to the slot's `reset` /
+    // `revert` — with `trackChanges`, disabled while the form is clean.
+    slot: ({
+      reset,
+      revert,
+      isDirty,
+    }: {
+      reset: () => Promise<void>;
+      revert: () => Promise<void>;
+      isDirty: boolean;
+    }) => [
       h("input", { name: "slot-note" }),
       h(
         "button",
@@ -43,6 +52,16 @@ function mountFocusForm(
         },
         "Reset",
       ),
+      h(
+        "button",
+        {
+          type: "button",
+          class: "discard-btn",
+          disabled: opts.trackChanges && !isDirty,
+          onClick: revert,
+        },
+        "Discard changes",
+      ),
     ],
   });
   mounted.push(wrapper);
@@ -51,6 +70,7 @@ function mountFocusForm(
     formData,
     input: (name: string) => wrapper.find<HTMLInputElement>(`input[name="${name}"]`).element,
     reset: () => (wrapper.vm as unknown as { reset: () => Promise<void> }).reset(),
+    revert: () => (wrapper.vm as unknown as { revert: () => Promise<void> }).revert(),
   };
 }
 
@@ -183,5 +203,43 @@ describe("form reset keeps focus in the form (since 0.1.178)", () => {
     await reset();
 
     expect(host.shadowRoot!.activeElement).toBe(input("first"));
+  });
+});
+
+describe("form revert moves focus the same way (since 0.1.196)", () => {
+  it("a Discard button disabled once the form is clean: the edits are gone and focus moves to the first field", async () => {
+    const { wrapper, formData, input } = mountFocusForm(threeFields(), {
+      trackChanges: true,
+      initialValue: { first: "a", second: "b", third: "c" },
+    });
+    const button = wrapper.find<HTMLButtonElement>(".discard-btn");
+    expect(button.element.disabled).toBe(true);
+    await wrapper.find('input[name="second"]').setValue("typed");
+    expect(button.element.disabled).toBe(false);
+    button.element.focus();
+
+    await button.trigger("click");
+    await flushPromises();
+
+    expect(formData.value).toEqual({ first: "a", second: "b", third: "c" });
+    expect(button.element.disabled).toBe(true);
+    expect(input("second").value).toBe("b");
+    expect(document.activeElement).toBe(input("first"));
+  });
+
+  it("the template ref's revert moves focus off a removed field input the same way", async () => {
+    const { wrapper, formData, input, revert } = mountFocusForm(threeFields(), {
+      trackChanges: true,
+      initialValue: { first: "a", second: "b", third: "c" },
+    });
+    await wrapper.find('input[name="third"]').setValue("typed");
+    const focused = input("third");
+    focused.focus();
+
+    await revert();
+
+    expect(formData.value.third).toBe("c");
+    expect(focused.isConnected).toBe(false);
+    expect(document.activeElement).toBe(input("first"));
   });
 });

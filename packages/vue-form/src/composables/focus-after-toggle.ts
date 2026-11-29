@@ -62,7 +62,7 @@ const FIELD_CONTROL_SELECTOR = [
  * removed or disabled the focused element of `root` and nothing else took
  * focus, focus the first field control it created that takes focus
  * (`tabindex="-1"` skipped). Focus anywhere else is left alone. Backs
- * `<AsForm>`'s reset; not exported from the package.
+ * `<AsForm>`'s reset and revert; not exported from the package.
  */
 export async function resetKeepingFocus(
   reset: () => Promise<void>,

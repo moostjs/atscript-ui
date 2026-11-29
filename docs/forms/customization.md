@@ -240,7 +240,7 @@ header label you can also render `<AsField :field="def.rootField" />`
 and let `AsForm`'s default chrome resolve the title for you.
 
 Since 0.1.177 bind `form.remountKey` into the fields' `key`, as above.
-`reset()` bumps it so the fields mount afresh (with change tracking on, so
+`reset()` and `revert()` bump it so the fields mount afresh (with change tracking on, so
 does a data swap that lands another union variant). Without it, a union
 keeps showing the variant it had before the reset while its data holds
 another one, and a picker keeps its typed search.
@@ -248,7 +248,7 @@ another one, and a picker keeps its typed search.
 The remount also removes whatever element had focus inside the fields. Since
 0.1.178 `<AsForm>` then moves focus to the first field control (see
 [What `reset()` does](/forms/validation#what-reset-does)); `form.reset()`
-itself leaves focus alone, because your root owns the DOM. To do the same,
+and `form.revert()` leave focus alone, because your root owns the DOM. To do the same,
 note `document.activeElement` before `await form.reset()` and, if it was
 inside your root and after `await nextTick()` is no longer in the document or
 is disabled (a Reset button bound to `isDirty`), focus your first field's
@@ -281,6 +281,7 @@ The bag every slot gets:
 | `disabled` / `loading`                      | Submit-disabled flag and busy state                    |
 | `submitText`                                | Resolved submit-button label                           |
 | `submit` / `reset`                          | Trigger submit (returns the outcome) / reset the form  |
+| `revert`                                    | Discard unsaved edits (change tracking; since 0.1.196) |
 | `clearErrors` / `setErrors`                 | Imperative error control                               |
 | `dismissError(path)` / `dismissFormError()` | Dismiss a leaf error or the banner                     |
 | `formContext`                               | The reactive form context                              |

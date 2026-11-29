@@ -118,7 +118,9 @@ export interface AsFormPatchHandle {
  *   `formData.value = row` on a form seeded with `createAsFormDef` defaults; a
  *   DIRTY swap keeps the old baseline and still needs an explicit rebase,
  * - re-baselines on `reset()` (the form's own reset path calls `rebase()`),
- * - exposes `rebase()` so a consumer can re-baseline after a successful save.
+ * - exposes `rebase()` so a consumer can re-baseline after a successful save,
+ * - hands `useAsForm` a clone of the baseline for `revert()` (`cloneBaseline`,
+ *   `undefined` before real data has arrived) next to the public `handle`.
  *
  * The clone is mandatory: `buildFormDiff` keeps LIVE references into the
  * supplied baseline, so a shared reference would be mutated by subsequent
@@ -157,7 +159,7 @@ export function createAsFormPatch(
   def: () => FormDef,
   getData: () => Record<string, unknown>,
   onRebased?: () => void,
-): AsFormPatchHandle {
+): { handle: AsFormPatchHandle; cloneBaseline: () => Record<string, unknown> | undefined } {
   // Deep-clone baseline snapshot. `undefined` until real (wrapped) data first
   // becomes available (async form data). A revision counter bumps the dependent
   // computeds whenever the baseline is (re)captured.
@@ -212,7 +214,7 @@ export function createAsFormPatch(
     (next, prev) => {
       if (next === prev) return;
       // A swap that lands another union variant remounts the fields, as a
-      // rebase does (a "discard changes" restore of the loaded row, say).
+      // rebase does (a fresh copy of the loaded row swapped back in, say).
       if (!rebasing && unionVariantChanged(def(), { value: prev }, { value: next })) {
         onRebased?.();
       }
@@ -377,7 +379,10 @@ export function createAsFormPatch(
     return { conflicts, reapplied };
   }
 
-  return { isDirty, changes, getPatch, getChanges, isDirtyPath, rebase, rebaseOnto };
+  return {
+    handle: { isDirty, changes, getPatch, getChanges, isDirtyPath, rebase, rebaseOnto },
+    cloneBaseline: () => (baseline === undefined ? undefined : deepClone(baseline)),
+  };
 }
 
 /**

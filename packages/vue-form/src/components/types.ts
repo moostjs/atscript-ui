@@ -373,6 +373,14 @@ export interface AsFormExposed<TFormData = any> extends Pick<
   action: (name: string) => void;
   /** Return the fields to a new form's values and clear all errors (also re-baselines change tracking). */
   reset: () => Promise<void>;
+  /**
+   * Discard unsaved edits: return the fields to the change-tracking baseline
+   * (the loaded data, or the last `rebase()` / `rebaseOnto()`) and clear their
+   * errors, as `reset()` does. Does nothing when `track-changes` is off.
+   *
+   * @since 0.1.196
+   */
+  revert: () => Promise<void>;
   /** Clear all error state (per-field and the submit-time map behind the badges). */
   clearErrors: () => void;
   /** Set error messages by path (e.g. mapping a server 400). */

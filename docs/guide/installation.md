@@ -47,6 +47,12 @@ version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
 
+When upgrading from 0.1.195 or earlier (to 0.1.196):
+
+- New: `revert()` discards unsaved edits on a form with change tracking — the fields go back to the baseline (the loaded row, or the last `rebase()` / `rebaseOnto()`), errors cleared, the form clean again. It sits next to `reset()` in the slot props, on the `<AsForm>` template ref (`AsFormExposed`) and on the `useAsForm()` return; a "Discard changes" button no longer re-fetches the row or assigns a copy of it. See [Discard changes](/forms/change-tracking#discard-changes-revert).
+- Changed: `reset()` keeps a server error (`errors`) on an object or array field the reset leaves equal — an empty list that stays empty, `null` that becomes unset. It dismissed every such error before, because it compared those values by identity. Values compare as the change tracking does, so a scalar going from `null` to unset counts as unchanged too. The documented rule — a server error is dismissed where the reset changed the value — now holds for every field.
+- Fixed: `reset()` no longer leaves an empty `{}` for an optional object without a label of its own (its fields render inline) when the new form has none; the next submit failed on that object's required fields.
+
 When upgrading from 0.1.194 or earlier (to 0.1.195):
 
 - Text meant for screen readers only no longer shows on screen: the running / finished / failed announcement next to `<AsTableActions>`, the selection banner's announcement, the workflow finish screen's redirect announcement, and the descriptions of the filter, config, preset, picker and action-form dialogs. These components used the raw `sr-only` utility, which neither the per-component class lists nor the prebuilt CSS shipped; they now use the new `as-sr-only` shortcut (in `commonShortcuts`), and `as-field-status` extends it. Override `as-sr-only` to restyle all of them. See [Shortcuts](/styling/shortcuts).

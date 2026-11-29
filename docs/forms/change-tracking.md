@@ -72,8 +72,8 @@ discard the edits, or
 [`rebaseOnto()`](#folding-in-fresh-server-data-rebaseonto) to keep them on top
 of the new row.
 
-Since 0.1.177 a swap that lands a different union variant — a "discard
-changes" restore after the user switched a union, a loaded row whose
+Since 0.1.177 a swap that lands a different union variant — a fresh copy
+of the loaded row assigned after the user switched a union, a loaded row whose
 variant differs from the seeded default — remounts the fields, so the
 variant picker shows the variant of the new data. The variant is read from
 the data: a just-switched variant whose fields still fail validation (an
@@ -355,6 +355,7 @@ on the instance, alongside the form's own controls. Type the ref with
 ```ts
 asForm.value.submit(); // validate + @submit / @error → { ok: true, data } | { ok: false, errors }
 asForm.value.reset(); // fields back to a new form's values (also re-baselines)
+asForm.value.revert(); // fields back to the baseline — discards unsaved edits (since 0.1.196)
 asForm.value.isDirty; // boolean
 asForm.value.changes; // readonly FormFieldChange[]
 asForm.value.getPatch(opts?); // @atscript/db patch
@@ -383,10 +384,45 @@ saved row and fold it in with
 `reset()` re-baselines too, but with the form's fields **emptied**, not
 back to the loaded row (see
 [What `reset()` does](/forms/validation#what-reset-does)); the version
-column is kept, so `$cas` still carries the stored version. A "discard
-changes" button on an edit form assigns a fresh copy of the loaded row to
-`formData.value` instead — the data then equals the baseline again, so the
-form is clean.
+column is kept, so `$cas` still carries the stored version. To throw the
+unsaved edits away instead, call [`revert()`](#discard-changes-revert).
+
+## Discard changes — `revert()`
+
+_Since 0.1.196._ `revert()` throws the user's unsaved edits away: the form's
+fields go back to the baseline — the loaded row, or the data the last
+`rebase()` or `rebaseOnto()` made the baseline. Like `reset()`, it is in every
+slot's props, on the template ref and on the `useAsForm()` return.
+
+```vue
+<AsForm :def="def" :form-data="formData" :types="types" track-changes hide-submit>
+  <template #form.footer="{ isDirty, revert }">
+    <button type="button" :disabled="!isDirty" @click="onSave">Save</button>
+    <button type="button" :disabled="!isDirty" @click="revert">Discard changes</button>
+  </template>
+</AsForm>
+```
+
+Afterwards the data equals the baseline, so the form is clean (`isDirty` is
+`false`, `changes` is empty); the baseline itself does not move. Otherwise a
+revert works like a [reset](/forms/validation#what-reset-does), with the
+baseline's values in place of a new form's:
+
+- the values are written into the object you bound, at the form's fields only —
+  what the form does not render (the `@db.column.version` column, navigation
+  rows, other keys) stays as it is;
+- the fields mount afresh, so rows added since are gone and a union shows the
+  baseline's variant again;
+- touched state and validation errors are cleared; a server error (`:errors`)
+  is dismissed on a field whose value the revert changed — elsewhere it stays;
+- when the revert removed or disabled the focused element (the Discard button
+  above, disabled once the form is clean), `<AsForm>` moves focus to the first
+  field control.
+
+A revert restores the baseline exactly: a custom field's
+[`resetValue`](/forms/custom-components#useasfield) is not written. Without
+`track-changes` there is no baseline, and `revert()` does nothing; the same
+holds before an async `:form-data` has delivered its first data.
 
 ## Folding in fresh server data — `rebaseOnto()`
 

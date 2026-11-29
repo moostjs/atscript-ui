@@ -4,27 +4,31 @@ import { mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, reactive, ref, toRaw } from "vue";
 import AsField from "../components/as-field.vue";
 import AsForm from "../components/as-form.vue";
+import type { AsFormExposed } from "../components/types";
 import { createDefaultTypes } from "../composables/create-default-types";
 import { useAsField } from "../composables/use-as-field";
 import { useAsForm } from "../composables/use-as-form";
-import { mountForm } from "./helpers";
+import { defineAnnotatedType } from "@atscript/typescript/utils";
+import { mountForm, objectType, stringProp } from "./helpers";
 
 // Since 0.1.177 a form reset gives the form the data it has when first
 // prepared empty — `createFormData`, the preparation `createAsFormDef` seeds a
 // form with — instead of writing `""` into every non-optional scalar field,
 // which put a string into number / boolean / select / date fields (a type
 // error on submit) and left added array rows and switched-on optional
-// structures in place.
-
-type Exposed = {
-  reset: () => Promise<void>;
-  submit: () => void;
-  isDirty: boolean;
-  changes: readonly unknown[];
-  getPatch: () => Record<string, unknown>;
-};
+// structures in place. Since 0.1.196 `revert()` (second describe) writes the
+// change-tracking baseline instead, with the same remount and error clearing.
 
 type Wrapper = ReturnType<typeof mountForm>["wrapper"];
+
+/** `{ name: string; shipping?: { city: string; country: string } }` — `shipping` unlabelled, so its leaves are flattened into the form's fields. */
+function optionalInline() {
+  const shipping = defineAnnotatedType("object")
+    .prop("city", stringProp())
+    .prop("country", stringProp());
+  shipping.optional();
+  return objectType({ name: stringProp(), shipping: shipping.$type });
+}
 
 async function load() {
   const { ResetForm } = await import("./fixtures/reset-forms.as");
@@ -56,6 +60,41 @@ async function pickVariant(
   await item!.trigger("click");
   await nextTick();
 }
+
+/** A stored `ResetForm` row: every field filled, none at its new-form value. */
+const storedRecord = () => ({
+  count: 12,
+  active: true,
+  status: "done",
+  priority: "low",
+  due: "2026-01-02",
+  title: "Stored",
+  optTitle: "Stored too",
+  name: "Stored name",
+  seats: 2,
+  address: { street: "Old St", zip: 1 },
+  lines: [{ sku: "S-1", qty: 1 }],
+  point: [5, 6],
+  contact: { email: "a@b.c" },
+});
+
+/** The `resetting` field component of `ResetCustomForm`: registers `resetValue: ""`. */
+const Resetting = defineComponent({
+  inheritAttrs: false,
+  props: { model: { type: Object, required: true }, path: { type: String, required: true } },
+  setup(props) {
+    const model = props.model as { value: unknown };
+    useAsField({
+      getValue: () => model.value,
+      setValue: (v) => {
+        model.value = v;
+      },
+      path: () => props.path,
+      resetValue: "",
+    });
+    return () => h("input", { class: "resetting", value: model.value });
+  },
+});
 
 /** Edit every kind of field the way a user would end up: values typed, rows added, optional parts switched on. */
 async function editEverything(wrapper: Wrapper, formData: { value: Record<string, any> }) {
@@ -98,11 +137,22 @@ async function editEverything(wrapper: Wrapper, formData: { value: Record<string
 }
 
 describe("form reset (since 0.1.177)", () => {
+  it("drops an optional inline object a new form lacks (no `{}` left behind)", async () => {
+    const { wrapper, formData } = mountForm(optionalInline(), {
+      initialValue: { name: "a", shipping: { city: "Paris", country: "FR" } },
+    });
+    const vm = wrapper.vm as unknown as AsFormExposed;
+
+    await vm.reset();
+
+    expect("shipping" in formData.value).toBe(false);
+  });
+
   it("returns every field to the value a freshly prepared empty form holds, and the form is clean", async () => {
     const ResetForm = await load();
     const prepared = createFormData(ResetForm).value;
     const { wrapper, formData } = mountForm(ResetForm, { trackChanges: true });
-    const vm = wrapper.vm as unknown as Exposed;
+    const vm = wrapper.vm as unknown as AsFormExposed;
     await nextTick();
     expect(toRaw(formData.value)).toStrictEqual(prepared);
 
@@ -136,7 +186,7 @@ describe("form reset (since 0.1.177)", () => {
   it("a required number holds 0 after reset, never an empty string — the reset form passes validation", async () => {
     const ResetForm = await load();
     const { wrapper, formData } = mountForm(ResetForm, { trackChanges: true });
-    const vm = wrapper.vm as unknown as Exposed;
+    const vm = wrapper.vm as unknown as AsFormExposed;
     await wrapper.find<HTMLInputElement>('input[name="count"]').setValue("42");
     expect(formData.value.count).toBe(42);
 
@@ -151,7 +201,7 @@ describe("form reset (since 0.1.177)", () => {
   it("clears the errors and touched state of the edited fields", async () => {
     const ResetForm = await load();
     const { wrapper } = mountForm(ResetForm);
-    const vm = wrapper.vm as unknown as Exposed;
+    const vm = wrapper.vm as unknown as AsFormExposed;
     await wrapper.find<HTMLInputElement>('input[name="count"]').setValue("500");
     await nextTick();
     expect(errorOf(wrapper, "Count")).not.toBe("");
@@ -171,27 +221,13 @@ describe("form reset (since 0.1.177)", () => {
   // form, the same as a create form.
   it("on an edit form loaded from a record, reset goes to the empty form, not back to the record", async () => {
     const ResetForm = await load();
-    const record = {
-      count: 12,
-      active: true,
-      status: "done",
-      priority: "low",
-      due: "2026-01-02",
-      title: "Stored",
-      optTitle: "Stored too",
-      name: "Stored name",
-      seats: 2,
-      address: { street: "Old St", zip: 1 },
-      lines: [{ sku: "S-1", qty: 1 }],
-      point: [5, 6],
-      contact: { email: "a@b.c" },
-    };
+    const record = storedRecord();
     const { wrapper, formData } = mountForm(ResetForm, {
       initialValue: structuredClone(record),
       trackChanges: true,
       defOptions: { mode: "edit" },
     });
-    const vm = wrapper.vm as unknown as Exposed;
+    const vm = wrapper.vm as unknown as AsFormExposed;
     formData.value.title = "Edited";
     await nextTick();
     expect(vm.isDirty).toBe(true);
@@ -210,7 +246,7 @@ describe("form reset (since 0.1.177)", () => {
       initialValue: { ...createFormData(ResetForm).value, count: 5 },
       errors: { count: "Count is taken" },
     });
-    const vm = wrapper.vm as unknown as Exposed;
+    const vm = wrapper.vm as unknown as AsFormExposed;
     expect(errorOf(wrapper, "Count")).toBe("Count is taken");
 
     await vm.reset();
@@ -238,7 +274,7 @@ describe("form reset (since 0.1.177)", () => {
     formData.value.title = "Changed";
     await nextTick();
 
-    await (wrapper.vm as unknown as Exposed).reset();
+    await (wrapper.vm as unknown as AsFormExposed).reset();
     expect(outside.value).toBe("fresh");
     expect(formData.value.title).toBe("");
   });
@@ -258,7 +294,7 @@ describe("form reset (since 0.1.177)", () => {
       lines: [{ sku: "S-1", qty: 1 }],
     });
     const renders = ref(0);
-    const formRef = ref<Exposed>();
+    const formRef = ref<AsFormExposed>();
     const Parent = defineComponent({
       setup() {
         return () => {
@@ -302,7 +338,7 @@ describe("form reset (since 0.1.177)", () => {
       defOptions: { mode: "edit" },
     });
     expect(def.fields.map((f) => f.path)).toEqual(["name"]);
-    const vm = wrapper.vm as unknown as Exposed;
+    const vm = wrapper.vm as unknown as AsFormExposed;
     formData.value.name = "Edited";
     await nextTick();
 
@@ -320,27 +356,11 @@ describe("form reset (since 0.1.177)", () => {
   // theirs would re-create the row / the object.
   it("a resetValue inside a removed array row or optional object does not bring it back", async () => {
     const { ResetCustomForm } = await import("./fixtures/reset-forms.as");
-    const Resetting = defineComponent({
-      inheritAttrs: false,
-      props: { model: { type: Object, required: true }, path: { type: String, required: true } },
-      setup(props) {
-        const model = props.model as { value: unknown };
-        useAsField({
-          getValue: () => model.value,
-          setValue: (v) => {
-            model.value = v;
-          },
-          path: () => props.path,
-          resetValue: "",
-        });
-        return () => h("input", { class: "resetting", value: model.value });
-      },
-    });
     const { wrapper, formData } = mountForm(ResetCustomForm, {
       trackChanges: true,
       components: { resetting: Resetting },
     });
-    const vm = wrapper.vm as unknown as Exposed;
+    const vm = wrapper.vm as unknown as AsFormExposed;
     formData.value.lines.push({ sku: "A" }, { sku: "B" });
     formData.value.extra = { note: "On" };
     await nextTick();
@@ -377,9 +397,9 @@ describe("form reset (since 0.1.177)", () => {
     expect(wrapper.find('input[name="phone"]').exists()).toBe(false);
   });
 
-  // "Discard changes" on an edit form = assign a fresh copy of the loaded row.
-  // The variant picker detects its variant once, at mount: a swap that lands
-  // another variant must remount the fields, or the picker shows the old one.
+  // A fresh copy of the loaded row swapped back in. The variant picker detects
+  // its variant once, at mount: a swap that lands another variant must remount
+  // the fields, or the picker shows the old one.
   it("swapping in a fresh copy of the loaded row brings a switched union back to its stored variant", async () => {
     const { RequiredObjectUnionForm } = await import("./fixtures/union-forms.as");
     const stored = { primaryContact: { email: "a@b.c" } };
@@ -387,7 +407,7 @@ describe("form reset (since 0.1.177)", () => {
       initialValue: structuredClone(stored),
       trackChanges: true,
     });
-    const vm = wrapper.vm as unknown as Exposed;
+    const vm = wrapper.vm as unknown as AsFormExposed;
     await pickVariant(wrapper, "Phone");
     formData.value.primaryContact.phone = "+1 555";
     await nextTick();
@@ -399,5 +419,243 @@ describe("form reset (since 0.1.177)", () => {
     expect(vm.isDirty).toBe(false);
     expect(wrapper.find('input[name="email"]').exists()).toBe(true);
     expect(wrapper.find('input[name="phone"]').exists()).toBe(false);
+  });
+});
+
+describe("form revert (since 0.1.196)", () => {
+  it("drops an optional inline object the baseline lacks, so no `{}` fails the next submit", async () => {
+    const { wrapper, formData } = mountForm(optionalInline(), {
+      initialValue: { name: "a" },
+      trackChanges: true,
+    });
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    await wrapper.find<HTMLInputElement>('input[name="city"]').setValue("Paris");
+    expect(vm.isDirty).toBe(true);
+
+    await vm.revert();
+
+    expect(toRaw(formData.value)).toStrictEqual({ name: "a" });
+    expect(vm.isDirty).toBe(false);
+    expect(vm.submit().ok).toBe(true);
+  });
+
+  it("returns the fields to the loaded values in the same data object; the form is clean", async () => {
+    const ResetForm = await load();
+    const record = storedRecord();
+    const { wrapper, formData } = mountForm(ResetForm, {
+      initialValue: structuredClone(record),
+      trackChanges: true,
+      defOptions: { mode: "edit" },
+    });
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    const row = formData.value;
+
+    await wrapper.find<HTMLInputElement>('input[name="count"]').setValue("7");
+    await wrapper.find(".as-array-add-btn").trigger("click");
+    Object.assign(formData.value, { title: "Edited", optCount: 3, extra: { note: "On" } });
+    formData.value.address.street = "New St";
+    formData.value.lines[0].sku = "S-2";
+    await nextTick();
+    expect(formData.value.lines).toHaveLength(2);
+    expect(vm.isDirty).toBe(true);
+
+    await vm.revert();
+
+    expect(formData.value).toBe(row);
+    expect(toRaw(formData.value)).toStrictEqual(record);
+    expect(vm.isDirty).toBe(false);
+    expect(vm.changes).toEqual([]);
+    expect(vm.getPatch()).toEqual({});
+    // The remounted fields show the loaded values.
+    expect(wrapper.find<HTMLInputElement>('input[name="count"]').element.value).toBe("12");
+    expect(
+      wrapper.findAll<HTMLInputElement>('input[name="sku"]').map((i) => i.element.value),
+    ).toEqual(["S-1"]);
+
+    // The restored values are copies: editing them again leaves the baseline intact.
+    formData.value.address.street = "Other St";
+    await nextTick();
+    expect(vm.isDirty).toBe(true);
+    await vm.revert();
+    expect(formData.value.address).toEqual({ street: "Old St", zip: 1 });
+    expect(vm.isDirty).toBe(false);
+  });
+
+  it("after rebaseOnto(upstream) and further edits, reverts to the upstream values, not the first loaded ones", async () => {
+    const { PatchScalarForm } = await import("./fixtures/patch-forms.as");
+    const { wrapper, formData } = mountForm(PatchScalarForm, {
+      initialValue: { name: "Alice", age: 30 },
+      trackChanges: true,
+    });
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    formData.value.name = "Bob";
+    await nextTick();
+
+    vm.rebaseOnto({ value: { name: "Alice", age: 99 } });
+    await nextTick();
+    expect(formData.value).toEqual({ name: "Bob", age: 99 });
+    formData.value.age = 50;
+    await nextTick();
+
+    await vm.revert();
+
+    expect(formData.value).toEqual({ name: "Alice", age: 99 });
+    expect(vm.isDirty).toBe(false);
+  });
+
+  it("after rebase() (a save), reverts to the saved values", async () => {
+    const { PatchScalarForm } = await import("./fixtures/patch-forms.as");
+    const { wrapper, formData } = mountForm(PatchScalarForm, {
+      initialValue: { name: "Alice", age: 30 },
+      trackChanges: true,
+    });
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    formData.value.name = "Saved";
+    await nextTick();
+    vm.rebase();
+    formData.value.name = "Unsaved";
+    await nextTick();
+
+    await vm.revert();
+
+    expect(formData.value).toEqual({ name: "Saved", age: 30 });
+    expect(vm.isDirty).toBe(false);
+  });
+
+  it("writes no resetValue: a field registered with one keeps the baseline value", async () => {
+    const { ResetCustomForm } = await import("./fixtures/reset-forms.as");
+    const { wrapper, formData } = mountForm(ResetCustomForm, {
+      initialValue: { lines: [{ sku: "S-1" }], extra: { note: "N" } },
+      trackChanges: true,
+      components: { resetting: Resetting },
+    });
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    formData.value.lines[0].sku = "X";
+    formData.value.extra.note = "Y";
+    await nextTick();
+
+    await vm.revert();
+
+    expect(toRaw(formData.value)).toStrictEqual({ lines: [{ sku: "S-1" }], extra: { note: "N" } });
+    expect(
+      wrapper.findAll<HTMLInputElement>("input.resetting").map((i) => i.element.value),
+    ).toEqual(["S-1", "N"]);
+    expect(vm.isDirty).toBe(false);
+  });
+
+  it("clears touched state and submit errors; dismisses a server error only where the revert changed the value", async () => {
+    const ResetForm = await load();
+    // A stored count that fails a newer rule (`@expect.max 100`).
+    const record = { ...storedRecord(), count: 500 };
+    let errors: Record<string, string | undefined> | undefined;
+    const { wrapper, formData } = mountForm(ResetForm, {
+      initialValue: structuredClone(record),
+      trackChanges: true,
+      slot: (p: { errors: typeof errors }) => {
+        errors = p.errors;
+        return [];
+      },
+    });
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    await wrapper.find<HTMLInputElement>('input[name="count"]').setValue("600");
+    formData.value.title = "Edited";
+    await nextTick();
+    vm.submit();
+    await nextTick();
+    expect(errorOf(wrapper, "Count")).not.toBe("");
+
+    // The server answers the save with errors on an edited field and on two unedited ones.
+    await wrapper.setProps({
+      errors: { title: "Title is taken", name: "Name is taken", lines: "Lines are locked" },
+    });
+    expect(errorOf(wrapper, "Title")).toBe("Title is taken");
+
+    await vm.revert();
+    await nextTick();
+
+    expect(formData.value.count).toBe(500);
+    expect(errorOf(wrapper, "Count")).toBe("");
+    expect(errorOf(wrapper, "Title")).toBe("");
+    expect(errorOf(wrapper, "Name")).toBe("Name is taken");
+    expect(errors).toEqual({ name: "Name is taken", lines: "Lines are locked" });
+  });
+
+  it("leaves what the form does not render as it is: the version column, other keys", async () => {
+    const { ResetStoredRow } = await import("./fixtures/reset-forms.as");
+    const stored = { name: "Stored", version: 3, children: [{ title: "c" }], note: "kept" };
+    const { wrapper, formData, def } = mountForm(ResetStoredRow, {
+      initialValue: structuredClone(stored),
+      trackChanges: true,
+      defOptions: { mode: "edit" },
+    });
+    expect(def.fields.map((f) => f.path)).toEqual(["name"]);
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    formData.value.name = "Edited";
+    formData.value.version = 4;
+    formData.value.note = "changed";
+    await nextTick();
+
+    await vm.revert();
+
+    expect(toRaw(formData.value)).toStrictEqual({ ...stored, version: 4, note: "changed" });
+  });
+
+  it("brings a switched union back to the baseline variant", async () => {
+    const { RequiredObjectUnionForm } = await import("./fixtures/union-forms.as");
+    const { wrapper, formData } = mountForm(RequiredObjectUnionForm, {
+      initialValue: { primaryContact: { email: "a@b.c" } },
+      trackChanges: true,
+    });
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    await pickVariant(wrapper, "Phone");
+    formData.value.primaryContact.phone = "+1 555";
+    await nextTick();
+    expect(vm.isDirty).toBe(true);
+
+    await vm.revert();
+
+    expect(formData.value).toEqual({ primaryContact: { email: "a@b.c" } });
+    expect(wrapper.find<HTMLInputElement>('input[name="email"]').element.value).toBe("a@b.c");
+    expect(wrapper.find('input[name="phone"]').exists()).toBe(false);
+    expect(vm.isDirty).toBe(false);
+  });
+
+  it("without track-changes, revert does nothing", async () => {
+    const { PatchScalarForm } = await import("./fixtures/patch-forms.as");
+    const { wrapper, formData } = mountForm(PatchScalarForm, {
+      initialValue: { name: "Alice", age: 30 },
+    });
+    await wrapper.find<HTMLInputElement>('input[name="name"]').setValue("Bob");
+    const input = wrapper.find('input[name="name"]').element;
+
+    await (wrapper.vm as unknown as AsFormExposed).revert();
+    await nextTick();
+
+    expect(formData.value).toEqual({ name: "Bob", age: 30 });
+    // Not even remounted.
+    expect(wrapper.find('input[name="name"]').element).toBe(input);
+  });
+
+  it("before real data has arrived, revert does nothing", async () => {
+    const { PatchScalarForm } = await import("./fixtures/patch-forms.as");
+    const def = createFormDef(PatchScalarForm);
+    let form!: ReturnType<typeof useAsForm>;
+    const Root = defineComponent({
+      setup() {
+        form = useAsForm({
+          def: () => def,
+          formData: () => undefined,
+          types: createDefaultTypes,
+          trackChanges: () => true,
+        });
+        return () => h("form");
+      },
+    });
+    mount(Root);
+
+    await form.revert();
+
+    expect(form.remountKey.value).toBe(0);
+    expect(form.data.value).toEqual({});
   });
 });

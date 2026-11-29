@@ -196,7 +196,8 @@ and external-error wiring. A form reset puts the empty-form value into the
 form data itself ([What `reset()` does](/forms/validation#what-reset-does)),
 so a field whose value lives in the form data needs nothing for it. Pass
 `resetValue` only when `getValue` / `setValue` reach state outside the form
-data: it is written after the form's own reset. Since 0.1.177 — before, a
+data: it is written after the form's own reset (never on a
+[`revert()`](/forms/change-tracking#discard-changes-revert)). Since 0.1.177 — before, a
 field without `resetValue` was reset to `""`. `isDirty` is a reactive per-field
 "changed-since-baseline" flag — `false` unless the form has `track-changes` on —
 so a custom field can mark itself visually; see

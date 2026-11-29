@@ -36,7 +36,7 @@ formData.value = {
 };
 
 // Parent template ref → the <AsForm> defineExpose surface
-// (submit / reset / isDirty / changes / getPatch / getChanges / rebase).
+// (submit / reset / revert / isDirty / changes / getPatch / getChanges / rebase).
 const asForm = ref<AsFormExposed<typeof formData> | null>(null);
 
 // The patch snapshot we "persisted" on the last Save (for the echo panel).
@@ -99,7 +99,8 @@ function changeLabel(c: FormFieldChange) {
           keyed line item (change a qty → <code>$update</code>, add a row → <code>$insert</code>,
           remove one → <code>$remove</code>) and watch the live <code>@atscript/db</code> patch on
           the right. The version column round-trips through <code>$cas</code> and is never emitted
-          as a SET. <strong>Reset to empty</strong> calls the form's <code>reset()</code>.
+          as a SET. <strong>Discard changes</strong> calls the form's <code>revert()</code> (back to
+          the loaded order); <strong>Reset to empty</strong> calls <code>reset()</code>.
         </p>
         <RouterLink
           to="/forms-demo"
@@ -125,7 +126,7 @@ function changeLabel(c: FormFieldChange) {
         >
           <!-- Slot-prop variant: footer reads isDirty / changes straight off
                the slot binding (no template ref needed). -->
-          <template #form.footer="{ isDirty, changes, reset }">
+          <template #form.footer="{ isDirty, changes, reset, revert }">
             <div class="flex items-center gap-$m mt-$m">
               <button
                 type="button"
@@ -135,6 +136,15 @@ function changeLabel(c: FormFieldChange) {
                 @click="onSave"
               >
                 Save changes
+              </button>
+              <button
+                type="button"
+                data-testid="discard-btn"
+                class="c8-flat h-fingertip-m px-$l border-1 rounded-base font-600 disabled:opacity-50"
+                :disabled="!isDirty"
+                @click="revert"
+              >
+                Discard changes
               </button>
               <button
                 type="button"

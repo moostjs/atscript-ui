@@ -445,6 +445,9 @@ The slots on `<AsForm>` expose imperative helpers:
 
 - `reset()` — returns the form to its empty state and clears all errors
   ([details below](#what-reset-does)).
+- `revert()` — with [change tracking](/forms/change-tracking) on, returns the
+  fields to the baseline (the loaded data) and clears their errors as `reset()` does: a "Discard changes" button
+  ([details](/forms/change-tracking#discard-changes-revert), since 0.1.196).
 - `clearErrors()` — clears all error state without touching values:
   per-field (touched / blur / submit / external) plus the form-level
   submit map that feeds descendant error-count badges.
@@ -452,7 +455,7 @@ The slots on `<AsForm>` expose imperative helpers:
   after a server response).
 
 `clearErrors` and `setErrors` are also exposed on the `<AsForm>`
-template ref (alongside `submit`, `reset`, and the change-tracking
+template ref (alongside `submit`, `reset`, `revert`, and the change-tracking
 surface), so a host shell can drive them without slot plumbing. `<AsForm>`
 is a generic component, so type the ref with `AsFormExposed` (since 0.1.182):
 
@@ -488,8 +491,8 @@ does not render stays as it is: an edit form's `@db.column.version` column
 (so the next save's `$cas` still carries the stored version), navigation
 rows, and any other key of the data. A field of a form opened on a stored
 record resets to the new-form value too, not back to the record. To throw
-away unsaved edits instead, assign a fresh copy of the stored row to
-`formData.value`. With [change tracking](/forms/change-tracking) on, the
+away unsaved edits instead, call
+[`revert()`](/forms/change-tracking#discard-changes-revert) (since 0.1.196). With [change tracking](/forms/change-tracking) on, the
 reset state is the new baseline: the form is clean and `getPatch()`
 returns `{}`.
 

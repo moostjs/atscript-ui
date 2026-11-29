@@ -224,6 +224,7 @@ Bag keys (don't paste the TS type — read them off `slotProps`):
 | `submitText`       | Resolved submit-button label (`@ui.form.submit.text` / fn).                    |
 | `submit`           | `() => void` — trigger submit.                                                 |
 | `reset`            | `() => Promise<void>` — fields to a new form's values + clear errors.          |
+| `revert`           | `() => Promise<void>` — fields back to the tracking baseline (0.1.196+).       |
 | `clearErrors`      | `() => void`.                                                                  |
 | `setErrors`        | `(errors: Record<string, string>) => void`.                                    |
 | `dismissError`     | `(path: string) => void` — dismiss one leaf error.                             |

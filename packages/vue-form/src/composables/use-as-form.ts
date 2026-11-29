@@ -13,6 +13,7 @@ import {
   buildDescendantErrorCounts,
   createFormData,
   createFormValueResolver,
+  deepEqual,
   deleteByPath,
   getByPath,
   getDeclaredFormActions,
@@ -202,6 +203,18 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    */
   reset: () => Promise<void>;
   /**
+   * Discard unsaved edits: return the form's fields to the change-tracking
+   * baseline — the loaded data, or what the last `reset()`, `patch.rebase()`,
+   * `patch.rebaseOnto(upstream)` or clean swap of the data's `value` made the
+   * baseline. Otherwise like {@link reset} (fields only, remount, error
+   * clearing, focus), except that no `resetValue` is written and the baseline
+   * stays, so the form is clean afterwards. Without `trackChanges`, or before
+   * real data has arrived, it does nothing.
+   *
+   * @since 0.1.196
+   */
+  revert: () => Promise<void>;
+  /**
    * Imperatively clear ALL error state: per-field (touched / blur / submit /
    * external via `useAsState().clearErrors`) plus the form-level submit-time
    * error map that feeds the descendant-count badges.
@@ -236,6 +249,8 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     submitText: string;
     submit: () => TAsFormSubmitResult<TFormData>;
     reset: () => Promise<void>;
+    /** Fields back to the change-tracking baseline (a no-op when tracking is off). */
+    revert: () => Promise<void>;
     clearErrors: () => void;
     setErrors: (errors: Record<string, string>) => void;
     dismissError: (path: string) => void;
@@ -259,7 +274,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
   patch: AsFormPatchHandle | undefined;
   /**
    * Remount key for the field subtree. Bound as `:key` on the root `<AsField>`
-   * (and on the pushed-down fields). Bumped by every `reset()`, and — with
+   * (and on the pushed-down fields). Bumped by every `reset()` / `revert()`, and — with
    * `trackChanges` — when `patch.rebaseOnto` or a swap of the data's `value`
    * lands a different union variant, forcing the variant picker to re-detect.
    */
@@ -359,7 +374,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
       }),
   });
 
-  // Remount key for the field subtree, bumped by every `reset()` and by a
+  // Remount key for the field subtree, bumped by every `reset()` / `revert()` and by a
   // `patch.rebaseOnto` or data swap (via the `onRebased` callback) that lands a
   // different union variant — `<AsUnion>` detects its index once at setup and won't
   // re-detect on a data swap, so the subtree must remount to re-pick.
@@ -369,7 +384,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // Read the flag once at setup (matches `hideRootTitle` handling). OFF means
   // zero overhead: no baseline snapshot, no deep watch, and `useAsFormPatch()`
   // throws because FORM_PATCH_KEY is never provided.
-  const patch: AsFormPatchHandle | undefined = options.trackChanges?.()
+  const tracker = options.trackChanges?.()
     ? createAsFormPatch(
         () => options.def(),
         // The WRAPPED container `{ value: domainData }`. Before real data
@@ -382,6 +397,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
         },
       )
     : undefined;
+  const patch = tracker?.handle;
   if (patch) provide(FORM_PATCH_KEY, patch);
 
   // ── Provides — root data, prefix, type/component maps ───────
@@ -417,7 +433,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // single map. Drives both the descendant-count badges and the auto-open
   // watcher. For a path with a MOUNTED field, the field's own displayed error
   // (`liveErrors`) is the truth — the submit-time entry is dropped, so fixing
-  // the value (typed OR programmatic, e.g. a "discard changes" data restore)
+  // the value (typed OR programmatic, e.g. a swap of the loaded row)
   // clears the badge without waiting for another submit. Submit-time entries
   // survive only for paths no mounted field owns (a not-selected union
   // variant, an optional-disabled subtree).
@@ -444,7 +460,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // submitted, so its displayed error is the up-to-date form-level rule
   // verdict; it wins over a (possibly stale) external `__form` error. The
   // banner's dismiss hides both until the next submit — or until
-  // `reset` / `clearErrors` re-arm it: a later whole-value replacement
+  // `reset` / `revert` / `clearErrors` re-arm it: a later whole-value replacement
   // re-touches the root field, so its error can go live without a submit.
   // `internalErrors.__form` is intentionally not read here (the banner shows
   // the root field's live error); `__form` is kept for the emitted `error`.
@@ -457,46 +473,74 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     ext.dismissForm();
   }
 
-  // The form's fields get their empty-form values under a fresh field
-  // subtree, so no component keeps state from before (a union's stashed
-  // variants, an array's row keys, a picker's search) and mount-time writes
-  // (derived values) run again; `resetState` then applies explicit
-  // `resetValue`s on top. The submit-time error map goes too — a reset form
-  // displays no errors, so the badges must count none.
-  const reset = async () => {
+  // Shared by `reset` and `revert`: the form's fields get the values of
+  // `source` (a wrapped `{ value }` container; its values are taken over by
+  // reference, so pass a fresh one) under a fresh field subtree, so no
+  // component keeps state from before (a union's stashed variants, an array's
+  // row keys, a picker's search) and mount-time writes (derived values) run
+  // again. The submit-time error map goes too — the form then displays no
+  // errors, so the badges must count none. Resolves once the new subtree has
+  // mounted; the caller then clears the fields' state.
+  async function writeFields(source: Record<string, unknown>) {
     internalErrors.value = {};
     rootErrorDismissed.value = false;
-    const def = options.def();
     const container = data.value as Record<string, unknown>;
-    const empty = createFormData(
-      def.type,
-      createFormValueResolver({}, (formContext.value ?? {}) as Record<string, unknown>),
-    );
     const errorPaths = Object.keys(ext.effective.value ?? {});
     const before = errorPaths.map((path) => getByPath(container, path));
     if (typeof container.value === "object" && container.value !== null) {
       // Into the bound data object (an inline `{ value: row }` container is
       // not reactive) and only at the form's own fields: what the form does
       // not render — an edit form's version column, navigation rows — stays.
-      for (const { path } of def.fields) {
-        const value = getByPath(empty, path);
+      const { fields } = options.def();
+      for (const { path } of fields) {
+        const value = getByPath(source, path);
         if (value === undefined) deleteByPath(container, path);
         else setByPath(container, path, value);
       }
+      // A flattened inline object (`shipping.city`, …) that `source` lacks
+      // keeps an empty `{}` once its leaves are deleted: drop it — only when
+      // empty, so what the form does not render inside it stays.
+      for (const { path } of fields) {
+        for (let dot = path.lastIndexOf("."); dot > 0; dot = path.lastIndexOf(".", dot - 1)) {
+          const parent = path.slice(0, dot);
+          const held = getByPath(container, parent);
+          if (getByPath(source, parent) !== undefined || !isEmptyObject(held)) break;
+          deleteByPath(container, parent);
+        }
+      }
     } else {
-      container.value = empty.value;
+      container.value = source.value;
     }
     // The replaced fields never see their edit, so dismiss here what the edit
-    // would: the server error of every value the reset changed.
+    // would: the server error of every value that changed.
     errorPaths.forEach((path, i) => {
-      if (getByPath(container, path) !== before[i]) ext.dismissAt(path);
+      if (!deepEqual(getByPath(container, path), before[i])) ext.dismissAt(path);
     });
-    // Remount before `resetState` runs the `resetValue`s, so only fields of
-    // the reset form write one (a removed row's field would re-create the row).
     remountKey.value++;
     await nextTick();
+  }
+
+  // A new form's values; `resetState` then applies explicit `resetValue`s on
+  // top — after the remount, so only fields of the reset form write one (a
+  // removed row's field would re-create the row).
+  const reset = async () => {
+    await writeFields(
+      createFormData(
+        options.def().type,
+        createFormValueResolver({}, (formContext.value ?? {}) as Record<string, unknown>),
+      ),
+    );
     await resetState();
     patch?.rebase();
+  };
+
+  // The baseline exactly: the fields' state is cleared without their
+  // `resetValue`s, and the baseline stays (the data equals it again).
+  const revert = async () => {
+    const baseline = tracker?.cloneBaseline();
+    if (!baseline) return;
+    await writeFields(baseline);
+    clearFieldErrors();
   };
 
   const descendantErrorCounts = computed(() => buildDescendantErrorCounts(allErrors.value));
@@ -583,6 +627,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     submitText: submitText.value,
     submit: onSubmit,
     reset,
+    revert,
     clearErrors,
     setErrors,
     dismissError: ext.dismissAt,
@@ -667,6 +712,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     formError,
     internalErrors,
     reset,
+    revert,
     clearErrors,
     setErrors,
     onSubmit,
@@ -683,4 +729,14 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     patch,
     remountKey,
   };
+}
+
+/** A plain object without own keys — what deleting every leaf of an inline object leaves. */
+function isEmptyObject(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === 0
+  );
 }

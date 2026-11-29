@@ -101,11 +101,12 @@ const form = useAsForm<TFormData, TFormContext>({
   },
 });
 
-// A reset that removes the focused element moves focus to the first field
-// control instead of `<body>`; the template ref and every slot get this reset.
+// A reset or revert that removes the focused element moves focus to the first
+// field control instead of `<body>`; the template ref and every slot get these.
 const formEl = ref<HTMLFormElement>();
 const reset = () => resetKeepingFocus(form.reset, formEl.value);
-const slotProps = computed(() => ({ ...form.slotProps.value, reset }));
+const revert = () => resetKeepingFocus(form.revert, formEl.value);
+const slotProps = computed(() => ({ ...form.slotProps.value, reset, revert }));
 
 // Imperative surface for a parent template ref (`asForm.value.*`), typed by the
 // exported `AsFormExposed`. The change tracker is `undefined` when
@@ -121,6 +122,8 @@ defineExpose<AsFormExposed<TFormData>>({
    */
   action: form.invokeAction,
   reset,
+  /** Fields back to the change-tracking baseline — discards unsaved edits (no-op when off). */
+  revert,
   /** Clear all error state (per-field + the submit-time map behind badges). */
   clearErrors: form.clearErrors,
   /** Set external-error messages by path (e.g. mapping a server 400). */

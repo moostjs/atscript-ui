@@ -46,7 +46,7 @@ interface AsFormProps {
 }
 ```
 
-**Expose** (template ref): alongside the form's own controls, the instance carries error control — `clearErrors()`, `setErrors(errors)` (see [External errors](/forms/validation#external-errors)) — `action(name)` (fires a form action as its button would — emits `action` / `unsupported-action` with the normalized data; since 0.1.168) and the change-tracking surface — `submit()`, `reset()` ([what it does](/forms/validation#what-reset-does)), `isDirty`, `changes`, `getPatch(opts?)`, `getChanges()`, `rebase()`, `rebaseOnto(upstream, opts?)`. When `track-changes` is off these are safe no-ops (`isDirty` is `false`, `getPatch()` returns `{}`, `rebaseOnto()` returns an empty result). See [Change tracking — parent template ref](/forms/change-tracking#parent-template-ref-the-defineexpose-surface).
+**Expose** (template ref): alongside the form's own controls, the instance carries error control — `clearErrors()`, `setErrors(errors)` (see [External errors](/forms/validation#external-errors)) — `action(name)` (fires a form action as its button would — emits `action` / `unsupported-action` with the normalized data; since 0.1.168) and the change-tracking surface — `submit()`, `reset()` ([what it does](/forms/validation#what-reset-does)), `revert()` (discards unsaved edits — [details](/forms/change-tracking#discard-changes-revert); since 0.1.196), `isDirty`, `changes`, `getPatch(opts?)`, `getChanges()`, `rebase()`, `rebaseOnto(upstream, opts?)`. When `track-changes` is off these are safe no-ops (`isDirty` is `false`, `getPatch()` returns `{}`, `rebaseOnto()` returns an empty result, `revert()` does nothing). See [Change tracking — parent template ref](/forms/change-tracking#parent-template-ref-the-defineexpose-surface).
 
 Since 0.1.182 `submit()` returns the outcome next to the event it emits — `{ ok: true, data }` or `{ ok: false, errors }` (`TAsFormSubmitResult`, see [The outcome of `submit()`](/forms/validation#the-outcome-of-submit)) — and the exposed surface is exported as `AsFormExposed<TFormData>`. `<AsForm>` is a generic component, so `InstanceType<typeof AsForm>` does not compile; type the ref with the interface:
 
@@ -63,6 +63,7 @@ interface AsFormExposed<TFormData = any> {
   submit: () => TAsFormSubmitResult<TFormData>;
   action: (name: string) => void;
   reset: () => Promise<void>;
+  revert: () => Promise<void>; // since 0.1.196
   clearErrors: () => void;
   setErrors: (errors: Record<string, string>) => void;
   readonly isDirty: boolean;
@@ -415,6 +416,12 @@ interface UseAsFormReturn<TFormData, TFormContext> {
    * when the reset removed or disabled the focused element (since 0.1.178).
    */
   reset: () => Promise<void>;
+  /**
+   * Discard unsaved edits: the form's fields back to the change-tracking baseline, errors
+   * cleared — see [Discard changes](/forms/change-tracking#discard-changes-revert). Does nothing
+   * without `trackChanges`. Focus as for `reset()`. Since 0.1.196.
+   */
+  revert: () => Promise<void>;
   clearErrors: () => void;
   setErrors: (errors: Record<string, string>) => void;
   /** Validate and submit: emits `submit` / `error` and returns the outcome (since 0.1.182). */
@@ -437,6 +444,7 @@ interface UseAsFormReturn<TFormData, TFormContext> {
     submitText: string;
     submit: () => TAsFormSubmitResult<TFormData>;
     reset: () => Promise<void>;
+    revert: () => Promise<void>; // since 0.1.196
     clearErrors: () => void;
     setErrors: (errors: Record<string, string>) => void;
     dismissError: (path: string) => void;
@@ -451,7 +459,7 @@ interface UseAsFormReturn<TFormData, TFormContext> {
   /**
    * Bind as `:key` on the root `<AsField>` of a custom form root (and on the
    * grid of `@ui.form.pushDown` fields, if it renders one). Bumped by
-   * every `reset()` (since 0.1.177) and — with `trackChanges` — by a
+   * every `reset()` (since 0.1.177) and `revert()` (since 0.1.196), and — with `trackChanges` — by a
    * `rebaseOnto()` or a swap of `formData.value` that lands a different union
    * variant, so the fields mount afresh.
    */
@@ -577,7 +585,7 @@ interface UseAsFieldOptions<TValue, TFormData, TContext> {
   /**
    * Written on form reset, after the form has reset its fields to a new form's
    * values, by fields of the reset form only (since 0.1.177; before, a field
-   * without it was reset to `''`). Leave it out when the value lives in the
+   * without it was reset to `''`); never by `revert()`. Leave it out when the value lives in the
    * form data; pass it (`undefined` included) when `getValue` / `setValue`
    * reach state outside the form data.
    */
