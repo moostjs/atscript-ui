@@ -79,6 +79,47 @@ describe("computeDefaultColumnWidth", () => {
   it("falls back to 160px for unknown types", () => {
     expect(computeDefaultColumnWidth(mockColumn("a", { type: "weird-future-type" }))).toBe("160px");
   });
+
+  it("widens any type's default to fit its header label", () => {
+    // 6 chars * 8 + 48 = 96 — the "pinned" header no longer truncates at 64px.
+    expect(computeDefaultColumnWidth(mockColumn("pinned", { type: "boolean" }))).toBe("96px");
+    expect(
+      computeDefaultColumnWidth(
+        mockColumn("pinned", { type: "boolean", options: options("Yes", "No") }),
+      ),
+    ).toBe("96px");
+    // 16 chars * 8 + 48 = 176
+    expect(
+      computeDefaultColumnWidth(mockColumn("q", { type: "number", label: "Quantity ordered" })),
+    ).toBe("176px");
+    // 17 chars * 8 + 48 = 184, over the option-derived 96
+    expect(
+      computeDefaultColumnWidth(
+        mockColumn("s", {
+          type: "enum",
+          label: "Fulfilment status",
+          options: [{ key: "1", label: "open" }],
+        }),
+      ),
+    ).toBe("184px");
+  });
+
+  it("keeps a type default that already fits the label", () => {
+    expect(
+      computeDefaultColumnWidth(mockColumn("d", { type: "text", maxLen: 20, label: "Name" })),
+    ).toBe("192px");
+    expect(computeDefaultColumnWidth(mockColumn("id", { type: "number" }))).toBe("96px");
+  });
+
+  it("caps a label-driven default and never overrides @ui.table.width", () => {
+    const label = "A very long column label that keeps going on";
+    expect(computeDefaultColumnWidth(mockColumn("a", { type: "text", label }))).toBe(
+      `${MAX_DEFAULT_COLUMN_WIDTH_PX}px`,
+    );
+    expect(computeDefaultColumnWidth(mockColumn("a", { type: "text", label, width: "4em" }))).toBe(
+      "4em",
+    );
+  });
 });
 
 describe("reconcileColumnWidthDefaults", () => {
@@ -96,6 +137,21 @@ describe("reconcileColumnWidthDefaults", () => {
     const current = { a: { w: "999px", d: "200px" } };
     const result = reconcileColumnWidthDefaults(cols, current);
     expect(result).toEqual({ a: { w: "999px", d: "272px" } });
+  });
+
+  it("moves an unresized `w` (equal to the old `d`) to the new default", () => {
+    const cols = [mockColumn("a", { type: "text", maxLen: 30 })]; // d = 272px
+    const current = { a: { w: "200px", d: "200px" } };
+    const result = reconcileColumnWidthDefaults(cols, current);
+    expect(result).toEqual({ a: { w: "272px", d: "272px" } });
+  });
+
+  it("a column without a label gets its type default", () => {
+    const col = {
+      ...mockColumn("a", { type: "number" }),
+      label: undefined,
+    } as unknown as Parameters<typeof computeDefaultColumnWidth>[0];
+    expect(computeDefaultColumnWidth(col)).toBe("96px");
   });
 
   it("returns the same reference when nothing needs to change", () => {
