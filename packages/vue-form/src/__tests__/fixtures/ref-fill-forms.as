@@ -148,3 +148,27 @@ export interface ReadonlyTextForm {
     @meta.readonly
     cityCountry?: string
 }
+
+@db.http.path '/stores'
+export interface FillStore {
+    @meta.id
+    id: number
+
+    @ui.dict.label
+    name: string
+}
+
+/// A new form leaves its value-help fields unset unless they have a default (since 0.1.197)
+export interface NewOrderForm {
+    @meta.label 'Store'
+    @ui.valueHelp FillStore, 'id'
+    store: number
+
+    @meta.label 'City'
+    @meta.required 'Pick a city'
+    @ui.valueHelp FillCity, 'code'
+    city: string
+
+    @meta.label 'Quantity'
+    qty: number
+}

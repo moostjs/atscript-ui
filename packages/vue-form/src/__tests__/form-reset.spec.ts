@@ -1,6 +1,12 @@
-import { describe, it, expect } from "vitest";
-import { createFormData, createFormDef } from "@atscript/ui";
-import { mount } from "@vue/test-utils";
+import { afterEach, describe, it, expect } from "vitest";
+import {
+  createFormData,
+  createFormDef,
+  resetDefaultClientFactory,
+  resetMetaCache,
+  setDefaultClientFactory,
+} from "@atscript/ui";
+import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, reactive, ref, toRaw } from "vue";
 import AsField from "../components/as-field.vue";
 import AsForm from "../components/as-form.vue";
@@ -8,7 +14,11 @@ import type { AsFormExposed } from "../components/types";
 import { createDefaultTypes } from "../composables/create-default-types";
 import { useAsField } from "../composables/use-as-field";
 import { useAsForm } from "../composables/use-as-form";
-import { defineAnnotatedType } from "@atscript/typescript/utils";
+import {
+  defineAnnotatedType,
+  serializeAnnotatedType,
+  type TAtscriptAnnotatedType,
+} from "@atscript/typescript/utils";
 import { mountForm, objectType, stringProp } from "./helpers";
 
 // Since 0.1.177 a form reset gives the form the data it has when first
@@ -35,8 +45,8 @@ async function load() {
   return ResetForm;
 }
 
-/** The error a field displays (`""` when none — the footer row is then not rendered). */
-function errorOf(wrapper: Wrapper, label: string): string {
+/** The field labelled `label` (its required marker aside). */
+function fieldOf(wrapper: Wrapper, label: string) {
   const field = wrapper.findAll(".as-default-field").find(
     (f) =>
       f
@@ -45,7 +55,12 @@ function errorOf(wrapper: Wrapper, label: string): string {
         .replace(/\s*\*$/, "") === label,
   );
   if (!field) throw new Error(`no field labelled ${label}`);
-  const slot = field.find(".as-error-slot");
+  return field;
+}
+
+/** The error a field displays (`""` when none — the footer row is then not rendered). */
+function errorOf(wrapper: Wrapper, label: string): string {
+  const slot = fieldOf(wrapper, label).find(".as-error-slot");
   return slot.exists() ? slot.text() : "";
 }
 
@@ -657,5 +672,80 @@ describe("form revert (since 0.1.196)", () => {
 
     expect(form.remountKey.value).toBe(0);
     expect(form.data.value).toEqual({});
+  });
+});
+
+/** The served meta of the dictionary `type`, keyed by `key`. */
+const dictMeta = (type: TAtscriptAnnotatedType, key: string) => ({
+  searchable: false,
+  primaryKeys: [key],
+  fields: {},
+  type: serializeAnnotatedType(type),
+});
+
+/** A new `NewOrderForm` (the data `createAsFormDef` seeds), its dictionaries served. */
+async function mountNewOrder() {
+  const { NewOrderForm, FillStore, FillCity } = await import("./fixtures/ref-fill-forms.as");
+  setDefaultClientFactory(
+    (url) =>
+      ({
+        meta: () =>
+          Promise.resolve(
+            url === "/stores" ? dictMeta(FillStore, "id") : dictMeta(FillCity, "code"),
+          ),
+        query: () => Promise.resolve([]),
+        invalidateMeta: () => {},
+      }) as never,
+  );
+  const { wrapper, formData } = mountForm(NewOrderForm, { trackChanges: true });
+  await flushPromises();
+  return { wrapper, formData, vm: wrapper.vm as unknown as AsFormExposed };
+}
+
+/** The picker input of the field labelled `label`. */
+const pickerOf = (wrapper: Wrapper, label: string) =>
+  fieldOf(wrapper, label).find<HTMLInputElement>(".as-ref-input");
+
+// Since 0.1.197 a scalar field rendered as a value-help picker starts unset in a
+// new form and after a reset — never at the `0` / `""` a plain number / string
+// gets, which is no valid key (the picker looked empty either way) — and a
+// required one fails validation on submit.
+describe("value-help fields in a new form (since 0.1.197)", () => {
+  afterEach(() => {
+    resetMetaCache();
+    resetDefaultClientFactory();
+  });
+
+  it("start unset with an empty picker; a plain required number still starts at 0", async () => {
+    const { wrapper, formData } = await mountNewOrder();
+
+    expect(formData.value).toStrictEqual({ qty: 0 });
+    expect(pickerOf(wrapper, "Store").element.value).toBe("");
+    expect(pickerOf(wrapper, "City").element.value).toBe("");
+  });
+
+  it("are unset again after reset()", async () => {
+    const { formData, vm } = await mountNewOrder();
+    Object.assign(formData.value, { store: 2, city: "PAR", qty: 3 });
+    await nextTick();
+
+    await vm.reset();
+
+    expect(formData.value).toStrictEqual({ qty: 0 });
+    expect(vm.isDirty).toBe(false);
+  });
+
+  it("a submit with them unset shows the error of a missing value on each field and is not sent", async () => {
+    const { wrapper, formData, vm } = await mountNewOrder();
+    expect(formData.value).toStrictEqual({ qty: 0 });
+
+    vm.submit();
+    await nextTick();
+
+    // `@meta.required` words it; without it the field reports its missing value.
+    expect(errorOf(wrapper, "Store")).not.toBe("");
+    expect(errorOf(wrapper, "City")).toBe("Pick a city");
+    expect(errorOf(wrapper, "Quantity")).toBe("");
+    expect(wrapper.emitted("submit")).toBeUndefined();
   });
 });

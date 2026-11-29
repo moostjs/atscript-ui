@@ -230,6 +230,8 @@ function buildUnionVariants(type: TAtscriptAnnotatedType): FormUnionVariant[];
 
 Creates the wrapped data container `{ value: domainData }` populated from atscript defaults and `@meta.default`. The optional `resolver` (`TFormValueResolver`) overrides the per-field defaulting strategy.
 
+Since 0.1.197 a scalar property of an object in `type` that the form renders as a value-help picker (`@db.rel.FK`, `@ui.valueHelp`) is left unset unless the resolver gives it a value — a plain field's `0` / `""` is no valid key. `type` itself, array items, tuple positions and union-typed fields keep their structural value. See [References — in a new form](/forms/references#in-a-new-form).
+
 ```typescript
 function createFormData<T extends TAtscriptAnnotatedType>(
   type: T,
@@ -648,7 +650,7 @@ Every supported annotation has a stringly-typed constant exported from `@atscrip
 
 ## Validators
 
-Both validators let server-managed db fields through, so a create form built from a `/meta` type isn't blocked on values the server fills in: a `@db.column.derived` field is never validated, and an absent `@db.default*`, `@db.column.version` or `@db.onUpdate.inc` value passes. A `@db.rel.FK` field stays required — the form, not the server, supplies it. Since 0.1.144.
+Both validators let server-managed db fields through, so a create form built from a `/meta` type isn't blocked on values the server fills in: a `@db.column.derived` field is never validated, and an absent `@db.default*`, `@db.column.version` or `@db.onUpdate.inc` value passes. A `@db.rel.FK` field stays required — the form, not the server, supplies it — unless it carries a `@db.default*` of its own: the database fills it then, so an absent one passes (since 0.1.197). Since 0.1.144.
 
 `getFormValidator` also never validates any other field its def marks [`derived`](#formfielddef) — a computed view column, an edit form's `@db.onUpdate.now` / `.inc` field — and neither does `<AsField>`. `createFieldValidator` sees only the prop's annotations. Since 0.1.154.
 

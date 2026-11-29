@@ -1,5 +1,12 @@
 import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { describe, expect, it } from "vitest";
+import {
+  NewBookForm,
+  NewBookLine,
+  PickerlessRefForm,
+} from "../__tests__/fixtures/value-help-fk.as";
+import { Author } from "../__tests__/fixtures/value-help-target.as";
+import { extractValueHelp } from "../value-help/extract-ref";
 import { createFormData, detectUnionVariant, joinPath, setByPath } from "./path-utils";
 import type { FormUnionVariant } from "./types";
 
@@ -183,5 +190,57 @@ describe("createFormData primitive-init fallback", () => {
     const prop = defineAnnotatedType().designType("number").annotate("meta.default", "42").$type;
     const result = createFormData(prop);
     expect(result.value).toBe(42);
+  });
+});
+
+describe("createFormData — value-help fields start unset (since 0.1.197)", () => {
+  // A scalar property the form renders as a value-help picker (a foreign key,
+  // a dictionary reference): the structural `0` / `""` is never a valid key, so
+  // a new form leaves it unset — a required one then fails validation on submit.
+  it("leaves number and string foreign keys and @ui.valueHelp bindings unset, nested ones too; plain fields and @meta.default keep their value", () => {
+    expect(createFormData(NewBookForm).value).toStrictEqual({
+      title: "",
+      pages: 0,
+      categoryId: 7,
+      shipping: { note: "" },
+      lines: [],
+    });
+  });
+
+  it("keeps a value the resolver gives (@ui.form.fn.value)", () => {
+    const resolved = createFormData(NewBookForm, (_prop, path) =>
+      path === "authorId" ? 3 : undefined,
+    ).value;
+    expect(resolved).toMatchObject({ authorId: 3 });
+  });
+
+  it("leaves the value-help field of an added array row unset", () => {
+    expect(createFormData(NewBookLine).value).toStrictEqual({ qty: 0 });
+  });
+
+  it("gives the field itself its value when it is the type created (an optional field switched on)", () => {
+    expect(createFormData(NewBookForm.type.props.get("authorId")!).value).toBe(0);
+  });
+
+  it("keeps the seed of a value-help field rendered without a picker: a union-typed field, a tuple position", () => {
+    // A nullable FK, `string | null` and a literal union with a binding render as a
+    // union or a select; a tuple position is no named property.
+    expect(createFormData(PickerlessRefForm).value).toStrictEqual({
+      authorId: 0,
+      code: "",
+      grade: "E1",
+      pair: [0, ""],
+    });
+  });
+
+  it("keeps the seed of a nullable FK served with its reference on the union", () => {
+    const fk = defineAnnotatedType("union")
+      .item(defineAnnotatedType().designType("number").$type)
+      .item(defineAnnotatedType().designType("null").$type)
+      .annotate("db.rel.FK", true).$type;
+    fk.ref = { type: () => Author, field: "id" };
+    expect(extractValueHelp(fk)).toBeDefined();
+    const form = defineAnnotatedType("object").prop("authorId", fk).$type;
+    expect(createFormData(form).value).toStrictEqual({ authorId: 0 });
   });
 });

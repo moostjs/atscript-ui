@@ -6,7 +6,7 @@ import {
   type TValidatorPlugin,
 } from "@atscript/typescript/utils";
 import { DerivedRow } from "../__tests__/fixtures/create-form-def.as";
-import { BookForm } from "../__tests__/fixtures/value-help-fk.as";
+import { BookForm, DefaultedBookForm } from "../__tests__/fixtures/value-help-fk.as";
 import { CountedRow, StampedRow } from "../__tests__/fixtures/update-stamps.as";
 import { createFormDef } from "./create-form-def";
 import {
@@ -53,6 +53,21 @@ describe("server-managed db fields", () => {
   it("an empty required FK still fails (the form fills it, not the server)", () => {
     const validate = getFormValidator(createFormDef(BookForm));
     expect(Object.keys(validate({ data: { title: "Dune" } }))).toEqual(["authorId"]);
+  });
+
+  it("an absent FK with a @db.default of its own passes — the database fills it (since 0.1.197)", () => {
+    const def = createFormDef(DefaultedBookForm);
+    const validate = getFormValidator(def);
+    // `categoryId` has no db default: it still fails.
+    expect(Object.keys(validate({ data: { title: "Dune" } }))).toEqual(["categoryId"]);
+    expect(validate({ data: { title: "Dune", categoryId: 2 } })).toEqual({});
+    // A value the form holds is still validated.
+    expect(
+      Object.keys(validate({ data: { title: "Dune", authorId: "x", categoryId: 2 } })),
+    ).toEqual(["authorId"]);
+    // The per-field validator (live errors) agrees.
+    expect(createFieldValidator(def.flatMap.get("authorId")!)(undefined)).toBe(true);
+    expect(createFieldValidator(def.flatMap.get("categoryId")!)(undefined)).not.toBe(true);
   });
 
   it("a /meta `computed` field is never validated", () => {

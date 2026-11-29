@@ -1,4 +1,4 @@
-import { Author, Category, Orphan, NumericOnly, Issue, IssueReport, PlainNote } from './value-help-target'
+import { Author, Category, Orphan, NumericOnly, ErrorCode, Issue, IssueReport, PlainNote } from './value-help-target'
 
 /// Form with FK field pointing to Author (full dict annotations)
 export interface BookForm {
@@ -56,4 +56,67 @@ export interface IssueReportView {
 /// Chain that never reaches an FK — the probe must give up and return undefined.
 export interface PlainNoteView {
     note: PlainNote.note
+}
+
+/// An FK with a `@db.default` of its own: the database fills it when a create form leaves it out
+export interface DefaultedBookForm {
+    title: string
+
+    @db.rel.FK
+    @db.default '1'
+    authorId: Author.id
+
+    @db.rel.FK
+    categoryId: Category.id
+}
+
+/// A new form leaves its value-help fields unset unless they have a default (since 0.1.197)
+export interface NewBookForm {
+    title: string
+
+    pages: number
+
+    @db.rel.FK
+    authorId: Author.id
+
+    @db.rel.FK
+    errorCode: ErrorCode.code
+
+    @ui.valueHelp ErrorCode, 'code'
+    reviewCode: string
+
+    @db.rel.FK
+    @meta.default '7'
+    categoryId: Category.id
+
+    shipping: {
+        @db.rel.FK
+        authorId: Author.id
+
+        note: string
+    }
+
+    lines: NewBookLine[]
+}
+
+export interface NewBookLine {
+    @db.rel.FK
+    authorId: Author.id
+
+    qty: number
+}
+
+/// Value-help fields the form renders without a picker keep the seed of their type (since 0.1.197)
+export interface PickerlessRefForm {
+    @db.rel.FK
+    authorId: Author.id | null
+
+    @ui.valueHelp ErrorCode, 'code'
+    code: string | null
+
+    @ui.form.type 'select'
+    @ui.valueHelp ErrorCode, 'code'
+    grade: 'E1' | 'E2'
+
+    pair: [NewBookLine.authorId, string]
 }

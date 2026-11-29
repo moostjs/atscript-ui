@@ -78,8 +78,10 @@ const INSERT_CONTEXT: DbValidationContext = { mode: "insert" };
  * - an absent `@db.default*` / `@db.column.version` / `@db.onUpdate.inc` value
  *   — delegated to `@atscript/db`'s own insert-mode rule, so the key list has
  *   one owner.
- *   `db.rel.FK` is kept out: a form fills the FK itself (no nested nav
- *   object), so an empty required FK must still fail.
+ *   That rule passes every absent `@db.rel.FK` too (a nested related row can
+ *   fill it), but a form fills the FK itself: the rule gets the field without
+ *   its FK marker, so an empty FK still fails unless the database fills it (a
+ *   `@db.default*` of its own).
  *
  * The db plugin reads its mode from the validation context, which here
  * carries the form's `{ data, context }` — it gets a view of `ctx` with the
@@ -87,9 +89,21 @@ const INSERT_CONTEXT: DbValidationContext = { mode: "insert" };
  */
 const serverManagedPlugin: TValidatorPlugin = (ctx, def, value) => {
   if (def.metadata.has(DB_COLUMN_DERIVED) || isSkippedNavField(def)) return true;
-  if (value !== undefined || def.metadata.has(DB_REL_FK)) return undefined;
-  return dbPlugin(Object.create(ctx, { context: { value: INSERT_CONTEXT } }), def, value);
+  if (value !== undefined) return undefined;
+  return dbPlugin(
+    Object.create(ctx, { context: { value: INSERT_CONTEXT } }),
+    withoutFk(def),
+    value,
+  );
 };
+
+/** A view of `def` without its `@db.rel.FK` marker — `def` itself when it has none. */
+function withoutFk(def: TAtscriptAnnotatedType): TAtscriptAnnotatedType {
+  if (!def.metadata.has(DB_REL_FK)) return def;
+  const metadata = new Map(def.metadata);
+  metadata.delete(DB_REL_FK);
+  return Object.create(def, { metadata: { value: metadata } }) as TAtscriptAnnotatedType;
+}
 
 /**
  * The props of the fields `createFormDef` marked `derived`, at any depth — a

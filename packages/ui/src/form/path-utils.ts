@@ -1,12 +1,14 @@
 import type {
   TAtscriptAnnotatedType,
   TAtscriptDataType,
+  TAtscriptTypeObject,
   TUnionDiscriminator,
 } from "@atscript/typescript/utils";
 import { createDataFromAnnotatedType, detectDiscriminator } from "@atscript/typescript/utils";
 import type { FormUnionVariant } from "./types";
 import { META_DEFAULT, UI_FORM_FN_VALUE } from "../shared/annotation-keys";
 import { resolveFieldProp } from "../shared/field-resolver";
+import { extractValueHelp } from "../value-help/extract-ref";
 
 // ── Path utilities ──────────────────────────────────────────
 
@@ -168,8 +170,30 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
   type: T,
   resolver?: TFormValueResolver,
 ): { value: TAtscriptDataType<T> } {
+  const resolve = resolver ?? defaultValueResolver;
+  // A scalar property the form renders as a value-help picker (a foreign key,
+  // a dictionary reference) starts unset unless it has a default: the
+  // structural `0` / `""` is never a valid key. Only a named property of an
+  // object built here — not `type` itself (an optional field switched on keeps
+  // its value), an array item, a tuple position or a union-typed field (no
+  // picker: a union or select renders it).
+  const pickers = new Map<string, TAtscriptAnnotatedType>();
+  const unset: string[] = [];
   let value = createDataFromAnnotatedType(type, {
-    mode: resolver ?? defaultValueResolver,
+    mode: (prop, path) => {
+      const resolved = resolve(prop, path);
+      if (resolved !== undefined) return resolved;
+      if (pickers.get(path) === prop) {
+        unset.push(path);
+      } else if (prop.type.kind === "object") {
+        for (const [key, child] of (prop.type as TAtscriptTypeObject).props) {
+          if (child.type.kind === "" && extractValueHelp(child)) {
+            pickers.set(joinPath(path, key), child);
+          }
+        }
+      }
+      return undefined;
+    },
   });
   // Backfill primitive design types that atscript's `finalDefault` leaves
   // as `undefined` (notably `decimal`). Form-level callers explicitly want
@@ -178,9 +202,9 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
   if (value === undefined) {
     value = primitiveInitFallback(type);
   }
-  return {
-    value: value as TAtscriptDataType<T>,
-  };
+  const data = { value: value as TAtscriptDataType<T> };
+  for (const path of unset) deleteByPath(data, path);
+  return data;
 }
 
 // ── Union variant detection ─────────────────────────────────

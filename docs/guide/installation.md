@@ -47,6 +47,10 @@ version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
 
+When upgrading from 0.1.196 or earlier (to 0.1.197):
+
+- Changed: a scalar reference field the form renders as a picker — a `@db.rel.FK` field, a reference chain to one, a `@ui.valueHelp` binding — starts unset without a `@meta.default` / `@ui.form.fn.value` default: in a new form (`createAsFormDef`), after `reset()`, in nested objects and in an object row added to an array. Before, it got the value of a plain field of its type — `0` for a number key, `""` for a string key: the picker looked empty, but a submit sent that value, a key no row has. A required one now fails validation on submit until a reference is picked, unless it has a `@db.default*` of its own (the database fills it). An optional reference switched on through "Not set", an array of references and a union-typed reference (`Customer.id | null`) keep the plain value. Give a field a `@meta.default` if the form should start with one, and check code that expected `0` or `""` in a new form. See [References — in a new form](/forms/references#in-a-new-form).
+
 When upgrading from 0.1.195 or earlier (to 0.1.196):
 
 - New: `revert()` discards unsaved edits on a form with change tracking — the fields go back to the baseline (the loaded row, or the last `rebase()` / `rebaseOnto()`), errors cleared, the form clean again. It sits next to `reset()` in the slot props, on the `<AsForm>` template ref (`AsFormExposed`) and on the `useAsForm()` return; a "Discard changes" button no longer re-fetches the row or assigns a copy of it. See [Discard changes](/forms/change-tracking#discard-changes-revert).

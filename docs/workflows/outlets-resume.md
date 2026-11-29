@@ -325,7 +325,7 @@ and the run is held elsewhere:
   and `@link-used` waits.
 - Otherwise, on the first answer (your own storage holds the run).
 
-Remove the link there with `router.replace`, never a push. For a path
+Remove the link there with `router.replace`, never a push (on a page your router has no route for, `router.replace` fails — use `history.replaceState(history.state, "", url)` there). For a path
 param, make it optional (`/invite/:token?`) and drop it with a named
 replace, `router.replace({ name: "invite" })`, which leaves an optional
 param out. A handler that throws doesn't affect the answer; in

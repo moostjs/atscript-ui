@@ -564,6 +564,41 @@ The default `AsRef` component is a Reka-ui Combobox with:
 For deeper customisation (column layout, filters, mini-tables) swap the `ref`
 entry in the types map — see [Customization](/forms/customization).
 
+### In a new form
+
+Since 0.1.197 a scalar reference field the form renders as a picker — a scalar
+`@db.rel.FK` field, a [reference chain](#reference-chains) to one, a
+[`@ui.valueHelp` binding](#binding-without-a-foreign-key-ui-valuehelp) (also
+as a [dropdown from a dictionary](#a-dropdown-from-a-dictionary)) — starts
+unset, whatever its key type and whether it is required: in a new form (what
+`createAsFormDef` seeds and what
+[`reset()`](/forms/validation#what-reset-does) writes back), in its nested
+objects, and in an object row added to an array. A `@meta.default` or
+`@ui.form.fn.value` default still applies.
+
+An unset required reference fails validation on submit, so the form is not
+sent until a reference is picked: a `@meta.required` string key shows its
+required error, any other key its type error. A reference with a
+`@db.default*` of its own — a `@db.rel.FK` field or a `@ui.valueHelp`
+binding — is the exception: the database fills it, so the form is sent with
+it unset.
+
+These keep the value a plain field of their type gets (`0` for a number,
+`""` for a string):
+
+- an optional reference switched on through its "Not set" placeholder;
+- an array whose items are references;
+- a union-typed reference — a nullable `@db.rel.FK` (`Customer.id | null`),
+  a `@ui.valueHelp` field typed `string | null`, a literal union with a
+  binding: the form renders it as a union or a select, not as a picker.
+
+::: warning Changed in 0.1.197
+Before 0.1.197 a new form gave a required reference the value a plain field
+of its type gets — `0` for a number key, `""` for a string key. The picker
+looked empty, but a submit without a pick sent that `0` or `""`, a key no row
+has.
+:::
+
 ### Clearing a reference
 
 The × empties the field as emptying an input does

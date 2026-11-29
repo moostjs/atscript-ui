@@ -476,6 +476,9 @@ formRef.value?.setErrors({ "address.street": "Unknown address" });
   required string, `0` for a number, `false` for a boolean, `[]` for an
   array — or its `@meta.default` / `@ui.form.fn.value` default, on optional
   fields too;
+- a scalar [reference](/forms/references#in-a-new-form) field the form
+  renders as a picker is unset without a default, required or not (since
+  0.1.197);
 - optional fields without a default are absent — an optional object or
   union that was switched on is off again;
 - rows added to an array are gone;
