@@ -47,6 +47,12 @@ version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
 
+When upgrading from 0.1.194 or earlier (to 0.1.195):
+
+- Text meant for screen readers only no longer shows on screen: the running / finished / failed announcement next to `<AsTableActions>`, the selection banner's announcement, the workflow finish screen's redirect announcement, and the descriptions of the filter, config, preset, picker and action-form dialogs. These components used the raw `sr-only` utility, which neither the per-component class lists nor the prebuilt CSS shipped; they now use the new `as-sr-only` shortcut (in `commonShortcuts`), and `as-field-status` extends it. Override `as-sr-only` to restyle all of them. See [Shortcuts](/styling/shortcuts).
+- A column without `@ui.table.width` is at least as wide as its header label needs (label length × 8px + 48px, at most 320px), whatever its type: a `pinned` boolean column opens at 96px instead of 64px. A column the user resized keeps its width; a saved `ColumnWidthsMap` entry the user never resized follows the new default.
+- The collapsible section's chevron tints on hover (the `group` marker moved from the `as-collapsible-summary` shortcut onto the `<summary>` element), and an own preset's label in the preset manager shows the pointer cursor (`as-preset-dialog-row-label-text-editable`). `group` written inside a shortcut body of your own now gets UnoCSS's unmatched-utility warning: a marker inside a shortcut never reaches the element, so put it on the element.
+
 When upgrading from 0.1.190 or earlier (to 0.1.191):
 
 - A pick writes a `@meta.readonly` fill target, such as the read-only text next to a code, and the compiler no longer warns about one. After a pick the form's patch carries that field like any value the app sets; a backend that computes it ignores or drops it. A `@db.column.derived` target is still skipped. See [fills](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill).

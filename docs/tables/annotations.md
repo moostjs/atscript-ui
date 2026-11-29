@@ -57,6 +57,8 @@ sku: string
 username: string
 ```
 
+Without `@ui.table.width`, a column's default width follows its type (`@expect.maxLength` for text, the longest option label for booleans and enums) and is never narrower than its header label needs, up to 320px.
+
 ## `@ui.table.fn.*` — dynamic column annotations
 
 These require `@atscript/ui-fns` (installed alongside `@atscript/ui`).

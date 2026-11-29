@@ -267,6 +267,8 @@ Static annotations (resolved once per column, cached):
 | `@ui.table.attr "title", "hint"` | HTML attribute. Repeatable; key/value pairs.         |
 | `@ui.table.width "8em"`          | Default column width (rendered if not user-resized). |
 
+Without `@ui.table.width`, `computeDefaultColumnWidth` derives the default from the type (`@expect.maxLength` for text, the longest option label for booleans and enums), widened to fit the header label (label length × 8px + 48px), clamped to 64–320px.
+
 Dynamic variants (per-cell, require `@atscript/ui-fns`):
 
 | Annotation                                                    | Type signature                                                |

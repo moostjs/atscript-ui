@@ -34,7 +34,7 @@ Shortcuts are split into five logical groups. They merge into `allShortcuts` (wh
 
 | Export            | What it covers                                                                                                                                                                                                                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `commonShortcuts` | Cross-package primitives: `as-description`, `as-overlay`, `as-kbd`, `as-close-btn`, `as-dialog-close`.                                                                                                                                                                                         |
+| `commonShortcuts` | Cross-package primitives: `as-description`, `as-overlay`, `as-kbd`, `as-close-btn`, `as-dialog-close`, `as-sr-only`.                                                                                                                                                                           |
 | `formShortcuts`   | Form chrome: `as-form*`, `as-field*`, `as-default-field`, `as-checkbox-radio*`, `as-array*`, `as-object*`, `as-collapsible*`, `as-decimal-number*`, `as-dropdown*`, `as-ref*`, `as-action*`, `as-no-data*`, `as-form-grid*`.                                                                   |
 | `tableShortcuts`  | Table chrome: `as-table*`, `as-cell-*`, `as-column-menu*`, `as-filter-dialog*`, `as-config-dialog*`, `as-filter-field*`, `as-fpill*`, `as-orderable-list*`, `as-preset-picker*`, `as-window-table*`, `as-window-skeleton*`, `as-row-actions*`, `as-sorter*`, `as-page*`, `as-confirm-dialog*`. |
 | `wfShortcuts`     | Workflow form chrome: `as-wf-form*`.                                                                                                                                                                                                                                                           |
@@ -348,6 +348,8 @@ The custom extractor that `asPresetVunor()` registers walks your source for thre
 4. Helper calls — `createDefaultControls()`, `createDefaultTypes()`.
 
 For each match it adds the corresponding kebab name to the safelist and pulls in `componentClasses[name]`. You don't have to safelist anything manually unless you reference a class via a string that the extractor can't see (e.g. `@ui.form.prefix.icon: 'i-as-star'` in a `.as` file).
+
+Component templates name only `as-*` classes, plus markers such as `group` that emit no CSS. A utility a component needs sits inside a shortcut — visually hidden, screen-reader-only text uses `as-sr-only` — so these class lists are complete.
 
 For full manual control:
 

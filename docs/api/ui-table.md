@@ -1098,7 +1098,7 @@ function reconcileColumnWidthDefaults(
 ): ColumnWidthsMap;
 ```
 
-`computeDefaultColumnWidth` prefers `@ui.table.width`, falls back to type + `@expect.maxLen`, clamps to `MAX_DEFAULT_COLUMN_WIDTH_PX`. `reconcileColumnWidthDefaults` is called whenever the column set changes so widths stay populated for every visible column.
+`computeDefaultColumnWidth` prefers `@ui.table.width`, falls back to type + `@expect.maxLength` (option labels for booleans and enums), widens that to fit the header label (label length × 8px + 48px for the header's padding and indicator), and clamps to 64px … `MAX_DEFAULT_COLUMN_WIDTH_PX`. `reconcileColumnWidthDefaults` is called whenever the column set changes so widths stay populated for every visible column.
 
 ## Display columns
 
