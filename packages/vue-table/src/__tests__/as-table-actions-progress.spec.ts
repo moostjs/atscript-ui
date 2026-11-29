@@ -70,7 +70,7 @@ describe("<AsTableActions> progress feedback", () => {
     const { wrapper, state, settle } = setup();
     const region = live(wrapper);
     expect(region.getAttribute("aria-live")).toBe("polite");
-    expect(region.className).toContain("sr-only");
+    expect(region.classList).toContain("as-sr-only");
     expect(region.textContent).toBe("");
 
     void state.actions.invoke(state.actions.default.table!);

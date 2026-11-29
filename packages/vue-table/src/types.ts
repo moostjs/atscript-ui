@@ -628,7 +628,8 @@ export interface ReactiveTableState extends TableStateMethods {
    * Per-column widths keyed by column path; always populated for every column.
    * Each entry: `{ w: currentRenderedWidth, d: defaultWidth }`. Deep-reactive —
    * writers mutate `entry.w` directly. Default is the `@ui.table.width` annotation
-   * when present, otherwise type+`@expect.maxLen`-derived (see `computeDefaultColumnWidth`).
+   * when present, otherwise derived from the type, `@expect.maxLength` and the header
+   * label (see `computeDefaultColumnWidth`).
    */
   columnWidths: Ref<ColumnWidthsMap>;
   /**

@@ -364,6 +364,6 @@ watch(running, (next, prev) => {
         </DropdownMenuPortal>
       </DropdownMenuRoot>
     </slot>
-    <span class="sr-only" role="status" aria-live="polite">{{ liveMessage }}</span>
+    <span class="as-sr-only" role="status" aria-live="polite">{{ liveMessage }}</span>
   </span>
 </template>

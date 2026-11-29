@@ -108,6 +108,8 @@ export const asPresetDialogShortcuts = defineShortcuts({
     "[&[data-pending]]:": "italic text-primary-500",
     "[&[data-pending]]:after:": "content-['*'] ml-$xxs not-italic",
   },
+  // Modifier on an own row's label, which a click turns into the rename input.
+  "as-preset-dialog-row-label-text-editable": "cursor-pointer",
   // `scope-primary` so the inline rename's focus ring + outline match
   // the search input — same accent for "actively editing this control".
   "as-preset-dialog-row-rename":

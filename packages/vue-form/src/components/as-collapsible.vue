@@ -101,7 +101,7 @@ const { t } = useAsTexts();
     :data-dirty="isDirty ? '' : undefined"
     @toggle="onNativeToggle"
   >
-    <summary class="as-collapsible-summary">
+    <summary class="as-collapsible-summary group">
       <div class="as-collapsible-header">
         <div class="as-collapsible-title-row">
           <component :is="headingTag" :class="titleClass" :data-dirty="isDirty ? '' : undefined">

@@ -156,7 +156,7 @@ function onOpenAutoFocus(event: Event) {
                it logs a warning and leaves `aria-describedby="undefined"` on
                the surface. The dialog has no visible sub-heading, so the copy
                is screen-reader-only. -->
-          <DialogDescription class="sr-only">
+          <DialogDescription class="as-sr-only">
             {{ t("UI_TABLE_SETTINGS_DESCRIPTION") }}
           </DialogDescription>
           <DialogClose class="as-config-dialog-close" :aria-label="t('UI_CLOSE')">

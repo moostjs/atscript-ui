@@ -12,6 +12,10 @@ const baseCommon = defineShortcuts({
   // margin reset). Case-specific descriptions extend this so consumers
   // restyle every description across the UI by overriding one shortcut.
   "as-description": "text-callout text-current/60 m-0",
+  // Visually hidden, still read by screen readers: live regions, dialog
+  // descriptions, status nodes. Components use this, never raw `sr-only` —
+  // the safelist carries `as-*` classes only.
+  "as-sr-only": "sr-only",
   // Shared in-flight loading overlay base. Case-specific overlays
   // (`as-form-overlay`, `as-table-query-overlay`, …) extend this so
   // consumers can restyle every overlay surface — or a single variant —

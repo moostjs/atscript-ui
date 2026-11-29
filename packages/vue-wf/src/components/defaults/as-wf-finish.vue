@@ -179,7 +179,7 @@ const skipScope = computed(() => {
 </script>
 
 <template>
-  <span v-if="next?.trigger === 'immediate'" class="sr-only" aria-live="polite">{{
+  <span v-if="next?.trigger === 'immediate'" class="as-sr-only" aria-live="polite">{{
     t("UI_WF_REDIRECTING")
   }}</span>
 

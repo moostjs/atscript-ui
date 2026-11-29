@@ -5,14 +5,14 @@ exports[`built-in English texts are unchanged > arrays: add / remove / clear 1`]
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
-  <div class="as-form-grid as-grid-item"><details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1" open=""><summary class="as-collapsible-summary"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Items
+  <div class="as-form-grid as-grid-item"><details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1" open=""><summary class="as-collapsible-summary group"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Items
               <!--v-if--></h3></div>
           <!--v-if--></div><span class="as-array-items-chip">1 items</span>
         <!-- Hide Clear only when required+empty: optional arrays keep it
            so the user can collapse back to undefined. --><button type="button" class="as-optional-clear" aria-label="Clear items">Clear</button>
         <!--v-if--><span class="as-collapsible-chevron" aria-hidden="true"></span></summary>
       <div class="as-collapsible-body"><!--v-if-->
-        <details class="as-collapsible-island as-collapsible-island-even as-grid-item as-grid-item" data-object-level="2" open=""><summary class="as-collapsible-summary"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h4 class="as-collapsible-title-nested">Item<span class="as-collapsible-title-index">&nbsp;#1</span></h4></div>
+        <details class="as-collapsible-island as-collapsible-island-even as-grid-item as-grid-item" data-object-level="2" open=""><summary class="as-collapsible-summary group"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h4 class="as-collapsible-title-nested">Item<span class="as-collapsible-title-index">&nbsp;#1</span></h4></div>
               <!--v-if--></div><button type="button" class="as-field-remove-btn" disabled="" aria-label="Remove" title="Remove"><span class="as-field-remove-btn-icon" aria-hidden="true"></span></button>
             <!--v-if--><span class="as-collapsible-chevron" aria-hidden="true"></span></summary>
           <div class="as-collapsible-body"><!--v-if-->
@@ -55,7 +55,7 @@ exports[`built-in English texts are unchanged > arrays: add / remove / clear 3`]
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
-  <div class="as-form-grid as-grid-item"><details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1" open=""><summary class="as-collapsible-summary"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Items
+  <div class="as-form-grid as-grid-item"><details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1" open=""><summary class="as-collapsible-summary group"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Items
               <!--v-if--></h3></div>
           <!--v-if--></div><span class="as-array-items-chip">0 items</span>
         <!--v-if--><span class="as-collapsible-chevron" aria-hidden="true"></span></summary>
@@ -71,7 +71,7 @@ exports[`built-in English texts are unchanged > arrays: add / remove / clear 4`]
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
-  <div class="as-form-grid as-grid-item"><details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1" open=""><summary class="as-collapsible-summary"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Items
+  <div class="as-form-grid as-grid-item"><details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1" open=""><summary class="as-collapsible-summary group"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Items
               <!--v-if--></h3></div>
           <!--v-if--></div><span class="as-array-items-chip">2 items</span>
         <!-- Hide Clear only when required+empty: optional arrays keep it
@@ -255,7 +255,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
   <div class="as-form-grid as-grid-item"><!-- Active: dispatch to variant's component, forwarding the field's @meta.label
        as title so the variant's chrome shows it (innerField.type overrides "union"). -->
-    <details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1"><summary class="as-collapsible-summary"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Primary contact
+    <details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1"><summary class="as-collapsible-summary group"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Primary contact
               <!--v-if--></h3>
             <div class="as-dropdown"><button type="button" class="as-variant-trigger" title="Switch type — current: Email contact">Email contact</button>
               <!--v-if--></div></div>
@@ -320,7 +320,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
-  <div class="as-form-grid as-grid-item"><details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1"><summary class="as-collapsible-summary"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Audit log
+  <div class="as-form-grid as-grid-item"><details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1"><summary class="as-collapsible-summary group"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Audit log
               <!--v-if--></h3></div>
           <!--v-if--></div><span class="as-array-items-chip">0 items</span>
         <!--v-if--><span class="as-collapsible-chevron as-collapsible-chevron-collapsed" aria-hidden="true"></span></summary>
@@ -337,7 +337,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
-  <div class="as-form-grid as-grid-item"><details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1"><summary class="as-collapsible-summary"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Coords
+  <div class="as-form-grid as-grid-item"><details class="as-collapsible-section as-grid-item as-grid-item" data-object-level="1"><summary class="as-collapsible-summary group"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h3 class="as-collapsible-title">Coords
               <!--v-if--></h3></div>
           <!--v-if--></div>
         <!--v-if--><span class="as-collapsible-chevron as-collapsible-chevron-collapsed" aria-hidden="true"></span></summary>

@@ -40,7 +40,10 @@ export const asCollapsibleShortcuts = defineShortcuts({
   "as-collapsible-island-even": "layer-0",
   "as-collapsible-island-odd": "layer-1",
 
-  "as-collapsible-summary": "flex items-center gap-$m text-left cursor-pointer group",
+  // The chevron's `group-hover:` keys off the `group` class on the
+  // `<summary>` element itself: a marker emits no CSS, so it cannot ride in
+  // this body.
+  "as-collapsible-summary": "flex items-center gap-$m text-left cursor-pointer",
   "as-collapsible-header": "flex-1 flex flex-col gap-$xxs min-w-0",
   "as-collapsible-title-row": "flex items-center gap-$s min-w-0",
   // The heading carries `data-dirty` too — see `dirtyTitle` in `_shared`.

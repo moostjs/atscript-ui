@@ -76,7 +76,7 @@ function onOpenAutoFocus(event: Event) {
       >
         <div class="as-value-help-dialog-header">
           <DialogTitle class="as-value-help-dialog-title">{{ title }}</DialogTitle>
-          <DialogDescription class="sr-only">{{ t("UI_FORM_PICK_HINT") }}</DialogDescription>
+          <DialogDescription class="as-sr-only">{{ t("UI_FORM_PICK_HINT") }}</DialogDescription>
           <DialogClose class="as-value-help-dialog-close" :aria-label="t('UI_CLOSE')">
             <span class="i-as-close" aria-hidden="true" />
           </DialogClose>

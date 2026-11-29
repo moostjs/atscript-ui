@@ -201,34 +201,6 @@ const progressKeyframesPreset: Preset = {
 };
 
 /**
- * No-op marker class referenced by other shortcuts. UnoCSS warns
- * `unmatched utility "X" in shortcut "Y"` when a shortcut body references a
- * utility that doesn't resolve to any rule — and `group` is registered by
- * `presetWind` only as a *variant* (for `group-hover:`, `group-data-*:`, …),
- * not as a static rule. Templates that put `group` on a parent so children can
- * use `group-hover:foo` compile fine at the call site, but referencing `group`
- * inside a `defineShortcuts` body trips the warning.
- *
- * That is intentional: the class needs to exist on the element so a descendant
- * variant can target it. We register a dynamic rule whose body is a
- * `$$`-prefixed entry — UnoCSS' `clearIdenticalEntries` strips `$$*` keys
- * before serialising, so `parseUtil` succeeds (the entry-count check passes
- * inside `resolveCSSResult`) but no CSS is emitted into the shortcut body or
- * the standalone selector. The warning is suppressed with zero impact on
- * consumer output.
- *
- * `btn-square` used to be listed here for the same reason — under vunor 0.2.x
- * it was an empty-body marker shortcut. Since vunor 0.3.0 it has a real body
- * (`size-fingertip px-0 [--btn-label-display:none] …`), so a RULE of the same
- * name would SHADOW the real shortcut and silently drop the square-button
- * sizing wherever an alias shortcut composes `btn btn-square`.
- */
-const markerRulesPreset: Preset = {
-  name: "atscript-ui-marker-rules",
-  rules: [["group", { $$noop: "" }]],
-};
-
-/**
  * Form-grid preset.
  *
  * 1. Registers the `as-narrow:` variant — `as-narrow:col-span-12` resolves
@@ -320,7 +292,6 @@ function buildBasePresets(options: AsPresetVunorOptions): Preset[] {
     ...(icons ? [bakedIconsPreset(iconOverrides)] : []),
     shimmerKeyframesPreset,
     progressKeyframesPreset,
-    markerRulesPreset,
     formGridSafelistPreset,
     presetVunor(mergeVunorOptions(vunorOpts)) as Preset,
   ];

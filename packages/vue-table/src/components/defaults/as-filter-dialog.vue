@@ -221,7 +221,7 @@ function onOpenAutoFocus(event: Event) {
                it logs a warning and leaves `aria-describedby="undefined"` on
                the surface. The column name is already in the title, so the
                copy is screen-reader-only. -->
-          <DialogDescription class="sr-only">
+          <DialogDescription class="as-sr-only">
             {{ t("UI_FILTER_DESCRIPTION") }}
           </DialogDescription>
           <DialogClose class="as-filter-dialog-close" :aria-label="t('UI_CLOSE')">

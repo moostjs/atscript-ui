@@ -54,9 +54,7 @@ describe("btn-square composes inside alias shortcuts (no marker-rule shadow)", (
   });
 
   it("registers no btn-square marker rule — vunor 0.3.0 owns the real shortcut", () => {
-    const marker = asPresetVunor().find((p) => p.name === "atscript-ui-marker-rules")!;
-    const names = (marker.rules ?? []).map((r) => r[0]);
-    expect(names).toContain("group");
+    const names = asPresetVunor().flatMap((p) => (p.rules ?? []).map((r) => r[0]));
     expect(names).not.toContain("btn-square");
   });
 

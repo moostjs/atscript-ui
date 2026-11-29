@@ -32,7 +32,7 @@ import { scan } from "rolldown/experimental";
 import { globSync } from "tinyglobby";
 import { createGenerator } from "unocss";
 
-import { kebabize } from "../src/kebab";
+import { AS_CLASS_RE, kebabize } from "../src/kebab";
 import { createAsBaseUnoConfig } from "../src/preset";
 
 const PKG_KEYS = ["form", "table", "wf", "aooth"] as const;
@@ -245,15 +245,15 @@ async function main() {
   const componentClasses: Record<string, string[]> = {};
   const componentCompanions: Record<string, string[]> = {};
 
-  // Keep only `as-*` and `i-as-*` matches. UnoCSS's default extractor
-  // tokenizes the entire source — including JS identifiers and JSDoc
-  // comments — and any token that happens to be a valid utility (e.g.
+  // Keep only `as-*` and `i-as-*` matches (AS_CLASS_RE). UnoCSS's default
+  // extractor tokenizes the entire source — including JS identifiers and
+  // JSDoc comments — and any token that happens to be a valid utility (e.g.
   // `static`, `tab`, `block`, `filter`) gets matched. We don't need raw
   // utilities in the safelist anyway: the consumer's UnoCSS expands
   // shortcuts at generation time, so safelisting `as-foo` automatically
   // pulls in whatever utilities `as-foo` resolves to. Same for `i-as-*`
-  // icon classes.
-  const KEEP_RE = /^(as-|i-as-)/;
+  // icon classes. `src/__tests__/component-class-literals.spec.ts` keeps
+  // raw utilities out of component templates for the same reason.
 
   // UnoCSS's generator is stateful; concurrent generate() calls on the
   // same instance are not documented as safe. Keep sequential.
@@ -267,7 +267,7 @@ async function main() {
     const { sourceFiles, companions } = collectSourceFiles(name, entryId);
     const code = [...sourceFiles].toSorted(cmpEn).map(readSourceFile).join("\n");
     const { matched } = await uno.generate(code, { preflights: false });
-    componentClasses[name] = [...matched].filter((c) => KEEP_RE.test(c)).toSorted(cmpEn);
+    componentClasses[name] = [...matched].filter((c) => AS_CLASS_RE.test(c)).toSorted(cmpEn);
     componentCompanions[name] = [...companions].toSorted(cmpEn);
   }
 

@@ -240,7 +240,7 @@ function onSubmit(payload: unknown) {
                  declares no description, so the fallback copy is kept
                  screen-reader-only. -->
             <DialogDescription
-              :class="view.description ? 'as-action-form-description' : 'sr-only'"
+              :class="view.description ? 'as-action-form-description' : 'as-sr-only'"
               >{{
                 view.description || t("UI_ACTION_PROVIDE_INPUT", { action: view.title })
               }}</DialogDescription

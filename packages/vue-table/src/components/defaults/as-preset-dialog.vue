@@ -490,7 +490,7 @@ function canToggleRowPublic(row: DialogRow): boolean {
           <DialogTitle class="as-preset-dialog-title">{{
             t("UI_PRESET_DIALOG_TITLE")
           }}</DialogTitle>
-          <DialogDescription class="sr-only">
+          <DialogDescription class="as-sr-only">
             {{ t("UI_PRESET_DIALOG_DESCRIPTION") }}
           </DialogDescription>
           <span class="as-preset-dialog-counter">{{ counterText }}</span>
@@ -615,7 +615,7 @@ function canToggleRowPublic(row: DialogRow): boolean {
                 />
                 <span
                   v-else-if="row.kind === 'owned' && !pendingDeleteIds.has(row.id)"
-                  class="as-preset-dialog-row-label-text cursor-pointer"
+                  class="as-preset-dialog-row-label-text as-preset-dialog-row-label-text-editable"
                   :data-pending="row.pendingLabel ? '' : undefined"
                   :title="
                     t(row.pendingLabel ? 'UI_PRESET_RENAME_PENDING' : 'UI_PRESET_CLICK_TO_RENAME')

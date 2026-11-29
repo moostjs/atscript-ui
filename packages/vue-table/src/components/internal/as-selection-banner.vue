@@ -91,7 +91,7 @@ const clearSelection = keepingFocus(() => state.clearSelection());
     ref="rootRef"
     role="status"
     aria-live="polite"
-    :class="kind ? 'as-selection-banner' : 'sr-only'"
+    :class="kind ? 'as-selection-banner' : 'as-sr-only'"
     :data-kind="kind ?? undefined"
   >
     <template v-if="kind">

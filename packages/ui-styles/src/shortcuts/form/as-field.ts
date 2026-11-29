@@ -99,10 +99,9 @@ export const asFieldShortcuts = defineShortcuts({
 
   // Screen-reader-only counterpart of the `data-dirty` left rail: the rail is
   // the sighted cue, this node is what `aria-describedby` points at (see
-  // AsFieldShell's `status` slot). `sr-only` (from preset-wind3, which vunor
-  // builds on) clips it out of the layout so it never participates in the
-  // footer row's flex flow.
-  "as-field-status": "sr-only",
+  // AsFieldShell's `status` slot). `as-sr-only` clips it out of the layout so
+  // it never participates in the footer row's flex flow.
+  "as-field-status": "as-sr-only",
 
   "as-field-footer-row": "flex flex-row items-baseline justify-between gap-$xs",
   "as-field-action-link": {
