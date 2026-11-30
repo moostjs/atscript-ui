@@ -33,6 +33,7 @@ import { useTableContextOptional } from "../../composables/use-table-state";
 import { useCellResolver } from "../../composables/use-cell-resolver";
 import { useCellComponents } from "../../composables/use-cell-components";
 import { toSelectAllState } from "../../composables/state/create-selection";
+import { useFillColumn } from "../../composables/use-fill-column";
 import AsTableColgroup from "./as-table-colgroup.vue";
 import AsTableHeader from "./as-table-header.vue";
 import AsTableStatus from "./as-table-status.vue";
@@ -76,6 +77,11 @@ const props = withDefaults(
     /** Invoked by the default empty-state "Clear filters" shortcut. */
     onClearFilters?: () => void;
     columnMenu?: ColumnMenuConfig;
+    /**
+     * Span the container (default). The spare width goes to the first
+     * visible `@ui.table.fill` column, or else to a trailing filler column;
+     * `false` sizes the table to its columns.
+     */
     stretch?: boolean;
     /** Allow header drag-and-drop column reorder. Default true. */
     reorderable?: boolean;
@@ -137,6 +143,14 @@ const isListbox = computed(() => props.renderMode === "listbox");
 const isRekaWrapped = computed(() => isCombobox.value || isListbox.value);
 
 const hasValue = computed(() => isRekaWrapped.value || props.select !== "none");
+
+// `@ui.table.fill`: the fill column takes the spare width — no filler column then.
+const { fillPath, withFiller, tableStyle } = useFillColumn({
+  columns: () => props.columns,
+  columnWidths: () => props.columnWidths,
+  hasSelect: () => hasValue.value,
+  enabled: () => props.stretch,
+});
 
 const SELECTABLE: RowSelectableVerdict = Object.freeze({ ok: true });
 
@@ -476,6 +490,7 @@ function rowTextValue(row: Record<string, unknown>): string {
         'as-table-sticky': stickyHeader,
         'as-table-stretch': stretch,
       }"
+      :style="tableStyle"
       :role="isStandalone ? 'grid' : undefined"
       :aria-rowcount="ariaRowCount"
       :aria-multiselectable="isStandalone && select === 'multi' ? 'true' : undefined"
@@ -484,7 +499,8 @@ function rowTextValue(row: Record<string, unknown>): string {
         :columns="columns"
         :column-widths="columnWidths"
         :has-select="hasValue"
-        :with-filler="stretch"
+        :with-filler="withFiller"
+        :fill-path="fillPath"
       />
       <AsTableHeader
         v-if="!headless"
@@ -499,7 +515,8 @@ function rowTextValue(row: Record<string, unknown>): string {
         :has-select-column="hasValue"
         :select-all-state="selectAllState"
         :selected-count="ctx?.state.selectedCount.value ?? 0"
-        :with-filler="stretch"
+        :with-filler="withFiller"
+        :fill-path="fillPath"
         :enable-auto-fit="true"
         :aria-rowindex="isStandalone ? 1 : undefined"
         @sort="(c, d) => emit('sort', c, d)"
@@ -584,7 +601,7 @@ function rowTextValue(row: Record<string, unknown>): string {
                   <component v-else :is="cellComponents[col.path]" :row="item" :column="col" />
                 </template>
               </template>
-              <td v-if="stretch" class="as-td-filler" />
+              <td v-if="withFiller" class="as-td-filler" />
             </component>
           </template>
         </AsTableVirtualizer>
@@ -630,7 +647,7 @@ function rowTextValue(row: Record<string, unknown>): string {
               :cell-components="cellComponents"
               :cell-slot-flags="cellSlotFlags"
               :cell-resolver="hasAnyCellBindings ? cellResolver : undefined"
-              :stretch="stretch"
+              :with-filler="withFiller"
               :slots="slots"
               :has-select-slot="hasSelectSlot"
               :slot-rev="slotRev"

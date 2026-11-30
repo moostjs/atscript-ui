@@ -260,12 +260,13 @@ Mechanism: `handleNavKey()` always applies the guard — there is no opt-out fla
 
 Static annotations (resolved once per column, cached):
 
-| Annotation                       | Effect                                               |
-| -------------------------------- | ---------------------------------------------------- |
-| `@ui.table.classes "name"`       | Add CSS class. Repeatable.                           |
-| `@ui.table.styles "color: red"`  | Inline style.                                        |
-| `@ui.table.attr "title", "hint"` | HTML attribute. Repeatable; key/value pairs.         |
-| `@ui.table.width "8em"`          | Default column width (rendered if not user-resized). |
+| Annotation                       | Effect                                                                                                                                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ui.table.classes "name"`       | Add CSS class. Repeatable.                                                                                                                                                                |
+| `@ui.table.styles "color: red"`  | Inline style.                                                                                                                                                                             |
+| `@ui.table.attr "title", "hint"` | HTML attribute. Repeatable; key/value pairs.                                                                                                                                              |
+| `@ui.table.width "8em"`          | Default column width (rendered if not user-resized).                                                                                                                                      |
+| `@ui.table.fill`                 | Column takes the spare width of a wide table (no filler column); its width is its minimum, the table scrolls sideways rather than squeeze columns. First visible one wins. Since 0.1.201. |
 
 Without `@ui.table.width`, `computeDefaultColumnWidth` derives the default from the type (`@expect.maxLength` for text, the longest option label for booleans and enums), widened to fit the header label (label length × 8px + 48px), clamped to 64–320px.
 

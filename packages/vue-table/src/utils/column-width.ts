@@ -15,6 +15,9 @@ const DEFAULT_WIDTHS: Record<string, string> = {
   object: "18em",
 };
 
+/** The leading select column's width — `as-th-select` / `as-td-select` (`w-[4em]`). */
+export const SELECT_COLUMN_WIDTH = "4em";
+
 /** Returns column width from annotation or type-based default. */
 export function getColumnWidth(column: ColumnDef): string {
   return column.width || DEFAULT_WIDTHS[column.type] || "15em";

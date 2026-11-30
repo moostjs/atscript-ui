@@ -245,6 +245,13 @@ export interface ColumnDef {
   nullable: boolean;
   /** Default column width from @ui.table.width. */
   width?: string;
+  /**
+   * `@ui.table.fill`: the column takes the spare width of a table wider than
+   * its columns, in place of the trailing filler column; its width is its
+   * minimum. When several visible columns carry it, the first one in display
+   * order fills. Set only when `true`. Since 0.1.201.
+   */
+  fill?: boolean;
   /** Maximum length constraint from @expect.maxLen — used to derive default column width. */
   maxLen?: number;
   /** Initial column ordering from @ui.table.order (lower = first). */

@@ -903,6 +903,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     queryNext,
     clearSettlements,
     resetWindow,
+    forgetRequested,
     disposeDebounces,
   } = windowFetcher;
 
@@ -1144,6 +1145,8 @@ export function createTableState(opts: CreateTableStateOptions): {
       windowCache.value = fresh;
       windowLoading.value = new Set();
       errors.value = new Map();
+      // Blocks fetched while this query was in flight are gone with the old cache.
+      forgetRequested();
       results.value = data as Row[];
       resultsStart.value = newResultsStart;
       totalCount.value = count;
@@ -1156,6 +1159,7 @@ export function createTableState(opts: CreateTableStateOptions): {
       results.value = [];
       windowCache.value = new Map();
       windowLoading.value = new Set();
+      forgetRequested();
       totalCount.value = 0;
       reportError(error, kind);
     } finally {

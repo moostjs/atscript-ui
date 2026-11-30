@@ -56,6 +56,11 @@ export interface WindowFetcher {
   /** Wipe the windowed cache + per-block loading/error state + settlements.
    * Called by `invalidate`. */
   resetWindow: () => void;
+  /** Forget which blocks this generation has requested. Called by `runQuery`
+   * whenever it installs a new `windowCache`: a block that landed before the
+   * query's own response is dropped with the old cache, and the top-up must be
+   * free to ask for it again. */
+  forgetRequested: () => void;
   /** Cancel pending debounced viewport dispatches. Called by orchestrator's
    * `onScopeDispose`. */
   disposeDebounces: () => void;
@@ -145,17 +150,37 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     queueMicrotask(flushSettlements);
   }
 
-  function loadRangeInternal(skip: number, limit: number, kind: QueryErrorKind): Promise<void> {
+  // Blocks requested in the current generation, since the query's own cache
+  // was installed (`forgetRequested`). The viewport watcher's top-up after a
+  // block or query lands (no scroll) skips them, so a block the server cannot
+  // fill — a short page, an error — is asked for once instead of in a loop. A
+  // scroll or resize may still retry it.
+  const requested = new Set<number>();
+  let requestedGen = -1;
+
+  function loadRangeInternal(
+    skip: number,
+    limit: number,
+    kind: QueryErrorKind,
+    retry = true,
+  ): Promise<void> {
     if (isQueryBlocked()) return Promise.resolve();
 
     const blocks = pageAlignedBlocksFor(skip, limit, blockSize);
     if (blocks.length === 0) return Promise.resolve();
+
+    const thisGen = getGeneration();
+    if (requestedGen !== thisGen) {
+      requested.clear();
+      requestedGen = thisGen;
+    }
 
     const cache = windowCache.value;
     const loading = windowLoading.value;
     const missing: typeof blocks = [];
     for (const b of blocks) {
       if (loading.has(b.firstIndex)) continue;
+      if (!retry && requested.has(b.firstIndex)) continue;
       const end = b.firstIndex + blockSize;
       for (let idx = b.firstIndex; idx < end; idx++) {
         if (!cache.has(idx)) {
@@ -165,8 +190,8 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
       }
     }
     if (missing.length === 0) return Promise.resolve();
+    for (const b of missing) requested.add(b.firstIndex);
 
-    const thisGen = getGeneration();
     const baseQuery = buildCurrentQuery();
 
     // Mark blocks as in-flight and clear any prior error so the cell renders
@@ -257,39 +282,63 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
   // renderer's mount-time ResizeObserver may write `viewportRowCount` before
   // auto-bootstrap fires. `jump` plans debounce on the user's drag-release settle
   // position; `steady` plans dispatch immediately and rely on cache+in-flight dedupe.
+  //
+  // It also re-plans when rows or the count land (`windowCache` / `totalCount`):
+  // the first query, and every re-query after a filter / sort / search, fetches
+  // one block, so a viewport taller than a block — or the read-ahead buffer past
+  // it — would otherwise stay skeleton rows until the user scrolled. Those
+  // re-plans pass `retry: false` (see `requested`).
   let pendingJumpPlan: FetchPlan | null = null;
+  let pendingJumpRetry = false;
   const debouncedJumpDispatch = debounce(() => {
     const plan = pendingJumpPlan;
+    const retry = pendingJumpRetry;
     pendingJumpPlan = null;
-    if (plan) void loadRange(plan.skip, plan.limit);
+    pendingJumpRetry = false;
+    if (plan) void loadRangeInternal(plan.skip, plan.limit, "loadRange", retry);
   }, dragReleaseDebounceMs);
   const prefetchBuffer = Math.max(1, Math.floor(blockSize / 4));
 
-  watch([() => topIndex.value, () => viewportRowCount.value], () => {
-    if (tableDef.value === null) return;
-    if (viewportRowCount.value <= 0) return;
-    const plan = planFetch({
-      top: topIndex.value,
-      viewport: viewportRowCount.value,
-      totalCount: totalCount.value,
-      cache: windowCache.value,
-      blockSize,
-      buffer: prefetchBuffer,
-    });
-    if (plan === null) return;
-    if (plan.mode === "jump") {
-      pendingJumpPlan = plan;
-      debouncedJumpDispatch();
-    } else {
-      // The block-keyed loading set already dedupes in `loadRangeInternal`,
-      // but bailing here also avoids rebuilding `baseQuery` on every tick.
-      if (windowLoading.value.has(blockStartFor(plan.skip, blockSize))) return;
-      void loadRange(plan.skip, plan.limit);
-    }
-  });
+  watch(
+    [
+      () => topIndex.value,
+      () => viewportRowCount.value,
+      () => windowCache.value,
+      () => totalCount.value,
+    ],
+    ([top, viewport, cache, total], [prevTop, prevViewport]) => {
+      if (tableDef.value === null) return;
+      if (viewport <= 0) return;
+      const plan = planFetch({
+        top,
+        viewport,
+        totalCount: total,
+        cache,
+        blockSize,
+        buffer: prefetchBuffer,
+      });
+      if (plan === null) return;
+      const retry = top !== prevTop || viewport !== prevViewport;
+      if (plan.mode === "jump") {
+        const armed = pendingJumpPlan !== null;
+        pendingJumpPlan = plan;
+        pendingJumpRetry ||= retry;
+        // Only a scroll or resize restarts the drag-release wait: rows landing
+        // meanwhile must not push a pending jump back.
+        if (retry || !armed) debouncedJumpDispatch();
+      } else {
+        // The block-keyed loading set already dedupes in `loadRangeInternal`,
+        // but bailing here also avoids rebuilding `baseQuery` on every tick.
+        if (windowLoading.value.has(blockStartFor(plan.skip, blockSize))) return;
+        void loadRangeInternal(plan.skip, plan.limit, "loadRange", retry);
+      }
+    },
+  );
 
   function disposeDebounces(): void {
     debouncedJumpDispatch.cancel();
+    pendingJumpPlan = null;
+    pendingJumpRetry = false;
   }
 
   return {
@@ -305,6 +354,7 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     queryNext,
     clearSettlements,
     resetWindow,
+    forgetRequested: () => requested.clear(),
     disposeDebounces,
   };
 }

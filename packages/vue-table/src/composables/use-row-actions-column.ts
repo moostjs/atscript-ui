@@ -7,6 +7,7 @@ import {
   type ReactiveTableState,
   type RowActionsColumnPlacement,
 } from "../types";
+import { SELECT_COLUMN_WIDTH } from "../utils/column-width";
 import { resolveRowActions } from "./state/row-actions-config";
 
 /**
@@ -68,7 +69,7 @@ export function useRowActionsColumn(
       nullable: false,
       order: 0,
       fixed: true,
-      width: isLabelOnly ? "8em" : "4em",
+      width: isLabelOnly ? "8em" : SELECT_COLUMN_WIDTH,
     };
   });
 

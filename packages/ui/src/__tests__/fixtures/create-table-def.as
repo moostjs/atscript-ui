@@ -90,6 +90,22 @@ export interface WithTableWidth {
     name: string
 }
 
+/// `@ui.table.fill` sets `column.fill`; a column without it has none. Backs:
+///   - "reads @ui.table.fill"
+export interface WithTableFill {
+    @ui.table.fill
+    @ui.table.width '28ch'
+    description: string
+
+    plain: string
+}
+
+/// A prop reference keeps the width but not `@ui.table.fill`. Backs:
+///   - "@ui.table.fill does not travel through a prop reference"
+export interface RefersToTableFill {
+    description: WithTableFill.description
+}
+
 /// Repeated `@ui.table.selectWith` appends sibling leaf paths onto
 /// `column.selectWith`; a column without the annotation stays `undefined`. Backs:
 ///   - "collects @ui.table.selectWith into column.selectWith"

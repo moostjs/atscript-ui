@@ -31,6 +31,8 @@ export const UI_FORM_SUFFIX_ICON = "ui.form.suffix.icon" as const;
 
 // ── Table static (registered by @atscript/ui plugin) ─────────
 export const UI_TABLE_WIDTH = "ui.table.width" as const;
+/** `@ui.table.fill` — the column takes a wide table's spare width; since 0.1.201. */
+export const UI_TABLE_FILL = "ui.table.fill" as const;
 export const UI_TABLE_COMPONENT = "ui.table.component" as const;
 export const UI_TABLE_SELECT_WITH = "ui.table.selectWith" as const;
 export const UI_TABLE_EXCLUDE = "ui.table.exclude" as const;

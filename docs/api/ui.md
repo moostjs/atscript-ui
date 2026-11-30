@@ -323,6 +323,8 @@ interface ColumnDef {
   nullable: boolean;
   visible: boolean;
   width?: string;
+  /** `@ui.table.fill`: the column takes the spare width of a wide table; its width is its minimum. The first visible one in display order wins. Set only when `true`. Since 0.1.201. */
+  fill?: boolean;
   maxLen?: number;
   order: number;
   /** A literal union's options and (since 0.1.165) a boolean's — `true` / `false`, labelled Yes / No unless `@ui.literalLabel` says otherwise. `value` (since 0.1.148) is the typed literal — `true`, `3` — that a filter sends; `key` is its string form. Always set by `createTableDef`; a hand-built column may omit it. */
@@ -630,7 +632,7 @@ Every supported annotation has a stringly-typed constant exported from `@atscrip
 
 ### Table static keys
 
-`UI_TABLE_WIDTH`, `UI_TABLE_COMPONENT`, `UI_TABLE_SELECT_WITH`, `UI_TABLE_EXCLUDE`, `UI_TABLE_ATTR`, `UI_TABLE_CLASSES`, `UI_TABLE_STYLES`, `UI_TABLE_TYPE`, `UI_TABLE_ORDER`.
+`UI_TABLE_WIDTH`, `UI_TABLE_FILL`, `UI_TABLE_COMPONENT`, `UI_TABLE_SELECT_WITH`, `UI_TABLE_EXCLUDE`, `UI_TABLE_ATTR`, `UI_TABLE_CLASSES`, `UI_TABLE_STYLES`, `UI_TABLE_TYPE`, `UI_TABLE_ORDER`.
 
 ### Table dynamic keys
 

@@ -142,6 +142,26 @@ describe("createTableDef", () => {
     expect(def.columns[0]!.width).toBe("240px");
   });
 
+  it("reads @ui.table.fill", async () => {
+    const { WithTableFill } = await import(F);
+    const meta = buildMeta(serializeAnnotatedType(WithTableFill), ["description", "plain"]);
+    const def = createTableDef(meta);
+
+    const description = def.columns.find((c) => c.path === "description")!;
+    expect(description.fill).toBe(true);
+    expect(description.width).toBe("28ch");
+    expect("fill" in def.columns.find((c) => c.path === "plain")!).toBe(false);
+  });
+
+  it("@ui.table.fill does not travel through a prop reference", async () => {
+    const { RefersToTableFill } = await import(F);
+    const meta = buildMeta(serializeAnnotatedType(RefersToTableFill), ["description"]);
+    const def = createTableDef(meta);
+
+    expect(def.columns[0]!.width).toBe("28ch");
+    expect(def.columns[0]!.fill).toBeUndefined();
+  });
+
   it("collects @ui.table.selectWith into column.selectWith", async () => {
     const { WithSelectWith } = await import(F);
     const meta = buildMeta(serializeAnnotatedType(WithSelectWith), ["fullName", "plain"]);

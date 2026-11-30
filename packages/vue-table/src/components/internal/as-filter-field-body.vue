@@ -545,10 +545,10 @@ function onF4(event: KeyboardEvent) {
 
           <div v-if="chips.length > 0 || seeAllCount > 10" class="as-filter-field-dropdown-footer">
             <button v-if="chips.length > 0" type="button" @click="clearAll">
-              {{ t("UI_RESET") }}
+              <span>{{ t("UI_RESET") }}</span>
             </button>
             <button v-if="seeAllCount > 10" type="button" @click="openFilterDialog">
-              {{ t("UI_FILTER_SEE_ALL", { count: seeAllLabel }) }}
+              <span>{{ t("UI_FILTER_SEE_ALL", { count: seeAllLabel }) }}</span>
               <span class="as-kbd">F4</span>
             </button>
           </div>

@@ -1,23 +1,18 @@
 <script setup lang="ts">
 import type { ColumnDef } from "@atscript/ui";
 import type { ColumnWidthsMap } from "@atscript/ui-table";
-import { resolveColumnWidth } from "../../composables/use-column-header-drag-resize";
+import { columnWidthStyle } from "../../composables/use-column-header-drag-resize";
 
-const props = defineProps<{
+defineProps<{
   columns: ColumnDef[];
   columnWidths: ColumnWidthsMap;
   /** Whether the leading select placeholder `<col>` renders. */
   hasSelect: boolean;
   /** Whether the trailing filler `<col>` renders. */
   withFiller: boolean;
+  /** The `@ui.table.fill` column — its `<col>` gets no width (see `useFillColumn`). */
+  fillPath?: string;
 }>();
-
-// Per-`<col>` width style. Shares `resolveColumnWidth` with the header `<th>`
-// so col and th never disagree; render `{ width }` only when defined.
-function colStyle(col: ColumnDef): { width: string } | undefined {
-  const w = resolveColumnWidth(props.columnWidths, col);
-  return w ? { width: w } : undefined;
-}
 </script>
 
 <template>
@@ -35,9 +30,10 @@ function colStyle(col: ColumnDef): { width: string } | undefined {
       v-for="col in columns"
       :key="col.path"
       :data-column-path="col.path"
-      :style="colStyle(col)"
+      :style="columnWidthStyle(columnWidths, col, fillPath)"
     />
-    <!-- Trailing filler col; absorbs leftover space, no width. -->
+    <!-- Trailing filler col; absorbs leftover space, no width. Not rendered
+         when a fill column takes that space. -->
     <col v-if="withFiller" class="as-col-filler" />
   </colgroup>
 </template>

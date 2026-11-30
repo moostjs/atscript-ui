@@ -148,10 +148,23 @@ visible range and calls `state.loadRange(skip, limit)`:
 - Successive viewport changes that already have cached rows DON'T
   refetch; the cache is the single source of truth until
   `state.invalidate()` is called.
+- When a query lands — the first one, and each one after a filter, sort
+  or search change — the table loads the rest of its viewport and the
+  read-ahead rows below it right away, without waiting for a scroll, so a
+  viewport taller than one block shows no leftover skeleton rows (since
+  0.1.201). Each block is requested once per query this way; a block that
+  failed is asked for again on the next scroll or re-query.
 
 `state.results` and `state.windowCache` share row references — when a
 forward / backward scroll reveals contiguous already-loaded rows, the
 state merges them into `results` so existing UI bindings stay stable.
+
+### Touch
+
+On a touch screen a drag on the rows keeps the direction it starts in: up
+or down moves the rows, sideways scrolls a table wider than its container
+(since 0.1.201 — before, only a drag on the header scrolled sideways). A
+dominantly sideways trackpad gesture scrolls sideways the same way.
 
 ### Tunables on `<AsWindowTable>`
 

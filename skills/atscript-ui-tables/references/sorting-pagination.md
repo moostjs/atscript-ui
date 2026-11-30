@@ -168,6 +168,10 @@ Plus the shared props above (`select`, `rowDelete`, `rowActionsColumn` (since 0.
 
 Pagination is replaced by **block-aligned fetching**: the table fetches fixed-size blocks (default 100 rows) as the viewport scrolls into them and caches them keyed by absolute index. You don't drive this directly — `<AsWindowTable>` reads rows via `state.dataAt(absIndex)` / `state.loadingAt(absIndex)` / `state.errorAt(absIndex)` (see [query.md](query.md)). Tune the fetch behavior via the props below.
 
+When a query lands (the first one, and each after a filter / sort / search change) the table loads the rest of its viewport and the read-ahead rows below it without waiting for a scroll — a viewport taller than `blockSize` has no leftover skeleton rows (since 0.1.201; before, rows past the first block stayed skeletons until a scroll). Each block is requested once per query this way; a failed block is asked for again on the next scroll or re-query.
+
+Touch (since 0.1.201): a drag on the rows keeps the direction it starts in — up/down moves the rows, sideways scrolls a table wider than its container (before, only the header scrolled sideways). A dominantly sideways trackpad gesture scrolls sideways too.
+
 Tunables for `<AsTableRoot>` in window-mode tables:
 
 | Prop                    | Default | Effect                                                                                                                                     |

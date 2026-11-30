@@ -563,6 +563,27 @@ export const uiAnnotations: TAnnotationsTree = {
         },
       }),
 
+      fill: new AnnotationSpec({
+        description:
+          "Makes this column **take the spare width** of a table wider than its columns, " +
+          "in place of the empty filler column after the last one. Its width " +
+          "(`@ui.table.width` or the computed default) is its minimum; every other column " +
+          "keeps its own width, and on a narrow container the table scrolls sideways " +
+          "instead of squeezing the columns. Dragging the fill column wider raises its " +
+          "minimum. When several visible columns carry " +
+          "it, the first one in display order fills." +
+          "\n\n**Example:**\n" +
+          "```atscript\n" +
+          "@ui.table.fill\n" +
+          '@ui.table.width "28ch"\n' +
+          "description: string\n" +
+          "```\n",
+        nodeType: ["prop"],
+        // Which column fills is a layout decision of the declaring interface's
+        // table — a referring field must not take over another table's spare width.
+        passedWhenReferred: false,
+      }),
+
       component: new AnnotationSpec({
         description: "Named component override for the table-cell renderer.",
         nodeType: ["prop", "interface", "type"],

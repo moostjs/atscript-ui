@@ -31,6 +31,8 @@ const props = withDefaults(
     selectedCount?: number;
     /** Whether the trailing `<th class="as-th-filler">` renders. */
     withFiller?: boolean;
+    /** The `@ui.table.fill` column — its `<th>` gets no width (see `useFillColumn`). */
+    fillPath?: string;
     /** Optional double-click auto-fit on the resize handle (base only). */
     enableAutoFit?: boolean;
   }>(),
@@ -88,6 +90,7 @@ const {
   columnWidths: () => props.columnWidths,
   onReorder: (from, to, position) => emit("reorder", from, to, position),
   onResize: (path, width) => emit("resize", path, width),
+  fillPath: () => props.fillPath,
   onAutoFit: props.enableAutoFit
     ? (th, path) => {
         const table = th.closest("table") as HTMLTableElement | null;
@@ -215,7 +218,7 @@ const { t } = useAsTexts();
         :data-column-path="col.path"
         :draggable="(reorderable && !col.fixed) || undefined"
         :class="[thClasses(col.path), col.fixed ? 'as-th-fixed' : undefined]"
-        :style="widthStyle(col)"
+        :style="widthStyle(col, fillPath)"
         :aria-label="col.fixed && col.path === ROW_ACTIONS_PATH ? t('UI_TABLE_ACTIONS') : undefined"
         @dragstart="col.fixed ? undefined : onHeaderDragStart($event)"
         @dragover="col.fixed ? undefined : onHeaderDragOver($event)"

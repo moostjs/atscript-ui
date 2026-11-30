@@ -39,6 +39,7 @@ Annotations cluster into five namespaces:
 | `@ui.table.component "name"`     | component name             | `prop`, `type`, `interface` | Named component override for custom cells — looked up in the `:components` map passed to `<AsTableRoot>`. The dedicated mechanism for hand-rolled renderers. Wins over `@ui.table.type` when both resolve.                                                                                                                                                                                                                                                                              |
 | `@ui.table.selectWith "field"`   | sibling leaf field path    | `prop`, `type`              | Extra sibling leaf field a custom cell needs, fetched into `$select` whenever this column is visible. Never a column itself. Repeatable; see [Custom Cells](/tables/custom-cells).                                                                                                                                                                                                                                                                                                      |
 | `@ui.table.width "240px"`        | CSS width string           | `prop`, `type`              | Default column width. Double-clicking the resize handle auto-fits to content; the column menu's _Reset width_ entry restores this value.                                                                                                                                                                                                                                                                                                                                                |
+| `@ui.table.fill`                 | —                          | `prop`                      | The column takes the spare width of a table wider than its columns, in place of the empty filler column; its width is its minimum. The first visible one in display order wins. See [Filling a wide table](#filling-a-wide-table).                                                                                                                                                                                                                                                      |
 | `@ui.table.exclude`              | —                          | `prop`, `type`              | Completely removes the field from the table: it never becomes a column, is not displayable/filterable/sortable, and does not appear in the config dialog (users cannot add it). The field stays in the type — readable/writable in forms — and remains a valid `@ui.table.selectWith` target, so its data can still ride in the row payload to feed a custom cell. Trade-off: the field can never be shown as its own column. Default column visibility is controlled by table presets. |
 | `@ui.table.order N`              | `number`                   | `prop`, `type`              | Initial column ordering. Lower values appear first. User-driven reorder still mutates `state.columnNames` and is preserved per-preset / per-URL-state.                                                                                                                                                                                                                                                                                                                                  |
 | `@ui.table.attr "name", "value"` | name, value                | `prop`, `type`              | Custom attribute or component prop applied to the rendered `<td>`. Repeatable.                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -58,6 +59,39 @@ username: string
 ```
 
 Without `@ui.table.width`, a column's default width follows its type (`@expect.maxLength` for text, the longest option label for booleans and enums) and is never narrower than its header label needs, up to 320px.
+
+### Filling a wide table
+
+_Since 0.1.201._ A table wider than its columns shows the spare width as an
+empty column after the last one. Mark one column `@ui.table.fill` to give it
+that width instead:
+
+```atscript
+@ui.table.fill
+@ui.table.width "28ch"
+description: string
+```
+
+- The fill column's own width (`@ui.table.width`, or the default) is its
+  minimum. Every other column keeps its width.
+- The table is never narrower than the sum of its column widths: in a narrow
+  container (a side sheet, a phone) it scrolls sideways instead of squeezing
+  the columns.
+- Resizing another column moves it by exactly the drag. Dragging the fill
+  column wider raises its minimum; dragging it narrower changes nothing while
+  it has spare width, and below a width the user set in px it lowers the
+  minimum. _Reset width_ returns it to the default.
+- Every column's width must be a CSS length (`240px`, `12em`, `28ch`), not a
+  keyword such as `auto` or `fit-content` or a bare `0` — with one of those
+  the table is no longer kept at least as wide as its columns.
+- When several visible columns carry it, the first one in display order
+  fills; hide or move it and the next takes over. With none visible, the
+  filler column is back.
+- It stays with the interface that declares it: a field referring to the prop
+  from another interface (`description: Ticket.description`) does not fill
+  that interface's table.
+
+`<AsTable>` and `<AsWindowTable>` both honour it, with or without a header.
 
 ## `@ui.table.fn.*` — dynamic column annotations
 

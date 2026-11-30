@@ -47,7 +47,8 @@ const props = defineProps<{
   hasSelectSlot: boolean;
   /** Set only when some column carries cell bindings. */
   cellResolver?: CellResolver;
-  stretch: boolean;
+  /** Whether the trailing filler `<td>` renders. */
+  withFiller: boolean;
   slotRev: number;
   onRowClick: (row: Record<string, unknown>, event: MouseEvent, index: number) => void;
   onRowDblClick: (row: Record<string, unknown>, event: MouseEvent, index: number) => void;
@@ -137,6 +138,6 @@ const { t } = useAsTexts();
         <component v-else :is="cellComponents[col.path]" :row="row" :column="col" role="gridcell" />
       </template>
     </template>
-    <td v-if="stretch" class="as-td-filler" role="gridcell" />
+    <td v-if="withFiller" class="as-td-filler" role="gridcell" />
   </tr>
 </template>

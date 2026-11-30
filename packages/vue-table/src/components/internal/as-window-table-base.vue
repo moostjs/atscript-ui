@@ -22,8 +22,10 @@ import { useCellResolver } from "../../composables/use-cell-resolver";
 import { useCellComponents } from "../../composables/use-cell-components";
 import { useRafBatch } from "../../composables/use-raf-batch";
 import { useTableColumnHandlers } from "../../composables/use-table-column-handlers";
+import { useFillColumn } from "../../composables/use-fill-column";
 import { toSelectAllState } from "../../composables/state/create-selection";
 import { getCellValue } from "../../utils/get-cell-value";
+import { ROW_POOL_CELL_STYLE } from "../../utils/row-pool";
 import AsTableColgroup from "./as-table-colgroup.vue";
 import AsTableHeader from "./as-table-header.vue";
 import AsTableStatus from "./as-table-status.vue";
@@ -122,6 +124,13 @@ const headerColumns = computed(() =>
 );
 
 const hasValue = computed(() => props.select !== "none");
+
+// `@ui.table.fill`: the fill column takes the spare width — no filler column then.
+const { fillPath, withFiller, tableStyle } = useFillColumn({
+  columns: () => columns.value,
+  columnWidths: () => state.columnWidths.value,
+  hasSelect: () => hasValue.value,
+});
 const hasActiveFilters = computed(() => filledFilterCount(state.filters.value) > 0);
 
 /**
@@ -322,27 +331,41 @@ watch([() => state.activeIndex.value, () => state.viewportRowCount.value], ([idx
   }
 });
 
-let touchStartY: number | null = null;
-let touchStartTopIndex = 0;
+// Touch drags lock to one axis per gesture, on the first move past
+// `TOUCH_AXIS_SLOP_PX`: a vertical drag moves the window, a sideways one is
+// left to the browser so the wrapper scrolls horizontally — the touch twin of
+// `onWheel`'s rule. The pool's cells carry `touch-action: pan-x`
+// (`ROW_POOL_CELL_STYLE`), so the browser never pans vertically from the rows,
+// whenever it commits to a pan; cancelling a vertical move is only a fallback,
+// skipped once the browser has made the move uncancelable.
+const TOUCH_AXIS_SLOP_PX = 6;
+/** The gesture in progress: start point, start `topIndex`, and the axis once locked. */
+let gesture: { x: number; y: number; top: number; axis?: "x" | "y" } | null = null;
 
 function onTouchStart(event: TouchEvent) {
   const touch = event.touches[0];
   if (!touch) return;
-  touchStartY = touch.clientY;
-  touchStartTopIndex = state.topIndex.value;
+  gesture = { x: touch.clientX, y: touch.clientY, top: state.topIndex.value };
 }
 
 function onTouchMove(event: TouchEvent) {
   const touch = event.touches[0];
-  if (touch === undefined || touchStartY === null) return;
+  if (touch === undefined || gesture === null) return;
+  if (gesture.axis === undefined) {
+    const dx = Math.abs(touch.clientX - gesture.x);
+    const dy = Math.abs(touch.clientY - gesture.y);
+    if (dx < TOUCH_AXIS_SLOP_PX && dy < TOUCH_AXIS_SLOP_PX) return;
+    gesture.axis = dx > dy ? "x" : "y";
+  }
+  if (gesture.axis === "x") return;
+  if (event.cancelable) event.preventDefault();
   if (props.rowHeight <= 0) return;
-  const delta = touchStartY - touch.clientY;
-  const rowsDelta = Math.trunc(delta / props.rowHeight);
-  state.topIndex.value = clamp(touchStartTopIndex + rowsDelta);
+  const rowsDelta = Math.trunc((gesture.y - touch.clientY) / props.rowHeight);
+  state.topIndex.value = clamp(gesture.top + rowsDelta);
 }
 
 function onTouchEnd() {
-  touchStartY = null;
+  gesture = null;
 }
 
 function onRowClick(row: Row, event: MouseEvent, absIdx: number) {
@@ -464,6 +487,7 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
     <div ref="wrapperRef" class="as-window-table-wrapper">
       <table
         class="as-table as-table-stretch"
+        :style="tableStyle"
         role="grid"
         :aria-rowcount="state.totalCount.value + 1"
         :aria-multiselectable="select === 'multi' ? 'true' : undefined"
@@ -472,7 +496,8 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
           :columns="columns"
           :column-widths="state.columnWidths.value"
           :has-select="hasValue"
-          :with-filler="true"
+          :with-filler="withFiller"
+          :fill-path="fillPath"
         />
         <AsTableHeader
           v-if="!headless"
@@ -487,7 +512,8 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
           :has-select-column="hasValue"
           :select-all-state="selectAllState"
           :selected-count="state.selectedCount.value"
-          :with-filler="true"
+          :with-filler="withFiller"
+          :fill-path="fillPath"
           :enable-auto-fit="true"
           :aria-rowindex="1"
           @sort="onSort"
@@ -516,8 +542,9 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
           @wheel="onWheel"
           @keydown="onKeydown"
           @touchstart="onTouchStart"
-          @touchmove.prevent="onTouchMove"
+          @touchmove="onTouchMove"
           @touchend="onTouchEnd"
+          @touchcancel="onTouchEnd"
         >
           <template v-for="slot in visibleSlots" :key="`slot-${slot.s}`">
             <!--
@@ -552,6 +579,7 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
                 :verdict="slot.selectable"
                 :select="select"
                 :select-on="selectOn"
+                :style="ROW_POOL_CELL_STYLE"
               >
                 <!-- Always forwarded (a conditional slot would re-render every
                      row's select cell on each pass); an absent renderer slot
@@ -566,7 +594,12 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
                     v-for="bindings in [cellResolver(col, slot.row as Row, slot.abs)]"
                     :key="0"
                   >
-                    <td v-if="cellSlotFlags[col.path]" role="gridcell" v-bind="bindings">
+                    <td
+                      v-if="cellSlotFlags[col.path]"
+                      role="gridcell"
+                      v-bind="bindings"
+                      :style="ROW_POOL_CELL_STYLE"
+                    >
                       <slot
                         :name="`cell-${col.path}`"
                         :row="slot.row"
@@ -581,13 +614,14 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
                       :column="col"
                       role="gridcell"
                       v-bind="bindings"
+                      :style="ROW_POOL_CELL_STYLE"
                     />
                   </template>
                 </template>
               </template>
               <template v-else>
                 <template v-for="col in columns" :key="col.path">
-                  <td v-if="cellSlotFlags[col.path]" role="gridcell">
+                  <td v-if="cellSlotFlags[col.path]" role="gridcell" :style="ROW_POOL_CELL_STYLE">
                     <slot
                       :name="`cell-${col.path}`"
                       :row="slot.row"
@@ -601,16 +635,23 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
                     :row="slot.row"
                     :column="col"
                     role="gridcell"
+                    :style="ROW_POOL_CELL_STYLE"
                   />
                 </template>
               </template>
-              <td class="as-td-filler" role="gridcell" />
+              <td
+                v-if="withFiller"
+                class="as-td-filler"
+                role="gridcell"
+                :style="ROW_POOL_CELL_STYLE"
+              />
             </tr>
             <AsWindowSkeletonRow
               v-else
               :columns="columns"
               :row-height="rowHeight"
               :has-select="hasValue"
+              :with-filler="withFiller"
               :errored="slot.errored"
             />
           </template>

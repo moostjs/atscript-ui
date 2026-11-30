@@ -10,6 +10,12 @@ export interface UseColumnHeaderDragResizeOptions {
   columnWidths: () => ColumnWidthsMap;
   onReorder: (fromPath: string, toPath: string, position: ColumnReorderPosition) => void;
   onResize: (path: string, width: string) => void;
+  /**
+   * The `@ui.table.fill` column (see `useFillColumn`). Its rendered width
+   * includes the spare width, so a drag commits only what goes past it; a
+   * narrower result keeps the stored width.
+   */
+  fillPath?: () => string | undefined;
   /** Optional double-click auto-fit. When omitted, dblclick is a no-op. */
   onAutoFit?: (th: HTMLTableCellElement, path: string) => void;
 }
@@ -31,6 +37,21 @@ export function resolveColumnWidth(
   return columnWidths[col.path]?.w ?? col.width;
 }
 
+/**
+ * Inline `{ width }` for a column's `<col>` / `<th>` via
+ * {@link resolveColumnWidth}; none for the `@ui.table.fill` column (see
+ * `useFillColumn`) or a column without a width.
+ */
+export function columnWidthStyle(
+  columnWidths: ColumnWidthsMap,
+  col: ColumnDef,
+  fillPath?: string,
+): { width: string } | undefined {
+  if (col.path === fillPath) return undefined;
+  const w = resolveColumnWidth(columnWidths, col);
+  return w ? { width: w } : undefined;
+}
+
 function pathOf(event: Event): string | null {
   return (event.currentTarget as HTMLElement | null)?.dataset.columnPath ?? null;
 }
@@ -49,6 +70,10 @@ export function useColumnHeaderDragResize(opts: UseColumnHeaderDragResizeOptions
   const resizingPath = ref<string | null>(null);
   let resizeStartX = 0;
   let resizeStartWidth = 0;
+  /** Dragging the fill column, its stored width at drag start, and that width in px if known. */
+  let resizeFill = false;
+  let resizeFillStored: string | undefined;
+  let resizeFillStoredPx = Number.NaN;
   // pointermove fires >120Hz; coalesce so widthStyle re-evaluates once per frame.
   const resizeBatch = useRafBatch<{ path: string; width: string }>(({ path, width }) =>
     opts.onResize(path, width),
@@ -113,6 +138,11 @@ export function useColumnHeaderDragResize(opts: UseColumnHeaderDragResizeOptions
     resizingPath.value = found.path;
     resizeStartX = event.clientX;
     resizeStartWidth = found.th.getBoundingClientRect().width;
+    resizeFill = found.path === opts.fillPath?.();
+    resizeFillStored = resizeFill ? opts.columnWidths()[found.path]?.w : undefined;
+    resizeFillStoredPx = resizeFillStored?.endsWith("px")
+      ? Number.parseFloat(resizeFillStored)
+      : Number.NaN;
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   }
 
@@ -121,6 +151,15 @@ export function useColumnHeaderDragResize(opts: UseColumnHeaderDragResizeOptions
     const next = Math.round(
       Math.max(resizeStartWidth + (event.clientX - resizeStartX), opts.columnMinWidth()),
     );
+    // A fill column narrowed within its spare room keeps its stored width:
+    // committing the rendered one would make it the column's minimum. Below a
+    // stored px width the drag is committed (it lowers the minimum).
+    if (resizeFill && next <= resizeStartWidth && !(next < resizeFillStoredPx)) {
+      if (resizeFillStored !== undefined) {
+        resizeBatch.schedule({ path: resizingPath.value, width: resizeFillStored });
+      }
+      return;
+    }
     resizeBatch.schedule({ path: resizingPath.value, width: `${next}px` });
   }
 
@@ -136,9 +175,8 @@ export function useColumnHeaderDragResize(opts: UseColumnHeaderDragResizeOptions
     opts.onAutoFit(found.th, found.path);
   }
 
-  function widthStyle(col: ColumnDef): { width: string } | undefined {
-    const w = resolveColumnWidth(opts.columnWidths(), col);
-    return w ? { width: w } : undefined;
+  function widthStyle(col: ColumnDef, fillPath?: string): { width: string } | undefined {
+    return columnWidthStyle(opts.columnWidths(), col, fillPath);
   }
 
   function thClasses(path: string): Record<string, boolean> {
