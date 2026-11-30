@@ -81,6 +81,7 @@ declare global {
     "ui.form.fn.options": string
     "ui.form.fn.attr": ({ name: string, fn: string })[]
     "ui.table.width": string
+    "ui.table.fill": boolean
     "ui.table.component": string
     "ui.table.exclude": boolean
     "ui.table.attr": ({ name: string, value: string })[]

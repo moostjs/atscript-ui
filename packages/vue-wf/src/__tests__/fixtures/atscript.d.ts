@@ -65,6 +65,7 @@ declare global {
     "ui.form.suffix.ref": string
     "ui.form.suffix.icon": string
     "ui.table.width": string
+    "ui.table.fill": boolean
     "ui.table.component": string
     "ui.table.exclude": boolean
     "ui.table.attr": ({ name: string, value: string })[]

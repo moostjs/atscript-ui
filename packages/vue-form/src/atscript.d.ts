@@ -81,6 +81,7 @@ declare global {
     "ui.form.fn.options": string
     "ui.form.fn.attr": ({ name: string, fn: string })[]
     "ui.table.width": string
+    "ui.table.fill": boolean
     "ui.table.component": string
     "ui.table.exclude": boolean
     "ui.table.attr": ({ name: string, value: string })[]
@@ -109,6 +110,7 @@ declare global {
     "ui.nav.hidden": boolean
     "ui.array.add.label": string
     "ui.array.remove.label": string
+    "db.onUpdate.now": boolean
     "db.column.version": boolean
     "db.rel.from": boolean
     "db.rel.to": boolean
