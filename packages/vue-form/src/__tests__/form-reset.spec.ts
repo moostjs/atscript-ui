@@ -735,15 +735,16 @@ describe("value-help fields in a new form (since 0.1.197)", () => {
     expect(vm.isDirty).toBe(false);
   });
 
-  it("a submit with them unset shows the error of a missing value on each field and is not sent", async () => {
+  it("a submit with them unset shows the required error under each picker and is not sent", async () => {
     const { wrapper, formData, vm } = await mountNewOrder();
     expect(formData.value).toStrictEqual({ qty: 0 });
 
     vm.submit();
     await nextTick();
 
-    // `@meta.required` words it; without it the field reports its missing value.
-    expect(errorOf(wrapper, "Store")).not.toBe("");
+    // `@meta.required` words it; without it the picker reports the required text
+    // (since 0.1.198 — before, the type error "Expected number, got undefined").
+    expect(errorOf(wrapper, "Store")).toBe("Must not be empty");
     expect(errorOf(wrapper, "City")).toBe("Pick a city");
     expect(errorOf(wrapper, "Quantity")).toBe("");
     expect(wrapper.emitted("submit")).toBeUndefined();

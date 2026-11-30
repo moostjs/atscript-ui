@@ -390,6 +390,7 @@ const formValidate = createFieldValidator(prop, {
   rootOnly: isStructured || isUnion,
   t,
   served: () => modelT() === undefined,
+  picker: props.field.picker,
 });
 
 // ── Helpers for v-model with absolute path support ──────────

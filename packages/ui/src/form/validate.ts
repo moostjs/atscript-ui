@@ -1,16 +1,33 @@
 import type {
   TAtscriptAnnotatedType,
+  TAtscriptTypeArray,
+  TAtscriptTypeComplex,
+  TAtscriptTypeFinal,
+  TAtscriptTypeObject,
   TError,
   TValidatorOptions,
   TValidatorPlugin,
 } from "@atscript/typescript/utils";
-import { localizeErrors, normalizeForType, Validator } from "@atscript/typescript/utils";
+import {
+  localizeErrors,
+  normalizeForType,
+  VALIDATOR_MESSAGES,
+  Validator,
+} from "@atscript/typescript/utils";
 import { createDbValidatorPlugin, type DbValidationContext } from "@atscript/db/validator";
-import { DB_COLUMN_DERIVED, DB_REL_FK, UI_FORM_VALIDATE } from "../shared/annotation-keys";
+import {
+  DB_COLUMN_DERIVED,
+  DB_REL_FK,
+  EXPECT_MESSAGE,
+  META_REQUIRED,
+  UI_FORM_VALIDATE,
+} from "../shared/annotation-keys";
+import { isForeignKey, isValueHelpPicker } from "../value-help/extract-ref";
 import { isSkippedNavField } from "./skipped-nav";
 import { validatorErrorsToMap } from "./error-utils";
+import { resolveOriginalProp } from "./create-form-def";
 import type { FormDef, FormFieldDef } from "./types";
-import { childFields } from "./types";
+import { isArrayField, isObjectField, isTupleField, isUnionField } from "./types";
 import { getUiTexts, type UiT } from "../i18n/ui-texts";
 
 /** Per-call options for the form validator function. */
@@ -97,6 +114,41 @@ const serverManagedPlugin: TValidatorPlugin = (ctx, def, value) => {
   );
 };
 
+/**
+ * A required value-help picker left unpicked — absent, `null` (its ×), or `""`
+ * for a string foreign key (never a key; a `@ui.valueHelp` binding on a plain
+ * string column takes `""`, as the server does) — fails with code `REQUIRED`
+ * and its `@expect.message`, else the code's text ("Must not be empty"), as
+ * `@meta.required` reports a missing value (a number field may not carry
+ * `@meta.required`). A `@meta.required` field keeps the validator's own rule
+ * (its message).
+ *
+ * Only for `pickers`: the props of the fields the form renders as a picker
+ * ({@link collectPickerProps}, or the per-field validator's own `picker`
+ * prop) — not an array item, a tuple position or a union branch, which keep
+ * the validation they had.
+ *
+ * Listed last, as the validator checks `@meta.required` after its plugins: an
+ * absent FK the database fills passes first ({@link serverManagedPlugin}), and
+ * a field's own `@ui.form.validate` words its error.
+ */
+function missingPickPlugin(pickers: ReadonlySet<TAtscriptAnnotatedType>): TValidatorPlugin {
+  return (ctx, def, value) => {
+    if (value !== undefined && value !== null && value !== "") return undefined;
+    if (!pickers.has(def) || def.optional || def.metadata.has(META_REQUIRED)) return undefined;
+    if (value === "") {
+      const stringKey = (def.type as TAtscriptTypeFinal).designType === "string";
+      if (!stringKey || !isForeignKey(def)) return undefined;
+    }
+    const custom = def.metadata.get(EXPECT_MESSAGE);
+    ctx.error(custom || VALIDATOR_MESSAGES.REQUIRED, undefined, undefined, {
+      code: "REQUIRED",
+      custom: !!custom,
+    });
+    return false;
+  };
+}
+
 /** A view of `def` without its `@db.rel.FK` marker — `def` itself when it has none. */
 function withoutFk(def: TAtscriptAnnotatedType): TAtscriptAnnotatedType {
   if (!def.metadata.has(DB_REL_FK)) return def;
@@ -113,26 +165,84 @@ function withoutFk(def: TAtscriptAnnotatedType): TAtscriptAnnotatedType {
  * it is not derived (an interface's stamp below a union of several types, too)
  * stays validated. A recursive type's def graph is cyclic: each field def is
  * visited once.
+ *
+ * Each field's prop is read from `def.type`, the type the validator walks,
+ * along the field's path — not from the field def: a def a Vue form holds
+ * reactive hands out proxies of the props of a compiled type, which the
+ * validator visits raw (fixed in 0.1.198).
  */
 function collectDerivedProps(def: FormDef): Set<TAtscriptAnnotatedType> {
   const derived = new Set<TAtscriptAnnotatedType>();
   const kept = new Set<TAtscriptAnnotatedType>();
   const seen = new Set<FormFieldDef>();
-  const walk = (fields: FormFieldDef[]): void => {
+  const walkFields = (fields: FormFieldDef[], type: TAtscriptAnnotatedType): void => {
     for (const field of fields) {
-      if (seen.has(field)) continue;
-      seen.add(field);
-      if (field.derived) {
-        derived.add(field.prop);
-        continue;
-      }
-      kept.add(field.prop);
-      walk(childFields(field));
+      const prop =
+        field.path === ""
+          ? type
+          : type.type.kind === "object"
+            ? resolveOriginalProp(type as TAtscriptAnnotatedType<TAtscriptTypeObject>, field.path)
+            : undefined;
+      if (prop) walkField(field, prop);
     }
   };
-  walk(def.fields);
+  const walkField = (field: FormFieldDef, prop: TAtscriptAnnotatedType): void => {
+    if (seen.has(field)) return;
+    seen.add(field);
+    if (field.derived) {
+      derived.add(prop);
+      return;
+    }
+    kept.add(prop);
+    if (isObjectField(field)) return walkFields(field.objectDef.fields, prop);
+    if (isArrayField(field))
+      return walkField(field.itemField, (prop.type as TAtscriptTypeArray).of);
+    // A tuple's positions, a union's variants: one per item, in order.
+    const items = (prop.type as TAtscriptTypeComplex).items ?? [prop];
+    if (isTupleField(field)) {
+      field.itemFields.forEach((f, i) => walkField(f, items[i] ?? prop));
+    } else if (isUnionField(field)) {
+      field.unionVariants.forEach((v, i) => {
+        const item = items[i] ?? prop;
+        if (v.def) walkFields(v.def.fields, item);
+        if (v.itemField) walkField(v.itemField, item);
+      });
+    }
+  };
+  walkFields(def.fields, def.type);
   for (const prop of kept) derived.delete(prop);
   return derived;
+}
+
+/**
+ * The props of the fields the form renders as a value-help picker
+ * ({@link FormFieldDef.picker}): every object property of `type` at any depth
+ * (a nested object, an object row of an array, a union's object variant) that
+ * {@link isValueHelpPicker} accepts — not an array item, a tuple position or a
+ * union branch. Read from the type the validator walks, so the props are the
+ * nodes it visits: a def a Vue form holds reactive hands out proxies of them.
+ * A recursive type is visited once per node.
+ */
+function collectPickerProps(type: TAtscriptAnnotatedType): Set<TAtscriptAnnotatedType> {
+  const pickers = new Set<TAtscriptAnnotatedType>();
+  const seen = new Set<TAtscriptAnnotatedType>();
+  const walk = (node: TAtscriptAnnotatedType): void => {
+    if (seen.has(node)) return;
+    seen.add(node);
+    const t = node.type;
+    if (t.kind === "object") {
+      for (const prop of (t as TAtscriptTypeObject).props.values()) {
+        if (isValueHelpPicker(prop)) pickers.add(prop);
+        else walk(prop);
+      }
+    } else if (t.kind === "array") {
+      walk((t as TAtscriptTypeArray).of);
+    } else if (t.kind !== "") {
+      for (const item of (t as TAtscriptTypeComplex).items) walk(item);
+    }
+  };
+  walk(type);
+  return pickers;
 }
 
 // ── Default validator plugin registry ────────────────────────
@@ -170,6 +280,7 @@ export function getDefaultValidatorPlugins(): TValidatorPlugin[] {
 export function getFormValidator(def: FormDef, opts?: Partial<TValidatorOptions>): FormValidator {
   const derived = collectDerivedProps(def);
   const derivedPlugin: TValidatorPlugin = (_ctx, prop) => (derived.has(prop) ? true : undefined);
+  const pickers = collectPickerProps(def.type);
   const options: Partial<TValidatorOptions> = {
     unknownProps: "ignore",
     ...opts,
@@ -178,6 +289,7 @@ export function getFormValidator(def: FormDef, opts?: Partial<TValidatorOptions>
       serverManagedPlugin,
       ...defaultValidatorPlugins,
       ...(opts?.plugins ?? []),
+      ...(pickers.size > 0 ? [missingPickPlugin(pickers)] : []),
     ],
   };
   const validator = new Validator(def.type, options);
@@ -214,6 +326,12 @@ export interface TFieldValidatorOptions {
    * own annotations are then not looked up as ids again. Codes are still translated.
    */
   served?: () => boolean;
+  /**
+   * The prop is a field the form renders as a value-help picker
+   * ({@link FormFieldDef.picker}): left unpicked, a required one fails with
+   * code `REQUIRED`, as the form validator reports it. Since 0.1.198.
+   */
+  picker?: boolean;
 }
 
 /**
@@ -266,7 +384,11 @@ export function createFieldValidator(
       options = {
         plugins: rootOfContainer
           ? [skipDescendantsPlugin, serverManagedPlugin, ...defaultValidatorPlugins]
-          : [serverManagedPlugin, ...defaultValidatorPlugins],
+          : [
+              serverManagedPlugin,
+              ...defaultValidatorPlugins,
+              ...(opts?.picker ? [missingPickPlugin(new Set([prop]))] : []),
+            ],
       };
       cached = new Validator(prop, options);
     }

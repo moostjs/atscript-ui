@@ -2,6 +2,9 @@ import type { TAtscriptAnnotatedType, TAtscriptTypeObject } from "@atscript/type
 import {
   DB_HTTP_PATH,
   DB_REL_FK,
+  UI_FORM_COMPONENT,
+  UI_FORM_TYPE,
+  UI_TYPE,
   UI_VALUE_HELP,
   UI_VALUE_HELP_COLUMN,
   UI_VALUE_HELP_FILL,
@@ -144,4 +147,42 @@ export function extractValueHelp(prop: TAtscriptAnnotatedType): ValueHelpInfo | 
   }
 
   return undefined;
+}
+
+/** Field types that still pick from the value help: the picker, a dropdown or radio group of the dictionary. */
+const PICKER_TYPES = new Set(["ref", "select", "radio"]);
+
+/**
+ * Whether the form renders `prop` as a value-help picker: a scalar with a value
+ * help ({@link extractValueHelp}) whose `@ui.form.type` / `@ui.type`, if any,
+ * still picks from it (`tags` edits an array only, so a scalar ignores it) —
+ * or that names its own component (`@ui.form.component`, which wins over the
+ * type: a custom picker). Any other type, a custom type name included, makes a
+ * plain field (an FK typed `text`). A union-typed field renders as a union or a
+ * select instead.
+ */
+export function isValueHelpPicker(prop: TAtscriptAnnotatedType): boolean {
+  if (prop.type.kind !== "" || extractValueHelp(prop) === undefined) return false;
+  if (prop.metadata.has(UI_FORM_COMPONENT)) return true;
+  const declared = (prop.metadata.get(UI_FORM_TYPE) ?? prop.metadata.get(UI_TYPE)) as
+    | string
+    | undefined;
+  return declared === undefined || declared === "tags" || PICKER_TYPES.has(declared);
+}
+
+/**
+ * Whether `prop` holds a foreign key: it carries `@db.rel.FK`, or references a
+ * field that does (a reference chain, as {@link extractValueHelp} walks it).
+ */
+export function isForeignKey(prop: TAtscriptAnnotatedType): boolean {
+  let node: TAtscriptAnnotatedType | undefined = prop;
+  for (let depth = 0; node && depth < MAX_REF_CHAIN_DEPTH; depth++) {
+    if (node.metadata.has(DB_REL_FK)) return true;
+    const target: TAtscriptAnnotatedType | undefined = node.ref?.type();
+    node =
+      target?.type.kind === "object"
+        ? (target.type as TAtscriptTypeObject).props.get(node.ref!.field)
+        : undefined;
+  }
+  return false;
 }

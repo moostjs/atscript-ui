@@ -60,6 +60,14 @@ export interface FormFieldDef {
    */
   valueHelpInfo?: ValueHelpInfo;
   /**
+   * A property of an object (at any depth: a nested object, an object row of
+   * an array) that the form renders as a value-help picker. A new form leaves
+   * it unset, and a required one left unpicked fails with code `REQUIRED`
+   * (pass it to `createFieldValidator` as `picker`). An array item, a tuple
+   * position and a union-typed field are none. Since 0.1.198.
+   */
+  picker?: true;
+  /**
    * Server-owned field: a `@db.column.derived` one (read from the type
    * metadata), a computed view column (`CreateFormDefOptions.metaFields`) or,
    * in an edit form, an update-stamped one (see `CreateFormDefOptions.mode`).

@@ -109,6 +109,7 @@ declare global {
     "ui.nav.hidden": boolean
     "ui.array.add.label": string
     "ui.array.remove.label": string
+    "db.onUpdate.now": boolean
     "db.column.version": boolean
     "db.rel.from": boolean
     "db.rel.to": boolean

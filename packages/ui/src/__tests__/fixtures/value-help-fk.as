@@ -120,3 +120,56 @@ export interface PickerlessRefForm {
 
     pair: [NewBookLine.authorId, string]
 }
+
+/// A required picker left unpicked fails as required (since 0.1.198)
+export interface RequiredPickForm {
+    title: string
+
+    pages: number
+
+    @db.rel.FK 'author'
+    authorId: Author.id
+
+    @db.rel.FK 'reviewer'
+    @expect.message 'Pick a reviewer'
+    reviewerId: Author.id
+
+    @db.rel.FK
+    errorCode: ErrorCode.code
+}
+
+/// Value-help fields the form does not render as a picker keep the validation they had (since 0.1.198)
+export interface PickerScopeForm {
+    unionChain: Issue.errorCode | null
+
+    pair: [Issue.errorCode, string]
+
+    codes: Issue.errorCode[]
+
+    @db.rel.FK
+    @ui.type 'text'
+    authorId: Author.id
+
+    @ui.valueHelp ErrorCode, 'code'
+    reviewCode: string
+}
+
+/// A custom picker component (`@ui.form.component`) is still a picker (since 0.1.198)
+export interface ComponentPickerForm {
+    title: string
+
+    @db.rel.FK 'author'
+    @ui.form.component 'author-picker'
+    authorId: Author.id
+
+    /// The component wins over a custom type name
+    @db.rel.FK 'editor'
+    @ui.form.component 'author-picker'
+    @ui.form.type 'author-search'
+    editorId: Author.id
+
+    /// A custom type name alone makes a plain field
+    @db.rel.FK 'reviewer'
+    @ui.form.type 'author-search'
+    reviewerId: Author.id
+}

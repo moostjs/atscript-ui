@@ -6,15 +6,25 @@ import {
   type TValidatorPlugin,
 } from "@atscript/typescript/utils";
 import { DerivedRow } from "../__tests__/fixtures/create-form-def.as";
-import { BookForm, DefaultedBookForm } from "../__tests__/fixtures/value-help-fk.as";
+import {
+  BookForm,
+  ComponentPickerForm,
+  DefaultedBookForm,
+  NewBookForm,
+  PickerScopeForm,
+  RequiredPickForm,
+} from "../__tests__/fixtures/value-help-fk.as";
 import { CountedRow, StampedRow } from "../__tests__/fixtures/update-stamps.as";
 import { createFormDef } from "./create-form-def";
+import { createFormData } from "./path-utils";
+import type { FormArrayFieldDef, FormObjectFieldDef } from "./types";
 import {
   createFieldValidator,
   getDefaultValidatorPlugins,
   getFormValidator,
   setDefaultValidatorPlugins,
 } from "./validate";
+import type { UiT } from "../i18n/ui-texts";
 
 // A create form: the user filled only what they own. `customerId` is a
 // REQUIRED (`@meta.required`, non-optional) `@db.column.derived` field;
@@ -74,6 +84,120 @@ describe("server-managed db fields", () => {
     const def = createFormDef(DerivedRow, { metaFields: { name: { computed: true } } });
     const { name: _, ...rest } = created;
     expect(getFormValidator(def)({ data: rest })).toEqual({});
+  });
+});
+
+describe("a required value-help picker left unpicked (since 0.1.198)", () => {
+  // The form's missing value, not a wrong type: code `REQUIRED`, as `@meta.required`
+  // reports it — which a number field may not carry.
+  const def = createFormDef(RequiredPickForm);
+  const validate = getFormValidator(def);
+  const unpicked = { title: "Dune", pages: 1 };
+  const filled = { ...unpicked, authorId: 2, reviewerId: 3, errorCode: "E1" };
+  const required = {
+    authorId: "Must not be empty",
+    reviewerId: "Pick a reviewer",
+    errorCode: "Must not be empty",
+  };
+
+  it("fails with 'Must not be empty', or its @expect.message", () => {
+    expect(validate({ data: unpicked })).toEqual(required);
+  });
+
+  it("fails the same when the picker's × emptied it: null for a number key, '' for a string key", () => {
+    const cleared = { ...filled, authorId: null, reviewerId: null, errorCode: "" };
+    expect(validate({ data: cleared })).toEqual(required);
+    // A plain string input may hold "".
+    expect(validate({ data: { ...filled, title: "" } })).toEqual({});
+  });
+
+  it("is reported with code REQUIRED, so it translates by the code", () => {
+    const t = ((id: string) => (id === "REQUIRED" ? "Bitte auswählen" : id)) as UiT;
+    expect(validate({ data: unpicked, t })).toEqual({
+      authorId: "Bitte auswählen",
+      reviewerId: "Pick a reviewer",
+      errorCode: "Bitte auswählen",
+    });
+  });
+
+  it("a field's own rule — a plugin before it — words its error first", () => {
+    const withRule = getFormValidator(def, {
+      plugins: [
+        (ctx) => {
+          if (ctx.path !== "authorId") return undefined;
+          ctx.error("Pick an author");
+          return false;
+        },
+      ],
+    });
+    expect(withRule({ data: unpicked })).toEqual({
+      ...required,
+      authorId: "Pick an author",
+    });
+  });
+
+  it("a plain required number input keeps its type error", () => {
+    const { pages: _p, ...noPages } = filled;
+    expect(validate({ data: noPages })).toEqual({ pages: "Expected number, got undefined" });
+  });
+
+  it("the per-field validator (live errors) agrees, given the field's `picker`", () => {
+    const field = (name: string) => {
+      const f = def.fields.find((x) => x.path === name)!;
+      return createFieldValidator(f.prop, { picker: f.picker });
+    };
+    expect(field("authorId")(undefined)).toBe("Must not be empty");
+    expect(field("authorId")(null)).toBe("Must not be empty");
+    expect(field("reviewerId")(undefined)).toBe("Pick a reviewer");
+    expect(field("errorCode")("")).toBe("Must not be empty");
+    expect(field("pages")(undefined)).toBe("Expected number, got undefined");
+    // Without it the prop is validated as before.
+    const authorId = def.flatMap.get("authorId")!;
+    expect(createFieldValidator(authorId)(undefined)).toBe("Expected number, got undefined");
+  });
+
+  it("only for the fields the form renders as a picker: others pass on their seed as before", () => {
+    const scope = createFormDef(PickerScopeForm);
+    expect(scope.fields.filter((f) => f.picker).map((f) => f.path)).toEqual(["reviewCode"]);
+    const seed = createFormData(PickerScopeForm).value;
+    // A union-typed reference, a tuple position, an FK typed `text`; an array item added.
+    expect(seed).toStrictEqual({ unionChain: "", pair: ["", ""], codes: [], authorId: 0 });
+    const validateScope = getFormValidator(scope);
+    expect(validateScope({ data: { ...seed, codes: [""], reviewCode: "E1" } })).toEqual({});
+    // A `@ui.valueHelp` binding on a plain string column takes "" (not a foreign key) ...
+    expect(validateScope({ data: { ...seed, reviewCode: "" } })).toEqual({});
+    // ... and fails when unpicked.
+    expect(validateScope({ data: { ...seed } })).toEqual({ reviewCode: "Must not be empty" });
+  });
+
+  it("a custom picker component (@ui.form.component) is a picker: unset in a new form, required; a custom type name is not", () => {
+    const form = createFormDef(ComponentPickerForm);
+    expect(form.fields.filter((f) => f.picker).map((f) => f.path)).toEqual([
+      "authorId",
+      "editorId",
+    ]);
+    // A custom type name alone (`reviewerId`) is a plain field: seeded 0, validated as before.
+    const seed = createFormData(ComponentPickerForm).value;
+    expect(seed).toStrictEqual({ title: "", reviewerId: 0 });
+    const validateForm = getFormValidator(form);
+    const required = { authorId: "Must not be empty", editorId: "Must not be empty" };
+    expect(validateForm({ data: { ...seed } })).toEqual(required);
+    expect(validateForm({ data: { ...seed, authorId: null, editorId: null } })).toEqual(required);
+  });
+
+  it("marks nested object fields and object rows of an array as pickers", () => {
+    const book = createFormDef(NewBookForm);
+    expect(book.fields.filter((f) => f.picker).map((f) => f.path)).toEqual([
+      "authorId",
+      "errorCode",
+      "reviewCode",
+      "categoryId",
+      "shipping.authorId",
+    ]);
+    const lines = book.fields.find((f) => f.path === "lines") as FormArrayFieldDef;
+    expect(lines.itemField.picker).toBeUndefined();
+    const row = (lines.itemField as FormObjectFieldDef).objectDef.fields;
+    expect(row.filter((f) => f.picker).map((f) => f.path)).toEqual(["authorId"]);
   });
 });
 

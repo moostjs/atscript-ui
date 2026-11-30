@@ -90,6 +90,16 @@ interface FormFieldDef {
    */
   valueHelpInfo?: ValueHelpInfo;
   /**
+   * Set on an object property (at any depth: a nested object, an object row
+   * of an array) the form renders as a value-help picker — the `ref` picker,
+   * or a dropdown / radio group of the dictionary. A new form leaves it
+   * unset; left unpicked, a required one fails with code `REQUIRED`. Not set
+   * on an array item, a tuple position, a union-typed field or a reference
+   * whose `@ui.type` / `@ui.form.type` names anything but `ref` / `select` /
+   * `radio` (`@ui.form.component` keeps it a picker). Since 0.1.198.
+   */
+  picker?: true;
+  /**
    * Set for a field the server owns: `@db.column.derived`, a computed view
    * column (`opts.metaFields`), or an `@db.onUpdate.now` / `.inc` field in an
    * edit form (`opts.mode: "edit"`). `<AsField>` renders it read-only;
@@ -652,6 +662,8 @@ Every supported annotation has a stringly-typed constant exported from `@atscrip
 
 Both validators let server-managed db fields through, so a create form built from a `/meta` type isn't blocked on values the server fills in: a `@db.column.derived` field is never validated, and an absent `@db.default*`, `@db.column.version` or `@db.onUpdate.inc` value passes. A `@db.rel.FK` field stays required — the form, not the server, supplies it — unless it carries a `@db.default*` of its own: the database fills it then, so an absent one passes (since 0.1.197). Since 0.1.144.
 
+Both validators report a required field the form renders as a value-help picker ([`FormFieldDef.picker`](#formfielddef)), left unpicked — absent, `null`, or `""` for a foreign key — with code `REQUIRED`: "Must not be empty", or the field's `@expect.message`, instead of the type error. A `@meta.required` field keeps its own message, a `@ui.valueHelp` binding on a plain string column takes `""`, an absent field with a `@db.default*` of its own passes (an emptied one does not), and a union-typed reference, an array item, a tuple position and a field typed as anything but `ref` / `select` / `radio` validate as before. `getFormValidator` finds the pickers in the type; pass `createFieldValidator` the field's `picker`. Since 0.1.198.
+
 `getFormValidator` also never validates any other field its def marks [`derived`](#formfielddef) — a computed view column, an edit form's `@db.onUpdate.now` / `.inc` field — and neither does `<AsField>`. `createFieldValidator` sees only the prop's annotations. Since 0.1.154.
 
 ### `getFormValidator(def, opts?)`
@@ -689,7 +701,7 @@ Field-level validator with internal `Validator` caching. Returns `true` on succe
 ```typescript
 function createFieldValidator(
   prop: TAtscriptAnnotatedType,
-  opts?: { rootOnly?: boolean; t?: UiT; served?: () => boolean }, // `t` since 0.1.165: words the fallback error; `served` since 0.1.170, see below
+  opts?: { rootOnly?: boolean; t?: UiT; served?: () => boolean; picker?: boolean }, // `t` since 0.1.165: words the fallback error; `served` since 0.1.170, see below; `picker` since 0.1.198: the field's `FormFieldDef.picker`
 ): (value: unknown, externalCtx?: { data: unknown; context: unknown; t?: UiT }) => true | string;
 ```
 

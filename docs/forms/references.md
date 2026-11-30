@@ -569,7 +569,8 @@ entry in the types map — see [Customization](/forms/customization).
 Since 0.1.197 a scalar reference field the form renders as a picker — a scalar
 `@db.rel.FK` field, a [reference chain](#reference-chains) to one, a
 [`@ui.valueHelp` binding](#binding-without-a-foreign-key-ui-valuehelp) (also
-as a [dropdown from a dictionary](#a-dropdown-from-a-dictionary)) — starts
+as a [dropdown from a dictionary](#a-dropdown-from-a-dictionary), or through a
+component of your own named with `@ui.form.component`) — starts
 unset, whatever its key type and whether it is required: in a new form (what
 `createAsFormDef` seeds and what
 [`reset()`](/forms/validation#what-reset-does) writes back), in its nested
@@ -577,26 +578,56 @@ objects, and in an object row added to an array. A `@meta.default` or
 `@ui.form.fn.value` default still applies.
 
 An unset required reference fails validation on submit, so the form is not
-sent until a reference is picked: a `@meta.required` string key shows its
-required error, any other key its type error. A reference with a
-`@db.default*` of its own — a `@db.rel.FK` field or a `@ui.valueHelp`
-binding — is the exception: the database fills it, so the form is sent with
-it unset.
+sent until a reference is picked. Since 0.1.198 it fails as required, whatever
+its key type — absent, or emptied by its × to `null`, or to `""` for a foreign
+key (a `@db.rel.FK` field or a chain to one). A `@ui.valueHelp` binding on a
+plain string column takes `""`, as the server does, so a row saved with `""`
+stays editable. The error is "Must not be empty" (code `REQUIRED`, so a
+translator words it like every validator message), or the field's
+`@expect.message`. A `@meta.required` string key shows its `@meta.required`
+message. A number key cannot carry `@meta.required`; word its error with
+`@expect.message` — not `@expect.min 1`: an unpicked picker holds no value,
+not `0`.
+
+```atscript
+@meta.label 'Customer'
+@db.rel.FK
+@expect.message 'Pick a customer'
+customerId: CustomersTable.id
+```
+
+A reference with a `@db.default*` of its own — a `@db.rel.FK` field or a
+`@ui.valueHelp` binding — is the exception while the user leaves it untouched:
+the form is sent without it, and the database fills it. The database fills
+defaults only on insert, so once the × has emptied the field the user picks a
+reference again (or resets the form); the emptied value fails as above.
 
 These keep the value a plain field of their type gets (`0` for a number,
-`""` for a string):
+`""` for a string), and the form accepts it as before:
 
 - an optional reference switched on through its "Not set" placeholder;
-- an array whose items are references;
+- an array item or a tuple position that is a reference;
 - a union-typed reference — a nullable `@db.rel.FK` (`Customer.id | null`),
   a `@ui.valueHelp` field typed `string | null`, a literal union with a
-  binding: the form renders it as a union or a select, not as a picker.
+  binding: the form renders it as a union or a select, not as a picker;
+- a reference whose `@ui.type` / `@ui.form.type` names anything other than
+  `ref`, `select` or `radio` — another input (`'text'`, `'number'`) or a
+  custom type name: a plain field for both rules. A component named with
+  `@ui.form.component` keeps it a picker, whatever its type.
 
 ::: warning Changed in 0.1.197
 Before 0.1.197 a new form gave a required reference the value a plain field
 of its type gets — `0` for a number key, `""` for a string key. The picker
 looked empty, but a submit without a pick sent that `0` or `""`, a key no row
 has.
+:::
+
+::: warning Changed in 0.1.198
+Before 0.1.198 an unpicked reference without `@meta.required` failed with the
+type error instead ("Expected number, got undefined"), and a foreign key the ×
+emptied to `""` passed, so the form sent an empty key. In 0.1.197 a reference
+typed as another input (`@ui.type 'text'`) started unset too; it gets the plain
+field's `0` / `""` again.
 :::
 
 ### Clearing a reference
@@ -610,11 +641,14 @@ The × empties the field as emptying an input does
   a change (the patch sends `null`), and clearing a value the stored row
   never had leaves the form clean.
 - **Required reference** — `""` for a string key, `null` for any other key
-  (a number id, say). Never its `@meta.default`: the field stays empty. A
-  `@meta.required` string key shows its required error, a number key its
-  type error, by the field's usual
-  [validation timing](/forms/validation#when-does-validation-fire) — and
-  the form cannot be submitted until a reference is picked.
+  (a number id, say). Never its `@meta.default`: the field stays empty. It
+  shows the [required error](#in-a-new-form) by the field's usual
+  [validation timing](/forms/validation#when-does-validation-fire), and the
+  form cannot be submitted until a reference is picked — `""` only on a
+  foreign key: a `@ui.valueHelp` binding on a plain string column takes it.
+  This holds for a reference with a `@db.default*` too: the database fills it
+  only when the form leaves it out, so after the × the user picks again (or
+  resets the form).
 
 ::: warning Changed in 0.1.177
 Before 0.1.177 the × only emptied the search text; the selected reference

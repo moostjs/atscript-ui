@@ -8,7 +8,7 @@ import { createDataFromAnnotatedType, detectDiscriminator } from "@atscript/type
 import type { FormUnionVariant } from "./types";
 import { META_DEFAULT, UI_FORM_FN_VALUE } from "../shared/annotation-keys";
 import { resolveFieldProp } from "../shared/field-resolver";
-import { extractValueHelp } from "../value-help/extract-ref";
+import { isValueHelpPicker } from "../value-help/extract-ref";
 
 // ── Path utilities ──────────────────────────────────────────
 
@@ -187,7 +187,7 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
         unset.push(path);
       } else if (prop.type.kind === "object") {
         for (const [key, child] of (prop.type as TAtscriptTypeObject).props) {
-          if (child.type.kind === "" && extractValueHelp(child)) {
+          if (isValueHelpPicker(child)) {
             pickers.set(joinPath(path, key), child);
           }
         }

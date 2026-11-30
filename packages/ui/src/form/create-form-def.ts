@@ -42,7 +42,7 @@ import {
   UI_LITERAL_LABEL,
 } from "../shared/annotation-keys";
 import { isEmptyMember, isPureLiteralUnion } from "../value-help/extract-literals";
-import { extractValueHelp } from "../value-help/extract-ref";
+import { extractValueHelp, isValueHelpPicker } from "../value-help/extract-ref";
 import { isSkippedNavField } from "./skipped-nav";
 import { AS_UI_MESSAGES, type AsUiMessageCode } from "../messages";
 import { isServedType } from "../i18n/model-texts";
@@ -270,6 +270,7 @@ function collectFields(
     }
 
     const field = createFieldDef(path, originalProp, edit);
+    if (isValueHelpPicker(originalProp)) field.picker = true;
     fields.push({
       // A copy: a recursive type's field defs may be shared with nested defs.
       field: opts?.metaFields?.[path]?.computed ? { ...field, derived: true } : field,
@@ -605,7 +606,7 @@ function isUnexpandedObject(
 }
 
 /** Resolves the original annotated type from the type hierarchy by path. */
-function resolveOriginalProp(
+export function resolveOriginalProp(
   type: TAtscriptAnnotatedType<TAtscriptTypeObject>,
   path: string,
 ): TAtscriptAnnotatedType | undefined {

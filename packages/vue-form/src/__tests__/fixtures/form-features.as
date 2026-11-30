@@ -32,3 +32,13 @@ export interface FnTitleContextForm {
 export interface FnTitleDataForm {
     firstName: string
 }
+
+/// A computed column (`metaFields`) and an update stamp: the server sets both
+export interface DerivedCheckForm {
+    title: string
+
+    calc: number
+
+    @db.onUpdate.now
+    updatedAt: number
+}

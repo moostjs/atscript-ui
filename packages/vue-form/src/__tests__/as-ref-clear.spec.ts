@@ -121,7 +121,9 @@ describe("AsRef — the × button clears the value (since 0.1.177)", () => {
     expect(vm.getPatch()).toEqual({ assignee: "" });
   });
 
-  it("a required string key without @meta.required holds an empty string and shows no error", async () => {
+  // The fixture's value help is set on the def by hand, not annotated: the validator
+  // sees a plain string field. An annotated picker fails as required (since 0.1.198).
+  it("a required string key with a hand-set value help (no annotation) holds an empty string and shows no error", async () => {
     const { wrapper, formData } = await mountRefForm({ ...STORED });
 
     await clearBtn(wrapper, "Checker").trigger("click");

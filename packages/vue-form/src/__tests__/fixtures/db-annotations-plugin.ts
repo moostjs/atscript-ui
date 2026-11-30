@@ -21,6 +21,12 @@ export function dbAnnotationsPlugin(): TAtscriptPlugin {
       return {
         annotations: {
           db: {
+            onUpdate: {
+              now: new AnnotationSpec({
+                description: "Update stamp the server sets on every update.",
+                nodeType: ["prop"],
+              }),
+            },
             column: {
               version: new AnnotationSpec({
                 description: "Optimistic-concurrency version column.",

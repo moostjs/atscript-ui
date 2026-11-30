@@ -1,5 +1,5 @@
 import { installDynamicResolver } from "@atscript/ui-fns";
-import { createFormData, createFormDef } from "@atscript/ui";
+import { createFormData, createFormDef, getFormValidator, type FormDef } from "@atscript/ui";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { mount } from "@vue/test-utils";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -12,7 +12,7 @@ import {
 } from "../composables/use-as-form";
 import { useAsTypeMap } from "../composables/use-as-type-map";
 import type { TAsFormError, TFormState } from "../composables/types";
-import { RequiredForm } from "./fixtures/form-features.as";
+import { DerivedCheckForm, RequiredForm } from "./fixtures/form-features.as";
 import { NormalizedSignup } from "./fixtures/normalized-emits.as";
 import { mountForm } from "./helpers";
 
@@ -118,5 +118,33 @@ describe('submit() with firstValidation "none"', () => {
     expect(api.onSubmit()).toEqual({ ok: true, data: { name: "" } });
     expect(submitted).toEqual([{ name: "" }]);
     expect(errors).toEqual([]);
+  });
+});
+
+// Fixed in 0.1.198: a field the def marks `derived` was matched by its prop's identity,
+// and a def held in `reactive()` / `ref()` hands out proxies of the props of a compiled
+// type, which the validator walks raw — so the field was validated after all.
+describe("derived fields of a def held in reactive()", () => {
+  it("a computed field (metaFields) left out of a create form passes", () => {
+    const def = reactive(
+      createFormDef(DerivedCheckForm, { metaFields: { calc: { computed: true } } }),
+    ) as FormDef;
+    expect(getFormValidator(def)({ data: { title: "t", updatedAt: 1 } })).toEqual({});
+  });
+
+  it("an edit form's update stamp loaded as null passes", () => {
+    const def = reactive(createFormDef(DerivedCheckForm, { mode: "edit" })) as FormDef;
+    expect(getFormValidator(def)({ data: { title: "t", calc: 1, updatedAt: null } })).toEqual({});
+  });
+
+  it("<AsForm> submits a create form leaving the computed field out", () => {
+    const { wrapper } = mountForm(DerivedCheckForm, {
+      defOptions: { metaFields: { calc: { computed: true } } },
+      initialValue: { title: "t", updatedAt: 1 },
+    });
+    expect((wrapper.vm as unknown as AsFormExposed).submit()).toEqual({
+      ok: true,
+      data: { title: "t", updatedAt: 1 },
+    });
   });
 });

@@ -95,6 +95,7 @@ export const META_SENSITIVE = "meta.sensitive" as const;
 
 // ── Expect annotation keys (exist in @atscript/core) ────────
 export const EXPECT_MAX_LENGTH = "expect.maxLength" as const;
+export const EXPECT_MESSAGE = "expect.message" as const;
 export const EXPECT_ARRAY_KEY = "expect.array.key" as const;
 export const EXPECT_ARRAY_UNIQUE_ITEMS = "expect.array.uniqueItems" as const;
 
