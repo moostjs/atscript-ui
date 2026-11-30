@@ -19,6 +19,7 @@ import {
   DB_COLUMN_DERIVED,
   DB_REL_FK,
   EXPECT_MESSAGE,
+  META_DEFAULT,
   META_REQUIRED,
   UI_FORM_VALIDATE,
 } from "../shared/annotation-keys";
@@ -116,8 +117,9 @@ const serverManagedPlugin: TValidatorPlugin = (ctx, def, value) => {
 
 /**
  * A required value-help picker left unpicked — absent, `null` (its ×), or `""`
- * for a string foreign key (never a key; a `@ui.valueHelp` binding on a plain
- * string column takes `""`, as the server does) — fails with code `REQUIRED`
+ * for a string foreign key (never a key, unless its own `@meta.default` is
+ * `''`: its "none"; a `@ui.valueHelp` binding on a plain string column takes
+ * `""`, as the server does) — fails with code `REQUIRED`
  * and its `@expect.message`, else the code's text ("Must not be empty"), as
  * `@meta.required` reports a missing value (a number field may not carry
  * `@meta.required`). A `@meta.required` field keeps the validator's own rule
@@ -138,7 +140,9 @@ function missingPickPlugin(pickers: ReadonlySet<TAtscriptAnnotatedType>): TValid
     if (!pickers.has(def) || def.optional || def.metadata.has(META_REQUIRED)) return undefined;
     if (value === "") {
       const stringKey = (def.type as TAtscriptTypeFinal).designType === "string";
-      if (!stringKey || !isForeignKey(def)) return undefined;
+      if (!stringKey || def.metadata.get(META_DEFAULT) === "" || !isForeignKey(def)) {
+        return undefined;
+      }
     }
     const custom = def.metadata.get(EXPECT_MESSAGE);
     ctx.error(custom || VALIDATOR_MESSAGES.REQUIRED, undefined, undefined, {

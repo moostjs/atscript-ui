@@ -173,3 +173,14 @@ export interface ComponentPickerForm {
     @ui.form.type 'author-search'
     reviewerId: Author.id
 }
+
+/// An FK picker the form may leave empty: its own `@meta.default ''` means "none" (since 0.1.199)
+export interface EmptyDefaultPickForm {
+    @db.rel.FK 'source'
+    @meta.default ''
+    copyFrom: ErrorCode.code
+
+    @db.rel.FK 'fallback'
+    @meta.default 'E1'
+    fallback: ErrorCode.code
+}

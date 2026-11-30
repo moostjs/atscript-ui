@@ -582,12 +582,17 @@ sent until a reference is picked. Since 0.1.198 it fails as required, whatever
 its key type — absent, or emptied by its × to `null`, or to `""` for a foreign
 key (a `@db.rel.FK` field or a chain to one). A `@ui.valueHelp` binding on a
 plain string column takes `""`, as the server does, so a row saved with `""`
-stays editable. The error is "Must not be empty" (code `REQUIRED`, so a
-translator words it like every validator message), or the field's
-`@expect.message`. A `@meta.required` string key shows its `@meta.required`
-message. A number key cannot carry `@meta.required`; word its error with
-`@expect.message` — not `@expect.min 1`: an unpicked picker holds no value,
-not `0`.
+stays editable. A foreign key whose own `@meta.default` is `''` takes `""` too
+(since 0.1.199): `""` is then its "none", a value it may keep — an action input
+that copies from nothing, say. Only a static `@meta.default ''` counts (a
+`@ui.form.fn.value` that yields `''` does not), and `""` must still pass the
+key's own rules (an `@expect.pattern` or `@expect.minLength` on the referenced
+key rejects it, here as on the server). The error is "Must not be empty" (code
+`REQUIRED`, so a translator words it like every validator message), or the
+field's `@expect.message`. A `@meta.required` string key shows its
+`@meta.required` message. A number key cannot carry `@meta.required`; word its
+error with `@expect.message` — not `@expect.min 1`: an unpicked picker holds no
+value, not `0`.
 
 ```atscript
 @meta.label 'Customer'
@@ -645,7 +650,8 @@ The × empties the field as emptying an input does
   shows the [required error](#in-a-new-form) by the field's usual
   [validation timing](/forms/validation#when-does-validation-fire), and the
   form cannot be submitted until a reference is picked — `""` only on a
-  foreign key: a `@ui.valueHelp` binding on a plain string column takes it.
+  foreign key without `@meta.default ''`: a `@ui.valueHelp` binding on a plain
+  string column takes it.
   This holds for a reference with a `@db.default*` too: the database fills it
   only when the form leaves it out, so after the × the user picks again (or
   resets the form).

@@ -10,6 +10,7 @@ import {
   BookForm,
   ComponentPickerForm,
   DefaultedBookForm,
+  EmptyDefaultPickForm,
   NewBookForm,
   PickerScopeForm,
   RequiredPickForm,
@@ -198,6 +199,36 @@ describe("a required value-help picker left unpicked (since 0.1.198)", () => {
     expect(lines.itemField.picker).toBeUndefined();
     const row = (lines.itemField as FormObjectFieldDef).objectDef.fields;
     expect(row.filter((f) => f.picker).map((f) => f.path)).toEqual(["authorId"]);
+  });
+});
+
+describe("an FK picker whose @meta.default is '' (since 0.1.199)", () => {
+  // `''` is the field's own "none": an @InputForm input that may stay empty.
+  const def = createFormDef(EmptyDefaultPickForm);
+  const validate = getFormValidator(def);
+  const field = (name: string) => {
+    const f = def.fields.find((x) => x.path === name)!;
+    return createFieldValidator(f.prop, { picker: f.picker });
+  };
+
+  it("takes '': a new form seeded from the default submits", () => {
+    const seed = createFormData(EmptyDefaultPickForm).value;
+    expect(seed).toStrictEqual({ copyFrom: "", fallback: "E1" });
+    expect(validate({ data: { ...seed } })).toEqual({});
+    expect(field("copyFrom")("")).toBe(true);
+  });
+
+  it("still fails absent or null; a default other than '' keeps '' missing", () => {
+    expect(validate({ data: { fallback: "E1" } })).toEqual({ copyFrom: "Must not be empty" });
+    expect(validate({ data: { copyFrom: null, fallback: "E1" } })).toEqual({
+      copyFrom: "Must not be empty",
+    });
+    expect(validate({ data: { copyFrom: "", fallback: "" } })).toEqual({
+      fallback: "Must not be empty",
+    });
+    expect(field("copyFrom")(undefined)).toBe("Must not be empty");
+    expect(field("copyFrom")(null)).toBe("Must not be empty");
+    expect(field("fallback")("")).toBe("Must not be empty");
   });
 });
 

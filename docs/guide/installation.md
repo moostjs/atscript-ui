@@ -47,6 +47,10 @@ version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
 
+When upgrading from 0.1.198 or earlier (to 0.1.199):
+
+- Fixed: a required foreign-key picker whose own `@meta.default` is `''` — one that may stay empty, such as an `@InputForm` action input where `''` means "no source" — failed with "Must not be empty" whenever it held `""`. It takes `""` again; absent and `null` still fail, and so does `""` on a foreign key with any other default. See [References — in a new form](/forms/references#in-a-new-form).
+
 When upgrading from 0.1.197 or earlier (to 0.1.198):
 
 - Changed: a required reference the form renders as a picker — a `@db.rel.FK` field, a reference chain to one, a `@ui.valueHelp` binding — fails with code `REQUIRED` when left unpicked, whatever its key type: absent, or emptied by its × to `null`, or to `""` for a foreign key. The error is "Must not be empty", or the field's `@expect.message`; a `@meta.required` key keeps its own message. Before, it showed the type error ("Expected number, got undefined"), and a foreign key emptied to `""` passed and sent an empty key. A `@ui.valueHelp` binding on a plain string column still takes `""`. Union-typed references, array items, tuple positions and plain inputs validate as before. A reference with a `@db.default*` of its own passes while the form leaves it out (the database fills it on insert); emptied by its ×, it fails until the user picks again. Word a number reference's error with `@expect.message`; a translator that worded these fields' `TYPE` error now gets `REQUIRED`. See [References — in a new form](/forms/references#in-a-new-form).
