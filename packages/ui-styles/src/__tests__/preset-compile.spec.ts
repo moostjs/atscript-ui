@@ -110,6 +110,23 @@ describe("dropdown/popover viewport caps", () => {
   });
 });
 
+describe("the filter dropdown's table rows", () => {
+  // `as-table` paints the hovered / highlighted / active row `layer-1`, the
+  // colour of a vunor 0.5.1+ `popup-card`: in the dropdown the cursor vanished.
+  it("highlight layer-3 like the other popups' items; a selected row keeps its tint", async () => {
+    const layer3 = await declsAt("layer-3", ".layer-3");
+    expect(layer3["background-color"]).toBeDefined();
+    const row = ".as-filter-field-dropdown .as-table tbody tr";
+    const unselected = ":not(:is([data-state=checked],[aria-selected=true]))";
+    for (const state of [":hover", ":is([data-highlighted=''])", ":is(.as-table-row-active)"]) {
+      expect(
+        await declsAt("as-filter-field-dropdown", `${row}${state}${unselected}`),
+        state,
+      ).toEqual(layer3);
+    }
+  });
+});
+
 describe("as-filters overflow shortcuts", () => {
   // `<AsFilters>` has no wrapper element any more, so there is no bare
   // `as-filters` shortcut to compile — only the `-overflow*` family.
@@ -354,6 +371,7 @@ describe("tap targets follow the fingertip steps", () => {
       ["as-table-checkbox", "relative"],
       ["as-th-btn", "relative"],
       ["as-ref-clear", "absolute"],
+      ["as-field-remove-btn", "relative"],
     ]) {
       expect((await declsAt(token, `.${token}`)).position, token).toBe(position);
       expect(await declsAt(token, `.${token}::after`), token).toMatchObject({
@@ -397,7 +415,6 @@ describe("tap targets follow the fingertip steps", () => {
 
   it("header-row controls and multi-select chips are the xs step tall", async () => {
     for (const token of [
-      "as-field-remove-btn",
       "as-optional-clear",
       "as-variant-trigger",
       "as-dropdown-trigger",
@@ -405,7 +422,15 @@ describe("tap targets follow the fingertip steps", () => {
     ]) {
       expect((await declsAt(token, `.${token}`)).height, token).toBe(XS);
     }
-    expect((await declsAt("as-field-remove-btn", ".as-field-remove-btn")).width).toBe(XS);
+  });
+
+  // Grown to the step, the × made its label row as tall as an input on a touch
+  // screen: labels of a grid row no longer lined up. It keeps the step's
+  // default size on every pointer, and its hit area (above) takes the taps.
+  it("the remove / unset × keeps its size; the input row stacks above its hit area", async () => {
+    const remove = await declsAt("as-field-remove-btn", ".as-field-remove-btn");
+    expect([remove.width, remove.height]).toEqual(["1.5em", "1.5em"]);
+    expect((await declsAt("as-field-input-row", ".as-field-input-row")).position).toBe("relative");
   });
 
   // Shorter than the xs step on a fine pointer, and a hit area would reach a

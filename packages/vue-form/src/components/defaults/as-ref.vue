@@ -193,6 +193,15 @@ const showClear = computed(() => {
   return vh.searchText.value !== "" || (v != null && v !== emptyValue());
 });
 
+// Plain text input when there is no ValueHelpInfo or the target meta is unreachable.
+const fallback = computed(() => !vh || status?.value === "error");
+// The combobox, once the target has loaded. Only it hides the shell's label-row unset
+// ×: its own × also clears the search and the last pick's fills. The fallback input
+// and the loading spinner (a hung request) keep the label-row ×.
+const pickerShown = computed(
+  () => !fallback.value && status?.value !== "loading" && !!resolved?.value,
+);
+
 // Runs after the cancel primitive has focused the input.
 function onClear() {
   inputText.value = "";
@@ -202,15 +211,9 @@ const { t } = useAsTexts();
 </script>
 
 <template>
-  <AsFieldShell v-bind="$props">
+  <AsFieldShell v-bind="$props" :hide-optional-clear="pickerShown">
     <template #default="{ inputId }">
-      <!-- Fallback: plain text input when no ValueHelpInfo or target meta unreachable -->
-      <AsInputControl
-        v-if="!info || !vh || status === 'error'"
-        v-bind="$props"
-        type="text"
-        :input-id="inputId"
-      />
+      <AsInputControl v-if="fallback" v-bind="$props" type="text" :input-id="inputId" />
 
       <div v-else-if="status === 'loading' || !resolved" class="as-ref-loading">
         <span class="as-ref-spinner" aria-hidden="true" />

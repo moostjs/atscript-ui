@@ -120,7 +120,7 @@ function handleEnableOptional() {
       <!-- Hide Clear only when required+empty: optional arrays keep it
            so the user can collapse back to undefined. -->
       <AsArrayClearBtn
-        v-if="isOptional || !isEmpty"
+        v-if="isOptional ? !disabled && !readonly : !isEmpty"
         :label="title"
         :optional="isOptional"
         :disabled="disabled"

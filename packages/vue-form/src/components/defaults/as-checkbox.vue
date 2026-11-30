@@ -67,7 +67,7 @@ const valueLabel = computed(() => {
         </label>
         <!-- Treat both undefined and null as 'unset' — DB-roundtripped null otherwise renders as "set". -->
         <AsOptionalClear
-          v-if="optional && !readonly && model.value != null"
+          v-if="optional && !readonly && !disabled && model.value != null"
           @clear="onToggleOptional?.(false)"
         />
       </div>

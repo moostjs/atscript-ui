@@ -20,6 +20,8 @@ const props = defineProps<
     chromeless?: boolean;
     /** Skip the empty-state placeholder; render the input slot directly (e.g. radio group, where unchecked = empty). */
     hideEmptyPlaceholder?: boolean;
+    /** Skip the label-row unset ×: the control unsets the field itself (e.g. the reference field's own ×). */
+    hideOptionalClear?: boolean;
   }
 >();
 
@@ -52,9 +54,17 @@ const shownDirty = computed<boolean>(() => {
   return dirty || dirtyWithValue;
 });
 
+// A disabled or read-only field shows no unset / remove ×: it cannot be edited.
+const editable = computed(() => !props.disabled && !props.readonly);
 const showOptionalClear = computed(
-  () => !!props.optional && chromeEnabled.value && !props.chromeless,
+  () =>
+    !!props.optional &&
+    chromeEnabled.value &&
+    editable.value &&
+    !props.chromeless &&
+    !props.hideOptionalClear,
 );
+const showRemove = computed(() => !!props.onRemove && editable.value);
 // AsField always supplies `statusId`; the fallback keeps the shell usable when
 // a consumer mounts it standalone (the ids are derived from `inputId` there
 // too, so the pattern stays predictable).
@@ -81,7 +91,7 @@ const { t } = useAsTexts();
       v-if="
         $slots.header ||
         (labelParts && !chromeless) ||
-        onRemove ||
+        showRemove ||
         showOptionalClear ||
         hasVariantPicker
       "
@@ -111,10 +121,10 @@ const { t } = useAsTexts();
         <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="disabled" />
       </div>
 
-      <div v-if="showOptionalClear || onRemove" class="as-field-header-actions">
+      <div v-if="showOptionalClear || showRemove" class="as-field-header-actions">
         <AsOptionalClear v-if="showOptionalClear" @clear="onToggleOptional?.(false)" />
         <button
-          v-else-if="onRemove"
+          v-else-if="showRemove"
           type="button"
           class="as-field-remove-btn"
           :disabled="!canRemove"

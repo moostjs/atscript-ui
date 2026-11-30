@@ -67,7 +67,7 @@ const { t } = useAsTexts();
       <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="disabled" />
     </template>
 
-    <template v-if="isOptional && optionalEnabled" #actions>
+    <template v-if="isOptional && optionalEnabled && !disabled && !readonly" #actions>
       <AsArrayClearBtn :optional="true" :label="title" :disabled="disabled" @clear="clear" />
     </template>
 

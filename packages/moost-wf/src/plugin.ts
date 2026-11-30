@@ -1,4 +1,4 @@
-import type { SemanticPropNode, TAtscriptPlugin, Token } from "@atscript/core";
+import type { SemanticPropNode, TAtscriptPlugin, TMessages, Token } from "@atscript/core";
 import { AnnotationSpec, isPrimitive, isRef } from "@atscript/core";
 
 const PATH_RE = /^[a-zA-Z_$][a-zA-Z0-9_$]*(\.[a-zA-Z_$][a-zA-Z0-9_$]*)*$/;
@@ -50,13 +50,16 @@ export default function wfPlugin(): TAtscriptPlugin {
                 description:
                   "Form action that sends partial form data with deep-partial validation. " +
                   "Workflow-only — the server validates filled fields but allows missing ones. " +
-                  "Use for actions like 'save draft' where partial data is useful.",
+                  "Use for actions like 'save draft' where partial data is useful. " +
+                  "A `@ui.form.action` with the same id on the field gives the action its link label; " +
+                  "a different id there is an error.",
                 nodeType: ["prop", "type"],
                 argument: {
                   name: "id",
                   type: "string",
                   description: "The action name",
                 },
+                validate: validateWithData,
               }),
             },
             store: {
@@ -89,6 +92,24 @@ export default function wfPlugin(): TAtscriptPlugin {
       };
     },
   };
+}
+
+// A same-id `@ui.form.action` gives the withData action its link label (only it
+// carries one). Different ids: the link fires an action withData never declared.
+function validateWithData(token: Token, args: Token[]): TMessages {
+  const id = args[0]?.text;
+  const linkId = token.parentNode?.annotations?.find((a) => a.name === "ui.form.action")?.args[0]
+    ?.text;
+  if (id === undefined || linkId === undefined || linkId === id) return [];
+  return [
+    {
+      message:
+        `@ui.form.action '${linkId}' and @wf.action.withData '${id}' name different actions — ` +
+        "a field's action link and its withData must name the same action",
+      severity: 1,
+      range: token.range,
+    },
+  ];
 }
 
 const validateStoreFromContext: NonNullable<

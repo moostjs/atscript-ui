@@ -389,7 +389,7 @@ the result.
 
 ## getFormActions(type)
 
-`getFormActions(type)` returns `{ actions, actionsWithData }`, the two action sets declared on the type via `@ui.form.action` and `@wf.action.withData`. Used internally to classify the incoming action; expose only if you build a custom dispatcher.
+`getFormActions(type)` returns `{ actions, actionsWithData }`, the two action sets declared on the type via `@ui.form.action` and `@wf.action.withData` — one action per field; a field with both (same id, `@ui.form.action` only adds the link label) is in `actionsWithData` only (0.1.203+; before, in `actions`, so `@WfInput` refused its data). Used internally to classify the incoming action; expose only if you build a custom dispatcher.
 
 ## Error handling
 

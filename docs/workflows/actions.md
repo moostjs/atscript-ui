@@ -56,6 +56,24 @@ doesn't fail required-field validation.
 The form renderer reads these annotations and emits one button per
 action next to the submit button.
 
+Only `@ui.form.action` carries a link label. To give an action with data
+one — a "Forgot password?" link under a password input that sends the typed
+username with it — put both annotations on the field with the **same** id.
+The action still sends the form data: `@wf.action.withData` decides, and
+`@ui.form.action` only adds the label.
+
+```atscript
+@meta.label 'Password'
+@ui.type 'password'
+@ui.form.action 'forgotPassword', 'Forgot password?'
+@wf.action.withData 'forgotPassword'
+password: string
+```
+
+With `wfPlugin()` installed, the two annotations naming **different** ids on
+one field is a compile error: the link would fire an action the field never
+declared with data.
+
 ## Reading the action on the server
 
 Two ways, mirroring how you read input.

@@ -166,6 +166,18 @@ or down moves the rows, sideways scrolls a table wider than its container
 (since 0.1.201 — before, only a drag on the header scrolled sideways). A
 dominantly sideways trackpad gesture scrolls sideways the same way.
 
+### Filling the box
+
+A box rarely holds a whole number of rows. The rows run to its bottom edge:
+under the last whole row the table renders one more, cut off by the box
+(since 0.1.203 — before, that band stayed empty). The scrollbar, PageDown and
+keyboard navigation count whole rows only. A click on the cut-off row acts on
+it where it is — the rows stay put, so a double-click hits that row; the arrow
+keys onto it move the table one row so it shows whole. Its checkbox is no Tab
+stop. At the end of the data the last row is whole and there is no extra row.
+A box sized from its rows (`:rows`, or `:min-rows` / `:max-rows` when they set
+its height) leaves no band and gets no extra row.
+
 ### Tunables on `<AsWindowTable>`
 
 | Prop                  | Default                      | Purpose                                                                              |

@@ -20,7 +20,9 @@ export function getDeclaredFormActions(def: FormDef): FormActionInfo[] {
     const withData = getFieldMeta(field.prop, WF_ACTION_WITH_DATA) as string | undefined;
     if (withData) {
       out.push({ id: withData, withData: true });
-      // One action per field; withData wins here. The server's getFormActions (@atscript/moost-wf) resolves UI_FORM_ACTION first — never co-declare both @ui.form.action and @wf.action.withData on a single field.
+      // One action per field; withData wins, as in the server's getFormActions
+      // (@atscript/moost-wf). A same-id @ui.form.action only gives the link its
+      // label; a different id there is a compile error (wfPlugin).
       continue;
     }
     const plain = getFieldMeta(field.prop, UI_FORM_ACTION) as TFormAction | undefined;

@@ -120,3 +120,39 @@ export interface EmptiedDecimalInput {
     @meta.label 'Fee'
     fee?: decimal
 }
+
+/// Disabled / read-only optional fields: nothing can unset or remove them.
+export interface LockedOptionals {
+    @meta.label 'Note'
+    @ui.form.disabled
+    note?: string
+
+    @meta.label 'Code'
+    @meta.readonly
+    code?: string
+
+    @meta.label 'Flag'
+    @ui.form.disabled
+    flag?: boolean
+
+    @meta.label 'Address'
+    @ui.form.disabled
+    address?: {
+        @meta.label 'Street'
+        street: string
+    }
+
+    @meta.label 'Billing'
+    @meta.readonly
+    billing?: {
+        @meta.label 'City'
+        city: string
+    }
+
+    @meta.label 'Tags'
+    @meta.readonly
+    tags?: string[]
+
+    @meta.label 'Open'
+    open?: string
+}

@@ -642,6 +642,10 @@ The × empties the field as emptying an input does
 
 - **Optional reference** — unset (`undefined`). The input stays while focus
   is in it; once focus leaves, the field shows its "Not set" placeholder.
+  It is the field's only unset × (since 0.1.203): the label row shows one
+  only while the target loads and when the field falls back to a plain input
+  because its target cannot be reached. A disabled or read-only field shows
+  no ×.
   With [change tracking](/forms/change-tracking), clearing a stored value is
   a change (the patch sends `null`), and clearing a value the stored row
   never had leaves the form clean.

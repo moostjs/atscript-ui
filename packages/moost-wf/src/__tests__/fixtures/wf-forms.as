@@ -45,6 +45,19 @@ export interface MixedActionForm {
     saveDraft: ui.action
 }
 
+// A withData action whose link label comes from a same-id @ui.form.action.
+export interface LinkedWithDataForm {
+    @meta.required 'Username is required'
+    username: string
+
+    @ui.form.action 'forgotPassword', 'Forgot password?'
+    @wf.action.withData 'forgotPassword'
+    password?: string
+
+    @ui.form.action 'resend'
+    resendAction: ui.action
+}
+
 export interface NoActionsForm {
     name: string
     email: string

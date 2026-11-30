@@ -385,6 +385,52 @@ test.describe("Section 27 — optional-fields", () => {
     expect(preview.text ?? undefined).toBeUndefined();
   });
 
+  // The documented touch-screen recipe (applied here on any pointer) raises
+  // the `xs` step to 44 px. The unset × keeps its size, so its label row stays
+  // one text line tall, and a transparent hit area takes the taps around it.
+  // Where that area reaches the input below, the input takes the tap.
+  test("touch recipe: the unset × keeps its label row and takes the taps around it", async ({
+    page,
+  }) => {
+    await page.addStyleTag({
+      content:
+        "html:root { --v-fingertip: 44px; --v-fingertip-half: 22px; --v-fingertip-xs: 44px; --v-fingertip-s: 44px; --v-fingertip-m: 44px }",
+    });
+    const input = await enableAndGetInput(page, "Text");
+    await input.fill("temp");
+    await input.blur();
+    const wrapper = fieldByLabel(page, "Text");
+    // Laid out as a field without a description, whose input sits right under
+    // the label row; centred so every point measured is on screen.
+    await wrapper.locator(".as-field-description").evaluate((el) => {
+      (el as HTMLElement).style.display = "none";
+    });
+    await wrapper.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const clear = wrapper.locator(".as-field-remove-btn");
+    const x = (await clear.boundingBox())!;
+    const row = (await wrapper.locator(".as-field-header-row").boundingBox())!;
+    const field = (await input.boundingBox())!;
+    expect(field.height).toBeGreaterThanOrEqual(43.5); // the recipe applies
+    expect(x.height).toBeLessThan(30);
+    expect(row.height).toBeLessThan(30);
+
+    // The 44 px area around the × reaches the input's top edge; there the
+    // input row is on top.
+    const cx = x.x + x.width / 2;
+    const cy = x.y + x.height / 2;
+    expect(cy + 22).toBeGreaterThan(field.y + 2);
+    const onInputEdge = await page.evaluate(
+      ([px, py]) => !!document.elementFromPoint(px!, py!)?.closest(".as-field-input-row"),
+      [cx, field.y + 2],
+    );
+    expect(onInputEdge).toBe(true);
+
+    // A tap beside the × (inside its area, outside its box) unsets the field.
+    await page.mouse.click(x.x - 8, cy);
+    await expect(wrapper.locator(".as-no-data")).toBeVisible();
+    expect((await readPreview(page)).text ?? undefined).toBeUndefined();
+  });
+
   test("address: enable + fill + click clear → returns to 'Add Address' placeholder", async ({
     page,
   }) => {

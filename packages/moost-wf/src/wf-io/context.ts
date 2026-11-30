@@ -32,7 +32,9 @@ export function extractPassContext(
 
 /**
  * Read declared action names from `@ui.form.action` and `@wf.action.withData` annotations.
- * Results are cached per type identity.
+ * One action per field; `@wf.action.withData` wins, as on the client
+ * (`getDeclaredFormActions`): a same-id `@ui.form.action` next to it only gives
+ * the action its link label. Results are cached per type identity.
  */
 export function getFormActions(type: TAtscriptAnnotatedType): TFormActions {
   const cached = formActionsCache.get(type);
@@ -49,20 +51,17 @@ export function getFormActions(type: TAtscriptAnnotatedType): TFormActions {
 
   const objectType = type as TAtscriptAnnotatedType<TAtscriptTypeObject>;
   for (const [, fieldType] of objectType.type.props) {
-    const formAction = fieldType.metadata.get(UI_FORM_ACTION as never) as
-      | { id: string; label?: string }
-      | string
-      | undefined;
-    if (formAction) {
-      actions.push(typeof formAction === "string" ? formAction : formAction.id);
-      continue;
-    }
-
     const wfAction = fieldType.metadata.get(WF_ACTION_WITH_DATA as never) as string | undefined;
     if (wfAction) {
       actionsWithData.push(wfAction);
       continue;
     }
+
+    const formAction = fieldType.metadata.get(UI_FORM_ACTION as never) as
+      | { id: string; label?: string }
+      | string
+      | undefined;
+    if (formAction) actions.push(typeof formAction === "string" ? formAction : formAction.id);
   }
 
   const result = { actions, actionsWithData };

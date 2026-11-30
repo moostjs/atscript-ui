@@ -172,11 +172,11 @@ If you also use `@atscript/db` (for `AsWfStore`), add `dbPlugin()` too — see `
 
 `wfPlugin()` registers:
 
-| Annotation                         | Node                 | Argument   | Notes                                                                 |
-| ---------------------------------- | -------------------- | ---------- | --------------------------------------------------------------------- |
-| `@wf.context.pass 'key'`           | `interface` / `type` | string key | `multiple: true`, `mergeStrategy: 'append'` — declare once per key    |
-| `@wf.action.withData 'id'`         | `prop` / `type`      | action id  | partial-validation action                                             |
-| `@wf.store.fromContext 'path.a.b'` | `prop`               | dot-path   | string/number/boolean fields only; must be optional or have a default |
+| Annotation                         | Node                 | Argument   | Notes                                                                                                                                                                           |
+| ---------------------------------- | -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@wf.context.pass 'key'`           | `interface` / `type` | string key | `multiple: true`, `mergeStrategy: 'append'` — declare once per key                                                                                                              |
+| `@wf.action.withData 'id'`         | `prop` / `type`      | action id  | partial-validation action; a same-id `@ui.form.action` on the field gives it its link label (withData still sends the data); a DIFFERENT id there is a compile error (0.1.203+) |
+| `@wf.store.fromContext 'path.a.b'` | `prop`               | dot-path   | string/number/boolean fields only; must be optional or have a default                                                                                                           |
 
 ## Vite config note (server)
 

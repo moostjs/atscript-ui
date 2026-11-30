@@ -203,12 +203,23 @@ const rowStyle = computed(() => ({ height: `${props.rowHeight}px` }));
 /** Shared "selectable" verdict — frozen, so a hookless pool allocates nothing. */
 const SELECTABLE: RowSelectableVerdict = Object.freeze({ ok: true });
 
+/**
+ * Set by `recompute` when the box leaves a band under its last whole row: the
+ * band gets one more "peek" row, cut off by the wrapper's `overflow-y: hidden`.
+ * Rendered only — `viewportRowCount` (scroll range, page step, keyboard nav,
+ * fetch plan) stays the WHOLE rows. A box sized from its rows (`rows` /
+ * `min-rows` / `max-rows`, or no definite height) has no band, so the peek row
+ * never grows the box it is measured in.
+ */
+const peekRow = ref(false);
+
 const visibleSlots = computed(() => {
   const viewport = state.viewportRowCount.value;
   if (viewport <= 0) return [];
   const total = state.totalCount.value;
-  const count = Math.min(viewport, Math.max(total, 0));
   const top = state.topIndex.value;
+  // No peek row at the end of the data: the last row is then fully visible.
+  const count = Math.min(viewport + (peekRow.value ? 1 : 0), Math.max(total - top, 0));
   const rowValueFn = state.rowValueFn;
   const hasSelection = props.select !== "none";
   // `isPkSelected` reads the memoised selection set — or, in a query
@@ -220,6 +231,8 @@ const visibleSlots = computed(() => {
   const out: {
     s: number;
     abs: number;
+    /** The peek row, cut off by the box. */
+    peek: boolean;
     row: Row | undefined;
     pk: unknown;
     errored: boolean;
@@ -253,6 +266,7 @@ const visibleSlots = computed(() => {
     out.push({
       s,
       abs,
+      peek: s === viewport,
       row,
       pk,
       errored: row === undefined && state.errorAt(abs) !== null,
@@ -304,6 +318,7 @@ function onWheel(event: WheelEvent) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  pointerIdx = -1;
   // Enter / Space on a control inside a cell stays with that control — the
   // nav handler guards them against interactive targets (see
   // `isInteractiveKeyTarget`), walking up to the element this handler is
@@ -314,6 +329,15 @@ function onKeydown(event: KeyboardEvent) {
   });
 }
 
+/**
+ * The row a click lands on (set in the capture phase, so a checkbox that stops
+ * the click still counts). The watcher below counts it in view when it is the
+ * peek row: moving the window would put the NEXT row under the same `<tr>`
+ * (rows are keyed by slot) for a double-click's second click. Cleared by the
+ * watcher and by a key press, so keyboard navigation onto the peek row scrolls.
+ */
+let pointerIdx = -1;
+
 // Keep the active row inside `[topIndex, topIndex + viewportRowCount)` so
 // it stays in the DOM (aria-activedescendant requires the target to be
 // rendered). `viewportRowCount` is required as a dep — when real rows
@@ -321,12 +345,14 @@ function onKeydown(event: KeyboardEvent) {
 // `topIndex` chosen against the old viewport drops the active row out of
 // range.
 watch([() => state.activeIndex.value, () => state.viewportRowCount.value], ([idx, viewport]) => {
+  const inView = viewport + (idx === pointerIdx ? 1 : 0);
+  pointerIdx = -1;
   if (idx < 0) return;
   if (viewport <= 0) return;
   const top = pendingTopIndex ?? state.topIndex.value;
   if (idx < top) {
     scheduleTopIndex(clamp(idx));
-  } else if (idx >= top + viewport) {
+  } else if (idx >= top + inView) {
     scheduleTopIndex(clamp(idx - viewport + 1));
   }
 });
@@ -366,6 +392,19 @@ function onTouchMove(event: TouchEvent) {
 
 function onTouchEnd() {
   gesture = null;
+}
+
+// `overflow-y: hidden` still scrolls by script, and the browser does so when a
+// control in the clipped peek row takes focus — shifting the header. Rows move
+// by `topIndex` only (keyboard navigation onto the peek row brings it into view
+// that way), so the vertical scroll position stays 0.
+function onWrapperScroll() {
+  const wrapper = wrapperRef.value;
+  if (wrapper && wrapper.scrollTop !== 0) wrapper.scrollTop = 0;
+}
+
+function onRowPointer(absIdx: number) {
+  pointerIdx = absIdx;
 }
 
 function onRowClick(row: Row, event: MouseEvent, absIdx: number) {
@@ -461,6 +500,8 @@ function recompute() {
   const measuredRowHeight = rowCount > 0 && tbodyHeight > 0 ? Math.ceil(tbodyHeight / rowCount) : 0;
   const rowHeightPx = measuredRowHeight || props.rowHeight;
   const fits = Math.max(0, Math.floor(usable / rowHeightPx));
+  // A band of a pixel or so is rounding (the stride is rounded up), not room.
+  peekRow.value = usable - fits * rowHeightPx >= 2;
 
   emit("viewport-metrics-change", { fits, rowHeightPx, chromePx });
 }
@@ -484,7 +525,7 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
 
 <template>
   <div class="as-window-table-scroll-area">
-    <div ref="wrapperRef" class="as-window-table-wrapper">
+    <div ref="wrapperRef" class="as-window-table-wrapper" @scroll="onWrapperScroll">
       <table
         class="as-table as-table-stretch"
         :style="tableStyle"
@@ -568,6 +609,7 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
               :aria-rowindex="slot.abs + 2"
               :aria-selected="slot.ariaSelected"
               :style="rowStyle"
+              @click.capture="onRowPointer(slot.abs)"
               @click="onRowClick(slot.row as Row, $event, slot.abs)"
               @dblclick="onRowDblClick(slot.row as Row, $event, slot.abs)"
             >
@@ -579,6 +621,7 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
                 :verdict="slot.selectable"
                 :select="select"
                 :select-on="selectOn"
+                :clipped="slot.peek"
                 :style="ROW_POOL_CELL_STYLE"
               >
                 <!-- Always forwarded (a conditional slot would re-render every

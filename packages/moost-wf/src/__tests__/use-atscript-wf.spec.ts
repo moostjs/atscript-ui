@@ -348,6 +348,15 @@ describe("@WfInput — policy matrix", () => {
     expect(result).toBeUndefined();
   });
 
+  it("takes the data of a withData action whose field also names it in @ui.form.action", async () => {
+    const { LinkedWithDataForm } = await import("./fixtures/wf-forms.as");
+    const cb = captureResolve(WfInput(), LinkedWithDataForm);
+    const result = runInWfContext({ action: "forgotPassword", input: { username: "alice" } }, () =>
+      cb({}),
+    );
+    expect(result).toEqual({ username: "alice" });
+  });
+
   it("throws when a no-data action fires without pass:true", async () => {
     const { ActionForm } = await import("./fixtures/wf-forms.as");
     const cb = captureResolve(WfInput(), ActionForm);

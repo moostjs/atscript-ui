@@ -18,6 +18,12 @@ const props = defineProps<{
   verdict: RowSelectableVerdict;
   select: SelectionMode;
   selectOn: SelectOn;
+  /**
+   * The row is cut off by its box (`<AsWindowTableBase>`'s peek row): the
+   * control is no Tab stop — focus would sit on a hidden control. Arrow keys
+   * reach the row and bring it into view.
+   */
+  clipped?: boolean;
 }>();
 
 const ctx = useTableContextOptional();
@@ -72,7 +78,7 @@ function label(): string {
           'as-table-checkbox-disabled': !verdict.ok,
         }"
         role="checkbox"
-        :tabindex="verdict.ok ? 0 : undefined"
+        :tabindex="verdict.ok ? (clipped ? -1 : 0) : undefined"
         :aria-checked="selected ? 'true' : 'false'"
         :aria-disabled="verdict.ok ? undefined : 'true'"
         :aria-label="label()"

@@ -79,7 +79,7 @@ const { t } = useAsTexts();
 
     <template #actions>
       <button
-        v-if="onRemove"
+        v-if="onRemove && !disabled && !readonly"
         type="button"
         class="as-field-remove-btn"
         :disabled="!canRemove"
@@ -90,7 +90,7 @@ const { t } = useAsTexts();
         <span class="as-field-remove-btn-icon" aria-hidden="true" />
       </button>
       <AsOptionalClear
-        v-else-if="optional && optionalEnabled"
+        v-else-if="optional && optionalEnabled && !disabled && !readonly"
         :label="title"
         @clear="onToggleOptional?.(false)"
       />

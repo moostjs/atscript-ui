@@ -92,9 +92,10 @@ export const asFieldShortcuts = defineShortcuts({
   // fill the row; a lone child may also shrink below its content width.
   // Adornments next to an input keep their size. Inside `:where()` these rules
   // weigh one class, so a flex utility on the direct child itself
-  // (`flex-none`) wins over the fill.
+  // (`flex-none`) wins over the fill. `relative` stacks the row above the
+  // label-row ×'s hit area: a tap on the input's edge reaches the input.
   "as-field-input-row":
-    "flex items-center gap-$xs [&>:where(input,select,textarea)]:flex-1 [&>:where(*:only-child)]:flex-1 [&>:where(*:only-child)]:min-w-0",
+    "relative flex items-center gap-$xs [&>:where(input,select,textarea)]:flex-1 [&>:where(*:only-child)]:flex-1 [&>:where(*:only-child)]:min-w-0",
   "as-error-slot": "leading-[1] text-callout text-current/60",
 
   // Screen-reader-only counterpart of the `data-dirty` left rail: the rail is
@@ -122,8 +123,11 @@ export const asFieldShortcuts = defineShortcuts({
     "": `inline-flex items-center h-fingertip-xs px-$s text-callout leading-none ${clearBtnChrome}`,
     [`${whenHover}not-disabled:`]: clearBtnHover,
   },
+  // The remove / unset × keeps its size on every pointer (the `xs` step's
+  // default, in `em`): grown to the step it made its label row as tall as an
+  // input on a touch screen. `as-hit-area` gives it the step's tap target.
   "as-field-remove-btn": {
-    "": `inline-grid place-items-center size-fingertip-xs text-callout ${clearBtnChrome}`,
+    "": `relative as-hit-area inline-grid place-items-center size-[1.5em] text-callout ${clearBtnChrome}`,
     [`${whenHover}not-disabled:`]: clearBtnHover,
   },
   "as-field-remove-btn-icon": "i-as-close text-[1em]",

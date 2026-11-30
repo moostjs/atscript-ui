@@ -141,6 +141,9 @@ defineProps<TAsComponentProps<number>>();
 | `fieldClass`           | Extra CSS class on the wrapper element.                                                                    |
 | `chromeless`           | Hide all default chrome (label, description, optional clear). Inline-header fields like checkbox use this. |
 | `hideEmptyPlaceholder` | Skip the empty-state placeholder when the optional field is unset (e.g. radio group).                      |
+| `hideOptionalClear`    | Skip the label-row unset × — the control unsets the field itself (`AsRef`'s own ×). 0.1.203+.              |
+
+A `disabled` / `readonly` field gets no label-row unset × and no array-item remove × from the shell (0.1.203+; before, a clickable one) — nor `AsObject`'s heading ×, an optional array / tuple's unset × or `AsCheckbox`'s ×.
 
 `AsFieldShell` slots:
 

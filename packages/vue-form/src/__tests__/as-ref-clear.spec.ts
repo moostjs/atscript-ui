@@ -50,11 +50,14 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-async function mountRefForm(initialValue: Record<string, unknown>) {
+async function mountRefForm(
+  initialValue: Record<string, unknown>,
+  meta: () => Promise<unknown> = () => Promise.resolve(USERS_META),
+) {
   setDefaultClientFactory(
     () =>
       ({
-        meta: () => Promise.resolve(USERS_META),
+        meta,
         query: () =>
           Promise.resolve([
             { id: "u1", name: "Ann" },
@@ -206,5 +209,68 @@ describe("AsRef — the × button clears the value (since 0.1.177)", () => {
     expect(inputOf(wrapper, "Fixed").exists()).toBe(true);
     expect(clearBtn(wrapper, "Locked").exists()).toBe(false);
     expect(clearBtn(wrapper, "Fixed").exists()).toBe(false);
+  });
+});
+
+// The label row's unset × set the model only: the field's own × also empties the
+// search and clears what the last pick filled. A reference field shows one ×.
+describe("AsRef — one unset × per field", () => {
+  const unsetButtons = (wrapper: Wrapper, label: string) =>
+    fieldOf(wrapper, label).findAll(".as-ref-clear, .as-field-remove-btn");
+
+  it("an optional reference unsets through its own ×; its label row has none", async () => {
+    const { wrapper } = await mountRefForm({ ...STORED });
+    expect(clearBtn(wrapper, "Owner").exists()).toBe(true);
+    expect(unsetButtons(wrapper, "Owner")).toHaveLength(1);
+
+    // Emptied and typed into again: the field is held, still one ×.
+    await clearBtn(wrapper, "Owner").trigger("click");
+    await nextTick();
+    await inputOf(wrapper, "Owner").setValue("an");
+    expect(clearBtn(wrapper, "Owner").exists()).toBe(true);
+    expect(unsetButtons(wrapper, "Owner")).toHaveLength(1);
+  });
+
+  it("the plain input shown when the target cannot be reached keeps the label-row ×", async () => {
+    const { wrapper } = await mountRefForm({ ...STORED }, () => Promise.reject(new Error("down")));
+    const owner = fieldOf(wrapper, "Owner");
+    expect(owner.find(".as-ref-input").exists()).toBe(false);
+    expect(owner.find(".as-field-header-row .as-field-remove-btn").exists()).toBe(true);
+    expect(unsetButtons(wrapper, "Owner")).toHaveLength(1);
+  });
+
+  // The spinner has no × of its own: a hung request would leave the field stuck.
+  it("keeps the label-row × while the target loads; the picker's own × replaces it", async () => {
+    let loadMeta!: (meta: unknown) => void;
+    const { wrapper } = await mountRefForm(
+      { ...STORED },
+      () => new Promise((resolve) => (loadMeta = resolve)),
+    );
+    const owner = () => fieldOf(wrapper, "Owner");
+    expect(owner().find(".as-ref-loading").exists()).toBe(true);
+    expect(owner().find(".as-field-header-row .as-field-remove-btn").exists()).toBe(true);
+    expect(unsetButtons(wrapper, "Owner")).toHaveLength(1);
+
+    loadMeta(USERS_META);
+    await flushPromises();
+    await nextTick();
+    expect(clearBtn(wrapper, "Owner").exists()).toBe(true);
+    expect(owner().find(".as-field-header-row .as-field-remove-btn").exists()).toBe(false);
+  });
+
+  it("a disabled or read-only reference has no unset × — loading, loaded or unreachable", async () => {
+    const metas: Array<() => Promise<unknown>> = [
+      () => new Promise(() => {}),
+      () => Promise.resolve(USERS_META),
+      () => Promise.reject(new Error("down")),
+    ];
+    for (const [i, meta] of metas.entries()) {
+      resetMetaCache();
+      const { wrapper } = await mountRefForm({ ...STORED, locked: "u1", fixed: "u2" }, meta);
+      for (const label of ["Locked", "Fixed"]) {
+        expect(unsetButtons(wrapper, label), `${label} #${i}`).toHaveLength(0);
+      }
+      wrapper.unmount();
+    }
   });
 });

@@ -62,6 +62,16 @@ describe("getFormActions", () => {
     expect(actionsWithData).toEqual(["saveDraft"]);
   });
 
+  // As on the client (`getDeclaredFormActions`): the same-id `@ui.form.action`
+  // only gives the action its link label. Read first, it refused the data.
+  it("reads a field with @wf.action.withData and a same-id @ui.form.action as a withData action", async () => {
+    const { LinkedWithDataForm } = await import("./fixtures/wf-forms.as");
+
+    const { actions, actionsWithData } = getFormActions(LinkedWithDataForm);
+    expect(actions).toEqual(["resend"]);
+    expect(actionsWithData).toEqual(["forgotPassword"]);
+  });
+
   it("reads @ui.form.action with string value", () => {
     const type = objectType({
       code: stringProp(),

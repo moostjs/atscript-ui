@@ -205,7 +205,7 @@ interface TFormActions {
 function getFormActions(type: TAtscriptAnnotatedType): TFormActions;
 ```
 
-Reads `@ui.form.action` and `@wf.action.withData`. Results are cached per type identity.
+Reads `@ui.form.action` and `@wf.action.withData`, one action per field: a field carrying both (the same id — its link label comes from `@ui.form.action`) is listed under `actionsWithData` only (since 0.1.203). Results are cached per type identity.
 
 ## Outlet helpers
 

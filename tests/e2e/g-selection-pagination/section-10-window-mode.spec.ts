@@ -113,3 +113,105 @@ test.describe("Section 10.3 — Window-mode infinite scroll (audit_log)", () => 
     await expect(page.locator(".table-pagination")).toHaveCount(0);
   });
 });
+
+// ---------------------------------------------------------------------
+// Section 10.4 — the rows run to the bottom edge of the table box.
+//
+// The box rarely holds a whole number of rows. The band left under the last
+// whole row gets one more "peek" row, cut off by the wrapper; the scroll model
+// (`viewportRowCount`) still counts whole rows. `/tasks-window` has a checkbox
+// column, so the peek row holds a focusable control.
+
+/** The wrapper's scroll position and visible bottom, and every pool row's box. */
+async function poolLayout(page: Page) {
+  return page.evaluate(() => {
+    const wrapper = document.querySelector<HTMLElement>(".as-window-table-wrapper");
+    if (!wrapper) throw new Error(".as-window-table-wrapper not found");
+    const head = wrapper.querySelector("thead")?.offsetHeight ?? 0;
+    const rows = [...wrapper.querySelectorAll<HTMLElement>(".as-window-row-pool > tr")].map(
+      (tr) => {
+        const r = tr.getBoundingClientRect();
+        return { index: Number(tr.getAttribute("aria-rowindex")), top: r.top, bottom: r.bottom };
+      },
+    );
+    const stride = rows[0] ? rows[0].bottom - rows[0].top : 0;
+    const usable = wrapper.clientHeight - head;
+    return {
+      scrollTop: wrapper.scrollTop,
+      bottom: wrapper.getBoundingClientRect().top + wrapper.clientTop + wrapper.clientHeight,
+      band: stride > 0 ? usable - Math.floor(usable / stride) * stride : 0,
+      rows,
+    };
+  });
+}
+
+test.describe("Section 10.4 — Window rows fill the box (peek row)", () => {
+  test("the band under the last whole row shows a clipped row; a double-click stays on it, Tab skips its checkbox, the keyboard brings it into view", async ({
+    page,
+  }) => {
+    await gotoTable(page, "tasks-window", { apiPath: "tasks" });
+    await expect(page.locator(".as-window-row-pool > tr.as-window-data-row").first()).toBeVisible();
+
+    // Leave a band at least 10 px tall (rows are taller than 30 px).
+    let layout = await poolLayout(page);
+    if (layout.band < 10) {
+      const size = page.viewportSize()!;
+      await page.setViewportSize({ width: size.width, height: size.height + 20 });
+      await expect.poll(async () => (await poolLayout(page)).band).toBeGreaterThanOrEqual(10);
+      layout = await poolLayout(page);
+    }
+
+    // The last row starts above the wrapper's bottom edge and is cut by it;
+    // the row before it is whole.
+    const peek = layout.rows.at(-1)!;
+    const whole = layout.rows.at(-2)!;
+    expect(peek.top).toBeLessThan(layout.bottom);
+    expect(peek.bottom).toBeGreaterThan(layout.bottom);
+    expect(whole.bottom).toBeLessThanOrEqual(layout.bottom + 0.5);
+    const firstIndex = layout.rows[0]!.index;
+    const rowAt = (index: number) =>
+      page.locator(`.as-window-row-pool > tr[aria-rowindex="${index}"]`);
+    const peekRow = rowAt(peek.index);
+
+    // Tab never stops on the clipped checkbox (focus would sit on a control
+    // the box hides).
+    const peekBox = peekRow.locator(".as-table-checkbox");
+    await expect(peekBox).toHaveAttribute("tabindex", "-1");
+    await rowAt(whole.index).locator(".as-table-checkbox").focus();
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press("Tab");
+      expect(await peekBox.evaluate((el) => el === document.activeElement)).toBe(false);
+    }
+    expect((await poolLayout(page)).scrollTop).toBe(0);
+
+    // A double-click in its visible part is that row's: the rows stay put, so
+    // the second click lands on the same row — selected by the first click,
+    // unselected by the second (it used to land on the next row and select it).
+    const cell = (await peekRow.locator("td").nth(1).boundingBox())!;
+    await page.mouse.dblclick(cell.x + 8, peek.top + Math.min(layout.band, 16) / 2);
+    await expect(peekRow).toHaveClass(/as-table-row-active/);
+    layout = await poolLayout(page);
+    expect(layout.rows[0]!.index).toBe(firstIndex);
+    expect(layout.scrollTop).toBe(0);
+    await expect(page.locator('.as-window-row-pool > tr[aria-selected="true"]')).toHaveCount(0);
+
+    // The keyboard onto the peek row moves the window one row so it shows whole.
+    await page.keyboard.press("ArrowUp");
+    await expect(rowAt(whole.index)).toHaveClass(/as-table-row-active/);
+    expect((await poolLayout(page)).rows[0]!.index).toBe(firstIndex);
+    await page.keyboard.press("ArrowDown");
+    await expect.poll(async () => (await poolLayout(page)).rows[0]!.index).toBe(firstIndex + 1);
+    layout = await poolLayout(page);
+    expect(layout.scrollTop).toBe(0);
+    const reached = layout.rows.find((r) => r.index === peek.index)!;
+    expect(reached.bottom).toBeLessThanOrEqual(layout.bottom + 0.5);
+    await expect(peekRow).toHaveClass(/as-table-row-active/);
+
+    // Focusing a control in the (new) peek row would scroll the
+    // `overflow-y: hidden` wrapper by script; it is pinned back to 0.
+    const next = layout.rows.at(-1)!;
+    await rowAt(next.index).locator(".as-table-checkbox").focus();
+    await expect.poll(async () => (await poolLayout(page)).scrollTop).toBe(0);
+    expect((await poolLayout(page)).rows[0]!.index).toBe(firstIndex + 1);
+  });
+});
