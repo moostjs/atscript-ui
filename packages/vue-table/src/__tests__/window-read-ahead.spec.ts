@@ -162,6 +162,26 @@ describe("window mode — read-ahead after a query lands", () => {
     }
   });
 
+  it("scrolling back from a pending jump drops it", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const pages = server(() => 1000);
+      const { state } = await mountWindow(pages, 23);
+      expect(pagesOf(pages)).toEqual([1, 2]);
+      // A jump far past the cache, then back to cached rows before the
+      // drag-release debounce (300ms) runs out.
+      state.topIndex.value = 500;
+      await nextTick();
+      state.topIndex.value = 0;
+      await nextTick();
+      vi.advanceTimersByTime(400);
+      await flushPromises();
+      expect(pagesOf(pages)).toEqual([1, 2]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("asks once for a block that fails — no retry loop", async () => {
     const ok = server(() => 96);
     const pages = vi.fn((q: unknown, page: number, size: number) =>

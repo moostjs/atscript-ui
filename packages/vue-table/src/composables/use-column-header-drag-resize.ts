@@ -52,6 +52,23 @@ export function columnWidthStyle(
   return w ? { width: w } : undefined;
 }
 
+/**
+ * A CSS width in px as the `<table>` resolves it (the table's `min-width` sums
+ * the column widths there) — measured with a hidden probe unless it already is
+ * px. `NaN` when it can't be measured.
+ */
+function widthInPx(width: string, table: HTMLElement | null): number {
+  if (width.endsWith("px")) return Number.parseFloat(width);
+  if (!table) return Number.NaN;
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;visibility:hidden;height:0;padding:0;border:0";
+  probe.style.width = width;
+  table.append(probe);
+  const px = probe.getBoundingClientRect().width;
+  probe.remove();
+  return px > 0 ? px : Number.NaN;
+}
+
 function pathOf(event: Event): string | null {
   return (event.currentTarget as HTMLElement | null)?.dataset.columnPath ?? null;
 }
@@ -70,7 +87,7 @@ export function useColumnHeaderDragResize(opts: UseColumnHeaderDragResizeOptions
   const resizingPath = ref<string | null>(null);
   let resizeStartX = 0;
   let resizeStartWidth = 0;
-  /** Dragging the fill column, its stored width at drag start, and that width in px if known. */
+  /** Dragging the fill column, its stored width at drag start, and that width in px. */
   let resizeFill = false;
   let resizeFillStored: string | undefined;
   let resizeFillStoredPx = Number.NaN;
@@ -140,9 +157,10 @@ export function useColumnHeaderDragResize(opts: UseColumnHeaderDragResizeOptions
     resizeStartWidth = found.th.getBoundingClientRect().width;
     resizeFill = found.path === opts.fillPath?.();
     resizeFillStored = resizeFill ? opts.columnWidths()[found.path]?.w : undefined;
-    resizeFillStoredPx = resizeFillStored?.endsWith("px")
-      ? Number.parseFloat(resizeFillStored)
-      : Number.NaN;
+    resizeFillStoredPx =
+      resizeFillStored === undefined
+        ? Number.NaN
+        : widthInPx(resizeFillStored, found.th.closest("table"));
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
   }
 
@@ -152,8 +170,8 @@ export function useColumnHeaderDragResize(opts: UseColumnHeaderDragResizeOptions
       Math.max(resizeStartWidth + (event.clientX - resizeStartX), opts.columnMinWidth()),
     );
     // A fill column narrowed within its spare room keeps its stored width:
-    // committing the rendered one would make it the column's minimum. Below a
-    // stored px width the drag is committed (it lowers the minimum).
+    // committing the rendered one would make it the column's minimum. Below
+    // the stored width the drag is committed (it lowers the minimum).
     if (resizeFill && next <= resizeStartWidth && !(next < resizeFillStoredPx)) {
       if (resizeFillStored !== undefined) {
         resizeBatch.schedule({ path: resizingPath.value, width: resizeFillStored });

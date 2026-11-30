@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import type { ColumnWidthsMap } from "@atscript/ui-table";
@@ -153,6 +153,41 @@ describe("@ui.table.fill — <AsTableBase>", () => {
     const wrapper = mountBase();
     resize(thByPath(wrapper.element, "b"), 100, 600, -100);
     expect(wrapper.emitted("resize")![0]).toEqual(["b", "28ch"]);
+  });
+
+  it.each([
+    ["28ch", 224],
+    ["14em", 224],
+  ])("a fill column stored as %s narrows from its minimum by the drag", (stored, px) => {
+    // happy-dom has no layout: the probe that measures the stored width gets `px`.
+    const measure = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const width = this.style.width === stored ? px : 0;
+        return {
+          width,
+          height: 0,
+          top: 0,
+          left: 0,
+          right: width,
+          bottom: 0,
+          x: 0,
+          y: 0,
+        } as DOMRect;
+      });
+    try {
+      const wrapper = mountBase({ columnWidths: { ...widths, b: { w: stored, d: "28ch" } } });
+      // At its minimum (no spare width): the drag lowers it.
+      resize(thByPath(wrapper.element, "b"), 100, px, -40);
+      expect(wrapper.emitted("resize")![0]).toEqual(["b", `${px - 40}px`]);
+      // With spare width, a drag that stays above it keeps the stored width.
+      resize(thByPath(wrapper.element, "b"), 100, 600, -100);
+      expect(wrapper.emitted("resize")![1]).toEqual(["b", stored]);
+      // The probe is gone.
+      expect(wrapper.element.querySelector("table > div")).toBeNull();
+    } finally {
+      measure.mockRestore();
+    }
   });
 
   it("narrowing the fill column below a stored px width lowers its minimum", () => {

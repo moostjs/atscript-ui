@@ -299,6 +299,12 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
   }, dragReleaseDebounceMs);
   const prefetchBuffer = Math.max(1, Math.floor(blockSize / 4));
 
+  function cancelPendingJump(): void {
+    debouncedJumpDispatch.cancel();
+    pendingJumpPlan = null;
+    pendingJumpRetry = false;
+  }
+
   watch(
     [
       () => topIndex.value,
@@ -317,8 +323,10 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
         blockSize,
         buffer: prefetchBuffer,
       });
-      if (plan === null) return;
       const retry = top !== prevTop || viewport !== prevViewport;
+      // The user scrolled away from a pending jump's position: drop it.
+      if (retry && plan?.mode !== "jump" && pendingJumpPlan !== null) cancelPendingJump();
+      if (plan === null) return;
       if (plan.mode === "jump") {
         const armed = pendingJumpPlan !== null;
         pendingJumpPlan = plan;
@@ -335,12 +343,6 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     },
   );
 
-  function disposeDebounces(): void {
-    debouncedJumpDispatch.cancel();
-    pendingJumpPlan = null;
-    pendingJumpRetry = false;
-  }
-
   return {
     windowCache,
     windowLoading,
@@ -355,6 +357,6 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     clearSettlements,
     resetWindow,
     forgetRequested: () => requested.clear(),
-    disposeDebounces,
+    disposeDebounces: cancelPendingJump,
   };
 }

@@ -79,8 +79,8 @@ description: string
   the columns.
 - Resizing another column moves it by exactly the drag. Dragging the fill
   column wider raises its minimum; dragging it narrower changes nothing while
-  it has spare width, and below a width the user set in px it lowers the
-  minimum. _Reset width_ returns it to the default.
+  it has spare width, and below its minimum it lowers the minimum. _Reset
+  width_ returns it to the default.
 - Every column's width must be a CSS length (`240px`, `12em`, `28ch`), not a
   keyword such as `auto` or `fit-content` or a bare `0` — with one of those
   the table is no longer kept at least as wide as its columns.
