@@ -49,7 +49,7 @@ catalog:
   vue: ^3
   vue-router: ^4
   vue-tsc: ~3.2.9
-  vunor: ^0.4.6
+  vunor: ^0.5.0
 
 catalogMode: prefer
 
