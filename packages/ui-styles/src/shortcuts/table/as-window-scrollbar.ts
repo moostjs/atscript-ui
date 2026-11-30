@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenHover } from "vunor/theme";
 
 // Match vunor's native `::-webkit-scrollbar` preflight exactly: 10px wide,
 // rgba black @ 5%/20%/30% opacities (255-mirror in dark), 5px radius, thumb
@@ -14,10 +14,10 @@ export const asWindowScrollbarShortcuts = defineShortcuts({
     "":
       "absolute left-0 right-0 rounded-[5px] border-2 border-transparent bg-clip-padding " +
       "bg-[rgba(0,0,0,0.2)] transition-colors duration-100",
-    "hover:": "bg-[rgba(0,0,0,0.3)]",
+    [whenHover]: "bg-[rgba(0,0,0,0.3)]",
     "[&[data-active=true]]:": "bg-[rgba(0,0,0,0.3)] cursor-ns-resize",
     "dark:": "bg-[rgba(255,255,255,0.2)]",
-    "dark:hover:": "bg-[rgba(255,255,255,0.3)]",
+    [`dark:${whenHover}`]: "bg-[rgba(255,255,255,0.3)]",
     "[&[data-active=true]]:dark:": "bg-[rgba(255,255,255,0.3)]",
   },
 });

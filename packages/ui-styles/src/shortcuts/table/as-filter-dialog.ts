@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenHover } from "vunor/theme";
 import {
   chipBase,
   dialogBase,
@@ -7,6 +7,7 @@ import {
   searchWrap,
   smallInputBase,
 } from "./_shared";
+import { whenCoarse } from "../form/_shared";
 
 export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-dialog-overlay": dialogOverlay,
@@ -32,14 +33,17 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-dialog-chips-count": "text-current font-600",
   "as-filter-dialog-clear-all": {
     "": "border-0 bg-transparent text-callout font-500 text-current/70 cursor-pointer p-0 whitespace-nowrap",
-    "hover:": "underline text-current",
+    [whenHover]: "underline text-current",
+    // A bare text button, shorter than the `fingertip-xs` step: grows on a
+    // coarse pointer only (a hit area would reach over the chips below).
+    [whenCoarse]: "min-h-fingertip-xs",
   },
   "as-filter-dialog-chips": "flex flex-wrap gap-$xs",
   "as-filter-dialog-chip": `${chipBase} gap-$xs bg-current-hl/10 border-1 border-current-hl/40 text-current-hl`,
   "as-filter-dialog-chips-more": `${chipBase} text-current/70 font-500 italic`,
   "as-filter-dialog-chip-remove": {
     "": "inline-grid place-items-center size-fingertip-xs cursor-pointer opacity-70 leading-none border-0 bg-transparent text-inherit text-body",
-    "hover:": "opacity-100",
+    [whenHover]: "opacity-100",
   },
 
   "as-filter-value-help":
@@ -55,22 +59,23 @@ export const asFilterDialogShortcuts = defineShortcuts({
     "inline-flex items-center gap-$s ml-auto text-callout text-current/50 whitespace-nowrap flex-shrink-0",
   "as-filter-value-help-filters-toggle": {
     "": "inline-grid place-items-center size-fingertip-s border-1 rounded-base layer-0 text-current/70 cursor-pointer leading-none transition-colors duration-120",
-    "hover:": "layer-2 text-current",
+    [whenHover]: "layer-2 text-current",
   },
   "as-filter-value-help-filters-toggle-active":
     "bg-current-hl/10 border-current-hl text-current-hl",
   "as-filter-value-help-table": "flex flex-col flex-1 min-h-0 overflow-hidden",
 
-  "as-filter-condition-row": "grid grid-cols-[150px_1fr_28px] gap-$s items-center",
+  // The remove column grows with its `size-fingertip-xs` button.
+  "as-filter-condition-row": "grid grid-cols-[150px_1fr_minmax(28px,auto)] gap-$s items-center",
   "as-filter-condition-select":
     "scope-primary layer-0 i8-bare h-fingertip-m px-$s pr-[1.75em] min-w-0 cursor-pointer appearance-none",
   "as-filter-condition-remove": {
     "": "inline-grid place-items-center size-fingertip-xs border-0 bg-transparent text-current/70 cursor-pointer rounded-base leading-none flex-shrink-0 transition-colors duration-120 text-[1em]",
-    "hover:": "scope-error layer-2 text-current-hl",
+    [whenHover]: "scope-error layer-2 text-current-hl",
   },
   "as-filter-add-condition": {
-    "": "py-$xs px-0 border-0 bg-transparent text-current-hl cursor-pointer text-left",
-    "hover:": "underline",
+    "": "min-h-fingertip-xs py-$xs px-0 border-0 bg-transparent text-current-hl cursor-pointer text-left",
+    [whenHover]: "underline",
   },
 
   "as-filter-input": "scope-primary layer-0 i8-bare flex-1 h-fingertip-m px-$s min-w-0",
@@ -81,7 +86,7 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-input-temporal": "flex items-center gap-$xs flex-1 min-w-0",
   "as-filter-input-time-toggle": {
     "": "inline-grid place-items-center size-fingertip-m border-1 rounded-base layer-0 text-current/60 cursor-pointer flex-shrink-0 transition-colors duration-120 text-[1.1em]",
-    "hover:": "text-current-hl border-current-hl",
+    [whenHover]: "text-current-hl border-current-hl",
   },
   "as-filter-input-time-toggle-on":
     "scope-primary text-current-hl border-current-hl bg-current-hl/10",
@@ -89,18 +94,18 @@ export const asFilterDialogShortcuts = defineShortcuts({
     "scope-primary layer-0 i8-bare flex flex-1 items-center h-fingertip-m min-w-0 pl-$s pr-$xs gap-$xs overflow-hidden",
   "as-filter-input-token-label": {
     "": "flex-1 min-w-0 truncate border-0 bg-transparent p-0 text-left text-current-hl cursor-pointer",
-    "hover:": "underline",
+    [whenHover]: "underline",
   },
   "as-filter-input-token-remove": {
     "": "inline-grid place-items-center size-fingertip-xs border-0 bg-transparent text-current/60 cursor-pointer rounded-base flex-shrink-0 text-[1em]",
-    "hover:": "text-current",
+    [whenHover]: "text-current",
   },
 
   "as-filter-shortcuts": "flex flex-wrap items-center gap-$xs pt-$xs border-t-1",
   "as-filter-shortcuts-label": "text-callout text-current/50 flex-shrink-0",
   "as-filter-shortcut-btn": {
-    "": "px-$s py-[0.15em] border-1 rounded-base layer-2 text-callout text-current/70 cursor-pointer whitespace-nowrap transition-all duration-120",
-    "hover:": "border-current-hl text-current-hl bg-current-hl/10",
+    "": "min-h-fingertip-xs px-$s py-[0.15em] border-1 rounded-base layer-2 text-callout text-current/70 cursor-pointer whitespace-nowrap transition-all duration-120",
+    [whenHover]: "border-current-hl text-current-hl bg-current-hl/10",
   },
 
   "as-filter-dialog-footer": "flex items-center gap-$s px-$l py-$m border-t-1",
@@ -109,10 +114,10 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-btn-apply": "scope-primary c8-filled btn",
   "as-filter-btn-clear": {
     "": "scope-error inline-flex items-center h-fingertip-m px-$s border-0 bg-transparent text-callout font-500 text-current-hl cursor-pointer",
-    "hover:": "underline",
+    [whenHover]: "underline",
   },
   "as-filter-btn-ghost": {
     "": "inline-flex items-center h-fingertip-m px-$s border-0 bg-transparent text-callout text-current/70 font-500 cursor-pointer rounded-base transition-colors duration-120",
-    "hover:": "layer-2 text-current",
+    [whenHover]: "layer-2 text-current",
   },
 });

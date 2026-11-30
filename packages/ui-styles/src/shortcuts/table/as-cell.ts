@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenHover } from "vunor/theme";
 
 export const asCellShortcuts = defineShortcuts({
   "as-cell-decimal": "text-right tabular-nums font-mono",
@@ -17,7 +17,7 @@ export const asCellShortcuts = defineShortcuts({
 
   "as-cell-json-trigger": {
     "": "inline-flex items-center gap-$xs cursor-pointer text-current/70 font-mono text-callout border-0 bg-transparent p-0 outline-none",
-    "hover:": "text-current-hl",
+    [whenHover]: "text-current-hl",
     "focus-visible:": "current-outline-hl outline i8-apply-outline",
   },
   "as-cell-json-trigger-glyph": "font-700",

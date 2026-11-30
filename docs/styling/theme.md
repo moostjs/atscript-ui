@@ -24,7 +24,7 @@ Every other field (`baseRadius`, `palette.lightest`, `typography`, `animation`, 
 | ------------------- | --------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `baseRadius`        | `string`                                | `"4px"`        | Drives `rounded-base` and vunor's `r0..r4` ladder used across forms, table cells, dialogs, and chips.                                        |
 | `palette`           | vunor `TVunorPaletteOptions`            | see below      | Brand palette — `colors.primary`, `colors.grey`, `colors.error`, plus `lightest` / `darkest` / `layersDepth`. `colors` is per-key merged.    |
-| `fingertip`         | `{ xs/s/m/l/xl?: string }`              | see below      | Touch-target ladder driving `h-fingertip-*` / `size-fingertip-*`. Per-key merged.                                                            |
+| `fingertip`         | `{ xs/s/m/l/xl?: string }`              | see below      | Touch-target ladder driving `h-fingertip-*` / `size-fingertip-*`. Per-key merged. See [Tap targets](#tap-targets-on-touch-screens).          |
 | `typography`        | vunor typography map                    | vunor defaults | Override individual entries in the typography ladder (`body`, `callout`, `h1`, …). Wholesale replacement of the whole map.                   |
 | `animation`         | `{ durations / animation / keyframes }` | vunor defaults | Animation tokens. Wholesale replacement.                                                                                                     |
 | `excludeComponents` | `AsComponentName[]`                     | `[]`           | Kebab-case component names to drop from the safelist. Use when you swap a default for your own implementation and want to shed unused rules. |
@@ -37,7 +37,7 @@ For reference (so you can see what changes when you override). Source: `defaultA
 ```typescript
 const defaultAsVunorOptions = {
   baseRadius: "4px",
-  fingertip: { xs: "20px", s: "28px", m: "32px", l: "36px", xl: "40px" },
+  fingertip: { xs: "1.5em", s: "2.15em", m: "2.6em", l: "2.9em", xl: "3.25em" },
   palette: {
     colors: {
       primary: "#2563eb", // blue accent
@@ -112,6 +112,21 @@ The point of the palette story is that **a single brand color set in one place r
 
 You don't have to memorize the cascade. Set `palette.colors.primary` and inspect any form's submit button or any table's filter dialog — the brand color is there.
 
+### Tinted surfaces
+
+Dialogs, menus, the table header and input fills paint `layer-*` and `surface-*`, and vunor derives those from the scope's colour through `palette.layerPalette`, not straight from `palette.colors`. The layers keep a fifth of the colour's saturation by default (`layerPalette.desaturate: 0.2`), and before vunor 0.5.0 the ends of the ramp lose all of it (`layerPalette.saturate: { dark: -0.2, light: -0.2 }`): dark-mode `layer-0`, under every dialog and menu, is neutral grey whatever the palette. To tint the surfaces, give `neutral` / `grey` your hue and let the layers keep more of it:
+
+```typescript
+presets: asPresetVunor({
+  palette: {
+    colors: { primary: "#7c3aed", neutral: "#5b4b8a", grey: "#6e6a86" },
+    layerPalette: { desaturate: 0.5, saturate: { dark: 0, light: 0 } },
+  },
+}),
+```
+
+`desaturate` runs from `0` (grey layers) to `1` (the full saturation of the colour).
+
 ## Border radius
 
 `baseRadius` drives the `r0..r4` ladder:
@@ -123,6 +138,37 @@ You don't have to memorize the cascade. Set `palette.colors.primary` and inspect
 - `r4` — modal containers, prominent surfaces.
 
 If you set `baseRadius: "0"`, every container goes sharp. If you set `baseRadius: "12px"`, the ladder scales up proportionally. The default is `4px`.
+
+## Tap targets on touch screens
+
+atscript-ui's inputs, buttons, menu items and table controls take their size from vunor's fingertip steps (`fingertip.xs` / `s` / `m`, the [defaults above](#baked-in-defaults)). With vunor 0.5.0 or later each step is a runtime variable on `:root` that defaults to that size, so one rule in your CSS raises them to 44 px on a touch screen and leaves a mouse layout as it is:
+
+```css
+@media (pointer: coarse) {
+  html:root {
+    --v-fingertip: 44px; /* vunor's own buttons and inputs (`h-fingertip`) */
+    --v-fingertip-half: 22px;
+    --v-fingertip-xs: 44px;
+    --v-fingertip-s: 44px;
+    --v-fingertip-m: 44px;
+  }
+}
+```
+
+Write `html:root`, not `:root`: vunor sets the same variables on `:root` (in the UnoCSS preflight and in the pre-built CSS), and with equal weight the stylesheet that loads last wins, so a plain `:root` rule loaded before them would do nothing. `--v-fingertip` and `-s` / `-m` are the sizes of buttons and inputs; atscript-ui's recipe also raises `--v-fingertip-xs`, because its small icon buttons, hit areas and table-row minimums are tap targets too.
+
+What follows the variables:
+
+- **Grows to the size:** dialog and toolbar buttons, form inputs, selects, the decimal / number / adornment shells, the multi-select and reference anchors, filter fields and their chip ×, dialog × buttons, row-action buttons, column and action menu items, the preset menu's items, the options of a reference or multi-select list and of a union-variant menu, the table-settings tabs, the filter dropdown's footer buttons, the filter dialog's "Add condition" and quick-date buttons, and multi-select chips.
+- **Grows within its header row** (a field's label row, a section's heading): a field's remove / unset ×, an array's Clear button and the union variant picker. The row grows with them, so they never cover the input below.
+- **Keeps its look, gets a hit area of the size:** the table's row and header checkboxes, the column header button, and a reference field's ×. A transparent `::after` (the `as-hit-area` shortcut) takes the taps around the control. A table row is at least the `xs` step tall, so the cell does not clip that area, and a reference input's text stops before the ×'s area.
+- **Coarse pointer only:** the decimal half of a decimal field (at least the `xs` step wide), a multi-select chip's × and the multi-select's clear × (the `xs` step square), and the bare text links — a field's action link and the filter dialog's "Clear all" (at least the `xs` step tall). On a fine pointer they are smaller than the step, and a hit area would reach over a neighbour.
+
+Gotchas:
+
+- With vunor 0.4.x the steps are fixed sizes and only `--v-fingertip` responds to CSS. The `fingertip` preset option changes the sizes everywhere, on every pointer.
+- Set the variables, not per-shortcut `[@media(pointer:coarse)]:` overrides — one rule covers the controls added in later releases too.
+- The row height of `<AsWindowTable>` (`row-height`, 32 px by default) and of a virtual `<AsTable>` (`virtual-row-height`) is set on the row and wins over that minimum: on a touch screen pass 44 or more, or a checkbox's hit area is cut to the row.
 
 ## Dark mode
 

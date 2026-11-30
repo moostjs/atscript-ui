@@ -6,7 +6,7 @@ import {
   mergeVunorShortcuts,
 } from "@atscript/ui-styles";
 import { defineConfig, presetIcons } from "unocss";
-import { vunorShortcuts } from "vunor/theme";
+import { vunorShortcuts, whenCanHover, whenHover } from "vunor/theme";
 
 const hereDir = fileURLToPath(new URL(".", import.meta.url));
 
@@ -51,7 +51,7 @@ const demoShortcuts = defineShortcuts({
   "table-pagination-list": "flex items-center gap-[0.15em]",
   "table-pagination-btn": {
     "": "scope-primary inline-grid place-items-center w-fingertip-s h-fingertip-s p-0 border-0 bg-transparent text-current/70 cursor-pointer rounded-base text-callout font-500 leading-none outline-none transition-colors",
-    "hover:not-disabled:": "layer-2 text-current",
+    [`${whenHover}not-disabled:`]: "layer-2 text-current",
     "disabled:": "opacity-30 cursor-not-allowed",
   },
   "table-pagination-btn-active": "bg-current-hl/10 text-current-hl!",
@@ -75,8 +75,10 @@ const demoShortcuts = defineShortcuts({
     "":
       "group flex flex-col gap-$xs p-$m rounded-r2 border-1 layer-0 no-underline " +
       "text-current cursor-pointer transition-all duration-150 outline-none",
-    "hover:": "layer-1 border-current-hl/40 -translate-y-[1px] shadow-popup",
+    [whenHover]: "layer-1 border-current-hl/40 -translate-y-[1px] shadow-popup",
     "focus-visible:": "border-current-hl/60 i8-apply-outline",
+    // The gated hover is emitted after `focus-visible:`; keep the focus border on top.
+    [`${whenCanHover}[&:hover:focus-visible]:`]: "border-current-hl/60",
   },
   "as-demo-card-head": "flex items-center gap-$s",
   "as-demo-card-icon":
@@ -87,7 +89,7 @@ const demoShortcuts = defineShortcuts({
     "":
       "scope-primary ml-auto i-ph:arrow-right text-current-hl/70 text-[1.1em] " +
       "transition-transform duration-150",
-    "group-hover:": "translate-x-[2px] text-current-hl",
+    [`${whenCanHover}group-hover:`]: "translate-x-[2px] text-current-hl",
   },
   "as-demo-card-desc": "text-callout text-current/65 leading-snug m-0",
 });

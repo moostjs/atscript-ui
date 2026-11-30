@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenCanHover, whenHover, whenHoverIdle } from "vunor/theme";
 import { chipBase } from "./_shared";
 
 export const asTableShortcuts = defineShortcuts({
@@ -9,16 +9,30 @@ export const asTableShortcuts = defineShortcuts({
 
   // Always table-layout: fixed. Every column has an explicit width all the
   // time (seeded from @ui.table.width annotation or computed defaults). The filler
-  // <th> (no width) absorbs leftover space; `min-w-full` (`as-table-stretch`)
-  // forces the table to span its container.
+  // <th> (no width) absorbs leftover space — or, in its place, the
+  // `@ui.table.fill` column, rendered without a width; `min-w-full`
+  // (`as-table-stretch`) forces the table to span its container.
   "as-table": {
     "": "scope-primary table-fixed w-fit border-collapse",
     "[&_thead]:": "layer-1",
     "[&_th]:":
       "relative px-$m py-$s text-left font-600 text-current/80 border-b-1 whitespace-nowrap overflow-hidden text-ellipsis select-none tracking-[0.01em]",
     "[&_td]:": "px-$m py-$s border-b-1 whitespace-nowrap overflow-hidden text-ellipsis",
+    // A row is at least the `fingertip-xs` step tall (a `tr` height is a
+    // minimum; far below a row's natural height on a fine pointer), so a
+    // control's hit area raised through `--v-fingertip-xs` fits the cell
+    // instead of being clipped by its `overflow-hidden`. A virtual row's
+    // inline height still wins; the virtualizer's `aria-hidden` spacer rows
+    // keep their exact height, or the rows after them would sit off.
+    "[&_tr:not([aria-hidden=true])]:": "h-fingertip-xs",
     "[&_tbody_tr]:": "transition-colors duration-100",
-    "[&_tbody_tr:hover]:": "layer-1",
+    // Touch-safe hover (hover-capable pointers only). The gated block is
+    // emitted after the state rules below, so a hovered selected row restates
+    // its tint there (`:where` adds no weight, so the active + selected /30
+    // rules still win).
+    [`${whenCanHover}[&_tbody_tr:hover]:`]: "layer-1",
+    [`${whenCanHover}[&_tbody_tr:hover:where([data-state=checked])]:`]: "bg-current-hl/15",
+    [`${whenCanHover}[&_tbody_tr:hover:where([aria-selected=true])]:`]: "bg-current-hl/15",
     // Active cursor (combobox `data-highlighted`, standalone `as-table-row-active`)
     // uses `layer-1` — same opaque depth highlight as the orderable-list items
     // in the table-config dialog. Selected state (combobox `data-state=checked`,
@@ -49,16 +63,22 @@ export const asTableShortcuts = defineShortcuts({
   "as-th-reorderable": "cursor-grab",
   "as-th-dragging": "opacity-50 cursor-grabbing",
   "as-th-resizing": "bg-current-hl/10",
-  "as-th-resize-handle":
-    "absolute right-0 top-0 bottom-0 w-$xs cursor-col-resize select-none z-[1] bg-current-hl/0 hover:bg-current-hl/40 active:bg-current-hl",
+  "as-th-resize-handle": {
+    "": "absolute right-0 top-0 bottom-0 w-$xs cursor-col-resize select-none z-[1] bg-current-hl/0",
+    // Idle hover: it stands aside while pressed, so the `active:` paint wins.
+    [whenHoverIdle]: "bg-current-hl/40",
+    "active:": "bg-current-hl",
+  },
   "as-th-drop-indicator-before":
     "relative before:content-[''] before:absolute before:left-0 before:inset-y-0 before:w-$xxs before:bg-current-hl before:pointer-events-none before:z-[1]",
   "as-th-drop-indicator-after":
     "relative before:content-[''] before:absolute before:right-0 before:inset-y-0 before:w-$xxs before:bg-current-hl before:pointer-events-none before:z-[1]",
 
+  // `as-hit-area`: the tap target spans the header cell's height, not just
+  // the label line.
   "as-th-btn": {
-    "": "flex items-center justify-between gap-$xs w-full p-0 m-0 border-0 bg-transparent font-inherit font-600 text-current/80 text-left cursor-pointer outline-none whitespace-nowrap",
-    "hover:": "text-current-hl",
+    "": "relative as-hit-area flex items-center justify-between gap-$xs w-full p-0 m-0 border-0 bg-transparent font-inherit font-600 text-current/80 text-left cursor-pointer outline-none whitespace-nowrap",
+    [whenHover]: "text-current-hl",
   },
   "as-th-label": "overflow-hidden text-ellipsis flex-shrink",
   "as-th-indicators": "inline-flex items-center gap-$xs flex-shrink-0",
@@ -78,7 +98,7 @@ export const asTableShortcuts = defineShortcuts({
   // its content without clipping labels or wasting space on icons.
   "as-th-fixed": "!cursor-default !p-0 !text-center",
   "as-table-checkbox": {
-    "": "scope-primary inline-flex align-middle text-body size-[1.25em] border-1 rounded-[0.2em] items-center justify-center layer-0 cursor-pointer transition-all duration-120",
+    "": "scope-primary relative as-hit-area inline-flex align-middle text-body size-[1.25em] border-1 rounded-[0.2em] items-center justify-center layer-0 cursor-pointer transition-all duration-120",
     "[tr[data-state=checked]_&]:": "bg-current-hl border-current-hl",
     "[tr[aria-selected=true]_&]:": "bg-current-hl border-current-hl",
   },

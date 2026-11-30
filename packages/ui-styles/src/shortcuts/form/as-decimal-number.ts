@@ -1,5 +1,5 @@
-import { defineShortcuts } from "vunor/theme";
-import { inputBase } from "./_shared";
+import { defineShortcuts, whenHover } from "vunor/theme";
+import { inputBase, whenCoarse } from "./_shared";
 
 /**
  * Decimal + number default renderers — the "bank UX" shell. Both share
@@ -77,7 +77,7 @@ export const asDecimalNumberShortcuts = defineShortcuts({
   // ── AsDecimal shell ───────────────────────────────────────
   "as-decimal": {
     "": shellBase,
-    "hover:": "border-current/30",
+    [whenHover]: "border-current/30",
     "focus-within:": "current-border-hl outline i8-apply-outline",
     "[&.error]:": "scope-error current-border-hl border-current",
     "[&.error]:focus-within:":
@@ -96,12 +96,17 @@ export const asDecimalNumberShortcuts = defineShortcuts({
   },
   "as-decimal-integer": `${innerInputReset} flex-1 min-w-0 text-right disabled:!text-current/40 disabled:!cursor-not-allowed`,
   "as-decimal-sep": "text-current/60 select-none px-0",
-  "as-decimal-decimal": `${innerInputReset} flex-none min-w-0 text-left disabled:!text-current/40 disabled:!cursor-not-allowed`,
+  // As narrow as its digits on a fine pointer; at least the `fingertip-xs`
+  // step wide on a coarse one, so the decimal half takes a tap of its own.
+  "as-decimal-decimal": {
+    "": `${innerInputReset} flex-none min-w-0 text-left disabled:!text-current/40 disabled:!cursor-not-allowed`,
+    [whenCoarse]: "min-w-fingertip-xs",
+  },
 
   // ── AsNumber shell ────────────────────────────────────────
   "as-number": {
     "": shellBase,
-    "hover:": "border-current/30",
+    [whenHover]: "border-current/30",
     "focus-within:": "current-border-hl outline i8-apply-outline",
     "[&.error]:": "scope-error current-border-hl border-current",
     "[&.error]:focus-within:":
@@ -120,7 +125,7 @@ export const asDecimalNumberShortcuts = defineShortcuts({
   // suffix).
   "as-input-shell": {
     "": shellBase,
-    "hover:": "border-current/30",
+    [whenHover]: "border-current/30",
     "focus-within:": "current-border-hl outline i8-apply-outline",
     "[&.error]:": "scope-error current-border-hl border-current",
     "[&.error]:focus-within:":

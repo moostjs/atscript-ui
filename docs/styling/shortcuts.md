@@ -34,7 +34,7 @@ Shortcuts are split into five logical groups. They merge into `allShortcuts` (wh
 
 | Export            | What it covers                                                                                                                                                                                                                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `commonShortcuts` | Cross-package primitives: `as-description`, `as-overlay`, `as-kbd`, `as-close-btn`, `as-dialog-close`, `as-sr-only`.                                                                                                                                                                           |
+| `commonShortcuts` | Cross-package primitives: `as-description`, `as-overlay`, `as-kbd`, `as-close-btn`, `as-dialog-close`, `as-sr-only`, `as-hit-area`.                                                                                                                                                            |
 | `formShortcuts`   | Form chrome: `as-form*`, `as-field*`, `as-default-field`, `as-checkbox-radio*`, `as-array*`, `as-object*`, `as-collapsible*`, `as-decimal-number*`, `as-dropdown*`, `as-ref*`, `as-action*`, `as-no-data*`, `as-form-grid*`.                                                                   |
 | `tableShortcuts`  | Table chrome: `as-table*`, `as-cell-*`, `as-column-menu*`, `as-filter-dialog*`, `as-config-dialog*`, `as-filter-field*`, `as-fpill*`, `as-orderable-list*`, `as-preset-picker*`, `as-window-table*`, `as-window-skeleton*`, `as-row-actions*`, `as-sorter*`, `as-page*`, `as-confirm-dialog*`. |
 | `wfShortcuts`     | Workflow form chrome: `as-wf-form*`.                                                                                                                                                                                                                                                           |
@@ -87,7 +87,7 @@ export default defineConfig({
 Two patterns and when to reach for each:
 
 - **Add a sibling shortcut** when introducing a new piece of UI. Pick a name that fits the `as-<case>-<concept>` convention if it extends an existing concept, or `as-<new-concept>` if it stands alone.
-- **Extend an existing shortcut's variant map** when painting over a state (`hover:`, `focus-within:`, `[&_child]:`, `[&.error]:`). Copying the whole body and tweaking it works, but it fragments the source of truth — future palette / dark-mode updates to the original won't reach your fork.
+- **Extend an existing shortcut's variant map** when painting over a state (`[whenHover]`, `focus-within:`, `[&_child]:`, `[&.error]:`). Copying the whole body and tweaking it works, but it fragments the source of truth — future palette / dark-mode updates to the original won't reach your fork.
 
 `mergeVunorShortcuts` is associative, so `[allShortcuts, appShortcuts]` and `[appShortcuts, allShortcuts]` produce different results. Order matters: **put your overrides last** so they win.
 
@@ -143,6 +143,30 @@ When `allShortcuts` (the base) and your override both define the same `as-*` nam
 
 UnoCSS emits `font-<n>` rules in **numeric order**, not source order. A plain `font-100` appended after a baked `font-600` still loses — `font-600` sorts later in the stylesheet. Force it with `!font-100`.
 
+#### Hover keys
+
+Every hover paint in the `as-*` shortcuts is keyed with vunor's touch-safe hover prefixes (vunor 0.4.2+), which put it inside `@media (hover: hover)`: a mouse sees the hover, a touch screen never does, so a tapped row, menu item or header keeps no hover wash. They come from `vunor/theme`:
+
+| Key                                        | Use for                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `[whenHover]`                              | The element's own hover.                                                                                |
+| ``[`${whenHover}not-disabled:`]``          | The hover of a button that can be disabled (`as-field-remove-btn`, `as-variant-trigger`, …).            |
+| `[whenHoverIdle]`                          | A hover next to an `active:` paint; it stands aside while the element is pressed.                       |
+| ``[`${whenCanHover}[&_tbody_tr:hover]:`]`` | A hover in a selector of its own (`group-hover:`, a descendant's `:hover`), behind the same media gate. |
+
+To repaint a hover, write the same key the shortcut uses, so your classes merge into its rule. The shortcut objects show the key: `Object.keys(allShortcuts["as-field-remove-btn"])` lists `"[@media(hover:hover)]:hover:not-disabled:"`, which is `` `${whenHover}not-disabled:` ``.
+
+```ts
+import { whenHover } from "vunor/theme";
+
+defineShortcuts({
+  "as-filter-field": { [whenHover]: "!border-current-hl" },
+  "as-field-remove-btn": { [`${whenHover}not-disabled:`]: "!bg-current-hl/20" },
+});
+```
+
+Any other key compiles to a separate rule. A plain `"hover:"` sits outside the media query: the gated rule comes later in the stylesheet and wins on a mouse unless your classes carry `!`, and on a touch screen your hover sticks after a tap. A gated key that differs from the shortcut's — `[whenHover]` on a shortcut keyed `` `${whenHover}not-disabled:` `` — weighs less than the built-in rule and loses unless it carries `!`.
+
 #### Blanking a pseudo-element
 
 To clear `::before` / `::after` content (e.g. the required-field asterisk), set the content to an _empty string literal_ — `content-['']` — not an empty value string `""`. An empty value produces a selector with no utility attached, which UnoCSS silently drops (no-op), leaving the baked content in place. Pair it with `!` so it beats the base `content-["_*"]` declaration.
@@ -163,6 +187,7 @@ Theme tuning is the broadest brush — it repaints everything at once and needs 
 
 - **DO** put `!` (important) on the property you're replacing — merge appends, so a plain utility ties on specificity and may lose. **DON'T** expect `font-100` to beat a baked `font-600`.
 - **DO** blank pseudo-content with `content-['']`. **DON'T** use `""` (an empty value string) — it compiles to nothing and the baked content survives.
+- **DO** repaint a hover under the exact key the shortcut uses (`[whenHover]`, ``[`${whenHover}not-disabled:`]``, … — see [Hover keys](#hover-keys)). **DON'T** add a plain `"hover:"` key: without `!` it loses to the gated base rule on a mouse, and it sticks on touch.
 - **DO** override just the one variant key you're changing. **DON'T** re-declare the whole shortcut body — you'd fork it and stop inheriting future palette / dark-mode fixes to the base.
 
 ### Overridable label / field hooks
@@ -185,10 +210,11 @@ A few shortcuts read a custom property instead of baking a literal, so you can
 retune them from any ancestor (`:root`, a page wrapper, a single table) without
 overriding the shortcut at all:
 
-| Property              | Read by                    | Default | Effect                                                             |
-| --------------------- | -------------------------- | ------- | ------------------------------------------------------------------ |
-| `--as-dropdown-max-w` | `as-filter-field-dropdown` | `64em`  | Width cap of a filter field's dropdown panel. _Since 0.1.133._     |
-| `--as-inset`          | `as-collapsible-section`   | `0px`   | Horizontal padding a section breaks out of for full-bleed dividers |
+| Property                                                 | Read by                                     | Default               | Effect                                                                                                            |
+| -------------------------------------------------------- | ------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `--as-dropdown-max-w`                                    | `as-filter-field-dropdown`                  | `64em`                | Width cap of a filter field's dropdown panel. _Since 0.1.133._                                                    |
+| `--as-inset`                                             | `as-collapsible-section`                    | `0px`                 | Horizontal padding a section breaks out of for full-bleed dividers                                                |
+| `--v-fingertip-xs`, `--v-fingertip-s`, `--v-fingertip-m` | inputs, buttons, menu items, table controls | the `fingertip` steps | Tap-target sizes (vunor 0.5.0+) — see [Tap targets on touch screens](/styling/theme#tap-targets-on-touch-screens) |
 
 ```css
 /* Narrow every filter dropdown in a dense page. */
@@ -254,12 +280,12 @@ A minimal shortcut. Right-alignment plus tabular-numerals so numbers in a column
     "inline-grid place-items-center size-fingertip-s p-0 border-0 " +
     "bg-transparent text-current/80 cursor-pointer leading-none rounded-base " +
     "flex-shrink-0 transition-colors duration-120 text-[1.25em]",
-  "hover:": "layer-2 text-current",
+  [whenHover]: "layer-2 text-current",
 },
 "as-dialog-close": "as-close-btn ml-auto",
 ```
 
-The object-form syntax lets a shortcut declare its base body under `""` and then add variant bodies (`"hover:"`, `"focus-visible:"`, `"[&_.icon]:"`). Consumers paint over a single state without forking the body.
+The object-form syntax lets a shortcut declare its base body under `""` and then add variant bodies (`[whenHover]`, `"focus-visible:"`, `"[&_.icon]:"`). Consumers paint over a single state without forking the body. `whenHover` is vunor's touch-safe hover key — see [Hover keys](#hover-keys).
 
 ### Progress button — `c8-progress`
 

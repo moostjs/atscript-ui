@@ -1,7 +1,8 @@
 import { createGenerator } from "unocss";
 import type { StringifiedUtil } from "unocss";
-import { describe, expect, it } from "vitest";
-import { asPresetVunor, createAsBaseUnoConfig } from "../preset";
+import { beforeAll, describe, expect, it } from "vitest";
+import { asPresetVunor, createAsBaseUnoConfig, defaultAsVunorOptions } from "../preset";
+import { allShortcuts } from "../shortcuts";
 
 /**
  * Drives a REAL UnoCSS generator through the atscript-ui preset. Everything
@@ -274,6 +275,171 @@ describe("disabled-with-reason action chrome (aria-disabled)", () => {
       }
     });
   }
+});
+
+describe("touch-safe hover", () => {
+  // On a touch screen a tap leaves the element in `:hover`; an ungated hover
+  // paint sticks to whatever was tapped last. vunor's `whenHover` /
+  // `whenHoverIdle` / `whenCanHover` keys gate it on `@media (hover: hover)`.
+  it("every :hover rule of every shortcut sits in @media (hover: hover)", async () => {
+    const uno = await createGenerator(createAsBaseUnoConfig());
+    const ungated: string[] = [];
+    for (const name of Object.keys(allShortcuts)) {
+      for (const util of (await uno.parseToken(name)) ?? []) {
+        const [, selector, , parent] = util;
+        if (
+          String(selector ?? "").includes(":hover") &&
+          !String(parent ?? "").includes("hover:hover")
+        )
+          ungated.push(`${name}: ${selector}`);
+      }
+    }
+    expect(ungated).toEqual([]);
+  });
+
+  // The gated block is emitted after the plain state rules, so a hovered
+  // selected row restates its tint after the row hover; otherwise the hover
+  // wash would replace the selection tint on a mouse.
+  it("a hovered selected row keeps its tint", async () => {
+    const uno = await createGenerator(createAsBaseUnoConfig());
+    const { css } = await uno.generate("as-table", { preflights: false, safelist: false });
+    const gated = css.slice(css.indexOf("@media(hover:hover)"));
+    const hover = gated.indexOf(".as-table tbody tr:hover{");
+    expect(hover).toBeGreaterThan(0);
+    for (const state of ["[data-state=checked]", "[aria-selected=true]"]) {
+      expect(gated.indexOf(`.as-table tbody tr:hover:where(${state})`), state).toBeGreaterThan(
+        hover,
+      );
+    }
+  });
+
+  // The label is underlined on hover, the kbd hint next to it is not.
+  it("the filter dropdown footer underlines a hovered button's label, not its kbd hint", async () => {
+    const hover = (await rules("as-filter-field-dropdown-footer")).filter(([sel]) =>
+      sel.includes(":hover"),
+    );
+    expect(hover.map(([sel]) => sel)).toEqual([
+      ".as-filter-field-dropdown-footer button:hover :not(.as-kbd)",
+    ]);
+    expect(hover[0][1]["text-decoration-line"]).toBe("underline");
+  });
+
+  it("the column resize handle's hover stands aside while it is pressed", async () => {
+    const hover = (await rules("as-th-resize-handle")).filter(([sel]) => sel.includes(":hover"));
+    expect(hover.length).toBeGreaterThan(0);
+    for (const [sel] of hover) expect(sel).toContain(":not(:active)");
+  });
+});
+
+/** Declarations of the rules a token produced for exactly `selector`. */
+async function declsAt(token: string, selector: string): Promise<Record<string, string>> {
+  const at = (await rules(token)).filter(([sel]) => sel === selector);
+  return Object.assign({}, ...at.map(([, d]) => d));
+}
+
+describe("tap targets follow the fingertip steps", () => {
+  // Fine-pointer sizes equal today's; vunor 0.5.0 reads the xs / s / m steps
+  // from `--v-fingertip-*`, so one coarse-pointer rule raises all of them.
+  // XS is whatever the xs step compiles to under this preset (the size itself
+  // with vunor 0.4.x, `var(--v-fingertip-xs)` from 0.5.0), so each case checks
+  // that a rule uses the step, not how vunor writes it.
+  let XS: string;
+  beforeAll(async () => {
+    XS = allDeclarations(await parse("h-fingertip-xs")).height;
+    expect([defaultAsVunorOptions.fingertip.xs, "var(--v-fingertip-xs)"]).toContain(XS);
+  });
+
+  it("a small control keeps its size and gets a centred ::after hit area", async () => {
+    for (const [token, position] of [
+      ["as-table-checkbox", "relative"],
+      ["as-th-btn", "relative"],
+      ["as-ref-clear", "absolute"],
+    ]) {
+      expect((await declsAt(token, `.${token}`)).position, token).toBe(position);
+      expect(await declsAt(token, `.${token}::after`), token).toMatchObject({
+        content: '""',
+        position: "absolute",
+        left: "50%",
+        top: "50%",
+        width: XS,
+        height: XS,
+        "min-width": "100%",
+        "min-height": "100%",
+      });
+    }
+  });
+
+  it("table rows are at least the xs step tall, so a hit area is not clipped", async () => {
+    expect((await declsAt("as-table", ".as-table tr:not([aria-hidden=true])")).height).toBe(XS);
+    // The virtualizer's `aria-hidden` spacer rows keep their exact height.
+    expect((await declsAt("as-table", ".as-table tr")).height).toBeUndefined();
+  });
+
+  it("menu and list items, tabs and text buttons have an xs floor", async () => {
+    for (const token of [
+      "as-column-menu-item",
+      "as-row-actions-menu-item",
+      "as-table-actions-menu-item",
+      "as-preset-picker-item",
+      "as-preset-picker-action",
+      "as-dropdown-item",
+      "as-ref-item",
+      "as-multi-select-item",
+      "as-config-tab-trigger",
+      "as-filter-add-condition",
+      "as-filter-shortcut-btn",
+    ]) {
+      expect((await declsAt(token, `.${token}`))["min-height"], token).toBe(XS);
+    }
+    const footer = ".as-filter-field-dropdown-footer button";
+    expect((await declsAt("as-filter-field-dropdown-footer", footer))["min-height"]).toBe(XS);
+  });
+
+  it("header-row controls and multi-select chips are the xs step tall", async () => {
+    for (const token of [
+      "as-field-remove-btn",
+      "as-optional-clear",
+      "as-variant-trigger",
+      "as-dropdown-trigger",
+      "as-multi-select-chip",
+    ]) {
+      expect((await declsAt(token, `.${token}`)).height, token).toBe(XS);
+    }
+    expect((await declsAt("as-field-remove-btn", ".as-field-remove-btn")).width).toBe(XS);
+  });
+
+  // Shorter than the xs step on a fine pointer, and a hit area would reach a
+  // neighbour: these grow on a coarse pointer only.
+  it("a coarse pointer grows the controls that are shorter than the xs step", async () => {
+    for (const [token, decls] of [
+      ["as-decimal-decimal", { "min-width": XS }],
+      ["as-field-action-link", { "min-height": XS }],
+      ["as-filter-dialog-clear-all", { "min-height": XS }],
+      ["as-multi-select-chip-remove", { width: XS, height: XS }],
+      ["as-multi-select-clear", { width: XS, height: XS }],
+    ] as const) {
+      const utils = await parse(token);
+      const coarse = utils.filter((u) => String(u[3] ?? "").includes("pointer:coarse"));
+      expect(allDeclarations(coarse), token).toMatchObject(decls);
+      const plain = allDeclarations(utils.filter((u) => !u[3] && u[1] === `.${token}`));
+      for (const prop of Object.keys(decls)) expect(plain[prop], `${token} ${prop}`).not.toBe(XS);
+    }
+  });
+
+  it("the picker button stacks above the reference ×'s hit area", async () => {
+    expect((await declsAt("as-ref-picker-browse", ".as-ref-picker-browse")).position).toBe(
+      "relative",
+    );
+  });
+
+  it("a reference input's text stops short of its × while the × shows", async () => {
+    const at = ".as-ref-anchor:has(>.as-ref-clear)>input";
+    expect((await declsAt("as-ref-anchor", at))["padding-right"]).toBe(`${XS} !important`);
+  });
+
+  it("the settings dialog's tab list scrolls sideways instead of clipping a tab", async () => {
+    expect(allDeclarations(await parse("as-config-tabs-list"))["overflow-x"]).toBe("auto");
+  });
 });
 
 const iconsPresetName = (presets: ReturnType<typeof asPresetVunor>) =>

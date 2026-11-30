@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenCanHover } from "vunor/theme";
 import { dirtyRail, dirtyTitle } from "./_shared";
 
 export const asCollapsibleShortcuts = defineShortcuts({
@@ -58,8 +58,10 @@ export const asCollapsibleShortcuts = defineShortcuts({
   "as-collapsible-title-index": "text-current/60 font-400 font-mono normal-case",
   "as-collapsible-description": "as-description",
 
-  "as-collapsible-chevron":
-    "i-as-chevron-down w-[1.1em] h-[1.1em] shrink-0 text-current-muted group-hover:scope-primary group-hover:text-current-hl [transition:transform_150ms_ease]",
+  "as-collapsible-chevron": {
+    "": "i-as-chevron-down w-[1.1em] h-[1.1em] shrink-0 text-current-muted [transition:transform_150ms_ease]",
+    [`${whenCanHover}group-hover:`]: "scope-primary text-current-hl",
+  },
   "as-collapsible-chevron-collapsed": "rotate--90",
 
   "as-collapsible-body": "mt-$m as-form-grid",

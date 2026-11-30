@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenHover } from "vunor/theme";
 import { dialogBase, dialogOverlay, inlineErrorText } from "./_shared";
 
 /**
@@ -28,7 +28,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
     "inline-flex items-center px-$s py-$xxs rounded-r2 layer-2 text-callout text-current/60 font-mono whitespace-nowrap",
   "as-preset-dialog-close": {
     "": "ml-auto scope-neutral c8-flat btn btn-square h-fingertip-s rounded-base",
-    "hover:": "layer-2",
+    [whenHover]: "layer-2",
   },
 
   "as-preset-dialog-body": "flex flex-col flex-1 min-h-0 overflow-y-auto py-$xs",
@@ -72,7 +72,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // re-clicking trash undoes the mark.
   "as-preset-dialog-row": {
     "": "flex items-center gap-$xs px-$l py-$xs border-0 border-b-1 outline-none",
-    "hover:": "layer-3",
+    [whenHover]: "layer-3",
     "[&[data-deleted]]:": "opacity-40",
     // Flat selector — nested `[&[data-deleted]]:[&_.X]:line-through`
     // compiles wrong (the inner `&` doesn't see the parent row), so write
@@ -89,12 +89,12 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // wouldn't stand out the same way against `scope-neutral` row chrome.
   "as-preset-dialog-row-default": {
     "": "scope-neutral c8-flat inline-flex items-center justify-center size-fingertip-s rounded-base cursor-pointer text-current/40 shrink-0",
-    "hover:": "scope-primary layer-2 text-current-hl",
+    [whenHover]: "scope-primary layer-2 text-current-hl",
     "[&[data-on]]:": "scope-primary layer-2 border-1 current-border-hl text-primary-500",
   },
   "as-preset-dialog-row-fav": {
     "": "scope-neutral c8-flat inline-flex items-center justify-center size-fingertip-s rounded-base cursor-pointer text-current/40 shrink-0",
-    "hover:": "scope-primary layer-2 text-current-hl",
+    [whenHover]: "scope-primary layer-2 text-current-hl",
     "[&[data-on]]:": "scope-primary layer-2 border-1 current-border-hl text-primary-500",
   },
   // Holds the column-grid slot when the fav button isn't rendered (own +
@@ -152,7 +152,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
   },
   "as-preset-dialog-row-public-toggle": {
     "": "scope-neutral c8-flat inline-flex items-center justify-center size-fingertip-s rounded-base cursor-pointer text-current/40 shrink-0",
-    "hover:": "scope-primary layer-2 text-current-hl",
+    [whenHover]: "scope-primary layer-2 text-current-hl",
     "[&[data-on]]:": "scope-primary layer-2 border-1 current-border-hl text-primary-500",
   },
   // Display-only public marker on others' rows — same color as the toggle's
@@ -165,7 +165,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // scope-primary for visual consistency with the other toggles.
   "as-preset-dialog-row-delete": {
     "": "scope-neutral c8-flat inline-flex items-center justify-center size-fingertip-s rounded-base cursor-pointer text-current/40 shrink-0",
-    "hover:": "scope-error layer-2 text-current-hl",
+    [whenHover]: "scope-error layer-2 text-current-hl",
     "[&[data-on]]:": "scope-error text-current-hl",
   },
 

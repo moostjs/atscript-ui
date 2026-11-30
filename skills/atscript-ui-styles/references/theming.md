@@ -11,6 +11,7 @@ Tune brand colors, radii, dark mode, scope tints, and depth layers via `asPreset
 - [Layer / surface tones (layer-_, surface-_)](#layer--surface-tones-layer--surface-)
 - [C8 button chromium (c8-\*)](#c8-button-chromium-c8-)
 - [Spacing, typography, fingertip](#spacing-typography-fingertip)
+- [Tap targets on touch screens](#tap-targets-on-touch-screens)
 - [baseRadius vs hardcoded radii](#baseradius-vs-hardcoded-radii)
 - [Theme-aware alternatives to common hardcoded values](#theme-aware-alternatives-to-common-hardcoded-values)
 
@@ -100,13 +101,13 @@ For reference (so you can see what changes when you override). `defaultAsVunorOp
 
 Fingertip ladder (control heights):
 
-| Token          | Default |
-| -------------- | ------- |
-| `fingertip-xs` | `20px`  |
-| `fingertip-s`  | `28px`  |
-| `fingertip-m`  | `32px`  |
-| `fingertip-l`  | `36px`  |
-| `fingertip-xl` | `40px`  |
+| Token          | Default  |
+| -------------- | -------- |
+| `fingertip-xs` | `1.5em`  |
+| `fingertip-s`  | `2.15em` |
+| `fingertip-m`  | `2.6em`  |
+| `fingertip-l`  | `2.9em`  |
+| `fingertip-xl` | `3.25em` |
 
 ## Dark mode
 
@@ -166,6 +167,17 @@ Example from the bundled `as-form-error` shortcut:
 
 `layersDepth` controls the visual distance between consecutive layers. Increase it (e.g. `0.12`) for more pronounced elevation, decrease it (`0.05`) for a flatter look. See the vunor skill for the complete layer/surface ladder.
 
+**Tinting surfaces = `palette.layerPalette`, not only `palette.colors`.** Dialogs, menus, the table header and input fills paint `layer-*` / `surface-*`, which keep only part of the scope colour's saturation (`layerPalette.desaturate`, default `0.2`); before vunor 0.5.0 `layerPalette.saturate` (`-0.2`) also greys the ramp ends, so dark-mode `layer-0` under every dialog is neutral grey whatever the palette. To tint them, give `neutral` / `grey` the hue and raise the saturation:
+
+```typescript
+asPresetVunor({
+  palette: {
+    colors: { neutral: "#5b4b8a", grey: "#6e6a86" },
+    layerPalette: { desaturate: 0.5, saturate: { dark: 0, light: 0 } },
+  },
+});
+```
+
 ## C8 button chromium (c8-\*)
 
 Pre-built button "chromiums" — bg + fg + hover/active in one token. Always combine with a scope (`scope-primary c8-filled`, etc.).
@@ -195,6 +207,31 @@ Use vunor tokens when you want palette / dark-mode / scale to track automaticall
 | Elevated shadow   | `shadow-popup`                                                 |
 | Default border    | `border-1` alone pulls color from the active surface/layer     |
 | Focus ring        | `current-outline-hl outline i8-apply-outline`                  |
+
+## Tap targets on touch screens
+
+vunor 0.5.0+ turns each fingertip step into a `:root` variable defaulting to the preset's size. One rule raises atscript-ui's controls to 44 px on touch; a mouse layout stays as is. Set `--v-fingertip-xs` too (vunor's own recipe leaves it out): atscript-ui's small icon buttons, hit areas and table-row minimums read it.
+
+```css
+@media (pointer: coarse) {
+  html:root {
+    --v-fingertip: 44px;
+    --v-fingertip-half: 22px;
+    --v-fingertip-xs: 44px;
+    --v-fingertip-s: 44px;
+    --v-fingertip-m: 44px;
+  }
+}
+```
+
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Set the variables on `html:root`, not `:root`: vunor's preflight and the pre-built CSS set them on `:root`, and a plain `:root` rule that loads first does nothing. Don't add `[@media(pointer:coarse)]:` keys to individual `as-*` shortcuts.                                                                                                                                                                                                                                                         |
+| 2   | Grow: inputs and shells, selects, multi-select / reference anchors and chips, filter fields + chip ×, dialog ×, row-action buttons, column / action / preset menu items, reference / multi-select options, union-variant menu items, table-settings tabs, filter dropdown footer buttons, "Add condition", quick-date buttons. Header-row controls grow inside their row and never cover the input below: remove / unset ×, array Clear, variant picker (`as-variant-trigger`, `as-dropdown-trigger`). |
+| 3   | Keep their look, get a transparent `::after` hit area of at least the `xs` step (`as-hit-area`, needs a positioned host): table row / header checkboxes, the column header button, a reference field's × (its input's text stops `fingertip-xs` short of the edge while the × shows). Don't put your own `::after` on those classes.                                                                                                                                                                   |
+| 4   | `.as-table tr` (except the virtualizer's `aria-hidden` spacer rows) is at least the `xs` step tall so the cell's `overflow-hidden` doesn't clip a hit area — but `<AsWindowTable :row-height>` (default 32) and `<AsTable :virtual-row-height>` set the row inline and win: pass ≥ 44 on touch.                                                                                                                                                                                                        |
+| 5   | Coarse pointer only (smaller than the step on a fine pointer, and a hit area would reach a neighbour): `as-decimal-decimal` min width, multi-select chip × and clear × (`size-fingertip-xs`), text links `as-field-action-link` and `as-filter-dialog-clear-all` (min height).                                                                                                                                                                                                                         |
+| 6   | vunor 0.4.x: the sized steps are literals, only `--v-fingertip` responds. The `fingertip` preset option changes sizes on every pointer.                                                                                                                                                                                                                                                                                                                                                                |
 
 ## baseRadius vs hardcoded radii
 

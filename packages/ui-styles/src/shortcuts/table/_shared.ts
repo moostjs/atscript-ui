@@ -1,3 +1,5 @@
+import { whenCanHover, whenHover } from "vunor/theme";
+
 export const dialogOverlay = "fixed inset-0 bg-black/30 z-[100]";
 
 // Mobile-first: edge-to-edge full-screen (no rounded corners / shadow / border).
@@ -22,6 +24,16 @@ export const searchIcon =
   "absolute left-$s top-1/2 -translate-y-1/2 text-current/50 pointer-events-none inline-flex text-body";
 
 export const menuItemIconHl = "[&_.as-column-menu-item-icon]:text-current-hl";
+
+// Dropdown-menu item base + hover / keyboard highlight, shared by the
+// action menus ({@link buildActionMenuItemShortcuts}), the column menu and the
+// preset picker. Each item appends its own extras.
+export const menuItemBase =
+  "flex items-center gap-$s w-full min-h-fingertip-xs px-$m py-$xs border-0 bg-transparent text-current text-left cursor-pointer outline-none";
+export const menuItemHighlight = { [whenHover]: "layer-3", "data-[highlighted]:": "layer-3" };
+
+// A sideways-scrolling strip with its scrollbar hidden (Firefox + WebKit).
+export const scrollbarHidden = "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 // Cancel/confirm-button base recipes shared by `as-confirm-dialog-*` and
 // `as-action-form-*`. Confirm chrome paints `c8-filled` (bg + contrasting
@@ -76,9 +88,8 @@ export function buildActionMenuItemShortcuts(
 ): Record<string, string | Record<string, string>> {
   return {
     [`${prefix}-menu-item`]: {
-      "": "flex items-center gap-$s w-full px-$m py-$xs border-0 bg-transparent text-current decoration-none text-left cursor-pointer outline-none disabled-soft",
-      "hover:": "layer-3",
-      "data-[highlighted]:": "layer-3",
+      "": `${menuItemBase} decoration-none disabled-soft`,
+      ...menuItemHighlight,
       "[&[data-default]]:": "font-700",
     },
     [`${prefix}-menu-item-icon`]: "inline-flex text-[1.25em] text-current/60 shrink-0",
@@ -122,9 +133,9 @@ export function buildActionsIntentVariants(
   function tinted(scope: string) {
     return {
       [btn]: `!scope-${scope}`,
-      [`[&${enabledItem}]:hover:`]: `!scope-${scope} !bg-current-hl/10`,
+      [`${whenCanHover}[&${enabledItem}]:hover:`]: `!scope-${scope} !bg-current-hl/10`,
       [`[&${enabledItem}]:data-[highlighted]:`]: `!scope-${scope} !bg-current-hl/10`,
-      [`[&${enabledItem}:hover_${itemIcon}]:`]: "!text-current-hl",
+      [`${whenCanHover}[&${enabledItem}:hover_${itemIcon}]:`]: "!text-current-hl",
       [`[&${item}:is([data-highlighted]:not([aria-disabled]))_${itemIcon}]:`]: "!text-current-hl",
     };
   }

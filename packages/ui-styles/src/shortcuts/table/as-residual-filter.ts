@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenHover } from "vunor/theme";
 
 /**
  * `<AsResidualFilter>` — a residual filter condition (one the per-field
@@ -15,7 +15,7 @@ export const asResidualFilterShortcuts = defineShortcuts({
     "block self-center px-$s min-w-0 text-callout text-current-hl truncate",
   "as-residual-filter-remove": {
     "": "inline-grid place-items-center w-fingertip-s border-0 border-l-1 bg-transparent text-current/70 cursor-pointer flex-shrink-0 transition-colors duration-120 text-[1.25em] leading-none",
-    "hover:": "layer-2 text-current-hl",
+    [whenHover]: "layer-2 text-current-hl",
     "focus-visible:": "outline-none text-current-hl",
   },
 });

@@ -1,5 +1,5 @@
-import { defineShortcuts } from "vunor/theme";
-import { inputBase } from "./_shared";
+import { defineShortcuts, whenHover } from "vunor/theme";
+import { inputBase, whenCoarse } from "./_shared";
 
 /**
  * Multi-select default renderer — combobox popup with chip-style selected
@@ -23,18 +23,23 @@ export const asMultiSelectShortcuts = defineShortcuts({
     "": `${inputBase} !h-auto min-h-fingertip-m flex flex-wrap items-center gap-$xs py-$xs cursor-text relative`,
     "focus-within:": "current-border-hl outline i8-apply-outline",
   },
+  // The chip is the `fingertip-xs` step tall and its × is the step square on
+  // a coarse pointer (a hit area around the × would cover the end of the
+  // label and reach the chips and the clear button next to it).
   "as-multi-select-chip":
-    "inline-flex items-center gap-$xs c8-chrome rounded-base pl-$s pr-$xs h-[1.5em] text-callout",
+    "inline-flex items-center gap-$xs c8-chrome rounded-base pl-$s pr-$xs h-fingertip-xs text-callout",
   "as-multi-select-chip-label": "leading-none",
   "as-multi-select-chip-remove": {
     "": "inline-flex items-center justify-center w-[1.25em] h-[1.25em] rounded-full p-0 border-0 bg-transparent text-current/60 cursor-pointer leading-none",
-    "hover:not-disabled:": "scope-error text-current-hl bg-current-hl/10",
+    [`${whenHover}not-disabled:`]: "scope-error text-current-hl bg-current-hl/10",
     "disabled:": "cursor-not-allowed opacity-40",
+    [whenCoarse]: "size-fingertip-xs",
   },
   "as-multi-select-input": `${innerInputReset} flex-1 min-w-[4em]`,
   "as-multi-select-clear": {
     "": "inline-flex items-center justify-center w-[1.4em] h-[1.4em] rounded-full p-0 border-0 bg-transparent text-current/50 cursor-pointer leading-none shrink-0",
-    "hover:": "scope-error text-current-hl bg-current-hl/10",
+    [whenHover]: "scope-error text-current-hl bg-current-hl/10",
+    [whenCoarse]: "size-fingertip-xs",
   },
   "as-multi-select-caret": "text-current/50 text-[1.1em] pointer-events-none flex-shrink-0",
   "as-multi-select-content":
@@ -46,7 +51,7 @@ export const asMultiSelectShortcuts = defineShortcuts({
     "disabled:": "cursor-not-allowed",
   },
   "as-multi-select-item": {
-    "": "flex items-center gap-$s px-$m py-$s cursor-pointer text-current",
+    "": "flex items-center gap-$s min-h-fingertip-xs px-$m py-$s cursor-pointer text-current",
     "data-[highlighted]:": "layer-3 outline-none",
     "data-[state=checked]:": "bg-current-hl/10 text-current-hl font-semibold",
   },

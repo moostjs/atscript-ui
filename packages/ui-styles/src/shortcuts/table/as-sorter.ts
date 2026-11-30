@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenHover } from "vunor/theme";
 
 export const asSorterShortcuts = defineShortcuts({
   "as-sorter-label": "flex items-center gap-$s flex-1 min-w-0",
@@ -9,7 +9,7 @@ export const asSorterShortcuts = defineShortcuts({
   },
   "as-sorter-segment-btn": {
     "": "inline-flex items-center gap-$xs h-fingertip-xs px-$s border-0 bg-transparent text-callout text-current/60 font-500 leading-none cursor-pointer rounded-base transition-colors duration-120",
-    "hover:not-disabled:": "text-current",
+    [`${whenHover}not-disabled:`]: "text-current",
   },
   "as-sorter-segment-btn-active": "layer-2 text-current",
   "as-sorter-direction-disabled": "opacity-50 cursor-not-allowed",

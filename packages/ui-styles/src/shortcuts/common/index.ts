@@ -1,4 +1,4 @@
-import { defineShortcuts, mergeVunorShortcuts } from "vunor/theme";
+import { defineShortcuts, mergeVunorShortcuts, whenHover } from "vunor/theme";
 import { c8ProgressShortcuts } from "./c8-progress";
 
 const baseCommon = defineShortcuts({
@@ -33,8 +33,16 @@ const baseCommon = defineShortcuts({
       "inline-grid place-items-center size-fingertip-s p-0 border-0 " +
       "bg-transparent text-current/80 cursor-pointer leading-none rounded-base " +
       "flex-shrink-0 transition-colors duration-120 text-[1.25em]",
-    "hover:": "layer-2 text-current",
+    [whenHover]: "layer-2 text-current",
   },
+  // Tap target of a small control that keeps its visual size (a checkbox, an
+  // inline ×, a header button): a transparent `::after` centred on the
+  // control, never smaller than the control and at least the `fingertip-xs`
+  // step, so raising `--v-fingertip-xs` (vunor 0.5.0+) on a coarse pointer
+  // grows every hit area at once. A tap on the pseudo-element lands on the
+  // control. The host must be positioned (`relative` or `absolute`).
+  "as-hit-area":
+    'after:content-[""] after:absolute after:left-1/2 after:top-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:size-fingertip-xs after:min-w-full after:min-h-full',
   // Dialog header close button — extends `as-close-btn` with `ml-auto`
   // so it pins to the right edge of a flex header regardless of title
   // length. Banner-style dismiss controls that don't need right-pinning

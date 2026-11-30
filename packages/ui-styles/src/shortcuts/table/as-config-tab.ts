@@ -1,10 +1,13 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenHover } from "vunor/theme";
+import { scrollbarHidden } from "./_shared";
 
 export const asConfigTabShortcuts = defineShortcuts({
-  "as-config-tabs-list": "flex gap-0 flex-shrink-0 border-b-1 px-$l",
+  // Scrolls sideways (scrollbar hidden) when the tabs outgrow a narrow
+  // dialog, so every tab stays reachable on a phone.
+  "as-config-tabs-list": `flex gap-0 flex-shrink-0 border-b-1 px-$l overflow-x-auto ${scrollbarHidden}`,
   "as-config-tab-trigger": {
-    "": "scope-primary relative inline-flex items-center gap-$s px-$m py-$s border-0 border-b-2 border-b-transparent bg-transparent font-500 text-current/60 cursor-pointer whitespace-nowrap outline-none transition-all duration-120",
-    "hover:": "text-current",
+    "": "scope-primary relative inline-flex items-center gap-$s min-h-fingertip-xs px-$m py-$s border-0 border-b-2 border-b-transparent bg-transparent font-500 text-current/60 cursor-pointer whitespace-nowrap outline-none transition-all duration-120",
+    [whenHover]: "text-current",
     "data-[state=active]:": "text-current [border-bottom-color:rgb(var(--current-hl))] font-600",
   },
   "as-config-tab-icon": "inline-block size-[1em] text-[1.25em] shrink-0",

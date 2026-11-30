@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
 import { searchIcon, searchWrap, smallInputBase } from "./_shared";
 
 export const asOrderableListShortcuts = defineShortcuts({
@@ -16,14 +16,16 @@ export const asOrderableListShortcuts = defineShortcuts({
   "as-orderable-list-items": "flex-1 overflow-y-auto flex flex-col",
   "as-orderable-list-item": {
     "": "relative cursor-pointer outline-none transition-colors duration-120 border-b-1 last:border-b-0",
-    "hover:": "layer-1",
+    [whenHover]: "layer-1",
     "data-[highlighted]:": "layer-1",
   },
   "as-orderable-list-item-dragging": "opacity-25",
   "as-orderable-list-item-disabled": "pointer-events-none cursor-default",
   "as-orderable-list-item-content": "flex items-center gap-$s px-$s py-[0.15em] min-h-fingertip-s",
-  "as-orderable-list-grip":
-    "inline-grid place-items-center size-[0.8em] text-current/40 cursor-grab active:cursor-grabbing shrink-0 text-[1.25em] hover:text-current/70",
+  "as-orderable-list-grip": {
+    "": "inline-grid place-items-center size-[0.8em] text-current/40 cursor-grab active:cursor-grabbing shrink-0 text-[1.25em]",
+    [whenHover]: "text-current/70",
+  },
   "as-orderable-list-grip-disabled": "opacity-40 cursor-default pointer-events-none",
   "as-orderable-list-checkbox": {
     "": "scope-primary text-body size-[1.25em] border-1 rounded-[0.2em] flex items-center justify-center flex-shrink-0 cursor-pointer layer-0 transition-all duration-120",
@@ -35,10 +37,11 @@ export const asOrderableListShortcuts = defineShortcuts({
   "as-orderable-list-item-body": "flex items-center gap-$s flex-1 min-w-0",
   "as-orderable-list-item-label": "flex-1 overflow-hidden text-ellipsis whitespace-nowrap",
   "as-orderable-list-item-actions": {
-    "": "inline-flex items-center gap-[0.15em] p-[0.15em] border-1 rounded-r2 layer-0 flex-shrink-0 opacity-0 pointer-events-none transition-opacity duration-120 group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto shadow-popup",
+    "": "inline-flex items-center gap-[0.15em] p-[0.15em] border-1 rounded-r2 layer-0 flex-shrink-0 opacity-0 pointer-events-none transition-opacity duration-120 group-focus-within:opacity-100 group-focus-within:pointer-events-auto shadow-popup",
     "[&_button]:":
       "inline-grid place-items-center size-fingertip-xs p-0 border-0 bg-transparent cursor-pointer text-current/60 leading-none rounded-base transition-colors duration-120 text-callout",
-    "[&_button:hover:not(:disabled)]:": "bg-current-hl/10 text-current-hl",
+    [`${whenCanHover}group-hover:`]: "opacity-100 pointer-events-auto",
+    [`${whenCanHover}[&_button:hover:not(:disabled)]:`]: "bg-current-hl/10 text-current-hl",
     "[&_button:disabled]:": "opacity-35 cursor-not-allowed",
   },
 

@@ -22,5 +22,5 @@
       "@atscript/vue-wf/*": ["../vue-wf/src/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "vite-env.d.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "vite-env.d.ts", "uno.config.ts"]
 }

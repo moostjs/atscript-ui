@@ -1,5 +1,12 @@
 import { defineShortcuts } from "vunor/theme";
-import { inlineErrorText, panelBodyShrink, popperCapShell, popperCapped } from "./_shared";
+import {
+  inlineErrorText,
+  menuItemBase,
+  menuItemHighlight,
+  panelBodyShrink,
+  popperCapShell,
+  popperCapped,
+} from "./_shared";
 
 /**
  * `<AsPresetPicker>` Tier-1 dropdown shortcuts. Built on `DropdownMenuRoot`
@@ -43,9 +50,8 @@ export const asPresetPickerShortcuts = defineShortcuts({
   // Menu item base — mirrors as-row-actions-menu-item exactly, with
   // optional [data-active] state for the currently-applied preset.
   "as-preset-picker-item": {
-    "": "flex items-center gap-$s w-full px-$m py-$xs border-0 bg-transparent text-current text-left cursor-pointer outline-none",
-    "hover:": "layer-3",
-    "data-[highlighted]:": "layer-3",
+    "": menuItemBase,
+    ...menuItemHighlight,
     "[&[data-active]]:": "font-700",
   },
   // Leading column 0 — shows a primary checkmark on the active row.
@@ -89,9 +95,8 @@ export const asPresetPickerShortcuts = defineShortcuts({
   "as-preset-picker-separator": "h-0 my-$xs border-t-1",
 
   "as-preset-picker-action": {
-    "": "flex items-center gap-$s w-full px-$m py-$xs border-0 bg-transparent text-current text-left cursor-pointer outline-none disabled-soft",
-    "hover:": "layer-3",
-    "data-[highlighted]:": "layer-3",
+    "": `${menuItemBase} disabled-soft`,
+    ...menuItemHighlight,
     "[&.as-preset-picker-action-primary]:": "font-700 scope-primary text-current-hl",
   },
   // Leading icon on each action row — sits in the same column slot as the

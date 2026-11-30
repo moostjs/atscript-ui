@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenHover } from "vunor/theme";
 
 // `as-consent-array` itself is the FieldShell `field-class` — no rules
 // declared here; FieldShell owns the surrounding chrome. The sub-classes
@@ -30,7 +30,7 @@ export const asConsentArrayShortcuts = defineShortcuts({
   // color/decoration without touching the .vue source.
   "as-consent-array-link": {
     "": "scope-primary text-current-hl underline underline-offset-2",
-    "hover:": "text-current-hl/80",
+    [whenHover]: "text-current-hl/80",
     "focus-visible:": "outline i8-apply-outline",
   },
 });

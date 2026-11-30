@@ -1,5 +1,8 @@
 export const inputBase = "scope-primary layer-0 i8-bare h-fingertip-m px-$s w-full box-border";
 
+/** Coarse-pointer (touch) variant key — the counterpart of vunor's `whenCanHover`. */
+export const whenCoarse = "[@media(pointer:coarse)]:";
+
 /**
  * The `data-dirty` left rail, shared by `as-default-field` and both
  * `as-collapsible-*` containers. A SUBTLE, restrained accent — a thin bar in

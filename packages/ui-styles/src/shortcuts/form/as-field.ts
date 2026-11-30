@@ -1,5 +1,5 @@
-import { defineShortcuts } from "vunor/theme";
-import { dirtyRail, inputBase } from "./_shared";
+import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
+import { dirtyRail, inputBase, whenCoarse } from "./_shared";
 
 const clearBtnChrome =
   "border-1 layer-0 text-current/60 rounded-base cursor-pointer transition-all duration-120 disabled-soft";
@@ -30,7 +30,7 @@ export const asFieldShortcuts = defineShortcuts({
     // to a single selector and theme-aware shortcuts (`layer-*`,
     // `dark:!text-*`) apply uniformly across input/select/textarea.
     "[&_:is(input:not([type=checkbox]):not([type=radio]),select,textarea)]:": inputBase,
-    "[&_:is(input:not([type=checkbox]):not([type=radio]),select,textarea):hover]:":
+    [`${whenCanHover}[&_:is(input:not([type=checkbox]):not([type=radio]),select,textarea):hover]:`]:
       "border-current/30",
     "[&_:is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus]:":
       "current-border-hl outline i8-apply-outline",
@@ -68,7 +68,7 @@ export const asFieldShortcuts = defineShortcuts({
 
     "[&.error_:is(input:not([type=checkbox]):not([type=radio]),select,textarea)]:":
       "scope-error current-border-hl border-current",
-    "[&.error_:is(input:not([type=checkbox]):not([type=radio]),select,textarea):hover]:":
+    [`${whenCanHover}[&.error_:is(input:not([type=checkbox]):not([type=radio]),select,textarea):hover]:`]:
       "scope-error current-border-hl border-current",
     "[&.error_:is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus]:":
       "scope-error current-border-hl border-current outline i8-apply-outline",
@@ -106,8 +106,11 @@ export const asFieldShortcuts = defineShortcuts({
   "as-field-footer-row": "flex flex-row items-baseline justify-between gap-$xs",
   "as-field-action-link": {
     "": "border-0 bg-transparent p-0 text-callout scope-primary text-current-hl cursor-pointer disabled-soft",
-    "hover:not-disabled:": "underline",
+    [`${whenHover}not-disabled:`]: "underline",
     "focus-visible:": "underline",
+    // A bare text link is shorter than the `fingertip-xs` step: it grows on a
+    // coarse pointer only (a hit area would reach over the input above).
+    [whenCoarse]: "min-h-fingertip-xs",
   },
 
   "as-field-description": "as-description -mt-[0.2em]",
@@ -116,12 +119,12 @@ export const asFieldShortcuts = defineShortcuts({
   // Clear/Remove buttons share chrome so they read as one family in
   // headers; only layout (text-pill vs square-icon) differs.
   "as-optional-clear": {
-    "": `inline-flex items-center h-[1.5em] px-$s text-callout leading-none ${clearBtnChrome}`,
-    "hover:not-disabled:": clearBtnHover,
+    "": `inline-flex items-center h-fingertip-xs px-$s text-callout leading-none ${clearBtnChrome}`,
+    [`${whenHover}not-disabled:`]: clearBtnHover,
   },
   "as-field-remove-btn": {
-    "": `inline-grid place-items-center h-[1.5em] w-[1.5em] text-callout ${clearBtnChrome}`,
-    "hover:not-disabled:": clearBtnHover,
+    "": `inline-grid place-items-center size-fingertip-xs text-callout ${clearBtnChrome}`,
+    [`${whenHover}not-disabled:`]: clearBtnHover,
   },
   "as-field-remove-btn-icon": "i-as-close text-[1em]",
 

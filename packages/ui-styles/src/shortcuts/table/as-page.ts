@@ -1,4 +1,4 @@
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts, whenHover } from "vunor/theme";
 import { searchIcon } from "./_shared";
 
 export const asPageShortcuts = defineShortcuts({
@@ -36,8 +36,8 @@ export const asPageShortcuts = defineShortcuts({
   // border-0 so the parent island's border + dividers show through.
   "as-page-toolbar-island-btn": {
     "": "scope-neutral btn btn-square bg-transparent border-0",
-    "hover:not-disabled:": "current-bg-scope-light-1 bg-current",
-    "dark:hover:not-disabled:": "current-bg-scope-dark-1",
+    [`${whenHover}not-disabled:`]: "current-bg-scope-light-1 bg-current",
+    [`dark:${whenHover}not-disabled:`]: "current-bg-scope-dark-1",
     "[&_>span]:": "text-[1.25em]",
   },
   "as-page-toolbar":
@@ -65,6 +65,6 @@ export const asPageShortcuts = defineShortcuts({
   "as-page-selection-count": "scope-primary font-mono text-callout font-600 text-current-hl",
   "as-page-clear": {
     "": "inline-flex items-center gap-$xs h-fingertip-m px-$s border-0 bg-transparent text-current/70 text-callout cursor-pointer ml-auto transition-colors duration-120",
-    "hover:": "text-current-hl",
+    [whenHover]: "text-current-hl",
   },
 });
