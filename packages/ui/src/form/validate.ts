@@ -163,8 +163,8 @@ function withoutFk(def: TAtscriptAnnotatedType): TAtscriptAnnotatedType {
 
 /**
  * The props of the fields `createFormDef` marked `derived`, at any depth — a
- * served field the server owns (`metaFields`: a computed column, a
- * `@meta.readonly` one the form never writes) or an edit form's
+ * served field `/meta` marks `readOnly` (`metaFields`) that the form never
+ * writes, a writable view's own field, or an edit form's
  * update-stamped field (see `CreateFormDefOptions.mode`) carries no annotation
  * the plugin above could read. The validator matches by prop, so a prop that is also used where
  * it is not derived (an interface's stamp below a union of several types, too)

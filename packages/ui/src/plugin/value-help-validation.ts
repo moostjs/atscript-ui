@@ -105,7 +105,7 @@ export function isValueHelpTarget(decl: SemanticNode): boolean {
 
 // ── Type resolution helpers ─────────────────────────────────
 
-type TDesign = "string" | "number" | "decimal" | "boolean" | "object" | "array" | "other";
+type TDesign = "string" | "number" | "decimal" | "long" | "boolean" | "object" | "array" | "other";
 
 /** A resolved leaf of a type expression, with the document that declares it. */
 interface TLeaf {
@@ -151,7 +151,13 @@ function leafDesign(def: SemanticNode): TDesign | undefined {
   switch (def.entity) {
     case "primitive": {
       const base = primitiveBaseType(def);
-      if (base === "string" || base === "number" || base === "decimal" || base === "boolean") {
+      if (
+        base === "string" ||
+        base === "number" ||
+        base === "decimal" ||
+        base === "long" ||
+        base === "boolean"
+      ) {
         return base;
       }
       if (base === "object") return "object";
@@ -1107,6 +1113,37 @@ export function validateValueLabel(token: Token, args: Token[], doc: AtscriptDoc
     }
   }
   return errors;
+}
+
+/**
+ * `@ui.form.optionalMode`: a mode of an optional scalar field. An optional
+ * object, array, tuple or union (`T | null` included) always keeps its Add /
+ * remove controls, so the annotation would do nothing there. Since 0.1.205.
+ */
+export function validateOptionalMode(token: Token, args: Token[], doc: AtscriptDoc): TMessages {
+  const field = annotationTarget(token, doc);
+  if (field && isProp(field) && !field.has("optional")) {
+    return [
+      {
+        message: "@ui.form.optionalMode applies to an optional field (name?: T)",
+        severity: ERROR,
+        range: token.range,
+      },
+    ];
+  }
+  const leaves = hostLeaves(token.parentNode, doc);
+  if (leaves.includes(null)) return [];
+  const design = hostDesign(token, doc);
+  const union = leaves.length > 1 && !leaves.every((leaf) => leaf!.def.entity === "const");
+  if (design !== "object" && design !== "array" && !union) return [];
+  return [
+    {
+      message:
+        "@ui.form.optionalMode applies to a scalar field — optional objects, arrays, tuples and unions keep their Add / remove controls",
+      severity: ERROR,
+      range: args[0]?.range ?? token.range,
+    },
+  ];
 }
 
 /**

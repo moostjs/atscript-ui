@@ -463,6 +463,76 @@ describe("buildFormDiff — unset values", () => {
   });
 });
 
+// ── Emptied to "" over a stored unset value (since 0.1.205) ──
+
+describe('buildFormDiff — "" over a stored unset value', () => {
+  const diff = (before: unknown, after: unknown) =>
+    buildFormDiff(createFormDef(UnsetForm), wrap(before), wrap(after));
+
+  // WHY: a business edit form empties optional text to "" — over a stored NULL that is no edit.
+  it('stored null / absent, held "" → no change at the top level, in a nested object, a keyed and an unkeyed row', () => {
+    const r = diff(
+      {
+        note: null,
+        profile: { bio: "b" },
+        lines: [{ label: "L", note: null }],
+        items: [{ sku: "A", qty: 1 }],
+      },
+      {
+        note: "",
+        profile: { bio: "b", nick: "" },
+        lines: [{ label: "L", note: "" }],
+        items: [{ sku: "A", qty: 1, note: "" }],
+      },
+    );
+    expect(r.isDirty).toBe(false);
+    expect(r.changes).toEqual([]);
+    expect(r.patch).toEqual({});
+  });
+
+  // WHY: under merge a $update item carries only changed leaves — a "" over a stored null is none.
+  it('a merge keyed row with another change: its "" over a stored null note is no changed leaf', () => {
+    const r = buildFormDiff(
+      createFormDef(MergeOrderLinesForm),
+      wrap({ lines: [{ sku: "A", qty: 1, price: 5, note: null }] }),
+      wrap({ lines: [{ sku: "A", qty: 2, price: 5, note: "" }] }),
+    );
+    expect(r.patch).toStrictEqual({ lines: { $update: [{ sku: "A", qty: 2 }] } });
+  });
+
+  // WHY: the rule is asymmetric — the legacy stored "" cleared to unset stays a change (null).
+  it('stored "" → unset is still a change (null)', () => {
+    const r = diff(
+      { note: "", profile: { bio: "b" }, lines: [], items: [] },
+      {
+        profile: { bio: "b" },
+        lines: [],
+        items: [],
+      },
+    );
+    expect(r.patch).toEqual({ note: null });
+  });
+
+  // WHY: emptying a stored value is a change to the empty value the form holds.
+  it('stored "abc" → "" sends ""; → null sends null; stored null → false is a change', () => {
+    const base = { profile: { bio: "b" }, lines: [], items: [] };
+    expect(diff({ ...base, note: "abc" }, { ...base, note: "" }).patch).toEqual({ note: "" });
+    expect(diff({ ...base, note: "abc" }, { ...base, note: null }).patch).toEqual({ note: null });
+    const flag = buildFormDiff(
+      createFormDef(ScalarForm),
+      wrap({ name: "a", active: null }),
+      wrap({ name: "a", active: false }),
+    );
+    expect(flag.patch).toEqual({ active: false });
+  });
+
+  // WHY: the public comparator is unchanged — the exemption lives in the diff only.
+  it('deepEqual still tells "" from unset', () => {
+    expect(deepEqual(null, "")).toBe(false);
+    expect(deepEqual({}, { a: "" })).toBe(false);
+  });
+});
+
 // ── Keyed arrays — ambiguity fallbacks ───────────────────────
 
 describe("buildFormDiff — keyed arrays (ambiguity fallbacks)", () => {

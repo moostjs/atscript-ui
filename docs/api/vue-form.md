@@ -38,6 +38,8 @@ interface AsFormProps {
   errors?: Record<string, string | undefined>;
   firstValidation?: "on-change" | "touched-on-blur" | "on-blur" | "on-submit";
   hideRootTitle?: boolean;
+  /** How optional scalar fields are offered: `"business"` (plain input) or `"technical"` ("Not set" tri-state). Unset: the app-wide default ([`setDefaultOptionalMode`](/api/ui#optional-fields), else `"business"`). A field's `@ui.form.optionalMode` wins. Read when the fields mount. See [Optional fields](/forms/validation#optional-fields). Since 0.1.205. */
+  optionalMode?: TOptionalMode;
   hideSubmit?: boolean;
   loading?: boolean;
   clientFactory?: ClientFactory;
@@ -215,7 +217,7 @@ Every component implements `TAsComponentProps`. The columns below list the `@ui.
 | `AsDecimal`     | `decimal`                      | Decimal-string input with `precisionScale` enforcement.                                                           |
 | `AsSelect`      | `select`                       | `<select>` element fed by `options` / value-help.                                                                 |
 | `AsRadio`       | `radio`                        | Radio group.                                                                                                      |
-| `AsCheckbox`    | `checkbox`                     | Boolean checkbox or tri-state.                                                                                    |
+| `AsCheckbox`    | `checkbox`                     | Boolean checkbox; tri-state for a technical optional field.                                                       |
 | `AsMultiSelect` | `multiselect`, `tags`          | Multi-select combobox with chip-style selections, bound to `T[]`. `tags`: free entry — typed values become chips. |
 | `AsDate`        | `date`                         | Date-only input.                                                                                                  |
 | `AsDatetime`    | `datetime`                     | Date-time input.                                                                                                  |
@@ -278,6 +280,13 @@ status layout while replacing one part of it.
 | `after-input` | `{ descId }`                                              | Extra content directly below the input row (e.g. a description node).                                                                                   |
 | `status`      | `{ isDirty, error, hint, statusId, inputId }`             | The whole footer error / hint / status area.                                                                                                            |
 
+`optionalEnabled` on `header` is `true` while the field shows its control —
+always, except for an unset optional field in the technical mode, which shows
+its "Not set" placeholder (since 0.1.205; before, `false` for any field
+holding no value). The shell reads `optionalMode` for its optional chrome: given
+`optional` without `optionalMode`, it renders the business chrome (no unset ×,
+no placeholder).
+
 `isDirty` and `statusId` on `header` are new in 0.1.133, as is the `status`
 slot. The default `status` content renders the error/hint node (`errorId`,
 `role="alert"` when it is an error) plus a visually hidden "Modified" node
@@ -302,6 +311,8 @@ import { createDefaultTypes } from "@atscript/vue-form";
 const types = createDefaultTypes();
 types.text = MyCustomTextInput; // swap one entry
 ```
+
+Set the app-wide [optional mode](/forms/validation#optional-fields) next to it, once at startup: `setDefaultOptionalMode("technical")` (re-exported from `@atscript/ui`, see [`setDefaultOptionalMode`](/api/ui#optional-fields)). Since 0.1.205.
 
 ### `createAsFormDef(type, context?, opts?)`
 
@@ -370,6 +381,8 @@ interface UseAsFormOptions<TFormData, TFormContext> {
   errors?: () => Record<string, string | undefined> | undefined;
   clientFactory?: () => ClientFactory | undefined;
   hideRootTitle?: () => boolean | undefined;
+  /** `<AsForm optional-mode>`: `"business"` or `"technical"`; unset → the app-wide default. Read when the fields mount. Since 0.1.205. */
+  optionalMode?: () => TOptionalMode | undefined;
   /** Busy flag — locks the form and disables submit while a round-trip is in flight (used by `AsWfForm`). */
   loading?: () => boolean | undefined;
   emits?: {
@@ -858,7 +871,7 @@ function useAsDropdown(containerRef: Ref<HTMLElement | null>): {
 
 ### `useAsOptionalAddFlow(options)`
 
-Implements the "Add" affordance for an optional field. When the user clicks "Add", the value is set to its default; when they clear it, the field is set to `undefined`.
+Implements the "Add" affordance for an optional object, array, tuple or union field (they keep it in every [optional mode](/forms/validation#optional-fields)). When the user clicks "Add", the value is set to its default; when they clear it, the field is set to `undefined`.
 
 ```typescript
 function useAsOptionalAddFlow(options: UseAsOptionalAddFlowOptions): UseAsOptionalAddFlowReturn;
@@ -866,7 +879,7 @@ function useAsOptionalAddFlow(options: UseAsOptionalAddFlowOptions): UseAsOption
 
 ### `useAsTriStateCheckbox(options)`
 
-Three-state checkbox (`true` / `false` / `undefined`) with keyboard support.
+Three-state checkbox (`true` / `false` / `undefined`) with keyboard support — what `AsCheckbox` renders for a technical optional field. For a business one, pass `modelValue: () => model.value ?? false`: unset reads unchecked, never indeterminate.
 
 ```typescript
 function useAsTriStateCheckbox(options: UseAsTriStateCheckboxOptions): UseAsTriStateCheckboxReturn;
@@ -874,7 +887,7 @@ function useAsTriStateCheckbox(options: UseAsTriStateCheckboxOptions): UseAsTriS
 
 ### `useAsFocusFirstAfter()` / `focusFirstAfter(...)` / `focusNewFocusableAfter(...)`
 
-Focus utilities for "after-toggle" flows (switching an optional field on, adding a row): run an action, wait for the DOM to update, then move focus into a region. They focus inputs, selects and textareas only — not checkboxes, radio buttons or buttons, which the user reaches with Tab.
+Focus utilities for "after-toggle" flows (switching an optional field on — a technical scalar or an optional object, array, tuple or union — adding a row): run an action, wait for the DOM to update, then move focus into a region. They focus inputs, selects and textareas only — not checkboxes, radio buttons or buttons, which the user reaches with Tab.
 
 ```typescript
 /** Run `action`, wait `ticks` (default 1) `nextTick`s, focus the first input in `scope()`. */
@@ -909,7 +922,7 @@ function useAsFocusFirstAfter(onToggleOptional?: (enabled: boolean) => void): {
 
 ### `useAsDate(options)`
 
-Handles ISO ↔ display conversion for `<AsDate>` / `<AsDatetime>` / `<AsTime>`.
+Handles ISO ↔ display conversion for `<AsDate>` / `<AsDatetime>` / `<AsTime>`. A picked date is committed in the field's storage shape: text for a `string`-stored date, epoch-ms otherwise. Pass `prop: field.prop` so an unset `string.date` field gets text too; without `prop`, the value the field holds decides. `prop` is available since 0.1.205.
 
 ```typescript
 function useAsDate(options: UseAsDateOptions): UseAsDateReturn;
@@ -917,7 +930,7 @@ function useAsDate(options: UseAsDateOptions): UseAsDateReturn;
 
 ### `useAsNumber(options)`
 
-Integer input model — handles `select-all on focus`, prefix/suffix, optional toggle.
+Integer input model — handles `select-all on focus` and prefix/suffix.
 
 ```typescript
 function useAsNumber(options: UseAsNumberOptions): UseAsNumberReturn;
@@ -1093,7 +1106,21 @@ interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   class?: Record<string, boolean> | string;
   style?: Record<string, string> | string;
   optional?: boolean;
+  /** Present when `optional` is true, in both optional modes. `true` sets the default value; `false` sets `undefined`. */
   onToggleOptional?: (enabled: boolean) => void;
+  /**
+   * Set whenever `optional` is true (`"technical"` for an object, array,
+   * tuple or union field). `"business"`: show no unset control and no "Not
+   * set" placeholder; `"technical"`: the tri-state. Since 0.1.205.
+   */
+  optionalMode?: TOptionalMode;
+  /**
+   * The value to write when the user empties the input: `undefined` (a
+   * technical field, or any optional field on a create form), the field's
+   * empty value on a business edit form (`""`, `null` or `false`), `""` (text,
+   * a string key) or `null` on a required field. Since 0.1.205.
+   */
+  emptiedValue?: unknown;
   required?: boolean;
   readonly?: boolean;
   type: string;
@@ -1239,6 +1266,8 @@ Return type of [`useAsFormPatch()`](#useasformpatch) — the change-tracking sur
 ### Re-exports from `@atscript/ui`
 
 `setDefaultClientFactory`, `getDefaultClientFactory`, `resetDefaultClientFactory`, `ClientFactory`, `TypedClientFactory` — see [@atscript/ui — Client factory](/api/ui#client-factory).
+
+`setDefaultOptionalMode`, `getDefaultOptionalMode`, `resolveOptionalMode`, `emptiedValue`, `TOptionalMode` — the optional-field mode helpers — and `UI_FORM_OPTIONAL_MODE`, the `@ui.form.optionalMode` key (since 0.1.205); see [@atscript/ui — Optional fields](/api/ui#optional-fields).
 
 `FormFieldChange`, `FormDiffOptions`, `FormRebaseOptions` — change-tracking value shapes, re-exported so `useAsFormPatch()` consumers can type holding variables, `getPatch` options, and `rebaseOnto` options without reaching into the transitive `@atscript/ui` dep. See [@atscript/ui — Form diff engine](/api/ui#form-diff-engine).
 

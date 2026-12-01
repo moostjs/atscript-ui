@@ -311,9 +311,8 @@ test.describe("Section 29 — unions demo", () => {
     const scope = variantSection(page, "Customer");
     await expect(scope.getByLabel(labelRegex("First name"))).toBeVisible();
     await expect(scope.getByLabel(labelRegex("Last name"))).toBeVisible();
-    // Email is optional — it renders as an "Not set" placeholder until the
-    // user activates it. Assert by the field-label chrome (which is always
-    // present) rather than by `getByLabel`, which would require an input.
+    // Email is optional (a plain input in business mode, since 0.1.205).
+    // Assert by the field-label chrome, which every mode renders.
     await expect(scope.locator(".as-field-label", { hasText: labelRegex("Email") })).toBeVisible();
   });
 
@@ -335,8 +334,8 @@ test.describe("Section 29 — unions demo", () => {
     const scope = variantSection(page, "Customer");
     await expect(scope.getByLabel(labelRegex("Company name"))).toBeVisible();
     await expect(scope.getByLabel(labelRegex("Tax ID"))).toBeVisible();
-    // Billing email is optional → renders an "Not set" placeholder, not an
-    // input. Assert visibility via the field-label chrome.
+    // Billing email is optional. Assert visibility via the field-label chrome,
+    // which every optional mode renders.
     await expect(
       scope.locator(".as-field-label", { hasText: labelRegex("Billing email") }),
     ).toBeVisible();
@@ -445,8 +444,8 @@ test.describe("Section 29 — unions demo", () => {
     await addAndPickVariant(page, "Profile image", "URL image");
     const scope = variantSection(page, "Profile image");
     await expect(scope.getByLabel(labelRegex("URL"))).toBeVisible();
-    // Alt text is optional → renders an "Not set" placeholder, not an input.
-    // Verify the label chrome is present instead.
+    // Alt text is optional. Verify the label chrome, which every optional mode
+    // renders.
     await expect(
       scope.locator(".as-field-label", { hasText: labelRegex("Alt text") }),
     ).toBeVisible();

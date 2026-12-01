@@ -126,6 +126,7 @@ declare global {
     "ui.form.type": string
     "ui.form.component": string
     "ui.form.hidden": boolean
+    "ui.form.optionalMode": string
     "ui.form.attr": ({ name: string, value: string })[]
     "ui.form.grid.colSpan": { desktop: string, narrow?: string }
     "ui.form.grid.rowSpan": { desktop: string, narrow?: string }
@@ -189,6 +190,6 @@ declare global {
     "wf.action.withData": string
     "wf.store.fromContext": string
   }
-  type AtscriptPrimitiveTags = "never" | "string" | "email" | "phone" | "date" | "isoDate" | "uuid" | "url" | "ipv4" | "ipv6" | "ip" | "char" | "required" | "trimmed" | "number" | "positive" | "negative" | "single" | "double" | "int" | "int8" | "int16" | "int32" | "int64" | "uint8" | "byte" | "uint16" | "port" | "uint32" | "uint64" | "timestamp" | "created" | "updated" | "decimal" | "boolean" | "true" | "false" | "null" | "void" | "undefined" | "unknown" | "phantom" | "db" | "vector" | "geoPoint" | "currencyCode" | "ui" | "action" | "paragraph" | "select" | "radio" | "checkbox"
+  type AtscriptPrimitiveTags = "never" | "string" | "email" | "phone" | "date" | "isoDate" | "uuid" | "url" | "ipv4" | "ipv6" | "ip" | "char" | "required" | "trimmed" | "number" | "positive" | "negative" | "single" | "double" | "int" | "int8" | "int16" | "int32" | "int64" | "uint8" | "byte" | "uint16" | "port" | "uint32" | "uint64" | "timestamp" | "created" | "updated" | "decimal" | "long" | "boolean" | "true" | "false" | "null" | "void" | "undefined" | "unknown" | "phantom" | "db" | "vector" | "geoPoint" | "currencyCode" | "ui" | "action" | "paragraph" | "select" | "radio" | "checkbox"
 }
 // prettier-ignore-end

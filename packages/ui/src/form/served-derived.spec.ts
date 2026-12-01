@@ -10,14 +10,18 @@ import {
 import { deserializeServedType } from "../i18n/model-texts";
 import { createFormDef, type CreateFormDefOptions } from "./create-form-def";
 import { buildFormDiff } from "./diff";
+import { omitDerivedFields } from "./omit-derived";
 import type { FormDef } from "./types";
 import { createFieldValidator, getFormValidator } from "./validate";
 
 /**
- * A `@db.view.writable` view as `/meta` serves it: the view's own fields carry
- * `meta.readonly` (`ownerName`, a join column), `db.compute: true`
- * (`remaining`) and `db.compute.host: ["ownerId"]` (`ownerBadge`); the table's
- * own `@meta.readonly` `createdBy` rides along.
+ * A `@db.view.writable` view as `/meta` serves it (`@atscript/db` 0.1.209): the
+ * fields a write drops are listed `readOnly` in `meta.fields` — the view's own
+ * join column `ownerName`, the `@db.compute` `remaining` (served with
+ * `db.compute: true`) and the `@db.compute.host` `ownerBadge` (served with
+ * `db.compute.host: ["ownerId"]`). The served type carries no injected
+ * `@meta.readonly`; the table's own `@meta.readonly` `createdBy` (a display
+ * flag of the model) rides along.
  */
 const served = deserializeServedType(serializeMetaType(WvTicketRow));
 const metaFields: NonNullable<CreateFormDefOptions["metaFields"]> = {
@@ -27,11 +31,11 @@ const metaFields: NonNullable<CreateFormDefOptions["metaFields"]> = {
   estimate: {},
   spent: {},
   createdBy: {},
-  ownerName: {},
-  remaining: { computed: true },
-  ownerBadge: {},
+  ownerName: { readOnly: true },
+  remaining: { readOnly: true },
+  ownerBadge: { readOnly: true },
 };
-const DERIVED = ["createdBy", "ownerName", "remaining", "ownerBadge"];
+const DERIVED = ["ownerName", "remaining", "ownerBadge"];
 
 const before = {
   id: 1,
@@ -45,10 +49,8 @@ const before = {
 };
 
 const wrap = <T>(value: T) => ({ value });
-const pathsOf = (def: FormDef, flag: "derived" | "servedReadonly") =>
-  def.fields.filter((f) => f[flag]).map((f) => f.path);
-const derivedOf = (mode: "create" | "edit") =>
-  pathsOf(createFormDef(served, { metaFields, mode }), "derived");
+const pathsOf = (def: FormDef) => def.fields.filter((f) => f.derived).map((f) => f.path);
+const derivedOf = (mode: "create" | "edit") => pathsOf(createFormDef(served, { metaFields, mode }));
 
 const text = (...annotations: [string, unknown][]) => {
   const t = defineAnnotatedType().designType("string");
@@ -61,15 +63,18 @@ const city = text(
   ["ui.valueHelp.fill", [{ local: "cityName", targetField: "name" }]],
 );
 
-describe("served view fields are derived (since 0.1.205)", () => {
-  it("serves the markers the forms read", () => {
+describe("served readOnly fields are derived (since 0.1.205)", () => {
+  it("the served type carries the compute markers and no injected @meta.readonly", () => {
+    // WHY: `readOnly` comes from `meta.fields` now; a model's own `@meta.readonly` still rides along.
     const props = (served.type as { props: Map<string, TAtscriptAnnotatedType> }).props;
-    expect(props.get("ownerName")!.metadata.get("meta.readonly")).toBe(true);
+    expect(props.get("ownerName")!.metadata.has("meta.readonly")).toBe(false);
+    expect(props.get("createdBy")!.metadata.get("meta.readonly")).toBe(true);
     expect(props.get("remaining")!.metadata.get("db.compute" as never)).toBe(true);
     expect(props.get("ownerBadge")!.metadata.get("db.compute.host" as never)).toEqual(["ownerId"]);
   });
 
-  it.each(["create", "edit"] as const)("%s form: every marker makes the field derived", (mode) => {
+  it.each(["create", "edit"] as const)("%s form: every readOnly field is derived", (mode) => {
+    // WHY: one rule — `fields[p].readOnly` → derived (never sent, never validated).
     expect(derivedOf(mode)).toEqual(DERIVED);
   });
 
@@ -80,19 +85,25 @@ describe("served view fields are derived (since 0.1.205)", () => {
     expect(paths).toEqual(["remaining", "ownerBadge"]);
   });
 
-  it("create form: none of them is required or validated", () => {
+  it("create form: no readOnly field is required or validated; the model's own @meta.readonly one is", () => {
+    // WHY: a user-authored `@meta.readonly` is a display flag — validated and sent like any field.
     const validate = getFormValidator(createFormDef(served, { metaFields }));
-    // `remaining` and `createdBy` are required non-optional fields, left out
-    expect(validate({ data: { id: 1, title: "Fix", estimate: 3, spent: 1 } })).toEqual({});
-    // the user's own required field still fails
-    expect(Object.keys(validate({ data: { id: 1, estimate: 3, spent: 1 } }))).toEqual(["title"]);
+    // `remaining` is a required non-optional readOnly field, left out
+    expect(
+      validate({ data: { id: 1, title: "Fix", estimate: 3, spent: 1, createdBy: "ann" } }),
+    ).toEqual({});
+    // `createdBy` (`@meta.required`) and the user's own required field still fail
+    expect(Object.keys(validate({ data: { id: 1, estimate: 3, spent: 1 } }))).toEqual([
+      "title",
+      "createdBy",
+    ]);
   });
 
-  it("edit form: a loaded value is never validated, even one its own rules reject", () => {
+  it("edit form: a loaded readOnly value is never validated, even one its own rules reject", () => {
     const def = createFormDef(served, { metaFields, mode: "edit" });
     const validate = getFormValidator(def);
     // `ownerName` is `WvUser.name` (`@expect.minLength 3`), `remaining` a number
-    const row = { id: 1, title: "Fix", estimate: 3, spent: 1, createdBy: "" };
+    const row = { id: 1, title: "Fix", estimate: 3, spent: 1, createdBy: "ann" };
     expect(validate({ data: { ...row, ownerName: "Al", remaining: "x", ownerBadge: 1 } })).toEqual(
       {},
     );
@@ -102,69 +113,126 @@ describe("served view fields are derived (since 0.1.205)", () => {
     }
   });
 
-  it("only the @meta.readonly ones are servedReadonly", () => {
+  it("edit form: a readOnly field is never sent, even changed", () => {
+    // WHY: the server drops the key — the patch and the change list leave it out.
     const def = createFormDef(served, { metaFields, mode: "edit" });
-    expect(def.fields.filter((f) => f.servedReadonly).map((f) => f.path)).toEqual([
-      "createdBy",
-      "ownerName",
-    ]);
-  });
-
-  it("edit form: a db.compute / db.compute.host / computed field is never sent", () => {
-    const def = createFormDef(served, { metaFields, mode: "edit" });
-    const after = { ...before, title: "Fixed", remaining: 5, ownerBadge: "B" };
+    const after = { ...before, title: "Fixed", ownerName: "Bob", remaining: 5, ownerBadge: "B" };
     const r = buildFormDiff(def, wrap(before), wrap(after));
     expect(r.changes.map((c) => c.path)).toEqual(["title"]);
     expect(r.patch).toEqual({ title: "Fixed" });
   });
 
-  it("edit form: a served @meta.readonly field set by code is sent; an unchanged one is not", () => {
+  it("a create / update payload leaves the readOnly fields out (omitDerivedFields)", () => {
+    // WHY: the server drops them; a whole-record update or a create never carries them.
+    for (const mode of ["create", "edit"] as const) {
+      const def = createFormDef(served, { metaFields, mode });
+      const payload = omitDerivedFields(def, before);
+      expect(Object.keys(payload).toSorted()).toEqual([
+        "createdBy",
+        "estimate",
+        "id",
+        "spent",
+        "title",
+      ]);
+      expect(before.ownerName).toBe("Ann"); // the form data is untouched
+    }
+    const nothing = { id: 1, title: "Fix" };
+    expect(omitDerivedFields(createFormDef(served, { metaFields }), nothing)).toBe(nothing);
+  });
+
+  it("edit form: the model's own @meta.readonly field set by code is sent", () => {
+    // WHY: a model's own `@meta.readonly` is a display flag — it does not stop a write.
     const def = createFormDef(served, { metaFields, mode: "edit" });
-    // an app action sets the table's read-only `createdBy`; the view's own
-    // join column `ownerName` stays as loaded
     const r = buildFormDiff(def, wrap(before), wrap({ ...before, createdBy: "bob" }));
     expect(r.changes.map((c) => c.path)).toEqual(["createdBy"]);
     expect(r.patch).toEqual({ createdBy: "bob" });
   });
 
-  it("without metaFields a @meta.readonly field is not derived (a form over a local type)", () => {
+  it("without metaFields nothing marks the served join column", () => {
+    // WHY: a served type is no compiled writable view; `readOnly` alone says which fields a write drops.
     const def = createFormDef(served, { mode: "edit" });
     expect(def.fields.find((f) => f.path === "ownerName")!.derived).toBeUndefined();
     expect(def.fields.find((f) => f.path === "createdBy")!.derived).toBeUndefined();
   });
 
-  it("a @meta.readonly leaf of an inline namespace object is not derived (top-level only)", () => {
-    const readonlyText = defineAnnotatedType()
-      .designType("string")
-      .annotate("meta.readonly" as never, true as never)
-      .optional().$type;
+  it("the leaves of a readOnly object rendered inline are derived with it", () => {
+    // WHY: `readOnly` fields are top-level; the form renders an unlabelled object as dotted leaves.
     const type = defineAnnotatedType("object")
-      .prop("address", defineAnnotatedType("object").prop("city", readonlyText).$type)
-      .prop("code", readonlyText).$type;
+      .prop("address", defineAnnotatedType("object").prop("city", text()).$type)
+      .prop("code", text(["meta.readonly", true])).$type;
     const def = createFormDef(type, {
-      metaFields: { address: {}, "address.city": {}, code: {} },
+      metaFields: { address: { readOnly: true }, code: {} },
       mode: "edit",
     });
     expect(def.fields.map((f) => [f.path, !!f.derived])).toEqual([
-      ["address.city", false],
-      ["code", true],
+      ["address.city", true],
+      ["code", false],
     ]);
+  });
+
+  describe("a labelled object field: /meta lists its leaves only", () => {
+    // A writable view's own `@meta.label 'Owner address' ownerAddress?: User.address`
+    // renders as ONE field at `ownerAddress`; `/meta` has no entry for it.
+    const addressType = defineAnnotatedType("object").prop("city", text()).prop("zip", text());
+    addressType.annotate("meta.label" as never, "Owner address" as never);
+    const address = addressType.optional().$type;
+    const type = defineAnnotatedType("object")
+      .prop("title", text())
+      .prop("ownerAddress", address).$type;
+    const row = { title: "Fix", ownerAddress: { city: "Paris", zip: "75001" } };
+
+    it("is derived when every leaf under it is readOnly: never sent, never validated", () => {
+      // WHY: else the field is editable and patched, and the server drops the edit.
+      const metaFields = {
+        title: {},
+        "ownerAddress.city": { readOnly: true },
+        "ownerAddress.zip": { readOnly: true },
+      };
+      const def = createFormDef(type, { metaFields, mode: "edit" });
+      expect(def.fields.map((f) => [f.path, f.type, !!f.derived])).toEqual([
+        ["title", "text", false],
+        ["ownerAddress", "object", true],
+      ]);
+      const after = { ...row, title: "Fixed", ownerAddress: { city: "Lyon", zip: "69001" } };
+      expect(buildFormDiff(def, wrap(row), wrap(after)).patch).toEqual({ title: "Fixed" });
+      expect(omitDerivedFields(def, after)).toEqual({ title: "Fixed" });
+      const create = createFormDef(type, { metaFields });
+      expect(getFormValidator(create)({ data: { title: "Fix", ownerAddress: {} } })).toEqual({});
+    });
+
+    it("stays editable when only some leaves are readOnly", () => {
+      // WHY: a permission layer may mark one leaf; the rest of the object is the caller's to write.
+      const metaFields = {
+        title: {},
+        "ownerAddress.city": { readOnly: true },
+        "ownerAddress.zip": {},
+      };
+      const def = createFormDef(type, { metaFields, mode: "edit" });
+      expect(def.fields.find((f) => f.path === "ownerAddress")!.derived).toBeUndefined();
+    });
   });
 });
 
-describe("a served @meta.readonly field the form writes stays the form's", () => {
+describe("a served readOnly field the form writes stays the form's", () => {
   const form = defineAnnotatedType("object")
     .prop("city", city)
-    // a pick fills it (since 0.1.191: written and sent)
-    .prop("cityName", text(["meta.readonly", true]))
+    // a pick fills it (since 0.1.191: written and sent; the server drops the key)
+    .prop("cityName", text())
     // computed by the form
-    .prop("total", text(["meta.readonly", true], ["ui.form.fn.value", "(v, data) => data.city"]))
+    .prop("total", text(["ui.form.fn.value", "(v, data) => data.city"]))
     // editable when a fn says so
-    .prop("note", text(["meta.readonly", true], ["ui.form.fn.readonly", "(v, data) => !data.city"]))
-    .prop("shown", text(["meta.readonly", true])).$type;
-  const metaFields = { city: {}, cityName: {}, total: {}, note: {}, shown: {} };
+    .prop("note", text(["ui.form.fn.readonly", "(v, data) => !data.city"]))
+    .prop("shown", text()).$type;
+  const metaFields = {
+    city: {},
+    cityName: { readOnly: true },
+    total: { readOnly: true },
+    note: { readOnly: true },
+    shown: { readOnly: true },
+  };
 
   it("a fill target, a fn.value field and a fn.readonly field are not derived", () => {
+    // WHY: otherwise the pick's fill is dropped and the text next to a code stops updating.
     const def = createFormDef(form, { metaFields, mode: "edit" });
     expect(def.fields.filter((f) => f.derived).map((f) => f.path)).toEqual(["shown"]);
     expect(def.fields.find((f) => f.path === "city")!.valueHelpInfo!.fill).toEqual([
@@ -172,32 +240,31 @@ describe("a served @meta.readonly field the form writes stays the form's", () =>
     ]);
   });
 
-  it("the patch carries the filled one (and a changed served read-only one)", () => {
+  it("the patch carries the filled one, never the other readOnly one", () => {
     const def = createFormDef(form, { metaFields, mode: "edit" });
     const r = buildFormDiff(
       def,
       wrap({ city: "PAR", cityName: "Paris", shown: "a" }),
       wrap({ city: "LYS", cityName: "Lyon", shown: "b" }),
     );
-    expect(r.patch).toEqual({ city: "LYS", cityName: "Lyon", shown: "b" });
+    expect(r.patch).toEqual({ city: "LYS", cityName: "Lyon" });
   });
 });
 
 describe("a compiled writable view's own fields are derived (since 0.1.204)", () => {
   it.each(["create", "edit"] as const)(
-    "%s form: only the view's own fields are derived, not servedReadonly",
+    "%s form: only the view's own fields are derived",
     (mode) => {
       // WHY: no `/meta` here, but the type itself says which fields are the
       // view's own (its controller drops them from every write); the fields it
       // inherits from its table are written through.
       const def = createFormDef(WvTicketRow, { mode });
-      expect(pathsOf(def, "derived")).toEqual(["ownerName", "remaining", "ownerBadge"]);
-      expect(pathsOf(def, "servedReadonly")).toEqual([]);
+      expect(pathsOf(def)).toEqual(["ownerName", "remaining", "ownerBadge"]);
     },
   );
 
   it("buildFormDiff never sends the join column, even changed", () => {
-    // WHY: unlike a served `@meta.readonly` field, it is known to be the view's own.
+    // WHY: the type knows it is the view's own, as `/meta` would say with `readOnly`.
     const def = createFormDef(WvTicketRow, { mode: "edit" });
     const r = buildFormDiff(
       def,
@@ -214,11 +281,10 @@ describe("a compiled writable view's own fields are derived (since 0.1.204)", ()
     expect(validate({ data: { ...before, ownerName: "Al" } })).toEqual({});
   });
 
-  it("with metaFields as well, the join column stays plain derived", () => {
-    // WHY: the type's own knowledge wins over the served marker's ambiguity.
+  it("with metaFields as well, the same fields are derived — the table's createdBy is not", () => {
+    // WHY: the compiled type and `/meta` agree; a model's own `@meta.readonly` is no `readOnly`.
     const def = createFormDef(WvTicketRow, { metaFields, mode: "edit" });
-    expect(pathsOf(def, "derived")).toEqual(DERIVED);
-    expect(pathsOf(def, "servedReadonly")).toEqual(["createdBy"]);
+    expect(pathsOf(def)).toEqual(DERIVED);
   });
 
   it("an `annotate … as` copy keeps the fields its block names editable and sent", () => {
@@ -230,7 +296,7 @@ describe("a compiled writable view's own fields are derived (since 0.1.204)", ()
     expect(def.fields.find((f) => f.path === "title")!.prop.metadata.get("meta.label")).toBe(
       "Ticket title",
     );
-    expect(pathsOf(def, "derived")).toEqual(["ownerName", "remaining", "ownerBadge"]);
+    expect(pathsOf(def)).toEqual(["ownerName", "remaining", "ownerBadge"]);
     const after = { ...before, title: "Fixed", estimate: 5, ownerName: "Bob" };
     expect(buildFormDiff(def, wrap(before), wrap(after)).patch).toEqual({
       title: "Fixed",
@@ -240,8 +306,8 @@ describe("a compiled writable view's own fields are derived (since 0.1.204)", ()
 
   it("a view that is not writable and a plain table are unchanged", () => {
     // WHY: only a writable view drops its own fields from a write it accepts.
-    expect(pathsOf(createFormDef(WvTicketReport, { mode: "edit" }), "derived")).toEqual([]);
-    expect(pathsOf(createFormDef(WvTicket, { mode: "edit" }), "derived")).toEqual([]);
+    expect(pathsOf(createFormDef(WvTicketReport, { mode: "edit" }))).toEqual([]);
+    expect(pathsOf(createFormDef(WvTicket, { mode: "edit" }))).toEqual([]);
   });
 
   it("an own field the form writes stays the form's", () => {
@@ -255,6 +321,6 @@ describe("a compiled writable view's own fields are derived (since 0.1.204)", ()
       .prop("shown", text())
       .annotate("db.view.for" as never, (() => entry) as never)
       .annotate("db.view.writable" as never, true as never).$type;
-    expect(pathsOf(createFormDef(view, { mode: "edit" }), "derived")).toEqual(["shown"]);
+    expect(pathsOf(createFormDef(view, { mode: "edit" }))).toEqual(["shown"]);
   });
 });

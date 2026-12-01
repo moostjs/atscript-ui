@@ -161,10 +161,13 @@ test.describe("Section 32 — nested-optionals", () => {
     await expect(form(page).locator(SEL_SUBMIT)).toBeVisible();
   });
 
-  test("initial render: Profile Name input visible; Address / Notes empty-state placeholders only", async ({
+  test("initial render: Profile Name and the optional Notes are inputs; Address is an 'Add' placeholder", async ({
     page,
   }) => {
     await expect(fieldByLabel(page, "Profile Name")).toBeVisible();
+    // An optional scalar renders its input at once (business mode, since 0.1.205).
+    await expect(fieldByLabel(page, "Notes")).toBeVisible();
+    await expect(form(page).locator(SEL_NO_DATA)).toHaveCount(0);
     // Top-level Address (L1) renders as "Add Address" placeholder.
     await expect(emptyAddButton(page, "Address")).toBeVisible();
     // Deeper labels are NOT in the DOM yet — Geo / Precision / Audit /
@@ -189,16 +192,14 @@ test.describe("Section 32 — nested-optionals", () => {
 
   // ── Cascading Add — one level at a time ───────────────────────────
 
-  test("L1: Add Address reveals street/city inputs + ZIP no-data placeholder + 'Add Geo'", async ({
-    page,
-  }) => {
+  test("L1: Add Address reveals street/city/ZIP inputs + 'Add Geo'", async ({ page }) => {
     await addAndOpen(page, "Address");
     // Required leaves render their input directly.
     await expect(fieldByLabel(page, "Street")).toBeVisible();
     await expect(fieldByLabel(page, "City")).toBeVisible();
-    // ZIP is optional → renders an AsNoData "Not set / Click to edit"
-    // placeholder, not an input. Assert via the field-label chrome.
-    await expect(fieldWrapperByLabel(page, "ZIP").locator(SEL_NO_DATA)).toBeVisible();
+    // ZIP is optional → a plain input too (business mode), no "Not set".
+    await expect(fieldByLabel(page, "ZIP")).toBeVisible();
+    await expect(fieldWrapperByLabel(page, "ZIP").locator(SEL_NO_DATA)).toHaveCount(0);
     // Geo is now mounted as the next-level empty-state placeholder.
     await expect(emptyAddButton(page, "Geo")).toBeVisible();
     // No deeper inputs revealed yet.
@@ -224,20 +225,17 @@ test.describe("Section 32 — nested-optionals", () => {
     await expectNotMounted(page, "Radius \\(m\\)");
   });
 
-  test("L3: Add Precision reveals radiusM + Source no-data placeholder + 'Add Audit'", async ({
-    page,
-  }) => {
+  test("L3: Add Precision reveals radiusM + the Source select + 'Add Audit'", async ({ page }) => {
     await addAndOpen(page, "Address");
     await addAndOpen(page, "Geo");
     await addAndOpen(page, "Precision");
     await expect(fieldByLabel(page, "Radius \\(m\\)")).toBeVisible();
-    // Source is optional → no-data placeholder, not a `<select>`, until the
-    // user clicks to enable it.
-    await expect(fieldWrapperByLabel(page, "Source").locator(SEL_NO_DATA)).toBeVisible();
+    // Source is optional → its `<select>` renders at once (business mode).
+    await expect(fieldByLabel(page, "Source")).toBeVisible();
     await expect(emptyAddButton(page, "Audit")).toBeVisible();
   });
 
-  test("L4: Add Audit reveals capturedBy + Notes no-data placeholder + 'Add Timestamps'", async ({
+  test("L4: Add Audit reveals capturedBy + the Notes textarea + 'Add Timestamps'", async ({
     page,
   }) => {
     await addAndOpen(page, "Address");
@@ -246,19 +244,20 @@ test.describe("Section 32 — nested-optionals", () => {
     await addAndOpen(page, "Audit");
     // Captured by is required → its input renders directly.
     await expect(fieldByLabel(page, "Captured by")).toBeVisible();
-    // Notes is optional → AsNoData placeholder (textarea variant).
-    await expect(fieldWrapperByLabel(page, "Notes").locator(SEL_NO_DATA)).toBeVisible();
+    // Notes is optional → a plain textarea (business mode).
+    await expect(sectionByTitle(page, "Audit").getByLabel(labelRegex("Notes"))).toBeVisible();
+    await expect(sectionByTitle(page, "Audit").locator(SEL_NO_DATA)).toHaveCount(0);
     await expect(emptyAddButton(page, "Timestamps")).toBeVisible();
   });
 
-  test("L5: Add Timestamps reveals created input + Updated no-data — full depth-5 chain assembled", async ({
+  test("L5: Add Timestamps reveals created + updated inputs — full depth-5 chain assembled", async ({
     page,
   }) => {
     await openFullChain(page);
     // Created is required → input visible.
     await expect(fieldByLabel(page, "Created \\(ISO\\)")).toBeVisible();
-    // Updated is optional → no-data placeholder.
-    await expect(fieldWrapperByLabel(page, "Updated \\(ISO\\)").locator(SEL_NO_DATA)).toBeVisible();
+    // Updated is optional → a plain input (business mode).
+    await expect(fieldByLabel(page, "Updated \\(ISO\\)")).toBeVisible();
     // No more "Add X" beyond timestamps inside the address chain.
     await expect(sectionByTitle(page, "Timestamps").locator(SEL_EMPTY_ADD)).toHaveCount(0);
   });
@@ -296,8 +295,7 @@ test.describe("Section 32 — nested-optionals", () => {
     await fillLabel(page, "Latitude", "45.5");
     await fillLabel(page, "Longitude", "-122.6");
     await fillLabel(page, "Radius \\(m\\)", "10");
-    // Source is optional → click its no-data placeholder to enable.
-    await fieldWrapperByLabel(page, "Source").locator(SEL_NO_DATA).click();
+    // Source is optional → its select renders at once (business mode).
     await fieldByLabel(page, "Source").selectOption("gps");
     await fillLabel(page, "Captured by", "jane@acme.com");
     const created = fieldByLabel(page, "Created \\(ISO\\)");

@@ -22,7 +22,7 @@ Install matrix, end-to-end hello flow, atscript config, minimal client mount.
 
 ```bash
 # Client
-pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/vue-form @atscript/vue-wf vue
+pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/vue-form @atscript/vue-wf @atscript/db-client vue
 
 # Server (HTTP trigger)
 pnpm add moost @moostjs/event-http @moostjs/event-wf @atscript/moost-wf

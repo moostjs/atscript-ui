@@ -8,6 +8,7 @@ import { flattenAnnotatedType } from "@atscript/typescript/utils";
 import { deserializeServedType } from "../i18n/model-texts";
 import type { TDbActionInfo } from "@atscript/db-client";
 import { getFieldMeta } from "../shared/field-resolver";
+import { isExactNumberText } from "../shared/exact-number";
 import {
   DB_HTTP_PATH,
   EXPECT_MAX_LENGTH,
@@ -261,7 +262,8 @@ function inferDisplayType(prop: TAtscriptAnnotatedType, literalOpts?: LiteralOpt
       // render as datetime out of the box. Plain numbers stay numeric.
       return final.tags?.has("timestamp") ? "datetime" : "number";
     }
-    if (dt === "decimal") return "number";
+    // exact numbers as text (`decimal`, `long`): a numeric cell that shows the text
+    if (isExactNumberText(prop)) return "number";
     if (dt === "boolean") return "boolean";
     return "text";
   }
@@ -295,6 +297,8 @@ function scalarValueKind(prop: TAtscriptAnnotatedType): ColumnValueKind | undefi
       return "number";
     case "decimal":
       return "decimal";
+    case "long":
+      return "long";
     case "boolean":
       return "boolean";
     default:
@@ -335,7 +339,7 @@ function collectUnionKinds(
  * takes it; arrays, objects, JSON and mixed unions have none (`undefined`),
  * which means no value coercion.
  */
-function inferValueKind(prop: TAtscriptAnnotatedType): ColumnValueKind | undefined {
+export function inferValueKind(prop: TAtscriptAnnotatedType): ColumnValueKind | undefined {
   const kind = prop.type.kind;
   if (kind === "") return scalarValueKind(prop);
   if (kind !== "union") return undefined;

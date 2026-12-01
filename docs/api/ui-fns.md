@@ -262,7 +262,7 @@ Defined above next to [`buildFieldEntry`](#helpers).
 
 This is **only safe for compile-time-validated schemas you author or trust**. Never accept user-authored fn strings from the network and feed them through this resolver. The atscript compiler validates expression syntax at build time so a typo fails CI rather than at runtime.
 
-Browser deployments with strict CSP require `unsafe-eval`.
+A page served with a Content-Security-Policy needs `script-src 'unsafe-eval'` to run them — see [Dynamic Fields — Security](/forms/dynamic-fields#security).
 
 ## Performance
 

@@ -20,6 +20,23 @@ describe("coerceNumericText", () => {
     expect(coerceNumericText("100", "decimal")).toBe("100");
   });
 
+  // WHY: a long filter value beyond 2^53 must stay exact integer text (since 0.1.205).
+  it("keeps long integer text as a string; a fraction or an exponent is no long", () => {
+    expect(coerceNumericText(" 9223372036854775807 ", "long")).toBe("9223372036854775807");
+    expect(coerceNumericText("-12", "long")).toBe("-12");
+    expect(coerceNumericText("1.5", "long")).toBeUndefined();
+    expect(coerceNumericText("1e3", "long")).toBeUndefined();
+  });
+
+  // WHY: the server refuses a long filter beyond 64 bits (400), as it refuses 1e400 for a number.
+  it("refuses long text beyond the 64-bit range; writes the rest canonically", () => {
+    expect(coerceNumericText("-9223372036854775808", "long")).toBe("-9223372036854775808");
+    expect(coerceNumericText("9223372036854775808", "long")).toBeUndefined();
+    expect(coerceNumericText("99999999999999999999", "long")).toBeUndefined();
+    expect(coerceNumericText(" +007 ", "long")).toBe("7");
+    expect(coerceNumericText("1e400")).toBeUndefined();
+  });
+
   it("rejects what is not plain decimal text, and fractions on an integer", () => {
     expect(coerceNumericText("abc")).toBeUndefined();
     expect(coerceNumericText("0x10")).toBeUndefined();

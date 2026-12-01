@@ -10,6 +10,7 @@
 - [Default type map](#default-type-map)
 - [Atscript primitive → field type](#atscript-primitive--field-type)
 - [Validation](#validation)
+- [Optional fields](#optional-fields)
 - [firstValidation strategies](#firstvalidation-strategies)
 - [Fresh-fields suppression](#fresh-fields-suppression)
 - [External errors](#external-errors)
@@ -31,6 +32,7 @@ Root component. Renders an HTML `<form>`, owns the form-state machine, wires pro
 | `errors`          | `Record<string, string \| undefined>` | `undefined`    | Server errors keyed by absolute path; `__form` for top-level.                                                         |
 | `firstValidation` | `TFormState['firstValidation']`       | `'on-change'`  | See [firstValidation strategies](#firstvalidation-strategies).                                                        |
 | `hideRootTitle`   | `boolean`                             | `false`        | Suppress the root field's `@meta.label` heading.                                                                      |
+| `optionalMode`    | `'business' \| 'technical'`           | app default    | How optional scalar fields render (0.1.205+). See [Optional fields](#optional-fields).                                |
 | `hideSubmit`      | `boolean`                             | `false`        | Suppress the default submit button. Required because an empty `<template #form.submit />` does not suppress fallback. |
 | `loading`         | `boolean`                             | `false`        | Apply `inert` to the body + paint a loading overlay.                                                                  |
 | `clientFactory`   | `ClientFactory`                       | global default | Per-form factory for value-help HTTP clients.                                                                         |
@@ -103,7 +105,7 @@ If no entry matches, AsField renders an inline diagnostic `[Label] No component 
 
 ### Write-only fields (`db.writeOnly`)
 
-Fields whose prop metadata carries `db.writeOnly` (from `@db.writeOnly` on the model or an ARBAC overlay stamp — the server never returns their value) render as **set-only inputs**: the placeholder defaults to `(hidden — enter a value to replace)` unless `@ui.form.placeholder` overrides it. The input always starts empty (reads never populate it); leaving it untouched keeps the key absent from the model, so an edit-submit omits it and the stored value is preserved. Entering a value writes it. No special component is needed — this is default AsField behavior.
+Fields whose prop metadata carries `db.writeOnly` (from `@db.writeOnly` on the model or an ARBAC overlay stamp — the server never returns their value) render as **set-only inputs**: the placeholder defaults to `(hidden — enter a value to replace)` unless `@ui.form.placeholder` overrides it. The input always starts empty (reads never populate it); leaving it untouched keeps the key absent from the model, so an edit-submit omits it and the stored value is preserved. Entering a value writes it; an optional one emptied again is `undefined` in every [optional mode](#optional-fields) (0.1.205+). No special component is needed — this is default AsField behavior.
 
 ### What AsField provides downward
 
@@ -156,7 +158,7 @@ setByPath(formData, "contacts.0.email", "new@example.com");
 | `decimal`   | `AsDecimal`   | Decimal numbers (`@db.amount.currency`, `@db.column.precision`, `@db.unit`) |
 | `select`    | `AsSelect`    | Literal union (`'a' \| 'b'`) or explicit `@ui.form.type 'select'`           |
 | `radio`     | `AsRadio`     | `@ui.form.type 'radio'`                                                     |
-| `checkbox`  | `AsCheckbox`  | `boolean`, tri-state; read-only shows its `@ui.literalLabel` label          |
+| `checkbox`  | `AsCheckbox`  | `boolean`; tri-state only when technical; read-only shows its label         |
 | `paragraph` | `AsParagraph` | Read-only display (`@ui.form.type 'paragraph'`)                             |
 | `action`    | `AsAction`    | Phantom action button (`@ui.form.action 'id', 'label'`)                     |
 | `object`    | `AsObject`    | Nested structures                                                           |
@@ -170,18 +172,20 @@ setByPath(formData, "contacts.0.email", "new@example.com");
 
 ## Atscript primitive → field type
 
-| `.as` shape           | `field.type` | Default component | Notes                                                              |
-| --------------------- | ------------ | ----------------- | ------------------------------------------------------------------ |
-| `string`              | `text`       | `AsInput`         | Set `@ui.form.type 'textarea'` / `'password'` to swap renderer id. |
-| `string.email`        | `text`       | `AsInput`         | `@expect.email` baked in via the atscript primitive.               |
-| `number`              | `number`     | `AsNumber`        | `@db.column.precision` switches to `decimal` if present.           |
-| `boolean`             | `checkbox`   | `AsCheckbox`      | Optional → tri-state; read-only: label, `Yes` / `No` (0.1.165).    |
-| `Date`                | `date`       | `AsDate`          | Use `@ui.form.type 'datetime'` / `'time'` for finer granularity.   |
-| `T[]`                 | `array`      | `AsArray`         | `T` can be primitive, object, union, tuple.                        |
-| `[A, B]`              | `tuple`      | `AsTuple`         | Fixed-length positional.                                           |
-| `A \| B`              | `union`      | `AsUnion`         | Discriminated by required-prop fingerprint.                        |
-| `interface { ... }`   | `object`     | `AsObject`        | Renders flat at root; collapsible when nested.                     |
-| FK ref (`@db.rel.FK`) | `ref`        | `AsRef`           | Requires `@db.http.path` on the target type.                       |
+| `.as` shape           | `field.type` | Default component | Notes                                                                                                   |
+| --------------------- | ------------ | ----------------- | ------------------------------------------------------------------------------------------------------- |
+| `string`              | `text`       | `AsInput`         | Set `@ui.form.type 'textarea'` / `'password'` to swap renderer id.                                      |
+| `string.email`        | `text`       | `AsInput`         | `@expect.email` baked in via the atscript primitive.                                                    |
+| `number`              | `number`     | `AsNumber`        | `@db.column.precision` switches to `decimal` if present.                                                |
+| `decimal`             | `decimal`    | `AsDecimal`       | Value is text; a `@meta.default` keeps its text (`"12.50"`, 0.1.205+).                                  |
+| `long`                | `text`       | `AsInput`         | 0.1.205+: plain text input; value stays canonical int64 TEXT (validator-checked) — never `Number()` it. |
+| `boolean`             | `checkbox`   | `AsCheckbox`      | Technical optional → tri-state; read-only: label / `Yes` / `No`.                                        |
+| `Date`                | `date`       | `AsDate`          | Use `@ui.form.type 'datetime'` / `'time'` for finer granularity.                                        |
+| `T[]`                 | `array`      | `AsArray`         | `T` can be primitive, object, union, tuple.                                                             |
+| `[A, B]`              | `tuple`      | `AsTuple`         | Fixed-length positional.                                                                                |
+| `A \| B`              | `union`      | `AsUnion`         | Discriminated by required-prop fingerprint.                                                             |
+| `interface { ... }`   | `object`     | `AsObject`        | Renders flat at root; collapsible when nested.                                                          |
+| FK ref (`@db.rel.FK`) | `ref`        | `AsRef`           | Requires `@db.http.path` on the target type.                                                            |
 
 A field carrying `@ui.form.type 'X'` forces `:types['X']` to render it (or `:components['Y']` via `@ui.form.component 'Y'`).
 
@@ -195,21 +199,7 @@ Three layers, run in order on submit. Live (pre-submit) validation runs only the
 | `@meta.required`            | Implicit non-empty check                     | Same as above. Renders the `*` marker.                                                                                                          |
 | `@ui.form.validate '(...)'` | Custom validator strings (requires ui-fns)   | Same as above. Receives `TFnScope` with `v`/`data`/`context`/`entry`.                                                                           |
 
-Optional + `@meta.required` (`name?: string`): atscript ≥ 0.1.103 rejects `null` there.
-
-**Emptied inputs** — what a default input writes when the user deletes its whole value:
-
-| Input                                                   | Optional field | Required field |
-| ------------------------------------------------------- | -------------- | -------------- |
-| text / password / textarea, `AsRef` plain-text fallback | `undefined`    | `""`           |
-| number / decimal / date / datetime / time               | `undefined`    | `null`         |
-
-- `undefined` = unset: the validator skips the field (no `@meta.required`, `@expect.*`, `@ui.form.validate`); a create form's submit data holds it as `undefined`, dropped by JSON (a `@db.default` applies); the patch sends `null` for a stored value (left out of a whole keyed-array `$update` item).
-- Typed-then-emptied is no change when the stored value is unset — absent or `null` — at any depth (diff: `null` ≡ `undefined` ≡ absent, 0.1.176+). Stored `""` (older versions saved emptied text that way) → a change, sent as `null`.
-- Text inputs + the plain number input (no prefix/suffix/unit) since 0.1.176 — before they held `""`, also on optional fields (validated as `""`, sent as `""`). The others since 0.1.153.
-- Held editor (0.1.176): while focus is in the input row the input, its clear button and the dirty marker stay (also across a window/app switch), and an optional UNION keeps its variant; "Not set" / the union's "Add" shows after blur.
-- "Click to edit" starts the field at its `@meta.default`, else `""` (text; date/time over a string), `0` (number; date/time over a number) or `"0"` (decimal). Untouched `""` is a value: `@meta.required` still fails.
-- Custom input components write the model themselves: commit `undefined` (not `null`, not `""`) when emptied on an optional field (`props.optional`).
+Optional + `@meta.required` (`name?: string`): atscript ≥ 0.1.103 rejects `null` there, and `""` fails it — see [Optional fields](#optional-fields) for what an emptied input holds.
 
 `@expect.*` rules live in the atscript skill — see `expect.md` there for the catalog.
 
@@ -249,6 +239,48 @@ export interface SignupForm {
 | 5   | Same interface used as a nested object prop (`signup: SignupForm`): the rule reports at that prop's path (`signup`) on the section (`.as-collapsible-error` + badge), NOT as `__form`.        |
 | 6   | Read the object's fields from `v`, not `data`: `data` is always the whole form's data, so `data.password` is `undefined` once the interface is nested.                                        |
 | 7   | The same applies to `@ui.form.validate` on an object `type`, array or tuple: error at the container's path, children still validated.                                                         |
+
+## Optional fields
+
+0.1.205+, **breaking default** (before 0.1.205 every optional field was technical).
+
+| Mode               | An optional SCALAR field (`name?: T`: text, textarea, password, number, decimal, long, date/time, select, reference, checkbox)                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| business (default) | Plain input, as if required: no unset ×, no "Not set", no click-to-edit. Checkbox never indeterminate (unset = unchecked). A select over its own options gets an enabled empty option. A radio group cannot be emptied. |
+| technical (opt-in) | The pre-0.1.205 tri-state: "Not set" placeholder → click to switch on; unset × while set; checkbox indeterminate.                                                                                                       |
+
+| #   | Rule                                                                                                                                                                                                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Precedence: field `@ui.form.optionalMode 'business' \| 'technical'` ▸ `<AsForm optional-mode="…">` (`useAsForm({ optionalMode: () => … })`) ▸ `setDefaultOptionalMode(mode)` (call once at startup next to `createDefaultTypes()`; `@atscript/ui`, re-exported by vue-form) ▸ `"business"`. |
+| 2   | Optional object / array (multiselect, tags too) / tuple / union ALWAYS technical (keep Add / remove / "Not set"). `T \| null` is a union → declare `T?` for a plain input.                                                                                                                  |
+| 3   | `@ui.form.optionalMode`: compile ERROR on a required field or an optional object/array/tuple/union; served via `/meta`; NOT inherited by a field declared by reference to it.                                                                                                               |
+| 4   | `optional-mode` is read when the fields mount. `<AsWfForm>` and table action dialogs have no prop — use the app default or the annotation.                                                                                                                                                  |
+| 5   | Edit forms MUST be built with `mode: "edit"` (`createAsFormDef(type, undefined, { mode: "edit" })` / `createFormDef(type, { mode: "edit" })` → `FormDef.edit`). Without it emptied = `undefined`: `getPatch()` still sends `null`, but a whole-record `update` leaves the field unchanged.  |
+| 6   | Custom components: write `props.emptiedValue` when emptied; show your own unset control only when `props.optionalMode === "technical"` ([customization.md](customization.md#tascomponentprops-contract)). `AsFieldShell` given `optional` without `optionalMode` = business chrome.         |
+
+### Emptied inputs
+
+What a default input writes when the user deletes its whole value (`resolveOptionalMode` / `emptiedValue` from `@atscript/ui` compute it):
+
+| Input                                                                                                | Required                 | Optional: technical, or a create form | Optional: business EDIT form                                                                                   |
+| ---------------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| text / password / textarea                                                                           | `""`                     | `undefined`                           | `""`; `null` when the type rejects `""` (pattern, `string.email` / formats, `minLength ≥ 1`, `@meta.required`) |
+| number / decimal / long (text input, never `""`) / date / datetime / time                            | `null`                   | `undefined`                           | `null`                                                                                                         |
+| select over own options (literal union, `@ui.form.options`) — empty option                           | — (none)                 | `undefined` (business create)         | `null`                                                                                                         |
+| reference: `AsRef` ×, dictionary dropdown's empty option, plain-text fallback, FK with no value help | `""` string key / `null` | `undefined`                           | `null` (a string FK too)                                                                                       |
+| set-only `@db.writeOnly` (password)                                                                  | —                        | `undefined`                           | `undefined` (an empty input keeps the secret)                                                                  |
+
+- `undefined` = unset: the validator skips it (no `@meta.required` / `@expect.*` / `@ui.form.validate`); a create payload omits it (JSON drops `undefined` → a `@db.default` applies).
+- The validator accepts `""` / `null` on optional fields, as `@atscript/db` does. EXCEPT optional + `@meta.required`: a business edit form reports `REQUIRED` (the server refuses it too — once set it can't be cleared); a create form omits it; a technical form passes `undefined`, then the patch's `null` gets a server 400.
+- Checkbox is clicked, not emptied: business → `true` / `false`, sent on create too (not omitted); technical → its × unsets (`undefined`).
+- Diff: emptying a stored value is a change (`""` / `null`; technical → patch `null`). Stored unset (absent / `null`) → now `""` = NO change, any depth, both modes (0.1.205+); `null` ≡ `undefined` ≡ absent (0.1.176+). Stored `""` → unset = change, sent `null`.
+- Loaded `""` (0.1.205+): `<AsForm>` normalizes the data object IN PLACE as it arrives (first data + every swapped-in `value`), BEFORE the change-tracking baseline: a `""` on an optional field whose type refuses `""` (e-mail / format, pattern, number, date, select, key) → its emptied value (`null` business edit; key removed on create / technical). No dirty marker, `getPatch()` leaves it out, a whole-record update sends `null`. Plain text accepting `""` keeps it; union fields untouched. Own renderer: `normalizeLoadedEmpty(def, value, { mode, edit })` from `@atscript/ui`.
+- Decimal dual input: both halves shown empty = emptied (0.1.205+; before it committed zero).
+- Text inputs + the plain number input (no prefix/suffix/unit) follow these since 0.1.176 (held `""` before, on optional fields too); the others since 0.1.153.
+- Technical only — held editor (0.1.176): while focus is in the input row the input, its × and the dirty marker stay (window/app switch too); "Not set" after blur. An optional UNION (any mode) keeps its variant the same way; its "Add" shows after blur.
+- Technical only — "Click to edit" starts the field at its `@meta.default`, else `""` (text; date/time over a string), `0` (number; date/time over a number) or `"0"` (decimal, long). Untouched `""` is a value: `@meta.required` still fails.
+- Optional checkbox + `@db.default true`: untouched it shows unchecked, a create omits it → stored `true`. Add `@meta.default true`.
+- Unique-indexed optional text (`@db.index.unique`): a business edit form empties it to `""` → a second emptied row CONFLICTs. Add `@expect.minLength 1` (→ `null`) or `@ui.form.optionalMode 'technical'`.
 
 ## firstValidation strategies
 

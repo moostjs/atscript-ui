@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { resetMetaCache } from "../shared/meta-cache";
 import {
   ValueHelpClient,
@@ -53,6 +54,84 @@ describe("ValueHelpClient.search", () => {
     // … and an exact match on `value`, not on primaryKeys[0] (`attribute`)
     expect(or).toContainEqual({ value: "bl" });
     expect(or).not.toContainEqual({ attribute: "bl" });
+  });
+
+  // WHY: a long key beyond 2^53 searched through Number() would match another row (since 0.1.205).
+  it("matches a decimal / long key exactly on the typed text, never a rounded number", async () => {
+    const { query, vh } = setup();
+    const targetType = defineAnnotatedType("object")
+      .prop("id", defineAnnotatedType().designType("long" as never).$type)
+      .prop("name", defineAnnotatedType().designType("string").$type).$type;
+    await vh.search(resolved({ primaryKeys: ["id"], labelField: "name", targetType }), {
+      text: "9007199254740993",
+    });
+    const or = query.mock.calls[0][0].filter.$or;
+    expect(or).toContainEqual({ id: "9007199254740993" });
+  });
+
+  // WHY: the server refuses `$regex` on a decimal / long / fractional number and a key value
+  // of the wrong kind — with 400 for the whole `$or` (since 0.1.205).
+  describe("typed by the target fields' storage kinds", () => {
+    const prop = (designType: string) =>
+      defineAnnotatedType().designType(designType as never).$type;
+    const target = (...props: [string, string][]) => {
+      const t = defineAnnotatedType("object");
+      for (const [name, designType] of props) t.prop(name, prop(designType));
+      return t.$type;
+    };
+
+    it("text against a long key: no key condition, text matching on the string fields only", async () => {
+      const { query, vh } = setup();
+      const targetType = target(["id", "long"], ["name", "string"], ["price", "decimal"]);
+      await vh.search(
+        resolved({ primaryKeys: ["id"], labelField: "name", descrField: "price", targetType }),
+        { text: "Acme" },
+      );
+      expect(query.mock.calls[0][0].filter).toEqual({ $or: [{ name: { $regex: "/^Acme/i" } }] });
+    });
+
+    it("a long id beside a committed unique code: no $regex on the long", async () => {
+      const { query, vh } = setup();
+      const targetType = target(["id", "long"], ["code", "string"], ["name", "string"]);
+      await vh.search(resolved({ primaryKeys: ["id"], labelField: "name", targetType }), {
+        text: "AB",
+        valueField: "code",
+      });
+      expect(query.mock.calls[0][0].filter).toEqual({
+        $or: [{ name: { $regex: "/^AB/i" } }, { code: "AB" }],
+      });
+    });
+
+    it("the key value is typed: integer text for a long, numeric text for a decimal, a number", async () => {
+      const { query, vh } = setup();
+      const run = async (designType: string, text: string) => {
+        query.mockClear();
+        await vh.search(
+          resolved({
+            primaryKeys: ["id"],
+            labelField: "id",
+            targetType: target(["id", designType]),
+          }),
+          { text },
+        );
+        return query.mock.calls[0]?.[0].filter;
+      };
+      expect(await run("long", "9007199254740993")).toEqual({ $or: [{ id: "9007199254740993" }] });
+      expect(await run("decimal", "12.50")).toEqual({ $or: [{ id: "12.50" }] });
+      expect(await run("number", "7")).toEqual({ $or: [{ id: 7 }] });
+      expect(await run("string", "7")).toEqual({ $or: [{ id: "7" }] });
+    });
+
+    it("text no field can match sends no request and finds nothing", async () => {
+      const { query, vh } = setup();
+      const targetType = target(["id", "long"], ["amount", "decimal"]);
+      const r = await vh.search(
+        resolved({ primaryKeys: ["id"], labelField: "amount", targetType }),
+        { text: "1.5" },
+      );
+      expect(r).toEqual({ items: [] });
+      expect(query).not.toHaveBeenCalled();
+    });
   });
 
   it("selects the value field even when it is not a key or label (unique non-PK)", async () => {

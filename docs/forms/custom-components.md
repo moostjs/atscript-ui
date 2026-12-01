@@ -35,6 +35,8 @@ Annotated breakdown of the props you'll touch most:
 | `readonly`                  | Resolved `@meta.readonly` / `@ui.form.fn.readonly`                         |
 | `required` / `optional`     | Mirror each other; true/false for required-status                          |
 | `onToggleOptional`          | Callable when `optional` is true — `true` sets default, `false` sets undef |
+| `optionalMode`              | If `optional`: `"business"` = no unset control, `"technical"` = tri-state  |
+| `emptiedValue`              | Write it when the user empties your control (`undefined` / `""` / `null`)  |
 | `error`                     | Current validation error message                                           |
 | `errorId` / `descId`        | Stable ids for `aria-describedby` wiring                                   |
 | `inputId`                   | Stable id for `<label :for>` on your inner control                         |
@@ -87,7 +89,8 @@ import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
 const props = defineProps<TAsComponentProps<T>>();
 
 function commit(next: T): void {
-  props.model.value = next;
+  // Emptied: write what the field expects — unset, "" or null
+  props.model.value = (next === "" ? props.emptiedValue : next) as T;
 }
 </script>
 
@@ -115,15 +118,22 @@ function commit(next: T): void {
 Notes:
 
 - `v-bind="$props"` forwards every contract prop to the shell so it can render
-  label/description/error/optional toggle.
+  label/description/error and, in the technical mode, the optional toggle —
+  the shell reads `optionalMode` for that: given `optional` without it, it
+  renders the business chrome.
 - The shell exposes the resolved `inputId` via the default slot scope — put it
   on your innermost control so the shell's `<label :for>` works.
 - `onBlur` is a prop (not an emit). Call it from your control's blur handler.
-- Emptied by the user on an optional field (`props.optional`), commit
-  `undefined`, as the default inputs do — see
-  [Emptied inputs](/forms/validation#emptied-inputs). The shell keeps your
-  control on screen while focus is inside it and shows the "Not set"
-  placeholder once focus leaves (since 0.1.176).
+- Emptied by the user, write `props.emptiedValue`, as the default inputs do:
+  it is `undefined`, `""` or `null` depending on the field, its
+  [optional mode](/forms/validation#optional-fields) and whether the form
+  creates or edits a record — see
+  [Emptied inputs](/forms/validation#emptied-inputs). Since 0.1.205; before,
+  an optional field committed `undefined`.
+- Show an unset control of your own only when
+  `props.optionalMode === "technical"`. There the shell keeps your control on
+  screen while focus is inside it and shows the "Not set" placeholder once
+  focus leaves (since 0.1.176).
 - The default slot sits in a flex **row**. A single root element there fills
   the row and may shrink below its content width (`flex: 1; min-width: 0`), so
   a custom control is as wide as a built-in input. Render several roots side

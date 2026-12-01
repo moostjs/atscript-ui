@@ -31,8 +31,8 @@
 // Selector quirks (see earlier batches):
 //   - Required-marker `*` leaks into accessible name via CSS `::after`,
 //     so every label match tolerates `(\s*\*)?`.
-//   - Optional primitives render `.as-no-data` placeholder; click to
-//     reveal the editable input.
+//   - Optional primitives render their input at once (business mode, the
+//     default since 0.1.205); emptied on this create form they are unset again.
 //   - Optional tuple / array render `.as-object-empty-add` "Add <Label>".
 
 import { expect, test, type Locator, type Page } from "../fixtures";
@@ -42,7 +42,6 @@ const SEL_ERROR_SLOT = ".as-error-slot";
 const SEL_EMPTY_ADD = ".as-object-empty-add";
 const SEL_NO_DATA = ".as-no-data, .as-no-data-textarea";
 const SEL_FIELD_LABEL = ".as-field-label";
-const SEL_REMOVE_BTN = ".as-field-remove-btn";
 
 const LABEL_TAIL = "(\\s*\\*)?";
 
@@ -76,10 +75,11 @@ function fieldWrapperByLabel(page: Page, labelText: string): Locator {
     .first();
 }
 
-// Click the `.as-no-data` empty-state to reveal an optional primitive input.
-async function enablePrimitive(page: Page, labelText: string): Promise<Locator> {
-  await fieldWrapperByLabel(page, labelText).locator(SEL_NO_DATA).click();
-  return fieldByLabel(page, labelText);
+// An optional primitive renders its input at once (business mode).
+async function optionalInput(page: Page, labelText: string): Promise<Locator> {
+  const input = fieldByLabel(page, labelText);
+  await expect(input).toBeVisible();
+  return input;
 }
 
 // `.as-object-empty-add` button text reads "Add <Label>".
@@ -111,19 +111,21 @@ async function inputTypeOf(page: Page, label: string): Promise<string | null> {
   return await fieldByLabel(page, label).getAttribute("type");
 }
 
-// Reveal an optional primitive, fill it, and commit on blur. Returns the input.
-async function enableAndFill(page: Page, label: string, value: string): Promise<Locator> {
-  const input = await enablePrimitive(page, label);
+// Fill an optional primitive and commit on blur. Returns the input.
+async function fillOptional(page: Page, label: string, value: string): Promise<Locator> {
+  const input = await optionalInput(page, label);
   await input.fill(value);
   await input.blur();
   return input;
 }
 
-// Click the optional-clear button and confirm the placeholder returned.
-async function clearOptional(page: Page, label: string): Promise<void> {
-  const wrapper = fieldWrapperByLabel(page, label);
-  await wrapper.locator(SEL_REMOVE_BTN).click();
-  await expect(wrapper.locator(SEL_NO_DATA)).toBeVisible();
+// Empty an optional input and leave it: it stays an (empty) input, no placeholder.
+async function emptyOptional(page: Page, label: string): Promise<void> {
+  const input = fieldByLabel(page, label);
+  await input.fill("");
+  await input.blur();
+  await expect(input).toBeVisible();
+  await expect(fieldWrapperByLabel(page, label).locator(SEL_NO_DATA)).toHaveCount(0);
 }
 
 // Open an optional tuple/array via its "Add <Label>" placeholder and return
@@ -200,40 +202,43 @@ test.describe("Section 33 — dates", () => {
     await expect(input).toHaveAttribute("type", "time");
   });
 
-  test("optional date/datetime/time fields render placeholders, not inputs, initially", async ({
+  test("optional date/datetime/time fields render their inputs at once, not placeholders", async ({
     page,
   }) => {
-    // eventDate / meetingAt / appointment / openingTime → AsNoData
-    // placeholder (4 fields). range / milestones → AsObject/Array empty-add (2).
-    await expect(form(page).locator(SEL_NO_DATA)).toHaveCount(4);
+    // eventDate / meetingAt / appointment / openingTime → plain inputs (business
+    // mode). range / milestones → AsObject/Array empty-add (2).
+    await expect(form(page).locator(SEL_NO_DATA)).toHaveCount(0);
+    for (const label of ["Event date", "Meeting at", "Appointment", "Opening time"]) {
+      await expect(fieldByLabel(page, label)).toBeVisible();
+    }
     await expect(form(page).locator(SEL_EMPTY_ADD)).toHaveCount(2);
   });
 
   // ── Type dispatch per optional field ────────────────────────────
 
-  test("Event date placeholder → reveals <input type=date> (override beats number.timestamp tag)", async ({
+  test("Event date renders <input type=date> (override beats number.timestamp tag)", async ({
     page,
   }) => {
-    await enablePrimitive(page, "Event date");
+    await optionalInput(page, "Event date");
     expect(await inputTypeOf(page, "Event date")).toBe("date");
   });
 
-  test("Meeting at placeholder → reveals <input type=datetime-local> (default for number.timestamp)", async ({
+  test("Meeting at renders <input type=datetime-local> (default for number.timestamp)", async ({
     page,
   }) => {
-    await enablePrimitive(page, "Meeting at");
+    await optionalInput(page, "Meeting at");
     expect(await inputTypeOf(page, "Meeting at")).toBe("datetime-local");
   });
 
-  test("Appointment placeholder → reveals <input type=datetime-local> (@ui.type 'datetime')", async ({
+  test("Appointment renders <input type=datetime-local> (@ui.type 'datetime')", async ({
     page,
   }) => {
-    await enablePrimitive(page, "Appointment");
+    await optionalInput(page, "Appointment");
     expect(await inputTypeOf(page, "Appointment")).toBe("datetime-local");
   });
 
-  test("Opening time placeholder → reveals <input type=time>", async ({ page }) => {
-    await enablePrimitive(page, "Opening time");
+  test("Opening time renders <input type=time>", async ({ page }) => {
+    await optionalInput(page, "Opening time");
     expect(await inputTypeOf(page, "Opening time")).toBe("time");
   });
 
@@ -255,7 +260,7 @@ test.describe("Section 33 — dates", () => {
   test("eventDate (number.timestamp): enable + fill → preview.value.eventDate commits as a number", async ({
     page,
   }) => {
-    await enableAndFill(page, "Event date", "2026-06-20");
+    await fillOptional(page, "Event date", "2026-06-20");
     const preview = await readPreview(page);
     expect(typeof preview.eventDate).toBe("number");
     // Local-TZ midnight on the picked date. Assert via the `Date` round-trip
@@ -269,7 +274,7 @@ test.describe("Section 33 — dates", () => {
   test("meetingAt (number.timestamp default datetime): enable + fill → preview.value.meetingAt is a number", async ({
     page,
   }) => {
-    await enableAndFill(page, "Meeting at", "2026-07-01T10:30");
+    await fillOptional(page, "Meeting at", "2026-07-01T10:30");
     const preview = await readPreview(page);
     expect(typeof preview.meetingAt).toBe("number");
     const d = new Date(preview.meetingAt as number);
@@ -285,7 +290,7 @@ test.describe("Section 33 — dates", () => {
   test("appointment (datetime, string storage): enable + fill → preview value is the literal datetime string", async ({
     page,
   }) => {
-    await enableAndFill(page, "Appointment", "2026-08-10T14:00");
+    await fillOptional(page, "Appointment", "2026-08-10T14:00");
     const preview = await readPreview(page);
     expect(preview.appointment).toBe("2026-08-10T14:00");
     expect(typeof preview.appointment).toBe("string");
@@ -294,7 +299,7 @@ test.describe("Section 33 — dates", () => {
   test("openingTime (time, optional): enable + fill → preview value is the HH:mm string", async ({
     page,
   }) => {
-    await enableAndFill(page, "Opening time", "09:30");
+    await fillOptional(page, "Opening time", "09:30");
     const preview = await readPreview(page);
     expect(preview.openingTime).toBe("09:30");
     expect(typeof preview.openingTime).toBe("string");
@@ -330,22 +335,22 @@ test.describe("Section 33 — dates", () => {
 
   // ── Optional clear ──────────────────────────────────────────────
 
-  test("eventDate: enable + fill + clear → preview value absent", async ({ page }) => {
-    await enableAndFill(page, "Event date", "2026-06-20");
+  test("eventDate: fill + empty → preview value absent", async ({ page }) => {
+    await fillOptional(page, "Event date", "2026-06-20");
     let preview = await readPreview(page);
     expect(typeof preview.eventDate).toBe("number");
 
-    await clearOptional(page, "Event date");
+    await emptyOptional(page, "Event date");
     preview = await readPreview(page);
     expect(preview.eventDate ?? undefined).toBeUndefined();
   });
 
-  test("openingTime: enable + fill + clear → preview value absent", async ({ page }) => {
-    await enableAndFill(page, "Opening time", "09:30");
+  test("openingTime: fill + empty → preview value absent", async ({ page }) => {
+    await fillOptional(page, "Opening time", "09:30");
     let preview = await readPreview(page);
     expect(preview.openingTime).toBe("09:30");
 
-    await clearOptional(page, "Opening time");
+    await emptyOptional(page, "Opening time");
     preview = await readPreview(page);
     expect(preview.openingTime ?? undefined).toBeUndefined();
   });

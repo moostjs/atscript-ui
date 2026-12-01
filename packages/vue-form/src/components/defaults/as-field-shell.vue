@@ -8,6 +8,7 @@ import AsOptionalClear from "../internal/as-optional-clear.vue";
 import AsVariantPicker from "../internal/as-variant-picker.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useEditingHold } from "../../composables/_editing-hold";
+import { isTriState } from "../../composables/_shape";
 
 // AsFieldShell is a Tier-2 default — public, importable by consumers,
 // but not auto-resolved. It is always mounted as a child of an AsField
@@ -31,6 +32,9 @@ const emit = defineEmits<{
 
 // Treat both undefined and null as "unset" — DB-roundtripped null (SQL NULL) renders empty placeholder.
 const optionalEnabled = computed(() => props.model?.value != null);
+// The tri-state chrome ("Not set" placeholder, unset ×) is the technical mode's:
+// a business optional field renders like a required one.
+const triState = computed(() => isTriState(props));
 
 // ── Union context (optional — present when rendered inside as-union) ──
 const unionCtx = useAsUnionVariant();
@@ -40,13 +44,14 @@ const labelParts = computed(() => formatIndexedLabelParts(props.label, props.arr
 
 const { rootRef, enableOptional } = useAsFocusFirstAfter(props.onToggleOptional);
 
-// An emptied input unsets an optional field (the default inputs commit
+// An emptied input unsets a technical optional field (the default inputs commit
 // `undefined`). While focus is in the input row the field is "held": the input
 // stays, the clear button stays, and the dirty marker does not turn off (typing
 // through the empty state would flicker it) — until focus leaves the row.
 const { editing, onFocusin, onFocusout } = useEditingHold();
-const held = computed(() => !!props.optional && editing.value && !optionalEnabled.value);
-const chromeEnabled = computed(() => optionalEnabled.value || held.value);
+const held = computed(() => triState.value && editing.value && !optionalEnabled.value);
+// Whether the editor is shown (not the "Not set" placeholder).
+const chromeEnabled = computed(() => !triState.value || optionalEnabled.value || held.value);
 let dirtyWithValue = false;
 const shownDirty = computed<boolean>(() => {
   const dirty = !!props.isDirty;
@@ -59,7 +64,7 @@ const shownDirty = computed<boolean>(() => {
 const editable = computed(() => !props.disabled && !props.readonly);
 const showOptionalClear = computed(
   () =>
-    !!props.optional &&
+    triState.value &&
     chromeEnabled.value &&
     editable.value &&
     !props.chromeless &&
@@ -72,8 +77,7 @@ const showRemove = computed(() => !!props.onRemove && editable.value);
 const statusId = computed(() => props.statusId || `${props.inputId}-status`);
 
 const showEmptyPlaceholder = computed(
-  () =>
-    !!props.optional && !chromeEnabled.value && !props.chromeless && !props.hideEmptyPlaceholder,
+  () => triState.value && !chromeEnabled.value && !props.chromeless && !props.hideEmptyPlaceholder,
 );
 const { t } = useAsTexts();
 </script>

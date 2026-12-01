@@ -67,6 +67,8 @@ import {
   WF_ACTION_WITH_DATA,
   arrangeText,
   valueLabelOf,
+  emptiedValue,
+  resolveOptionalMode,
   type FormFieldDef,
   type TFormAction,
 } from "@atscript/ui";
@@ -92,6 +94,7 @@ import {
   DISMISS_EXTERNAL_AT_KEY,
   ERRORS_KEY,
   FORM_NORMALIZED_DATA_KEY,
+  FORM_OPTIONAL_KEY,
   HIDE_ROOT_TITLE_KEY,
   LEVEL_KEY,
   LOCK_KEY,
@@ -413,6 +416,14 @@ function setModel(value: unknown) {
 
 // ── Optional toggle ─────────────────────────────────────────
 const { toggle: toggleOptional } = useAsOptionalField(props.field);
+
+// ── Optional mode + emptied value (static per mount, since 0.1.205) ──
+// Outside `<AsForm>`: the app-wide mode and create-form semantics.
+const formOptional = inject(FORM_OPTIONAL_KEY, undefined);
+const optionalMode = props.field.prop.optional
+  ? resolveOptionalMode(props.field, formOptional?.mode.value)
+  : undefined;
+const emptied = emptiedValue(props.field, { mode: optionalMode, edit: formOptional?.edit.value });
 
 // ── Component resolution ────────────────────────────────────
 // Precedence: @ui.form.component (named) > @ui.form.type / @ui.type
@@ -835,6 +846,8 @@ const invariantProps = {
   errorId,
   descId,
   statusId,
+  optionalMode,
+  emptiedValue: emptied,
 };
 
 // ── Display props — cached separately from error state ────────

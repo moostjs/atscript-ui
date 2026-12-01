@@ -67,12 +67,19 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
   // would fight the cursor with auto-padding.
   const decimalEdit = ref<string | null>(null);
 
+  // The integer half the user emptied while the decimal half still holds digits: it
+  // stays empty (not "0") while focus is in the pair, so emptying the decimals next
+  // empties the field — both halves read empty.
+  const integerCleared = ref(false);
+  const integerShownEmpty = (integer: string) => integerCleared.value && /^0*$/.test(integer);
+
   const integerDisplay = computed(() => {
     const parts = opts.parts();
     if (focusActive.value) {
       const raw = opts.rawValue();
       if (raw === "") return "";
       const p = splitDecimalString(raw);
+      if (integerShownEmpty(p.integer)) return "";
       return `${p.sign}${p.integer}`;
     }
     return parts.sign + parts.integer;
@@ -136,6 +143,7 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
     const next = e.relatedTarget as HTMLElement | null;
     if (next === integerInput.value || next === decimalInput.value) return;
     focusActive.value = false;
+    integerCleared.value = false;
     decimalDirty.value = false;
     decimalEdit.value = null;
     opts.onBlur?.();
@@ -149,13 +157,20 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
       body = body.slice(1);
     }
     const intDigits = digitsOnly(body);
-    const curDec = opts.parts().decimal;
+    // Both halves read empty (the decimal half hides its padding zeros): the field is
+    // emptied, not set to zero — an optional field with no unset control relies on it.
+    const curDec = intDigits === "" && decimalDisplay.value === "" ? "" : opts.parts().decimal;
     opts.setFromParts(sign, intDigits, curDec);
   }
 
   function commitDecimalHalf(rawDecimal: string): void {
     const decDigits = digitsOnly(rawDecimal).slice(0, opts.scale());
     const p = splitDecimalString(opts.rawValue());
+    // Both halves read empty: the field is emptied, not set to zero.
+    if (decDigits === "" && integerShownEmpty(p.integer)) {
+      opts.setFromParts("", "", "");
+      return;
+    }
     opts.setFromParts(p.sign, p.integer, decDigits);
   }
 
@@ -277,6 +292,7 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
     }
     const cleaned = `${sign}${digitsOnly(raw)}`;
     if (cleaned !== el.value) el.value = cleaned;
+    integerCleared.value = cleaned === "";
     commitIntegerHalf(cleaned);
   }
 

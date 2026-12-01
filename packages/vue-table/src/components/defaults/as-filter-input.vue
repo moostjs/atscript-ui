@@ -67,13 +67,27 @@ function setValue(index: number, parsed: string | number | boolean) {
   emit("update:condition", { ...props.condition, value });
 }
 
-function updateValue(index: number, raw: string) {
+/** The value typed text filters by. */
+function typed(raw: string): string | number | boolean {
   // A number input: an empty box stays `""` — unfilled, no filter — never `0`;
   // text that is not a number (a whole one, for an integer column) leaves it unfilled too.
-  setValue(
-    index,
-    props.filterType === "number" ? (columnFilter(props.column).coerce(raw) ?? "") : raw,
-  );
+  return props.filterType === "number" ? (columnFilter(props.column).coerce(raw) ?? "") : raw;
+}
+
+// What was typed into each box. A long is a text input: a partial value (`-` on the way to
+// `-5`) filters as `""` but must stay in the box — shown while it still types the
+// condition's value, so an outside change (a reset, a preset) shows instead.
+const drafts: string[] = [];
+
+function boxText(index: number): string {
+  const value = props.condition.value[index] ?? "";
+  const draft = drafts[index];
+  return draft !== undefined && typed(draft) === value ? draft : String(value);
+}
+
+function updateValue(index: number, raw: string) {
+  drafts[index] = raw;
+  setValue(index, typed(raw));
 }
 
 const { t } = useAsTexts();
@@ -91,9 +105,11 @@ function onBoolSelect(val: string) {
   emit("update:condition", { ...props.condition, value: [boolVal] });
 }
 
-// Number columns get a number input; an integer steps by 1, a decimal by any amount.
+// Number columns get a number input; an integer steps by 1, a decimal by any amount. A long
+// gets a text input: a number input steps (and validates) in doubles, and a numeric keyboard
+// has no minus sign on some phones.
 const inputAttrs = computed(() => {
-  if (props.filterType !== "number") return { type: "text" };
+  if (props.filterType !== "number" || props.column.valueKind === "long") return { type: "text" };
   const { valueKind } = props.column;
   return {
     type: "number",
@@ -160,7 +176,7 @@ const inputAttrs = computed(() => {
     <input
       class="as-filter-input"
       v-bind="inputAttrs"
-      :value="condition.value[0] ?? ''"
+      :value="boxText(0)"
       :placeholder="t('UI_FILTER_FROM')"
       @input="updateValue(0, ($event.target as HTMLInputElement).value)"
     />
@@ -168,7 +184,7 @@ const inputAttrs = computed(() => {
     <input
       class="as-filter-input"
       v-bind="inputAttrs"
-      :value="condition.value[1] ?? ''"
+      :value="boxText(1)"
       :placeholder="t('UI_FILTER_TO')"
       @input="updateValue(1, ($event.target as HTMLInputElement).value)"
     />
@@ -179,7 +195,7 @@ const inputAttrs = computed(() => {
     v-else
     class="as-filter-input"
     v-bind="inputAttrs"
-    :value="condition.value[0] ?? ''"
+    :value="boxText(0)"
     :placeholder="t('UI_FILTER_VALUE_PLACEHOLDER')"
     @input="updateValue(0, ($event.target as HTMLInputElement).value)"
   />

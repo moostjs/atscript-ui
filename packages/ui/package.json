@@ -57,12 +57,10 @@
     "test": "vp test",
     "check": "vp check"
   },
-  "dependencies": {
-    "@atscript/db-client": "catalog:"
-  },
   "devDependencies": {
     "@atscript/core": "catalog:",
     "@atscript/db": "catalog:",
+    "@atscript/db-client": "catalog:",
     "@atscript/typescript": "catalog:",
     "@uniqu/core": "catalog:",
     "unplugin-atscript": "catalog:",
@@ -71,6 +69,7 @@
   "peerDependencies": {
     "@atscript/core": "catalog:",
     "@atscript/db": "catalog:",
+    "@atscript/db-client": "catalog:",
     "@atscript/typescript": "catalog:"
   }
 }

@@ -6,7 +6,7 @@ import type { TAsFormError, TFormState } from "../composables/types";
 import AsField from "./as-field.vue";
 import AsIterator from "./as-iterator.vue";
 import { useAsTexts } from "../composables/use-as-locale";
-import type { ClientFactory, FormDef, FormFieldChange } from "@atscript/ui";
+import type { ClientFactory, FormDef, FormFieldChange, TOptionalMode } from "@atscript/ui";
 import type { AsFormExposed, TAsChangeType, TAsComponentProps, TAsTypeComponents } from "./types";
 
 export interface Props<TF, TC> {
@@ -35,6 +35,16 @@ export interface Props<TF, TC> {
    * dialog header). Nested fields keep their own headings.
    */
   hideRootTitle?: boolean;
+  /**
+   * How the form offers its optional scalar fields (`name?: T`): `"business"`
+   * — a plain input, as for a required field (no unset ×, no "Not set"
+   * placeholder); `"technical"` — the tri-state. Unset: the app-wide default
+   * (`setDefaultOptionalMode`, else `"business"`). A field's
+   * `@ui.form.optionalMode` wins; optional objects, arrays, tuples and unions
+   * always keep their Add / remove controls. Read when the fields mount.
+   * Since 0.1.205.
+   */
+  optionalMode?: TOptionalMode;
   /**
    * Suppress the default submit button. Use when the host chrome owns the
    * submit affordance (e.g. a dialog footer with its own submit button
@@ -90,6 +100,7 @@ const form = useAsForm<TFormData, TFormContext>({
   errors: () => props.errors,
   clientFactory: () => props.clientFactory,
   hideRootTitle: () => props.hideRootTitle,
+  optionalMode: () => props.optionalMode,
   loading: () => props.loading,
   trackChanges: () => props.trackChanges,
   emits: {

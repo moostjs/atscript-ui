@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { emptiedValue } from "@atscript/ui";
 import type { TAsComponentProps, TAsUnionContext } from "../types";
 import { computed, provide, ref } from "vue";
 import { useAsUnion } from "../../composables/use-as-union";
@@ -42,6 +43,11 @@ const editing = provideEditingHold();
 
 const variantComponent = computed(() =>
   innerField.value ? types.value?.[innerField.value.type] : undefined,
+);
+// What the variant's input writes when emptied: an optional union is unset; a required one
+// holds the variant's own empty value (`""` for a text variant, else `null`).
+const variantEmptied = computed(() =>
+  props.optional || !innerField.value ? undefined : emptiedValue(innerField.value),
 );
 
 const fieldLabel = computed(() => props.title ?? props.label ?? props.name ?? "");
@@ -140,6 +146,7 @@ const modelT = useAsModelTexts();
     v-bind="$props"
     :field="innerField"
     :type="innerField.type"
+    :emptied-value="variantEmptied"
     :title="fieldLabel"
     :key="localUnionIndex"
   />

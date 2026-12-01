@@ -58,11 +58,13 @@
   },
   "devDependencies": {
     "@atscript/core": "catalog:",
+    "@atscript/db-client": "catalog:",
     "@atscript/typescript": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
     "@atscript/core": "catalog:",
+    "@atscript/db-client": "catalog:",
     "@atscript/typescript": "catalog:"
   }
 }

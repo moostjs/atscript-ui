@@ -78,7 +78,9 @@ Locale-aware decimal formatter. Reads:
 | Unit (fixed / per-row)  | `@db.unit 'kg'` / `@db.unit.ref 'unit'`   | `unitCode` / `unitRefField` |
 | Precision scale         | `@db.column.precision 2`                  | `precisionScale`            |
 
-Money branch wins over precision (CLDR currency fraction digits beat static config). Non-finite raw values render the source string so malformed decimals stay visible. Internally delegates to `formatDecimalForDisplay` from `@atscript/ui`.
+Money branch wins over precision (CLDR currency fraction digits are the minimum; a value with more keeps them — never rounded, 0.1.205+). Non-finite raw values render the source string so malformed decimals stay visible. Internally delegates to `formatDecimalForDisplay` from `@atscript/ui`.
+
+`decimal` and `long` columns (`type: 'number'`) arrive as TEXT and display from that text, never through a JS number (0.1.205+, here and in `AsTableCellValue`): no rounding (long > 2^53, decimal > 15 significant digits); without `@db.column.precision` a decimal keeps the served fraction digits (`"12.50"` from PostgreSQL / MySQL). A currency amount too (`Intl.NumberFormat` formats its text with max(currency digits, served digits): `"12.505"` USD → `$12.505`). A custom cell must not `Number()` them either.
 
 ### AsCellDate
 

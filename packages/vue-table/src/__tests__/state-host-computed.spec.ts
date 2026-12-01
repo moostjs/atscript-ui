@@ -30,7 +30,7 @@ function hostComputedMeta(): MetaResponse {
     fields: {
       name: { sortable: true, filterable: true },
       owner: { sortable: true, filterable: true },
-      ownerName: { sortable: false, filterable: false, hostComputed: true },
+      ownerName: { sortable: false, filterable: false, hostComputed: true, readOnly: true },
     },
     type: serializeAnnotatedType(row),
   };

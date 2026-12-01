@@ -344,6 +344,41 @@ test.describe("Section 23 — numeric inputs showcase", () => {
   });
 });
 
+// The 10 optional numeric shapes of `/forms-demo/measurements-optional` (23.opt, 23.opt-b).
+type FieldCase = {
+  label: RegExp;
+  field: keyof MeasurementsOptionalPreview;
+  // 'number' fields render as `.as-number` shell when adorned, otherwise
+  // as a plain `<input>`. 'decimal' always renders as `.as-decimal` shell.
+  chrome: "decimal" | "number" | "plain-number";
+};
+
+type MeasurementsOptionalPreview = {
+  rate: unknown;
+  score: unknown;
+  simpleFee: unknown;
+  orderTotal: unknown;
+  weight: unknown;
+  temperature: unknown;
+  quantity: unknown;
+  measurement: unknown;
+  tip: unknown;
+  invoiceTotal: unknown;
+};
+
+const FIELDS: FieldCase[] = [
+  { label: /Hourly rate/, field: "rate", chrome: "number" },
+  { label: /Score/, field: "score", chrome: "decimal" },
+  { label: /Simple fee/, field: "simpleFee", chrome: "decimal" },
+  { label: /Order total/, field: "orderTotal", chrome: "decimal" },
+  { label: /^Weight/, field: "weight", chrome: "number" },
+  { label: /Temperature/, field: "temperature", chrome: "decimal" },
+  { label: /Quantity/, field: "quantity", chrome: "number" },
+  { label: /Measurement/, field: "measurement", chrome: "decimal" },
+  { label: /Tip amount/, field: "tip", chrome: "decimal" },
+  { label: /Invoice total/, field: "invoiceTotal", chrome: "decimal" },
+];
+
 // ── Regression: optional-leaf placeholder-init across the 10-case matrix ──
 // Demo target: `/forms-demo/measurements-optional` — same shapes as the
 // standard measurements showcase but every numeric field is optional. The
@@ -359,41 +394,9 @@ test.describe("Section 23 — numeric inputs showcase", () => {
 // atscript runtime validator ≥ 0.1.54 rejects "" for decimal fields;
 // useAsDecimal pads the display to the field's effective scale).
 test.describe("Section 23.opt — optional placeholder-init across all 10 numeric shapes", () => {
-  type FieldCase = {
-    label: RegExp;
-    field: keyof MeasurementsOptionalPreview;
-    // 'number' fields render as `.as-number` shell when adorned, otherwise
-    // as a plain `<input>`. 'decimal' always renders as `.as-decimal` shell.
-    chrome: "decimal" | "number" | "plain-number";
-  };
-
-  type MeasurementsOptionalPreview = {
-    rate: unknown;
-    score: unknown;
-    simpleFee: unknown;
-    orderTotal: unknown;
-    weight: unknown;
-    temperature: unknown;
-    quantity: unknown;
-    measurement: unknown;
-    tip: unknown;
-    invoiceTotal: unknown;
-  };
-
-  const FIELDS: FieldCase[] = [
-    { label: /Hourly rate/, field: "rate", chrome: "number" },
-    { label: /Score/, field: "score", chrome: "decimal" },
-    { label: /Simple fee/, field: "simpleFee", chrome: "decimal" },
-    { label: /Order total/, field: "orderTotal", chrome: "decimal" },
-    { label: /^Weight/, field: "weight", chrome: "number" },
-    { label: /Temperature/, field: "temperature", chrome: "decimal" },
-    { label: /Quantity/, field: "quantity", chrome: "number" },
-    { label: /Measurement/, field: "measurement", chrome: "decimal" },
-    { label: /Tip amount/, field: "tip", chrome: "decimal" },
-    { label: /Invoice total/, field: "invoiceTotal", chrome: "decimal" },
-  ];
-
   async function gotoOptionalDemo(page: Page) {
+    // The page pins `optional-mode="technical"` (the tri-state this loop guards);
+    // `?mode=business` is its business twin (Section 23.opt-b below).
     await page.goto("/forms-demo/measurements-optional");
     await page.waitForLoadState("networkidle");
     await expect(page.getByText(/Optional numeric inputs/).first()).toBeVisible();
@@ -435,4 +438,46 @@ test.describe("Section 23.opt — optional placeholder-init across all 10 numeri
       }
     });
   }
+});
+
+async function readOptionalPreview(page: Page): Promise<Record<string, unknown>> {
+  const raw = (await page.getByTestId("measurements-optional-preview").textContent()) ?? "{}";
+  return (JSON.parse(raw) as { value?: Record<string, unknown> }).value ?? {};
+}
+
+// Business twin (since 0.1.205, the default): `?mode=business` renders every
+// optional numeric shape as its input at once — no placeholder. The page is a
+// create form, so a value typed and emptied again is unset (the key is left out).
+test.describe("Section 23.opt-b — optional numeric shapes in business mode", () => {
+  // WHY: business optional decimals / numbers need their own chrome + emptied-value coverage.
+  test("every shape renders its input at once; typed and emptied again → the key is left out", async ({
+    page,
+  }) => {
+    await page.goto("/forms-demo/measurements-optional?mode=business");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText(/Optional numeric inputs/).first()).toBeVisible();
+    await expect(page.locator(".as-no-data")).toHaveCount(0);
+    const initial = await readOptionalPreview(page);
+    // untouched optional fields stay unset (only the required currency / unit pickers hold "")
+    for (const fc of FIELDS) expect(fc.field in initial, fc.field).toBe(false);
+
+    for (const fc of FIELDS) {
+      const row = page.locator(".as-default-field").filter({ hasText: fc.label });
+      const input = row.locator(
+        fc.chrome === "decimal" ? ".as-decimal-integer" : ".as-number-input",
+      );
+      await expect(input, fc.field).toBeVisible();
+      await input.fill("12");
+      await input.blur();
+      await expect.poll(async () => fc.field in (await readOptionalPreview(page))).toBe(true);
+      // the user deletes the number
+      await input.click();
+      await input.press("ControlOrMeta+a");
+      await input.press("Backspace");
+      await input.blur();
+      await expect
+        .poll(async () => fc.field in (await readOptionalPreview(page)), fc.field)
+        .toBe(false);
+    }
+  });
 });

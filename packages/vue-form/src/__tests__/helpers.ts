@@ -1,6 +1,11 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { defineAnnotatedType } from "@atscript/typescript/utils";
-import { createFormDef, createFormData, type CreateFormDefOptions } from "@atscript/ui";
+import {
+  createFormDef,
+  createFormData,
+  type CreateFormDefOptions,
+  type TOptionalMode,
+} from "@atscript/ui";
 import { mount, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
 import { reactive, type VNode } from "vue";
 import AsForm from "../components/as-form.vue";
@@ -65,6 +70,8 @@ export function mountForm(
     slot?: (slotProps: any) => VNode | VNode[];
     /** Mount into the document (focus / `document.activeElement` need it). */
     attachTo?: Element;
+    /** `<AsForm optional-mode>` — `"technical"` pins the tri-state. */
+    optionalMode?: TOptionalMode;
   },
 ) {
   const def = createFormDef(type, opts?.defOptions);
@@ -82,6 +89,7 @@ export function mountForm(
       components: opts?.components,
       errors: opts?.errors,
       trackChanges: opts?.trackChanges,
+      optionalMode: opts?.optionalMode,
     },
     slots: opts?.slot ? { "form.before": opts.slot } : undefined,
     attachTo: opts?.attachTo,
@@ -104,6 +112,7 @@ export function mountFormWithProbe(
   opts?: {
     formContext?: Record<string, unknown>;
     initialValue?: unknown;
+    optionalMode?: TOptionalMode;
   },
 ) {
   return mountForm(type, { ...opts, slot });

@@ -10,7 +10,9 @@ import type { FormFieldChange } from "@atscript/ui";
 import { ChangeTrackingOrder } from "./schemas/change-tracking.as";
 import DarkToggle from "./_dark-toggle.vue";
 
-const { def, formData } = createAsFormDef(ChangeTrackingOrder);
+// An edit form (`mode: "edit"`): an emptied optional field holds its empty value, so the
+// patch — and a whole-record update — clears it.
+const { def, formData } = createAsFormDef(ChangeTrackingOrder, undefined, { mode: "edit" });
 const types = createDefaultTypes();
 
 // Seed a pre-loaded order record. `formData` is the wrapped `{ value }`
@@ -21,6 +23,7 @@ formData.value = {
   status: "confirmed",
   priority: false,
   notes: "Leave at the loading dock",
+  gateCode: "4711",
   address: {
     street: "1 Market St",
     city: "San Francisco",

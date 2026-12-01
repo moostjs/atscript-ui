@@ -31,15 +31,15 @@ the [annotation key constants](/api/ui#annotation-key-constants) exported by
 Defined by the atscript core (`@atscript/typescript`). These describe
 **what the field means**, independent of how it's rendered.
 
-| Annotation              | Arg    | Effect in vue-form                                                             |
-| ----------------------- | ------ | ------------------------------------------------------------------------------ |
-| `@meta.label 'X'`       | string | Field title / structured-section title; on the type itself it titles the form. |
-| `@meta.description 'X'` | string | Help text rendered below the field label.                                      |
-| `@meta.default 'X'`     | string | Default value applied by `createFormData` at form mount.                       |
-| `@meta.required 'msg'`  | string | Marks the field required + supplies the validation error message.              |
-| `@meta.readonly`        | flag   | Renders read-only; value can still be set programmatically.                    |
-| `@meta.id`              | flag   | Marks the identity field (used by atscript-db and AsRef pickers).              |
-| `@meta.sensitive`       | flag   | Hint to consumers that the value is sensitive (passwords, tokens).             |
+| Annotation              | Arg    | Effect in vue-form                                                              |
+| ----------------------- | ------ | ------------------------------------------------------------------------------- |
+| `@meta.label 'X'`       | string | Field title / structured-section title; on the type itself it titles the form.  |
+| `@meta.description 'X'` | string | Help text rendered below the field label.                                       |
+| `@meta.default 'X'`     | string | Default value applied by `createFormData` at form mount.                        |
+| `@meta.required 'msg'`  | string | Marks the field required + supplies the validation error message.               |
+| `@meta.readonly`        | flag   | Renders read-only; still validated and sent when changed (app code may set it). |
+| `@meta.id`              | flag   | Marks the identity field (used by atscript-db and AsRef pickers).               |
+| `@meta.sensitive`       | flag   | Hint to consumers that the value is sensitive (passwords, tokens).              |
 
 Example:
 
@@ -141,19 +141,32 @@ use `@ui.form.fn.description` (see [Dynamic Fields](/forms/dynamic-fields)).
 
 ### Behaviour
 
-| Annotation                      | Controls                                    |
-| ------------------------------- | ------------------------------------------- |
-| `@ui.form.hidden`               | hide field — phantom-renders, never visible |
-| `@ui.form.disabled`             | disable input                               |
-| `@ui.form.autocomplete 'email'` | sets HTML `autocomplete=` attribute         |
+| Annotation                          | Controls                                                                                                              |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `@ui.form.hidden`                   | hide field — phantom-renders, never visible                                                                           |
+| `@ui.form.disabled`                 | disable input                                                                                                         |
+| `@ui.form.autocomplete 'email'`     | sets HTML `autocomplete=` attribute                                                                                   |
+| `@ui.form.optionalMode 'technical'` | how this optional field is offered: `'business'` a plain input, `'technical'` the "Not set" tri-state (since 0.1.205) |
 
 For read-only, use `@meta.readonly` — it is the single source of truth
 that both forms and other surfaces read. For the dynamic counterpart
-use `@ui.form.fn.readonly`.
+use `@ui.form.fn.readonly`. It is a display flag: the field is still validated
+(`@meta.required` included) and sent when it changes. A field the server owns
+— derived, computed, a writable view's own field — is read-only through its
+`@db.*` annotation or `/meta`'s `readOnly` instead, and is never sent; see
+[`createFormDef`](/api/ui#createformdef-type-opts) for that rule and for a
+`@meta.readonly` field the server fills.
+
+`@ui.form.optionalMode` overrides the form's `optional-mode` for one optional
+scalar field (`name?: T`), in either direction; it is a compile error on a
+required field and on an optional object, array, tuple or union. See
+[Optional fields](/forms/validation#optional-fields).
+
 A disabled or read-only field shows no unset or remove × (since 0.1.203).
 Since 0.1.203 its value cannot change through the form at all:
 
-- an unset optional field shows an inert "Not set" placeholder and a disabled
+- an unset optional field shows an inert "Not set" placeholder (technical
+  mode — a business one shows its empty input, locked) and a disabled
   "Add …" button — neither switches it on;
 - an object, array, tuple or union passes its read-only / disabled state to
   every field inside it, so an array's items, an object's members and a union's
@@ -384,7 +397,12 @@ A few patterns you'll see again and again:
 - **Optional + required** — `firstName?: string` with `@meta.required`
   means "if you provide it, you must provide a value". In practice
   vue-form treats this as not-required for the field marker (the `*`
-  would mislead).
+  would mislead). A create form leaves it out when emptied; an edit form in
+  the business mode reports it `REQUIRED` when emptied, as the server would
+  (see [Optional + required](/forms/validation#layer-2-meta-required)).
+- **Optional fields** — `name?: T` renders as a plain input (business
+  mode, since 0.1.205) or with the "Not set" tri-state (technical) — see
+  [Optional fields](/forms/validation#optional-fields).
 - **Phantom fields** — fields with no input element (paragraphs,
   actions) read `@meta.default` (or `@ui.form.fn.value` dynamically) as
   the displayed value.

@@ -402,32 +402,37 @@ export function formatDecimalForDisplay(opts: FormatDecimalOptions): string {
     canonical = enforceScale(canonical, scale);
   }
 
-  const parts = splitDecimalString(canonical);
-  // Re-split into a numeric type Intl can group. We pass the string through
-  // `Number()` ONLY for grouping/currency formatting — the canonical string
-  // we returned above is the source of truth for scale; Intl just paints.
-  const asNumber = Number(canonical);
-  const intlSafe = Number.isFinite(asNumber);
-
   if (currency) {
-    try {
-      const fmt = getNumberFormat(locale, {
-        style: "currency",
-        currency,
-        currencyDisplay: "narrowSymbol",
-        minimumFractionDigits: scale,
-        maximumFractionDigits: scale,
-        useGrouping,
-      });
-      if (intlSafe) return fmt.format(asNumber);
-    } catch {
-      // fall through
+    const parts = splitDecimalString(canonical);
+    // Without a scale every digit of the value shows, and at least the
+    // currency's own (`"12.5"` → `$12.50`): never rounded to the currency's
+    // digits (`"12.505"` stays `$12.505`). 100 is Intl's maximum.
+    const digits =
+      scale ??
+      Math.min(Math.max(getCurrencyDecimals(currency, locale) ?? 0, parts.decimal.length), 100);
+    // Intl paints the currency from the canonical TEXT (a numeric string is
+    // formatted exactly — through a JS number, more than 15 significant digits
+    // would round). `Number()` only checks that it is a finite number.
+    if (Number.isFinite(Number(canonical))) {
+      try {
+        const fmt = getNumberFormat(locale, {
+          style: "currency",
+          currency,
+          currencyDisplay: "narrowSymbol",
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+          useGrouping,
+        });
+        return fmt.format(canonical as Intl.StringNumericLiteral);
+      } catch {
+        // fall through
+      }
     }
     // Fallback when Intl rejects the currency code.
-    return `${currency} ${formatPlain(parts, scale, locale, useGrouping)}`;
+    return `${currency} ${formatPlain(parts, digits, locale, useGrouping)}`;
   }
 
-  const base = formatPlain(parts, scale, locale, useGrouping);
+  const base = formatPlain(splitDecimalString(canonical), scale, locale, useGrouping);
   return unit ? `${base} ${unit}` : base;
 }
 

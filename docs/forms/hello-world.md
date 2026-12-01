@@ -11,7 +11,7 @@ submit handler.
 ## Install
 
 ```bash
-pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/vue-form
+pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/vue-form @atscript/db-client
 ```
 
 Make sure your `atscript.config.*` enables the TypeScript plugin so

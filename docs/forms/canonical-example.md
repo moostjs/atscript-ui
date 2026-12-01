@@ -88,7 +88,7 @@ const types = { ...createDefaultTypes(), priority: TicketPriority };
 // `def` describes WHAT to render; `formData` is the wrapped container
 // `{ value: domainData }` with every `@meta.default` already applied.
 // `mode: "edit"` — the form edits a stored row (server-stamped fields stay
-// read-only and unsent).
+// read-only and unsent; an emptied optional field holds its empty value).
 const { def, formData } = createAsFormDef(ServiceTicket, undefined, { mode: "edit" });
 
 // The template ref: what `<AsForm>` exposes (`getPatch`, `rebase`, `rebaseOnto`, …).

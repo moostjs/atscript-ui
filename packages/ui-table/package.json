@@ -54,14 +54,15 @@
   },
   "dependencies": {
     "@atscript/ui": "workspace:*",
-    "@uniqu/core": "catalog:",
     "@uniqu/url": "catalog:"
   },
   "devDependencies": {
     "@atscript/db-client": "catalog:",
+    "@uniqu/core": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@atscript/db-client": "catalog:"
+    "@atscript/db-client": "catalog:",
+    "@uniqu/core": "catalog:"
   }
 }

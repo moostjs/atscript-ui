@@ -5,6 +5,7 @@ import {
   validateDistinct,
   literalLabelValues,
   validateFormType,
+  validateOptionalMode,
   validateColumn,
   validateFill,
   validateLiteralLabel,
@@ -266,6 +267,34 @@ export const uiAnnotations: TAnnotationsTree = {
         // Visibility is decided per declaring form — a referring field must
         // not silently disappear because its target is hidden elsewhere.
         passedWhenReferred: false,
+      }),
+
+      optionalMode: new AnnotationSpec({
+        description:
+          "How the form offers this optional field (`name?: T`), whatever the form's own mode " +
+          "(`<AsForm optional-mode>`, `setDefaultOptionalMode`).\n\n" +
+          "- `'business'` (the default): a plain input, as for a required field — no unset " +
+          '×, no "Not set" placeholder. Left untouched the field stays unset; emptied on an ' +
+          "edit form it holds its empty value (`''`, `null` or `false`).\n" +
+          "- `'technical'`: the tri-state — \"Not set\" until the user switches the field on, " +
+          "an unset × while it holds a value.\n\n" +
+          "Optional objects, arrays, tuples and unions always keep their Add / remove controls." +
+          "\n\n**Example:**\n" +
+          "```atscript\n" +
+          "@ui.form.optionalMode 'technical'\n" +
+          "discount?: number\n" +
+          "```",
+        nodeType: ["prop"],
+        // An editing choice of the declaring form (like `@ui.form.disabled`).
+        passedWhenReferred: false,
+        argument: {
+          name: "mode",
+          type: "string",
+          values: ["business", "technical"],
+          description:
+            "`'business'` — a plain input; `'technical'` — the tri-state with \"Not set\" and an unset ×.",
+        },
+        validate: validateOptionalMode,
       }),
 
       attr: new AnnotationSpec({

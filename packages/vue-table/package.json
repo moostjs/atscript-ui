@@ -184,8 +184,7 @@
   },
   "dependencies": {
     "@atscript/ui": "workspace:^",
-    "@atscript/ui-table": "workspace:^",
-    "@uniqu/core": "catalog:"
+    "@atscript/ui-table": "workspace:^"
   },
   "devDependencies": {
     "@atscript/core": "catalog:",
@@ -194,6 +193,7 @@
     "@atscript/ui-fns": "workspace:^",
     "@atscript/vue-form": "workspace:^",
     "@tanstack/vue-virtual": "catalog:",
+    "@uniqu/core": "catalog:",
     "@uniqu/url": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
     "@vue/test-utils": "catalog:",
@@ -210,6 +210,7 @@
     "@atscript/db-client": "catalog:",
     "@atscript/vue-form": "workspace:^",
     "@tanstack/vue-virtual": "catalog:",
+    "@uniqu/core": "catalog:",
     "@vueuse/core": "catalog:",
     "reka-ui": "catalog:",
     "vue": "catalog:"

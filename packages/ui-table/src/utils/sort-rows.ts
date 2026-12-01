@@ -1,4 +1,4 @@
-import type { SortControl } from "@atscript/ui";
+import { compareExact, type SortControl } from "@atscript/ui";
 
 /**
  * Coerce a primitive cell value to the text used for comparing and matching
@@ -19,12 +19,15 @@ export function cellAsString(v: unknown): string {
  * no-op (returns the input reference) when there is nothing to sort.
  *
  * `getValue` reads a sorter's field off a row — pass a dot-path reader for
- * nested fields; the default is a flat property read.
+ * nested fields; the default is a flat property read. `exactFields` names
+ * the fields holding exact numbers as text (a `decimal` or `long` column):
+ * compared by value, not as text (since 0.1.205).
  */
 export function sortRowsLocally<T extends Record<string, unknown>>(
   rows: T[],
   sorters: readonly SortControl[],
   getValue: (row: T, field: string) => unknown = (row, field) => row[field],
+  exactFields?: ReadonlySet<string>,
 ): T[] {
   if (sorters.length === 0 || rows.length < 2) return rows;
   // Read every sort key once per row (not once per comparison) and sort row
@@ -43,13 +46,18 @@ export function sortRowsLocally<T extends Record<string, unknown>>(
     }
   }
   const dirs = sorters.map((s) => (s.direction === "desc" ? -1 : 1));
+  const exact = sorters.map((s) => exactFields?.has(s.field) === true);
   const order = Array.from({ length: n }, (_, i) => i);
   order.sort((x, y) => {
     for (let j = 0; j < m; j++) {
       const dir = dirs[j]!;
       const av = values[x * m + j];
       const bv = values[y * m + j];
-      if (typeof av === "number" && typeof bv === "number") {
+      // NaN: a side that is no number (unset) — ordered as text below.
+      const byValue = exact[j] ? compareExact(av, bv) : Number.NaN;
+      if (!Number.isNaN(byValue)) {
+        if (byValue !== 0) return byValue * dir;
+      } else if (typeof av === "number" && typeof bv === "number") {
         if (av < bv) return -dir;
         if (av > bv) return dir;
       } else {

@@ -14,7 +14,7 @@ describe("optionValue", () => {
 });
 
 describe("NUMERIC_VALUE_KINDS", () => {
-  it("holds the plain number kinds", () => {
-    expect([...NUMERIC_VALUE_KINDS].toSorted()).toEqual(["decimal", "integer", "number"]);
+  it("holds the number kinds, long included (since 0.1.205)", () => {
+    expect([...NUMERIC_VALUE_KINDS].toSorted()).toEqual(["decimal", "integer", "long", "number"]);
   });
 });

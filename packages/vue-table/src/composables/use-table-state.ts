@@ -129,6 +129,13 @@ function createSortValueReader(
   };
 }
 
+/** The columns holding exact numbers as text (`decimal`, `long`): a local sort compares them by value. */
+function exactFieldsOf(columns: readonly ColumnDef[]): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const c of columns) if (c.valueKind === "decimal" || c.valueKind === "long") out.add(c.path);
+  return out;
+}
+
 /** Everything provided by as-table-root to its subtree. */
 export interface TableContext {
   state: ReactiveTableState;
@@ -730,7 +737,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     // instead of overriding everything before it.
     const forced = forceSorters.value;
     const merged = forced.length ? mergeSorters(forced, sorters.value) : sorters.value;
-    return sortRowsLocally(rows, merged, sortValueOf);
+    return sortRowsLocally(rows, merged, sortValueOf, exactFieldsOf(allColumns.value));
   }
 
   /**
@@ -1992,6 +1999,7 @@ function buildStaticQueryFn(
 ): QueryFn {
   const searchPaths = opts.searchPaths ?? [];
   const sortValueOf = createSortValueReader(opts.displayColumns);
+  const exactFields = exactFieldsOf(opts.columns);
 
   // Sorting the whole dataset is the expensive half, and it only changes when
   // the row array or the sorter list is replaced — so a keystroke re-filters
@@ -2002,7 +2010,7 @@ function buildStaticQueryFn(
   function sortedRows(all: Row[]): Row[] {
     const by = state.sorters.value;
     if (all !== sortedFrom || by !== sortedBy) {
-      sorted = sortRowsLocally(all, by, sortValueOf);
+      sorted = sortRowsLocally(all, by, sortValueOf, exactFields);
       sortedFrom = all;
       sortedBy = by;
     }

@@ -70,24 +70,16 @@ export interface FormFieldDef {
   /**
    * Server-owned field: a server-computed one read from the type metadata
    * (`@db.column.derived`, `@db.compute`, `@db.compute.host`), a served field
-   * `CreateFormDefOptions.metaFields` marks (a computed column, a
-   * `@meta.readonly` field the form never writes), a field a compiled
-   * `@db.view.writable` view declares itself (a join column; since 0.1.204)
-   * or, in an edit form, an update-stamped one (see
-   * `CreateFormDefOptions.mode`). Rendered read-only, never required, exempt
-   * from form validation and never sent by `buildFormDiff` (the server drops
-   * or overwrites a written value anyway) — unless `servedReadonly`. Since
-   * 0.1.144.
+   * `/meta` marks `readOnly` (`CreateFormDefOptions.metaFields`; since 0.1.205),
+   * a field a compiled `@db.view.writable` view declares itself (a join column;
+   * since 0.1.204) or, in an edit form, an update-stamped one (see
+   * `CreateFormDefOptions.mode`) — unless the form writes it itself (a pick's
+   * fill target, `@ui.form.fn.value`, `@ui.form.fn.readonly`). Rendered
+   * read-only, never required, exempt from form validation, never sent and
+   * never a change (the server drops or overwrites a written value anyway).
+   * Since 0.1.144.
    */
   derived?: true;
-  /**
-   * Set with `derived` on a field `CreateFormDefOptions.metaFields` marks only
-   * for its served `@meta.readonly`: `buildFormDiff` still sends a changed
-   * value. The client can't tell a writable view's own field (the server drops
-   * it from a write) from a table's read-only one that app code may set.
-   * Since 0.1.203.
-   */
-  servedReadonly?: true;
   /**
    * The enclosing prop whose `@ui.literalLabel` labels also apply to this
    * field's values: the array prop of an item field (`flags: boolean[]`) or the
@@ -122,6 +114,13 @@ export interface FormDef {
    * Present on the form's own def only.
    */
   served?: true;
+  /**
+   * Set when the def was built with `createFormDef(type, { mode: "edit" })`:
+   * the form edits a stored record. An emptied optional field then holds its
+   * empty value (business mode, see `emptiedValue`). Present on the form's
+   * own def only. Since 0.1.205.
+   */
+  edit?: true;
 }
 
 // ── Array, Object, Union, Tuple extensions ───────────────────

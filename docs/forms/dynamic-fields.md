@@ -12,8 +12,10 @@ and re-evaluated whenever form data changes.
 ## Install the resolver
 
 `@atscript/ui` ships a static resolver that ignores every `*.fn.*` key. Install
-the dynamic resolver once at app startup — both client and server entries when
-SSR is involved.
+the dynamic resolver once at app startup — under SSR in both the client and the
+server entry. Forms render on the server too: without the resolver there, the
+server HTML carries the static values (a `@ui.form.fn.hidden` field shows, a
+computed label is missing) and differs from the markup the client hydrates.
 
 ```typescript
 // entry-client.ts / entry-server.ts
@@ -266,7 +268,18 @@ function body when possible.
 ## Security
 
 `new Function` is real `eval`. The function strings ship in your `.as` files,
-which are compile-time artifacts you own — that's safe. Two things to never do:
+which are compile-time artifacts you own — that's safe.
+
+::: info Content-Security-Policy
+The resolver compiles each function string — `@ui.form.fn.*`, `@ui.fn.*`,
+`@ui.table.fn.*`, `@ui.form.validate` — in the browser with `new Function`. A
+page served with a Content-Security-Policy runs them only when its
+`script-src` allows `'unsafe-eval'`; otherwise the browser refuses to compile
+them. Under a policy without `'unsafe-eval'`, keep these annotations off the
+models that page renders.
+:::
+
+Two things to never do:
 
 ::: warning
 

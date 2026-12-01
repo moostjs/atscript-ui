@@ -342,7 +342,7 @@ describe("createTableDef", () => {
     const { SimpleObject } = await import(F);
     const meta = buildMeta(serializeAnnotatedType(SimpleObject), [], {
       name: { sortable: true, filterable: true },
-      age: { sortable: true, filterable: true, computed: true },
+      age: { sortable: true, filterable: true, computed: true, readOnly: true },
       active: { sortable: false, filterable: false },
     });
     const def = createTableDef(meta);
@@ -648,8 +648,8 @@ describe("column-resolver", () => {
 
 describe("createTableDef — host-computed columns (@db.compute.host)", () => {
   const D = "../__tests__/fixtures/create-table-def-distinct.as";
-  /** What `/meta.fields` serves for a host-computed field. */
-  const host = { sortable: false, filterable: false, hostComputed: true };
+  /** What `/meta.fields` serves for a host-computed field (`readOnly` since `@atscript/db` 0.1.209). */
+  const host = { sortable: false, filterable: false, hostComputed: true, readOnly: true } as const;
 
   async function hostMeta(fields: MetaResponse["fields"] = { unreadCount: host, ownerName: host }) {
     const { CustomerRow } = await import(D);

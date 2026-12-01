@@ -181,11 +181,11 @@ test.describe("Section 5.2 — form picker commits the value (products edit form
     expect(body.color).toBe("green");
   });
 
-  // Since 0.1.177 the picker's "×" clears the value; before, it only emptied
-  // the search box and the stored colour stayed in the model. This checks the
-  // form data only: the demo edit page saves the whole record with `update`,
-  // where a missing key means "unchanged", so the server keeps its colour.
-  test("× clears the optional Color: the input empties and keeps focus, the field reads Not set, and the form data holds no colour", async ({
+  // Since 0.1.177 the picker's "×" clears the value. Since 0.1.205 an optional
+  // field is a plain input (business mode) and the edit page's def is built with
+  // `mode: "edit"`: the emptied colour is `null`, so the whole-record `update` the
+  // page saves clears it on the server too (before, the key was left out — "unchanged").
+  test("× clears the optional Color: the input empties and keeps focus, stays an input, and the update sends null", async ({
     page,
   }) => {
     await page.goto("/products/SKU-00011/edit");
@@ -202,21 +202,66 @@ test.describe("Section 5.2 — form picker commits the value (products edit form
     await expect(input).toBeFocused();
     await expect(clear).toHaveCount(0);
 
-    // Focus leaves → the unset optional field shows its placeholder.
+    // Focus leaves → the business field stays an empty input: no "Not set".
     await page.keyboard.press("Escape");
     await page.getByRole("heading", { name: /Edit products/ }).click();
-    await expect(color.locator(".as-no-data")).toBeVisible();
+    await expect(input).toBeVisible();
+    await expect(input).toHaveValue("");
+    await expect(color.locator(".as-no-data")).toHaveCount(0);
 
-    // The submitted data is the form data: no colour key (unset). Answered
-    // here, so the seeded row stays as it is for the other specs.
+    // Answered here, so the seeded row stays as it is for the other specs.
     await page.route(PRODUCTS_URL, (route) =>
       route.request().method() === "PATCH"
         ? route.fulfill({ json: { matchedCount: 1, modifiedCount: 1 } })
         : route.fallback(),
     );
     const body = await saveAndReadPatch(page);
-    expect(body).not.toHaveProperty("color");
+    expect(body.color).toBeNull();
     expect(body.sku).toBe("SKU-00011");
+  });
+});
+
+// Since 0.1.205: an optional field emptied on an edit form holds its empty
+// value — "" for plain text, null for a decimal or a timestamp — so the
+// whole-record update the demo edit page saves clears it on the real server.
+// A row no other spec reads (SKU-01999): the write goes through.
+test.describe("Section 5.2b — emptied optional fields on the products edit form (business)", () => {
+  // WHY: E1 on an edit form, end-to-end — the server accepts the empty values and stores them.
+  test('Description → "", Weight → null, Published At → null; a reload shows them empty', async ({
+    page,
+  }) => {
+    await page.goto("/products/SKU-01999/edit");
+    const field = (label: RegExp) =>
+      page.locator(".as-default-field", { has: page.locator("label", { hasText: label }) });
+    const description = field(/^Description$/).locator("input, textarea");
+    const weight = field(/^Weight$/).locator(".as-decimal-integer");
+    const weightDecimals = field(/^Weight$/).locator(".as-decimal-decimal");
+    const published = field(/^Published At$/).locator("input");
+    await expect(description).toHaveValue("Description for product 1999");
+    await expect(weight).not.toHaveValue("");
+    await expect(published).not.toHaveValue("");
+
+    await description.fill("");
+    // the user deletes both halves of the stored 50.40
+    await weight.click();
+    await weight.press("ControlOrMeta+a");
+    await weight.press("Backspace");
+    await weightDecimals.click();
+    await weightDecimals.press("ControlOrMeta+a");
+    await weightDecimals.press("Backspace");
+    await published.fill("");
+    await published.blur();
+
+    const body = await saveAndReadPatch(page);
+    expect(body).toMatchObject({ description: "", weight: null, publishedAt: null });
+    await expect(page.getByText("saved", { exact: true })).toBeVisible();
+
+    await page.reload();
+    await expect(description).toHaveValue("");
+    await expect(weight).toHaveValue("");
+    await expect(weightDecimals).toHaveValue("");
+    await expect(published).toHaveValue("");
+    await expect(page.locator(".as-no-data")).toHaveCount(0);
   });
 });
 
@@ -415,19 +460,19 @@ test.describe("Section 5.6 — binding inside a workflow form", () => {
   test("the invite form's Team field opens a picker scoped to the team values", async ({
     page,
   }) => {
+    const scoped = page.waitForRequest(
+      (r) =>
+        /\/api\/db\/tables\/attribute-values\/query\?/.test(r.url()) &&
+        decodeURIComponent(r.url()).includes("attribute=team"),
+    );
     await page.goto("/users/invite");
     await expect(page.getByRole("heading", { name: "Invite user", level: 1 })).toBeVisible();
 
     const team = page.locator(".as-default-field", {
       has: page.locator("label", { hasText: /^Team$/ }),
     });
-    // `team` is optional: enabling it mounts the picker, which searches the team scope
-    const scoped = page.waitForRequest(
-      (r) =>
-        /\/api\/db\/tables\/attribute-values\/query\?/.test(r.url()) &&
-        decodeURIComponent(r.url()).includes("attribute=team"),
-    );
-    await team.locator(".as-no-data").click();
+    // `team` is optional and renders its picker at once (business mode, since 0.1.205):
+    // the picker searches the team scope as it mounts
     await scoped;
     await team.locator(".as-ref-input").click();
 

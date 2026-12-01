@@ -55,27 +55,33 @@ export interface FieldMeta {
    */
   writeOnly?: boolean;
   /**
-   * Server-computed (`@db.column.derived`, `@atscript/db` 0.1.141+): filterable
-   * and sortable like any column, but a value written to it is dropped. Forms
-   * read the annotation from the type itself (`FormFieldDef.derived`).
-   * Since 0.1.144.
+   * Read, never written, through this endpoint (`@atscript/db` 0.1.209+): the
+   * field is not in the model's write model — `derived`, `computed`,
+   * `hostComputed`, a `@db.view.writable` view's own field — or a permission
+   * overlay marks it. A write carrying it drops the key. `createFormDef`
+   * (`CreateFormDefOptions.metaFields`) marks such a field `derived`: rendered
+   * read-only, never sent. Since 0.1.205.
+   */
+  readOnly?: true;
+  /**
+   * Server-computed (`@db.column.derived`, `@atscript/db` 0.1.141+) — why the
+   * field is `readOnly`: filterable and sortable like any column, but a value
+   * written to it is dropped. Since 0.1.144.
    */
   derived?: boolean;
   /**
-   * A computed view column (`@db.compute`, `@atscript/db` 0.1.147+): the
-   * database evaluates it from other fields of the view. It is a column like
-   * any other — sorting and filtering follow `sortable` / `filterable` —
-   * but never writable: `createFormDef` marks it `derived` (from the served
-   * `db.compute` marker since 0.1.205, else from these fields —
-   * `CreateFormDefOptions.metaFields`). Since 0.1.147.
+   * A computed view column (`@db.compute`, `@atscript/db` 0.1.147+) — why
+   * the field is `readOnly`: the database evaluates it from other fields of
+   * the view. Sorting and filtering follow `sortable` / `filterable`.
+   * Since 0.1.147.
    */
   computed?: boolean;
   /**
    * A view's host-computed field (`@db.compute.host`, `@atscript/db`
-   * 0.1.205+): no column — the server's `computeHost` fills it after each
-   * read. Selectable only: served `sortable: false, filterable: false`, so it
-   * is a read-only column with no sort or filter, and a form treats it as
-   * `derived`. Since 0.1.203 (replaces `decoration`).
+   * 0.1.205+) — why the field is `readOnly`: no column, the server's
+   * `computeHost` fills it after each read. Served `sortable: false,
+   * filterable: false`, so it is a column with no sort or filter. Since
+   * 0.1.203 (replaces `decoration`).
    */
   hostComputed?: boolean;
   /**
@@ -183,7 +189,8 @@ export interface TableDef {
 /**
  * Scalar storage kind of a column's value — what the server's filter guard
  * checks. `string` / `date` / `isoDate` are `string`, `string.date` and
- * `string.isoDate`; `timestamp` is `number.timestamp` (epoch ms).
+ * `string.isoDate`; `timestamp` is `number.timestamp` (epoch ms); `decimal`
+ * and `long` hold exact numbers as text (`long` since 0.1.205).
  * Since 0.1.148.
  */
 export type ColumnValueKind =
@@ -193,6 +200,7 @@ export type ColumnValueKind =
   | "number"
   | "integer"
   | "decimal"
+  | "long"
   | "timestamp"
   | "boolean";
 

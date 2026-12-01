@@ -43,7 +43,7 @@ The portable, framework-agnostic metadata. Every atscript-aware tool understands
 | `@meta.required`    | Mark a field as required, with the error message as the argument.     |
 | `@meta.default`     | Static default value (typed as a string literal; coerced at runtime). |
 | `@meta.id`          | Mark the primary-id field of a record.                                |
-| `@meta.readonly`    | Field is read-only at the metadata level (forms render disabled).     |
+| `@meta.readonly`    | Field is read-only at the metadata level (forms render it read-only). |
 | `@meta.sensitive`   | Field should be redacted in logs / dev tools.                         |
 
 Full reference: [atscript.dev/api/meta](https://atscript.dev).

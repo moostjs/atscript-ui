@@ -73,7 +73,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-async function mountFillForm(initialValue: Record<string, unknown>) {
+async function mountFillForm(initialValue: Record<string, unknown>, opts: { edit?: boolean } = {}) {
   // no shared results: every search is asked
   setValueHelpCacheTtl(-1);
   const rows = async (req: { filter?: Record<string, unknown> }) => {
@@ -91,7 +91,7 @@ async function mountFillForm(initialValue: Record<string, unknown>) {
       }) as never,
   );
   const { RefFillForm } = await import("./fixtures/ref-fill-forms.as");
-  const def = createFormDef(RefFillForm);
+  const def = createFormDef(RefFillForm, { mode: opts.edit ? "edit" : "create" });
   def.fields.find((f) => f.path === "city")!.valueHelpInfo = CITY;
   def.fields.find((f) => f.path === "office")!.valueHelpInfo = OFFICE;
   const formData = reactive({ value: initialValue }) as { value: Record<string, unknown> };
@@ -200,6 +200,17 @@ describe("AsRef — a pick fills, × clears what it filled (since 0.1.190)", () 
     expect(formData.value.cityName).toBeUndefined();
     expect(formData.value.region).toBe("centre");
     // `country` scopes the picker (and was filled): a clear keeps it
+    expect(formData.value.country).toBe("FR");
+  });
+
+  // WHY: on an edit form a cleared fill holds null, so a whole-record update clears it too (since 0.1.205).
+  it("× on an edit form clears the fills to null", async () => {
+    const { wrapper, formData } = await mountFillForm({}, { edit: true });
+    await pick(wrapper, "City", "Lyon");
+    await fieldOf(wrapper, "City").find(".as-ref-clear").trigger("click");
+    await nextTick();
+    expect(formData.value.cityName).toBeNull();
+    expect(formData.value.region).toBeNull();
     expect(formData.value.country).toBe("FR");
   });
 

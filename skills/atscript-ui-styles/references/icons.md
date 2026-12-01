@@ -180,7 +180,7 @@ Pinning `w-[16px] h-[16px]` locks the icon to 16px regardless of surrounding tex
 To see exactly which alias a UI element paints, search the package's shortcut tree (e.g. inside `node_modules/@atscript/ui-styles/`) for `i-as-`. Example matches:
 
 - `as-overlay-icon: i-as-loading text-[3em]` — the spinner overlay.
-- `as-field-remove-btn-icon: i-as-close text-[1em]` — the optional-field clear button.
+- `as-field-remove-btn-icon: i-as-close text-[1em]` — the remove / unset button (unset × only on technical optional fields).
 - `as-table-checkbox-tick: i-as-check size-[0.9em] text-white` — checkbox tick glyph.
 
 If you override `close`, you change the optional-field clear button glyph everywhere; if you override `loading`, you change every in-flight overlay. One alias, every consumer — that's the whole reason aliases exist instead of raw Iconify IDs in the shortcut bodies.

@@ -194,11 +194,11 @@ describe("createFormDef", () => {
     expect(def.fields.filter((f) => f.derived).map((f) => f.path)).toEqual(["customerId"]);
   });
 
-  it("marks a /meta `computed` field derived (the server strips @db.compute)", () => {
-    // Stand-in: a computed view column reaches the client as a plain typed
-    // field; only `/meta.fields[path].computed` tells it apart.
+  it("marks a /meta `readOnly` field derived (since 0.1.205)", () => {
+    // WHY: a field not in the endpoint's write model reaches the client as a plain
+    // typed field; only `/meta.fields[path].readOnly` tells it apart.
     const def = createFormDef(DerivedRow, {
-      metaFields: { name: { computed: true }, id: { computed: false } },
+      metaFields: { name: { readOnly: true }, id: {} },
     });
     expect(def.fields.filter((f) => f.derived).map((f) => f.path)).toEqual(["name", "customerId"]);
   });
@@ -253,6 +253,15 @@ describe("createFormDef", () => {
         const audit = field(def, "audit") as FormObjectFieldDef;
         expect(audit.objectDef.fields[0]!.derived).toBeUndefined();
       }
+    });
+  });
+
+  describe("FormDef.edit (since 0.1.205)", () => {
+    // WHY: the create / edit switch of an emptied business optional field (unset vs its empty value).
+    it('mode: "edit" marks the def; a create form (the default) leaves it unset', () => {
+      expect(createFormDef(CountedRow, { mode: "edit" }).edit).toBe(true);
+      expect(createFormDef(CountedRow).edit).toBeUndefined();
+      expect(createFormDef(CountedRow, { mode: "create" }).edit).toBeUndefined();
     });
   });
 

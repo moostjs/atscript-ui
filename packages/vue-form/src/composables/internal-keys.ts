@@ -1,4 +1,4 @@
-import type { UserTextT } from "@atscript/ui";
+import type { TOptionalMode, UserTextT } from "@atscript/ui";
 import type { Component, ComputedRef, InjectionKey } from "vue";
 import type { TAsChangeType, TAsUnionContext } from "../components/types";
 import type { TFormState } from "./types";
@@ -31,6 +31,8 @@ import type { AsFormPatchHandle } from "./use-as-form-patch";
 //     internal-only useFormContext); no standalone reader yet.
 //   LOCK_KEY -> consumed by AsField (it reaches components as their
 //     `disabled` / `readonly` props) and by useAsArray (its default lock).
+//   FORM_OPTIONAL_KEY -> consumed by AsField (it reaches components as their
+//     `optionalMode` / `emptiedValue` props) and by useAsValueHelp.
 //
 // When adding a new key here, also add the matching public reader.
 
@@ -48,6 +50,13 @@ export const LOCK_KEY: InjectionKey<{
   disabled: boolean | ComputedRef<boolean>;
   readonly: boolean | ComputedRef<boolean>;
 }> = Symbol("atui.lock");
+
+// The form's optional mode (`<AsForm optional-mode>`; unset: the app-wide default) and
+// whether it edits a stored record (`FormDef.edit`) — since 0.1.205.
+export const FORM_OPTIONAL_KEY: InjectionKey<{
+  mode: ComputedRef<TOptionalMode | undefined>;
+  edit: ComputedRef<boolean>;
+}> = Symbol("atui.form-optional");
 
 export const TYPES_KEY: InjectionKey<ComputedRef<Record<string, Component>>> = Symbol("atui.types");
 export const COMPONENTS_KEY: InjectionKey<ComputedRef<Record<string, Component> | undefined>> =

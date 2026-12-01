@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { VueWrapper } from "@vue/test-utils";
 import { nextTick } from "vue";
-import { fieldOf, mountForm } from "./helpers";
+import { fieldOf, mountForm as mountAnyForm } from "./helpers";
+
+// These tests pin the technical (tri-state) optional machinery — "Not set", the
+// unset ×, the held editor — which stays supported (since 0.1.205 the default is
+// business).
+const mountForm: typeof mountAnyForm = (type, opts) =>
+  mountAnyForm(type, { optionalMode: "technical", ...opts });
 
 // A disabled or read-only optional field left unset showed a clickable "Not set"
 // placeholder — and an object / array / tuple / union an "Add …" button: a click

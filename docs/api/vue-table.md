@@ -1308,7 +1308,7 @@ type TVueTableActionInfo = Omit<TDbActionInfo, "processor"> & {
 ```typescript
 function getColumnWidth(column: ColumnDef, widths: ColumnWidthsMap): string;
 function getCellValue(row: Record<string, unknown>, path: string): unknown;
-/** Booleans read `UI_YES` / `UI_NO` through `t` (the active UI texts by default). */
+/** Booleans read `UI_YES` / `UI_NO` through `t` (the active UI texts by default). A numeric string (`decimal`, `long`) is formatted from its text, never through a JS number (since 0.1.205). */
 function formatCellValue(value: unknown, type: string, t?: UiT): string;
 function extractIdentifier(
   source: unknown, // a row, or a scalar rowValueFn value

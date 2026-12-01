@@ -1,9 +1,9 @@
 import { inject, onBeforeUnmount, provide, ref, type InjectionKey, type Ref } from "vue";
 
 /**
- * Holding an editor in place while the user is in it. An emptied input of an
- * optional field commits `undefined`, and the chrome around it swaps an unset
- * field for its placeholder (AsFieldShell's "Not set", AsUnion's "Add") — so
+ * Holding an editor in place while the user is in it. An emptied input of a
+ * technical optional field commits `undefined`, and the chrome around it swaps
+ * an unset field for its placeholder (AsFieldShell's "Not set", AsUnion's "Add") — so
  * while focus is in the input the editor must stay, and the placeholder shows
  * once focus leaves.
  *

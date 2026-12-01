@@ -12,7 +12,8 @@ export interface CsvOptions {
    * Prefix a STRING cell starting with `=`, `+`, `-`, `@`, TAB or CR with a
    * single quote so a spreadsheet treats it as text instead of a formula
    * (CSV-injection defence). Numbers and booleans are never touched — a
-   * negative number stays numeric. Default `true`; set `false` when the file
+   * negative number stays numeric — nor is plain numeric text (`"-12.50"`, a
+   * `decimal` or `long` value). Default `true`; set `false` when the file
    * is consumed by a parser rather than a spreadsheet.
    */
   escapeFormulas?: boolean;
@@ -21,6 +22,8 @@ export interface CsvOptions {
 }
 
 const FORMULA_LEADERS = new Set(["=", "+", "-", "@", "\t", "\r"]);
+/** A negative number as text (a `decimal` / `long` value): no formula. */
+const NUMERIC_LITERAL = /^-?\d+(?:\.\d+)?$/;
 
 /** RFC 4180 row separator. */
 const CRLF = "\r\n";
@@ -34,12 +37,13 @@ export function csvCell(value: ExportScalar | undefined, opts: CsvOptions = {}):
   const delimiter = opts.delimiter ?? ",";
   let text = value === null || value === undefined ? "" : String(value);
   // Only text can carry a formula: a number's own minus sign is arithmetic the
-  // spreadsheet should keep, so `-5` must not come back as `'-5`.
+  // spreadsheet should keep, so `-5` (or the text `"-12.50"`) must not come back as `'-5`.
   if (
     typeof value === "string" &&
     opts.escapeFormulas !== false &&
     text.length > 0 &&
-    FORMULA_LEADERS.has(text[0]!)
+    FORMULA_LEADERS.has(text[0]!) &&
+    !NUMERIC_LITERAL.test(text)
   ) {
     text = `'${text}`;
   }

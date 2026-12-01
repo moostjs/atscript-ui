@@ -1,3 +1,4 @@
+import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { computed, type ComputedRef } from "vue";
 
 /**
@@ -19,7 +20,13 @@ export interface UseAsDateOptions {
   modelValue: () => ModelValue;
   /** Variant: `'date'` (default), `'datetime'`, `'time'`. Drives both parse and serialize. */
   kind: "date" | "datetime" | "time";
-  /** Commit the parsed value. Numeric epoch-ms when the previous value was numeric, ISO string otherwise. `null` clears. */
+  /**
+   * The field's type: a `string`-stored date (`string.date`, `string.isoDate`)
+   * commits text even while it is unset. Without it — or for a field of another
+   * type — the value it holds decides. Since 0.1.205.
+   */
+  prop?: TAtscriptAnnotatedType;
+  /** Commit the parsed value. ISO string when the field stores text (see `prop`) or holds a string, numeric epoch-ms otherwise. `null` clears. */
   onCommit: (value: number | string | null) => void;
 }
 
@@ -81,14 +88,16 @@ function formatTime(v: ModelValue): string {
  * via `kind`. Conversion direction:
  *
  * - `'date'`: epoch-ms ↔ `YYYY-MM-DD` (local TZ).
- *   Empty input commits `null`. If previous value was a `string`,
- *   commits a string (`YYYY-MM-DD`); otherwise commits epoch-ms (UTC
+ *   Empty input commits `null`. A string-stored field (`prop`) or one
+ *   holding a `string` commits a string (`YYYY-MM-DD`); otherwise epoch-ms (UTC
  *   midnight on the picked date in local TZ — same as `new Date(str)`).
  * - `'datetime'`: epoch-ms ↔ `YYYY-MM-DDTHH:mm` (local TZ).
  * - `'time'`: prev-string ↔ `HH:mm`. Numeric storage isn't meaningful
  *   for naked time-of-day, so we commit a string.
  */
 export function useAsDate(opts: UseAsDateOptions): UseAsDateReturn {
+  const t = opts.prop?.type;
+  const stringStored = t?.kind === "" && t.designType === "string";
   const inputType: UseAsDateReturn["inputType"] =
     opts.kind === "datetime" ? "datetime-local" : opts.kind === "time" ? "time" : "date";
 
@@ -112,10 +121,9 @@ export function useAsDate(opts: UseAsDateOptions): UseAsDateReturn {
     }
     // `<input type="date">` / `datetime-local` give a deterministic
     // string we can hand straight to `Date()` — local-TZ semantics
-    // match what the user picked. Preserve the storage shape: if the
-    // previous value was a string, commit a string; else commit epoch.
-    const prev = opts.modelValue();
-    if (typeof prev === "string") {
+    // match what the user picked. Preserve the storage shape: a
+    // string-stored field, or one holding a string, commits a string; else epoch.
+    if (stringStored || typeof opts.modelValue() === "string") {
       opts.onCommit(raw);
       return;
     }

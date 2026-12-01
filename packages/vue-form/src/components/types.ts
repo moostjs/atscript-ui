@@ -5,6 +5,7 @@ import type {
   FormUnionVariant,
   TFormAction,
   TFormEntryOptions,
+  TOptionalMode,
   ValueHelpInfo,
   ValueHelpScope,
 } from "@atscript/ui";
@@ -57,10 +58,29 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   class?: Record<string, boolean> | string;
   /** Inline styles from `@ui.form.styles` or `@ui.form.fn.styles`. */
   style?: Record<string, string> | string;
-  /** Whether the field is optional (not required). */
+  /** Whether the field is optional (`name?: T`). Present in both optional modes (see `optionalMode`). */
   optional?: boolean | undefined;
-  /** Toggle an optional field on/off. `true` sets default value; `false` sets `undefined`. Only present when `optional` is true. */
+  /**
+   * Toggle an optional field on/off. `true` sets default value; `false` sets `undefined`.
+   * Only present when `optional` is true — in both optional modes; the default inputs
+   * offer their unset control only when `optionalMode` is `"technical"`.
+   */
   onToggleOptional?: (enabled: boolean) => void;
+  /**
+   * How the form offers this optional field — set whenever `optional` is true
+   * (`"technical"` for an object, array, tuple or union field). `"business"`: a
+   * plain input — show no unset control and no "Not set" placeholder;
+   * `"technical"`: the tri-state. Since 0.1.205.
+   */
+  optionalMode?: TOptionalMode;
+  /**
+   * The value the input writes when the user empties it: `undefined` (unset —
+   * a technical field, or any optional field on a create form), the field's
+   * empty value on a business edit form (`""`, `null` or `false`), and on a
+   * required field `""` (text, a string key) or `null`. A custom input writes
+   * this when emptied. Since 0.1.205.
+   */
+  emptiedValue?: unknown;
   /** Whether the field is required (inverse of optional). */
   required?: boolean | undefined;
   /** Whether the field is read-only. */

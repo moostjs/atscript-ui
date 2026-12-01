@@ -80,7 +80,9 @@ that:
    and [fill targets](#a-pick-fills-other-fields-ui-valuehelp-fill) (_since
    0.1.190_: one select rule for every value-help read, `valueHelpSelect`).
 3. On search, sends `$search` to a `@db.index.fulltext` target, or builds an
-   `$or` regex filter for non-searchable targets, plus an exact-PK match.
+   `$or` regex filter for non-searchable targets, plus an exact-PK match —
+   typed by the fields' kinds (_since 0.1.205_: no regex on a numeric field,
+   a `decimal` / `long` key matched by its text).
 4. Honours `$limit` (default 20).
 5. Shares identical searches on the same client (_since 0.1.151_): pickers
    mounting together send one request, and a result is reused for 5 s. Tune
@@ -274,7 +276,8 @@ to the code went stale. A `@db.column.derived` target is still never written.
 A target the server computes — `@db.column.derived`, or a view's `@db.compute`
 / `@db.compute.host` field (since 0.1.203) — is never written: the compiler
 warns, and the form drops that fill. A fill target stays a value the form sends
-even when the served type marks it `@meta.readonly` — see
+even when `/meta` marks it `readOnly` (a writable view's join column, say; the
+server drops the key) — see
 [`createFormDef`](/api/ui#createformdef-type-opts).
 
 ### Clearing filled fields
@@ -282,8 +285,11 @@ even when the served type marks it `@meta.readonly` — see
 The picker's × (and the empty option of a [dropdown](#a-dropdown-from-a-dictionary))
 also clears the fields this field's **last pick** filled — each only while it
 still holds what that pick wrote, and never one the binding reads as a host
-value. Clearing writes `undefined`. A field the user changed since keeps its
-value; resets, loaded records and other fields' fills clear nothing.
+value. Clearing writes `null` on an edit form (built with `mode: "edit"`), so
+a whole-record update clears those fields too, and `undefined` on a create
+form (since 0.1.205; before, always `undefined`). A field the user changed
+since keeps its value; resets, loaded records and other fields' fills clear
+nothing.
 
 ## Dialog columns: `@ui.valueHelp.column`
 
@@ -616,7 +622,8 @@ reference again (or resets the form); the emptied value fails as above.
 These keep the value a plain field of their type gets (`0` for a number,
 `""` for a string), and the form accepts it as before:
 
-- an optional reference switched on through its "Not set" placeholder;
+- an optional reference in the [technical mode](/forms/validation#optional-fields),
+  switched on through its "Not set" placeholder;
 - an array item or a tuple position that is a reference;
 - a union-typed reference — a nullable `@db.rel.FK` (`Customer.id | null`),
   a `@ui.valueHelp` field typed `string | null`, a literal union with a
@@ -646,12 +653,17 @@ field's `0` / `""` again.
 The × empties the field as emptying an input does
 ([Emptied inputs](/forms/validation#emptied-inputs)):
 
-- **Optional reference** — unset (`undefined`). The input stays while focus
-  is in it; once focus leaves, the field shows its "Not set" placeholder.
-  It is the field's only unset × (since 0.1.203): the label row shows one
-  only while the target loads and when the field falls back to a plain input
-  because its target cannot be reached. A disabled or read-only field shows
-  no ×.
+- **Optional reference** — on an edit form (built with `mode: "edit"`) in
+  the business mode, the default: `null`, so a whole-record update clears it
+  too (`""` is no key, a string key included). On a create form, and in the
+  [technical mode](/forms/validation#optional-fields): unset (`undefined`),
+  so a create leaves it out. Since 0.1.205; before, always `undefined`.
+  In the business mode the field keeps showing its empty picker and has no
+  other ×. In the technical mode the input stays while focus is in it; once
+  focus leaves, the field shows its "Not set" placeholder. It is the field's
+  only unset × there (since 0.1.203): the label row shows one only while the
+  target loads and when the field falls back to a plain input because its
+  target cannot be reached. A disabled or read-only field shows no ×.
   With [change tracking](/forms/change-tracking), clearing a stored value is
   a change (the patch sends `null`), and clearing a value the stored row
   never had leaves the form clean.

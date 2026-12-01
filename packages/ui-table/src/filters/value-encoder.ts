@@ -135,6 +135,9 @@ function typeScalar(
     case "decimal":
       // Decimals are strings end to end (a JS number would round them).
       return typeof v === "number" && Number.isFinite(v) ? String(v) : v;
+    case "long":
+      // Longs are integer text end to end; a safe-integer number (an old preset, a URL) becomes it.
+      return typeof v === "number" && Number.isSafeInteger(v) ? String(v) : v;
     default:
       return v;
   }

@@ -227,6 +227,14 @@ describe("the per-column filter resolver", () => {
     expect(columnFilter({ ...column })).not.toBe(columnFilter(column));
   });
 
+  // WHY: a long column filters as a number with integer text kept exact (since 0.1.205).
+  it("a long column is a number filter with long encoding and integer-text coercion", () => {
+    const f = columnFilter({ ...base, type: "text", valueKind: "long" });
+    expect([f.kind, f.encoding]).toEqual(["number", "long"]);
+    expect(f.coerce("9223372036854775807")).toBe("9223372036854775807");
+    expect(f.coerce("1.5")).toBeUndefined();
+  });
+
   it("owns pattern stripping through conditionsForType", () => {
     expect(conditionsForType("text", true, "string")).toContain("contains");
     expect(conditionsForType("text", true, "integer")).not.toContain("contains");

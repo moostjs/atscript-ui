@@ -35,7 +35,7 @@ Shortcuts are split into five logical groups. They merge into `allShortcuts` (wh
 | Export            | What it covers                                                                                                                                                                                                                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `commonShortcuts` | Cross-package primitives: `as-description`, `as-overlay`, `as-kbd`, `as-close-btn`, `as-dialog-close`, `as-sr-only`, `as-hit-area`.                                                                                                                                                            |
-| `formShortcuts`   | Form chrome: `as-form*`, `as-field*`, `as-default-field`, `as-checkbox-radio*`, `as-array*`, `as-object*`, `as-collapsible*`, `as-decimal-number*`, `as-dropdown*`, `as-ref*`, `as-action*`, `as-no-data*`, `as-form-grid*`.                                                                   |
+| `formShortcuts`   | Form chrome: `as-form*`, `as-field*`, `as-default-field`, `as-checkbox-radio*`, `as-array*`, `as-object*`, `as-collapsible*`, `as-decimal-number*`, `as-dropdown*`, `as-ref*`, `as-action*`, `as-no-data*` (the "Not set" placeholder), `as-form-grid*`.                                       |
 | `tableShortcuts`  | Table chrome: `as-table*`, `as-cell-*`, `as-column-menu*`, `as-filter-dialog*`, `as-config-dialog*`, `as-filter-field*`, `as-fpill*`, `as-orderable-list*`, `as-preset-picker*`, `as-window-table*`, `as-window-skeleton*`, `as-row-actions*`, `as-sorter*`, `as-page*`, `as-confirm-dialog*`. |
 | `wfShortcuts`     | Workflow form chrome: `as-wf-form*`.                                                                                                                                                                                                                                                           |
 | `aoothShortcuts`  | Aooth auth-flow field chrome (`@atscript/vue-aooth`): `as-consent-array*`, `as-copy*`, `as-password-rules*`, `as-qr-code*`, `as-sso-provider*`.                                                                                                                                                |
@@ -119,9 +119,9 @@ const shortcutOverrides = defineShortcuts({
   // Form root title bakes `text-[1.54em] font-700`; map to your h2, force weight 100.
   "as-form-title": { "": "text-h2 !font-100" },
   // Remove the required-field red asterisk. `as-default-field` renders it via
-  // `[&.required .as-field-label]::after { content: " *" }`; blank the content on
-  // that exact variant. `!` beats the baked content declaration (merge = append).
-  "as-default-field": { "[&.required_.as-field-label]:after:": "!content-['']" },
+  // `[&.required .as-field-label]::after { content: " *" }`; `""` drops the
+  // classes of that one variant, so the `::after` is not drawn.
+  "as-default-field": { "[&.required_.as-field-label]:after:": "" },
 });
 
 export default defineConfig({
@@ -132,12 +132,37 @@ export default defineConfig({
 
 The import paths are the same as everywhere else on this page: `allShortcuts`, `asPresetVunor`, `defineShortcuts`, and `mergeVunorShortcuts` come from `@atscript/ui-styles`; `vunorShortcuts` comes from `vunor/theme` (ui-styles re-exports the other three vunor helpers but **not** `vunorShortcuts`). `defineShortcuts` is an identity/typing helper — it returns its input unchanged and only gives your editor the `TVunorShortcut` type.
 
-### The key mechanic — merge is APPEND, not replace
+### The key mechanic: append, clear or replace
 
-When `allShortcuts` (the base) and your override both define the same `as-*` name, `mergeVunorShortcuts` does **not** swap the base body for yours. It flattens each shortcut to a utility string and **concatenates** them — `base + " " + override` — per variant key. Two consequences you must internalize:
+When `allShortcuts` (the base) and your override both define the same `as-*` name, `mergeVunorShortcuts` merges them **per variant key**. What your value at a key does depends on its form (vunor 0.5.2, the release `@atscript/ui-styles` peers on):
 
-1. **You only write the one variant key you want to change.** The shortcut's other keys stay in the base string untouched — no need to copy the whole body. In the example above, `as-form-title` keeps its baked `tracking-[-0.02em]`; you only restated `text-*`/`font-*`.
-2. **Both the baked utility AND your override land on the same element**, so your override must _win the CSS cascade_. Specificity is equal (both are plain utilities), so reach for `!` (important) on the property you're replacing.
+| Your value at a key                                   | The built-in classes under that key |
+| ----------------------------------------------------- | ----------------------------------- |
+| classes (a string, an array or an object of variants) | kept; yours are appended after them |
+| `""` (or `[]`)                                        | dropped: the variant is cleared     |
+| `replaceShortcut("…")` (from `vunor/theme`)           | dropped; yours take their place     |
+
+Three consequences you must internalize:
+
+1. **You only write the one variant key you want to change.** The shortcut's other keys stay untouched — no need to copy the whole body. In the example above, `as-form-title` keeps its baked `tracking-[-0.02em]`; you only restated `text-*`/`font-*`.
+2. **Appended classes land on the same element as the baked ones**, so yours must _win the CSS cascade_. Specificity is equal (both are plain utilities), so reach for `!` (important) on the property you're replacing — or replace the variant with `replaceShortcut`.
+3. **A key covers every key nested below it.** `"[&:is([data-dirty])]:": ""` also drops the `"[&:is([data-dirty])]:before:"` classes, and so does a `replaceShortcut` there. The base key `""` is the empty key path: `""` on it clears the whole shortcut, and `replaceShortcut` on it replaces the whole shortcut.
+
+```ts
+import { defineShortcuts } from "@atscript/ui-styles";
+import { replaceShortcut } from "vunor/theme";
+
+defineShortcuts({
+  "as-default-field": {
+    // "(required)" in muted text instead of the red asterisk
+    "[&.required_.as-field-label]:after:": replaceShortcut(
+      'content-["_(required)"] text-current/60 font-400',
+    ),
+  },
+});
+```
+
+Before vunor 0.5.2, `""` at a variant key had no effect and `replaceShortcut` worked on a shortcut name only.
 
 #### Font-weight gotcha
 
@@ -167,9 +192,9 @@ defineShortcuts({
 
 Any other key compiles to a separate rule. A plain `"hover:"` sits outside the media query: the gated rule comes later in the stylesheet and wins on a mouse unless your classes carry `!`, and on a touch screen your hover sticks after a tap. A gated key that differs from the shortcut's — `[whenHover]` on a shortcut keyed `` `${whenHover}not-disabled:` `` — weighs less than the built-in rule and loses unless it carries `!`.
 
-#### Blanking a pseudo-element
+#### Removing a pseudo-element
 
-To clear `::before` / `::after` content (e.g. the required-field asterisk), set the content to an _empty string literal_ — `content-['']` — not an empty value string `""`. An empty value produces a selector with no utility attached, which UnoCSS silently drops (no-op), leaving the baked content in place. Pair it with `!` so it beats the base `content-["_*"]` declaration.
+To remove a baked `::before` / `::after` (the required-field asterisk, the [change-tracking rail](/forms/change-tracking#the-default-marker-and-how-to-restyle-it)), set its variant key to `""`: its classes, `content` included, are dropped, so the pseudo-element is not drawn. Blanking the content with `!content-['']` works too.
 
 ### When to override a shortcut vs. tune the theme vs. swap a component
 
@@ -185,8 +210,8 @@ Theme tuning is the broadest brush — it repaints everything at once and needs 
 
 ### DOs and DON'Ts
 
-- **DO** put `!` (important) on the property you're replacing — merge appends, so a plain utility ties on specificity and may lose. **DON'T** expect `font-100` to beat a baked `font-600`.
-- **DO** blank pseudo-content with `content-['']`. **DON'T** use `""` (an empty value string) — it compiles to nothing and the baked content survives.
+- **DO** put `!` (important) on the property you're replacing, or swap the whole variant with `replaceShortcut` — appended classes tie on specificity and may lose. **DON'T** expect `font-100` to beat a baked `font-600`.
+- **DO** clear a variant (a pseudo-element included) with `""`. **DON'T** put `""` or `replaceShortcut` on the base key `""` unless you mean the whole shortcut — and remember a key clears the variants nested under it too.
 - **DO** repaint a hover under the exact key the shortcut uses (`[whenHover]`, ``[`${whenHover}not-disabled:`]``, … — see [Hover keys](#hover-keys)). **DON'T** add a plain `"hover:"` key: without `!` it loses to the gated base rule on a mouse, and it sticks on touch.
 - **DO** override just the one variant key you're changing. **DON'T** re-declare the whole shortcut body — you'd fork it and stop inheriting future palette / dark-mode fixes to the base.
 

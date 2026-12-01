@@ -165,7 +165,8 @@ What you get for free by wrapping with `AsFieldShell`:
 - Description (`@meta.description` / `@ui.form.fn.description`)
 - Hint text (`@ui.form.hint` / `@ui.form.fn.hint`)
 - Error message and `scope-error` styling
-- Optional-field toggle (`onToggleOptional`)
+- Optional-field toggle (`onToggleOptional`) — the "Not set" placeholder and
+  unset × of a technical optional field (`optionalMode`)
 - `aria-describedby` wiring via `errorId` / `descId` / `statusId`
 - The `data-dirty` change-tracking hook and its screen-reader status node
 
@@ -184,11 +185,18 @@ hidden "Modified" node — see
 [Change tracking](/forms/change-tracking#announcing-it-to-screen-readers) for
 the override recipe.
 
-An optional field the user just emptied keeps your control on screen while
-focus is inside the `default` slot's row; meanwhile `optionalEnabled` on
-`header` stays `true` and `isDirty` on `header` / `status` does not turn off.
-The "Not set" placeholder shows once focus leaves — see
-[Emptied inputs](/forms/validation#emptied-inputs) (since 0.1.176).
+`optionalEnabled` on `header` is `true` while the field shows your control:
+always, except for an unset optional field in the
+[technical mode](/forms/validation#optional-fields), which shows its "Not
+set" placeholder instead (since 0.1.205; before, it was `false` for any
+field holding no value).
+
+A technical optional field the user just emptied keeps your control on screen
+while focus is inside the `default` slot's row; meanwhile `optionalEnabled`
+on `header` stays `true` and `isDirty` on `header` / `status` does not turn
+off. The "Not set" placeholder shows once focus leaves — see
+[Technical mode](/forms/validation#technical-mode-the-tri-state) (since
+0.1.176).
 
 `ColorSwatch.vue`, `StarRating.vue`, `TagInput.vue`,
 `NumberStepper.vue`, and `GrowingTextarea.vue` are typical working

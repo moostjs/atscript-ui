@@ -85,7 +85,7 @@ await exportRows({
 
 ## Formula escaping
 
-A STRING cell starting with `=`, `+`, `-`, `@`, TAB or CR is executed as a formula by spreadsheet apps. By default each gets a leading `'`. Turn it off only for parser-consumed files: `csv: { escapeFormulas: false }`. Numbers and booleans are never touched, so `-5` stays numeric; a formatter that returns the string `"-5"` is user content again and gets the apostrophe.
+A STRING cell starting with `=`, `+`, `-`, `@`, TAB or CR is executed as a formula by spreadsheet apps. By default each gets a leading `'`. Negative numeric text (`"-12.50"`, a `decimal` / `long` value) is no formula and stays as it is (0.1.205+). Turn it off only for parser-consumed files: `csv: { escapeFormulas: false }`. Numbers and booleans are never touched, so `-5` stays numeric; a formatter that returns the string `"-5"` is user content again and gets the apostrophe.
 
 ## Cancelling
 

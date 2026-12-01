@@ -170,6 +170,7 @@ function parseFilterInput(
  * date / date-time columns take the [temporal grammar](/tables/filtering#date-and-time-filters)
  * (default operator `eq`; a non-date value returns `undefined`), an `integer`
  * column rejects fractions, a `decimal` keeps its typed text as a string,
+ * a `long` (since 0.1.205) takes integer text and keeps it as a string,
  * a boolean column accepts `true` / `false` only. Since 0.1.165, on a column
  * with `options` (a literal union or a boolean) an option's exact label or key
  * (case-insensitive) is its typed value: `Active` → `eq true`.
@@ -318,7 +319,8 @@ type ConditionEncoder = (
  * numeric columns), ISO strings (`isoDate`) or `YYYY-MM-DD` (`date`; a plain
  * `string` column keeps a time of day rather than cutting it). Boolean columns:
  * `"true"` / `"false"` → boolean. Number / integer columns: numeric text →
- * number. Decimal columns: numbers → strings. Fields without a `valueKind`
+ * number. Decimal columns: numbers → strings. Long columns (since 0.1.205):
+ * a whole number → its text; integer text stays text. Fields without a `valueKind`
  * (display columns, older servers): untouched. An unresolvable string is sent
  * as typed so the server refuses it; an epoch number against an epoch column
  * keeps its plain comparison. Pass the result as `encode` / `encodeCondition`.
@@ -1142,7 +1144,7 @@ type ExportScalar = string | number | boolean | null;
 interface CsvOptions {
   /** Prepend a UTF-8 BOM (Excel needs it to detect UTF-8). Default `false`. */
   bom?: boolean;
-  /** Prefix `=` / `+` / `-` / `@` / TAB / CR STRING cells with `'`. Numbers stay numeric. Default `true`. */
+  /** Prefix `=` / `+` / `-` / `@` / TAB / CR STRING cells with `'`. Numbers stay numeric, and so does negative numeric text (`"-12.50"`; since 0.1.205). Default `true`. */
   escapeFormulas?: boolean;
   /** Default `","`. */
   delimiter?: string;
@@ -1213,11 +1215,12 @@ function resolveExportValue(
 ## Utilities
 
 ```typescript
-/** Sort rows in memory: numeric when both sides are numbers, locale-aware otherwise. Returns a NEW array, or the input when there is nothing to sort. Since 0.1.134. */
+/** Sort rows in memory: numeric when both sides are numbers, locale-aware otherwise; the `exactFields` (`decimal` / `long` columns, text values) by value (since 0.1.205). Returns a NEW array, or the input when there is nothing to sort. Since 0.1.134. */
 function sortRowsLocally<T extends Record<string, unknown>>(
   rows: T[],
   sorters: readonly SortControl[],
   getValue?: (row: T, field: string) => unknown,
+  exactFields?: ReadonlySet<string>,
 ): T[];
 
 /** The text a cell compares and matches by — `""` for objects, so `[object Object]` never drives an ordering. Since 0.1.134. */

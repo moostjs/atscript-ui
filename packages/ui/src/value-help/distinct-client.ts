@@ -1,6 +1,8 @@
 import type { ClientLike, FilterExpr } from "@atscript/db-client";
 import { getByPath } from "../form/path-utils";
 import { escapeRegex } from "../shared/str";
+import type { ColumnValueKind } from "../table/types";
+import { NUMERIC_VALUE_KINDS, coerceNumericText } from "../table/value-kind";
 
 export interface DistinctValuesOptions {
   /** Search text: a case-insensitive prefix match for strings, an exact match for numbers. */
@@ -14,8 +16,13 @@ export interface DistinctValuesOptions {
   skip?: number;
   /** Send `$sort` on the grouped field — only when the server lists it as sortable. */
   sortable?: boolean;
-  /** The field stores numbers: search is an exact match and non-numeric text finds nothing. */
-  numeric?: boolean;
+  /**
+   * The field's storage kind. A numeric one ({@link NUMERIC_VALUE_KINDS}) is
+   * searched by exact value — text that is no value of it finds nothing; a
+   * `decimal` / `long` value is sent as text (since 0.1.205; before, a
+   * `numeric` flag and a JS number).
+   */
+  valueKind?: ColumnValueKind;
   /** Extra scope AND'd into the query (e.g. the table's `forceFilters`). */
   filter?: FilterExpr;
 }
@@ -49,10 +56,10 @@ export async function fetchDistinctValues(
   const conditions: FilterExpr[] = [];
   if (opts.filter) conditions.push(opts.filter);
   if (text) {
-    if (opts.numeric) {
-      const n = Number(text);
-      if (!Number.isFinite(n)) return { items: [], hasMore: false };
-      conditions.push({ [field]: n } as FilterExpr);
+    if (opts.valueKind && NUMERIC_VALUE_KINDS.has(opts.valueKind)) {
+      const value = coerceNumericText(text, opts.valueKind);
+      if (value === undefined) return { items: [], hasMore: false };
+      conditions.push({ [field]: value } as FilterExpr);
     } else {
       conditions.push({ [field]: { $regex: `/^${escapeRegex(text)}/i` } } as FilterExpr);
     }

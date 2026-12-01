@@ -149,6 +149,51 @@ describe("<AsFilterInput>", () => {
     expect(emitted.at(-1)!.value).toEqual([7]);
   });
 
+  // WHY: a number input steps and validates in doubles — a long beyond 2^53 needs a text input (since 0.1.205).
+  // A plain text keyboard: a numeric one has no minus sign on some phones, and a long is signed.
+  it("a long column takes integer text in a text input", async () => {
+    const big = mockColumn("seq", { type: "number", valueKind: "long" });
+    const { wrapper, emitted } = mountInput(big, { type: "eq", value: [] }, "number");
+    const input = wrapper.find("input");
+    expect([input.attributes("type"), input.attributes("inputmode")]).toEqual(["text", undefined]);
+    await input.setValue("9223372036854775807");
+    expect(emitted.at(-1)!.value).toEqual(["9223372036854775807"]);
+    await input.setValue("1.5");
+    expect(emitted.at(-1)!.value).toEqual([""]);
+  });
+
+  // WHY: "-" filters as "" — written back into the text box it vanished, and "-5" filtered 5.
+  it("a long box keeps a partial negative while it types; an outside change shows instead", async () => {
+    const big = mockColumn("seq", { type: "number", valueKind: "long" });
+    const condition = ref<FilterCondition>({ type: "eq", value: [] });
+    const { wrapper } = mountWithTableContext(
+      defineComponent({
+        setup() {
+          return () =>
+            h(AsFilterInput, {
+              column: big,
+              condition: condition.value,
+              filterType: "number",
+              "onUpdate:condition": (c: FilterCondition) => (condition.value = c),
+            });
+        },
+      }),
+      { columns: [big], timeZone: "Europe/Berlin" },
+    );
+    const input = wrapper.find<HTMLInputElement>("input");
+    await input.setValue("-");
+    await nextTick();
+    expect(condition.value.value).toEqual([""]);
+    expect(input.element.value).toBe("-");
+    await input.setValue("-5");
+    await nextTick();
+    expect(condition.value.value).toEqual(["-5"]);
+    expect(input.element.value).toBe("-5");
+    condition.value = { type: "eq", value: ["7"] };
+    await nextTick();
+    expect(input.element.value).toBe("7");
+  });
+
   it("an integer column rejects fractions; a decimal stays a string", async () => {
     const int = mockColumn("qty", { type: "number", valueKind: "integer" });
     const a = mountInput(int, { type: "eq", value: [] }, "number");

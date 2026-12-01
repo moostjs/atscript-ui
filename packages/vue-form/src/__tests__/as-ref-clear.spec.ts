@@ -4,6 +4,7 @@ import {
   resetDefaultClientFactory,
   resetMetaCache,
   setDefaultClientFactory,
+  type TOptionalMode,
 } from "@atscript/ui";
 import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick, reactive } from "vue";
@@ -42,6 +43,9 @@ type Exposed = {
   submit: () => void;
 };
 
+/** Pins the technical (tri-state) machinery, which stays supported (since 0.1.205). */
+const TECHNICAL = { optionalMode: "technical" } as const;
+
 const STORED = { owner: "u1", assignee: "u2", checker: "u1", categoryId: 3, approver: "u2" };
 
 afterEach(() => {
@@ -53,6 +57,7 @@ afterEach(() => {
 async function mountRefForm(
   initialValue: Record<string, unknown>,
   meta: () => Promise<unknown> = () => Promise.resolve(USERS_META),
+  opts: { optionalMode?: TOptionalMode; edit?: boolean } = {},
 ) {
   setDefaultClientFactory(
     () =>
@@ -67,11 +72,17 @@ async function mountRefForm(
       }) as never,
   );
   const { RefClearForm } = await import("./fixtures/ref-forms.as");
-  const def = createFormDef(RefClearForm);
+  const def = createFormDef(RefClearForm, { mode: opts.edit ? "edit" : "create" });
   for (const f of def.fields) f.valueHelpInfo = { url: "/users", targetField: "id" };
   const formData = reactive({ value: initialValue }) as { value: Record<string, unknown> };
   const wrapper = mount(AsForm as any, {
-    props: { def, formData, types: createDefaultTypes(), trackChanges: true },
+    props: {
+      def,
+      formData,
+      types: createDefaultTypes(),
+      trackChanges: true,
+      optionalMode: opts.optionalMode,
+    },
     attachTo: document.body,
   });
   await flushPromises();
@@ -99,7 +110,7 @@ const inputOf = (wrapper: Wrapper, label: string) =>
 
 describe("AsRef — the × button clears the value (since 0.1.177)", () => {
   it("an optional reference is unset; the search text goes too; the change is tracked", async () => {
-    const { wrapper, formData, vm } = await mountRefForm({ ...STORED });
+    const { wrapper, formData, vm } = await mountRefForm({ ...STORED }, undefined, TECHNICAL);
     const input = inputOf(wrapper, "Owner");
     await input.setValue("an");
     expect(clearBtn(wrapper, "Owner").exists()).toBe(true);
@@ -178,7 +189,7 @@ describe("AsRef — the × button clears the value (since 0.1.177)", () => {
   });
 
   it("focus is in the input after the click, which keeps an emptied optional field in place", async () => {
-    const { wrapper } = await mountRefForm({ ...STORED });
+    const { wrapper } = await mountRefForm({ ...STORED }, undefined, TECHNICAL);
 
     await clearBtn(wrapper, "Owner").trigger("click");
     await nextTick();
@@ -219,7 +230,7 @@ describe("AsRef — one unset × per field", () => {
     fieldOf(wrapper, label).findAll(".as-ref-clear, .as-field-remove-btn");
 
   it("an optional reference unsets through its own ×; its label row has none", async () => {
-    const { wrapper } = await mountRefForm({ ...STORED });
+    const { wrapper } = await mountRefForm({ ...STORED }, undefined, TECHNICAL);
     expect(clearBtn(wrapper, "Owner").exists()).toBe(true);
     expect(unsetButtons(wrapper, "Owner")).toHaveLength(1);
 
@@ -232,7 +243,11 @@ describe("AsRef — one unset × per field", () => {
   });
 
   it("the plain input shown when the target cannot be reached keeps the label-row ×", async () => {
-    const { wrapper } = await mountRefForm({ ...STORED }, () => Promise.reject(new Error("down")));
+    const { wrapper } = await mountRefForm(
+      { ...STORED },
+      () => Promise.reject(new Error("down")),
+      TECHNICAL,
+    );
     const owner = fieldOf(wrapper, "Owner");
     expect(owner.find(".as-ref-input").exists()).toBe(false);
     expect(owner.find(".as-field-header-row .as-field-remove-btn").exists()).toBe(true);
@@ -245,6 +260,7 @@ describe("AsRef — one unset × per field", () => {
     const { wrapper } = await mountRefForm(
       { ...STORED },
       () => new Promise((resolve) => (loadMeta = resolve)),
+      TECHNICAL,
     );
     const owner = () => fieldOf(wrapper, "Owner");
     expect(owner().find(".as-ref-loading").exists()).toBe(true);
@@ -258,6 +274,20 @@ describe("AsRef — one unset × per field", () => {
     expect(owner().find(".as-field-header-row .as-field-remove-btn").exists()).toBe(false);
   });
 
+  // WHY: a business optional reference (the default since 0.1.205) offers only its own × — none while loading or unreachable.
+  it("a business optional reference has no label-row × — loading or unreachable", async () => {
+    const metas: Array<() => Promise<unknown>> = [
+      () => new Promise(() => {}),
+      () => Promise.reject(new Error("down")),
+    ];
+    for (const [i, meta] of metas.entries()) {
+      resetMetaCache();
+      const { wrapper } = await mountRefForm({ ...STORED }, meta);
+      expect(unsetButtons(wrapper, "Owner"), `#${i}`).toHaveLength(0);
+      wrapper.unmount();
+    }
+  });
+
   it("a disabled or read-only reference has no unset × — loading, loaded or unreachable", async () => {
     const metas: Array<() => Promise<unknown>> = [
       () => new Promise(() => {}),
@@ -266,11 +296,32 @@ describe("AsRef — one unset × per field", () => {
     ];
     for (const [i, meta] of metas.entries()) {
       resetMetaCache();
-      const { wrapper } = await mountRefForm({ ...STORED, locked: "u1", fixed: "u2" }, meta);
+      const { wrapper } = await mountRefForm(
+        { ...STORED, locked: "u1", fixed: "u2" },
+        meta,
+        TECHNICAL,
+      );
       for (const label of ["Locked", "Fixed"]) {
         expect(unsetButtons(wrapper, label), `${label} #${i}`).toHaveLength(0);
       }
       wrapper.unmount();
     }
+  });
+});
+
+describe("AsRef — business mode × (since 0.1.205)", () => {
+  // WHY: a business edit form clears an optional reference to null, so a whole-record update clears it too.
+  it("an optional reference's × writes null on an edit form, undefined on a create form", async () => {
+    const edit = await mountRefForm({ ...STORED }, undefined, { edit: true });
+    await clearBtn(edit.wrapper, "Owner").trigger("click");
+    await nextTick();
+    expect(edit.formData.value.owner).toBeNull();
+    expect(edit.vm.getPatch()).toEqual({ owner: null });
+    edit.wrapper.unmount();
+
+    const create = await mountRefForm({ ...STORED });
+    await clearBtn(create.wrapper, "Owner").trigger("click");
+    await nextTick();
+    expect(create.formData.value.owner).toBeUndefined();
   });
 });

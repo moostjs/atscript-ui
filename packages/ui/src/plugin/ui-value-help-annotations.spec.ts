@@ -190,6 +190,30 @@ export interface Host {
     expect(m.filter((x) => x.includes("'b'"))).toEqual([]);
   });
 
+  // WHY: a long holds text, a number a JS number — a pick would commit the wrong kind (since 0.1.205).
+  it("VH3: a long host does not take a number field, nor a number host a long one", async () => {
+    const m = await msgs(`
+@db.table 'big_codes'
+@db.http.path '/big-codes'
+export interface BigCode {
+    @meta.id
+    id: long
+    @ui.dict.label
+    name: string
+}
+export interface Host {
+    @ui.valueHelp Rank, 'level'
+    a: long
+    @ui.valueHelp BigCode, 'id'
+    b: number
+    @ui.valueHelp BigCode, 'id'
+    c: long
+}`);
+    expect(m).toContain("E: Value-help field 'Rank.level' is number, 'a' is long");
+    expect(m).toContain("E: Value-help field 'BigCode.id' is long, 'b' is number");
+    expect(m.filter((x) => x.includes("'c'"))).toEqual([]);
+  });
+
   it("VH4 / VH5: filter scope and literal-only comparisons", async () => {
     const m = (
       await msgs(`

@@ -17,6 +17,7 @@ describe("createColumnValueEncoder", () => {
     { path: "rawMs", type: "number", valueKind: "timestamp" },
     { path: "flag", type: "boolean", valueKind: "boolean" },
     { path: "dec", type: "number", valueKind: "decimal" },
+    { path: "big", type: "number", valueKind: "long" },
     { path: "n", type: "number", valueKind: "number" },
     { path: "legacy", type: "date" },
     { path: "int", type: "number", valueKind: "integer" },
@@ -130,6 +131,18 @@ describe("createColumnValueEncoder", () => {
     expect(enc("dec", c("eq", "12.50"))).toBeUndefined();
     expect(enc("dec", c("gt", 100))).toEqual({ dec: { $gt: "100" } });
     expect(enc("dec", c("bw", 1, "2.5"))).toEqual({ dec: { $gte: "1", $lte: "2.5" } });
+  });
+
+  // WHY: a long comparand is integer text end to end — a JS number would round it (since 0.1.205).
+  it("long columns keep their values as text; a safe-integer number from a URL becomes text", () => {
+    expect(enc("big", c("eq", "9223372036854775807"))).toBeUndefined();
+    expect(enc("big", c("gt", 100))).toEqual({ big: { $gt: "100" } });
+    expect(
+      filtersToUniqueryFilter(
+        { big: [c("bw", "9007199254740993", 9007199254740991)] },
+        { encode: enc },
+      ),
+    ).toEqual({ big: { $gte: "9007199254740993", $lte: "9007199254740991" } });
   });
 
   it("unknown fields and fields without a valueKind are untouched", () => {

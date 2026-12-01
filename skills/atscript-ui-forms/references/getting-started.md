@@ -15,7 +15,7 @@ Mount your first `<AsForm>` against a `.as` type. Covers install, Vite wiring, t
 ## Install
 
 ```bash
-pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/vue-form vue
+pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/vue-form @atscript/db-client vue
 pnpm add @atscript/ui-fns        # opt-in: dynamic @ui.form.fn.* + @ui.form.validate
 pnpm add @atscript/ui-styles vunor unocss
 pnpm add -D unplugin-vue-components unplugin-atscript
@@ -119,19 +119,20 @@ If you omit `:form-data`, `useAsForm` falls back to a bare `ref<{}>` — no `{ v
 
 ## AsForm props summary
 
-| Prop              | Type                                                                 | Purpose                                                                                          |
-| ----------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `def`             | `FormDef`                                                            | Required. From `createAsFormDef(type).def`.                                                      |
-| `formData`        | `{ value: TFormData }`                                               | External reactive container. Omit to let the form own one.                                       |
-| `formContext`     | `TFormContext`                                                       | App-wide context object. Visible to `@ui.form.fn.*` scope (`context`), custom validators, slots. |
-| `types`           | `TAsTypeComponents`                                                  | Required. Map of built-in renderer ids → components. Use `createDefaultTypes()`.                 |
-| `components`      | `Record<string, Component>`                                          | Custom-name → component map; targeted by `@ui.form.component 'name'`.                            |
-| `errors`          | `Record<string, string \| undefined>`                                | External errors keyed by absolute dotted path; `__form` for top-level banner.                    |
-| `firstValidation` | `'on-change'` `'on-blur'` `'touched-on-blur'` `'on-submit'` `'none'` | When live field validation first activates. Defaults to `'on-change'`.                           |
-| `hideRootTitle`   | `boolean`                                                            | Suppress the root field's `@meta.label`. Use when chrome (dialog header) already shows it.       |
-| `hideSubmit`      | `boolean`                                                            | Suppress the default submit button. Empty `<template #form.submit />` does NOT suppress.         |
-| `loading`         | `boolean`                                                            | Freeze form: `inert` body + overlay. Used by `<AsWfForm>` during round-trips.                    |
-| `clientFactory`   | `ClientFactory`                                                      | Per-form override for FK value-help `Client` creation. Falls back to `setDefaultClientFactory`.  |
+| Prop              | Type                                                                 | Purpose                                                                                               |
+| ----------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `def`             | `FormDef`                                                            | Required. From `createAsFormDef(type).def`.                                                           |
+| `formData`        | `{ value: TFormData }`                                               | External reactive container. Omit to let the form own one.                                            |
+| `formContext`     | `TFormContext`                                                       | App-wide context object. Visible to `@ui.form.fn.*` scope (`context`), custom validators, slots.      |
+| `types`           | `TAsTypeComponents`                                                  | Required. Map of built-in renderer ids → components. Use `createDefaultTypes()`.                      |
+| `components`      | `Record<string, Component>`                                          | Custom-name → component map; targeted by `@ui.form.component 'name'`.                                 |
+| `errors`          | `Record<string, string \| undefined>`                                | External errors keyed by absolute dotted path; `__form` for top-level banner.                         |
+| `firstValidation` | `'on-change'` `'on-blur'` `'touched-on-blur'` `'on-submit'` `'none'` | When live field validation first activates. Defaults to `'on-change'`.                                |
+| `hideRootTitle`   | `boolean`                                                            | Suppress the root field's `@meta.label`. Use when chrome (dialog header) already shows it.            |
+| `optionalMode`    | `'business'` `'technical'`                                           | Optional scalars: plain input or "Not set" tri-state. 0.1.205+, [forms.md](forms.md#optional-fields). |
+| `hideSubmit`      | `boolean`                                                            | Suppress the default submit button. Empty `<template #form.submit />` does NOT suppress.              |
+| `loading`         | `boolean`                                                            | Freeze form: `inert` body + overlay. Used by `<AsWfForm>` during round-trips.                         |
+| `clientFactory`   | `ClientFactory`                                                      | Per-form override for FK value-help `Client` creation. Falls back to `setDefaultClientFactory`.       |
 
 ## AsForm emits summary
 

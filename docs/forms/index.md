@@ -62,7 +62,9 @@ Tier 2 when you want to replace a default renderer; reach for the
 - [Field Types](/forms/field-types) — the default type map and how
   component resolution works.
 - [Validation](/forms/validation) — `@expect.*`, custom rules, external
-  errors, fresh-field strategies.
+  errors, fresh-field strategies, and
+  [optional fields](/forms/validation#optional-fields): plain inputs by
+  default, the "Not set" tri-state on request, what an emptied input holds.
 - [Arrays](/forms/arrays), [Nested Objects](/forms/nested-objects),
   [Unions](/forms/unions), [Tuples](/forms/tuples) — structured fields.
 - [Dynamic Fields](/forms/dynamic-fields) — `@ui.form.fn.*` JS

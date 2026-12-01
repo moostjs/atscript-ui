@@ -7,6 +7,7 @@ Framework-agnostic core for type-driven UIs. Reads compiled Atscript metadata, b
 - [Plugin](#plugin)
 - [Form types](#form-types)
 - [Form factories](#form-factories)
+- [Optional fields](#optional-fields)
 - [Table types](#table-types)
 - [Table factory](#table-factory)
 - [Navigate action hrefs](#navigate-action-hrefs)
@@ -55,6 +56,8 @@ interface FormDef {
   flatMap: Map<string, TAtscriptAnnotatedType>;
   /** Since 0.1.170: `type` was served already translated (`deserializeServedType`) — a renderer does not translate its texts again. */
   served?: true;
+  /** Since 0.1.205: built with `createFormDef(type, { mode: "edit" })` — the form edits a stored record, so an emptied optional field holds its empty value ([`emptiedValue`](#emptiedvalue-field-opts)). Root def only. */
+  edit?: true;
 }
 ```
 
@@ -101,20 +104,15 @@ interface FormFieldDef {
   picker?: true;
   /**
    * Set for a field the server owns: `@db.column.derived`, `@db.compute` or
-   * `@db.compute.host` (read from the type), a served field `opts.metaFields`
-   * marks (a `computed` one, a `@meta.readonly` one the form
-   * never writes), a field a compiled `@db.view.writable` view declares
-   * itself (since 0.1.204), or an `@db.onUpdate.now` / `.inc` field in an
-   * edit form (`opts.mode: "edit"`). `<AsField>` renders it read-only with
-   * no required marker; validators skip it, and so does `buildFormDiff`
-   * unless `servedReadonly`. Since 0.1.144.
+   * `@db.compute.host` (read from the type), a field `opts.metaFields` marks
+   * `readOnly` that the form never writes (since 0.1.205), a field a compiled
+   * `@db.view.writable` view declares itself (since 0.1.204), or an
+   * `@db.onUpdate.now` / `.inc` field in an edit form (`opts.mode: "edit"`).
+   * `<AsField>` renders it read-only with no required marker; validators
+   * skip it, and `buildFormDiff` leaves it out (never a change, never sent).
+   * Since 0.1.144.
    */
   derived?: true;
-  /**
-   * Set with `derived` on a field `opts.metaFields` marks only for its served
-   * `@meta.readonly`: `buildFormDiff` still sends a changed value. Since 0.1.203.
-   */
-  servedReadonly?: true;
   /**
    * The enclosing prop whose `@ui.literalLabel` labels also apply: the array
    * prop of an item field (`flags: boolean[]`) or the union prop of a variant
@@ -197,9 +195,9 @@ function createFormDef(type: TAtscriptAnnotatedType, opts?: CreateFormDefOptions
 
 interface CreateFormDefOptions {
   versionColumn?: string;
-  /** `meta.fields` of the `/meta` the type came from — marks the fields the server owns `derived`. Since 0.1.147; `@meta.readonly` since 0.1.203. */
-  metaFields?: Record<string, { computed?: boolean }>;
-  /** `"edit"` — `@db.onUpdate.now` / `.inc` fields are marked `derived`. Default `"create"`. Since 0.1.154. */
+  /** `meta.fields` of the `/meta` the type came from: a field it marks `readOnly` (`@atscript/db` 0.1.209) is `derived` unless the form writes it. Since 0.1.147; reads `readOnly` since 0.1.205 (`computed` before). */
+  metaFields?: Record<string, { readOnly?: boolean }>;
+  /** `"edit"` — `@db.onUpdate.now` / `.inc` fields are marked `derived`, and `FormDef.edit` is set (an emptied optional field holds its empty value; since 0.1.205). Default `"create"`. Since 0.1.154. */
   mode?: "create" | "edit";
 }
 ```
@@ -216,17 +214,29 @@ A deep copy of form data (the unwrapped domain value) without the navigation fie
 function omitSkippedNavFields<T>(def: FormDef, data: T): T;
 ```
 
+### `omitDerivedFields(def, data)`
+
+Form data (the unwrapped domain value) without the root fields `def` marks [`derived`](#formfielddef) — a field `/meta` marks `readOnly`, a writable view's own field, a computed one, an edit form's update stamp: the fields the server owns and drops from a write. A copy when it removes something (only the objects on a removed path are copied; the rest is shared with `data`), else `data` itself. `AsForm`'s `submit` data (and an action's) applies it; use it when you send form data yourself. Since 0.1.205.
+
+```typescript
+function omitDerivedFields<T>(def: FormDef, data: T): T;
+```
+
 Recursive types (a tree's `children: Node[]`, mutual references, a union containing the type itself) are supported at any depth: the nested defs repeat instead of expanding forever, and an object reached again inside itself renders as a nested object field rather than inline. Since 0.1.164.
 
 A `@db.column.derived` field (a top-level column the server computes from a `@db.json` leaf) needs no option: `createFormDef` reads the annotation from the type — `/meta` keeps it in the serialized type since `@atscript/db` 0.1.142 — and sets [`FormFieldDef.derived`](#formfielddef). `<AsField>` renders the field read-only with no required marker, the [validators](#validators) never fail it (a required derived field left empty on a create form passes), and `buildFormDiff` never sends it. Since 0.1.144.
 
-A view's computed column (`@db.compute`) and host-computed field (`@db.compute.host`) get the same treatment from the type: `@atscript/db` 0.1.205+ serves them as `db.compute: true` and `db.compute.host: [inputs]`. Since 0.1.203. (Before that release the server left `@db.compute` out of the type, so a form needed `opts.metaFields`: a field `/meta` marks `computed` is `derived` too. Since 0.1.147.)
+A view's computed column (`@db.compute`) and host-computed field (`@db.compute.host`) get the same treatment from the type: `@atscript/db` 0.1.205+ serves them as `db.compute: true` and `db.compute.host: [inputs]`. Since 0.1.203.
 
-Pass `opts.metaFields: meta.fields` for every form over a `/meta` type. A [writable view](https://db.atscript.dev/http/writable-views) — read through the view, written to its table — serves its own fields (join columns, aliases, computed and host-computed fields) with `@meta.readonly`; with `metaFields`, a top-level `@meta.readonly` field the form never writes is `derived` as well, with `servedReadonly`: read-only, never required (a create form may leave it out) and never validated (a loaded value the user cannot fix never blocks the submit). Unlike a computed field it stays in the edit diff: the client can't tell a view's own field from a table's own `@meta.readonly` field, which app code may set (an action writing `data.status`), so `buildFormDiff` sends a changed value. An unchanged one is never sent, and the view's controller drops its own fields from every write. A read-only field the form does write stays an ordinary field: one a pick fills ([`@ui.valueHelp.fill`](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill)), one `@ui.form.fn.value` computes and one `@ui.form.fn.readonly` can make editable. So does a `@meta.readonly` field of a namespace object rendered inline (`address.city`): a view's own fields are top-level. Without `metaFields` (a form over a type compiled into the client) `@meta.readonly` keeps its plain meaning: read-only, validated and sent. Since 0.1.203.
+Pass `opts.metaFields: meta.fields` for every form over a `/meta` type. `/meta` marks [`fields[path].readOnly`](https://db.atscript.dev/http/crud#meta-read-only) (`@atscript/db` 0.1.209) on every field a write never stores: a `@db.column.derived`, `@db.compute` or `@db.compute.host` field, a [writable view](https://db.atscript.dev/http/writable-views)'s own fields (join columns, aliases) — read through the view, never written to its table — and the fields a permission layer lets the caller read but not write. With `metaFields` such a field is `derived`: read-only, never required (a create form may leave it out), never validated (a loaded value the user cannot fix never blocks the submit), never sent (create payload, update or patch) and left out of change tracking. A read-only field the form writes itself stays an ordinary field, validated and sent — one a pick fills ([`@ui.valueHelp.fill`](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill)), one `@ui.form.fn.value` computes, one `@ui.form.fn.readonly` can make editable — and the server drops the key: a pick keeps updating a writable view's join column shown next to the code. Since 0.1.205 (before, `metaFields` read `computed`: see [upgrading](/guide/installation#ecosystem-versions)).
 
-A form built from a writable view's type compiled into the client — no `/meta`, so no `metaFields` — reads the view's own fields from the type itself: a top-level field the view declares rather than inherits from its table (a join column, an alias, a computed or host-computed field) is `derived` — read-only, never required, never validated and, unlike a served `@meta.readonly` field, never sent (no `servedReadonly`: the type says it is the view's own, and the view drops it from every write). The fields it inherits from its table stay editable, and a field the form writes stays an ordinary one, as above. Since 0.1.204.
+A `@meta.readonly` your model declares is a display flag, with or without `metaFields`: the field renders read-only, but it is validated (`@meta.required` included) and sent when it changes — app code may set it (an action writing `data.status`). If the server fills such a field (in the controller's [`onWrite`](https://db.atscript.dev/http/customization#onwrite), say), make it optional, give it a `@db.default*`, or pin its value with a permission overlay: as a required field, a create form left without it fails. Since 0.1.205 (before, a top-level one on a form with `metaFields` was never required or validated).
+
+A form built from a writable view's type compiled into the client — no `/meta`, so no `metaFields` — reads the view's own fields from the type itself: a top-level field the view declares rather than inherits from its table (a join column, an alias, a computed or host-computed field) is `derived` as above — read-only, never required, never validated, never sent. The fields it inherits from its table stay editable, and a field the form writes stays an ordinary one, as above. Since 0.1.204.
 
 Pass `opts.mode: "edit"` for a form that edits a stored row. An `@db.onUpdate.now` field — `number.timestamp.updated`, which also carries `@db.default.now` — is set by the server on every update and replace, and a value the client sends is ignored, so an edit form marks it `derived` too: read-only, never validated, never sent. This applies at any depth (embedded objects, array items, `T | null`) — but not to a field that references another one (`updatedAt: Order.updatedAt`), an element of an array of numbers, or a field below a tuple or a union of several types: the server stores those as sent, so they stay editable and validated. In a create form (the default) the field stays editable: with `@db.default.now` it may be left empty (the server fills it, like `number.timestamp.created`); a bare `@db.onUpdate.now` without a default is required on insert. `/meta` keeps the annotation since `@atscript/db` 0.1.156. Since 0.1.154.
+
+An edit form also sets [`FormDef.edit`](#formdef): an optional field the user empties holds its empty value — `""`, `null` or `false`, see [`emptiedValue`](#emptiedvalue-field-opts) — so a whole-record update clears it as well as a patch does. Without `mode: "edit"` it is `undefined`: [`buildFormDiff`](#buildformdiff-def-baseline-current-opts) still sends `null` for a stored value, but a whole-record update leaves the field unchanged. Since 0.1.205.
 
 An `@db.onUpdate.inc` change counter (`@atscript/db` 0.1.162+) — a top-level integer the server starts at `0` and increments on every update and replace, ignoring a sent value — gets the same treatment: `derived` in an edit form; editable in a create form, where it may be left empty (the server starts it at `0`). Since `@atscript/ui` 0.1.159.
 
@@ -274,6 +284,63 @@ function createFormValueResolver(
   context?: Record<string, unknown>,
 ): TFormValueResolver;
 ```
+
+## Optional fields
+
+How a form offers an optional scalar field (`name?: T`): the business and technical modes. Narrative: [Optional fields](/forms/validation#optional-fields). Since 0.1.205; all re-exported by `@atscript/vue-form`.
+
+### `TOptionalMode`
+
+```typescript
+type TOptionalMode = "business" | "technical";
+```
+
+`"business"` (the default): a plain input, as for a required field — no unset ×, no "Not set" placeholder. `"technical"`: the tri-state — "Not set" until the user switches the field on, an unset × while it holds a value.
+
+### `setDefaultOptionalMode(mode)` / `getDefaultOptionalMode()`
+
+```typescript
+function setDefaultOptionalMode(mode: TOptionalMode): void;
+function getDefaultOptionalMode(): TOptionalMode; // "business" unless set
+```
+
+The app-wide mode. Call `setDefaultOptionalMode` once at startup, next to `createDefaultTypes()` — module state, like [`setDefaultClientFactory`](#client-factory). A form's `optional-mode` and a field's `@ui.form.optionalMode` take precedence.
+
+### `resolveOptionalMode(field, formMode?)`
+
+```typescript
+function resolveOptionalMode(field: FormFieldDef, formMode?: TOptionalMode): TOptionalMode;
+```
+
+The mode of an optional field: its own `@ui.form.optionalMode` ▸ `formMode` (the form's `optional-mode`) ▸ the app-wide default. An object, array (multiselect and tags included), tuple or union field is always `"technical"`. `<AsField>` hands the result to components as `optionalMode`; call it in a form renderer of your own.
+
+### `emptiedValue(field, opts)`
+
+```typescript
+function emptiedValue(
+  field: FormFieldDef,
+  opts?: { mode?: TOptionalMode; edit?: boolean },
+): unknown;
+```
+
+The value an input of `field` writes when the user empties it; `mode` is the field's [`resolveOptionalMode`](#resolveoptionalmode-field-formmode) (`"business"` when left out), `edit` the form's [`FormDef.edit`](#formdef) (`false` when left out). Both matter for an optional field only.
+
+- Optional field: `undefined` in the technical mode, on a create form and for a set-only (`@db.writeOnly`) field. On a business edit form its empty value: `false` for a boolean, `""` for text whose type accepts `""`, else `null` (numbers, dates, selections, references and foreign keys, and text whose type rejects `""`: a pattern, an e-mail, a minimum length, `@meta.required`).
+- Required field: `""` for text and a string key, else `null`.
+
+`<AsField>` hands it to components as `emptiedValue`. Table per input: [Emptied inputs](/forms/validation#emptied-inputs).
+
+### `normalizeLoadedEmpty(def, value, opts?)`
+
+```typescript
+function normalizeLoadedEmpty(
+  def: FormDef,
+  value: unknown,
+  opts?: { mode?: TOptionalMode; edit?: boolean },
+): void;
+```
+
+Rewrites, in place, a `""` that loaded data holds on an optional scalar field whose type refuses `""` (an e-mail, a pattern, a number, a date, a selection, a key) to the field's [`emptiedValue`](#emptiedvalue-field-opts): `null` on a business edit form, the key removed on a create form or in the technical mode. A plain text field that accepts `""` keeps it, and a union field is left as it is; nested objects, array rows, tuples and union variants are walked. `value` is the unwrapped domain data, `mode` the form's optional mode, `edit` its [`FormDef.edit`](#formdef). `<AsForm>` runs it whenever its data arrives, before change tracking takes its baseline; call it in a form renderer of your own. Since 0.1.205.
 
 ## Table types
 
@@ -369,11 +436,27 @@ type ColumnValueKind =
   | "number" // number, float
   | "integer" // number.int (or @expect.int / @db.default.increment / now / agg.count)
   | "decimal" // decimal (strings end to end)
+  | "long" // long (integer text end to end; since 0.1.205)
   | "timestamp" // number.timestamp (epoch milliseconds)
   | "boolean";
 ```
 
 A union whose non-null members agree on one kind takes it (`1 | 2` is `number`, `'a' | 'b' | null` is `string`); anything else has none. See [Filterable columns](/tables/filtering#storage-kind-valuekind).
+
+### Numeric kinds and exact numbers
+
+```typescript
+/** "number", "integer", "decimal" and "long" — a decimal or long value is exact numeric text. */
+const NUMERIC_VALUE_KINDS: ReadonlySet<ColumnValueKind>;
+/** Plain decimal-number text: "12", "-0.5", "1e3" — not "Infinity", "0x1" or "1_000". */
+function isNumericText(raw: string): boolean;
+/** Numeric text typed for a field of `valueKind`, or `undefined` when it is no value of it. */
+function coerceNumericText(raw: string, valueKind?: ColumnValueKind): string | number | undefined;
+/** Orders two decimals or longs by value: negative, 0, positive; NaN when either is no number. */
+function compareExact(a: unknown, b: unknown): number; // re-exported from @atscript/db/meta
+```
+
+`coerceNumericText` is how filters and value-help searches type what the user typed: an `integer` takes whole numbers, a `decimal` keeps the trimmed text, a `long` takes integer text within the 64-bit range as canonical text (`" +007 "` → `"7"`), any other kind a finite number. Never send a `decimal` or `long` through `Number()`: past 15 significant digits it rounds. Since 0.1.205.
 
 ### `MetaResponse`
 
@@ -403,12 +486,14 @@ interface FieldMeta {
   writeOnly?: boolean;
   /** `@db.column.derived` — server-computed; a written value is dropped (`@atscript/db` 0.1.141+). Forms read the annotation from the type instead. Since 0.1.144. */
   derived?: boolean;
-  /** Computed view column (`@db.compute`, `@atscript/db` 0.1.147+). An ordinary column for sorting / filtering; read-only in forms (from the served `db.compute` marker since `@atscript/db` 0.1.205, else via `CreateFormDefOptions.metaFields`). Since 0.1.147. */
+  /** Computed view column (`@db.compute`, `@atscript/db` 0.1.147+). An ordinary column for sorting / filtering; read-only in forms (from the served `db.compute` marker). Since 0.1.147. */
   computed?: boolean;
   /** A view's host-computed field (`@db.compute.host`, `@atscript/db` 0.1.205+): filled by the server after the read; served `sortable: false, filterable: false`, so its column has no sort or filter, and forms render it read-only. Since 0.1.203 (replaces `decoration`). */
   hostComputed?: boolean;
   /** `$groupBy` on this field passes the server's gate (`@atscript/moost-db` 0.1.148+). With `filterable` and `@ui.valueHelp.distinct` it enables the distinct-values picker. Since 0.1.148. */
   groupable?: boolean;
+  /** Read, never written through this endpoint (`@atscript/db` 0.1.209+): a `@db.column.derived`, `@db.compute` or `@db.compute.host` field, a writable view's own field, or a field a permission layer marks. Forms read it through [`CreateFormDefOptions.metaFields`](#createformdef-type-opts). Since 0.1.205. */
+  readOnly?: true;
 }
 
 interface SearchIndexInfo {
@@ -635,7 +720,7 @@ Every supported annotation has a stringly-typed constant exported from `@atscrip
 
 ### Form static keys
 
-`UI_FORM_PLACEHOLDER`, `UI_FORM_HINT`, `UI_FORM_CLASSES`, `UI_FORM_STYLES`, `UI_FORM_AUTOCOMPLETE`, `UI_FORM_DISABLED`, `UI_FORM_OPTIONS`, `UI_FORM_ORDER`, `UI_FORM_TYPE`, `UI_FORM_COMPONENT`, `UI_FORM_HIDDEN`, `UI_FORM_ATTR`, `UI_FORM_GRID_COL_SPAN`, `UI_FORM_GRID_ROW_SPAN`, `UI_FORM_SUBMIT_TEXT`, `UI_FORM_LABEL_SINGULAR`, `UI_FORM_ACTION`, `UI_FORM_PREFIX`, `UI_FORM_PREFIX_REF`, `UI_FORM_PREFIX_ICON`, `UI_FORM_SUFFIX`, `UI_FORM_SUFFIX_REF`, `UI_FORM_SUFFIX_ICON`, `UI_FORM_VALIDATE`.
+`UI_FORM_PLACEHOLDER`, `UI_FORM_HINT`, `UI_FORM_CLASSES`, `UI_FORM_STYLES`, `UI_FORM_AUTOCOMPLETE`, `UI_FORM_DISABLED`, `UI_FORM_OPTIONS`, `UI_FORM_ORDER`, `UI_FORM_TYPE`, `UI_FORM_COMPONENT`, `UI_FORM_HIDDEN`, `UI_FORM_ATTR`, `UI_FORM_GRID_COL_SPAN`, `UI_FORM_GRID_ROW_SPAN`, `UI_FORM_SUBMIT_TEXT`, `UI_FORM_LABEL_SINGULAR`, `UI_FORM_ACTION`, `UI_FORM_PREFIX`, `UI_FORM_PREFIX_REF`, `UI_FORM_PREFIX_ICON`, `UI_FORM_SUFFIX`, `UI_FORM_SUFFIX_REF`, `UI_FORM_SUFFIX_ICON`, `UI_FORM_VALIDATE`, `UI_FORM_OPTIONAL_MODE` (since 0.1.205; re-exported by `@atscript/vue-form`).
 
 ### Form dynamic keys
 
@@ -771,7 +856,7 @@ Framework-agnostic change tracking — diffs a form's current data against a bas
 
 ### `buildFormDiff(def, baseline, current, opts?)`
 
-Diffs `current` against `baseline` (both the WRAPPED `{ value: domainData }` container) and returns the dirty flag, the per-field change list, and a ready-to-ship `@atscript/db` patch. Revert-aware — a value edited back to its baseline produces no change and no patch entry. Lifts a top-level `$cas` sibling for optimistic concurrency when the type has a `@db.column.version` field and `opts.cas !== false`. The result holds live references into `baseline` / `current` — snapshot first if you keep editing (see [Change tracking](/forms/change-tracking)).
+Diffs `current` against `baseline` (both the WRAPPED `{ value: domainData }` container) and returns the dirty flag, the per-field change list, and a ready-to-ship `@atscript/db` patch. Revert-aware — a value edited back to its baseline produces no change and no patch entry. A value stored unset (`null` / absent) that `current` holds as `""` is no change either, at any depth; a stored `""` that is now unset is a change, sent as `null` (since 0.1.205). Lifts a top-level `$cas` sibling for optimistic concurrency when the type has a `@db.column.version` field and `opts.cas !== false`. The result holds live references into `baseline` / `current` — snapshot first if you keep editing (see [Change tracking](/forms/change-tracking)).
 
 ```typescript
 function buildFormDiff(
@@ -890,7 +975,7 @@ function applyFormChanges(
 
 ### `deepEqual(a, b)`
 
-Shared structural comparator behind the diff and the rebase (order-sensitive arrays, `NaN`-equal). Unset is one value: `null`, `undefined` and an absent object prop are equal at any depth (_since 0.1.176_; before, `null` ≠ `undefined` and an `undefined`-valued own prop ≠ an absent one); `""` and `0` are values. Use it for the same equality semantics the change tracker applies.
+Shared structural comparator behind the diff and the rebase (order-sensitive arrays, `NaN`-equal). Unset is one value: `null`, `undefined` and an absent object prop are equal at any depth (_since 0.1.176_; before, `null` ≠ `undefined` and an `undefined`-valued own prop ≠ an absent one); `""` and `0` are values. Use it for the same equality semantics the change tracker applies — except that the diff also counts `""` over a stored unset value as unchanged ([`buildFormDiff`](#buildformdiff-def-baseline-current-opts), since 0.1.205); `deepEqual` does not.
 
 ```typescript
 function deepEqual(a: unknown, b: unknown): boolean;
@@ -1057,7 +1142,12 @@ interface ValueHelpResult {
 The non-searchable fallback (`$or` of prefix regexes plus an exact match on
 the committed field) runs over the dictionary's own key, label and description
 fields (and `@ui.dict.attr` fields in `"filter"` mode) — never over the
-columns, fill targets or `select` additions.
+columns, fill targets or `select` additions. Since 0.1.205 it is typed by
+the fields' storage kinds: a prefix regex only on string and whole-number
+fields, the exact match only when the text is a value of the committed field
+(`coerceNumericText` for a numeric one — a `decimal` / `long` key gets the
+text, never a rounded number), and no request at all when nothing is left to
+match (the result is empty).
 
 ::: warning Changed in 0.1.190
 `select` adds fields to the ones a value-help search always reads; before, it

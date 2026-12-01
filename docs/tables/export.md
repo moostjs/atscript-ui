@@ -139,7 +139,9 @@ await exportRows({
 A CSV cell that starts with `=`, `+`, `-`, `@`, TAB or CR is executed as
 a formula by spreadsheet apps — which is how a exported row of user
 content turns into an attack on whoever opens the file. By default every
-such cell gets a leading `'` so it stays text. Turn it off only when the
+such cell gets a leading `'` so it stays text — except a negative number
+written as text (`"-12.50"`, a `decimal` or `long` value; since 0.1.205),
+which is no formula. Turn it off only when the
 file is consumed by a parser rather than a spreadsheet:
 
 ```ts

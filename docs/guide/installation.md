@@ -18,35 +18,60 @@ You only need the packages whose components you actually render.
 | Server-side preset persistence | + `@atscript/moost-ui-presets` on the server                                                         |
 | Dynamic annotations            | + `@atscript/ui-fns` (opt-in: enables `@ui.fn.*` and `@ui.form.validate`)                            |
 
-Every flavour also wants `vunor` (the internal shortcuts engine atscript-ui composes against), `unocss`, `unplugin-atscript`, `unplugin-vue-components`, and `@atscript/typescript` as dev deps:
+Every flavour also wants `vunor` (the internal shortcuts engine atscript-ui composes against) and `@atscript/db-client`, a table app `@uniqu/core` too, and `unocss`, `unplugin-atscript`, `unplugin-vue-components`, and `@atscript/typescript` as dev deps:
 
 ```bash
-pnpm add vunor
+pnpm add vunor @atscript/db-client
+pnpm add @uniqu/core   # with @atscript/ui-table / @atscript/vue-table
 pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescript
 ```
 
 ### Ecosystem versions
 
-The packages peer on the ecosystem release they were built against. The ranges published by 0.1.204:
+The packages peer on the ecosystem release they were built against. The ranges published by 0.1.205:
 
 | Peer                                                                  | Range      |
 | --------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.30`  |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.208` |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.31`  |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.209` |
+| `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`)           | `^0.3.0`   |
 | `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages) | `^0.7.13`  |
 | `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)     | `^0.8.8`   |
-| `vunor` (`@atscript/ui-styles`)                                       | `^0.5.1`   |
+| `vunor` (`@atscript/ui-styles`)                                       | `^0.5.3`   |
 
-Since 0.1.164 the packages' internal helpers are ordinary dependencies,
-installed and upgraded with the package that needs them: `@atscript/ui-fns`
-(of `@atscript/vue-form` and `@atscript/vue-aooth`), `@uniqu/core` (of
-`@atscript/ui-table` and `@atscript/vue-table`) and `@uniqu/url` (of
-`@atscript/ui-table`). A table app doesn't install `@uniqu/*` itself. Keep
+The packages whose classes and types pass between your app and atscript-ui
+are peers, so the app and the packages share one copy: `@atscript/db-client`
+(a client, a `ClientFactory`, the meta store; since 0.1.205 for
+`@atscript/ui`) and `@uniqu/core` (the query and filter types of
+`@atscript/ui-table` and `@atscript/vue-table`; since 0.1.205). pnpm and npm
+7+ install a missing peer for you. The internal helpers are ordinary
+dependencies, installed and upgraded with the package that needs them:
+`@atscript/ui-fns` (of `@atscript/vue-form` and `@atscript/vue-aooth`) and
+`@uniqu/url` (of `@atscript/ui-table`). Keep
 `@atscript/ui-fns` in your own dependencies only when you import it
 (`installDynamicResolver()`, `@atscript/ui-fns/plugin`), and then on the same
 version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
+
+When upgrading from 0.1.204 or earlier (to 0.1.205):
+
+- Changed (breaking): the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.209, `@atscript/core` / `@atscript/typescript` (and `unplugin-atscript`) 0.2.31, `@uniqu/core` / `@uniqu/url` 0.3.0 and `vunor` 0.5.3 (see [Ecosystem versions](#ecosystem-versions)). Upgrade the server and the client together: an older atscript runtime cannot validate a served `long` field, and a server before 0.1.209 serves no `readOnly`.
+- Changed: `@atscript/db-client` is now a peer of `@atscript/ui` (it was a dependency), and `@uniqu/core` a peer of `@atscript/ui-table` and `@atscript/vue-table`. Their classes and types pass between your app and the packages, so there must be one copy: with a second one (the app on a newer `@atscript/db-client` than the one the package pinned) the app's type check failed with "Types have separate declarations of a private property". Install them in your app — pnpm and npm 7+ install a missing peer for you, so for most apps nothing changes.
+- Changed (breaking): `/meta` marks the fields a write never stores with `fields[path].readOnly` (`@atscript/db` 0.1.209: `@db.column.derived`, `@db.compute`, `@db.compute.host` and a writable view's own fields; a permission layer may mark more), and the served type no longer carries an injected `@meta.readonly` on a writable view's own fields. `createFormDef(type, { metaFields: meta.fields })` reads `readOnly`: such a field is `derived` — read-only, never required, never validated, never sent (create, update or patch) and left out of change tracking — unless the form writes it itself (a pick's fill target, a `@ui.form.fn.value` or `@ui.form.fn.readonly` field): then it is sent and the server drops the key. `metaFields` entries no longer read `computed`, and `FormFieldDef.servedReadonly` is removed with its `buildFormDiff` exception. `AsForm`'s `submit` data and an action's data now leave out every `derived` field — computed fields and an edit form's update stamps too — as `buildFormDiff` already did (new [`omitDerivedFields`](/api/ui#omitderivedfields-def-data) for data you send yourself). A `@meta.readonly` your model declares now means one thing, with or without `metaFields`: read-only on screen, but validated (`@meta.required` included) and sent when it changes — before, a top-level one on a form over `/meta` was never required or validated. If the server fills such a field, make it optional, give it a `@db.default*`, or pin it with a permission overlay. See [Fields the server owns](/api/ui#createformdef-type-opts).
+- Changed (breaking): an optional scalar field (`name?: T` — text, textarea, password, number, decimal, long, date / time, select, reference, checkbox) renders as a plain input, like a required one: no unset ×, no "Not set" placeholder, no click to edit; a checkbox is never indeterminate (unset reads unchecked, a click writes `true` / `false`, sent on a create form too). Untouched it stays unset, and a create leaves it out. Emptied on a create form it is unset again; on an edit form built with `mode: "edit"` it holds `""` (text whose type accepts it) or `null` (everything else, and text whose type rejects `""`, e.g. an e-mail), so a whole-record update clears it too. A radio group can no longer be emptied. Optional objects, arrays (multiselect, tags), tuples, unions and `T | null` fields are unchanged. To keep the tri-state: `setDefaultOptionalMode("technical")` at startup, `<AsForm optional-mode="technical">`, or `@ui.form.optionalMode 'technical'` on a field. Build every edit form with `mode: "edit"`. See [Optional fields](/forms/validation#optional-fields).
+- Changed: custom field components get `optionalMode` and `emptiedValue`: show your own unset control only when `optionalMode === "technical"`, and write `emptiedValue` when your input is emptied. A component that still writes `undefined` works (a create leaves the field out, `getPatch()` sends `null`), but keeps its own × in business forms. See [Custom Components](/forms/custom-components#the-contract).
+- Changed: change tracking — a field stored unset that now holds `""` is no change (also in technical forms, e.g. a field switched on and left empty). A stored `""` that is now unset is still a change, sent as `null`. See [Emptied inputs](/forms/validation#emptied-inputs).
+- Changed: a cleared pick clears the fields it filled to `null` on an edit form (was `undefined`), so a whole-record update clears them too. See [Clearing filled fields](/forms/references#clearing-filled-fields).
+- Fixed: the two-part decimal input empties the field once both of its parts are emptied — before, emptying it left `0.00` (`0.40` while the decimals were kept), so only the unset × could empty an optional decimal.
+- New: `FormDef.edit`, `setDefaultOptionalMode` / `getDefaultOptionalMode`, `resolveOptionalMode`, `emptiedValue`, `TOptionalMode` and `UI_FORM_OPTIONAL_MODE` in `@atscript/ui` (all re-exported by `@atscript/vue-form`), the `<AsForm>` `optional-mode` prop (`UseAsFormOptions.optionalMode`) and the `@ui.form.optionalMode` annotation. See [@atscript/ui — Optional fields](/api/ui#optional-fields).
+- New: `long` fields (atscript 0.2.31: a signed 64-bit integer, kept as its text in JS). A form renders one as a text input; the value stays a string, and the validator accepts only canonical integer text. Emptied, it holds `null`, never `""`: a required one always, an optional one on a business edit form; an optional one on a create form or in the technical mode is unset again, and the technical click to edit starts it at `"0"`. A table shows the value as served, sorts it by value in memory, and filters it by integer text within the 64-bit range, which stays text in the query (and in a distinct-values search). `ColumnValueKind`, `ValueEncoding` and `NUMERIC_VALUE_KINDS` gained `long`: an exhaustive switch over them needs the case, and a numeric kind's value may be text (`decimal`, `long`). See [Emptied inputs](/forms/validation#emptied-inputs) and [Storage kind](/tables/filtering#storage-kind-valuekind).
+- Fixed: a `decimal` or `long` cell (a currency amount included) shows the value from its text, never through a JS number: no digit is rounded (a long above 2^53, a decimal past 15 significant digits), and a decimal keeps the fraction digits it is served with (`"12.50"` from PostgreSQL or MySQL; a currency amount shows at least the currency's digits). A local sort orders them by value, and a CSV export writes negative ones without the formula escape. See [Cells](/tables/cells#ascellnumber).
+- Changed: a value-help search of a dictionary without full-text search is typed by its fields: text matching (`$regex`) only on string and whole-number fields, and the exact match on the key only when the text is a value of it — a `decimal` / `long` key gets the typed text, never a rounded number. Text no field can match sends no request (before, the server refused the query).
+- New: a loaded `""` on an optional field whose type refuses `""` (an e-mail, a pattern, a number, a date, a selection, a key) becomes the field's emptied value as `<AsForm>` receives the data — `null` on a business edit form, unset on a create form or in the technical mode — before change tracking takes its baseline, so the field is no edit and never blocks a save. See [Optional fields](/forms/validation#optional-fields).
+- New in `@atscript/ui`: `coerceNumericText` / `isNumericText` (the typing of numeric filter and search text), `compareExact` (the exact order of decimals and longs) and `normalizeLoadedEmpty`; `sortRowsLocally`'s `exactFields` (`@atscript/ui-table`) and `useAsDate`'s `prop` (`@atscript/vue-form`).
+- Fixed: a static `@meta.default` on a `decimal` or `long` field keeps its text — `@meta.default '12.50'` starts a decimal at `"12.50"` (it became `12.5`).
+- Changed: with vunor 0.5.2 a shortcut override can clear one variant of a built-in shortcut (`""` at its key) or replace it (`replaceShortcut`), so the change-tracking rail and the required asterisk can be dropped or swapped without `!`. An override that set a variant key to `""` now drops that variant's classes (it had no effect). See [Overriding a built-in shortcut](/styling/shortcuts#overriding-a-built-in-as-shortcut) and [The default marker](/forms/change-tracking#the-default-marker-and-how-to-restyle-it).
 
 When upgrading from 0.1.203 or earlier (to 0.1.204):
 
@@ -270,7 +295,7 @@ Each plugin teaches the compiler about its annotation namespace (`@ui.*`, `@db.*
 - **`@ui.fn.*`** — any `@ui.*` value can be expressed as a function-string that gets compiled to a live computed property. Lets you say "this field is hidden when `formData.value.kind === 'guest'`" or "this column's title depends on the row".
 - **`@ui.form.validate`** — cross-field validators expressed as function-strings; run after per-field `@expect.*` checks.
 
-Activate by calling once in your entry-client:
+Activate by calling it once at startup — under SSR in both the client and the server entry ([why](/forms/dynamic-fields#install-the-resolver)):
 
 ```ts
 import { installDynamicResolver } from "@atscript/ui-fns";

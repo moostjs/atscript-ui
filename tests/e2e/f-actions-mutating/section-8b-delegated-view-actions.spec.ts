@@ -355,13 +355,18 @@ test.describe("Section 8b — Delegated view actions on /task-board", () => {
   }) => {
     const res = await page.request.get(`${BOARD_API}/meta`);
     const meta = (await res.json()) as {
-      fields: Record<string, { sortable: boolean; filterable: boolean; hostComputed?: boolean }>;
+      fields: Record<
+        string,
+        { sortable: boolean; filterable: boolean; hostComputed?: boolean; readOnly?: true }
+      >;
       type: { type: { props: Record<string, { metadata: Record<string, unknown> }> } };
     };
+    // `readOnly` since `@atscript/db` 0.1.209: never written — a form never sends it.
     expect(meta.fields.progress).toEqual({
       sortable: false,
       filterable: false,
       hostComputed: true,
+      readOnly: true,
     });
     expect(meta.type.type.props.progress!.metadata["db.compute.host"]).toEqual([
       "estimate",

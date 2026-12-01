@@ -8,7 +8,9 @@
 //     and active = true``, fills `valueLabel` ← label and `attribute` ← attribute;
 //   - `color` — `@ui.form.type 'select'` on `attribute = 'color'`, fills `colorLabel`.
 // The form starts with `attribute: 'size'`. The page prints the form data
-// (`value-help-preview`) and every committed edit (`value-help-changes`).
+// (`value-help-preview`) and every committed edit (`value-help-changes`). Its
+// optional fields render their inputs at once (business mode, since 0.1.205); it
+// is a create form, so a cleared value is unset (left out of the data).
 
 import { type Locator, type Page, expect, test } from "../fixtures";
 
@@ -40,7 +42,6 @@ test.describe("Section 5 (forms) — a picker narrowed by a value of the form", 
     await gotoDemo(page);
     const value = fieldOf(page, "Value");
     const req = decodeURIComponent((await scoped).url());
-    await value.locator(".as-no-data").click();
     expect(req).toContain("active=true");
     // the select of every value-help read: key, label, the committed field, columns, fill targets
     expect(req).toMatch(/\$select=.*label/);
@@ -66,7 +67,6 @@ test.describe("Section 5 (forms) — a picker narrowed by a value of the form", 
   }) => {
     await gotoDemo(page);
     const value = fieldOf(page, "Value");
-    await value.locator(".as-no-data").click();
     const input = value.locator(".as-ref-input");
     await input.click();
     await page.locator(".as-ref-item", { hasText: "Large" }).click();
@@ -107,7 +107,6 @@ test.describe("Section 5 (forms) — a dropdown from a dictionary", () => {
     await gotoDemo(page);
     const color = fieldOf(page, "Color");
     await read;
-    await color.locator(".as-no-data").click();
 
     const select = color.locator("select");
     await expect(select.locator("option")).toHaveCount(5);

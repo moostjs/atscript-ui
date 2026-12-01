@@ -37,7 +37,7 @@ Without this:
 - `@ui.form.fn.*` annotations silently evaluate to `undefined` (the static resolver ignores `.fn.` keys).
 - `@ui.form.validate` does nothing — the validator plugin isn't registered.
 
-**SSR**: call it from the **client entry only** (e.g. `entry-client.ts`), never the server/universal entry. Forms render on the client; the resolver has nothing to do on the server, and its `new Function` evaluation in the Node entry widens the schema-injection surface for no upside.
+**SSR**: call it from BOTH the client and the server entry (`entry-client.ts` + `entry-server.ts`). Forms render on the server too: without the resolver there, the server HTML carries the static values (a `@ui.form.fn.hidden` field shows, a computed label is missing) and differs from the markup the client hydrates. The function strings then run in the Node process as well — the same trust rule applies (only `.as` files of your own build).
 
 Proof of life — add a hidden-when-empty test to any `.as` file and verify it works after install:
 
@@ -242,6 +242,8 @@ Compilation is **lazy** (first read) and **cached** by string body via `FNPool` 
 Never store user-authored annotation strings and feed them into `installDynamicResolver()`. If you must accept user-authored validation, write a regular submit handler in your component instead.
 
 The compiler does NOT sandbox. There is no allow-list of identifiers.
+
+**Content-Security-Policy:** every function string (`@ui.form.fn.*`, `@ui.fn.*`, `@ui.table.fn.*`, `@ui.form.validate`) is compiled in the browser with `new Function`. A page with a CSP runs them only if its `script-src` allows `'unsafe-eval'` — otherwise the browser refuses to compile them. Under a CSP without `'unsafe-eval'`, keep these annotations off the models that page renders.
 
 ## allStatic optimization
 

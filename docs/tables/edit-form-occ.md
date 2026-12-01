@@ -79,13 +79,18 @@ const formDef = createFormDef(deserializeServedType(meta.type), {
 
 `mode: "edit"` makes `@db.onUpdate.now` / `.inc` fields (e.g.
 `number.timestamp.updated`) read-only and keeps them out of the update: the
-server sets them on every update and ignores a sent value. A
+server sets them on every update and ignores a sent value. It also makes an
+optional field the user empties hold its empty value (`""`, `null` or
+`false`; the default business mode) instead of `undefined`, so a whole-record
+update clears it too — see [Emptied inputs](/forms/validation#emptied-inputs)
+(since 0.1.205). A
 `@db.column.derived`, `@db.compute` or `@db.compute.host` field needs no
-option — it renders read-only and is never sent. `metaFields` renders the
-`@meta.readonly` fields the form never writes, such as a
-[writable view](https://db.atscript.dev/http/writable-views)'s join columns,
-read-only, never required and never validated; a value app code sets on one
-is still sent (the view drops its own fields from a write). See
+option — it renders read-only and is never sent. `metaFields` does the same
+for every field `/meta` marks `readOnly` that the form never writes, such as a
+[writable view](https://db.atscript.dev/http/writable-views)'s join columns:
+read-only, never required, never validated, never sent (since 0.1.205, with
+`@atscript/db` 0.1.209). A `@meta.readonly` of your own model stays a value
+the form validates and sends. See
 [`createFormDef`](/api/ui#createformdef-type-opts).
 `deserializeServedType` (_since 0.1.170_) deserializes like
 `deserializeAnnotatedType` and also marks a `/meta` type the server already

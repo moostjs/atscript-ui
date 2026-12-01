@@ -8,15 +8,17 @@ import {
   optLabel,
   optionValue,
 } from "@atscript/ui";
-import { emptiedKey } from "../../composables/_shape";
+import { computed } from "vue";
 import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
+import { isTriState } from "../../composables/_shape";
 
 const props = defineProps<TAsComponentProps>();
 
 // A dropdown listing a dictionary's values (since 0.1.190) offers an empty option: choosing
-// it empties the field as the picker's "×" does. A bound field with options of its own (a
-// literal union, `@ui.form.options`) lists those, with the placeholder as before.
+// it empties the field as the picker's "×" does. So does a business optional dropdown (since
+// 0.1.205) — it has no unset × of its own. Any other lists its options, with the placeholder
+// as before.
 const prop = props.field?.prop;
 const listsDictionary =
   !!props.valueHelp &&
@@ -24,7 +26,15 @@ const listsDictionary =
   !hasFieldMeta(prop, UI_FORM_OPTIONS) &&
   !hasFieldMeta(prop, UI_FORM_FN_OPTIONS) &&
   extractFieldLiteralOptions(prop) === undefined;
-const emptyValue = () => emptiedKey(props.field?.prop.type, props.optional);
+const offersEmpty = listsDictionary || (!!props.optional && !isTriState(props));
+// The empty option holds the field's `emptiedValue`; an unset value (absent or `null`)
+// selects it, whichever of the two it is (`v-model` matches `null` and `undefined` apart).
+const selected = computed({
+  get: () => (offersEmpty && props.model.value == null ? props.emptiedValue : props.model.value),
+  set: (v: unknown) => {
+    props.model.value = v;
+  },
+});
 
 // Read-only: a native `<select>` ignores `readonly` — it still opens and changes on a click
 // or a key. The value reads as its option's label (`@ui.valueLabel` first) in a read-only
@@ -68,7 +78,7 @@ function readonlyText(): string {
       <span v-else class="as-select-wrap">
         <select
           :id="inputId"
-          v-model="model.value"
+          v-model="selected"
           @change="onBlur"
           @blur="onBlur"
           :name="name"
@@ -78,7 +88,7 @@ function readonlyText(): string {
           :aria-describedby="ariaDescribedBy"
           :aria-label="!label ? name : undefined"
         >
-          <option v-if="listsDictionary" :value="emptyValue()">{{ placeholder }}</option>
+          <option v-if="offersEmpty" :value="emptiedValue">{{ placeholder }}</option>
           <option v-else-if="placeholder" value="" disabled>{{ placeholder }}</option>
           <option
             v-for="(opt, i) in options"

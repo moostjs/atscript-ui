@@ -12,6 +12,7 @@ You also need the `@atscript/vue-*` packages whose components you actually use:
 
 ```bash
 pnpm add @atscript/vue-form @atscript/vue-table @atscript/vue-wf
+pnpm add @atscript/db-client @uniqu/core   # peers your app shares with them
 ```
 
 `vunor` is a peer dependency of `@atscript/ui-styles`. Installing it explicitly keeps your lockfile aligned with the version atscript-ui was tested against.

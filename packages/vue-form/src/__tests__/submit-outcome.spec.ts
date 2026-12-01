@@ -125,9 +125,9 @@ describe('submit() with firstValidation "none"', () => {
 // and a def held in `reactive()` / `ref()` hands out proxies of the props of a compiled
 // type, which the validator walks raw — so the field was validated after all.
 describe("derived fields of a def held in reactive()", () => {
-  it("a computed field (metaFields) left out of a create form passes", () => {
+  it("a readOnly field (metaFields) left out of a create form passes", () => {
     const def = reactive(
-      createFormDef(DerivedCheckForm, { metaFields: { calc: { computed: true } } }),
+      createFormDef(DerivedCheckForm, { metaFields: { calc: { readOnly: true } } }),
     ) as FormDef;
     expect(getFormValidator(def)({ data: { title: "t", updatedAt: 1 } })).toEqual({});
   });
@@ -137,14 +137,26 @@ describe("derived fields of a def held in reactive()", () => {
     expect(getFormValidator(def)({ data: { title: "t", calc: 1, updatedAt: null } })).toEqual({});
   });
 
-  it("<AsForm> submits a create form leaving the computed field out", () => {
+  it("<AsForm> submits a create form leaving the readOnly field out", () => {
     const { wrapper } = mountForm(DerivedCheckForm, {
-      defOptions: { metaFields: { calc: { computed: true } } },
+      defOptions: { metaFields: { calc: { readOnly: true } } },
       initialValue: { title: "t", updatedAt: 1 },
     });
     expect((wrapper.vm as unknown as AsFormExposed).submit()).toEqual({
       ok: true,
       data: { title: "t", updatedAt: 1 },
+    });
+  });
+
+  // WHY: a loaded readOnly value (or an edit form's update stamp) is never sent — the server drops it.
+  it("<AsForm> submits an edit form without its readOnly field and update stamp", () => {
+    const { wrapper } = mountForm(DerivedCheckForm, {
+      defOptions: { metaFields: { calc: { readOnly: true } }, mode: "edit" },
+      initialValue: { title: "t", calc: 3, updatedAt: 1 },
+    });
+    expect((wrapper.vm as unknown as AsFormExposed).submit()).toEqual({
+      ok: true,
+      data: { title: "t" },
     });
   });
 });

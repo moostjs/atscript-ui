@@ -16,6 +16,7 @@ import {
   RequiredPickForm,
 } from "../__tests__/fixtures/value-help-fk.as";
 import { CountedRow, StampedRow } from "../__tests__/fixtures/update-stamps.as";
+import { OptionalScalars } from "../__tests__/fixtures/optional-mode.as";
 import { createFormDef } from "./create-form-def";
 import { createFormData } from "./path-utils";
 import type { FormArrayFieldDef, FormObjectFieldDef } from "./types";
@@ -81,8 +82,8 @@ describe("server-managed db fields", () => {
     expect(createFieldValidator(def.flatMap.get("categoryId")!)(undefined)).not.toBe(true);
   });
 
-  it("a /meta `computed` field is never validated", () => {
-    const def = createFormDef(DerivedRow, { metaFields: { name: { computed: true } } });
+  it("a /meta `readOnly` field is never validated", () => {
+    const def = createFormDef(DerivedRow, { metaFields: { name: { readOnly: true } } });
     const { name: _, ...rest } = created;
     expect(getFormValidator(def)({ data: rest })).toEqual({});
   });
@@ -334,6 +335,48 @@ describe("@db.onUpdate.inc fields", () => {
 });
 
 // ── rootOnly container validation (perf: descendants are not walked) ──
+
+describe("emptied optional fields (business mode, since 0.1.205)", () => {
+  const def = createFormDef(OptionalScalars);
+  const validator = getFormValidator(def);
+  const fieldOf = (path: string) => def.fields.find((f) => f.path === path)!;
+  const base = { title: "t", pages: 1, reqAuthor: 1, reqCode: "E1" };
+
+  // WHY: every value an emptied business input writes passes the form validator — no validator change.
+  it('accepts null on optional fields, "" on plain optional text, null on an optional e-mail', () => {
+    const data = {
+      ...base,
+      note: "",
+      memo: "",
+      email: null,
+      code: null,
+      nick: null,
+      qty: null,
+      price: null,
+      due: null,
+      status: null,
+      authorId: null,
+      errorCode: null,
+      active: false,
+    };
+    expect(validator({ data })).toEqual({});
+    expect(createFieldValidator(fieldOf("note").prop)("")).toBe(true);
+    expect(createFieldValidator(fieldOf("email").prop)(null)).toBe(true);
+    expect(createFieldValidator(fieldOf("qty").prop)(null)).toBe(true);
+  });
+
+  // WHY: an optional @meta.required field can't be cleared once set — the form says so, as the server does.
+  it('rejects "" and null on an optional @meta.required field with REQUIRED', () => {
+    const t = ((id: string) => (id === "REQUIRED" ? "required!" : id)) as UiT;
+    for (const country of ["", null]) {
+      expect(validator({ data: { ...base, country }, t })).toEqual({ country: "required!" });
+    }
+    expect(createFieldValidator(fieldOf("country").prop)("")).not.toBe(true);
+    expect(createFieldValidator(fieldOf("country").prop)(null)).not.toBe(true);
+    // left out (a create form) it passes
+    expect(validator({ data: base })).toEqual({});
+  });
+});
 
 describe("createFieldValidator rootOnly", () => {
   const str = (meta: Record<string, unknown> = {}) => {

@@ -25,7 +25,8 @@ export type ValueEncoding =
   | "boolean"
   | "number"
   | "integer"
-  | "decimal";
+  | "decimal"
+  | "long";
 
 /** Everything a filter UI or the query builder needs to know about one column. */
 export interface ColumnFilter {
@@ -109,6 +110,7 @@ function encodingOf(
       return "boolean";
     case "number":
     case "decimal":
+    case "long":
       return valueKind;
     case "integer":
     case "timestamp":

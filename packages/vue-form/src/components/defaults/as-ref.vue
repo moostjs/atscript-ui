@@ -11,7 +11,7 @@ import {
 } from "reka-ui";
 import { computed, inject, ref, shallowRef, watch } from "vue";
 import { CLIENT_FACTORY_KEY, useAsValueHelp } from "../../composables/use-as-value-help";
-import { emptiedKey, soleRow } from "../../composables/_shape";
+import { soleRow } from "../../composables/_shape";
 import type { TAsComponentProps, TAsRefSlotProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import AsInputControl from "../internal/as-input-control.vue";
@@ -183,14 +183,12 @@ watch(open, (isOpen) => {
   if (vh) vh.searchText.value = "";
 });
 
-// "×" empties the field as emptying an input does: an optional field is
-// unset; a required one holds `""` (string key) or `null` (any other key).
-const emptyValue = () => emptiedKey(props.field?.prop.type, props.optional);
-
+// "×" empties the field as emptying an input does: it writes the field's `emptiedValue`
+// (unset; on a business edit form `null`; a required field `""` for a string key, else `null`).
 const showClear = computed(() => {
   if (props.disabled || props.readonly || !vh) return false;
   const v = props.model.value;
-  return vh.searchText.value !== "" || (v != null && v !== emptyValue());
+  return vh.searchText.value !== "" || (v != null && v !== props.emptiedValue);
 });
 
 // Plain text input when there is no ValueHelpInfo or the target meta is unreachable.
@@ -205,7 +203,7 @@ const pickerShown = computed(
 // Runs after the cancel primitive has focused the input.
 function onClear() {
   inputText.value = "";
-  vh?.clear(emptyValue());
+  vh?.clear(props.emptiedValue);
 }
 const { t } = useAsTexts();
 </script>

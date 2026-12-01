@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 import { defineAnnotatedType } from "@atscript/typescript/utils";
-import { mountForm, objectType, stringProp, arrayType } from "./helpers";
+import { mountForm as mountAnyForm, objectType, stringProp, arrayType } from "./helpers";
+
+// These tests pin the technical (tri-state) optional machinery — "Not set", the
+// unset ×, the held editor — which stays supported (since 0.1.205 the default is
+// business).
+const mountForm: typeof mountAnyForm = (type, opts) =>
+  mountAnyForm(type, { optionalMode: "technical", ...opts });
 
 /**
  * Untranslated (no provider, no served texts) the built-in texts render

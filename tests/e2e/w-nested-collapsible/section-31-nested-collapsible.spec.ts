@@ -225,14 +225,13 @@ test.describe("Section 31 — nested-collapsible", () => {
     }
 
     // L4 leaves: Auto-adjust (checkbox, chromeless), Manual offset (optional
-    // number → renders AsNoData "Not set" button until enabled). The optional
-    // ones have no input control yet, so assert via the `.as-field-label`
-    // chrome rather than `getByLabel`.
+    // number). Assert the optional one via the `.as-field-label` chrome, which
+    // every optional mode renders.
     await expect(form(page).getByRole("checkbox", { name: "Auto-adjust" })).toBeVisible();
     await expect(fieldLabelByText(page, "Manual offset \\(minutes\\)")).toBeVisible();
 
     // L5 leaves: Channel (required select — input rendered), Lead time
-    // (optional → "Not set" placeholder).
+    // (optional).
     const channel = fieldByLabel(page, "Channel");
     await expect(channel).toBeVisible();
     await expect(channel).toHaveJSProperty("tagName", "SELECT");

@@ -28,6 +28,8 @@ export const UI_FORM_PREFIX_ICON = "ui.form.prefix.icon" as const;
 export const UI_FORM_SUFFIX = "ui.form.suffix" as const;
 export const UI_FORM_SUFFIX_REF = "ui.form.suffix.ref" as const;
 export const UI_FORM_SUFFIX_ICON = "ui.form.suffix.icon" as const;
+/** `@ui.form.optionalMode 'business' | 'technical'` — since 0.1.205. */
+export const UI_FORM_OPTIONAL_MODE = "ui.form.optionalMode" as const;
 
 // ── Table static (registered by @atscript/ui plugin) ─────────
 export const UI_TABLE_WIDTH = "ui.table.width" as const;

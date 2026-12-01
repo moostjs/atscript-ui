@@ -1,5 +1,9 @@
 import type { ClientLike, FilterExpr } from "@atscript/db-client";
+import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { escapeRegex } from "../shared/str";
+import { inferValueKind } from "../table/create-table-def";
+import type { ColumnValueKind } from "../table/types";
+import { coerceNumericText } from "../table/value-kind";
 import type { ResolvedValueHelp } from "./resolve";
 import type { ValueHelpInfo } from "./types";
 
@@ -178,7 +182,9 @@ export class ValueHelpClient {
         // description — never the columns or fill targets) + exact match on the value key
         const keyField = valueField ?? resolved.primaryKeys[0] ?? resolved.labelField;
         const fields = computeSelectFields(resolved, mode, valueField);
-        const search = buildOrFilter(text, fields, keyField) as FilterExpr;
+        const search = buildOrFilter(text, fields, keyField, resolved.targetType);
+        // Text no field can match (a name against a numeric dictionary): nothing to ask.
+        if (!search) return { items: [] };
         filter = scope ? ({ $and: [scope, search] } as FilterExpr) : search;
       }
     }
@@ -225,27 +231,62 @@ function computeSelectFields(
   return [...new Set(fields)];
 }
 
+/** Storage kinds the server matches text against (`$regex`): strings and whole numbers. */
+const TEXT_MATCHED: ReadonlySet<ColumnValueKind | undefined> = new Set<ColumnValueKind | undefined>(
+  ["string", "date", "isoDate", "integer"],
+);
+
 /**
- * Build a Uniquery `$or` filter for value-help search across multiple fields.
- * Uses regex startsWith (case-insensitive) on text fields + exact match on PK.
+ * Build a Uniquery `$or` filter for value-help search across multiple fields:
+ * a case-insensitive prefix `$regex` on each field the server matches text
+ * against, and an exact match on the key — typed by the key's storage kind, and
+ * only when `text` is a value of it (the server refuses `"Acme"` against a
+ * numeric key, and the whole `$or` with it). `undefined` when no condition is
+ * left. A field `targetType` does not describe keeps the old typing: regex, and
+ * a number key when the text is one.
  */
-function buildOrFilter(text: string, fields: string[], pkField: string): Record<string, unknown> {
+function buildOrFilter(
+  text: string,
+  fields: string[],
+  keyField: string,
+  targetType: TAtscriptAnnotatedType | undefined,
+): Record<string, unknown> | undefined {
+  const props = (targetType?.type as { props?: Map<string, TAtscriptAnnotatedType> } | undefined)
+    ?.props;
   const escaped = escapeRegex(text);
   const conditions: Record<string, unknown>[] = [];
 
   for (const field of fields) {
-    if (field !== pkField) {
+    if (field === keyField) continue;
+    const prop = props?.get(field);
+    if (!prop || TEXT_MATCHED.has(inferValueKind(prop))) {
       conditions.push({ [field]: { $regex: `/^${escaped}/i` } });
     }
   }
 
-  // Exact match on PK (parse as number for numeric PKs)
-  const asNum = Number(text);
-  if (!Number.isNaN(asNum)) {
-    conditions.push({ [pkField]: asNum });
-  } else {
-    conditions.push({ [pkField]: text });
-  }
+  const key = keyComparand(text, props?.get(keyField));
+  if (key !== undefined) conditions.push({ [keyField]: key });
 
-  return { $or: conditions };
+  return conditions.length > 0 ? { $or: conditions } : undefined;
+}
+
+/** `text` as a value of the key field, or `undefined` when it is none. */
+function keyComparand(text: string, prop: TAtscriptAnnotatedType | undefined): unknown {
+  if (!prop) {
+    const n = Number(text);
+    return Number.isNaN(n) ? text : n;
+  }
+  const kind = inferValueKind(prop);
+  switch (kind) {
+    case "number":
+    case "integer":
+    case "decimal":
+    case "long":
+    case "timestamp":
+      return coerceNumericText(text, kind);
+    case "boolean":
+      return undefined;
+    default:
+      return text;
+  }
 }

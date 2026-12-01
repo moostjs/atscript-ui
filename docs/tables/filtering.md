@@ -123,18 +123,19 @@ _Since 0.1.148._ A column also carries `valueKind` — the scalar storage kind
 filter guard checks. The filter UI follows it, so a column never offers a
 filter the server would refuse:
 
-| Atscript type                                            | `valueKind` | Filter kind                                                      |
-| -------------------------------------------------------- | ----------- | ---------------------------------------------------------------- |
-| `number.timestamp` (and `.created` / `.updated`)         | `timestamp` | `datetime` — see [Date and time filters](#date-and-time-filters) |
-| `string.isoDate`                                         | `isoDate`   | `datetime`                                                       |
-| `string.date`                                            | `date`      | `date`                                                           |
-| `number.int`, `@expect.int`, `@db.default.increment`…    | `integer`   | `number` (whole numbers only)                                    |
-| `number`                                                 | `number`    | `number`                                                         |
-| `decimal`                                                | `decimal`   | `number`                                                         |
-| `boolean`                                                | `boolean`   | `boolean` (`true` / `false`, or a [label](#boolean-labels))      |
-| `string`                                                 | `string`    | `text`                                                           |
-| a union of literals of one kind (`1 \| 2`, `'a' \| 'b'`) | that kind   | `enum`, with typed option values                                 |
-| arrays, objects, JSON, mixed unions                      | none        | as before, no value coercion                                     |
+| Atscript type                                            | `valueKind` | Filter kind                                                            |
+| -------------------------------------------------------- | ----------- | ---------------------------------------------------------------------- |
+| `number.timestamp` (and `.created` / `.updated`)         | `timestamp` | `datetime` — see [Date and time filters](#date-and-time-filters)       |
+| `string.isoDate`                                         | `isoDate`   | `datetime`                                                             |
+| `string.date`                                            | `date`      | `date`                                                                 |
+| `number.int`, `@expect.int`, `@db.default.increment`…    | `integer`   | `number` (whole numbers only)                                          |
+| `number`                                                 | `number`    | `number`                                                               |
+| `decimal`                                                | `decimal`   | `number`                                                               |
+| `long` (since 0.1.205)                                   | `long`      | `number`, typed as integer text within the 64-bit range (a text input) |
+| `boolean`                                                | `boolean`   | `boolean` (`true` / `false`, or a [label](#boolean-labels))            |
+| `string`                                                 | `string`    | `text`                                                                 |
+| a union of literals of one kind (`1 \| 2`, `'a' \| 'b'`) | that kind   | `enum`, with typed option values                                       |
+| arrays, objects, JSON, mixed unions                      | none        | as before, no value coercion                                           |
 
 A column whose `valueKind` is anything but `string` no longer offers the
 pattern conditions (`contains`, `starts`, `ends`, `regex`) — they compile to
@@ -289,6 +290,7 @@ the same whatever its source.
 | `number`                       | a number (`'5'` from a URL becomes `5`); an empty box stays unfilled, never `0`                                                                                        |
 | `integer`                      | a whole number; `5.5` is not a filter                                                                                                                                  |
 | `decimal`                      | a numeric **string** (`'12.50'`; a number from a URL is stringified) — decimals are strings end to end, so no digit is rounded, and the server accepts numeric strings |
+| `long`                         | integer **text** (`'9007199254740993'`; a whole number from a URL becomes its text) — never a JS number, so no digit is rounded; `5.5` is not a filter                 |
 | `boolean`                      | `true` / `false` (case-insensitive text becomes a boolean, and so does a [label](#boolean-labels); anything else is not a filter)                                      |
 | literal union dropdown         | the typed literal (`true`, `3`), not its string key                                                                                                                    |
 | anything else                  | as it is                                                                                                                                                               |

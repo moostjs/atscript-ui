@@ -24,6 +24,16 @@ export interface ChangeTrackingOrder {
     @ui.form.placeholder 'Anything the warehouse should know…'
     notes?: string
 
+    // The tri-state for this one field: "Not set" until switched on, an unset ×.
+    @meta.label 'Gate code'
+    @ui.form.optionalMode 'technical'
+    gateCode?: string
+
+    // Stored unset (not seeded): typed into and emptied again, it is no change.
+    @meta.label 'Delivery window'
+    @ui.form.placeholder 'e.g. 9:00–12:00'
+    deliveryWindow?: string
+
     // ── Merge-strategy nested object ────────────────────────
     // @db.patch.strategy 'merge' → only the changed leaf is emitted, not the
     // whole address sub-object (default strategy would REPLACE the whole thing).

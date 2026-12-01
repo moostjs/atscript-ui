@@ -6,11 +6,16 @@ import { useAsTriStateCheckbox } from "../../composables/use-as-tri-state-checkb
 import AsFieldShell from "./as-field-shell.vue";
 import AsOptionalClear from "../internal/as-optional-clear.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
+import { isTriState } from "../../composables/_shape";
 
 const props = defineProps<TAsComponentProps<boolean | undefined>>();
 
+const triState = computed(() => isTriState(props));
+// A business optional checkbox is a plain one: unset reads unchecked, never indeterminate;
+// a click writes `true` / `false`.
 const { checked, indeterminate, inputRef, onChange } = useAsTriStateCheckbox({
-  modelValue: () => props.model.value,
+  modelValue: () =>
+    props.optional && !triState.value ? (props.model.value ?? false) : props.model.value,
   onCommit: (v) => {
     props.model.value = v;
   },
@@ -67,7 +72,7 @@ const valueLabel = computed(() => {
         </label>
         <!-- Treat both undefined and null as 'unset' — DB-roundtripped null otherwise renders as "set". -->
         <AsOptionalClear
-          v-if="optional && !readonly && !disabled && model.value != null"
+          v-if="triState && !readonly && !disabled && model.value != null"
           @clear="onToggleOptional?.(false)"
         />
       </div>

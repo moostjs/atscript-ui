@@ -2,9 +2,13 @@
 import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
 import { OptionalFieldsForm } from "./schemas/optional-fields.as";
 import DarkToggle from "./_dark-toggle.vue";
+import { useRoute } from "vue-router";
 
 const { def, formData } = createAsFormDef(OptionalFieldsForm);
 const types = createDefaultTypes();
+// The page shows the tri-state ("technical"); `?mode=business` shows the same form with
+// plain inputs (the default since 0.1.205).
+const optionalMode = useRoute().query.mode === "business" ? "business" : "technical";
 
 function onSubmit(data: unknown) {
   console.log("OptionalFieldsForm submitted:", data);
@@ -40,6 +44,7 @@ function onSubmit(data: unknown) {
         :def="def"
         :form-data="formData"
         :types="types"
+        :optional-mode="optionalMode"
         hide-root-title
         first-validation="on-submit"
         data-testid="optional-fields-form"

@@ -17,7 +17,7 @@ This guide assumes you already have a Vue 3 + Vite project and you're comfortabl
 ## 1. Install
 
 ```bash
-pnpm add @atscript/ui @atscript/ui-fns @atscript/ui-styles @atscript/vue-form @atscript/vue-table vunor
+pnpm add @atscript/ui @atscript/ui-fns @atscript/ui-styles @atscript/vue-form @atscript/vue-table @atscript/db-client @uniqu/core vunor
 pnpm add -D @atscript/typescript unplugin-atscript unplugin-vue-components unocss
 ```
 
@@ -106,7 +106,7 @@ createApp(App).mount("#app");
 ::: warning installDynamicResolver
 `installDynamicResolver()` activates `@ui.fn.*` and `@ui.form.validate` — both compile annotation strings into runtime functions via `new Function`. Only call it if you trust every `.as` file in your build. Skip the call (and the import) if you only use static annotations.
 
-**SSR**: call this from the **client entry only** (e.g. `entry-client.ts`). Forms render on the client; the dynamic resolver has nothing to do on the server, and `new Function` in the Node entry widens the schema-injection surface for no upside.
+**SSR**: call it from both the client and the server entry (`entry-client.ts` and `entry-server.ts`). Forms render on the server too, and the server HTML must resolve the same values the client hydrates — see [Install the resolver](/forms/dynamic-fields#install-the-resolver).
 :::
 
 ## 6. Your first form

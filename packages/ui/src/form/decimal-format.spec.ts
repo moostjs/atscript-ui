@@ -222,6 +222,17 @@ describe("formatDecimalForDisplay", () => {
     });
     expect(out.includes("1,234.50")).toBe(true);
   });
+  // WHY: a cell passes no scale — Intl's currency digits would round the stored value (since 0.1.205).
+  it("currency without a scale shows every digit, at least the currency's own", () => {
+    const usd = (value: string) =>
+      formatDecimalForDisplay({ value, locale: "en-US", currency: "USD" });
+    expect(usd("12.505")).toBe("$12.505");
+    expect(usd("12.5")).toBe("$12.50");
+    expect(usd("12345678901234567.89")).toBe("$12,345,678,901,234,567.89");
+    expect(formatDecimalForDisplay({ value: "1234.50", locale: "en-US", currency: "JPY" })).toBe(
+      "¥1,234.50",
+    );
+  });
   it("unit appends to plain", () => {
     expect(formatDecimalForDisplay({ value: "4.25", scale: 2, locale: "en-US", unit: "kg" })).toBe(
       "4.25 kg",

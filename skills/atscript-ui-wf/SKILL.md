@@ -32,7 +32,7 @@ npx skills add moostjs/atscript-db      # sibling — needed only if persisting 
 
 ```bash
 # Client
-pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/vue-form @atscript/vue-wf vue
+pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/vue-form @atscript/vue-wf @atscript/db-client vue
 
 # Server
 pnpm add @atscript/moost-wf moost @moostjs/event-http @moostjs/event-wf

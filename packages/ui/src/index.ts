@@ -26,6 +26,7 @@ export {
   UI_FORM_SUFFIX,
   UI_FORM_SUFFIX_REF,
   UI_FORM_SUFFIX_ICON,
+  UI_FORM_OPTIONAL_MODE,
   // Table static
   UI_TABLE_WIDTH,
   UI_TABLE_FILL,
@@ -113,6 +114,16 @@ export { isArrayField, isObjectField, isUnionField, isTupleField } from "./form/
 export { createFormDef, buildUnionVariants } from "./form/create-form-def";
 export type { CreateFormDefOptions } from "./form/create-form-def";
 
+// ── Optional fields: business / technical (since 0.1.205) ───
+export {
+  setDefaultOptionalMode,
+  getDefaultOptionalMode,
+  resolveOptionalMode,
+  emptiedValue,
+} from "./form/optional-mode";
+export type { TOptionalMode } from "./form/optional-mode";
+export { normalizeLoadedEmpty } from "./form/loaded-empty";
+
 // ── Declared form actions (host-fired action gating) ────────
 export { getDeclaredFormActions } from "./form/form-actions";
 export type { FormActionInfo } from "./form/form-actions";
@@ -174,6 +185,7 @@ export type {
 // ── Form diff engine (framework-agnostic) ───────────────────
 export { buildFormDiff, deepEqual } from "./form/diff";
 export { omitSkippedNavFields } from "./form/skipped-nav";
+export { omitDerivedFields } from "./form/omit-derived";
 export type { FormDiffResult, FormDiffOptions, FormFieldChange } from "./form/diff";
 
 // ── Per-field dirty predicate (framework-agnostic) ──────────
@@ -258,7 +270,14 @@ export type {
 
 // ── Table definition builder ────────────────────────────────
 export { createTableDef } from "./table/create-table-def";
-export { NUMERIC_VALUE_KINDS, optionValue } from "./table/value-kind";
+export {
+  NUMERIC_VALUE_KINDS,
+  coerceNumericText,
+  isNumericText,
+  optionValue,
+} from "./table/value-kind";
+// Orders two `decimal` / `long` values exactly (since 0.1.205).
+export { compareExact } from "@atscript/db/meta";
 
 // ── Value-help (unified options resolution) ─────────────────
 export {

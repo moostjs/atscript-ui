@@ -112,8 +112,8 @@ Locale-formatted, right-aligned, tabular-nums. Reads four pieces of
 `.as` metadata off `column`:
 
 - `@db.amount.currency 'USD'` → `column.currencyCode`. Wins over
-  precision; `Intl.NumberFormat` derives the fraction digits from
-  CLDR.
+  precision; `Intl.NumberFormat` paints the symbol, with at least the
+  currency's fraction digits from CLDR (`12.5` → `$12.50`).
 - `@db.amount.currency.ref 'currency'` → `column.currencyRefField`.
   Per-row currency code; the cell reads `row[refField]`.
 - `@db.column.precision 4` → `column.precisionScale`. Static fraction
@@ -128,6 +128,16 @@ them in its `getSerializeOptions()` override.
 
 Shares `formatDecimalForDisplay` with `<AsNumber>` so form input and
 table cell render identically.
+
+A `decimal` or `long` column renders here too (`type: 'number'`). Its value
+arrives as text and is shown from that text, never through a JS number — in
+this cell and in `AsTableCellValue` (since 0.1.205): no digit is rounded (a
+long above 2^53, a decimal past 15 significant digits), and without
+`@db.column.precision` a decimal keeps the fraction digits it is served with
+(`"12.50"` from PostgreSQL or MySQL shows two). A currency amount too:
+`Intl.NumberFormat` formats it from its text, never rounded to the
+currency's digits (`"12.505"` USD shows `$12.505`, `"1234.50"` JPY
+`¥1,234.50`).
 
 ### `AsCellDate`
 

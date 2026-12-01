@@ -28,7 +28,6 @@ import {
   DB_UNIT_REF,
   META_DESCRIPTION,
   META_LABEL,
-  META_READONLY,
   UI_FORM_COMPONENT,
   UI_FORM_FN_OPTIONS,
   UI_FORM_FN_READONLY,
@@ -68,22 +67,18 @@ export interface CreateFormDefOptions {
   versionColumn?: string;
   /**
    * `meta.fields` of the `/meta` the type came from — pass it for a form over
-   * a served type. Marks `derived` (read-only, never validated, never
-   * required, never sent) a field it flags `computed` (a server before
-   * `@atscript/db` 0.1.205 leaves `@db.compute` out of the type). A top-level
-   * `@meta.readonly` field the form never writes — the marker a
-   * `@db.view.writable` view's own fields (join columns, aliases) are served
-   * with — becomes `derived` with `servedReadonly`: read-only, never
-   * validated, never required, but a changed value is still sent (the client
-   * can't tell a view's own field from a table's read-only one; the view's
-   * controller drops its own keys from a write). A read-only field the form
-   * writes stays an ordinary one: one a pick fills (`@ui.valueHelp.fill`), one
-   * `@ui.form.fn.value` computes, and one `@ui.form.fn.readonly` can make
-   * editable. Root-table concept; not propagated into nested recursive calls.
-   * Since 0.1.147; `@meta.readonly` since 0.1.203 (`@atscript/db` 0.1.205
-   * serves it).
+   * a served type. A field it marks `readOnly` (`@atscript/db` ≥ 0.1.209: a
+   * field not in the endpoint's write model — derived, computed, a writable
+   * view's own field, or one a permission overlay marks) is `derived`:
+   * read-only, never validated, never required, never sent. A read-only field
+   * the form writes itself stays an ordinary one — one a pick fills
+   * (`@ui.valueHelp.fill`), one `@ui.form.fn.value` computes, one
+   * `@ui.form.fn.readonly` can make editable: it is sent, and the server drops
+   * the key. Root-table concept; not propagated into nested recursive calls.
+   * Since 0.1.147; `readOnly` since 0.1.205 (before, the `computed` flag and a
+   * served `@meta.readonly`).
    */
-  metaFields?: Record<string, { computed?: boolean }>;
+  metaFields?: Record<string, { readOnly?: boolean }>;
   /**
    * What the form is for. `"edit"` — the form edits a stored row and is sent
    * as an update: an `@db.onUpdate.now` field (`number.timestamp.updated`) or
@@ -97,6 +92,10 @@ export interface CreateFormDefOptions {
    * server only fills it when the value is left out and it has
    * `@db.default.now`, or is an `@db.onUpdate.inc` counter (`0`). Since
    * 0.1.154; `@db.onUpdate.inc` since 0.1.159.
+   *
+   * `"edit"` also sets `FormDef.edit`: an emptied optional field then holds
+   * its empty value (`""`, `null` or `false`; business mode, see
+   * `emptiedValue`), so a whole-record update clears it too. Since 0.1.205.
    */
   mode?: "create" | "edit";
 }
@@ -141,13 +140,14 @@ function unnamed(field: FormFieldDef): FormFieldDef {
  *
  * A server-computed field — `@db.column.derived`, a computed view column
  * (`@db.compute`) or a host-computed one (`@db.compute.host`) — is marked
- * `derived` straight from its metadata; a served field the server owns, from
- * `opts.metaFields`; an update-stamped field (see `CreateFormDefOptions.mode`),
- * when `opts.mode` is `"edit"`. Over a compiled `@db.view.writable` view type,
- * a field the view declares itself (a join column, a computed field) is
- * `derived` as well — its controller drops it from every write — unless the
- * form writes it (a pick's fill target, a `@ui.form.fn.value` or
- * `@ui.form.fn.readonly` field). Since 0.1.204.
+ * `derived` straight from its metadata; a served field `/meta` marks
+ * `readOnly`, from `opts.metaFields`; an update-stamped field (see
+ * `CreateFormDefOptions.mode`), when `opts.mode` is `"edit"`. Over a compiled
+ * `@db.view.writable` view type, a field the view declares itself (a join
+ * column, a computed field) is `derived` as well — its controller drops it
+ * from every write. A `readOnly` or own field the form writes stays an
+ * ordinary one (a pick's fill target, a `@ui.form.fn.value` or
+ * `@ui.form.fn.readonly` field). Since 0.1.204; `readOnly` since 0.1.205.
  *
  * A navigation field (`@db.rel.from` / `.to` / `.via` / `.store`) is left out unless it
  * carries a `@ui.form.*` annotation of its own (see {@link isSkippedNavField}).
@@ -158,10 +158,12 @@ function unnamed(field: FormFieldDef): FormFieldDef {
  * becomes a nested object field, since inlining it would never end.
  */
 export function createFormDef(type: TAtscriptAnnotatedType, opts?: CreateFormDefOptions): FormDef {
-  const def = buildFormDef(type, opts?.mode === "edit", opts ?? {});
-  // The mark travels with the def: a renderer reads it off the def, whatever wraps it (a
+  const edit = opts?.mode === "edit";
+  const def = buildFormDef(type, edit, opts ?? {});
+  // The marks travel with the def: a renderer reads them off the def, whatever wraps it (a
   // reactive proxy loses the identity of `type`).
   if (isServedType(type)) def.served = true;
+  if (edit) def.edit = true;
   return def;
 }
 
@@ -306,16 +308,12 @@ function collectFields(
 
 /**
  * Marks `derived` the fields the server owns although their own metadata does
- * not say so: a column `metaFields` flags `computed`; unless the form writes
- * it, a field a compiled `@db.view.writable` view declares itself
- * (`writableViewReadOnlyFields`, with the leaves of one rendered inline); and,
- * with `servedReadonly` (still diffed), a top-level served `@meta.readonly`
- * field the form never writes (a view's own fields are top-level; see
- * `CreateFormDefOptions.metaFields`). The type's knowledge wins over that
- * ambiguous served marker. Root def only: only the root form is written
- * through the view's controller, and `metaFields` keys are root paths. The
- * def gets a copy: a recursive type's field defs may be shared with nested
- * defs.
+ * not say so — unless the form writes them ({@link writtenByForm}): a field
+ * `/meta` marks `readOnly` (`metaFields`; see {@link servedReadOnly}), and a field a compiled
+ * `@db.view.writable` view declares itself (`writableViewReadOnlyFields`, with
+ * the leaves of one rendered inline). Root def only: only the root form is
+ * written through the endpoint, and `metaFields` keys are root paths. The def
+ * gets a copy: a recursive type's field defs may be shared with nested defs.
  */
 function markServerOwned(
   fields: CollectedField[],
@@ -330,23 +328,39 @@ function markServerOwned(
     for (const f of field.valueHelpInfo?.fill ?? []) filled.add(parent + f.local);
   }
   for (const c of fields) {
-    const { path, prop, derived } = c.field;
-    if (derived) continue;
-    if (metaFields?.[path]?.computed) {
-      c.field = { ...c.field, derived: true };
-      continue;
-    }
-    if (writtenByForm(c.field, filled)) continue;
-    if (own.has(path.split(".", 1)[0]!)) {
-      c.field = { ...c.field, derived: true };
-    } else if (
-      metaFields &&
-      !path.includes(".") &&
-      getFieldMeta(prop, META_READONLY) !== undefined
+    const { path, derived } = c.field;
+    if (derived || writtenByForm(c.field, filled)) continue;
+    // A leaf of an object rendered inline is read-only with its top-level field.
+    const head = path.split(".", 1)[0]!;
+    if (
+      own.has(head) ||
+      (metaFields &&
+        (servedReadOnly(metaFields, path) || (head !== path && servedReadOnly(metaFields, head))))
     ) {
-      c.field = { ...c.field, derived: true, servedReadonly: true };
+      c.field = { ...c.field, derived: true };
     }
   }
+}
+
+/**
+ * Whether `/meta` marks `path` read-only: its own entry, or — an object field
+ * (`/meta` lists the leaves only) — every leaf under it. Every leaf, not one: a
+ * permission layer may mark a single leaf read-only.
+ */
+function servedReadOnly(
+  metaFields: NonNullable<CreateFormDefOptions["metaFields"]>,
+  path: string,
+): boolean {
+  const entry = metaFields[path];
+  if (entry) return entry.readOnly === true;
+  const prefix = `${path}.`;
+  let leaves = 0;
+  for (const key in metaFields) {
+    if (!key.startsWith(prefix)) continue;
+    if (!metaFields[key]?.readOnly) return false;
+    leaves++;
+  }
+  return leaves > 0;
 }
 
 /**
@@ -610,6 +624,8 @@ function buildFieldDef(path: string, prop: TAtscriptAnnotatedType, edit: boolean
   // `number.timestamp` (epoch-ms primitive) → render as datetime out of
   // the box, matching the cell-side `inferDisplayType` rule.
   const tagType = isTimestamp ? "datetime" : undefined;
+  // A `long` (exact integer text, since 0.1.205) falls through to the text input:
+  // the number inputs commit JS numbers, which a 64-bit integer does not fit.
   return {
     ...base,
     type:

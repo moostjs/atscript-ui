@@ -11,7 +11,6 @@ import type {
 } from "@atscript/ui";
 import { stableValueKey } from "@atscript/ui-table";
 import {
-  NUMERIC_VALUE_KINDS,
   VALUE_HELP_OPTIONS_CAP,
   ValueHelpClient,
   fetchDistinctValues,
@@ -128,7 +127,6 @@ export function createDistinctPager(
   opts?: { texts?: MetaEntryOptions["texts"]; clientFactory?: ClientFactory },
 ) {
   const { url, field } = column.distinct!;
-  const numeric = column.valueKind !== undefined && NUMERIC_VALUE_KINDS.has(column.valueKind);
   const paged = column.sortable;
 
   return async function fetch(
@@ -150,7 +148,7 @@ export function createDistinctPager(
           limit: size,
           skip,
           sortable: paged,
-          numeric,
+          valueKind: column.valueKind,
           filter: scope,
         },
       );

@@ -236,6 +236,11 @@ with its defaults; subsequent picks switch through the stash.
 Closing the placeholder sets `primaryContact` back to `undefined` and
 clears the stash.
 
+An optional union keeps this placeholder in every
+[optional mode](/forms/validation#optional-fields). A nullable field
+(`notes?: string | null`) is a union too; declare `notes?: string` for a
+plain input.
+
 Emptying the input of a primitive variant (`reference?: string | number`)
 unsets the union too — the [emptied-input rule](/forms/validation#emptied-inputs).
 The variant stays while its input has focus, so the user can type on; the

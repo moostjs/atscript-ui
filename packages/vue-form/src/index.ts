@@ -157,6 +157,16 @@ export {
   type ClientFactory,
   type TypedClientFactory,
 } from "@atscript/ui";
+// Optional fields: business / technical (since 0.1.205) — set the app-wide mode next to
+// `createDefaultTypes()`.
+export {
+  setDefaultOptionalMode,
+  getDefaultOptionalMode,
+  resolveOptionalMode,
+  emptiedValue,
+  UI_FORM_OPTIONAL_MODE,
+  type TOptionalMode,
+} from "@atscript/ui";
 // Framework-agnostic helpers used alongside the container-renderer
 // composables — re-exported so consumers don't reach into the transitive
 // `@atscript/ui` dep.

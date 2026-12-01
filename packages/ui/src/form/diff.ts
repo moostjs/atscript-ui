@@ -84,7 +84,11 @@ export interface FormDiffResult {
  * (`{ value: domainData }`) so this reuses {@link getByPath}.
  *
  * Revert-aware: a value edited back to its baseline produces no change and no
- * patch entry.
+ * patch entry. A value stored unset (`null` / absent) that the form now holds
+ * as `""` is no change either, at any depth — a field typed into and emptied
+ * again, an optional text emptied on an edit form (since 0.1.205). The reverse
+ * is a change: a stored `""` that is now unset is sent as `null`. Emptying a
+ * stored value is a change to `""` / `null` / `false`.
  *
  * Snapshot contract: the result is NOT a deep copy. `$insert` items, `$replace`
  * arrays, scalar leaf values, and `changes[].before/after` all hold live
@@ -184,11 +188,11 @@ function diffFields(
 ): void {
   for (const field of fields) {
     // Never a change, never a SET: phantoms (ui.action / paragraph) carry no
-    // data, a derived column is server-computed (a written value is dropped;
-    // a served read-only one is diffed), the version column travels only via $cas.
+    // data, a derived field is server-owned (a written value is dropped), the
+    // version column travels only via $cas.
     if (
       field.phantom ||
-      (field.derived && !field.servedReadonly) ||
+      field.derived ||
       (versionColumn !== undefined && !prefix && field.path === versionColumn)
     ) {
       continue;
@@ -242,7 +246,7 @@ function diffLeafRoot(
   const field = def.rootField;
   const before = getByPath(baseline, "");
   const after = getByPath(current, "");
-  if (deepEqual(before, after)) return;
+  if (sameStored(before, after)) return;
   const mergePaths = leafRootMergePaths(def.type);
   if (isArrayField(field)) {
     const arrayPatch = diffArray(field, before, after, mergePaths.has(LEAF_ROOT_KEY));
@@ -267,7 +271,7 @@ function diffScalarField(
 ): void {
   const before = getByPath(baseline, fullPath);
   const after = getByPath(current, fullPath);
-  if (deepEqual(before, after)) return;
+  if (sameStored(before, after)) return;
 
   changes.push({ path: fullPath, kind: "set", before, after });
   const value = wholeValue(fullPath, before, after, mergePaths) ?? null;
@@ -403,7 +407,7 @@ function diffArrayField(
 ): void {
   const before = getByPath(baseline, fullPath);
   const after = getByPath(current, fullPath);
-  if (deepEqual(before, after)) return;
+  if (sameStored(before, after)) return;
 
   const value =
     getFieldMeta(field.prop, DB_JSON) !== undefined ||
@@ -527,7 +531,7 @@ function diffKeyedArray(
       continue;
     }
     if (afterKeys[kept++] !== k) return { $replace: after };
-    if (deepEqual(prev, el)) continue;
+    if (sameStored(prev, el)) continue;
     const partial = buildKeyedUpdate(prev, el, keyProps);
     if (!partial) continue;
     if (incomplete(el)) return { $replace: after };
@@ -562,7 +566,7 @@ function buildKeyedUpdate(
     if (keyProps.includes(k)) continue;
     const a = prev[k];
     const b = next[k];
-    if (!deepEqual(a, b)) {
+    if (!sameStored(a, b)) {
       partial[k] = b === undefined ? null : b;
       changed = true;
     }
@@ -728,14 +732,30 @@ function stableKey(v: unknown): string {
  * unchanged. The patch cannot tell them apart either: it sends a cleared value
  * as `null`.
  *
- * The single comparator shared across the form engine: diff, conflict
- * detection ({@link buildFormRebase}), and apply all route through this — never
- * reimplement equality elsewhere.
+ * The single comparator shared across the form engine — the diff and conflict
+ * detection ({@link buildFormRebase}) — never reimplement equality elsewhere.
  */
 export function deepEqual(a: unknown, b: unknown): boolean {
+  return equal(a, b, false);
+}
+
+/**
+ * Whether the form's `after` leaves the stored `before` unchanged: {@link deepEqual},
+ * and a value stored unset (`null` / `undefined` / absent) that now holds `""` is
+ * unchanged too, at any depth — a field the user typed into and emptied again, an
+ * optional text emptied on an edit form (business mode), a field switched on and
+ * left empty. Asymmetric: a stored `""` that is now unset is a change. Since 0.1.205.
+ */
+function sameStored(before: unknown, after: unknown): boolean {
+  return equal(before, after, true);
+}
+
+/** {@link deepEqual}; with `emptyText`, also `b === ""` over an unset `a` ({@link sameStored}). */
+function equal(a: unknown, b: unknown, emptyText: boolean): boolean {
   if (a === b) return true;
-  if (a === null || a === undefined || b === null || b === undefined) {
-    return (a === null || a === undefined) && (b === null || b === undefined);
+  const aUnset = a === null || a === undefined;
+  if (aUnset || b === null || b === undefined) {
+    return aUnset && (b === null || b === undefined || (emptyText && b === ""));
   }
   // NaN: `===` is false but a value reverted to a NaN baseline is unchanged.
   if (typeof a === "number" && typeof b === "number") return Number.isNaN(a) && Number.isNaN(b);
@@ -747,7 +767,7 @@ export function deepEqual(a: unknown, b: unknown): boolean {
   if (aIsArr && bIsArr) {
     if (a.length !== b.length) return false;
     for (let i = 0; i < a.length; i++) {
-      if (!deepEqual(a[i], b[i])) return false;
+      if (!equal(a[i], b[i], emptyText)) return false;
     }
     return true;
   }
@@ -756,10 +776,10 @@ export function deepEqual(a: unknown, b: unknown): boolean {
   const bo = b as Record<string, unknown>;
   // An absent prop reads as `undefined`, so it equals one that is unset.
   for (const k of Object.keys(ao)) {
-    if (!deepEqual(ao[k], Object.hasOwn(bo, k) ? bo[k] : undefined)) return false;
+    if (!equal(ao[k], Object.hasOwn(bo, k) ? bo[k] : undefined, emptyText)) return false;
   }
   for (const k of Object.keys(bo)) {
-    if (!Object.hasOwn(ao, k) && bo[k] !== undefined && bo[k] !== null) return false;
+    if (!Object.hasOwn(ao, k) && !equal(undefined, bo[k], emptyText)) return false;
   }
   return true;
 }

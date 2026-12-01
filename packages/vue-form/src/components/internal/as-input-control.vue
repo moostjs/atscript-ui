@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { TAsComponentProps } from "../types";
-import { committedText, committedValue } from "../../composables/_shape";
 
 // `inputId` is supplied per-mount by AsFieldShell's slot so the chrome and
 // the input share the same id. Other a11y wiring (`ariaDescribedBy`, etc.)
@@ -13,19 +12,16 @@ const props = defineProps<
 >();
 
 /**
- * The model as the input edits it. Emptied, the input commits `undefined` on
- * an optional field; on a required one `""`, or `null` for the native number
- * input (AsNumber without adornments) — the rule of the other number inputs.
+ * The model as the input edits it. Emptied (text, or the native number input),
+ * the input commits the field's `emptiedValue` (AsField resolves it: unset,
+ * `""` or `null`).
  */
 const inputModel = computed({
   // read-only: the value as `@ui.valueLabel` shows it, with its text (since 0.1.190)
   get: () =>
     props.readonly && props.valueLabel !== undefined ? props.valueLabel : props.model.value,
   set: (v: unknown) => {
-    props.model.value =
-      v === "" && props.type === "number"
-        ? committedValue(null, props.optional)
-        : committedText(v, props.optional);
+    props.model.value = v === "" ? props.emptiedValue : v;
   },
 });
 

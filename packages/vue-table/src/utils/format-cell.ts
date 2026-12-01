@@ -1,4 +1,4 @@
-import { str, getUiTexts, type UiT } from "@atscript/ui";
+import { formatDecimalForDisplay, str, getUiTexts, type UiT } from "@atscript/ui";
 
 // Fallback formatter has no column metadata (currency/unit), so it must not
 // group — grouping is reserved for measured values rendered by <AsCellNumber>.
@@ -14,13 +14,14 @@ export function formatCellValue(value: unknown, type: string, t: UiT = getUiText
   switch (type) {
     case "boolean":
       return t(value ? "UI_YES" : "UI_NO");
-    case "number": {
-      // `decimal` fields arrive as strings on the wire (e.g. "19.99"); coerce
-      // so the default cell doesn't regress to an unformatted string when no
-      // <AsCellNumber> override is wired.
-      const n = typeof value === "number" ? value : Number(value);
-      return Number.isFinite(n) ? numberFmt.format(n) : str(value);
-    }
+    case "number":
+      // `decimal` and `long` values arrive as text (e.g. "19.99", "9223372036854775807"):
+      // shown as given, with the locale's decimal separator — never through a JS number,
+      // which would round them. Malformed text passes through verbatim.
+      if (typeof value === "string") return formatDecimalForDisplay({ value, useGrouping: false });
+      return typeof value === "number" && Number.isFinite(value)
+        ? numberFmt.format(value)
+        : str(value);
     case "date": {
       if (value instanceof Date) return dateFmt.format(value);
       if (typeof value === "string" || typeof value === "number") {

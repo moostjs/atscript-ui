@@ -39,6 +39,40 @@ describe("sortRowsLocally", () => {
     );
     expect(out.map((r) => r.o.v)).toEqual([1, 2]);
   });
+
+  // WHY: decimal / long values are text — compared as text, -10 sorts after -5 and 9 after 100 (since 0.1.205).
+  it("orders exact-number fields (decimal, long) by value; unset values first", () => {
+    const rows = [
+      "9",
+      "-5",
+      "100",
+      "-10",
+      undefined,
+      "10",
+      "9007199254740993",
+      "9007199254740992.5",
+    ].map((amount) => ({ amount }));
+    const by = (direction: "asc" | "desc") =>
+      sortRowsLocally(rows, [{ field: "amount", direction }], undefined, new Set(["amount"])).map(
+        (r) => r.amount,
+      );
+    expect(by("asc")).toEqual([
+      undefined,
+      "-10",
+      "-5",
+      "9",
+      "10",
+      "100",
+      "9007199254740992.5",
+      "9007199254740993",
+    ]);
+    expect(by("desc")[0]).toBe("9007199254740993");
+    // without `exactFields` the same values sort as text: "100" before "9"
+    const text = sortRowsLocally(rows, [{ field: "amount", direction: "asc" }]).map(
+      (r) => r.amount,
+    );
+    expect(text.indexOf("100")).toBeLessThan(text.indexOf("9"));
+  });
 });
 
 function asString(v: unknown): string {

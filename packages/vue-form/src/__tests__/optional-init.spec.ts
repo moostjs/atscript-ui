@@ -1,6 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { nextTick } from "vue";
-import { mountForm } from "./helpers";
+import { mountForm as mountAnyForm } from "./helpers";
+
+// These tests pin the technical (tri-state) optional machinery — "Not set", the
+// unset ×, the held editor — which stays supported (since 0.1.205 the default is
+// business).
+const mountForm: typeof mountAnyForm = (type, opts) =>
+  mountAnyForm(type, { optionalMode: "technical", ...opts });
 
 // Regression: clicking the AsFieldShell empty-state placeholder on an
 // optional LEAF field must transition the field to an editable state.

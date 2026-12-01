@@ -1,4 +1,16 @@
-import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import type { TOptionalMode } from "@atscript/ui";
+
+/**
+ * Whether an input shows the optional tri-state — the "Not set" placeholder and
+ * the unset × (since 0.1.205): an optional field in the `"technical"` mode. An
+ * optional field without `optionalMode` is `"business"`: a plain input.
+ */
+export function isTriState(props: {
+  optional?: boolean | undefined;
+  optionalMode?: TOptionalMode | undefined;
+}): boolean {
+  return !!props.optional && props.optionalMode === "technical";
+}
 
 /**
  * Match the input shape on commit: `null`/`undefined` model → write the
@@ -16,43 +28,6 @@ export function preserveShape(
   if (original === null || original === undefined) return normalized;
   if (typeof original === "string") return normalized;
   return Number(normalized);
-}
-
-/**
- * The value an emptied input commits: `undefined` (omitted) on an optional
- * field — `null` is not a value of `name?: T`, and atscript >= 0.1.103
- * rejects it there when the field also carries `@meta.required` — else
- * `null`. Shared by the number / decimal / date / datetime / time inputs and
- * the native number input of the text control.
- */
-export function committedValue<T>(
-  value: T | null,
-  optional: boolean | undefined,
-): T | null | undefined {
-  return value === null && optional ? undefined : value;
-}
-
-/**
- * The value an emptied text input commits: `undefined` (omitted) on an
- * optional field, like {@link committedValue}; `""` on a required one. Used by
- * the text control (which also renders the reference input's plain-text
- * fallback).
- */
-export function committedText(value: unknown, optional: boolean | undefined): unknown {
-  return value === "" && optional ? undefined : value;
-}
-
-/**
- * The value an emptied reference commits — the picker's "×" and the empty
- * option of a dropdown bound to a dictionary: `undefined` on an optional
- * field; else `""` for a string key and `null` for any other (a number id).
- */
-export function emptiedKey(
-  type: TAtscriptAnnotatedType["type"] | undefined,
-  optional: boolean | undefined,
-): unknown {
-  const stringKey = type?.kind === "" && type.designType === "string";
-  return stringKey ? committedText("", optional) : committedValue(null, optional);
 }
 
 /**

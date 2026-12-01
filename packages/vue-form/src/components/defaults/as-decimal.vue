@@ -5,7 +5,6 @@ import AsFieldShell from "./as-field-shell.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useAsDecimal } from "../../composables/use-as-decimal";
 import { useAsDualInput } from "../../composables/use-as-dual-input";
-import { committedValue } from "../../composables/_shape";
 
 /**
  * Default decimal renderer — the "bank UX": one bordered shell with an
@@ -30,7 +29,7 @@ const { scale, decimalSeparator, rawValue, parts, setFromInput, setFromParts } =
   scale: () => props.scale,
   storageScale: () => props.precisionScale,
   onCommit: (v) => {
-    props.model.value = committedValue(v, props.optional);
+    props.model.value = v === null ? (props.emptiedValue as null | undefined) : v;
   },
 });
 

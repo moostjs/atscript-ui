@@ -48,13 +48,29 @@ describe("fetchDistinctValues", () => {
 
   it("searches numbers by equality; non-numeric text sends no request", async () => {
     const { aggregate, dv } = setup([{ n: 7 }]);
-    await dv.values("n", { text: "7", numeric: true });
+    await dv.values("n", { text: "7", valueKind: "number" });
     expect(aggregate.mock.calls[0][0].filter).toEqual({ n: 7 });
     aggregate.mockClear();
-    expect(await dv.values("n", { text: "x", numeric: true })).toEqual({
+    expect(await dv.values("n", { text: "x", valueKind: "number" })).toEqual({
       items: [],
       hasMore: false,
     });
+    expect(aggregate).not.toHaveBeenCalled();
+  });
+
+  // WHY: a long beyond 2^53 through Number() would match another value (since 0.1.205).
+  it("searches a decimal / long by its exact text, never a rounded number", async () => {
+    const { aggregate, dv } = setup();
+    await dv.values("big", { text: " 9007199254740993 ", valueKind: "long" });
+    expect(aggregate.mock.calls[0][0].filter).toEqual({ big: "9007199254740993" });
+    await dv.values("price", { text: "12.50", valueKind: "decimal" });
+    expect(aggregate.mock.calls[1][0].filter).toEqual({ price: "12.50" });
+    aggregate.mockClear();
+    // a fraction, or a value beyond the 64-bit range, is no long
+    expect((await dv.values("big", { text: "1.5", valueKind: "long" })).items).toEqual([]);
+    expect(
+      (await dv.values("big", { text: "99999999999999999999", valueKind: "long" })).items,
+    ).toEqual([]);
     expect(aggregate).not.toHaveBeenCalled();
   });
 

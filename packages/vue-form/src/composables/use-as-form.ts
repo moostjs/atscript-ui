@@ -21,6 +21,8 @@ import {
   getFormValidator,
   iteratePathAncestors,
   mergeErrorMaps,
+  normalizeLoadedEmpty,
+  omitDerivedFields,
   omitPaths,
   omitSkippedNavFields,
   resolveFormProp,
@@ -35,6 +37,7 @@ import {
   type FormDef,
   type FormDiffOptions,
   type FormFieldChange,
+  type TOptionalMode,
 } from "@atscript/ui";
 import type { TFnScope } from "@atscript/ui-fns";
 import {
@@ -44,6 +47,7 @@ import {
   DISMISS_EXTERNAL_AT_KEY,
   ERRORS_KEY,
   FORM_NORMALIZED_DATA_KEY,
+  FORM_OPTIONAL_KEY,
   FORM_PATCH_KEY,
   HIDE_ROOT_TITLE_KEY,
   LOCK_KEY,
@@ -116,6 +120,13 @@ export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
   clientFactory?: () => ClientFactory | undefined;
   /** Suppress the root field's title (use when the chrome already shows the form's label). */
   hideRootTitle?: () => boolean | undefined;
+  /**
+   * How the form offers its optional scalar fields (matches `Props.optionalMode`):
+   * `"business"` (a plain input) or `"technical"` (the tri-state). Unset: the
+   * app-wide default (`setDefaultOptionalMode`, else `"business"`). A field's
+   * `@ui.form.optionalMode` wins. Read when the fields mount. Since 0.1.205.
+   */
+  optionalMode?: () => TOptionalMode | undefined;
   /**
    * Busy-state flag. When `true`, the form is locked (inert + overlay) and the
    * default submit button is disabled. `<AsWfForm>` wires this to its
@@ -381,6 +392,20 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // re-detect on a data swap, so the subtree must remount to re-pick.
   const remountKey = ref(0);
 
+  // ── Loaded data ─────────────────────────────────────────────
+  // A loaded `""` on an optional field whose type refuses it (an e-mail, a number, a key)
+  // would fail validation on a field the user never touched: as the data arrives, it
+  // becomes the field's emptied value, in place (since 0.1.205). Registered before the
+  // change tracker, so its baseline is taken from the normalized data.
+  watch(
+    () => (data.value as { value?: unknown }).value,
+    (value) => {
+      const def = options.def();
+      normalizeLoadedEmpty(def, value, { mode: options.optionalMode?.(), edit: def.edit === true });
+    },
+    { flush: "sync", immediate: true },
+  );
+
   // ── Change tracking (opt-in) ────────────────────────────────
   // Read the flag once at setup (matches `hideRootTitle` handling). OFF means
   // zero overhead: no baseline snapshot, no deep watch, and `useAsFormPatch()`
@@ -418,6 +443,10 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     computed(() => options.components?.()),
   );
   provide(HIDE_ROOT_TITLE_KEY, options.hideRootTitle?.() === true);
+  provide(FORM_OPTIONAL_KEY, {
+    mode: computed(() => options.optionalMode?.()),
+    edit: computed(() => options.def().edit === true),
+  });
 
   // ── External errors with dismissal state ────────────────────
   const ext = useAsExternalErrors({ source: () => options.errors?.() });
@@ -651,13 +680,22 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     return getDeclaredFormActions(def).some((a) => a.id === actionId);
   }
 
+  /**
+   * What the form sends — on submit and with an action: without the related rows of
+   * navigation fields the form leaves out (loaded with `$with`, never rendered or
+   * validated) and without the fields the server owns (`derived`: `/meta` `readOnly`,
+   * computed, …).
+   */
+  function outgoing<T>(def: FormDef, data: T): T {
+    return omitDerivedFields(def, omitSkippedNavFields(def, data));
+  }
+
   function invokeAction(name: string) {
-    // The data an action carries is what a submit would send: normalized
-    // (`@normalize.*`), without the navigation fields the form leaves out.
+    // The data an action carries is what a submit would send, normalized (`@normalize.*`).
     // Not validated — an action is not a submit (a workflow validates a
     // `withData` action's data deep-partial on the server).
     const def = options.def();
-    const data = omitSkippedNavFields(def, formValidator.value.normalize(domainData()));
+    const data = outgoing(def, formValidator.value.normalize(domainData()));
     if (supportsAction(def, name)) {
       options.emits?.action?.(name, data);
     } else {
@@ -696,9 +734,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     const result = submit();
     if (result === true) {
       internalErrors.value = {};
-      // Related rows of navigation fields the form leaves out (loaded with
-      // `$with`, never rendered or validated) are not submitted.
-      const payload = omitSkippedNavFields(options.def(), data);
+      const payload = outgoing(options.def(), data);
       options.emits?.submit?.(payload);
       return { ok: true, data: payload };
     }

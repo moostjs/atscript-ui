@@ -8,7 +8,8 @@ Forms in `vue-form` are validated end-to-end without writing a single
 schema by hand. Every rule lives on the `.as` type as an annotation,
 runs through the atscript validator, and surfaces in the UI through
 `AsField`. This page covers the three rule layers, how live validation
-fires, fresh-field behaviour and how to merge server-side errors.
+fires, fresh-field behaviour, how optional fields are offered and what an
+emptied input holds, and how to merge server-side errors.
 
 ## Three layers of rules
 
@@ -56,9 +57,12 @@ the validator's format-specific message.
 empty". vue-form does **not** paint the required marker on these.
 
 Since atscript 0.1.103 such a field rejects `null` (it may only be
-omitted). An emptied default input on an optional field therefore commits
-`undefined`, never `null` — see [Emptied inputs](#emptied-inputs). Declare
-the field `field?: string | null` when `null` is a value your API accepts.
+omitted), and `""` fails `@meta.required` too. Emptied on a create form it is
+left out (`undefined`) and passes. Emptied on an
+[edit form](#emptied-inputs) in the business mode it fails with `REQUIRED` —
+what the server answers too: once stored, the value can be changed but not
+cleared. A technical form empties it to `undefined`: the form accepts it, but
+`getPatch()` sends `null` for a stored value, which the server refuses.
 :::
 
 ### Layer 3: `@ui.form.validate`
@@ -144,14 +148,73 @@ surrounding spaces now fails in the browser, as it always did on the server.
 - Building your own form root? `getFormValidator(def).normalize(data)` does
   the same step ([@atscript/ui reference](/api/ui#getformvalidator-def-opts)).
 
-## Emptied inputs
+## Optional fields
+
+_Since 0.1.205._ An optional scalar field (`name?: T` — text, textarea,
+password, number, decimal, long, date / time, select, reference, checkbox) renders
+as a plain input, like a required one: no unset ×, no "Not set" placeholder,
+no click to edit. This is the **business** mode, the default. Left untouched
+the field stays unset, so a create form leaves it out and column defaults
+apply. What the input holds once the user empties it is in
+[Emptied inputs](#emptied-inputs).
+
+The **technical** mode is the tri-state of earlier versions: the field shows
+"Not set" until the user switches it on, and an unset × while it holds a
+value — for forms where "no value" and "empty value" mean different things.
+
+Optional objects, arrays (multiselect and tags included), tuples and unions
+keep their own controls in both modes — "Add …", "Not set" and remove, as
+before. `T | null` is a union: declare `T?` for a plain input.
+
+### Choosing the mode
+
+The most specific setting wins: the field's `@ui.form.optionalMode` ▸ the
+form's `optional-mode` ▸ the app-wide default ▸ `"business"`.
+
+```ts
+// main.ts — every form of the app, next to createDefaultTypes()
+import { setDefaultOptionalMode } from "@atscript/vue-form";
+
+setDefaultOptionalMode("technical");
+```
+
+```vue
+<!-- one form -->
+<AsForm :def="def" :form-data="formData" :types="types" optional-mode="technical" />
+```
+
+```atscript
+// one field — either way: a business field in a technical form works too
+@ui.form.optionalMode 'technical'
+discount?: number
+```
+
+- `optional-mode` is read when the fields mount. `<AsWfForm>` and a table
+  action's dialog have no such prop: the app-wide default and the annotation
+  reach them.
+- `@ui.form.optionalMode` is a compile error on a required field and on an
+  optional object, array, tuple or union. It is served with `/meta`, and a
+  field that refers to this one does not inherit it.
+- Custom components get the field's mode as `props.optionalMode` — see
+  [Custom Components](/forms/custom-components#the-contract).
+
+### Emptied inputs
 
 What a default input writes when the user deletes its whole value:
 
-| Input                                                            | Optional field (`name?: T`) | Required field |
-| ---------------------------------------------------------------- | --------------------------- | -------------- |
-| text, password, textarea, the plain-text fallback of a reference | `undefined`                 | `""`           |
-| number, decimal, date, datetime, time                            | `undefined`                 | `null`         |
+| Input                                                                                                                | Required field                     | Optional — technical, or a create form | Optional — business edit form                   |
+| -------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------- | ----------------------------------------------- |
+| text, password, textarea                                                                                             | `""`                               | `undefined`                            | `""`; `null` when the field's type rejects `""` |
+| number, decimal, long (a text input), date, datetime, time                                                           | `null`                             | `undefined`                            | `null`                                          |
+| select over its own options (literal union, `@ui.form.options`) — the empty option                                   | (no empty option)                  | `undefined`                            | `null`                                          |
+| reference — the picker's ×, a dictionary dropdown's empty option, plain-text input, a foreign key with no value help | `""` for a string key, else `null` | `undefined`                            | `null`                                          |
+
+An **edit form** is one whose def is built with `mode: "edit"` —
+`createAsFormDef(type, undefined, { mode: "edit" })` or
+`createFormDef(type, { mode: "edit" })` (`FormDef.edit`). Build every form that
+edits a stored record that way: without it, an emptied field is `undefined` —
+`getPatch()` still sends `null` for a stored value, but a whole-record update
+leaves the field as it was.
 
 `undefined` means the optional field is not set:
 
@@ -160,31 +223,92 @@ What a default input writes when the user deletes its whole value:
   the user cleared is no error.
 - **A create form leaves it out of the payload**: the submitted data holds it
   as `undefined`, which JSON drops, so a column default (`@db.default`)
-  applies instead of an empty string.
-- **[Change tracking](/forms/change-tracking)** sends `null` for a field that
-  had a value. A field stored unset — absent or `null` — that the user types
-  into and empties again is no change, at any depth (nested objects and array
-  rows too; since 0.1.176 — before, a stored `null` counted as changed). A
-  field stored as `""` (earlier versions saved emptied text
-  inputs that way) is a change: after emptying it is unset, sent as `null`.
+  applies instead of an empty value.
 
-The input stays in place while focus is in it, so the user can keep typing —
-also through a window or app switch. The clear button and the "modified"
-marker stay too, and an optional union keeps its variant. Once focus leaves,
-the field shows its "Not set" placeholder (a union its "Add" button), as
-after the clear button.
+On a business edit form the field holds its **empty value**, so a whole-record
+update clears it as well as a patch does:
 
-- _Since 0.1.176_ for the text inputs and for a number input without prefix,
-  suffix or unit (the native number input): before, they held `""` — on
-  optional fields too, where the validator then ran every rule against it.
-  The other inputs follow the rule since 0.1.153. The input staying in place
-  while focused is new in 0.1.176 as well.
-- **Click to edit** starts a field with its `@meta.default`, else with `""`
-  (text inputs, and date / time inputs over a string), `0` (number inputs,
-  and date / time inputs over a number) or `"0"` (decimal). A text field left
-  untouched at `""` is a value: `@meta.required` still reports it.
-- A custom input component writes the model itself: commit `undefined` when
-  it is emptied on an optional field (`props.optional`) to behave the same.
+- `""` for text whose type accepts it; `null` for text whose type rejects
+  `""` — an `@expect.pattern`, `string.email` and the other string formats,
+  an `@expect.minLength` of 1 or more, `@meta.required` — and for numbers,
+  dates, selections and references (a string foreign key too: `""` is no
+  key).
+- The form validator accepts both on an optional field, as `@atscript/db`
+  does. An optional field with `@meta.required` is the exception: it fails
+  with `REQUIRED`, as on the server — see
+  [Optional + required](#layer-2-meta-required).
+- A set-only field (`@db.writeOnly`, e.g. a password) always empties to
+  `undefined`: an empty input keeps the stored secret.
+- A select over its own options gets an empty option only in the business
+  mode; a technical one is unset with its ×, and a required one has none.
+
+**[Change tracking](/forms/change-tracking):** emptying a stored value is a
+change — to `""` or `null` on a business edit form, sent as `null` from a
+technical one. A field stored unset — absent or `null` — that now holds `""`
+is no change, at any depth (nested objects and array rows too), in both modes:
+typed into and emptied again, or switched on and left empty. `null`,
+`undefined` and absent are one value to the diff (since 0.1.176 — before, a
+stored `null` counted as changed); the `""` rule is new in 0.1.205. The
+reverse is a change: a field stored as `""` (earlier versions saved emptied
+text inputs that way) that the form now holds unset is sent as `null`.
+
+**Loaded `""`:** a stored or prefilled `""` on an optional field whose type
+refuses it — an e-mail, a pattern, a number, a date, a selection, a key —
+would fail validation on a field the user never touched and block every save.
+`<AsForm>` normalizes the data object in place as it arrives (the first data
+and each one swapped in), before change tracking takes its baseline: such a
+`""` becomes the field's emptied value — `null` on a business edit form, the
+key removed on a create form or in the technical mode. The field is no edit,
+`getPatch()` leaves it out, and a whole-record update sends `null`. Plain
+text that accepts `""` keeps it. Since 0.1.205; a form renderer of your own
+calls [`normalizeLoadedEmpty`](/api/ui#normalizeloadedempty-def-value-opts).
+
+- **Checkbox.** A checkbox is clicked, not emptied. In the business mode an
+  unset optional checkbox shows unchecked — never indeterminate — and a click
+  writes `true` or `false`, which a create form sends too (it is not left
+  out). The technical mode keeps the indeterminate state and the unset ×.
+- **Radio.** A radio group cannot be emptied in the business mode, like a
+  required one. Offer a choice the user may take back as a select, or give the
+  field `@ui.form.optionalMode 'technical'`.
+- **Decimal.** The decimal input with integer and fraction halves counts as
+  emptied once both halves show empty (since 0.1.205; before, it committed
+  zero).
+- **Long.** A `long` field renders a text input, but its value is never
+  `""`: emptied, it holds `null` where a text field would hold `""` (since
+  0.1.205).
+- _Since 0.1.176_ the text inputs and a number input without prefix, suffix
+  or unit (the native number input) follow these rules: before, they held
+  `""` — on optional fields too, where the validator then ran every rule
+  against it. The other inputs follow them since 0.1.153.
+- A custom input component writes the model itself: write `props.emptiedValue`
+  when it is emptied — see
+  [Custom Components](/forms/custom-components#the-contract).
+
+::: tip Optional fields and database defaults
+
+- **A checkbox whose column defaults to `true`** (`flag?: boolean` with
+  `@db.default true`): untouched it shows unchecked, but a create leaves it
+  out and the database stores `true`. Add `@meta.default true` — the form then
+  starts checked and sends `true`.
+- **A unique-indexed optional text** (`@db.index.unique`): emptied on an edit
+  form it holds `""`, which is a value for the index, so a second emptied row
+  conflicts. Give the field `@expect.minLength 1` (it then empties to `null`)
+  or `@ui.form.optionalMode 'technical'`.
+  :::
+
+### Technical mode: the tri-state
+
+In the technical mode an emptied input stays in place while focus is in it, so
+the user can keep typing — also through a window or app switch. The clear
+button and the "modified" marker stay too. Once focus leaves, the field shows
+its "Not set" placeholder, as after the clear button. An optional union (in
+either mode) keeps its variant the same way and shows its "Add" button once
+focus leaves. The input staying in place while focused is new in 0.1.176.
+
+**Click to edit** starts a field with its `@meta.default`, else with `""`
+(text inputs, and date / time inputs over a string), `0` (number inputs, and
+date / time inputs over a number) or `"0"` (decimal, long). A text field left
+untouched at `""` is a value: `@meta.required` still reports it.
 
 ## Messages in the user's language
 

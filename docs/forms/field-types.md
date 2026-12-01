@@ -25,7 +25,7 @@ component:
 | `decimal`     | `AsDecimal`       | fixed-point decimal with split integer/fraction halves          |
 | `select`      | `AsSelect`        | `<select>` for static option lists                              |
 | `radio`       | `AsRadio`         | radio-button group                                              |
-| `checkbox`    | `AsCheckbox`      | single boolean checkbox / tri-state for optional booleans       |
+| `checkbox`    | `AsCheckbox`      | single boolean checkbox / tri-state for technical optionals     |
 | `multiselect` | `AsMultiSelect`   | combobox popup with chip-style selections, bound to `T[]`       |
 | `tags`        | `AsMultiSelect`   | free entry: typed values become chips, bound to `T[]`           |
 | `date`        | `AsDate`          | date picker (`YYYY-MM-DD`)                                      |
@@ -41,6 +41,9 @@ component:
 
 All Tier-2 defaults are exported from `@atscript/vue-form` and can be
 imported by name when you want to reuse one inside a custom renderer.
+An optional scalar field renders the same input as a required one; the
+"Not set" tri-state is the opt-in technical mode — see
+[Optional fields](/forms/validation#optional-fields).
 
 ### A narrow type map
 
@@ -75,19 +78,21 @@ extractor treats the call as "all defaults".
 `createFormDef` maps atscript primitive types onto these keys without
 any annotation:
 
-| `.as` type                 | → field type  | Notes                                                                  |
-| -------------------------- | ------------- | ---------------------------------------------------------------------- |
-| `string`                   | `text`        | also `string.email`, `string.url`, `string.uuid`, …                    |
-| `number`                   | `number`      | use `@db.column.precision` for decimal placement                       |
-| `boolean`                  | `checkbox`    | optional booleans render tri-state                                     |
-| `Date`                     | `date`        | flip to `datetime` / `time` with `@ui.form.type`                       |
-| `T[]`                      | `array`       | item type recurses                                                     |
-| `('a' \| 'b')[]`           | `multiselect` | array of a literal union — options extracted from the item type        |
-| `T[]` + `@ui.form.options` | `multiselect` | primitive-item array with an option list — `T` is `string` or `number` |
-| `[A, B]`                   | `tuple`       | fixed-length positional                                                |
-| `A \| B \| C`              | `union`       | discriminated union by required-prop fingerprint                       |
-| `{ … }`                    | `object`      | nested structure — renders via AsObject                                |
-| `RefToTable`               | `ref`         | only when `@db.rel.FK` + `@db.http.path` are present                   |
+| `.as` type                 | → field type  | Notes                                                                         |
+| -------------------------- | ------------- | ----------------------------------------------------------------------------- |
+| `string`                   | `text`        | also `string.email`, `string.url`, `string.uuid`, …                           |
+| `number`                   | `number`      | use `@db.column.precision` for decimal placement                              |
+| `decimal`                  | `decimal`     | the value is text (`"12.50"`); since 0.1.205 a `@meta.default` keeps its text |
+| `long`                     | `text`        | since 0.1.205: the value stays canonical integer text, never a JS number      |
+| `boolean`                  | `checkbox`    | tri-state only for a technical optional boolean                               |
+| `Date`                     | `date`        | flip to `datetime` / `time` with `@ui.form.type`                              |
+| `T[]`                      | `array`       | item type recurses                                                            |
+| `('a' \| 'b')[]`           | `multiselect` | array of a literal union — options extracted from the item type               |
+| `T[]` + `@ui.form.options` | `multiselect` | primitive-item array with an option list — `T` is `string` or `number`        |
+| `[A, B]`                   | `tuple`       | fixed-length positional                                                       |
+| `A \| B \| C`              | `union`       | discriminated union by required-prop fingerprint                              |
+| `{ … }`                    | `object`      | nested structure — renders via AsObject                                       |
+| `RefToTable`               | `ref`         | only when `@db.rel.FK` + `@db.http.path` are present                          |
 
 `string.email` carries the `email` format constraint through to the
 atscript validator; the rendered control is still a `text` input. Use
@@ -273,7 +278,7 @@ but the convention keeps schemas predictable.
 | `AsDecimal`     | fixed-point inputs with controlled scale (money, percentages)            |
 | `AsSelect`      | small static option lists                                                |
 | `AsRadio`       | small option lists where seeing all options matters                      |
-| `AsCheckbox`    | boolean — tri-state for optional booleans                                |
+| `AsCheckbox`    | boolean — tri-state for a technical optional boolean                     |
 | `AsMultiSelect` | array of literal-union or option-list values — combobox popup with chips |
 | `AsDate`        | date-only                                                                |
 | `AsDatetime`    | date + time                                                              |

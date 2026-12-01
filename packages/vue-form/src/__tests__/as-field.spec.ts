@@ -97,27 +97,21 @@ describe("AsField", () => {
   // fields carry `meta.readonly` (a join column), `db.compute: true` or
   // `db.compute.host: [inputs]`. Each is required here and fails its own rules,
   // so only the derived rule lets the form submit.
-  describe("served view fields (meta.readonly, db.compute, db.compute.host)", () => {
+  describe("served view fields (/meta readOnly, db.compute, db.compute.host)", () => {
+    // As `/meta` serves them since `@atscript/db` 0.1.209: `fields[p].readOnly`, no
+    // injected `@meta.readonly` on the type.
     const required = { "meta.required": true };
     const type = objectType({
       title: stringProp(required),
-      ownerName: stringProp({
-        ...required,
-        "meta.readonly": true,
-        "expect.minLength": { length: 3 },
-      }),
-      remaining: numberProp({ ...required, "meta.readonly": true, "db.compute": true }),
-      ownerBadge: stringProp({
-        ...required,
-        "meta.readonly": true,
-        "db.compute.host": ["ownerId"],
-      }),
+      ownerName: stringProp({ ...required, "expect.minLength": { length: 3 } }),
+      remaining: numberProp({ ...required, "db.compute": true }),
+      ownerBadge: stringProp({ ...required, "db.compute.host": ["ownerId"] }),
     });
     const metaFields = {
       title: {},
-      ownerName: {},
-      remaining: { computed: true },
-      ownerBadge: {},
+      ownerName: { readOnly: true },
+      remaining: { readOnly: true },
+      ownerBadge: { readOnly: true },
     };
     const served = ["ownerName", "remaining", "ownerBadge"];
 
@@ -141,6 +135,8 @@ describe("AsField", () => {
         await nextTick();
         expect(wrapper.emitted("error")).toBeUndefined();
         expect(wrapper.emitted("submit")).toHaveLength(1);
+        // WHY: the server drops them — a create or update payload never carries them.
+        expect(wrapper.emitted("submit")![0]![0]).toEqual({ title: "Fix" });
       },
     );
   });

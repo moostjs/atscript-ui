@@ -8,6 +8,7 @@ import { createDataFromAnnotatedType, detectDiscriminator } from "@atscript/type
 import type { FormUnionVariant } from "./types";
 import { META_DEFAULT, UI_FORM_FN_VALUE } from "../shared/annotation-keys";
 import { resolveFieldProp } from "../shared/field-resolver";
+import { isExactNumberText } from "../shared/exact-number";
 import { isValueHelpPicker } from "../value-help/extract-ref";
 
 // ── Path utilities ──────────────────────────────────────────
@@ -110,7 +111,9 @@ export function deleteByPath(obj: Record<string, unknown>, path: string): void {
 
 function parseStaticDefault(raw: unknown, prop: TAtscriptAnnotatedType): unknown {
   if (typeof raw !== "string") return raw;
+  // A text value is kept as written (a decimal's `"12.50"` stays `"12.50"`).
   if (prop.type.kind === "" && prop.type.designType === "string") return raw;
+  if (isExactNumberText(prop)) return raw;
   try {
     return JSON.parse(raw);
   } catch {
@@ -155,15 +158,10 @@ export function createFormValueResolver(
  * canonical zero is the only init that survives a submit-without-edit.
  * `useAsDecimal` pads the display to the field's effective scale, so the
  * user sees `0.00` / `0.000` per the `@db.column.precision` annotation.
+ * `long → "0"` likewise (its value is integer text; since 0.1.205).
  */
 function primitiveInitFallback(prop: TAtscriptAnnotatedType): unknown {
-  if (prop.type.kind !== "") return undefined;
-  switch (prop.type.designType) {
-    case "decimal":
-      return "0";
-    default:
-      return undefined;
-  }
+  return isExactNumberText(prop) ? "0" : undefined;
 }
 
 export function createFormData<T extends TAtscriptAnnotatedType>(

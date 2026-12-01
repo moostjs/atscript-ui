@@ -21,6 +21,11 @@
 // below to match (the spec reads them, not the page).
 //   - baseline `reference` = "ORD-2026-0042"
 //   - baseline `notes`     = "Leave at the loading dock" (optional text field)
+//   - baseline `gateCode`  = "4711" (optional, `@ui.form.optionalMode 'technical'`)
+//   - `deliveryWindow`     — optional text, not seeded (stored unset)
+//   - the def is built with `mode: "edit"`: an emptied optional field holds its
+//     empty value (business mode, since 0.1.205), and the version column is no
+//     form field (it rides only `$cas`).
 //   - baseline `address`   = { street, city: "San Francisco", postcode }
 //   - baseline `items`     = [ {sku:"SKU-001", description:"Standard widget", qty:3},
 //                              {sku:"SKU-002", description:"Deluxe widget", qty:1} ]
@@ -50,6 +55,7 @@ import { expect, test, type Locator, type Page } from "../fixtures";
 
 const BASELINE_REFERENCE = "ORD-2026-0042";
 const BASELINE_NOTES = "Leave at the loading dock";
+const BASELINE_GATE_CODE = "4711";
 const BASELINE_VERSION = 7;
 const CAS = { version: BASELINE_VERSION };
 
@@ -167,7 +173,9 @@ test.describe("Section 18 — form change tracking · live patch", () => {
     await expect(changeRows(page).filter({ hasText: "set · status" })).toHaveCount(1);
   });
 
-  test("empty the optional Notes field: it stays in place while focused, the patch clears it (null), then it reads Not set", async ({
+  // Business mode (since 0.1.205) on an edit form: the emptied optional text
+  // holds "" — the patch (and a whole-record update) clears it to "".
+  test('empty the optional Notes field: the patch sends "" and the input stays after blur', async ({
     page,
   }) => {
     const notes = form(page).getByLabel(labelRegex("Notes"));
@@ -178,23 +186,62 @@ test.describe("Section 18 — form change tracking · live patch", () => {
     await notes.press("ControlOrMeta+a");
     await notes.press("Backspace");
 
-    // An emptied optional text input unsets the field (since 0.1.176) — sent
-    // as a clear (`null`), never as "". The input stays while focus is in it.
     await expect(notes).toBeFocused();
     await expect(notes).toHaveValue("");
-    await expect.poll(async () => await readLivePatch(page)).toEqual({ notes: null, $cas: CAS });
+    await expect.poll(async () => await readLivePatch(page)).toEqual({ notes: "", $cas: CAS });
     await expect(changeRows(page).filter({ hasText: "set · notes" })).toHaveCount(1);
 
-    // Focus leaves → the unset optional field renders its "Not set" placeholder.
+    // Focus leaves → still an (empty) input: a business field has no "Not set".
     await notes.blur();
-    const notesField = form(page).locator(".as-default-field", {
-      has: page.locator(".as-field-label", { hasText: labelRegex("Notes") }),
-    });
-    await expect(notesField.locator(".as-no-data")).toBeVisible();
-    await expect(notesField.locator("input")).toHaveCount(0);
+    await expect(notes).toBeVisible();
+    await expect(notes).toHaveValue("");
+    await expect(form(page).locator(".as-no-data")).toHaveCount(0);
+    await expect.poll(async () => await readLivePatch(page)).toEqual({ notes: "", $cas: CAS });
   });
 
-  test("a window switch while the emptied Notes field has focus keeps it: focus comes back to it", async ({
+  // WHY: E3 end-to-end — a field stored unset that the user types into and empties again is no change.
+  test("type into the stored-unset Delivery window and empty it again: no change, no patch", async ({
+    page,
+  }) => {
+    const window = form(page).getByLabel(labelRegex("Delivery window"));
+    await expect(window).toHaveValue("");
+    await window.fill("9:00–12:00");
+    await expect
+      .poll(async () => await readLivePatch(page))
+      .toEqual({ deliveryWindow: "9:00–12:00", $cas: CAS });
+    await window.fill("");
+    await window.blur();
+    await expect.poll(async () => await readLivePatch(page)).toEqual({});
+    await expect(dirtyState(page)).toHaveText("No unsaved changes");
+    await expect(saveBtn(page)).toBeDisabled();
+  });
+
+  // A technical field (`@ui.form.optionalMode 'technical'`) keeps the tri-state in a
+  // business form: emptied, it unsets (sent as a clear, `null`) and reads "Not set"
+  // once focus leaves; while focused, the editor is held.
+  test("the technical Gate code: emptied it clears (null), stays while focused, then reads Not set", async ({
+    page,
+  }) => {
+    const gate = form(page).getByLabel(labelRegex("Gate code"));
+    await expect(gate).toHaveValue(BASELINE_GATE_CODE);
+    const gateField = form(page).locator(".as-default-field", {
+      has: page.locator(".as-field-label", { hasText: labelRegex("Gate code") }),
+    });
+    // its unset × (the business Notes has none)
+    await expect(gateField.locator(".as-field-header-row .as-field-remove-btn")).toHaveCount(1);
+
+    await gate.click();
+    await gate.press("ControlOrMeta+a");
+    await gate.press("Backspace");
+    await expect(gate).toBeFocused();
+    await expect.poll(async () => await readLivePatch(page)).toEqual({ gateCode: null, $cas: CAS });
+
+    await gate.blur();
+    await expect(gateField.locator(".as-no-data")).toBeVisible();
+    await expect(gateField.locator("input")).toHaveCount(0);
+  });
+
+  test("a window switch while the emptied technical Gate code has focus keeps it: focus comes back to it", async ({
     baseURL,
     context,
   }) => {
@@ -215,28 +262,32 @@ test.describe("Section 18 — form change tracking · live patch", () => {
       await focusEmulationOff(page);
       await gotoDemo(page);
 
-      const notes = form(page).getByLabel(labelRegex("Notes"));
-      await notes.click();
-      await notes.press("ControlOrMeta+a");
-      await notes.press("Backspace");
-      await expect.poll(async () => await readLivePatch(page)).toEqual({ notes: null, $cas: CAS });
+      const gate = form(page).getByLabel(labelRegex("Gate code"));
+      await gate.click();
+      await gate.press("ControlOrMeta+a");
+      await gate.press("Backspace");
+      await expect
+        .poll(async () => await readLivePatch(page))
+        .toEqual({ gateCode: null, $cas: CAS });
 
       // Switch to another window.
       const other = await ctx.newPage();
       await focusEmulationOff(other);
       await other.bringToFront();
       await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(false);
-      await expect(notes).toHaveCount(1);
-      expect(await page.evaluate(() => document.activeElement?.getAttribute("name"))).toBe("notes");
+      await expect(gate).toHaveCount(1);
+      expect(await page.evaluate(() => document.activeElement?.getAttribute("name"))).toBe(
+        "gateCode",
+      );
 
       // Back: the input is still there, focused; typing goes on in it.
       await page.bringToFront();
       await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
-      await expect(notes).toBeFocused();
-      await page.keyboard.type("Ring twice");
+      await expect(gate).toBeFocused();
+      await page.keyboard.type("0815");
       await expect
         .poll(async () => await readLivePatch(page))
-        .toEqual({ notes: "Ring twice", $cas: CAS });
+        .toEqual({ gateCode: "0815", $cas: CAS });
     } finally {
       await browser.close();
     }
@@ -414,14 +465,12 @@ test.describe("Section 18 — form change tracking · live patch", () => {
   // Since 0.1.177 a reset gives the form the empty form `createAsFormDef`
   // prepares — before, it wrote "" into every non-optional scalar, so a number
   // field held a string. Reset returns to the empty form, not to the loaded
-  // order, and the form is clean afterwards.
-  test('type into number fields, then Reset: the model is the empty form (numbers 0, not "") and the form is clean', async ({
+  // order, and the form is clean afterwards. On this edit form (`mode: "edit"`)
+  // the version column is no form field: a reset leaves it as it is.
+  test("type into a number field, then Reset: the model is the empty form, the version is kept, and the form is clean", async ({
     page,
   }) => {
-    const version = form(page).getByLabel(labelRegex("Version"));
-    await expect(version).toHaveValue(String(BASELINE_VERSION));
-    await version.fill("9");
-    await version.blur();
+    await expect(form(page).getByLabel(labelRegex("Version"))).toHaveCount(0);
     await firstQtyInput(page).fill("12");
     await firstQtyInput(page).blur();
     await expect(saveBtn(page)).toBeEnabled();
@@ -444,9 +493,8 @@ test.describe("Section 18 — form change tracking · live patch", () => {
         priority: false,
         address: { street: "", city: "", postcode: "" },
         items: [],
-        version: 0,
+        version: BASELINE_VERSION,
       });
-    await expect(version).toHaveValue("0");
     await expect(form(page).getByLabel(labelRegex("Qty"))).toHaveCount(0);
 
     // The next edit diffs against the reset state.

@@ -578,8 +578,9 @@ test.describe("Section 19 — workflows", () => {
       await expect(page.getByRole("heading", { name: "Invite user", level: 1 })).toBeVisible();
       await page.locator('input[name="email"]').fill(email);
       // Role is FK-resolved via @db.rel.FK — Reka Combobox renders the
-      // role's `description` ("Read-only" for viewer / id 3).
-      await page.locator(".as-ref-input").click();
+      // role's `description` ("Read-only" for viewer / id 3). The optional Team
+      // picker renders too (business mode, since 0.1.205): pick by name.
+      await page.getByRole("combobox", { name: "Role" }).click();
       await page.locator(".as-ref-item").filter({ hasText: "Read-only" }).click();
 
       // Anchor the outlet read BEFORE submit so a stale `user-invite`

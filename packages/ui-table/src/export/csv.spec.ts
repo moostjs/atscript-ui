@@ -24,7 +24,8 @@ describe("csvCell", () => {
   it("escapes formula leaders with a leading apostrophe", () => {
     expect(csvCell("=1+1")).toBe("'=1+1");
     expect(csvCell("+49 555")).toBe("'+49 555");
-    expect(csvCell("-5")).toBe("'-5");
+    expect(csvCell("-5+1")).toBe("'-5+1");
+    expect(csvCell("-A1")).toBe("'-A1");
     expect(csvCell("@user")).toBe("'@user");
     expect(csvCell("\tlead")).toBe("'\tlead");
   });
@@ -38,8 +39,13 @@ describe("csvCell", () => {
     expect(csvCell(-0.5)).toBe("-0.5");
     expect(csvCell(42)).toBe("42");
     expect(csvCell(false)).toBe("false");
-    // The string form of the same value is user content, so it IS guarded.
-    expect(csvCell("-5")).toBe("'-5");
+  });
+
+  // WHY: a decimal / long value is numeric text — '-12.50 would turn a number into text (since 0.1.205).
+  it("leaves negative numeric text unescaped: no formula", () => {
+    expect(csvCell("-5")).toBe("-5");
+    expect(csvCell("-12.50")).toBe("-12.50");
+    expect(csvCell("-9223372036854775808")).toBe("-9223372036854775808");
   });
 
   it("honours a custom delimiter", () => {

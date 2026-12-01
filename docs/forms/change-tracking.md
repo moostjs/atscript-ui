@@ -189,19 +189,33 @@ dirty (the attribute is present when dirty, absent when clean), and
 `as-default-field` shortcut's `[&:is([data-dirty])]:` variant. It is
 deliberately restrained — a glance, not a shout.
 
-To change or disable the look, override that one shortcut entry in your own
-vunor shortcuts — no need to touch the component:
+To change or drop the look, override that variant key of the shortcut in your
+own shortcuts, merged after `allShortcuts` as in
+[Overriding a built-in shortcut](/styling/shortcuts#overriding-a-built-in-as-shortcut) —
+no need to touch the component:
 
 ```ts
-import { defineShortcuts } from "vunor/theme";
+import { defineShortcuts } from "@atscript/ui-styles";
+import { replaceShortcut } from "vunor/theme";
 
 defineShortcuts({
   "as-default-field": {
-    // recolor, swap for a badge, or set to "" to drop the marker entirely
-    "[&:is([data-dirty])]:before:": 'content-[""] absolute ...',
+    // a wider amber rail: replaceShortcut drops the built-in rail classes
+    "[&:is([data-dirty])]:before:": replaceShortcut(
+      'content-[""] absolute left-[-0.4em] top-0 bottom-0 w-[0.25em] rounded-full scope-warn bg-current-hl',
+    ),
+    // or no rail at all:
+    // "[&:is([data-dirty])]:before:": "",
   },
 });
 ```
+
+With vunor 0.5.2, `""` drops the built-in classes under the key — and under
+every key nested below it, so `"[&:is([data-dirty])]:": ""` drops both the
+`scope-primary` tint and the rail — and `replaceShortcut("…")` puts yours in
+their place. A plain string is appended after the built-in classes instead, and
+wins only where it outranks them in the CSS — see
+[the key mechanic](/styling/shortcuts#the-key-mechanic-append-clear-or-replace).
 
 ### Sections light up too
 
@@ -254,6 +268,33 @@ localise it, or render a visible badge instead:
 The `header` slot receives `isDirty` and `statusId` too, if you would rather put
 the indicator next to the label.
 
+### A visible "Changed" badge
+
+The status node is already in the field's footer whenever the field is dirty —
+only visually hidden. To show it as a badge, replace its shortcut; drop the
+rail if the badge is enough:
+
+```ts
+import { defineShortcuts } from "@atscript/ui-styles";
+import { replaceShortcut } from "vunor/theme";
+
+defineShortcuts({
+  // visible instead of screen-reader-only
+  "as-field-status": replaceShortcut(
+    "scope-primary bg-current-hl/10 text-current-hl text-callout font-600 rounded-base px-$xs",
+  ),
+  "as-default-field": { "[&:is([data-dirty])]:before:": "" },
+});
+```
+
+The badge reads the UI text `UI_FORM_MODIFIED` ("Modified"). To word it
+"Changed", answer that code in your
+[`provideAsLocale`](/guide/i18n#provideaslocale-getter-translate) translator —
+`(id) => (id === "UI_FORM_MODIFIED" ? "Changed" : undefined)`, or the entry in
+your translation files. Screen readers then announce the same word, since
+`aria-describedby` points at this node. Sections have no status node and keep
+their rail.
+
 ## End to end
 
 A complete edit page: load a row, enable tracking, gate a Save button on
@@ -274,7 +315,9 @@ import { Product } from "../forms/Product.as";
 const props = defineProps<{ id: string | number }>();
 const types = createDefaultTypes();
 
-const { def, formData } = createAsFormDef(Product);
+// `mode: "edit"`: the form edits a stored row — an emptied optional field
+// holds its empty value, server-stamped fields stay read-only.
+const { def, formData } = createAsFormDef(Product, undefined, { mode: "edit" });
 const asForm = ref<AsFormExposed<typeof formData> | null>(null);
 
 // Fetch the row and fill the wrapped container. The tracker baselines the
@@ -627,19 +670,23 @@ export interface Order {
 }
 ```
 
-Under the default strategy a cleared field travels as the form holds it:
-turned off with the optional toggle, or emptied in a default input of an
-optional field, it is `undefined` and left out of the item; emptied on a
-required field it holds `null` or `""` (see
-[Emptied inputs](/forms/validation#emptied-inputs)), sent as is. Before
-0.1.176 an emptied text input held `""` on optional fields too, and was sent
-as `""`.
+Under the default strategy a cleared field travels as the form holds it
+(see [Emptied inputs](/forms/validation#emptied-inputs)): unset —
+turned off with the optional toggle, or emptied on a create form or in the
+technical mode — it is `undefined` and left out of the item; emptied on a
+required field, or on an optional one in a business edit form, it holds
+`""` or `null`, sent as is. Before 0.1.176 an emptied text input held
+`""` on optional fields too, and was sent as `""`.
 
 Unset is one value to the diff (since 0.1.176): `null`, `undefined` and a
 missing field are equal at any depth, so a row field loaded as `null` that
 the form now holds as `undefined` changes nothing — in keyed and unkeyed
 arrays alike (before 0.1.176 the row went out as a `$update`, an unkeyed
-array was re-sent whole as `$replace`). `""` is a value, not unset.
+array was re-sent whole as `$replace`). `""` is a value, not unset — but a
+field stored unset that now holds `""` is no change either, at any depth
+(since 0.1.205): an optional text emptied on a business edit form, or typed
+into and emptied again. A stored `""` that the form now holds unset is a
+change, sent as `null`.
 
 Since 0.1.175 — earlier versions always sent the key plus the changed
 fields, which the db rejects under the default strategy when the item has

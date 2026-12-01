@@ -4,7 +4,7 @@
 
 ## What ships out of the box
 
-The default set covers everything the built-in components render: dialog close buttons, table filter/sort/columns triggers, refresh, value-help affixes, in-flight overlays, optional-field toggles, chevrons, drag handles, trash, plus / minus, pin, star, theme toggle, validation warning.
+The default set covers everything the built-in components render: dialog close buttons, table filter/sort/columns triggers, refresh, value-help affixes, in-flight overlays, optional-field toggles (technical optional fields, optional sections), chevrons, drag handles, trash, plus / minus, pin, star, theme toggle, validation warning.
 
 The SVGs are baked at our publish time — no Iconify API calls happen during your build, no `.icons/` folder appears in your project, no extra dependency. The full alias map is also re-exported as a read-only constant:
 
