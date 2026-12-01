@@ -118,6 +118,19 @@ function errorSlot(scope: Page | Locator, text: string): Locator {
   return scope.locator(".as-error-slot", { hasText: text });
 }
 
+// The documented touch-screen recipe: every fingertip step at 44 px.
+const FINGERTIP_44 =
+  "html:root { --v-fingertip: 44px; --v-fingertip-half: 22px; --v-fingertip-xs: 44px; --v-fingertip-s: 44px; --v-fingertip-m: 44px }";
+
+// Lays a field out as one without a description, whose input sits right under
+// the label row, and centres it so every point measured is on screen.
+async function hideDescriptionAndCentre(wrapper: Locator): Promise<void> {
+  await wrapper.locator(".as-field-description").evaluate((el) => {
+    (el as HTMLElement).style.display = "none";
+  });
+  await wrapper.evaluate((el) => el.scrollIntoView({ block: "center" }));
+}
+
 test.describe("Section 27 — optional-fields", () => {
   test.beforeEach(async ({ page }) => {
     await gotoDemo(page);
@@ -387,25 +400,17 @@ test.describe("Section 27 — optional-fields", () => {
 
   // The documented touch-screen recipe (applied here on any pointer) raises
   // the `xs` step to 44 px. The unset × keeps its size, so its label row stays
-  // one text line tall, and a transparent hit area takes the taps around it.
-  // Where that area reaches the input below, the input takes the tap.
+  // one text line tall, and a transparent hit area takes the taps around it
+  // (its exact extent: the coarse-pointer test below).
   test("touch recipe: the unset × keeps its label row and takes the taps around it", async ({
     page,
   }) => {
-    await page.addStyleTag({
-      content:
-        "html:root { --v-fingertip: 44px; --v-fingertip-half: 22px; --v-fingertip-xs: 44px; --v-fingertip-s: 44px; --v-fingertip-m: 44px }",
-    });
+    await page.addStyleTag({ content: FINGERTIP_44 });
     const input = await enableAndGetInput(page, "Text");
     await input.fill("temp");
     await input.blur();
     const wrapper = fieldByLabel(page, "Text");
-    // Laid out as a field without a description, whose input sits right under
-    // the label row; centred so every point measured is on screen.
-    await wrapper.locator(".as-field-description").evaluate((el) => {
-      (el as HTMLElement).style.display = "none";
-    });
-    await wrapper.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await hideDescriptionAndCentre(wrapper);
     const clear = wrapper.locator(".as-field-remove-btn");
     const x = (await clear.boundingBox())!;
     const row = (await wrapper.locator(".as-field-header-row").boundingBox())!;
@@ -414,21 +419,105 @@ test.describe("Section 27 — optional-fields", () => {
     expect(x.height).toBeLessThan(30);
     expect(row.height).toBeLessThan(30);
 
-    // The 44 px area around the × reaches the input's top edge; there the
-    // input row is on top.
-    const cx = x.x + x.width / 2;
-    const cy = x.y + x.height / 2;
-    expect(cy + 22).toBeGreaterThan(field.y + 2);
-    const onInputEdge = await page.evaluate(
-      ([px, py]) => !!document.elementFromPoint(px!, py!)?.closest(".as-field-input-row"),
-      [cx, field.y + 2],
-    );
-    expect(onInputEdge).toBe(true);
-
     // A tap beside the × (inside its area, outside its box) unsets the field.
-    await page.mouse.click(x.x - 8, cy);
+    await page.mouse.click(x.x - 8, x.y + x.height / 2);
     await expect(wrapper.locator(".as-no-data")).toBeVisible();
     expect((await readPreview(page)).text ?? undefined).toBeUndefined();
+  });
+
+  // WHY: centred, the label-row ×'s hit area reached the previous field and
+  // took its input's taps (a later positioned element paints over an earlier
+  // one), and its lower part lay under the input row, which is `relative` so a
+  // tap on the input's top edge never clears the field. Centred, the area
+  // reached the field above once the step outgrew the label row plus twice the
+  // row gap (`3.5em` of the field's font, 56 px at 16 px): the test raises the
+  // `xs` step to 64 px, so it fails on a centred area at any font the demo
+  // uses. Measured on a real coarse pointer (`hasTouch`) with the recipe under
+  // `@media (pointer: coarse)`.
+  test.describe("coarse pointer", () => {
+    test.use({ hasTouch: true });
+
+    test("the label-row ×'s hit area lies in its label row and the gaps around it", async ({
+      page,
+    }) => {
+      const step64 = FINGERTIP_44.replace("--v-fingertip-xs: 44px", "--v-fingertip-xs: 64px");
+      await page.addStyleTag({ content: `@media (pointer: coarse) { ${step64} }` });
+      // Password sits right under Text (both `colSpan 6`, left column).
+      const prevInput = await enableAndGetInput(page, "Text");
+      const input = await enableAndGetInput(page, "Password");
+      const wrapper = fieldByLabel(page, "Password");
+      await hideDescriptionAndCentre(wrapper);
+      const clear = wrapper.locator(".as-field-remove-btn");
+      const x = (await clear.boundingBox())!;
+      const field = (await input.boundingBox())!;
+      const prev = (await fieldByLabel(page, "Text").boundingBox())!;
+      const prevBottom = prev.y + prev.height;
+      const cx = x.x + x.width / 2;
+      const cy = x.y + x.height / 2;
+      expect(field.height).toBeGreaterThanOrEqual(43.5); // the recipe applies
+      // A centred 64 px area would reach the previous field and the input.
+      expect(cy - 32).toBeLessThan(prevBottom);
+      expect(cy + 32).toBeGreaterThan(field.y);
+
+      // (0) The `::after` box itself: from short of the field above down to
+      // the input's top edge, none of it under the input.
+      const area = await clear.evaluate((el) => {
+        const cs = getComputedStyle(el, "::after");
+        const shift = new DOMMatrix(cs.transform === "none" ? undefined : cs.transform).m42;
+        const top = el.getBoundingClientRect().top + el.clientTop + parseFloat(cs.top) + shift;
+        return { top, bottom: top + parseFloat(cs.height) };
+      });
+      expect(area.top).toBeGreaterThan(prevBottom + 1);
+      expect(area.bottom).toBeLessThanOrEqual(field.y + 0.5);
+
+      const targets = {
+        x: (await clear.elementHandle())!,
+        input: (await wrapper.locator(".as-field-input-row").elementHandle())!,
+        prevInput: (await prevInput.elementHandle())!,
+      };
+      // The target the element at a point belongs to, or "other".
+      const hitAt = (px: number, py: number) =>
+        page.evaluate(
+          ({ px, py, targets }) => {
+            const el = document.elementFromPoint(px, py);
+            return Object.entries(targets).find(([, t]) => el && t.contains(el))?.[0] ?? "other";
+          },
+          { px, py, targets },
+        );
+
+      // (1) The × and the label row around it, a few px outside its box.
+      for (const [px, py] of [
+        [cx, cy],
+        [x.x - 4, cy],
+        [x.x - 10, cy],
+        [cx, x.y - 4],
+        [cx, x.y - 8],
+        [x.x - 4, x.y - 4],
+        [cx, x.y + x.height + 2],
+      ] as const) {
+        expect(await hitAt(px, py), `${px - cx}, ${py - cy} from the ×'s centre`).toBe("x");
+      }
+      // (2) The input's top edge and body stay the input's.
+      for (const [px, py] of [
+        [cx, field.y + 0.5],
+        [x.x - 4, field.y + 0.5],
+        [cx, field.y + field.height / 2],
+      ] as const) {
+        expect(await hitAt(px, py), `${px - cx}, ${py - field.y} from the input's top`).toBe(
+          "input",
+        );
+      }
+      // (3) The previous field's input keeps its taps down to its bottom edge,
+      // and the area ends a few px short of that field.
+      expect(await hitAt(cx, prevBottom - 0.5)).toBe("prevInput");
+      expect(await hitAt(cx, prevBottom - 8)).toBe("prevInput");
+      expect(await hitAt(cx, prevBottom + 1)).toBe("other");
+
+      // A real tap above-left of the × box unsets the field.
+      await page.touchscreen.tap(x.x - 4, x.y - 4);
+      await expect(wrapper.locator(".as-no-data")).toBeVisible();
+      expect((await readPreview(page)).password ?? undefined).toBeUndefined();
+    });
   });
 
   test("address: enable + fill + click clear → returns to 'Add Address' placeholder", async ({

@@ -71,11 +71,13 @@ export interface FormFieldDef {
    * Server-owned field: a server-computed one read from the type metadata
    * (`@db.column.derived`, `@db.compute`, `@db.compute.host`), a served field
    * `CreateFormDefOptions.metaFields` marks (a computed column, a
-   * `@meta.readonly` field the form never writes) or, in an edit
-   * form, an update-stamped one (see `CreateFormDefOptions.mode`). Rendered
-   * read-only, never required, exempt from form validation and never sent by
-   * `buildFormDiff` (the server drops or overwrites a written value anyway) —
-   * unless `servedReadonly`. Since 0.1.144.
+   * `@meta.readonly` field the form never writes), a field a compiled
+   * `@db.view.writable` view declares itself (a join column; since 0.1.204)
+   * or, in an edit form, an update-stamped one (see
+   * `CreateFormDefOptions.mode`). Rendered read-only, never required, exempt
+   * from form validation and never sent by `buildFormDiff` (the server drops
+   * or overwrites a written value anyway) — unless `servedReadonly`. Since
+   * 0.1.144.
    */
   derived?: true;
   /**

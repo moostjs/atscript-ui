@@ -27,12 +27,12 @@ pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescrip
 
 ### Ecosystem versions
 
-The packages peer on the ecosystem release they were built against. The ranges published by 0.1.203:
+The packages peer on the ecosystem release they were built against. The ranges published by 0.1.204:
 
 | Peer                                                                  | Range      |
 | --------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.29`  |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.206` |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.30`  |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.208` |
 | `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages) | `^0.7.13`  |
 | `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)     | `^0.8.8`   |
 | `vunor` (`@atscript/ui-styles`)                                       | `^0.5.1`   |
@@ -47,6 +47,12 @@ installed and upgraded with the package that needs them: `@atscript/ui-fns`
 version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
+
+When upgrading from 0.1.203 or earlier (to 0.1.204):
+
+- Changed: the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.208 and `@atscript/core` / `@atscript/typescript` (and `unplugin-atscript`) 0.2.30 (see [Ecosystem versions](#ecosystem-versions)). Upgrade the server and the client together.
+- New: a form over a [writable view](https://db.atscript.dev/http/writable-views)'s type compiled into the client (no `/meta`) treats the view's own join columns and aliases — fields it declares itself, as its computed fields already were — as read-only, never required, never validated and never sent: the view drops them from every write. Before, they stayed editable and the server dropped what the user typed. The fields it inherits from its table and the fields the form writes stay ordinary ones; a form over the served `/meta` type is unchanged. See [`createFormDef`](/api/ui#createformdef-type-opts).
+- Fixed: on a touch screen, the hit area of a field's remove / unset × in its label row or a checkbox field's row no longer reaches the field above and takes its input's taps (it did once the `xs` step outgrew about 3.5 times the form's font size: 56 px at 16 px). There it rises at most `1em` above the × and ends about `0.5em` under it, where the field's next row starts — the input, or a checkbox field's description or action link. A section heading's × (object, array, tuple) keeps the area centred on it. See [Tap targets on touch screens](/styling/theme#tap-targets-on-touch-screens).
 
 When upgrading from 0.1.202 or earlier (to 0.1.203):
 

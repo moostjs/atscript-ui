@@ -103,10 +103,11 @@ interface FormFieldDef {
    * Set for a field the server owns: `@db.column.derived`, `@db.compute` or
    * `@db.compute.host` (read from the type), a served field `opts.metaFields`
    * marks (a `computed` one, a `@meta.readonly` one the form
-   * never writes), or an `@db.onUpdate.now` / `.inc` field in an edit form
-   * (`opts.mode: "edit"`). `<AsField>` renders it read-only with no required
-   * marker; validators skip it, and so does `buildFormDiff` unless
-   * `servedReadonly`. Since 0.1.144.
+   * never writes), a field a compiled `@db.view.writable` view declares
+   * itself (since 0.1.204), or an `@db.onUpdate.now` / `.inc` field in an
+   * edit form (`opts.mode: "edit"`). `<AsField>` renders it read-only with
+   * no required marker; validators skip it, and so does `buildFormDiff`
+   * unless `servedReadonly`. Since 0.1.144.
    */
   derived?: true;
   /**
@@ -223,7 +224,7 @@ A view's computed column (`@db.compute`) and host-computed field (`@db.compute.h
 
 Pass `opts.metaFields: meta.fields` for every form over a `/meta` type. A [writable view](https://db.atscript.dev/http/writable-views) — read through the view, written to its table — serves its own fields (join columns, aliases, computed and host-computed fields) with `@meta.readonly`; with `metaFields`, a top-level `@meta.readonly` field the form never writes is `derived` as well, with `servedReadonly`: read-only, never required (a create form may leave it out) and never validated (a loaded value the user cannot fix never blocks the submit). Unlike a computed field it stays in the edit diff: the client can't tell a view's own field from a table's own `@meta.readonly` field, which app code may set (an action writing `data.status`), so `buildFormDiff` sends a changed value. An unchanged one is never sent, and the view's controller drops its own fields from every write. A read-only field the form does write stays an ordinary field: one a pick fills ([`@ui.valueHelp.fill`](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill)), one `@ui.form.fn.value` computes and one `@ui.form.fn.readonly` can make editable. So does a `@meta.readonly` field of a namespace object rendered inline (`address.city`): a view's own fields are top-level. Without `metaFields` (a form over a type compiled into the client) `@meta.readonly` keeps its plain meaning: read-only, validated and sent. Since 0.1.203.
 
-A form built from a writable view's type compiled into the client — no `/meta`, so no `metaFields` — leaves the view's own join columns and aliases editable: the compiled type does not mark them `@meta.readonly`, and the server drops what the user types into them. Build the form from `/meta` with `metaFields: meta.fields` to get them read-only, or mark them `@meta.readonly` in the view.
+A form built from a writable view's type compiled into the client — no `/meta`, so no `metaFields` — reads the view's own fields from the type itself: a top-level field the view declares rather than inherits from its table (a join column, an alias, a computed or host-computed field) is `derived` — read-only, never required, never validated and, unlike a served `@meta.readonly` field, never sent (no `servedReadonly`: the type says it is the view's own, and the view drops it from every write). The fields it inherits from its table stay editable, and a field the form writes stays an ordinary one, as above. Since 0.1.204.
 
 Pass `opts.mode: "edit"` for a form that edits a stored row. An `@db.onUpdate.now` field — `number.timestamp.updated`, which also carries `@db.default.now` — is set by the server on every update and replace, and a value the client sends is ignored, so an edit form marks it `derived` too: read-only, never validated, never sent. This applies at any depth (embedded objects, array items, `T | null`) — but not to a field that references another one (`updatedAt: Order.updatedAt`), an element of an array of numbers, or a field below a tuple or a union of several types: the server stores those as sent, so they stay editable and validated. In a create form (the default) the field stays editable: with `@db.default.now` it may be left empty (the server fills it, like `number.timestamp.created`); a bare `@db.onUpdate.now` without a default is required on insert. `/meta` keeps the annotation since `@atscript/db` 0.1.156. Since 0.1.154.
 

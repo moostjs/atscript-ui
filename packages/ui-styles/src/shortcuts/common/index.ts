@@ -40,7 +40,9 @@ const baseCommon = defineShortcuts({
   // control, never smaller than the control and at least the `fingertip-xs`
   // step, so raising `--v-fingertip-xs` (vunor 0.5.0+) on a coarse pointer
   // grows every hit area at once. A tap on the pseudo-element lands on the
-  // control. The host must be positioned (`relative` or `absolute`).
+  // control. The host must be positioned (`relative` or `absolute`). Where a
+  // neighbour sits closer than half the step, the host re-anchors the
+  // `::after` (a field's remove / unset ×: see `as-field-remove-btn`).
   "as-hit-area":
     'after:content-[""] after:absolute after:left-1/2 after:top-1/2 after:-translate-x-1/2 after:-translate-y-1/2 after:size-fingertip-xs after:min-w-full after:min-h-full',
   // Dialog header close button — extends `as-close-btn` with `ml-auto`

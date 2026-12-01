@@ -125,10 +125,19 @@ export const asFieldShortcuts = defineShortcuts({
   },
   // The remove / unset × keeps its size on every pointer (the `xs` step's
   // default, in `em`): grown to the step it made its label row as tall as an
-  // input on a touch screen. `as-hit-area` gives it the step's tap target.
+  // input on a touch screen. `as-hit-area` gives it the step's tap target,
+  // centred (right in a section heading: a tall row, no input under the ×).
+  // In a field's top row (label row, checkbox row) the field above is only
+  // `as-form-grid`'s row gap (`1em` of the field's font) away and, later in
+  // the DOM, the area would paint over its input: there it rises at most `1em`
+  // of the ×'s smaller font. It also ends about `0.5em` under the ×, where the
+  // field's next row starts: the input row under a label row, the description
+  // or the footer (its action link) under a checkbox row.
   "as-field-remove-btn": {
     "": `relative as-hit-area inline-grid place-items-center size-[1.5em] text-callout ${clearBtnChrome}`,
     [`${whenHover}not-disabled:`]: clearBtnHover,
+    "[:is(.as-field-header-actions,.as-checkbox-row)>&]:after:":
+      "translate-y-0 top-[max(-1em,min(0px,(100%_-_var(--v-fingertip-xs))/2))] max-h-[calc(100%+1.5em)]",
   },
   "as-field-remove-btn-icon": "i-as-close text-[1em]",
 

@@ -469,6 +469,20 @@ describe("tap targets follow the fingertip steps", () => {
     expect((await declsAt("as-field-input-row", ".as-field-input-row")).position).toBe("relative");
   });
 
+  // WHY: centred, the area reached the field above and the field's next row —
+  // the input under a label row, the footer's action link under a checkbox row
+  // (see `as-field-remove-btn`). The parent-keyed variant must compile —
+  // UnoCSS drops a variant it cannot parse without a word.
+  it("in a field's top row the ×'s hit area rises at most 1em and ends 0.5em under it", async () => {
+    const topRow = await declsAt(
+      "as-field-remove-btn",
+      ":is(.as-field-header-actions,.as-checkbox-row)>.as-field-remove-btn::after",
+    );
+    expect(topRow.top).toBe("max(-1em,min(0px,(100% - var(--v-fingertip-xs)) / 2))");
+    expect(topRow["--un-translate-y"]).toBe("0");
+    expect(topRow["max-height"]).toBe("calc(100% + 1.5em)");
+  });
+
   // Shorter than the xs step on a fine pointer, and a hit area would reach a
   // neighbour: these grow on a coarse pointer only.
   it("a coarse pointer grows the controls that are shorter than the xs step", async () => {

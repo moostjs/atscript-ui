@@ -45,3 +45,21 @@ export interface WvTicketRow extends WvTicket {
     @db.compute.host 'ownerId'
     ownerBadge?: string
 }
+
+/// The same join over a view that is not writable
+@db.view 'wv_ticket_report'
+@db.view.for WvTicket
+@db.view.joins WvUser, `WvUser.id = WvTicket.ownerId`, 'left'
+export interface WvTicketReport extends WvTicket {
+    ownerName?: WvUser.name
+}
+
+/// An `as` copy of the writable view with a form's own labels: the fields its
+/// block names are still the table's
+export annotate WvTicketRow as WvTicketForm {
+    @meta.label 'Ticket title'
+    title
+
+    @meta.label 'Estimate (h)'
+    estimate
+}

@@ -5,6 +5,7 @@ import type {
   TAtscriptTypeObject,
 } from "@atscript/typescript/utils";
 import { flattenAnnotatedType } from "@atscript/typescript/utils";
+import { writableViewReadOnlyFields } from "@atscript/db/meta";
 import { isNavRelation, isServerStampedOnUpdate } from "@atscript/db/validator";
 import type {
   FormArrayFieldDef,
@@ -142,7 +143,11 @@ function unnamed(field: FormFieldDef): FormFieldDef {
  * (`@db.compute`) or a host-computed one (`@db.compute.host`) — is marked
  * `derived` straight from its metadata; a served field the server owns, from
  * `opts.metaFields`; an update-stamped field (see `CreateFormDefOptions.mode`),
- * when `opts.mode` is `"edit"`.
+ * when `opts.mode` is `"edit"`. Over a compiled `@db.view.writable` view type,
+ * a field the view declares itself (a join column, a computed field) is
+ * `derived` as well — its controller drops it from every write — unless the
+ * form writes it (a pick's fill target, a `@ui.form.fn.value` or
+ * `@ui.form.fn.readonly` field). Since 0.1.204.
  *
  * A navigation field (`@db.rel.from` / `.to` / `.via` / `.store`) is left out unless it
  * carries a `@ui.form.*` annotation of its own (see {@link isSkippedNavField}).
@@ -294,24 +299,31 @@ function collectFields(
       pushDown: getFieldMeta(originalProp, UI_FORM_PUSH_DOWN) !== undefined,
     });
   }
-  if (opts?.metaFields) markServedDerived(fields, opts.metaFields);
+  if (opts) markServerOwned(fields, objectType, opts.metaFields);
   keepWritableFills(fields);
   return fields;
 }
 
 /**
- * Marks `derived` the fields of a def over a served type that the server owns
- * although their own metadata does not say so (see
- * `CreateFormDefOptions.metaFields`): a column `meta.fields` flags `computed`,
- * and — `servedReadonly`, still diffed — a top-level `@meta.readonly` field
- * the form never writes (a writable view's own fields are top-level; a
- * namespace leaf rendered inline is not one). The def gets a copy: a recursive
- * type's field defs may be shared with nested defs.
+ * Marks `derived` the fields the server owns although their own metadata does
+ * not say so: a column `metaFields` flags `computed`; unless the form writes
+ * it, a field a compiled `@db.view.writable` view declares itself
+ * (`writableViewReadOnlyFields`, with the leaves of one rendered inline); and,
+ * with `servedReadonly` (still diffed), a top-level served `@meta.readonly`
+ * field the form never writes (a view's own fields are top-level; see
+ * `CreateFormDefOptions.metaFields`). The type's knowledge wins over that
+ * ambiguous served marker. Root def only: only the root form is written
+ * through the view's controller, and `metaFields` keys are root paths. The
+ * def gets a copy: a recursive type's field defs may be shared with nested
+ * defs.
  */
-function markServedDerived(
+function markServerOwned(
   fields: CollectedField[],
-  metaFields: NonNullable<CreateFormDefOptions["metaFields"]>,
+  type: TAtscriptAnnotatedType,
+  metaFields: CreateFormDefOptions["metaFields"],
 ): void {
+  const own = writableViewReadOnlyFields(type);
+  if (own.size === 0 && !metaFields) return;
   const filled = new Set<string>();
   for (const { field } of fields) {
     const parent = parentPrefix(field.path);
@@ -320,18 +332,34 @@ function markServedDerived(
   for (const c of fields) {
     const { path, prop, derived } = c.field;
     if (derived) continue;
-    if (metaFields[path]?.computed) {
+    if (metaFields?.[path]?.computed) {
+      c.field = { ...c.field, derived: true };
+      continue;
+    }
+    if (writtenByForm(c.field, filled)) continue;
+    if (own.has(path.split(".", 1)[0]!)) {
       c.field = { ...c.field, derived: true };
     } else if (
+      metaFields &&
       !path.includes(".") &&
-      getFieldMeta(prop, META_READONLY) !== undefined &&
-      !filled.has(path) &&
-      getFieldMeta(prop, UI_FORM_FN_VALUE) === undefined &&
-      getFieldMeta(prop, UI_FORM_FN_READONLY) === undefined
+      getFieldMeta(prop, META_READONLY) !== undefined
     ) {
       c.field = { ...c.field, derived: true, servedReadonly: true };
     }
   }
+}
+
+/**
+ * A server-owned field the form writes all the same: a pick fills it, a
+ * `@ui.form.fn.value` computes it, or a `@ui.form.fn.readonly` can make it
+ * editable.
+ */
+function writtenByForm(field: FormFieldDef, filled: Set<string>): boolean {
+  return (
+    filled.has(field.path) ||
+    getFieldMeta(field.prop, UI_FORM_FN_VALUE) !== undefined ||
+    getFieldMeta(field.prop, UI_FORM_FN_READONLY) !== undefined
+  );
 }
 
 /** The path of the object holding `path`, with its trailing dot — `""` at the top. */
