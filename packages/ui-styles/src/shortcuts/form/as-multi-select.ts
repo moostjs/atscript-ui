@@ -43,7 +43,7 @@ export const asMultiSelectShortcuts = defineShortcuts({
   },
   "as-multi-select-caret": "text-current/50 text-[1.1em] pointer-events-none flex-shrink-0",
   "as-multi-select-content":
-    "scope-primary popup-card layer-1 z-[50] w-[var(--reka-combobox-trigger-width)] flex flex-col",
+    "scope-primary popup-card z-[50] w-[var(--reka-combobox-trigger-width)] flex flex-col",
   "as-multi-select-viewport": "max-h-[15em] overflow-y-auto py-$xs",
   "as-multi-select-footer": "flex items-center justify-end gap-$xs border-t-1 px-$s py-$xs",
   "as-multi-select-footer-action": {

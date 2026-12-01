@@ -20,7 +20,9 @@ const unionCtx = useAsUnionVariant();
 const hasVariantPicker = computed(() => unionCtx !== undefined && unionCtx.variants.length > 1);
 
 const optionalEnabled = computed(() => Array.isArray(props.model?.value));
-const disabled = computed(() => props.disabled ?? false);
+// A read-only tuple is locked like a disabled one: no unset or switch-on (its
+// positions inherit the lock from AsField and render read-only too).
+const locked = computed(() => !!props.disabled || !!props.readonly);
 
 const { itemFields, positionLabeled, isOptional, clear, fillMissing } = useAsTuple(tupleField);
 
@@ -64,11 +66,11 @@ const { t } = useAsTexts();
     :default-open="defaultOpen"
   >
     <template #title-extras>
-      <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="disabled" />
+      <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="locked" />
     </template>
 
-    <template v-if="isOptional && optionalEnabled && !disabled && !readonly" #actions>
-      <AsArrayClearBtn :optional="true" :label="title" :disabled="disabled" @clear="clear" />
+    <template v-if="isOptional && optionalEnabled && !locked" #actions>
+      <AsArrayClearBtn :optional="true" :label="title" @clear="clear" />
     </template>
 
     <template #body>
@@ -82,7 +84,12 @@ const { t } = useAsTexts();
 
     <template #empty>
       <div class="as-object-empty as-grid-item" :class="$props.class" v-show="!hidden">
-        <button type="button" class="as-object-empty-add" @click="handleEnableOptional">
+        <button
+          type="button"
+          class="as-object-empty-add"
+          :disabled="locked"
+          @click="handleEnableOptional"
+        >
           <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />
           {{ t("UI_FORM_ADD", { item: title }) }}
         </button>

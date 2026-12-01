@@ -190,7 +190,7 @@ Since 0.1.148. Declared by the `@atscript/ui` plugin (editor completion / hover 
 
 Value-label rules: VL1 the sibling is missing, the field itself, or not a string (error, via db's `validateSiblingStringField`; dotted paths count as missing); VL2 next to `@ui.literalLabel`, own or from the type (error); VL3 on a field with a binding of its own whose `@ui.valueHelp.fill` does not write the sibling (warning — the text goes stale after a pick). Editor: `field`'s `valueScope` offers the string siblings (`siblingStringFields`, inherited included, never the field itself) with go-to-definition, inline and in an `annotate` entry; `arrangement` completes from `values`.
 
-Fill / column rules: FL1 / CL1 the field has no binding of its own (error); FL2 `local` missing, dotted, the bound field, or not scalar (error); FL3 / CL2 the target field missing, dotted or not scalar (error); FL4 design types differ (error); FL5 `local` is `@db.column.derived` or a navigation (warning — the write is skipped; since 0.1.191 a `@meta.readonly` `local` is written and draws no warning). Fills are refused on a field of an inline structure and in an `as` copy. An `annotate` entry that replaces `@ui.valueHelp` re-checks the field's existing fills and columns against the new target.
+Fill / column rules: FL1 / CL1 the field has no binding of its own (error); FL2 `local` missing, dotted, the bound field, or not scalar (error); FL3 / CL2 the target field missing, dotted or not scalar (error); FL4 design types differ (error); FL5 `local` is `@db.column.derived`, `@db.compute`, `@db.compute.host` (the two view markers since 0.1.203) or a navigation (warning — the write is skipped; since 0.1.191 a `@meta.readonly` `local` is written and draws no warning). Fills are refused on a field of an inline structure and in an `as` copy. An `annotate` entry that replaces `@ui.valueHelp` re-checks the field's existing fills and columns against the new target.
 
 The compiler reports a wrong target or field, a host / field type mismatch, a filter outside the target, repeating values (warning) and a target that is neither a `@db.table` / `@db.view` nor has `@db.http.path` (warning); `@ui.valueHelp.distinct` on a non-string / non-number field (a `number.timestamp` included), off a DB table, or on a non-dimension of a strict aggregate table; `@ui.literalLabel` on a host that is neither a literal union nor a boolean (or an array of one; `null` members are ignored), for a value that is not one of its literals (`'true'` / `'false'` on a boolean), or twice for one literal.
 
@@ -258,21 +258,21 @@ Constant: `WF_ACTION_WITH_DATA` (`wf.action.withData`). `wf.context.pass` and `w
 
 These come from `@atscript/core` — full reference in the `atscript` skill. Subset relevant to forms/tables:
 
-| Annotation                        | Constant in `@atscript/ui` | Used by                                                                                                           |
-| --------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `@meta.label "text"`              | `META_LABEL`               | Form label, table column header.                                                                                  |
-| `@meta.description "text"`        | `META_DESCRIPTION`         | Form field description, table column tooltip.                                                                     |
-| `@meta.required`                  | `META_REQUIRED`            | Form required marker, validator.                                                                                  |
-| `@meta.default <value>`           | `META_DEFAULT`             | Form initial value, primitive init fallback.                                                                      |
-| `@meta.id`                        | `META_ID`                  | Primary-key marker. Rejected by `@wf.store.fromContext`.                                                          |
-| `@meta.readonly`                  | `META_READONLY`            | Form readonly.                                                                                                    |
-| `@meta.sensitive`                 | `META_SENSITIVE`           | Marks values that must be masked (e.g. passwords).                                                                |
-| `@expect.minLength n`             | (no const)                 | String/array min length.                                                                                          |
-| `@expect.maxLength n`             | `EXPECT_MAX_LENGTH`        | Used by `computeDefaultColumnWidth` to derive table column width.                                                 |
-| `@expect.min n` / `@expect.max n` | (no const)                 | Numeric bounds.                                                                                                   |
-| `@expect.exclusiveMin/Max n`      | (no const)                 | Numeric bounds, `n` itself rejected.                                                                              |
-| `@expect.pattern "re"`            | (no const)                 | Regex validation.                                                                                                 |
-| `?:` (optional prop syntax)       | —                          | Drives `ColumnDef.nullable` (drops `null` / `notNull` filter ops on non-nullable cols), and form optional toggle. |
+| Annotation                        | Constant in `@atscript/ui` | Used by                                                                                                             |
+| --------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `@meta.label "text"`              | `META_LABEL`               | Form label, table column header.                                                                                    |
+| `@meta.description "text"`        | `META_DESCRIPTION`         | Form field description, table column tooltip.                                                                       |
+| `@meta.required`                  | `META_REQUIRED`            | Form required marker, validator.                                                                                    |
+| `@meta.default <value>`           | `META_DEFAULT`             | Form initial value, primitive init fallback.                                                                        |
+| `@meta.id`                        | `META_ID`                  | Primary-key marker. Rejected by `@wf.store.fromContext`.                                                            |
+| `@meta.readonly`                  | `META_READONLY`            | Form readonly; locks the fields inside an object / array / tuple / union too (0.1.203+). Derived with `metaFields`. |
+| `@meta.sensitive`                 | `META_SENSITIVE`           | Marks values that must be masked (e.g. passwords).                                                                  |
+| `@expect.minLength n`             | (no const)                 | String/array min length.                                                                                            |
+| `@expect.maxLength n`             | `EXPECT_MAX_LENGTH`        | Used by `computeDefaultColumnWidth` to derive table column width.                                                   |
+| `@expect.min n` / `@expect.max n` | (no const)                 | Numeric bounds.                                                                                                     |
+| `@expect.exclusiveMin/Max n`      | (no const)                 | Numeric bounds, `n` itself rejected.                                                                                |
+| `@expect.pattern "re"`            | (no const)                 | Regex validation.                                                                                                   |
+| `?:` (optional prop syntax)       | —                          | Drives `ColumnDef.nullable` (drops `null` / `notNull` filter ops on non-nullable cols), and form optional toggle.   |
 
 See the `atscript` skill for the full list of `@meta.*` / `@expect.*` annotations.
 

@@ -466,6 +466,9 @@ function bindingOf(field: SemanticNode | undefined, doc: AtscriptDoc): TBinding 
 
 const SCALAR = "a scalar (not an object, an array, a navigation or @db.json)";
 
+/** The annotations of a field whose value the server computes — a fill never writes one. */
+const SERVER_COMPUTED = ["db.column.derived", "db.compute", "db.compute.host"] as const;
+
 /** Whether a field holds no scalar: an object, an array, `@db.json` or a navigation. */
 function isNotScalar(prop: SemanticNode, doc: AtscriptDoc): boolean {
   if (prop.countAnnotations("db.json") > 0 || isNavProp(prop)) return true;
@@ -872,10 +875,12 @@ export function validateFill(token: Token, args: Token[], doc: AtscriptDoc): TMe
     } else {
       localOk = true;
       // A `@meta.readonly` sibling is written (since 0.1.191): the text next to a code
-      // shows the picked row's. A derived column is the server's alone.
-      if (effectiveAnnotationNames(prop, doc).has("db.column.derived")) {
+      // shows the picked row's. A server-computed field is the server's alone.
+      const names = effectiveAnnotationNames(prop, doc);
+      const computed = SERVER_COMPUTED.find((key) => names.has(key));
+      if (computed) {
         errors.push({
-          message: `'${local}' is @db.column.derived — a pick never writes it`,
+          message: `'${local}' is @${computed} — a pick never writes it`,
           severity: WARNING,
           range: localArg.range,
         });

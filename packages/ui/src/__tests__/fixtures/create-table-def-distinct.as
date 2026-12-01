@@ -17,18 +17,19 @@ export interface DistinctCustomer {
     tier: 'gold' | 'silver'
 }
 
-/// Plain interface declared by a controller as its display-only decorations
-export interface CustomerDecorations {
+/// A view over the table with host-computed fields (`@db.compute.host`)
+@db.view 'customer_rows'
+@db.view.for DistinctCustomer
+export interface CustomerRow extends DistinctCustomer {
     @meta.label 'Unread'
     @ui.table.width '6em'
+    @db.compute.host 'id'
     unreadCount?: number.int
 
+    @db.compute.host 'region'
     ownerName?: string
 
     @ui.table.exclude
+    @db.compute.host
     hidden?: string
-
-    details: {
-        a: string
-    }
 }

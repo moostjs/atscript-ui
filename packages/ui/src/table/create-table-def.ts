@@ -4,7 +4,7 @@ import type {
   TAtscriptTypeFinal,
   TAtscriptTypeObject,
 } from "@atscript/typescript/utils";
-import { deserializeAnnotatedType, flattenAnnotatedType } from "@atscript/typescript/utils";
+import { flattenAnnotatedType } from "@atscript/typescript/utils";
 import { deserializeServedType } from "../i18n/model-texts";
 import type { TDbActionInfo } from "@atscript/db-client";
 import { getFieldMeta } from "../shared/field-resolver";
@@ -101,25 +101,6 @@ export function createTableDef(
     columns.push(buildColumn(path, prop, fieldMeta, { options, valueHelpInfo, distinct }));
   }
 
-  // Server-declared display-only columns (`@DbDecorations`): top-level props of
-  // `meta.decorations` the server lists in `meta.fields` with `decoration: true`.
-  // Not sortable, not filterable, no value help; absent on older servers.
-  if (meta.decorations) {
-    const decoType = deserializeAnnotatedType(meta.decorations);
-    if (decoType.type.kind === "object") {
-      for (const [path, prop] of (decoType as TAtscriptAnnotatedType<TAtscriptTypeObject>).type
-        .props) {
-        const fieldMeta = meta.fields[path];
-        if (!fieldMeta?.decoration || flatMap.has(path)) continue;
-        if (getFieldMeta(prop, UI_TABLE_EXCLUDE) !== undefined) continue;
-        flatMap.set(path, prop);
-        columns.push(
-          buildColumn(path, prop, fieldMeta, { options: extractFieldLiteralOptions(prop, t) }),
-        );
-      }
-    }
-  }
-
   columns.sort((a, b) => a.order - b.order);
 
   const actions = groupActions(meta.actions ?? []);
@@ -148,9 +129,9 @@ export function createTableDef(
 }
 
 /**
- * One column. A server-declared display-only column (`fieldMeta.decoration`)
- * is never sortable, filterable or groupable and always nullable (a decoration
- * can be absent); an ordinary one takes its capabilities from `/meta`.
+ * One column, its capabilities from `/meta`: a view's host-computed field
+ * (`@db.compute.host`) is served `sortable: false, filterable: false`, so it
+ * shows as a plain read-only column.
  */
 function buildColumn(
   path: string,
@@ -169,8 +150,7 @@ function buildColumn(
   const tableType = getFieldMeta(prop, UI_TABLE_TYPE) as string | undefined;
   const sharedType = getFieldMeta(prop, UI_TYPE) as string | undefined;
   const tableComponent = getFieldMeta(prop, UI_TABLE_COMPONENT) as string | undefined;
-  const decoration = fieldMeta.decoration === true;
-  const filterOps = decoration ? undefined : fieldMeta.filterOps;
+  const filterOps = fieldMeta.filterOps;
   let selectWith = getFieldMeta(prop, UI_TABLE_SELECT_WITH) as string[] | undefined;
   // `@ui.valueLabel`: the text is a sibling of the column, fetched with it
   const label = valueLabelOf(prop);
@@ -188,10 +168,10 @@ function buildColumn(
     valueKind: inferValueKind(prop),
     component: tableComponent,
     selectWith,
-    sortable: !decoration && (fieldMeta.sortable ?? false),
-    filterable: !decoration && (fieldMeta.filterable ?? false),
+    sortable: fieldMeta.sortable ?? false,
+    filterable: fieldMeta.filterable ?? false,
     ...(filterOps && { filterOps: [...filterOps] }),
-    nullable: decoration || prop.optional === true || hasEmptyMember(prop),
+    nullable: prop.optional === true || hasEmptyMember(prop),
     width: getFieldMeta(prop, UI_TABLE_WIDTH) as string | undefined,
     ...(getFieldMeta(prop, UI_TABLE_FILL) !== undefined && { fill: true }),
     maxLen: maxLengthMeta?.length,

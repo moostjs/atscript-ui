@@ -184,11 +184,11 @@ function diffFields(
 ): void {
   for (const field of fields) {
     // Never a change, never a SET: phantoms (ui.action / paragraph) carry no
-    // data, a derived column is server-computed (a written value is dropped),
-    // the version column travels only via $cas.
+    // data, a derived column is server-computed (a written value is dropped;
+    // a served read-only one is diffed), the version column travels only via $cas.
     if (
       field.phantom ||
-      field.derived ||
+      (field.derived && !field.servedReadonly) ||
       (versionColumn !== undefined && !prefix && field.path === versionColumn)
     ) {
       continue;

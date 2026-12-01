@@ -24,7 +24,9 @@ const unionCtx = useAsUnionVariant();
 const hasVariantPicker = computed(() => unionCtx !== undefined && unionCtx.variants.length > 1);
 
 const optionalEnabled = computed(() => Array.isArray(props.model?.value));
-const disabled = computed(() => props.disabled ?? false);
+// A read-only array is locked like a disabled one: no add, remove, clear or
+// switch-on (its items inherit the lock from AsField and render read-only too).
+const locked = computed(() => !!props.disabled || !!props.readonly);
 
 const {
   arrayValue,
@@ -39,7 +41,7 @@ const {
   clear,
   canAdd,
   canRemove,
-} = useAsArray(arrayField, disabled);
+} = useAsArray(arrayField, locked);
 
 const level = computed(() => props.level ?? 0);
 
@@ -109,7 +111,7 @@ function handleEnableOptional() {
     :default-open="defaultOpen"
   >
     <template #title-extras>
-      <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="disabled" />
+      <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="locked" />
     </template>
 
     <template #badges>
@@ -120,10 +122,10 @@ function handleEnableOptional() {
       <!-- Hide Clear only when required+empty: optional arrays keep it
            so the user can collapse back to undefined. -->
       <AsArrayClearBtn
-        v-if="isOptional ? !disabled && !readonly : !isEmpty"
+        v-if="isOptional ? !locked : !isEmpty"
         :label="title"
         :optional="isOptional"
-        :disabled="disabled"
+        :disabled="locked"
         @clear="clear"
       />
     </template>
@@ -169,7 +171,12 @@ function handleEnableOptional() {
 
     <template #empty>
       <div class="as-object-empty as-grid-item" :class="$props.class" v-show="!hidden">
-        <button type="button" class="as-object-empty-add" @click="handleEnableOptional">
+        <button
+          type="button"
+          class="as-object-empty-add"
+          :disabled="locked"
+          @click="handleEnableOptional"
+        >
           <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />
           {{ t("UI_FORM_ADD", { item: title }) }}
         </button>

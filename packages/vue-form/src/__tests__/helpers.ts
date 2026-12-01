@@ -1,7 +1,7 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { createFormDef, createFormData, type CreateFormDefOptions } from "@atscript/ui";
-import { mount } from "@vue/test-utils";
+import { mount, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
 import { reactive, type VNode } from "vue";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
@@ -107,4 +107,25 @@ export function mountFormWithProbe(
   },
 ) {
   return mountForm(type, { ...opts, slot });
+}
+
+// ── DOM lookups ─────────────────────────────────────────────
+
+/** The field (`.as-default-field`) whose label reads `label` — a required `*` aside. */
+export function fieldOf(wrapper: VueWrapper, label: string): DOMWrapper<Element> {
+  const field = wrapper.findAll(".as-default-field").find((f) => {
+    const own = f.find(".as-field-label");
+    return own.exists() && own.text().replace(/\s*\*$/, "") === label;
+  });
+  if (!field) throw new Error(`no field labelled ${label}`);
+  return field;
+}
+
+/** The section (`<details>`) of the object / array / tuple titled `title`. */
+export function sectionOf(wrapper: VueWrapper, title: string): DOMWrapper<Element> {
+  const section = wrapper
+    .findAll("details")
+    .find((d) => d.find(".as-collapsible-title, .as-collapsible-title-nested").text() === title);
+  if (!section) throw new Error(`no section titled ${title}`);
+  return section;
 }

@@ -1,4 +1,5 @@
 import { AsDbReadableController, DbActionsFrom, ViewController } from "@atscript/moost-db";
+import type { TDbComputeHostContext } from "@atscript/moost-db";
 import { Authenticate } from "@moostjs/event-http";
 import { taskBoardView } from "../db";
 import type { TaskBoardView } from "../schemas/task-board.as";
@@ -18,8 +19,19 @@ import { TasksController } from "./tasks.controller";
  * on the view itself): the delegated actions are authorized by
  * `TasksController`'s ARBAC, which `@DbActionsFrom` evaluates as the source
  * — a viewer sees the board, but none of the task actions.
+ *
+ * `progress` is a host-computed field (`@db.compute.host`): the database has
+ * no column for it; `computeHost` fills it on every read that serves it.
  */
 @Authenticate(SessionGuard)
 @ViewController(taskBoardView, "db/tables/task-board")
 @DbActionsFrom(() => TasksController)
-export class TaskBoardController extends AsDbReadableController<typeof TaskBoardView> {}
+export class TaskBoardController extends AsDbReadableController<typeof TaskBoardView> {
+  protected computeHost(rows: Partial<TaskBoardView>[], ctx: TDbComputeHostContext<TaskBoardView>) {
+    if (!ctx.fields.has("progress")) return;
+    for (const row of rows) {
+      const estimate = row.estimate ?? 0;
+      row.progress = estimate > 0 ? `${Math.round(((row.spent ?? 0) / estimate) * 100)}%` : "—";
+    }
+  }
+}

@@ -16,7 +16,6 @@ import {
 } from "@atscript/typescript/utils";
 import { createDbValidatorPlugin, type DbValidationContext } from "@atscript/db/validator";
 import {
-  DB_COLUMN_DERIVED,
   DB_REL_FK,
   EXPECT_MESSAGE,
   META_DEFAULT,
@@ -26,7 +25,7 @@ import {
 import { isForeignKey, isValueHelpPicker } from "../value-help/extract-ref";
 import { isSkippedNavField } from "./skipped-nav";
 import { validatorErrorsToMap } from "./error-utils";
-import { resolveOriginalProp } from "./create-form-def";
+import { isServerComputed, resolveOriginalProp } from "./create-form-def";
 import type { FormDef, FormFieldDef } from "./types";
 import { isArrayField, isObjectField, isTupleField, isUnionField } from "./types";
 import { getUiTexts, type UiT } from "../i18n/ui-texts";
@@ -89,8 +88,9 @@ const INSERT_CONTEXT: DbValidationContext = { mode: "insert" };
 /**
  * Always-on plugin for fields the server fills in, so a create form is not
  * blocked on them:
- * - `@db.column.derived` — read-only and server-computed: never validated
- *   (not even a loaded value, which the user could not fix).
+ * - a server-computed field (`@db.column.derived`, `@db.compute`,
+ *   `@db.compute.host` — {@link isServerComputed}): read-only, never
+ *   validated (not even a loaded value, which the user could not fix).
  * - a navigation field the form leaves out (`isSkippedNavField`): loaded
  *   related rows the form neither renders nor sends.
  * - an absent `@db.default*` / `@db.column.version` / `@db.onUpdate.inc` value
@@ -106,7 +106,7 @@ const INSERT_CONTEXT: DbValidationContext = { mode: "insert" };
  * insert context instead.
  */
 const serverManagedPlugin: TValidatorPlugin = (ctx, def, value) => {
-  if (def.metadata.has(DB_COLUMN_DERIVED) || isSkippedNavField(def)) return true;
+  if (isServerComputed(def) || isSkippedNavField(def)) return true;
   if (value !== undefined) return undefined;
   return dbPlugin(
     Object.create(ctx, { context: { value: INSERT_CONTEXT } }),
@@ -163,9 +163,10 @@ function withoutFk(def: TAtscriptAnnotatedType): TAtscriptAnnotatedType {
 
 /**
  * The props of the fields `createFormDef` marked `derived`, at any depth — a
- * computed view column (`metaFields`) or an edit form's update-stamped field
- * (see `CreateFormDefOptions.mode`) carries no annotation the plugin above
- * could read. The validator matches by prop, so a prop that is also used where
+ * served field the server owns (`metaFields`: a computed column, a
+ * `@meta.readonly` one the form never writes) or an edit form's
+ * update-stamped field (see `CreateFormDefOptions.mode`) carries no annotation
+ * the plugin above could read. The validator matches by prop, so a prop that is also used where
  * it is not derived (an interface's stamp below a union of several types, too)
  * stays validated. A recursive type's def graph is cyclic: each field def is
  * visited once.

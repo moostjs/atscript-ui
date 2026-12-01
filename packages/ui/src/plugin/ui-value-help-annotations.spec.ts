@@ -1364,6 +1364,40 @@ export interface Order {
     expect(errorsOf(m)).toEqual([]);
   });
 
+  it("FL5: a computed or host-computed view field warns like a derived one", async () => {
+    const m = await msgs(`
+@db.table 'fl5_lines'
+export interface Line {
+    @meta.id
+    id: number
+    countryCode: string
+    rankId: number
+    qty: number
+    price: number
+}
+@db.view 'fl5_line_rows'
+@db.view.for Line
+export interface LineRow {
+    @meta.id
+    id: Line.id
+    @ui.valueHelp Country, 'code'
+    @ui.valueHelp.fill 'countryName', 'name'
+    countryCode: Line.countryCode
+    @ui.valueHelp Rank, 'id'
+    @ui.valueHelp.fill 'total', 'level'
+    rankId: Line.rankId
+    qty: Line.qty
+    price: Line.price
+    @db.compute \`qty * price\`
+    total: number
+    @db.compute.host 'countryCode'
+    countryName?: string
+}`);
+    const w = m.filter((x) => x.startsWith("W")).join("\n");
+    expect(w).toContain("'total' is @db.compute — a pick never writes it");
+    expect(w).toContain("'countryName' is @db.compute.host — a pick never writes it");
+  });
+
   it("refused on a field of an inline structure and in an `as` copy", async () => {
     const m = (
       await msgs(`

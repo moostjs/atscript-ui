@@ -86,9 +86,17 @@ Gotchas:
 - An unknown key in a stored preset is ignored, so removing a display column later does not break saved views.
 - Pure helper in `@atscript/ui-table`: `mergeDisplayColumns`; `ColumnDef` gained `local` (a `local` column with `sortable: true` is ordered in memory).
 
-## Server-declared decoration columns (since 0.1.148)
+## Host-computed columns (since 0.1.203)
 
-A `@DbDecorations(Iface)` controller (`@atscript/moost-db` 0.1.148) computes display-only values and sends the plain interface as `/meta.decorations`, each prop listed in `meta.fields` with `decoration: true`. `createTableDef` turns every such TOP-LEVEL prop (not `@ui.table.exclude`) into a column through the same code (label, `@ui.table.*`, display type): `sortable: false`, `filterable: false`, `nullable: true`, no `valueHelpInfo`, added to `flatMap` and `fetchableFields` (so it is valid in `$select`, `selectWith`, `alwaysSelected` and CSV export). The server omits a decoration while its source fields are hidden from the caller. No `decorations` (older server) = no change. Unlike `:displayColumns`, the value is fetched. Types: `MetaResponse.decorations?`, `FieldMeta.decoration?`.
+A value the server computes after the read is a `@db.compute.host` field of a view that extends the table (`@atscript/db` 0.1.205); the view's controller fills it in `computeHost(rows, ctx)` — model and hook: `atscript-db` skill. Point the table at the view's route; nothing to configure client-side.
+
+| #   | Rule                                                                                                                                                                                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `/meta` serves the field in `type` (`db.compute.host: [inputs]`) and in `fields` as `{ sortable: false, filterable: false, hostComputed: true }` → `createTableDef` builds a normal column (label, `@ui.table.*`, display type, in `$select` / `selectWith` / `alwaysSelected` / CSV export) with no sort or filter affordance. |
+| 2   | A filter / sort on it answers 400 `FIELD_HOST_COMPUTED` — never add it to `forceFilters` / `forceSorters` / presets.                                                                                                                                                                                                            |
+| 3   | While one of its inputs is hidden from the caller the server leaves it out of `/meta` → no column.                                                                                                                                                                                                                              |
+| 4   | `@DbDecorations`, `/meta.decorations`, `FieldMeta.decoration` are REMOVED (`@atscript/db` 0.1.205) — migrate per the `atscript-db` skill ("Migrating from `@DbDecorations`"). Type: `FieldMeta.hostComputed?`.                                                                                                                  |
+| 5   | Server owns the value → host-computed field; only this screen knows it → `:displayColumns` (not fetched).                                                                                                                                                                                                                       |
 
 ## Cell maps — `:types` and `:components`
 

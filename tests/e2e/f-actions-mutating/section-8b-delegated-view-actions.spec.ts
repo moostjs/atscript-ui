@@ -17,7 +17,8 @@
 // Seed (`seedTasks`): status cycle open, in-progress, done, open, done,
 // in-progress, done, archived, open, done, in-progress, archived — task 1
 // open, 2 in-progress, 3 done, 4 open, 8 archived. `estimate` = (i % 8) + 1,
-// `spent` = (i * 3) % 7 — the board's computed `remaining` = estimate - spent.
+// `spent` = (i * 3) % 7 — the board's computed `remaining` = estimate - spent,
+// and its host-computed `progress` = round(spent / estimate * 100) + "%".
 // Mutating file: `resetSeed()` in `beforeAll`, serial.
 //
 // The actions stay `TasksController`'s, ARBAC-authorized there (`tasks`
@@ -347,5 +348,47 @@ test.describe("Section 8b — Delegated view actions on /task-board", () => {
       (t) => Number(t.trim()),
     );
     expect(values).toEqual(values.toSorted((a, b) => b - a));
+  });
+
+  test("8b.9 host-computed `progress` renders as a read-only column: no sort, no filter", async ({
+    page,
+  }) => {
+    const res = await page.request.get(`${BOARD_API}/meta`);
+    const meta = (await res.json()) as {
+      fields: Record<string, { sortable: boolean; filterable: boolean; hostComputed?: boolean }>;
+      type: { type: { props: Record<string, { metadata: Record<string, unknown> }> } };
+    };
+    expect(meta.fields.progress).toEqual({
+      sortable: false,
+      filterable: false,
+      hostComputed: true,
+    });
+    expect(meta.type.type.props.progress!.metadata["db.compute.host"]).toEqual([
+      "estimate",
+      "spent",
+    ]);
+
+    // The column renders the value `computeHost` filled.
+    await gotoTable(page, "task-board");
+    const table = mainTable(page);
+    const row = await boardRow(page, 2); // estimate 3, spent 6
+    expect(await cellText(page, row, "progress")).toBe("200%");
+    const header = table.locator("thead th[data-column-path='progress']");
+    await expect(header).toContainText("Progress");
+
+    // Its header menu offers neither sort nor filter.
+    await clickColumnHeader(page, "progress");
+    const menu = page.locator(".as-column-menu-content");
+    await expect(menu).toBeVisible();
+    await expect(menu.getByText(/^Ascending$/)).toHaveCount(0);
+    await expect(menu.getByText(/^Descending$/)).toHaveCount(0);
+    await expect(menu.getByText(/^Filter\.\.\.$/)).toHaveCount(0);
+    await expect(menu.getByText(/^Hide column$/)).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // A filter on it is refused by the server.
+    const refused = await page.request.get(`${BOARD_API}/pages?progress=done`);
+    expect(refused.status()).toBe(400);
+    expect(await refused.text()).toContain("FIELD_HOST_COMPUTED");
   });
 });

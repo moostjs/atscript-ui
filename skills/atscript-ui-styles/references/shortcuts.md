@@ -324,6 +324,8 @@ Two `:is()` chained gives you compound state (highlighted AND checked).
 
 Inside `as-filter-field-dropdown` (a `popup-card`, `layer-1` from vunor 0.5.1) the hovered / highlighted / active row of its table is `layer-3` instead, like popup menu items (`menuItemHighlight`); a selected row keeps its tint (0.1.203+).
 
+Popups take their colour from vunor's `popup-card` alone (`layer-1` since vunor 0.5.1): `as-dropdown-menu`, `as-ref-content`, `as-multi-select-content` add no layer of their own (0.1.203+). Repaint a popup by overriding `popup-card` in the vunor theme, or add a `layer-*` to that `as-*` shortcut; keep its item highlight a different layer (`layer-3` by default) or the cursor vanishes.
+
 ## excludeComponents — drop unused classes
 
 If a consumer has replaced a default Tier-2 component with their own implementation, the safelist for that component's classes is dead weight. Pass kebab names to `excludeComponents` to drop them:

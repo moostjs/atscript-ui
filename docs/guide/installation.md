@@ -27,14 +27,15 @@ pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescrip
 
 ### Ecosystem versions
 
-The packages peer on the ecosystem release they were built against. The ranges published by 0.1.164:
+The packages peer on the ecosystem release they were built against. The ranges published by 0.1.203:
 
 | Peer                                                                  | Range      |
 | --------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.4`   |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.168` |
-| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages) | `^0.7.2`   |
-| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)     | `^0.8.0`   |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.29`  |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.206` |
+| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages) | `^0.7.13`  |
+| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)     | `^0.8.8`   |
+| `vunor` (`@atscript/ui-styles`)                                       | `^0.5.1`   |
 
 Since 0.1.164 the packages' internal helpers are ordinary dependencies,
 installed and upgraded with the package that needs them: `@atscript/ui-fns`
@@ -49,6 +50,13 @@ from.
 
 When upgrading from 0.1.202 or earlier (to 0.1.203):
 
+- Changed: the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.206 and `vunor` 0.5.1 (see [Ecosystem versions](#ecosystem-versions)). Upgrade the server and the client together.
+- Removed: decoration columns. `@atscript/db` 0.1.205 removes `@DbDecorations`, and with it `MetaResponse.decorations` and `FieldMeta.decoration`. Declare the values as `@db.compute.host` fields of a view that extends the table and fill them in the controller's `computeHost` — see [Migrating from `@DbDecorations`](https://db.atscript.dev/http/customization#migrating-from-dbdecorations). The table needs no change: a host-computed field is served in `/meta.type` and in `/meta.fields` as `hostComputed: true` (new `FieldMeta.hostComputed`), and renders as a read-only column with no sort or filter. See [Host-computed columns](/tables/customization#host-computed-columns).
+- New: a form treats a view's `@db.compute` and `@db.compute.host` fields as `derived` from the served type alone — read-only, never required, never validated, never sent. With `createFormDef(type, { metaFields: meta.fields })`, a top-level `@meta.readonly` field the form never writes is read-only, never required and never validated too: a [writable view](https://db.atscript.dev/http/writable-views) serves its own fields (join columns, aliases) that way, so a create form may leave them out. An edit form still sends such a field when app code changes it (`FormFieldDef.servedReadonly`): it may be a table's own read-only field, and the view drops its own fields from a write. A read-only field the form writes — a pick's fill target, a `@ui.form.fn.value` field, a `@ui.form.fn.readonly` field — stays a value it validates and sends, and without `metaFields` `@meta.readonly` keeps its plain meaning (a form over a writable view's compiled type leaves the view's join columns editable). Pass `metaFields` to every form over a `/meta` type. See [`createFormDef`](/api/ui#createformdef-type-opts).
+- New: the compiler warns about a `@ui.valueHelp.fill` whose target is a `@db.compute` or `@db.compute.host` field, as about a `@db.column.derived` one; the form drops that fill. See [fills](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill).
+- Fixed: a read-only value can no longer be changed through the form. An unset disabled or read-only optional field's "Not set" placeholder is inert (no pointer, no hover, not focusable) and its "Add …" button is disabled; a read-only array has no working Add, remove or Clear; a read-only select renders as a read-only text input showing the option's label, and a read-only radio group disables every option but the checked one. See [Behaviour](/forms/annotations#behaviour).
+- Changed: an object, array, tuple or union passes its read-only and disabled state to every field inside it — an array's items, an object's members, a union's variant. Before, the items of a disabled or read-only array stayed editable. A nested `<AsForm>` a custom component renders starts unlocked. `useAsArray(field)` takes that state by itself, so a custom array renderer is locked under a disabled or read-only array or parent without passing anything, and its `clear()` now does nothing while locked — see [Custom array renderer](/forms/arrays#custom-array-renderer).
+- Changed: `as-dropdown-menu`, `as-ref-content` and `as-multi-select-content` no longer add `layer-1`: vunor 0.5.1's `popup-card` paints it. `as-no-data` / `as-no-data-textarea` show the pointer and the hover swap only while enabled, and `as-object-empty-add` dims when disabled (`disabled-soft`).
 - Fixed: an `<AsWindowTable>` whose box does not hold a whole number of rows runs its rows to the bottom edge: under the last whole row it renders one more, cut off by the box, where an empty band up to one row tall stayed before. A click on it acts on it in place; the arrow keys bring it into view; its checkbox is no Tab stop. See [Filling the box](/tables/pagination#filling-the-box).
 - Changed: on a touch screen a field's remove / unset × keeps its size (`1.5em`, the default `fingertip.xs`) and takes the taps of the `xs` step through a transparent `::after` (`as-hit-area`), so it no longer makes its label row as tall as an input — labels in one grid row line up again. It no longer follows a custom `fingertip.xs`. A field's input row (`as-field-input-row`) is `relative` and stacks above that area: a tap on the input's edge reaches the input. See [Tap targets on touch screens](/styling/theme#tap-targets-on-touch-screens).
 - Changed: an optional reference field shows one × — its own, in the input. The label row has none while the picker shows (it set the value only; the input's × also empties the search and clears what the last pick [filled](/forms/references#clearing-filled-fields)). While the target loads, and when the field shows the plain input instead (its target cannot be reached), the label-row × stays. `AsFieldShell` has a new `hideOptionalClear` prop for a control that unsets the field itself.

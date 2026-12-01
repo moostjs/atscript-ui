@@ -94,6 +94,7 @@ declare global {
     "db.view.joins": ({ target: import("@atscript/typescript/utils").AtscriptRef, condition: import("@atscript/typescript/utils").AtscriptQueryNode, kind?: string, order?: import("@atscript/typescript/utils").AtscriptOrderItem[] })[]
     "db.view.filter": import("@atscript/typescript/utils").AtscriptQueryNode
     "db.view.materialized": boolean
+    "db.view.writable": boolean
     "db.view.renamed": string
     "db.view.having": import("@atscript/typescript/utils").AtscriptQueryNode
     "db.alias": import("@atscript/typescript/utils").AtscriptRef
@@ -104,6 +105,7 @@ declare global {
     "db.agg.min": { field: string, condition?: import("@atscript/typescript/utils").AtscriptQueryNode }
     "db.agg.max": { field: string, condition?: import("@atscript/typescript/utils").AtscriptQueryNode }
     "db.compute": import("@atscript/typescript/utils").AtscriptExprNode
+    "db.compute.host": (string | true)[]
     "db.search.vector": { dimensions: number, similarity?: string, indexName?: string }
     "db.search.vector.threshold": number
     "db.search.filter": (string)[]

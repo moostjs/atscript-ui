@@ -93,6 +93,58 @@ describe("AsField", () => {
     });
   });
 
+  // A `@db.view.writable` view as `/meta` serves it (since 0.1.205): its own
+  // fields carry `meta.readonly` (a join column), `db.compute: true` or
+  // `db.compute.host: [inputs]`. Each is required here and fails its own rules,
+  // so only the derived rule lets the form submit.
+  describe("served view fields (meta.readonly, db.compute, db.compute.host)", () => {
+    const required = { "meta.required": true };
+    const type = objectType({
+      title: stringProp(required),
+      ownerName: stringProp({
+        ...required,
+        "meta.readonly": true,
+        "expect.minLength": { length: 3 },
+      }),
+      remaining: numberProp({ ...required, "meta.readonly": true, "db.compute": true }),
+      ownerBadge: stringProp({
+        ...required,
+        "meta.readonly": true,
+        "db.compute.host": ["ownerId"],
+      }),
+    });
+    const metaFields = {
+      title: {},
+      ownerName: {},
+      remaining: { computed: true },
+      ownerBadge: {},
+    };
+    const served = ["ownerName", "remaining", "ownerBadge"];
+
+    it.each([
+      ["create", { title: "Fix" }],
+      ["edit", { title: "Fix", ownerName: "Al", remaining: "x", ownerBadge: 1 }],
+    ] as const)(
+      "%s form: read-only, no required marker, never validated",
+      async (mode, initialValue) => {
+        const { wrapper } = mountForm(type, {
+          initialValue: { ...initialValue },
+          defOptions: { mode, metaFields },
+        });
+        for (const name of served) {
+          const input = wrapper.find(`input[name="${name}"]`);
+          expect(input.attributes("readonly"), name).toBeDefined();
+          expect(input.attributes("aria-required"), name).toBeUndefined();
+        }
+        expect(wrapper.find('input[name="title"]').attributes("aria-required")).toBe("true");
+        await wrapper.find("form").trigger("submit");
+        await nextTick();
+        expect(wrapper.emitted("error")).toBeUndefined();
+        expect(wrapper.emitted("submit")).toHaveLength(1);
+      },
+    );
+  });
+
   describe("@db.onUpdate.inc field", () => {
     const type = objectType({
       name: stringProp(),

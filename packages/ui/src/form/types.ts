@@ -68,14 +68,24 @@ export interface FormFieldDef {
    */
   picker?: true;
   /**
-   * Server-owned field: a `@db.column.derived` one (read from the type
-   * metadata), a computed view column (`CreateFormDefOptions.metaFields`) or,
-   * in an edit form, an update-stamped one (see `CreateFormDefOptions.mode`).
-   * Rendered read-only, exempt from form validation and never sent by
-   * `buildFormDiff` (the server drops or overwrites a written value anyway).
-   * Since 0.1.144.
+   * Server-owned field: a server-computed one read from the type metadata
+   * (`@db.column.derived`, `@db.compute`, `@db.compute.host`), a served field
+   * `CreateFormDefOptions.metaFields` marks (a computed column, a
+   * `@meta.readonly` field the form never writes) or, in an edit
+   * form, an update-stamped one (see `CreateFormDefOptions.mode`). Rendered
+   * read-only, never required, exempt from form validation and never sent by
+   * `buildFormDiff` (the server drops or overwrites a written value anyway) —
+   * unless `servedReadonly`. Since 0.1.144.
    */
   derived?: true;
+  /**
+   * Set with `derived` on a field `CreateFormDefOptions.metaFields` marks only
+   * for its served `@meta.readonly`: `buildFormDiff` still sends a changed
+   * value. The client can't tell a writable view's own field (the server drops
+   * it from a write) from a table's read-only one that app code may set.
+   * Since 0.1.203.
+   */
+  servedReadonly?: true;
   /**
    * The enclosing prop whose `@ui.literalLabel` labels also apply to this
    * field's values: the array prop of an item field (`flags: boolean[]`) or the

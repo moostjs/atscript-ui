@@ -325,12 +325,12 @@ server answers a clear 400.
   the published typings), so the cast an app's own router needed can go.
 - New, all additive: [`@ui.valueHelp`](/forms/references#binding-without-a-foreign-key-ui-valuehelp),
   [`@ui.valueHelp.distinct`](#distinct-values) and
-  [`@ui.literalLabel`](#union-labels); `FieldMeta.groupable` / `.decoration` and
-  `MetaResponse.decorations`, which turn the server's declared display-only fields
-  into [columns](/tables/customization#server-declared-decoration-columns).
+  [`@ui.literalLabel`](#union-labels); `FieldMeta.groupable`, and
+  `FieldMeta.decoration` / `MetaResponse.decorations` for the server's declared
+  display-only fields (removed in 0.1.203 with `@DbDecorations`; see
+  [Host-computed columns](/tables/customization#host-computed-columns)).
   They need `@atscript/db` 0.1.148 on the server and `@atscript/core` 0.1.100 for
-  the new annotations; an older server simply offers no distinct picker and no
-  decoration columns.
+  the new annotations; an older server simply offers no distinct picker.
 - A custom picker that builds its own query passes `ValueHelpInfo.filter` and
   selects `info.targetField`; `ValueHelpClient.search` takes `filter` and
   `valueField`, and now matches the value field exactly instead of

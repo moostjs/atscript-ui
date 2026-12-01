@@ -20,8 +20,10 @@ Arrays, nested objects, discriminated unions, and tuples — composables, path n
 import { useAsArray } from "@atscript/vue-form";
 
 const props = defineProps<TAsComponentProps>();
-const arr = useAsArray(props.field as FormArrayFieldDef, disabledRef);
+const arr = useAsArray(props.field as FormArrayFieldDef);
 ```
+
+Locked by default (0.1.203+) when the array is disabled OR read-only — its own flag or an enclosing object / array / tuple / union's (before, read-only arrays could still add / remove / clear). Locked: `canAdd` / `canRemove` are `false` and `addItem` / `removeItem` / `clear` do nothing. Optional 2nd argument `locked: ComputedRef<boolean>` overrides the inherited state.
 
 | Return                       | Type                             | Notes                                                                                                                        |
 | ---------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -30,7 +32,7 @@ const arr = useAsArray(props.field as FormArrayFieldDef, disabledRef);
 | `getItemField(index, name?)` | `(index, name?) => FormFieldDef` | Cloned item field with `path: String(index)`. Caches by index; invalidated on splice ≥ index.                                |
 | `addItem(variantIndex?)`     | `(variantIndex = 0) => void`     | Appends a new item created via `createFormData`. For union-item arrays, picks variant by index.                              |
 | `removeItem(index)`          | `(index) => void`                | Splices at `index`. Respects `canRemove`.                                                                                    |
-| `clear()`                    | `() => void`                     | Optional array → set `undefined`; required array → `length = 0`.                                                             |
+| `clear()`                    | `() => void`                     | Optional array → set `undefined`; required array → `length = 0`. No-op while locked (0.1.203+).                              |
 | `canAdd`                     | `ComputedRef<boolean>`           | `false` when disabled OR `length >= @expect.maxLength`.                                                                      |
 | `canRemove`                  | `ComputedRef<boolean>`           | `false` when disabled OR `length <= @expect.minLength`.                                                                      |
 | `isOptional`                 | `boolean`                        | Captured from `field.prop.optional` at setup.                                                                                |

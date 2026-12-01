@@ -151,6 +151,20 @@ For read-only, use `@meta.readonly` — it is the single source of truth
 that both forms and other surfaces read. For the dynamic counterpart
 use `@ui.form.fn.readonly`.
 A disabled or read-only field shows no unset or remove × (since 0.1.203).
+Since 0.1.203 its value cannot change through the form at all:
+
+- an unset optional field shows an inert "Not set" placeholder and a disabled
+  "Add …" button — neither switches it on;
+- an object, array, tuple or union passes its read-only / disabled state to
+  every field inside it, so an array's items, an object's members and a union's
+  variant are locked with it, and a read-only array has no working Add, remove
+  or Clear (a nested `<AsForm>` that a custom component renders starts
+  unlocked);
+- a read-only select renders as a read-only text input showing the option's
+  label (a native `<select>` ignores `readonly`); a read-only radio group
+  disables every option but the checked one.
+
+The value can still be set programmatically.
 A `@db.column.derived` field is read-only without any `@ui.*`
 annotation — see [`createFormDef`](/api/ui#createformdef-type-opts). Since 0.1.144.
 So is an `@db.onUpdate.now` field (`number.timestamp.updated`) in a form

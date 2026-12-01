@@ -127,6 +127,42 @@ describe("the filter dropdown's table rows", () => {
   });
 });
 
+describe("form popups paint layer-1 through vunor's popup-card", () => {
+  // vunor 0.5.1 paints `popup-card` `layer-1`, so the popups no longer add it;
+  // their highlighted item stays `layer-3`, a step apart from the card.
+  it.each([
+    ["as-dropdown-menu", "as-dropdown-item", ".as-dropdown-item:hover"],
+    ["as-ref-content", "as-ref-item", ".as-ref-item[data-highlighted]"],
+    ["as-multi-select-content", "as-multi-select-item", ".as-multi-select-item[data-highlighted]"],
+  ])("%s keeps the card colour and a contrasting highlight", async (content, item, highlighted) => {
+    // light, and the dark variant
+    for (const dark of ["", ".dark $$ "]) {
+      const layer1 = (await declsAt("layer-1", `${dark}.layer-1`))["--current-bg"];
+      const layer3 = (await declsAt("layer-3", `${dark}.layer-3`))["--current-bg"];
+      expect(layer1, dark).toBeDefined();
+      expect(layer3, dark).not.toBe(layer1);
+      expect((await declsAt(content, `${dark}.${content}`))["--current-bg"], dark).toBe(layer1);
+      expect((await declsAt(item, `${dark}${highlighted}`))["--current-bg"], dark).toBe(layer3);
+    }
+    expect((await declsAt(content, `.${content}`))["box-shadow"]).toBeDefined();
+  });
+});
+
+describe("the 'Not set' placeholder of a disabled / read-only field is inert", () => {
+  const ENABLED = ":not(:disabled,[disabled],[aria-disabled=true],[data-disabled])";
+  it.each(["as-no-data", "as-no-data-textarea"])(
+    "%s shows the pointer and the hover swap only while enabled",
+    async (token) => {
+      const all = await rules(token);
+      expect(all.find(([sel]) => sel === `.${token}`)?.[1].cursor).toBeUndefined();
+      expect(await declsAt(token, `.${token}${ENABLED}`)).toMatchObject({ cursor: "pointer" });
+      const hover = all.filter(([sel]) => sel.includes(":hover"));
+      expect(hover.length).toBeGreaterThan(0);
+      for (const [sel] of hover) expect(sel).toBe(`.${token}${ENABLED}:hover`);
+    },
+  );
+});
+
 describe("as-filters overflow shortcuts", () => {
   // `<AsFilters>` has no wrapper element any more, so there is no bare
   // `as-filters` shortcut to compile — only the `-overflow*` family.

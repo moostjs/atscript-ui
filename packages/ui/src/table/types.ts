@@ -65,17 +65,19 @@ export interface FieldMeta {
    * A computed view column (`@db.compute`, `@atscript/db` 0.1.147+): the
    * database evaluates it from other fields of the view. It is a column like
    * any other — sorting and filtering follow `sortable` / `filterable` —
-   * but never writable: `createFormDef` marks it `derived` when given these
-   * fields (`CreateFormDefOptions.metaFields`). Since 0.1.147.
+   * but never writable: `createFormDef` marks it `derived` (from the served
+   * `db.compute` marker since 0.1.205, else from these fields —
+   * `CreateFormDefOptions.metaFields`). Since 0.1.147.
    */
   computed?: boolean;
   /**
-   * Display-only value the controller computes (`@DbDecorations`,
-   * `@atscript/moost-db` 0.1.148+): selectable, never filterable, sortable or
-   * groupable. `createTableDef` turns it into a column from
-   * `MetaResponse.decorations`. Since 0.1.148.
+   * A view's host-computed field (`@db.compute.host`, `@atscript/db`
+   * 0.1.205+): no column — the server's `computeHost` fills it after each
+   * read. Selectable only: served `sortable: false, filterable: false`, so it
+   * is a read-only column with no sort or filter, and a form treats it as
+   * `derived`. Since 0.1.203 (replaces `decoration`).
    */
-  decoration?: boolean;
+  hostComputed?: boolean;
   /**
    * `$groupBy` on this field passes the server's gate (`@atscript/moost-db`
    * 0.1.148+). Together with `filterable` and `@ui.valueHelp.distinct` it
@@ -111,11 +113,6 @@ export interface MetaResponse {
   relations: RelationInfo[];
   fields: Record<string, FieldMeta>;
   type: TSerializedAnnotatedType;
-  /**
-   * The controller's declared display-only fields (`@DbDecorations`) as a
-   * serialized plain interface. Absent on older servers. Since 0.1.148.
-   */
-  decorations?: TSerializedAnnotatedType;
 }
 
 // ── Table action model ──────────────────────────────────────

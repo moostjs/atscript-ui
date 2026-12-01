@@ -21,12 +21,17 @@ import {
   DB_AMOUNT_CURRENCY_REF,
   DB_COLUMN_DERIVED,
   DB_COLUMN_VERSION,
+  DB_COMPUTE,
+  DB_COMPUTE_HOST,
   DB_UNIT,
   DB_UNIT_REF,
   META_DESCRIPTION,
   META_LABEL,
+  META_READONLY,
   UI_FORM_COMPONENT,
   UI_FORM_FN_OPTIONS,
+  UI_FORM_FN_READONLY,
+  UI_FORM_FN_VALUE,
   UI_FORM_NS,
   UI_FORM_OPTIONS,
   UI_FORM_ORDER,
@@ -61,11 +66,21 @@ export interface CreateFormDefOptions {
    */
   versionColumn?: string;
   /**
-   * `meta.fields` of the `/meta` the type came from. A field it marks
-   * `computed` (a computed view column, whose `@db.compute` annotation the
-   * server does not send) is marked `derived` like a `@db.column.derived`
-   * one: read-only, never validated, never sent. Root-table concept; not
-   * propagated into nested recursive calls. Since 0.1.147.
+   * `meta.fields` of the `/meta` the type came from — pass it for a form over
+   * a served type. Marks `derived` (read-only, never validated, never
+   * required, never sent) a field it flags `computed` (a server before
+   * `@atscript/db` 0.1.205 leaves `@db.compute` out of the type). A top-level
+   * `@meta.readonly` field the form never writes — the marker a
+   * `@db.view.writable` view's own fields (join columns, aliases) are served
+   * with — becomes `derived` with `servedReadonly`: read-only, never
+   * validated, never required, but a changed value is still sent (the client
+   * can't tell a view's own field from a table's read-only one; the view's
+   * controller drops its own keys from a write). A read-only field the form
+   * writes stays an ordinary one: one a pick fills (`@ui.valueHelp.fill`), one
+   * `@ui.form.fn.value` computes, and one `@ui.form.fn.readonly` can make
+   * editable. Root-table concept; not propagated into nested recursive calls.
+   * Since 0.1.147; `@meta.readonly` since 0.1.203 (`@atscript/db` 0.1.205
+   * serves it).
    */
   metaFields?: Record<string, { computed?: boolean }>;
   /**
@@ -123,9 +138,11 @@ function unnamed(field: FormFieldDef): FormFieldDef {
  * - **Non-object types** (primitive, array, union, etc.): produces a single leaf root field
  *   with `path: ''`.
  *
- * A `@db.column.derived` field is marked `derived` straight from its metadata;
- * a computed view column, from `opts.metaFields`; an update-stamped field
- * (see `CreateFormDefOptions.mode`), when `opts.mode` is `"edit"`.
+ * A server-computed field — `@db.column.derived`, a computed view column
+ * (`@db.compute`) or a host-computed one (`@db.compute.host`) — is marked
+ * `derived` straight from its metadata; a served field the server owns, from
+ * `opts.metaFields`; an update-stamped field (see `CreateFormDefOptions.mode`),
+ * when `opts.mode` is `"edit"`.
  *
  * A navigation field (`@db.rel.from` / `.to` / `.via` / `.store`) is left out unless it
  * carries a `@ui.form.*` annotation of its own (see {@link isSkippedNavField}).
@@ -272,14 +289,54 @@ function collectFields(
     const field = createFieldDef(path, originalProp, edit);
     if (isValueHelpPicker(originalProp)) field.picker = true;
     fields.push({
-      // A copy: a recursive type's field defs may be shared with nested defs.
-      field: opts?.metaFields?.[path]?.computed ? { ...field, derived: true } : field,
+      field,
       order: (getFieldMeta(originalProp, UI_FORM_ORDER) as number | undefined) ?? Infinity,
       pushDown: getFieldMeta(originalProp, UI_FORM_PUSH_DOWN) !== undefined,
     });
   }
+  if (opts?.metaFields) markServedDerived(fields, opts.metaFields);
   keepWritableFills(fields);
   return fields;
+}
+
+/**
+ * Marks `derived` the fields of a def over a served type that the server owns
+ * although their own metadata does not say so (see
+ * `CreateFormDefOptions.metaFields`): a column `meta.fields` flags `computed`,
+ * and — `servedReadonly`, still diffed — a top-level `@meta.readonly` field
+ * the form never writes (a writable view's own fields are top-level; a
+ * namespace leaf rendered inline is not one). The def gets a copy: a recursive
+ * type's field defs may be shared with nested defs.
+ */
+function markServedDerived(
+  fields: CollectedField[],
+  metaFields: NonNullable<CreateFormDefOptions["metaFields"]>,
+): void {
+  const filled = new Set<string>();
+  for (const { field } of fields) {
+    const parent = parentPrefix(field.path);
+    for (const f of field.valueHelpInfo?.fill ?? []) filled.add(parent + f.local);
+  }
+  for (const c of fields) {
+    const { path, prop, derived } = c.field;
+    if (derived) continue;
+    if (metaFields[path]?.computed) {
+      c.field = { ...c.field, derived: true };
+    } else if (
+      !path.includes(".") &&
+      getFieldMeta(prop, META_READONLY) !== undefined &&
+      !filled.has(path) &&
+      getFieldMeta(prop, UI_FORM_FN_VALUE) === undefined &&
+      getFieldMeta(prop, UI_FORM_FN_READONLY) === undefined
+    ) {
+      c.field = { ...c.field, derived: true, servedReadonly: true };
+    }
+  }
+}
+
+/** The path of the object holding `path`, with its trailing dot — `""` at the top. */
+function parentPrefix(path: string): string {
+  return path.slice(0, path.lastIndexOf(".") + 1);
 }
 
 /**
@@ -298,8 +355,7 @@ function keepWritableFills(fields: CollectedField[]): void {
   for (const { field } of fields) {
     const info = field.valueHelpInfo;
     if (!info?.fill && !info?.hostFilter) continue;
-    const dot = field.path.lastIndexOf(".");
-    const parent = dot < 0 ? "" : field.path.slice(0, dot + 1);
+    const parent = parentPrefix(field.path);
     const hostFilter =
       parent && info.hostFilter
         ? info.hostFilter.map((h) => ({ ...h, local: parent + h.local }))
@@ -364,14 +420,12 @@ function buildFieldDef(path: string, prop: TAtscriptAnnotatedType, edit: boolean
   // dispatch test, and again in `<AsField>`'s setup for the actual url /
   // targetField — so the renderer now reads `field.valueHelpInfo` instead.
   const valueHelpInfo = extractValueHelp(prop);
-  // `@db.column.derived` is valid only on a top-level `@db.table` field, so
-  // the annotation alone marks the field — no path bookkeeping. An edit form's
-  // update stamp is just as server-owned — on a property only (`path`): the
-  // server stamps no array element / union member (`T | null`'s is the
-  // property's own, read by `isUpdateStamped`).
-  const derived =
-    getFieldMeta(prop, DB_COLUMN_DERIVED) !== undefined ||
-    (edit && path !== "" && isUpdateStamped(prop));
+  // A server-computed annotation is valid only on a top-level field, so it
+  // alone marks the field — no path bookkeeping. An edit form's update stamp
+  // is just as server-owned — on a property only (`path`): the server stamps
+  // no array element / union member (`T | null`'s is the property's own, read
+  // by `isUpdateStamped`).
+  const derived = isServerComputed(prop) || (edit && path !== "" && isUpdateStamped(prop));
   const base = {
     path,
     prop,
@@ -697,6 +751,17 @@ function createVariant(def: TAtscriptAnnotatedType, edit: boolean): FormUnionVar
     type: def,
     itemField: createFieldDef("", def, edit),
   };
+}
+
+/**
+ * A field whose value the server computes and a write never sets:
+ * `@db.column.derived` (a table column derived from a JSON field), `@db.compute`
+ * (a computed view column) or `@db.compute.host` (a view field the serving host
+ * fills after each read). Each is valid on a top-level field only.
+ */
+export function isServerComputed(prop: TAtscriptAnnotatedType): boolean {
+  const meta = prop.metadata;
+  return meta.has(DB_COLUMN_DERIVED) || meta.has(DB_COMPUTE) || meta.has(DB_COMPUTE_HOST);
 }
 
 /**

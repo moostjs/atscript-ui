@@ -8,7 +8,7 @@ export const asDropdownShortcuts = defineShortcuts({
     [`${whenHover}not-disabled:`]: "border-current-hl text-current-hl",
   },
   "as-dropdown-menu":
-    "scope-primary popup-card layer-1 absolute top-full left-0 z-[50] min-w-[10em] mt-$xs py-$xs",
+    "scope-primary popup-card absolute top-full left-0 z-[50] min-w-[10em] mt-$xs py-$xs",
   "as-dropdown-item": {
     "": "block w-full min-h-fingertip-xs px-$m py-$xs border-0 bg-transparent text-current text-left cursor-pointer",
     [whenHover]: "layer-3 text-current-hl",

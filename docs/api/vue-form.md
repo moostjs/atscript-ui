@@ -610,12 +610,12 @@ function useAsField<TValue, TFormData, TContext>(
 ): UseAsFieldReturn<TValue>;
 ```
 
-### `useAsArray(field, disabled?)`
+### `useAsArray(field, locked?)`
 
-Powers `AsArray`. Manages stable item keys, add/remove respecting `@expect.minLength` / `@expect.maxLength`, and union-item variant resolution.
+Powers `AsArray`. Manages stable item keys, add/remove respecting `@expect.minLength` / `@expect.maxLength`, and union-item variant resolution. A locked array — disabled or read-only, by its own flag or an enclosing object's, array's, tuple's or union's — has `canAdd` / `canRemove` `false`, and `addItem` / `removeItem` / `clear` do nothing (`clear` since 0.1.203). Since 0.1.203 the lock comes from the form by default; `locked` overrides it.
 
 ```typescript
-function useAsArray(field: FormArrayFieldDef, disabled?: ComputedRef<boolean>): UseAsArrayReturn;
+function useAsArray(field: FormArrayFieldDef, locked?: ComputedRef<boolean>): UseAsArrayReturn;
 
 interface UseAsArrayReturn {
   arrayValue: ComputedRef<unknown[]>;

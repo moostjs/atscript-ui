@@ -73,14 +73,20 @@ const meta = await client.meta();
 const formDef = createFormDef(deserializeServedType(meta.type), {
   mode: "edit",
   versionColumn: meta.versionColumn,
+  metaFields: meta.fields,
 });
 ```
 
 `mode: "edit"` makes `@db.onUpdate.now` / `.inc` fields (e.g.
 `number.timestamp.updated`) read-only and keeps them out of the update: the
 server sets them on every update and ignores a sent value. A
-`@db.column.derived` field needs no option — it renders read-only and is
-never sent; see [`createFormDef`](/api/ui#createformdef-type-opts).
+`@db.column.derived`, `@db.compute` or `@db.compute.host` field needs no
+option — it renders read-only and is never sent. `metaFields` renders the
+`@meta.readonly` fields the form never writes, such as a
+[writable view](https://db.atscript.dev/http/writable-views)'s join columns,
+read-only, never required and never validated; a value app code sets on one
+is still sent (the view drops its own fields from a write). See
+[`createFormDef`](/api/ui#createformdef-type-opts).
 `deserializeServedType` (_since 0.1.170_) deserializes like
 `deserializeAnnotatedType` and also marks a `/meta` type the server already
 translated, so the form does not translate it a second time — see
@@ -152,6 +158,7 @@ async function load() {
   formDef.value = createFormDef(deserializeServedType(meta.type), {
     mode: "edit",
     versionColumn: meta.versionColumn,
+    metaFields: meta.fields,
   });
   record.value = (await client.one(props.id as never)) as Record<string, unknown>;
 }

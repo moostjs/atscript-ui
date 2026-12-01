@@ -46,6 +46,7 @@ import {
   FORM_NORMALIZED_DATA_KEY,
   FORM_PATCH_KEY,
   HIDE_ROOT_TITLE_KEY,
+  LOCK_KEY,
   MODEL_TEXTS_KEY,
   PATH_PREFIX_KEY,
   ROOT_DATA_KEY,
@@ -406,6 +407,8 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     PATH_PREFIX_KEY,
     computed(() => ""),
   );
+  // A form nested in a locked field's custom component starts unlocked.
+  provide(LOCK_KEY, { disabled: false, readonly: false });
   provide(
     TYPES_KEY,
     computed(() => options.types?.() ?? {}),

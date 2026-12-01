@@ -219,6 +219,12 @@ const {
 Register it via the `:components` map and opt-in per field with
 `@ui.form.component 'sortable-array'`.
 
+A disabled or read-only array — its own flag or an enclosing object's,
+array's, tuple's or union's — is locked without passing anything: `canAdd`
+and `canRemove` are `false`, and `addItem`, `removeItem` and `clear` do
+nothing. Pass a `ComputedRef<boolean>` as the second argument to lock it by
+your own rule instead. Since 0.1.203.
+
 ## Phantom helpers
 
 `@ui.array.add.label 'X'` (alias for `@ui.form.label.singular`) is

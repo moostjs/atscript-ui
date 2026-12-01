@@ -5,8 +5,8 @@ import type {
   FormUnionVariant,
 } from "@atscript/ui";
 import { getFieldMeta, isUnionField } from "@atscript/ui";
-import { computed, inject, reactive, watch, type ComputedRef } from "vue";
-import { CHANGE_HANDLER_KEY } from "./internal-keys";
+import { computed, inject, reactive, unref, watch, type ComputedRef } from "vue";
+import { CHANGE_HANDLER_KEY, LOCK_KEY } from "./internal-keys";
 import { useFormContext } from "./use-form-context";
 
 export interface UseAsArrayReturn {
@@ -30,13 +30,21 @@ export interface UseAsArrayReturn {
  * Manages stable keys, add/remove with constraints, and item field resolution.
  * Union item types are handled transparently — AsUnion manages variant state locally.
  * Used by the default `AsArray` component and available for custom array components.
+ *
+ * A locked array — disabled or read-only, its own or a parent's (the state
+ * `<AsField>` hands to the fields inside it) — has `canAdd` / `canRemove`
+ * `false`, and `addItem` / `removeItem` / `clear` do nothing. `locked`
+ * overrides that state.
  */
 export function useAsArray(
   field: FormArrayFieldDef,
-  disabled?: ComputedRef<boolean>,
+  locked?: ComputedRef<boolean>,
 ): UseAsArrayReturn {
   const { pathPrefix, getByPath, setByPath, emptyValueOf } = useFormContext("useAsArray");
   const handleChange = inject(CHANGE_HANDLER_KEY, () => {});
+  const lock = inject(LOCK_KEY, undefined);
+  const disabled =
+    locked ?? computed(() => !!lock && (unref(lock.disabled) || unref(lock.readonly)));
 
   const arrayValue = computed<unknown[]>(() => {
     const v = getByPath(pathPrefix.value);
@@ -93,8 +101,8 @@ export function useAsArray(
   const maxLength =
     (getFieldMeta(field.prop, "expect.maxLength") as { length: number } | undefined)?.length ??
     Infinity;
-  const canAdd = computed(() => !disabled?.value && arrayValue.value.length < maxLength);
-  const canRemove = computed(() => !disabled?.value && arrayValue.value.length > minLength);
+  const canAdd = computed(() => !disabled.value && arrayValue.value.length < maxLength);
+  const canRemove = computed(() => !disabled.value && arrayValue.value.length > minLength);
 
   function ensureArray(): unknown[] {
     let arr = getByPath(pathPrefix.value);
@@ -126,6 +134,7 @@ export function useAsArray(
   }
 
   function clear() {
+    if (disabled.value) return;
     if (isOptional) {
       setByPath(pathPrefix.value, undefined);
     } else {

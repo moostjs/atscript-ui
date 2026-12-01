@@ -4,7 +4,12 @@ import { useAsTexts } from "../../composables/use-as-locale";
 
 const props = withDefaults(
   defineProps<{
-    onEdit: () => void;
+    /**
+     * Switches the optional field on. Absent on a disabled / read-only field:
+     * the placeholder is then inert — no button role, no focus, no hover swap
+     * (`data-disabled` marks it for styling).
+     */
+    onEdit?: () => void;
     /** Visual height variant. `'textarea'` uses a taller min-height to match a multi-line input. */
     kind?: "input" | "textarea";
   }>(),
@@ -21,13 +26,14 @@ const rootClass = computed(() =>
 <template>
   <div
     :class="rootClass"
-    @mouseenter="hovered = true"
+    :role="onEdit ? 'button' : undefined"
+    :tabindex="onEdit ? 0 : undefined"
+    :data-disabled="onEdit ? undefined : ''"
+    @mouseenter="hovered = !!onEdit"
     @mouseleave="hovered = false"
-    @click="onEdit"
-    role="button"
-    tabindex="0"
-    @keydown.enter="onEdit"
-    @keydown.space.prevent="onEdit"
+    @click="onEdit?.()"
+    @keydown.enter="onEdit?.()"
+    @keydown.space.prevent="onEdit?.()"
   >
     <span class="as-no-data-icon" aria-hidden="true">
       <span :class="hovered ? 'i-as-field-fill' : 'i-as-field-empty'" />

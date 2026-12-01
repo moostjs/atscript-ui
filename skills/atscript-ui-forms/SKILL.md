@@ -215,6 +215,7 @@ const meta = await client.meta();
 const formDef = createFormDef(deserializeServedType(meta.type), {
   mode: "edit", // @db.onUpdate.now / .inc fields → read-only, never sent
   versionColumn: meta.versionColumn, // logical field name — https://ui.atscript.dev/api/ui#metaresponse
+  metaFields: meta.fields, // served read-only / computed fields → derived (references/customization.md)
 });
 
 async function onSubmit(data: unknown) {

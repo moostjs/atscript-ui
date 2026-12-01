@@ -21,6 +21,9 @@ const objectDef = computed(() =>
 
 // Treat both undefined and null as "unset" — DB-roundtripped null (SQL NULL) renders empty-state, not the object body.
 const optionalEnabled = computed(() => props.model?.value != null);
+// A disabled / read-only object is not removed, unset, switched on or switched
+// to another variant from its chrome.
+const locked = computed(() => !!props.disabled || !!props.readonly);
 
 // Cleared on consume so nested children don't re-render the picker.
 const unionCtx = useAsUnionVariant();
@@ -74,12 +77,12 @@ const { t } = useAsTexts();
     :default-open="arrayIndex !== undefined"
   >
     <template #title-extras>
-      <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="disabled" />
+      <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="locked" />
     </template>
 
     <template #actions>
       <button
-        v-if="onRemove && !disabled && !readonly"
+        v-if="onRemove && !locked"
         type="button"
         class="as-field-remove-btn"
         :disabled="!canRemove"
@@ -90,7 +93,7 @@ const { t } = useAsTexts();
         <span class="as-field-remove-btn-icon" aria-hidden="true" />
       </button>
       <AsOptionalClear
-        v-else-if="optional && optionalEnabled && !disabled && !readonly"
+        v-else-if="optional && optionalEnabled && !locked"
         :label="title"
         @clear="onToggleOptional?.(false)"
       />
@@ -102,7 +105,7 @@ const { t } = useAsTexts();
 
     <template #empty>
       <div class="as-object-empty as-grid-item" :class="$props.class" v-show="!hidden">
-        <button type="button" class="as-object-empty-add" @click="handleAddData">
+        <button type="button" class="as-object-empty-add" :disabled="locked" @click="handleAddData">
           <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />
           {{ t("UI_FORM_ADD", { item: title }) }}
         </button>

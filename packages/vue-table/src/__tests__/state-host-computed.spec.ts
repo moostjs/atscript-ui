@@ -5,13 +5,19 @@ import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescrip
 import { mountTableStateDeferred } from "./helpers";
 
 /**
- * A server-declared decoration (`@DbDecorations`) is a display-only column: it
+ * A view's host-computed field (`@db.compute.host`) is a read-only column: it
  * rides in `$select` like any visible column, but offers no filter or sort.
  */
-function decoratedMeta(): MetaResponse {
+function hostComputedMeta(): MetaResponse {
   const string = () => defineAnnotatedType().designType("string").$type;
-  const row = defineAnnotatedType("object").prop("name", string()).prop("owner", string()).$type;
-  const decorations = defineAnnotatedType("object").prop("ownerName", string()).$type;
+  const ownerName = defineAnnotatedType()
+    .designType("string")
+    .optional()
+    .annotate("db.compute.host" as never, ["owner"] as never).$type;
+  const row = defineAnnotatedType("object")
+    .prop("name", string())
+    .prop("owner", string())
+    .prop("ownerName", ownerName).$type;
   return {
     searchable: false,
     vectorSearchable: false,
@@ -24,18 +30,17 @@ function decoratedMeta(): MetaResponse {
     fields: {
       name: { sortable: true, filterable: true },
       owner: { sortable: true, filterable: true },
-      ownerName: { sortable: false, filterable: false, decoration: true },
+      ownerName: { sortable: false, filterable: false, hostComputed: true },
     },
     type: serializeAnnotatedType(row),
-    decorations: serializeAnnotatedType(decorations),
-  } as unknown as MetaResponse;
+  };
 }
 
-describe("buildCurrentQuery — decoration columns", () => {
-  it("$select carries a visible decoration column, with no filter / sort affordance", async () => {
-    const def = createTableDef(decoratedMeta());
-    const deco = def.columns.find((c) => c.path === "ownerName")!;
-    expect(deco).toMatchObject({ sortable: false, filterable: false });
+describe("buildCurrentQuery — host-computed columns", () => {
+  it("$select carries a visible host-computed column, with no filter / sort affordance", async () => {
+    const def = createTableDef(hostComputedMeta());
+    const host = def.columns.find((c) => c.path === "ownerName")!;
+    expect(host).toMatchObject({ sortable: false, filterable: false });
 
     const { state, pagesFn, init } = mountTableStateDeferred({});
     init(def);
@@ -50,7 +55,7 @@ describe("buildCurrentQuery — decoration columns", () => {
     });
     expect(pagesFn.mock.calls[0][0].controls.$sort).toBeUndefined();
 
-    // hiding it takes it out of $select again (a decoration is an ordinary visible column)
+    // hiding it takes it out of $select again (it is an ordinary visible column)
     pagesFn.mockClear();
     state.columnNames.value = ["name", "owner"];
     await flushPromises();

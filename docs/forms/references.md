@@ -271,6 +271,12 @@ warns about one. Before 0.1.191 the pick skipped it, so a read-only text next
 to the code went stale. A `@db.column.derived` target is still never written.
 :::
 
+A target the server computes — `@db.column.derived`, or a view's `@db.compute`
+/ `@db.compute.host` field (since 0.1.203) — is never written: the compiler
+warns, and the form drops that fill. A fill target stays a value the form sends
+even when the served type marks it `@meta.readonly` — see
+[`createFormDef`](/api/ui#createformdef-type-opts).
+
 ### Clearing filled fields
 
 The picker's × (and the empty option of a [dropdown](#a-dropdown-from-a-dictionary))

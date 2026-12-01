@@ -70,9 +70,8 @@ describe("AsCheckbox — labels of the enclosing prop (boolean | null, boolean[]
   });
 
   it("read-only `boolean[]` items show the array prop's labels", () => {
-    // `@meta.readonly` on the array does not reach its items: mark the element read-only
+    // `@meta.readonly` on the array reaches its items: they render read-only too
     const item = defineAnnotatedType().designType("boolean");
-    item.annotate("meta.readonly" as never, true as never);
     const type = objectType({ flags: labelled(defineAnnotatedType("array").of(item.$type)) });
     const { wrapper } = mountForm(type, { initialValue: { flags: [true, false] } });
     expect(wrapper.findAll(".as-checkbox-value").map((v) => v.text())).toEqual([

@@ -100,12 +100,20 @@ interface FormFieldDef {
    */
   picker?: true;
   /**
-   * Set for a field the server owns: `@db.column.derived`, a computed view
-   * column (`opts.metaFields`), or an `@db.onUpdate.now` / `.inc` field in an
-   * edit form (`opts.mode: "edit"`). `<AsField>` renders it read-only;
-   * validators and `buildFormDiff` skip it. Since 0.1.144.
+   * Set for a field the server owns: `@db.column.derived`, `@db.compute` or
+   * `@db.compute.host` (read from the type), a served field `opts.metaFields`
+   * marks (a `computed` one, a `@meta.readonly` one the form
+   * never writes), or an `@db.onUpdate.now` / `.inc` field in an edit form
+   * (`opts.mode: "edit"`). `<AsField>` renders it read-only with no required
+   * marker; validators skip it, and so does `buildFormDiff` unless
+   * `servedReadonly`. Since 0.1.144.
    */
   derived?: true;
+  /**
+   * Set with `derived` on a field `opts.metaFields` marks only for its served
+   * `@meta.readonly`: `buildFormDiff` still sends a changed value. Since 0.1.203.
+   */
+  servedReadonly?: true;
   /**
    * The enclosing prop whose `@ui.literalLabel` labels also apply: the array
    * prop of an item field (`flags: boolean[]`) or the union prop of a variant
@@ -188,7 +196,7 @@ function createFormDef(type: TAtscriptAnnotatedType, opts?: CreateFormDefOptions
 
 interface CreateFormDefOptions {
   versionColumn?: string;
-  /** `meta.fields` — a field marked `computed` is marked `derived`. Since 0.1.147. */
+  /** `meta.fields` of the `/meta` the type came from — marks the fields the server owns `derived`. Since 0.1.147; `@meta.readonly` since 0.1.203. */
   metaFields?: Record<string, { computed?: boolean }>;
   /** `"edit"` — `@db.onUpdate.now` / `.inc` fields are marked `derived`. Default `"create"`. Since 0.1.154. */
   mode?: "create" | "edit";
@@ -211,7 +219,11 @@ Recursive types (a tree's `children: Node[]`, mutual references, a union contain
 
 A `@db.column.derived` field (a top-level column the server computes from a `@db.json` leaf) needs no option: `createFormDef` reads the annotation from the type — `/meta` keeps it in the serialized type since `@atscript/db` 0.1.142 — and sets [`FormFieldDef.derived`](#formfielddef). `<AsField>` renders the field read-only with no required marker, the [validators](#validators) never fail it (a required derived field left empty on a create form passes), and `buildFormDiff` never sends it. Since 0.1.144.
 
-A computed view column (`@db.compute`) carries no annotation on the client — the server keeps it out of the serialized type — so pass `opts.metaFields: meta.fields`: a field `/meta` marks `computed` gets the same `derived` treatment. Views are read-only, so this matters only for a form you build from a view's type (a read-only detail form, say). Since 0.1.147.
+A view's computed column (`@db.compute`) and host-computed field (`@db.compute.host`) get the same treatment from the type: `@atscript/db` 0.1.205+ serves them as `db.compute: true` and `db.compute.host: [inputs]`. Since 0.1.203. (Before that release the server left `@db.compute` out of the type, so a form needed `opts.metaFields`: a field `/meta` marks `computed` is `derived` too. Since 0.1.147.)
+
+Pass `opts.metaFields: meta.fields` for every form over a `/meta` type. A [writable view](https://db.atscript.dev/http/writable-views) — read through the view, written to its table — serves its own fields (join columns, aliases, computed and host-computed fields) with `@meta.readonly`; with `metaFields`, a top-level `@meta.readonly` field the form never writes is `derived` as well, with `servedReadonly`: read-only, never required (a create form may leave it out) and never validated (a loaded value the user cannot fix never blocks the submit). Unlike a computed field it stays in the edit diff: the client can't tell a view's own field from a table's own `@meta.readonly` field, which app code may set (an action writing `data.status`), so `buildFormDiff` sends a changed value. An unchanged one is never sent, and the view's controller drops its own fields from every write. A read-only field the form does write stays an ordinary field: one a pick fills ([`@ui.valueHelp.fill`](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill)), one `@ui.form.fn.value` computes and one `@ui.form.fn.readonly` can make editable. So does a `@meta.readonly` field of a namespace object rendered inline (`address.city`): a view's own fields are top-level. Without `metaFields` (a form over a type compiled into the client) `@meta.readonly` keeps its plain meaning: read-only, validated and sent. Since 0.1.203.
+
+A form built from a writable view's type compiled into the client — no `/meta`, so no `metaFields` — leaves the view's own join columns and aliases editable: the compiled type does not mark them `@meta.readonly`, and the server drops what the user types into them. Build the form from `/meta` with `metaFields: meta.fields` to get them read-only, or mark them `@meta.readonly` in the view.
 
 Pass `opts.mode: "edit"` for a form that edits a stored row. An `@db.onUpdate.now` field — `number.timestamp.updated`, which also carries `@db.default.now` — is set by the server on every update and replace, and a value the client sends is ignored, so an edit form marks it `derived` too: read-only, never validated, never sent. This applies at any depth (embedded objects, array items, `T | null`) — but not to a field that references another one (`updatedAt: Order.updatedAt`), an element of an array of numbers, or a field below a tuple or a union of several types: the server stores those as sent, so they stay editable and validated. In a create form (the default) the field stays editable: with `@db.default.now` it may be left empty (the server fills it, like `number.timestamp.created`); a bare `@db.onUpdate.now` without a default is required on insert. `/meta` keeps the annotation since `@atscript/db` 0.1.156. Since 0.1.154.
 
@@ -379,8 +391,6 @@ interface MetaResponse {
   relations: RelationInfo[];
   fields: Record<string, FieldMeta>;
   type: TSerializedAnnotatedType;
-  /** The controller's declared display-only fields (`@DbDecorations`, `@atscript/moost-db` 0.1.148+) as a serialized plain interface. Absent on older servers. Since 0.1.148. */
-  decorations?: TSerializedAnnotatedType;
 }
 
 interface FieldMeta {
@@ -392,10 +402,10 @@ interface FieldMeta {
   writeOnly?: boolean;
   /** `@db.column.derived` — server-computed; a written value is dropped (`@atscript/db` 0.1.141+). Forms read the annotation from the type instead. Since 0.1.144. */
   derived?: boolean;
-  /** Computed view column (`@db.compute`, `@atscript/db` 0.1.147+). An ordinary column for sorting / filtering; read-only in forms via `CreateFormDefOptions.metaFields`. Since 0.1.147. */
+  /** Computed view column (`@db.compute`, `@atscript/db` 0.1.147+). An ordinary column for sorting / filtering; read-only in forms (from the served `db.compute` marker since `@atscript/db` 0.1.205, else via `CreateFormDefOptions.metaFields`). Since 0.1.147. */
   computed?: boolean;
-  /** Display-only value the controller computes (`@DbDecorations`) — selectable, never filterable / sortable / groupable. `createTableDef` builds its column from `MetaResponse.decorations`. Since 0.1.148. */
-  decoration?: boolean;
+  /** A view's host-computed field (`@db.compute.host`, `@atscript/db` 0.1.205+): filled by the server after the read; served `sortable: false, filterable: false`, so its column has no sort or filter, and forms render it read-only. Since 0.1.203 (replaces `decoration`). */
+  hostComputed?: boolean;
   /** `$groupBy` on this field passes the server's gate (`@atscript/moost-db` 0.1.148+). With `filterable` and `@ui.valueHelp.distinct` it enables the distinct-values picker. Since 0.1.148. */
   groupable?: boolean;
 }
@@ -468,7 +478,7 @@ function createTableDef(meta: MetaResponse, type: TAtscriptAnnotatedType, t?: Ui
 
 See [Annotations Reference](/tables/annotations) for how `@ui.table.*` and `@db.*` annotations populate `ColumnDef`.
 
-Since 0.1.148 the server's declared display-only fields become columns too: the top-level props of `meta.decorations` that `meta.fields` lists with `decoration: true` are built by the same code (label, `@ui.table.*`, display type) as `sortable: false`, `filterable: false`, `nullable: true` columns with no value help, and join `flatMap` / `fetchableFields`. A server that sends no `decorations` is unchanged — see [Customization](/tables/customization#server-declared-decoration-columns).
+A view's host-computed field (`@db.compute.host`, `@atscript/db` 0.1.205+) is a column like any other: it is in `meta.type`, and `meta.fields` serves it `sortable: false`, `filterable: false` — see [Host-computed columns](/tables/customization#host-computed-columns). Since 0.1.203 `MetaResponse.decorations` / `FieldMeta.decoration` (`@DbDecorations`, removed in `@atscript/db` 0.1.205) are gone.
 
 Only readable fields become columns: a path must be listed in `meta.fields` and not be `writeOnly`. Since 0.1.141 a `writeOnly` field and a top-level field missing from `meta.fields` are no longer columns — either would fail the query's `$select`. See [Fields Hidden by Role](/tables/hidden-fields#which-fields-a-table-can-use).
 

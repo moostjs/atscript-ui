@@ -54,7 +54,8 @@ const shownDirty = computed<boolean>(() => {
   return dirty || dirtyWithValue;
 });
 
-// A disabled or read-only field shows no unset / remove ×: it cannot be edited.
+// A disabled or read-only field shows no unset / remove ×, no clickable "Not
+// set" placeholder and no variant switch: it cannot be edited.
 const editable = computed(() => !props.disabled && !props.readonly);
 const showOptionalClear = computed(
   () =>
@@ -118,7 +119,7 @@ const { t } = useAsTexts();
         </template>
 
         <!-- Union variant picker — inline next to label -->
-        <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="disabled" />
+        <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="!editable" />
       </div>
 
       <div v-if="showOptionalClear || showRemove" class="as-field-header-actions">
@@ -142,7 +143,10 @@ const { t } = useAsTexts();
     </div>
 
     <template v-if="showEmptyPlaceholder">
-      <AsNoData :kind="type === 'textarea' ? 'textarea' : 'input'" :on-edit="enableOptional" />
+      <AsNoData
+        :kind="type === 'textarea' ? 'textarea' : 'input'"
+        :on-edit="editable ? enableOptional : undefined"
+      />
     </template>
     <template v-else>
       <div class="as-field-input-row" @focusin="onFocusin" @focusout="onFocusout">

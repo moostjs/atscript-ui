@@ -45,6 +45,8 @@ const variantComponent = computed(() =>
 );
 
 const fieldLabel = computed(() => props.title ?? props.label ?? props.name ?? "");
+// A disabled / read-only optional union is not switched on from its placeholder.
+const locked = computed(() => !!props.disabled || !!props.readonly);
 
 // `rootRef` binds to an HTMLElement (empty <div>) OR a Vue instance (active
 // <component :is>). Unwrap to the DOM root for focus-scope querying.
@@ -95,7 +97,12 @@ const modelT = useAsModelTexts();
     v-show="!hidden"
   >
     <div v-if="hasMultipleVariants" ref="pickerDropdownRef" class="as-dropdown">
-      <button type="button" class="as-object-empty-add" @click="handleEmptyClick">
+      <button
+        type="button"
+        class="as-object-empty-add"
+        :disabled="locked"
+        @click="handleEmptyClick"
+      >
         <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />
         {{ t("UI_FORM_ADD", { item: fieldLabel }) }}
       </button>
@@ -111,7 +118,13 @@ const modelT = useAsModelTexts();
         </button>
       </div>
     </div>
-    <button v-else type="button" class="as-object-empty-add" @click="handleEmptyClick">
+    <button
+      v-else
+      type="button"
+      class="as-object-empty-add"
+      :disabled="locked"
+      @click="handleEmptyClick"
+    >
       <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />
       {{ t("UI_FORM_ADD", { item: fieldLabel }) }}
     </button>

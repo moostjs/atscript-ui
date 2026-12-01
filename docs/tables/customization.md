@@ -193,35 +193,42 @@ window tables were caught by it too.
 An unknown key in a stored preset is ignored, so removing a display
 column later doesn't break saved views.
 
-## Server-declared decoration columns
+## Host-computed columns
 
-_Since 0.1.148._ A controller that computes display-only values (an unread
-count, an owner's name) declares them with `@DbDecorations(TicketDecorations)`
-in `@atscript/moost-db`. The declared plain interface reaches the table in
-`/meta.decorations`, and each prop the server lists in `meta.fields` with
-`decoration: true` becomes a column — nothing to configure on the client.
+_Since 0.1.203, with `@atscript/db` 0.1.205._ A value the server computes
+after the read — an owner's name from another service, an unread count — is a
+`@db.compute.host` field of a view that extends the table. The controller
+bound to the view fills it in `computeHost(rows, ctx)`; see
+[Host-Computed Fields](https://db.atscript.dev/views/host-computed) for the
+model and the hook.
 
 ```atscript
-// tickets.decorations.as — a plain interface (no @db.table / @db.view)
-export interface TicketDecorations {
+@db.view 'ticket_rows'
+@db.view.for Ticket
+export interface TicketRow extends Ticket {
     @meta.label 'Unread'
     @ui.table.width '6em'
-    unreadCount?: number.int
+    @db.compute.host 'id'
+    unread?: number.int
 
     @meta.label 'Owner'
+    @db.compute.host 'ownerId'
     ownerName?: string
 }
 ```
 
-It is the same column code as any other: `@meta.label`, `@ui.table.*` and the
-display type apply, the value is part of `$select`, and CSV export reads it.
-What differs: the column is **never sortable or filterable** (no menu entries,
-no filter input), is nullable, and has no value help. The server drops a
-decoration from `/meta` while its source fields are hidden from the caller, so
-such a column simply does not appear. A server without the feature sends no
-`decorations` and the table is unchanged.
+Point the table at the view's route — nothing else to configure. The field is
+in `/meta.type` and in `/meta.fields` as `hostComputed: true`, so it is an
+ordinary column: `@meta.label`, `@ui.table.*` and the display type apply, the
+value is part of `$select`, and CSV export reads it. What differs: the server
+serves it `sortable: false, filterable: false`, so the column has no sort or
+filter entries, and the server answers a filter on it with
+`FIELD_HOST_COMPUTED`. While one of its inputs is hidden from the caller, the
+server leaves the field out of `/meta` and the column does not appear. A form
+over the same type renders it read-only — see
+[`createFormDef`](/api/ui#createformdef-type-opts).
 
-Use a decoration when the **server** owns the value; use
+Use a host-computed field when the **server** owns the value; use
 [`:display-columns`](#display-only-columns) for a value only this screen knows.
 
 ## Cell-type map (`:types`)

@@ -29,6 +29,8 @@ import type { AsFormPatchHandle } from "./use-as-form-patch";
 //     UNION_CONTEXT_KEY, HIDE_ROOT_TITLE_KEY -> consumed via
 //     useAsField / useAsState / useAsUnionVariant (and via the
 //     internal-only useFormContext); no standalone reader yet.
+//   LOCK_KEY -> consumed by AsField (it reaches components as their
+//     `disabled` / `readonly` props) and by useAsArray (its default lock).
 //
 // When adding a new key here, also add the matching public reader.
 
@@ -40,6 +42,12 @@ export const ROOT_DATA_KEY: InjectionKey<ComputedRef<unknown>> = Symbol("atui.ro
 export const PATH_PREFIX_KEY: InjectionKey<ComputedRef<string>> = Symbol("atui.path-prefix");
 export const LEVEL_KEY: InjectionKey<ComputedRef<number>> = Symbol("atui.level");
 export const HIDE_ROOT_TITLE_KEY: InjectionKey<boolean> = Symbol("atui.hide-root-title");
+// The disabled / read-only state a structured field (object, array, tuple,
+// union) hands to the fields inside it — static when it cannot change.
+export const LOCK_KEY: InjectionKey<{
+  disabled: boolean | ComputedRef<boolean>;
+  readonly: boolean | ComputedRef<boolean>;
+}> = Symbol("atui.lock");
 
 export const TYPES_KEY: InjectionKey<ComputedRef<Record<string, Component>>> = Symbol("atui.types");
 export const COMPONENTS_KEY: InjectionKey<ComputedRef<Record<string, Component> | undefined>> =

@@ -3,6 +3,7 @@ import {
   serializeAnnotatedType,
   type TSerializedAnnotatedType,
 } from "@atscript/typescript/utils";
+import { serializeMetaType } from "@atscript/db/meta";
 import { describe, expect, it } from "vitest";
 import { getColumn, getFilterableColumns, getSortableColumns } from "./column-resolver";
 import { createTableDef } from "./create-table-def";
@@ -645,42 +646,31 @@ describe("column-resolver", () => {
   });
 });
 
-describe("createTableDef — decoration columns (@DbDecorations)", () => {
+describe("createTableDef — host-computed columns (@db.compute.host)", () => {
   const D = "../__tests__/fixtures/create-table-def-distinct.as";
-  const decorationFields = {
-    unreadCount: { sortable: false, filterable: false, decoration: true },
-    ownerName: { sortable: false, filterable: false, decoration: true },
-    hidden: { sortable: false, filterable: false, decoration: true },
-    details: { sortable: false, filterable: false, decoration: true },
-  };
+  /** What `/meta.fields` serves for a host-computed field. */
+  const host = { sortable: false, filterable: false, hostComputed: true };
 
-  async function decorated(fields: MetaResponse["fields"] = decorationFields) {
-    const { DistinctCustomer, CustomerDecorations } = await import(D);
-    return buildMeta(
-      serializeAnnotatedType(DistinctCustomer),
-      [],
-      {
-        id: { sortable: true, filterable: true },
-        city: { sortable: true, filterable: true, groupable: true },
-        ...fields,
-      },
-      { decorations: serializeAnnotatedType(CustomerDecorations) },
-    );
+  async function hostMeta(fields: MetaResponse["fields"] = { unreadCount: host, ownerName: host }) {
+    const { CustomerRow } = await import(D);
+    return buildMeta(serializeMetaType(CustomerRow), [], {
+      id: { sortable: true, filterable: true },
+      city: { sortable: true, filterable: true, groupable: true },
+      region: { sortable: true, filterable: true },
+      hidden: host,
+      ...fields,
+    });
   }
 
-  it("pushes the top-level decoration props the server lists, after the real columns", async () => {
-    const def = createTableDef(await decorated());
+  it("builds a column for each host field the server lists — read-only, never sortable or filterable", async () => {
+    const def = createTableDef(await hostMeta());
     const paths = def.columns.map((c) => c.path);
-    // `hidden` is @ui.table.exclude; `details` is an object (not a scalar display) — still listed
-    expect(paths.slice(0, 2)).toEqual(["id", "city"]);
-    expect(paths).toEqual(expect.arrayContaining(["unreadCount", "ownerName", "details"]));
+    expect(paths).toEqual(
+      expect.arrayContaining(["id", "city", "region", "unreadCount", "ownerName"]),
+    );
+    // `hidden` is @ui.table.exclude
     expect(paths).not.toContain("hidden");
-  });
-
-  it("builds them with the same code: label, width, display type; never sortable/filterable", async () => {
-    const def = createTableDef(await decorated());
-    const unread = def.columns.find((c) => c.path === "unreadCount")!;
-    expect(unread).toMatchObject({
+    expect(col(def, "unreadCount")).toMatchObject({
       label: "Unread",
       width: "6em",
       type: "number",
@@ -688,42 +678,22 @@ describe("createTableDef — decoration columns (@DbDecorations)", () => {
       filterable: false,
       nullable: true,
     });
-    expect(unread.valueHelpInfo).toBeUndefined();
-    const owner = def.columns.find((c) => c.path === "ownerName")!;
-    expect(owner).toMatchObject({ label: "Owner Name", type: "text", nullable: true });
+    expect(col(def, "unreadCount").valueHelpInfo).toBeUndefined();
+    expect(col(def, "ownerName")).toMatchObject({ label: "Owner Name", type: "text" });
+    expect(getSortableColumns(def).map((c) => c.path)).not.toContain("unreadCount");
+    expect(getFilterableColumns(def).map((c) => c.path)).not.toContain("ownerName");
   });
 
-  it("adds them to flatMap and fetchableFields", async () => {
-    const def = createTableDef(await decorated());
+  it("is fetchable (valid in $select) like any served field", async () => {
+    const def = createTableDef(await hostMeta());
     expect(def.flatMap.has("unreadCount")).toBe(true);
     expect(def.fetchableFields.has("ownerName")).toBe(true);
   });
 
-  it("honours @ui.table.exclude and skips props the server did not list (hidden sources)", async () => {
-    const def = createTableDef(
-      await decorated({
-        unreadCount: { sortable: false, filterable: false, decoration: true },
-        hidden: { sortable: false, filterable: false, decoration: true },
-      }),
-    );
-    const paths = def.columns.map((c) => c.path);
-    expect(paths).toContain("unreadCount");
-    expect(paths).not.toContain("hidden");
-    expect(paths).not.toContain("ownerName");
-  });
-
-  it("a decoration prop without the `decoration` flag in meta.fields is ignored", async () => {
-    const def = createTableDef(
-      await decorated({ ownerName: { sortable: false, filterable: false } }),
-    );
+  it("a host field the server leaves out (an input hidden from the caller) is no column", async () => {
+    const def = createTableDef(await hostMeta({ unreadCount: host }));
     expect(def.columns.map((c) => c.path)).not.toContain("ownerName");
-  });
-
-  it("an older server (no `decorations`) is unchanged", async () => {
-    const { DistinctCustomer } = await import(D);
-    const meta = buildMeta(serializeAnnotatedType(DistinctCustomer), ["id", "city"]);
-    const def = createTableDef(meta);
-    expect(def.columns.map((c) => c.path)).toEqual(["id", "city"]);
+    expect(def.fetchableFields.has("ownerName")).toBe(false);
   });
 });
 

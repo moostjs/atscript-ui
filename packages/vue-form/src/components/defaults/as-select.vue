@@ -25,12 +25,47 @@ const listsDictionary =
   !hasFieldMeta(prop, UI_FORM_FN_OPTIONS) &&
   extractFieldLiteralOptions(prop) === undefined;
 const emptyValue = () => emptiedKey(props.field?.prop.type, props.optional);
+
+// Read-only: a native `<select>` ignores `readonly` — it still opens and changes on a click
+// or a key. The value reads as its option's label (`@ui.valueLabel` first) in a read-only
+// input, as the other read-only fields do; a hidden input submits the value with a native
+// form, as the select would.
+function readonlyText(): string {
+  const value = props.model.value;
+  if (value === undefined || value === null || value === "") return "";
+  if (props.valueLabel !== undefined) return props.valueLabel;
+  const key = String(value);
+  const option = props.options?.find((o) => optKey(o) === key);
+  return option === undefined ? key : optLabel(option);
+}
 </script>
 
 <template>
   <AsFieldShell v-bind="$props">
     <template #default="{ inputId }">
-      <span class="as-select-wrap">
+      <template v-if="readonly">
+        <input
+          :id="inputId"
+          type="text"
+          readonly
+          :value="readonlyText()"
+          :placeholder="placeholder"
+          :disabled="disabled"
+          :aria-required="required || undefined"
+          :aria-invalid="!!error || undefined"
+          :aria-describedby="ariaDescribedBy"
+          :aria-label="!label ? name : undefined"
+          @blur="onBlur"
+        />
+        <input
+          v-if="name"
+          type="hidden"
+          :name="name"
+          :value="model.value ?? ''"
+          :disabled="disabled"
+        />
+      </template>
+      <span v-else class="as-select-wrap">
         <select
           :id="inputId"
           v-model="model.value"
@@ -38,7 +73,6 @@ const emptyValue = () => emptiedKey(props.field?.prop.type, props.optional);
           @blur="onBlur"
           :name="name"
           :disabled="disabled"
-          :readonly="readonly"
           :aria-required="required || undefined"
           :aria-invalid="!!error || undefined"
           :aria-describedby="ariaDescribedBy"

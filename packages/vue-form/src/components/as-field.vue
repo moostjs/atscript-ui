@@ -94,6 +94,7 @@ import {
   FORM_NORMALIZED_DATA_KEY,
   HIDE_ROOT_TITLE_KEY,
   LEVEL_KEY,
+  LOCK_KEY,
   PATH_PREFIX_KEY,
   TYPES_KEY,
 } from "../composables/internal-keys";
@@ -175,6 +176,14 @@ function maybeComputed<T>(
   staticVal: T,
 ): T | ComputedRef<T> {
   return isDynamic ? computed(dynamicFn) : staticVal;
+}
+
+type Flag = boolean | ComputedRef<boolean>;
+// `own || inherited` — static whenever both are.
+function orFlag(own: Flag, inherited: Flag | undefined): Flag {
+  if (own === true || !inherited) return own;
+  if (own === false || inherited === true) return inherited;
+  return computed(() => own.value || inherited.value);
 }
 
 // Optional+required is intentionally treated as not-required here: undefined
@@ -423,10 +432,10 @@ const resolvedComponent = computed<Component | undefined>(() => {
 });
 
 // ── Declare all field properties ────────────────────────────
-let disabled: boolean | ComputedRef<boolean>;
-let hidden: boolean | ComputedRef<boolean>;
-let optional: boolean | ComputedRef<boolean>;
-let readonly: boolean | ComputedRef<boolean>;
+let disabled: Flag;
+let hidden: Flag;
+let optional: Flag;
+let readonly: Flag;
 let required: boolean | ComputedRef<boolean> | undefined;
 let label: string | undefined | ComputedRef<string | undefined>;
 let description: string | undefined | ComputedRef<string | undefined>;
@@ -436,7 +445,8 @@ let title: string | undefined | ComputedRef<string | undefined>;
 let styles: unknown;
 let options: ReturnType<typeof resolveOptions> | ComputedRef<ReturnType<typeof resolveOptions>>;
 let attrs: Record<string, unknown> | ComputedRef<Record<string, unknown> | undefined> | undefined;
-let classesBase: Record<string, boolean> | ComputedRef<Record<string, boolean>>;
+// `@ui.form.fn.classes`, when the field has one.
+let fnClasses: (() => unknown) | undefined;
 let phantomValue: unknown;
 let hasCustomValidators: boolean;
 // The set-only placeholder of a write-only field (a built-in UI text, not the model's).
@@ -485,14 +495,6 @@ if (props.field.allStatic) {
 
   // Title: static (for structure/array/union fields)
   title = getFieldMeta(prop, META_LABEL);
-
-  // Classes: plain object (no computed)
-  classesBase = buildFieldClasses(
-    getFieldMeta(prop, UI_FORM_CLASSES),
-    disabled as boolean,
-    hasMetaRequired,
-    optional as boolean,
-  );
 
   // Phantom value: static
   phantomValue = props.field.phantom ? getFieldMeta(prop, META_DEFAULT) : undefined;
@@ -640,26 +642,10 @@ if (props.field.allStatic) {
         )
       : undefined;
 
-  // ── Classes — conditional computed ─────────────────────────
-  const hasFnClasses = hasFn.has("classes");
-  classesBase =
-    hasFnClasses || typeof disabled !== "boolean"
-      ? computed(() =>
-          buildFieldClasses(
-            hasFnClasses
-              ? resolveFieldProp(prop, UI_FORM_FN_CLASSES, undefined, fs.value)
-              : getFieldMeta(prop, UI_FORM_CLASSES),
-            unwrap(disabled),
-            hasMetaRequired,
-            optional as boolean,
-          ),
-        )
-      : buildFieldClasses(
-          getFieldMeta(prop, UI_FORM_CLASSES),
-          disabled as boolean,
-          hasMetaRequired,
-          optional as boolean,
-        );
+  // ── Classes (built below, with the inherited lock) ─────────
+  if (hasFn.has("classes")) {
+    fnClasses = () => resolveFieldProp(prop, UI_FORM_FN_CLASSES, undefined, fs.value);
+  }
 
   // ── Phantom value (paragraph, action display) ──────────────
   phantomValue = props.field.phantom
@@ -688,6 +674,33 @@ if (props.field.allStatic) {
     );
   }
 }
+
+// ── Inherited lock + classes (shared by both paths) ─────────
+// A disabled / read-only structured field locks every field inside it (array
+// items, object and tuple members, union variants): its value cannot change
+// through them either. The field shows `own || inherited` and hands it on to
+// the fields inside it. Its own flag alone still drives `@ui.form.fn.value`'s
+// read-only write-back and the fn scope's `entry`: a lock never writes data.
+const parentLock = inject(LOCK_KEY, undefined);
+const shownDisabled = orFlag(disabled, parentLock?.disabled);
+const shownReadonly = orFlag(readonly, parentLock?.readonly);
+if (isStructured || isUnion) {
+  provide(LOCK_KEY, { disabled: shownDisabled, readonly: shownReadonly });
+}
+
+// A plain object unless a fn or the lock can change it.
+const staticClasses = getFieldMeta(prop, UI_FORM_CLASSES);
+const classesOf = (isDisabled: boolean) =>
+  buildFieldClasses(
+    fnClasses ? fnClasses() : staticClasses,
+    isDisabled,
+    hasMetaRequired,
+    optional as boolean,
+  );
+const classesBase =
+  fnClasses || typeof shownDisabled !== "boolean"
+    ? computed(() => classesOf(unwrap(shownDisabled)))
+    : classesOf(shownDisabled);
 
 // ── Validation rule (shared by both paths) ──────────────────
 // Always thread the form-data + context through the validator: even when
@@ -847,9 +860,9 @@ const displayProps = computed(() => {
     optional: unwrap(optional),
     onToggleOptional: unwrap(optional) ? toggleOptional : undefined,
     required: required !== undefined ? unwrap(required) : undefined,
-    disabled: unwrap(disabled),
+    disabled: unwrap(shownDisabled),
     hidden: unwrap(hidden),
-    readonly: unwrap(readonly),
+    readonly: unwrap(shownReadonly),
     options: unwrap(options),
     title: titleValue,
     onRemove: props.onRemove,
