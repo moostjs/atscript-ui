@@ -14,7 +14,7 @@ import {
 import { createTableDef } from "../table/create-table-def";
 import type { MetaResponse, TableDef } from "../table/types";
 import type { ResolvedValueHelp } from "../value-help/resolve";
-import { invalidateValueHelpCache } from "../value-help/value-help-client";
+import { resetValueHelpTexts } from "../value-help/texts";
 import { getUiTexts, type UiTexts } from "../i18n/ui-texts";
 
 /**
@@ -355,8 +355,9 @@ function customStoreOf(client: ClientLike): MetaStore | undefined {
  * Drop every cached `/meta` — including the copy each cached `Client`
  * memoizes and the `@atscript/db-client` meta stores used to revalidate it
  * (the shared default one and any custom one a factory supplied) — the
- * value-help searches shared under them, and everything registered through
- * {@link onMetaCacheReset} (e.g. the table-presets cache). Entries already
+ * value-help searches shared under them, the texts of codes read from the
+ * dictionaries and the labels resolved for their bindings, and everything
+ * registered through {@link onMetaCacheReset} (e.g. the table-presets cache). Entries already
  * handed out keep working; the next `getMetaEntry` refetches.
  */
 export function resetMetaCache(): void {
@@ -368,8 +369,9 @@ export function resetMetaCache(): void {
   clearMetaStore();
   for (const store of customStores.keys()) store.clear();
   customStores.clear();
-  // Shared value-help search results belong to the same session.
-  invalidateValueHelpCache();
+  // Shared value-help searches, the texts of codes and the bindings' labels belong to the
+  // same session.
+  resetValueHelpTexts();
   for (const listener of resetListeners) listener();
 }
 

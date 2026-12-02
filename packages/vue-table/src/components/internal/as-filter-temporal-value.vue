@@ -2,7 +2,6 @@
 import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import { formatColumnValue, temporalInputValue, temporalKind } from "@atscript/ui-table";
-import { useCellLocale } from "../../composables/use-cell-locale";
 import { useTableContext } from "../../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
 
@@ -30,7 +29,6 @@ const emit = defineEmits<{
 }>();
 
 const { state } = useTableContext();
-const { locale } = useCellLocale();
 
 const text = computed(() => (props.value === undefined ? "" : String(props.value)));
 
@@ -42,13 +40,9 @@ const editable = computed(() => {
 });
 
 const { t } = useAsTexts();
+// Worded as the chip words it: the table's text options.
 const label = computed(
-  () =>
-    formatColumnValue(props.column, props.value, {
-      locale: locale.value,
-      timeZone: state.timeZone.value,
-      t,
-    }) ?? text.value,
+  () => formatColumnValue(props.column, props.value, state.textOptions.value) ?? text.value,
 );
 
 const precision = computed(() => (props.inputType === "datetime-local" ? "minute" : "day"));

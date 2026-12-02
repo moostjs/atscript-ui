@@ -9,6 +9,7 @@ import {
   ComboboxRoot,
   ComboboxViewport,
 } from "reka-ui";
+import { codeOf, valueHelpRowText } from "@atscript/ui";
 import { computed, inject, ref, shallowRef, watch } from "vue";
 import { CLIENT_FACTORY_KEY, useAsValueHelp } from "../../composables/use-as-value-help";
 import { soleRow } from "../../composables/_shape";
@@ -99,6 +100,8 @@ const keyColumns = computed(() => {
   const keys = resolved?.value?.primaryKeys ?? [];
   return (info?.columns ?? []).filter((c) => c !== info?.targetField && keys.includes(c));
 });
+// A row's text and description: the one reader of a dictionary row (`valueHelpRowText`).
+const rowText = (item: Record<string, unknown>) => valueHelpRowText(resolved!.value!, item);
 function itemKey(item: Record<string, unknown>): string {
   const parts = [item[info!.targetField], ...keyColumns.value.map((c) => item[c])];
   return parts.filter((v) => v !== undefined && v !== null && v !== "").join(" · ");
@@ -107,31 +110,25 @@ function itemKey(item: Record<string, unknown>): string {
 // writes the element, which the next render of the input would undo.
 const inputText = ref("");
 
-// `@ui.valueLabel` (since 0.1.190): while the field is not being edited (or is read-only)
-// the input shows the code with its text; focused, the code alone, to search from.
+// While the field is not being edited (or is read-only) the input shows the value as text —
+// a code with its text (`displayText`, since 0.1.207); focused, the code alone, to search from.
 const focused = ref(false);
-const showsLabel = () => props.valueLabel !== undefined && (props.readonly || !focused.value);
-// What the input shows for the field's value — the combobox's own rule for a value without
-// a label. Always the field's value: the combobox's own value is the selected row's key.
+// What the input shows for the field's value. Always the field's value: the combobox's own
+// value is the selected row's key. Focused, the code as text (`codeOf`: a `0` code too).
 function displayValue(): string {
-  if (showsLabel()) return props.valueLabel!;
-  const v = props.model.value;
-  return v && typeof v !== "object" ? String(v) : "";
+  if (props.readonly || !focused.value) return props.displayText();
+  return codeOf(props.model.value) ?? "";
 }
-watch(
-  () => props.valueLabel,
-  () => {
-    if (!focused.value && !open.value) inputText.value = displayValue();
-  },
-);
+// The text arriving (a dictionary text, a sibling) shows at once while the field is idle.
+watch(props.displayText, () => {
+  if (!focused.value && !open.value) inputText.value = displayValue();
+});
 // A focus given back by the slots (`focus()`, e.g. as a dialog closes) leaves the list closed.
 const inputRef = ref<{ $el: HTMLElement } | null>(null);
 let quietFocus = false;
 function onInputFocus() {
   focused.value = true;
-  if (props.valueLabel !== undefined && !props.readonly) {
-    inputText.value = displayValue();
-  }
+  if (!props.readonly) inputText.value = displayValue();
   if (!quietFocus) listOpen.value = true;
 }
 function onInputBlur() {
@@ -271,12 +268,9 @@ const { t } = useAsTexts();
               >
                 <span class="as-ref-item-id">{{ itemKey(item) }}</span>
                 <span class="as-ref-item-label">
-                  {{ item[resolved.labelField] }}
-                  <span
-                    v-if="resolved.descrField && item[resolved.descrField]"
-                    class="as-ref-item-description"
-                  >
-                    — {{ item[resolved.descrField] }}
+                  {{ rowText(item).label }}
+                  <span v-if="rowText(item).descr" class="as-ref-item-description">
+                    — {{ rowText(item).descr }}
                   </span>
                 </span>
               </ComboboxItem>

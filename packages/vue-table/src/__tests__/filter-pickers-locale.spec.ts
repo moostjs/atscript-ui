@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-import { flushPromises } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { resetDefaultClientFactory, resetMetaCache, setUiLocale } from "@atscript/ui";
 import AsFilterField from "../components/defaults/as-filter-field.vue";
 import AsFilterDialog from "../components/defaults/as-filter-dialog.vue";
@@ -13,6 +13,9 @@ afterEach(() => {
   resetDefaultClientFactory();
   document.body.innerHTML = "";
 });
+// Unmounted before the caches reset (after hooks run last-registered first): a mounted
+// view re-reads its texts when they are dropped.
+enableAutoUnmount(afterEach);
 
 const owner = ownerColumn();
 

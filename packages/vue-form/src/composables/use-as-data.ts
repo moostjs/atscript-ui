@@ -1,6 +1,20 @@
 import { computed, inject, type ComputedRef } from "vue";
-import { getByPath, joinPath, setByPath } from "@atscript/ui";
-import { CHANGE_HANDLER_KEY, PATH_PREFIX_KEY, ROOT_DATA_KEY } from "./internal-keys";
+import {
+  getByPath,
+  joinPath,
+  parentPrefix,
+  setByPath,
+  valueLabelOf,
+  type FormFieldDef,
+  type TFormEntryOptions,
+} from "@atscript/ui";
+import {
+  CHANGE_HANDLER_KEY,
+  FORM_STATE_KEY,
+  PATH_PREFIX_KEY,
+  ROOT_DATA_KEY,
+} from "./internal-keys";
+import type { TFormState } from "./types";
 
 export interface UseAsDataReturn {
   /** Domain data (the unwrapped inner value of the form's `{ value }` container). */
@@ -24,6 +38,39 @@ export interface UseAsDataReturn {
    * as `setValueAt`.
    */
   setSibling: (name: string, value: unknown) => void;
+  /**
+   * The text `value` of `field` shows as (`TFormState.displayText`, since
+   * 0.1.207), with the field's own `options` and its `@ui.valueLabel` sibling
+   * read next to it — what `AsField` hands a control as `displayText`, for a
+   * custom control; the `<AsForm>` slot's and `useAsForm`'s are the same.
+   * Call it where the text shows: a dictionary text is read only then.
+   * Outside a form, `""`.
+   */
+  displayText: (
+    field: Pick<FormFieldDef, "path" | "prop" | "valueHelpInfo">,
+    value: unknown,
+    options?: readonly TFormEntryOptions[],
+  ) => string;
+}
+
+/**
+ * {@link UseAsDataReturn.displayText} over `formState`: the field's
+ * `@ui.valueLabel` sibling is read through `read` (a data path below where the
+ * field's def is rendered) — the one sibling read of `useAsData` and the form's
+ * slot (`useAsForm`).
+ */
+export function fieldDisplayText(
+  formState: TFormState,
+  read: (path: string) => unknown,
+): UseAsDataReturn["displayText"] {
+  return (field, value, options) => {
+    const label = valueLabelOf(field.prop);
+    const siblingText = label && {
+      text: read(parentPrefix(field.path) + label.field),
+      arrangement: label.arrangement,
+    };
+    return formState.displayText(field, value, { options, siblingText });
+  };
 }
 
 const EMPTY_PATH = computed(() => "");
@@ -39,6 +86,7 @@ const EMPTY_DATA = computed<unknown>(() => undefined);
  */
 export function useAsData(): UseAsDataReturn {
   const wrapped = inject(ROOT_DATA_KEY, EMPTY_DATA);
+  const formState = inject(FORM_STATE_KEY, undefined);
   const pathPrefix = inject(PATH_PREFIX_KEY, EMPTY_PATH);
   const handleChange = inject(CHANGE_HANDLER_KEY, undefined);
 
@@ -59,12 +107,14 @@ export function useAsData(): UseAsDataReturn {
     });
   }
 
+  /** The value of the field `name` below this position. */
+  function readSibling(name: string): unknown {
+    const w = wrapped.value as Record<string, unknown> | undefined;
+    return w ? getByPath(w, joinPath(pathPrefix.value, name)) : undefined;
+  }
+
   function siblingValue<T = unknown>(name: string): ComputedRef<T | undefined> {
-    return computed(() => {
-      const w = wrapped.value as Record<string, unknown> | undefined;
-      if (!w) return undefined;
-      return getByPath(w, joinPath(pathPrefix.value, name)) as T | undefined;
-    });
+    return computed(() => readSibling(name) as T | undefined);
   }
 
   function setValueAt(path: string, value: unknown): void {
@@ -79,5 +129,9 @@ export function useAsData(): UseAsDataReturn {
     setValueAt(joinPath(pathPrefix.value, name), value);
   }
 
-  return { rootData, getValueAt, siblingValue, setValueAt, setSibling };
+  const displayText: UseAsDataReturn["displayText"] = formState
+    ? fieldDisplayText(formState, readSibling)
+    : () => "";
+
+  return { rootData, getValueAt, siblingValue, setValueAt, setSibling, displayText };
 }

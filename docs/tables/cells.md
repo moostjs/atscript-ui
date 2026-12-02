@@ -98,11 +98,32 @@ The cell uses `getCellValue(row, column.path)` to walk the dotted
 path. Per-cell class / style / attribute annotations are applied by
 the resolver before the cell mounts — your cell doesn't read them.
 
+The text cells — `AsTableCellValue`, `AsCellNumber`, `AsCellDate` and the
+primitive branch of `AsCellUnion` — all write one text (since 0.1.207): the
+table's `state.cellText(row, column)`, built on `formatCellText` from
+`@atscript/ui-table`. A custom cell gets the same text from
+[`useCellText()`](/tables/custom-cells#the-stock-text-usecelltext). It covers:
+
+- option labels of a union or boolean column (`@ui.literalLabel`), and
+  `Yes` / `No` for a boolean in any column (since 0.1.207; before, only in a
+  boolean column);
+- a code with its text — a dictionary's label
+  ([`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label),
+  read by key, the code alone until it arrives) or the row's
+  [`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
+  text: `Laptops (2)`;
+- numbers and dates as described below, in the cell locale and the table's
+  time zone;
+- an array's items, each worded as above, joined with `, `;
+- anything else as text; nullish values render as empty.
+
+The chips of `AsCellArray` and of `AsCellUnion`'s array branch are the same
+item texts, one per chip: `state.cellItems(row, column)`, built on
+`formatCellItems` (also from `useCellText()`).
+
 ### `AsTableCellValue`
 
-The default for scalar types (`text`, `boolean`, `enum`, `ref`).
-Renders the raw value through `formatCellValue(value, type)`:
-booleans become `Yes` / `No`, nullish values render as empty. Adds
+The default for scalar types (`text`, `boolean`, `enum`, `ref`). Adds
 `as-cell-number` when the column happens to be numeric so right
 alignment kicks in.
 
@@ -145,7 +166,7 @@ Locale-and-timezone aware. The column type picks the format:
 
 - `date` → `{ year, month: 'short', day: '2-digit' }`
 - `datetime` → adds `{ hour: '2-digit', minute: '2-digit' }`
-- `relative` → `formatTimeAgoIntl(value)` (e.g. `3 hours ago`).
+- `relative` → how long ago, in the largest unit reached (e.g. `3 hours ago`).
 
 Null-like values (`null` / `undefined` / `""`) and the Unix-epoch
 sentinel (timestamp `0`) render as blank cells.
@@ -155,9 +176,10 @@ tests can assert the canonical timestamp regardless of locale.
 
 ### `AsCellArray`
 
-Comma-separated chips when every element is primitive; a popover
-button with a JSON tree when at least one element is a non-primitive.
-Empty arrays render as blank.
+Chips when every element is primitive — each item's text from
+`state.cellItems` (option labels, `Yes` / `No`, codes with their dictionary
+text); a popover button with a JSON tree when at least one element is a
+non-primitive. Empty arrays render as blank.
 
 ### `AsCellJson`
 
@@ -167,8 +189,8 @@ a JSON tree. Used for free-form `@db.json` columns.
 ### `AsCellUnion`
 
 Dispatches by runtime shape — primitive → text, object → JSON
-popover, array of primitives → chips, array of objects → JSON
-popover. Useful for tagged-union columns where each variant renders
+popover, array of primitives → chips (option labels too, since 0.1.207, as in
+`AsCellArray`), array of objects → JSON popover. Useful for tagged-union columns where each variant renders
 differently per row.
 
 ## App-wide locale

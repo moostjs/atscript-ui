@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { nextTick, reactive } from "vue";
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import {
@@ -79,6 +79,9 @@ afterEach(() => {
   setValueHelpCacheTtl(5000);
   document.body.innerHTML = "";
 });
+// Unmounted before the caches reset (after hooks run last-registered first): a mounted
+// view re-reads its texts when they are dropped.
+enableAutoUnmount(afterEach);
 
 async function mountPicker(initial: Row, opts: { searchable?: boolean; readonly?: boolean } = {}) {
   setValueHelpCacheTtl(-1);

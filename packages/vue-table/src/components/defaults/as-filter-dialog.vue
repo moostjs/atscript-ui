@@ -33,7 +33,8 @@ import AsFilterConditions from "../internal/as-filter-conditions.vue";
 import AsFilterValueHelp from "../internal/as-filter-value-help.vue";
 
 const { state, clientFactory } = useTableContext();
-const { formatCondition } = useConditionFormat(state);
+// Draft chips: what is typed is worded with the texts already known — no lookup per keystroke.
+const { formatCondition } = useConditionFormat(state, true);
 const texts = useAsTexts();
 const { t } = texts;
 // Keys the value-help picker: rebuilt per UI locale (`provideAsLocale` or

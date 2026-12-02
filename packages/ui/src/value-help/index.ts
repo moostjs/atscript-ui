@@ -7,7 +7,7 @@ export {
   extractLiteralOptions,
   isPureLiteralUnion,
 } from "./extract-literals";
-export { extractValueHelp } from "./extract-ref";
+export { extractValueHelp, valueHelpKey } from "./extract-ref";
 export {
   optKey,
   optLabel,
@@ -22,8 +22,20 @@ export {
   valueHelpSelect,
 } from "./value-help-client";
 export { valueHelpFills, valueHelpScope } from "./scope";
-export { VALUE_HELP_OPTIONS_CAP, valueHelpOptions } from "./options";
+export {
+  VALUE_HELP_OPTIONS_CAP,
+  listsDictionary,
+  valueHelpDropdown,
+  valueHelpOptions,
+  valueHelpRowText,
+} from "./options";
 export type { ValueHelpFillWrite, ValueHelpScope } from "./scope";
 export { fetchDistinctValues, isPickerDeclined } from "./distinct-client";
 export { resolveValueHelp, resetValueHelpCache } from "./resolve";
 export type { ResolvedValueHelp } from "./resolve";
+export { loadValueHelpTexts, onValueHelpTexts, valueHelpText } from "./texts";
+export type { ValueHelpTextOptions } from "./texts";
+export { valueHelpColumns, valueHelpSource } from "./source";
+export type { ValueHelpSource, ValueHelpSourceOptions } from "./source";
+export { displayValue } from "./display-value";
+export type { DisplayValueOptions } from "./display-value";

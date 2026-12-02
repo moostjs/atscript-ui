@@ -67,7 +67,6 @@ export { createColumnValueEncoder } from "./filters/value-encoder";
 // Internal: shared with `@atscript/vue-table`.
 export type { FormatColumnConditionOptions } from "./filters/temporal-format";
 export { formatColumnCondition, formatColumnValue } from "./filters/temporal-format";
-export { getDateTimeFormat } from "./utils/intl-cache";
 
 // ── Date shortcuts ──────────────────────────────────────────
 export type { DateShortcut } from "./filters/date-shortcuts";
@@ -251,6 +250,17 @@ export { debounce } from "./utils/debounce";
 export { arraysEqual, sameColumnSet, setsEqual, sortersEqual } from "./utils/equality";
 export type { ColumnReorderPosition } from "./utils/reorder-column-names";
 export { reorderColumnNames } from "./utils/reorder-column-names";
+
+// ── Cell text (since 0.1.207) ──────────────────────────────
+export type { CellTextOptions, CellTexts } from "./cells/cell-text";
+export {
+  cellCodes,
+  cellDate,
+  createCellTexts,
+  formatCellItems,
+  formatCellText,
+  getCellValue,
+} from "./cells/cell-text";
 
 // ── Export (CSV writer + paging iterator) ──────────────────
 export type { CsvOptions, ExportScalar } from "./export/csv";

@@ -1,15 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from "vue";
-import { until } from "@vueuse/core";
-import type { ColumnDef, ResolvedValueHelp } from "@atscript/ui";
-import {
-  ValueHelpClient,
-  getMetaEntry,
-  optionValue,
-  resolveValueHelp,
-  valueHelpDictPaths,
-  valueHelpSelect,
-} from "@atscript/ui";
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
+import type { ColumnDef } from "@atscript/ui";
+import { optionValue } from "@atscript/ui";
 import {
   arraysEqual,
   debounce,
@@ -32,11 +24,10 @@ import { useConditionFormat } from "../../composables/use-condition-format";
 import { textAround } from "../../utils/text-around";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableContext } from "../../composables/use-table-state";
-import { useTable } from "../../composables/use-table";
 import {
   createDistinctPager,
-  declineIfRejected,
   hasValuePicker,
+  useDictionaryTable,
   useDistinctPicker,
   valueColumn,
 } from "../../composables/use-value-pickers";
@@ -44,8 +35,12 @@ import { useDragScroll } from "../../composables/use-drag-scroll";
 import AsTableBase from "../internal/as-table-base.vue";
 
 const props = defineProps<{
+  /** The column filtered: its chips word their values as the cells do. */
   column: ColumnDef;
+  /** The column the picker works with (a dictionary dropdown's options column, see `AsFilterField`). Default: `column`. */
+  pickerColumn?: ColumnDef | null;
 }>();
+const pickerColumn = () => props.pickerColumn ?? props.column;
 
 const { state, clientFactory } = useTableContext();
 const { formatCondition } = useConditionFormat(state);
@@ -63,35 +58,18 @@ useDragScroll(chipsScrollEl);
 // A dictionary target (FK or `@ui.valueHelp`) and the distinct values of the
 // column itself (`@ui.valueHelp.distinct`) are separate pickers; a column has
 // at most one of them, or literal options.
-const info = props.column.valueHelpInfo;
+const info = pickerColumn().valueHelpInfo;
 const distinct = props.column.distinct;
-const hasOptions = !!(props.column.options && props.column.options.length > 0);
-const hasDropdown = computed(() => hasValuePicker(state, props.column));
+const hasOptions = !!pickerColumn().options?.length;
+const hasDropdown = computed(() => hasValuePicker(state, pickerColumn()));
 
 // One locale per mount: `<AsFilterField>` rebuilds this body when the app's
 // locale changes, so the dictionary and distinct pickers ask in the new one.
-let vhClient: ValueHelpClient | undefined;
-let innerState: ReturnType<typeof useTable> | undefined;
-const resolved = shallowRef<ResolvedValueHelp | null>(null);
-
-if (info) {
-  // Searches run in the browser only: a server render asks nothing.
-  if (typeof window !== "undefined") {
-    vhClient = new ValueHelpClient(getMetaEntry(info.url, clientFactory, { texts }).client);
-  }
-
-  innerState = useTable(info.url, {
-    queryOnMount: false,
-    limit: 10,
-    provideContext: false,
-    clientFactory,
-    // the binding's static scope (since 0.1.148; host references apply in forms only) +
-    // the fields every value-help read selects (since 0.1.190)
-    forceFilters: info.filter,
-    alwaysSelected: () =>
-      resolved.value ? valueHelpSelect(resolved.value, info, "filter") : [info.targetField],
-  });
-}
+// The dictionary's picker table: its first page goes out as the dropdown first opens.
+const dictionary = info
+  ? useDictionaryTable(info, { host: state }, { limit: 10, provideContext: false })
+  : undefined;
+const innerState = dictionary?.state;
 
 // ── Distinct values (server-searched flat list) ─────────────
 // One window-sized first page (shared with the dialog), the first 10 shown.
@@ -105,34 +83,15 @@ const distinctPicker = distinct
     )
   : undefined;
 
-const dictColumns = computed<ColumnDef[]>(() => {
-  if (!resolved.value || !innerState) return [];
-  const paths = valueHelpDictPaths(resolved.value);
-  const pinned = new Set(info?.pinned);
-  return innerState.allColumns.value.filter((c) => paths.has(c.path) && !pinned.has(c.path));
-});
-
-async function ensureResolved(): Promise<ResolvedValueHelp | null> {
-  if (resolved.value) return resolved.value;
-  if (!info) return null;
-  try {
-    resolved.value = await resolveValueHelp(info.url, { texts, clientFactory });
-    return resolved.value;
-  } catch (err) {
-    // The target answered 4xx (not readable for this caller): no picker, free text.
-    declineIfRejected(state, info, err);
-    return null;
-  }
-}
-
+// A 4xx (not readable for this caller) declines the picker: free text.
 function kickoffResolve() {
-  void ensureResolved();
+  void dictionary?.resolve();
 }
 
 // ── Enum options (static data for dropdown) ────────────────
 const enumRows = hasOptions
   ? computed(() =>
-      (props.column.options ?? []).map((opt) => ({
+      (pickerColumn().options ?? []).map((opt) => ({
         __key: opt.key,
         __label: opt.label,
         // The typed literal (`true`, `3`) — what the server's filter accepts.
@@ -153,7 +112,7 @@ const dropdownRows = computed(() => {
 });
 
 const dropdownColumns = computed(() => {
-  if (info) return dictColumns.value;
+  if (dictionary) return dictionary.columns.value;
   if (enumColumns) return enumColumns;
   return [];
 });
@@ -267,26 +226,14 @@ const inputId = useId();
 const searchTerm = ref("");
 const dropdownOpen = ref(false);
 
-if (innerState) {
+if (dictionary) {
   watch(
     dropdownOpen,
     async (open) => {
       if (!open) return;
-      const r = await ensureResolved();
-      // Wait for tableDef so allColumns is populated before we clamp columnNames.
-      await until(() => innerState!.tableDef.value).toBeTruthy();
-      // Clamp $select to the value-help dict paths — same shape the dialog
-      // uses. Without this the dropdown's query carries every table column.
-      // The columnNames watcher and the explicit query() coalesce into one
-      // microtask-scheduled fetch (see use-table-state.ts scheduleQuery).
-      if (r) {
-        const dictPaths = valueHelpDictPaths(r);
-        const dictCols = innerState!.allColumns.value.filter((c) => dictPaths.has(c.path));
-        if (dictCols.length > 0) {
-          innerState!.columnNames.value = dictCols.map((c) => c.path);
-        }
-      }
-      innerState!.query();
+      // Its columns clamped to the ones it shows (the dialog's rule), then one fetch: the
+      // columnNames watcher and query() coalesce (see use-table-state.ts scheduleQuery).
+      if (await dictionary.open()) dictionary.state.query();
     },
     { once: true },
   );
@@ -328,25 +275,23 @@ function onSearchInput(event: Event) {
 
 async function doSearch(text: string) {
   if (distinctPicker) return distinctPicker.load(text);
-  if (!vhClient || !innerState) return;
-  const r = await ensureResolved();
-  if (!r) return;
-  innerState.querying.value = true;
+  if (!dictionary?.source || !(await dictionary.resolve())) return;
+  const { source, state: inner } = dictionary;
+  inner.querying.value = true;
   try {
-    const result = await vhClient.search(r, {
+    const result = await source.search({
       text: text || undefined,
       mode: "filter",
       limit: 10,
       filter: info?.filter,
-      info,
     });
-    innerState.results.value = result.items;
-    innerState.queryError.value = null;
+    inner.results.value = result.items;
+    inner.queryError.value = null;
   } catch (err) {
-    innerState.results.value = [];
-    innerState.queryError.value = err instanceof Error ? err : new Error(String(err));
+    inner.results.value = [];
+    inner.queryError.value = err instanceof Error ? err : new Error(String(err));
   } finally {
-    innerState.querying.value = false;
+    inner.querying.value = false;
   }
 }
 
@@ -425,7 +370,7 @@ function onInputFocus() {
 
 /** Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`…); `false` when it is none. */
 function commitTyped(): boolean {
-  const parsed = parseColumnFilterInput(searchTerm.value, props.column);
+  const parsed = parseColumnFilterInput(searchTerm.value, pickerColumn());
   if (!parsed) return false;
   const existing = state.filters.value[props.column.path] ?? [];
   const filled = existing.filter(isFilled);

@@ -1,5 +1,6 @@
 import {
   computed,
+  inject,
   nextTick,
   provide,
   reactive,
@@ -9,8 +10,18 @@ import {
   type ComputedRef,
   type MaybeRef,
 } from "vue";
+import { displayValue, type ClientFactory } from "@atscript/ui";
 import { FORM_CONTEXT_KEY, FORM_DATA_KEY, FORM_STATE_KEY } from "./internal-keys";
 import type { TAsFormError, TFormFieldRegistration, TFormState } from "./types";
+import { useAsTexts } from "./use-as-locale";
+import { CLIENT_FACTORY_KEY } from "./use-as-value-help";
+import { useValueHelpTexts } from "./use-value-help-texts";
+
+/** A value as itself: a scalar written out, `""` for none (or an object). */
+function plainText(value: unknown): string {
+  if (value === null || value === undefined || typeof value === "object") return "";
+  return String(value as string | number | boolean);
+}
 
 /** Custom form-level validator. Returns `Record<path, message>` (empty = passed). */
 export type TFormSubmitValidator = () => Record<string, string>;
@@ -38,6 +49,12 @@ export function useAsState<TFormData, TContext>(opts: {
   firstValidation?: MaybeRef<TFormState["firstValidation"] | undefined>;
   /** When provided, replaces per-field iteration on submit. */
   submitValidator?: TFormSubmitValidator;
+  /**
+   * The client factory dictionary texts are read with (`formState.displayText`):
+   * the form's. Default: the one the form's pickers use — provided above it
+   * (`CLIENT_FACTORY_KEY`), else the app-wide one. Since 0.1.207.
+   */
+  clientFactory?: ClientFactory;
 }): UseAsStateReturn {
   const fieldsById = new Map<symbol, TFormFieldRegistration>();
   // Bumped on register/unregister so the aggregation computeds below see
@@ -64,6 +81,19 @@ export function useAsState<TFormData, TContext>(opts: {
     formState.freshFields.delete(id);
   };
 
+  // The words a value shows as — one rule (`displayValue`), the dictionary read the way the
+  // form's pickers read it.
+  const texts = useValueHelpTexts(
+    opts.clientFactory ?? inject(CLIENT_FACTORY_KEY, null) ?? undefined,
+  );
+  const { t } = useAsTexts();
+  const displayText: TFormState["displayText"] = (field, value, o) =>
+    displayValue(o ?? {}, value, {
+      siblingText: o?.siblingText,
+      valueText: () => texts.text(field, value),
+      t,
+    }) ?? plainText(value);
+
   // Reactive object — properties are mutated in-place so Vue's fine-grained
   // reactivity only invalidates dependents that read the specific changed property
   // (e.g. firstSubmitHappened), instead of every consumer on every tick.
@@ -73,6 +103,7 @@ export function useAsState<TFormData, TContext>(opts: {
     freshFields: new Set<symbol>(),
     register,
     unregister,
+    displayText,
   });
 
   // Sync firstValidation from opts (may be a ref)

@@ -1,5 +1,6 @@
 import {
   computed,
+  getCurrentInstance,
   inject,
   nextTick,
   onBeforeUnmount,
@@ -29,6 +30,9 @@ import {
   debounce,
   DEV,
   arraysEqual,
+  cellCodes,
+  createCellTexts,
+  getCellValue,
   compactFieldFilters,
   filterExprFields,
   filterExprKey,
@@ -50,6 +54,7 @@ import {
   sortersEqual,
   stateToUrlQueryString,
   urlQueryStringToState,
+  type CellTextOptions,
   type ColumnWidthsMap,
   type DisplayColumnDef,
   type FieldFilters,
@@ -62,7 +67,7 @@ import {
 } from "@atscript/ui-table";
 import type { ClientLike, PageResult } from "@atscript/db-client";
 import type { TAsTypeComponents } from "@atscript/vue-form";
-import { useAsTexts } from "@atscript/vue-form/locale";
+import { useAsTexts, useValueHelpTexts } from "@atscript/vue-form/locale";
 import type { FilterExpr, Uniquery } from "@uniqu/core";
 import type {
   ActionFormRequest,
@@ -96,7 +101,8 @@ import {
   triggerAction,
   type PromptCtx,
 } from "./state/intent-scope";
-import { getCellValue } from "../utils/get-cell-value";
+import { useCellLocale } from "./use-cell-locale";
+import { weekStartOf } from "../utils/week-start";
 import type { UseLocalDraftReturn } from "./use-local-draft";
 import type { UsePresetsReturn } from "./use-presets";
 import type { PresetAspect, SystemPreset } from "@atscript/ui-table";
@@ -150,7 +156,8 @@ export interface TableContext {
    * The table's `clientFactory` (see `UseTableOptions`), `undefined` for the
    * app-wide default. The filters' value pickers build their clients with it,
    * so a dictionary or distinct-values picker talks to the server the way the
-   * table does. Since 0.1.168.
+   * table does. Since 0.1.168; since 0.1.207 always the state's
+   * (`state.clientFactory`): `provideTableContext` takes none of its own.
    */
   clientFactory?: ClientFactory;
   /** Skin-slot overrides for table chrome (header cells, filter dialog, etc.). */
@@ -224,12 +231,17 @@ export interface TableQueryOptions {
    */
   alwaysSelected?: MaybeRefOrGetter<string[] | undefined>;
   /**
-   * The IANA time zone dates are read in — where "today" starts and which
-   * instant a day filter means. Read live: a change re-queries when a date
-   * filter is set. Default: the browser's zone. Since 0.1.148.
+   * The IANA time zone dates are read in and shown in — where "today" starts,
+   * which instant a day filter means, the cells' and the chips' dates. Read
+   * live: a change re-queries when a date filter is set. Default: the cell
+   * locale's zone (`provideCellLocale`; since 0.1.207 in every table), else
+   * the browser's. Since 0.1.148.
    */
   timeZone?: MaybeRefOrGetter<string | undefined>;
-  /** First day of the week for `week` filters (`1` Monday … `7` Sunday). Default `1`. Since 0.1.148. */
+  /**
+   * First day of the week for `week` filters (`1` Monday … `7` Sunday).
+   * Default: from the cell locale's language, else `1`. Since 0.1.148.
+   */
   weekStart?: MaybeRefOrGetter<number | undefined>;
   /**
    * When true, all triggers (query/queryNext/loadRange) early-return. Pass a
@@ -348,6 +360,12 @@ export interface TablePresetOptions {
 export interface CreateTableStateOptions {
   /** Data-layer client used for `client.pages` calls. */
   client: ClientLike;
+  /**
+   * The factory the dictionaries' clients are built with — `state.clientFactory`:
+   * `valueText` reads the texts of codes through it, the filter pickers search
+   * with it. Default: the app-wide one. Since 0.1.207.
+   */
+  clientFactory?: ClientFactory;
   /** Default page size (`pagination.itemsPerPage`). */
   limit?: number;
   /** External refs from `defineModel`. */
@@ -701,8 +719,13 @@ export function createTableState(opts: CreateTableStateOptions): {
 
   /** The app-authored scope, read live — the query, local sort and chrome all go through these. */
   const forceFilters = computed(() => toValue(queryOpts?.forceFilters));
-  const timeZone = computed(() => toValue(queryOpts?.timeZone));
-  const weekStart = computed(() => toValue(queryOpts?.weekStart));
+  // The one fallback to the cell locale (`provideCellLocale`; the browser's outside a
+  // component): the zone the cells, the chips and the date filters all read.
+  const cellLocale = getCurrentInstance() ? useCellLocale() : undefined;
+  const timeZone = computed(() => toValue(queryOpts?.timeZone) ?? cellLocale?.timezone.value);
+  const weekStart = computed(
+    () => toValue(queryOpts?.weekStart) ?? weekStartOf(cellLocale?.locale.value),
+  );
   /**
    * Turns a typed filter value into what the server accepts (date periods in
    * `timeZone`, boolean text → boolean). Rebuilt when the columns, the zone or
@@ -844,6 +867,40 @@ export function createTableState(opts: CreateTableStateOptions): {
     return fetcher(query, page, size);
   }
 
+  // ── Texts of codes and cells (since 0.1.207) ─────────────────────────────
+  const { text: valueText, load: loadTexts } = useValueHelpTexts(opts.clientFactory);
+
+  async function loadValueTexts(
+    columns: readonly ColumnDef[],
+    rows: readonly Record<string, unknown>[],
+  ): Promise<void> {
+    await Promise.all(
+      columns.map((c) => c.valueHelpInfo && loadTexts(c.valueHelpInfo, cellCodes(c, rows))),
+    );
+  }
+
+  // How the table words its values — the cells, the filter chips and pills, the export.
+  const textOptions = computed<CellTextOptions>(() => ({
+    locale: cellLocale?.locale.value,
+    timeZone: timeZone.value,
+    t,
+    valueText,
+  }));
+  const { cellText, cellItems } = createCellTexts(() => textOptions.value);
+
+  /**
+   * A page of the table's rows (the query's, a window range's): as it lands,
+   * its codes read their dictionary texts — one batched request per labelled
+   * column — so the cells rendering it find them. A page a newer query
+   * superseded never lands: it reads nothing.
+   */
+  async function fetchRows(query: Uniquery, page: number, size: number) {
+    const gen = generation;
+    const result = await dispatchPages(query, page, size);
+    if (gen === generation) void loadValueTexts(columns.value, (result.data ?? []) as Row[]);
+    return result;
+  }
+
   function resetPagination() {
     if (pagination.value.page !== 1) {
       skipPaginationWatch++;
@@ -894,7 +951,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     getGeneration: () => generation,
     isQueryBlocked: () => isQueryBlocked.value,
     buildCurrentQuery,
-    dispatchPages,
+    dispatchPages: fetchRows,
     reportError,
   });
   const {
@@ -1144,7 +1201,7 @@ export function createTableState(opts: CreateTableStateOptions): {
       const fetchPage =
         fetchSize === itemsPerPage ? page : Math.floor(newResultsStart / fetchSize) + 1;
 
-      const { data, count } = await dispatchPages(query, fetchPage, fetchSize);
+      const { data, count } = await fetchRows(query, fetchPage, fetchSize);
       if (thisGen !== generation) return;
 
       const fresh = new Map<number, Row>();
@@ -1301,6 +1358,12 @@ export function createTableState(opts: CreateTableStateOptions): {
     rowByValue,
     rowOf,
     selectedRowObjects,
+    clientFactory: opts.clientFactory,
+    valueText,
+    loadValueTexts,
+    textOptions,
+    cellText,
+    cellItems,
     resolveHref: opts.actions?.resolveHref ?? ((url: string) => url),
     isPkSelected,
     rowSelectable,
@@ -1937,6 +2000,16 @@ export interface CreateStaticTableStateOptions {
    * invoke a server action with. Since 0.1.134.
    */
   actions?: TableActionsOptions;
+  /**
+   * The factory the dictionaries' clients are built with: `valueText` reads
+   * the texts of the columns' codes through it. Since 0.1.207.
+   */
+  clientFactory?: ClientFactory;
+  /**
+   * The IANA time zone dates are shown and filtered in (see
+   * `TableQueryOptions.timeZone`). Default: the cell locale's. Since 0.1.207.
+   */
+  timeZone?: MaybeRefOrGetter<string | undefined>;
 }
 
 /**
@@ -1963,6 +2036,7 @@ export function createStaticTableState(opts: CreateStaticTableStateOptions): {
   };
   const result = createTableState({
     client: {} as ClientLike,
+    clientFactory: opts.clientFactory,
     selection: opts.selection,
     limit: opts.limit,
     displayColumns: opts.displayColumns,
@@ -1970,7 +2044,12 @@ export function createStaticTableState(opts: CreateStaticTableStateOptions): {
     actions: opts.actions,
     // `preSorted`: the query function below sorts the whole dataset by every
     // sorter, so the renderer must not re-sort the page on top of it.
-    query: { fn: queryFn, queryOnMount: opts.queryOnMount, preSorted: true },
+    query: {
+      fn: queryFn,
+      queryOnMount: opts.queryOnMount,
+      preSorted: true,
+      timeZone: opts.timeZone,
+    },
   });
   _state = result.state;
   result.state.loadingMetadata.value = false;
@@ -2039,9 +2118,13 @@ function buildStaticQueryFn(
   };
 }
 
-/** Provide the full table context to the component subtree. */
-export function provideTableContext(ctx: TableContext): void {
-  provide(TABLE_KEY, ctx);
+/**
+ * Provide the full table context to the component subtree. Its
+ * `clientFactory` is the state's (since 0.1.207): one factory for the texts
+ * and the pickers.
+ */
+export function provideTableContext(ctx: Omit<TableContext, "clientFactory">): void {
+  provide(TABLE_KEY, { ...ctx, clientFactory: ctx.state.clientFactory });
 }
 
 /** Inject the full table context (throws if used outside as-table-root). */

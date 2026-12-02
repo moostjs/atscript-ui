@@ -25,6 +25,7 @@ Framework-agnostic table model. Filter conditions, filter→Uniquery conversion,
 - [Column widths](#column-widths)
 - [Display columns](#display-columns)
 - [Export](#export)
+- [Cell text](#cell-text)
 - [Utilities](#utilities)
 
 ## Filter model
@@ -1199,17 +1200,83 @@ function collectExportRows<T = Record<string, unknown>>(opts: {
 
 ```typescript
 /**
- * Resolve a raw cell value to the scalar an export carries, using the same
- * column metadata the cells read: union/enum keys → labels, `Date` → ISO 8601,
- * arrays joined, other objects JSON, `null`/`undefined` → `null`. A
- * `@ui.valueLabel` column (`column.valueLabel`) given the `row` → the code with
- * the row's text, as the cell shows it (`row` since 0.1.190).
+ * The scalar an export carries for `column` of `row`: the cell's words
+ * (`displayValue`, as the cell shows them) where the value has them — option
+ * labels, `Yes` / `No` for a boolean in any column (in `opts.t`), a code with
+ * its text (a `@ui.valueLabel` sibling's, else the dictionary's from
+ * `opts.valueText`); arrays as their items' words comma-joined (dictionary
+ * texts included), other objects JSON — typed where a spreadsheet wants the
+ * value: other numbers and strings untouched, `Date` → ISO 8601,
+ * `null` / `undefined` → `null`. `opts` are the cells' options — pass a
+ * table's `state.textOptions`, so the file reads like the screen.
+ * Since 0.1.207 it takes `(column, row, opts?)`; before, `(value, column?, row?)`.
  */
 function resolveExportValue(
-  value: unknown,
-  column?: ColumnDef,
-  row?: Record<string, unknown>,
+  column: ColumnDef,
+  row: Record<string, unknown>,
+  opts?: CellTextOptions,
 ): ExportScalar;
+```
+
+## Cell text
+
+_Since 0.1.207._ The text a table cell shows — the stock cells, a table's
+`state.cellText` / `state.cellItems` and the export's words all come from it.
+The value's words are [`displayValue`](/api/ui#displayvalue-holder-value-opts-codeof-value)'s
+— an option's label, `Yes` / `No` for a boolean in any column, a code with its
+text — with the number or date text as the code's written form. A table's
+options are its `state.textOptions` (`@atscript/vue-table`): the cells, the
+filter chips and the export word values with them.
+
+```typescript
+interface CellTextOptions {
+  /** BCP 47 locale numbers and dates are written in. Default: the runtime's. */
+  locale?: string;
+  /** IANA zone dates are shown in. Default: the runtime's. */
+  timeZone?: string;
+  /** Words booleans (`UI_YES` / `UI_NO`). Default: the active UI texts. */
+  t?: UiT;
+  /**
+   * The dictionary text of a code (`state.valueText`): shown with the code, in
+   * its arrangement — unless a `@ui.valueLabel` sibling holds its text in the row.
+   */
+  valueText?: (column: Pick<ColumnDef, "valueHelpInfo">, value: unknown) => ValueText | undefined;
+}
+
+/**
+ * The value's words (`displayValue`: an option's label, `Yes` / `No`, a code with
+ * its text — its `@ui.valueLabel` sibling's in the row, else its dictionary's,
+ * `opts.valueText`), the code written as below; else an array → its items' texts
+ * (`formatCellItems`) comma-joined; a `number` column with its currency
+ * (`currencyCode`, or the row's `currencyRefField`), else its scale and unit;
+ * `date` / `datetime` in `locale` and `timeZone`, `relative` as how long ago;
+ * anything else as text.
+ */
+function formatCellText(
+  column: ColumnDef,
+  row: Record<string, unknown>,
+  opts?: CellTextOptions,
+): string;
+/**
+ * The texts of an array cell's items — the chips of the stock array and union
+ * cells: each item's words (`displayValue`, dictionary texts included), else the
+ * item as text. `undefined` unless the value is a non-empty array of strings,
+ * numbers and booleans.
+ */
+function formatCellItems(
+  column: ColumnDef,
+  row: Record<string, unknown>,
+  opts?: CellTextOptions,
+): string[] | undefined;
+/** A table's cell texts — the shape of `useCellText()` in `@atscript/vue-table`. */
+interface CellTexts {
+  cellText(row: Record<string, unknown>, column: ColumnDef): string;
+  cellItems(row: Record<string, unknown>, column: ColumnDef): string[] | undefined;
+}
+/** The value at a dotted path (`undefined` past a missing or scalar step). */
+function getCellValue(row: Record<string, unknown>, path: string): unknown;
+/** A cell value as a `Date`; `undefined` when empty, invalid or the epoch (`0`). */
+function cellDate(value: unknown): Date | undefined;
 ```
 
 ## Utilities

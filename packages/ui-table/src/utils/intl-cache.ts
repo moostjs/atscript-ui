@@ -46,6 +46,18 @@ export function getDateTimeFormat(
   return lookup(locale, local) ?? new Intl.DateTimeFormat(locale);
 }
 
+const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
+
+/** A cached `Intl.RelativeTimeFormat` with `numeric: "auto"` (`yesterday`, `now`). */
+export function getRelativeTimeFormat(locale: string | undefined): Intl.RelativeTimeFormat {
+  let format = relativeFormats.get(locale ?? "");
+  if (!format) {
+    format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+    relativeFormats.set(locale ?? "", format);
+  }
+  return format;
+}
+
 const ZONE_PARTS: Intl.DateTimeFormatOptions = {
   hourCycle: "h23",
   year: "numeric",

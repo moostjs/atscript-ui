@@ -110,16 +110,21 @@ Values come out of the same column metadata the cells read:
 
 - union / enum and boolean columns export the option's **label**, not its key
   (a boolean reads `Yes` / `No` unless `@ui.literalLabel` names its values —
-  since 0.1.165);
-- a [`@ui.valueLabel`](/forms/references#a-code-with-its-text-ui-valuelabel)
-  column exports its code with the row's text, as the cell shows it
-  (`Berlin (BER)`, since 0.1.190) — the text is fetched with the column, also
-  when an explicit `columns` list leaves it out;
+  since 0.1.165); since 0.1.207 a boolean exports as `Yes` / `No` in any
+  column, a hand-built one without `options` too, worded in the app's UI
+  texts as the cells are (the table's `state.textOptions`);
+- a code exports with its text, as the cell shows it: a dictionary's label
+  ([`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label),
+  `Laptops (2)`, since 0.1.207 — each page's texts are read, in one request per
+  dictionary, before its rows are written), or the row's
+  [`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
+  text (`Berlin (BER)`, since 0.1.190 — fetched with the column, also when an
+  explicit `columns` list leaves it out);
 - `Date` values export as ISO 8601 (re-importable, unlike a
   locale-formatted date);
-- arrays join with `", "`, other objects become JSON;
-- numbers stay scalars, so a spreadsheet keeps them numeric (so do booleans on
-  a hand-built column without `options`);
+- arrays join their items' words with `", "` — option labels, `Yes` / `No`,
+  codes with their dictionary text (since 0.1.207); other objects become JSON;
+- numbers and strings stay scalars, so a spreadsheet keeps them numeric;
 - `null` / `undefined` become an empty field.
 
 Override one column with `formatters`, or everything with `formatCell`.

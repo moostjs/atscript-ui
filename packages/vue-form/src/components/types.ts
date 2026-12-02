@@ -116,13 +116,16 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   /** Resolved value-help descriptor for FK ref fields (`@db.rel.FK` → `@db.http.path`). */
   valueHelp?: ValueHelpInfo;
   /**
-   * The value as `@ui.valueLabel` shows it: the code with the text of the
-   * sibling field the annotation names, arranged (`Berlin (BER)`). Shown by
-   * read-only text fields and by the reference field while it is not focused;
-   * an edited field shows the code. `undefined` without the annotation or
-   * while the value is empty. Since 0.1.190.
+   * The field's value as text, as a read-only field shows it
+   * (`TFormState.displayText`, since 0.1.207; it replaces `valueLabel`): its
+   * option's label, `Yes` / `No`, a code with its text, arranged
+   * (`Berlin (BER)`) — its `@ui.valueLabel` sibling's, else its dictionary
+   * row's (the code alone until it arrives) — else the value as text; `""`
+   * for none. Call it where the text shows — a read-only field, the
+   * reference field while it is not focused: the dictionary is read only
+   * then, never while the field is edited. Reactive.
    */
-  valueLabel?: string;
+  displayText: () => string;
   /** Singular label for array fields (`@ui.form.label.singular`) — used in "Add <singular>" affordances. */
   singularLabel?: string;
   /** Stable input element id, suitable for `<label :for>`. Co-resolved with `errorId` / `descId` so a11y wiring is consistent. Always populated by AsField. */

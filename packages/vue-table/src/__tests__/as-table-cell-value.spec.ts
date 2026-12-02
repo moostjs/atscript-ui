@@ -1,13 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { mount } from "@vue/test-utils";
 import AsTableCellValue from "../components/defaults/as-table-cell-value.vue";
-import { mockColumn } from "./helpers";
+import { mockColumn, mountCell } from "./helpers";
 
 function cellText(row: Record<string, unknown>, options?: { key: string; label: string }[]) {
   const column = mockColumn("status", { type: "enum", options });
-  return mount(AsTableCellValue as never, { props: { row, column } } as never)
-    .text()
-    .trim();
+  return mountCell(AsTableCellValue, row, column).text().trim();
 }
 
 describe("AsTableCellValue — union option labels (@ui.literalLabel)", () => {
@@ -31,17 +28,10 @@ describe("AsTableCellValue — union option labels (@ui.literalLabel)", () => {
 
 describe("AsTableCellValue — a code shown with its text (@ui.valueLabel, since 0.1.190)", () => {
   const cell = (row: Record<string, unknown>, arrangement: "textKey" | "keyText" | "text") =>
-    mount(
-      AsTableCellValue as never,
-      {
-        props: {
-          row,
-          column: mockColumn("city", {
-            type: "ref",
-            valueLabel: { path: "cityName", arrangement },
-          }),
-        },
-      } as never,
+    mountCell(
+      AsTableCellValue,
+      row,
+      mockColumn("city", { type: "ref", valueLabel: { path: "cityName", arrangement } }),
     )
       .text()
       .trim();

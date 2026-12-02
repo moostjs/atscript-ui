@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, ref } from "vue";
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import {
@@ -70,6 +70,9 @@ afterEach(() => {
   resetDefaultClientFactory();
   document.body.innerHTML = "";
 });
+// Unmounted before the caches reset (after hooks run last-registered first): a mounted
+// view re-reads its texts when they are dropped.
+enableAutoUnmount(afterEach);
 
 async function mountDialog(info: ValueHelpInfo) {
   const { client, pagesFn } = createMockClient({ meta: cityMeta(), data: [] });

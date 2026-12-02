@@ -50,7 +50,7 @@ interface AsTableRootProps {
   forceFilters?: FilterExpr;
   /** Always-applied sorters. Live since 0.1.148 (keeps the page). */
   forceSorters?: SortControl[];
-  /** IANA zone dates are read in — "today", which instant a day filter means. Default: the cell locale's, else the browser's. Also re-provided to the subtree as the cell locale's zone. Since 0.1.148. */
+  /** IANA zone dates are read in — "today", which instant a day filter means. Default: the cell locale's, else the browser's — in every table, a local-mode `:rows` table too since 0.1.207. Also re-provided to the subtree as the cell locale's zone. Since 0.1.148. */
   timeZone?: string;
   /** Opt in to suppressing user sorters while a search is active, to preserve relevance ranking. Default `false`. Also a `v-model`. See [Sorting](/tables/sorting#search-relevance-sort-suppression). */
   ignoreSortersWhenSearched?: boolean;
@@ -97,7 +97,7 @@ interface AsTableRootProps {
 
 **Live vs setup-only props (since 0.1.148).** `forceFilters`, `forceSorters` and `alwaysSelected` are live; the props that wire the table up (`url`, `queryFn`, `clientFactory`, `metaKey`, `preset`, `urlQuerySync`, `displayColumns`, `limit`, …) are read once and warn in development when changed after mount. See [Forced scope is live](/tables/filtering#forced-scope-is-live).
 
-**Slot props** (default slot, bound from `state`): `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columnNames`, `columnWidths`, `columns`, `filterFields`, `filters`, `residualFilters`, `sorters`, `results`, `querying`, `queryingNext`, `totalCount`, `loadedCount`, `pagination`, `queryError`, `mustRefresh`, `searchTerm`, `selectedRows`, `selectedCount`, `selection`, `canSelectAllMatching`, `selectAllMatching`, `clearSelection` (these four since 0.1.147), `navBridge`, `query`, `queryNext`, `resetFilters`, `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`, `setFieldFilter`, `removeFieldFilter`, `setResidualFilters`, `removeResidualFilter`, `addFilterField`, `removeFilterField`, `actions`, `prompt` (`residualFilters` and its two mutators since 0.1.140).
+**Slot props** (default slot, bound from `state`): `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columnNames`, `columnWidths`, `columns`, `filterFields`, `filters`, `residualFilters`, `sorters`, `results`, `querying`, `queryingNext`, `totalCount`, `loadedCount`, `pagination`, `queryError`, `mustRefresh`, `searchTerm`, `selectedRows`, `selectedCount`, `selection`, `canSelectAllMatching`, `selectAllMatching`, `clearSelection` (these four since 0.1.147), `navBridge`, `query`, `queryNext`, `resetFilters`, `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`, `setFieldFilter`, `removeFieldFilter`, `setResidualFilters`, `removeResidualFilter`, `addFilterField`, `removeFilterField`, `actions`, `prompt` (`residualFilters` and its two mutators since 0.1.140), `valueText`, `loadValueTexts`, `textOptions`, `cellText`, `cellItems` (since 0.1.207 — see [value texts](#value-texts); a custom table built in the slot shows the same text the stock cells do).
 
 **Expose** (template ref): `{ state, navBridge }` — `state` is the table's `ReactiveTableState` (the same object [`useTable`](#usetable-url-opts) returns and the slot props are bound from), `navBridge` the [`TableNavBridge`](#usetablenavbridge) for driving the row highlight from your own input. Use it from outside the default slot:
 
@@ -273,14 +273,14 @@ Dropdown picker showing the active preset, the system presets, the user's saved 
 
 Default cell renderers — all implement the standard cell-props contract (path, value, row, column, locale).
 
-| Component          | Default cell type                          | Notes                                                     |
-| ------------------ | ------------------------------------------ | --------------------------------------------------------- |
-| `AsTableCellValue` | `text`, `number`, `boolean`, `enum`, `ref` | Generic value renderer with locale + value-help labels.   |
-| `AsCellNumber`     | `number` (when used explicitly)            | Decimal-aware numeric cell.                               |
-| `AsCellDate`       | `date`, `datetime`, `relative`             | Locale-aware date renderer.                               |
-| `AsCellArray`      | `array`                                    | Pill chips for array values.                              |
-| `AsCellJson`       | `object`                                   | Collapsible JSON renderer.                                |
-| `AsCellUnion`      | unions                                     | Per-row dispatcher that renders the active union variant. |
+| Component          | Default cell type                          | Notes                                                                    |
+| ------------------ | ------------------------------------------ | ------------------------------------------------------------------------ |
+| `AsTableCellValue` | `text`, `number`, `boolean`, `enum`, `ref` | Generic value renderer: option labels, a code with its dictionary label. |
+| `AsCellNumber`     | `number` (when used explicitly)            | Decimal-aware numeric cell.                                              |
+| `AsCellDate`       | `date`, `datetime`, `relative`             | Locale-aware date renderer.                                              |
+| `AsCellArray`      | `array`                                    | Pill chips for array values.                                             |
+| `AsCellJson`       | `object`                                   | Collapsible JSON renderer.                                               |
+| `AsCellUnion`      | unions                                     | Per-row dispatcher that renders the active union variant.                |
 
 Imports:
 
@@ -293,6 +293,26 @@ import {
   AsCellJson,
   AsCellUnion,
 } from "@atscript/vue-table";
+```
+
+The text cells write the table's [`state.cellText`](#value-texts), the
+array and union cells their chips from `state.cellItems` (since 0.1.207). A
+custom cell takes the same texts from `useCellText()`:
+
+```typescript
+/**
+ * Inside a table, the state's `cellText` / `cellItems`; outside one (a bare `AsTableBase`),
+ * the same rule in the cell locale and its zone, without dictionary texts. Call in setup. Since 0.1.207.
+ */
+function useCellText(): CellTexts;
+
+// `CellTexts` and `formatCellItems` come from `@atscript/ui-table`
+interface CellTexts {
+  /** The cell's text (`formatCellText`). */
+  cellText(row: Record<string, unknown>, column: ColumnDef): string;
+  /** The texts of an array cell's items (`formatCellItems`); `undefined` unless a non-empty array of strings, numbers and booleans. */
+  cellItems(row: Record<string, unknown>, column: ColumnDef): string[] | undefined;
+}
 ```
 
 ## Tier 2 — Dialogs
@@ -431,7 +451,7 @@ interface UseTableOptions {
   forceSorters?: MaybeRefOrGetter<SortControl[] | undefined>;
   /** IANA zone dates are read in (date filters, "today"). Default: the cell locale's zone, else the browser's. Since 0.1.148. */
   timeZone?: MaybeRefOrGetter<string | undefined>;
-  /** First day of the week for `week` filters, `1` Monday … `7` Sunday. Default: from the locale, else Monday. Since 0.1.148. */
+  /** First day of the week for `week` filters, `1` Monday … `7` Sunday. Default: from the cell locale's language, else Monday. Since 0.1.148. */
   weekStart?: MaybeRefOrGetter<number | undefined>;
   /** Suppress user sorters while searching (preserve relevance). `boolean` = configured default; `Ref<boolean>` = external model whose initial value is the default. Default `false`. */
   ignoreSortersWhenSearched?: boolean | Ref<boolean>;
@@ -480,7 +500,7 @@ interface TableContext {
   state: ReactiveTableState;
   client: ClientLike; // `Client` before 0.1.190
   locale?: string; // since 0.1.165 — the UI locale `client` asks in; what it serves belongs to it
-  clientFactory?: ClientFactory; // since 0.1.168 — the table's; its filter pickers build their clients with it
+  clientFactory?: ClientFactory; // since 0.1.168 — the table's; its filter pickers build their clients with it. Since 0.1.207 the state's (`state.clientFactory`)
   controls: TAsTableControls;
   types?: TAsCellTypeComponents;
   components?: Record<string, Component>;
@@ -502,6 +522,13 @@ function createTableState(opts: CreateTableStateOptions): {
   internals: TableStateInternals;
 };
 ```
+
+`opts.clientFactory` (since 0.1.207) — the factory the dictionaries' clients
+are built with, `state.clientFactory`: [`valueText`](#value-texts) reads the
+codes' texts through it, and the context's `clientFactory` — the filter
+pickers' — is this one (default: the app-wide one). Call it in a component's `setup`: the state takes
+the cell locale from there — the language of `cellText`, and the default of
+`timeZone` and `weekStart`.
 
 ### `createStaticTableState(opts)`
 
@@ -528,15 +555,23 @@ interface CreateStaticTableStateOptions {
   model?: TableModelRefs;
   queryOnMount?: boolean;
   actions?: TableActionsOptions;
+  /** The factory `valueText` reads the codes' dictionary texts with. Since 0.1.207. */
+  clientFactory?: ClientFactory;
+  /** The zone dates are shown and filtered in. Default: the cell locale's. Since 0.1.207. */
+  timeZone?: MaybeRefOrGetter<string | undefined>;
 }
 ```
 
+Since 0.1.207 a static table takes its zone and week start from the cell
+locale like any other — before, its date chips and date inputs used the
+browser's zone while its cells used the cell locale's.
+
 ### `provideTableContext(ctx)`
 
-Provide a `TableContext` to the subtree. Exported since 0.1.134 so a custom root can build any state — including `createStaticTableState` — and hand it to `<AsTable>` / `<AsWindowTable>`. Advanced: `<AsTableRoot>` already covers both the fetching and the local case.
+Provide a `TableContext` to the subtree. Exported since 0.1.134 so a custom root can build any state — including `createStaticTableState` — and hand it to `<AsTable>` / `<AsWindowTable>`. Advanced: `<AsTableRoot>` already covers both the fetching and the local case. Since 0.1.207 it takes no `clientFactory`: the context's is the state's (`state.clientFactory`), so the texts and the pickers read through one factory — pass yours to `createTableState` / `createStaticTableState`.
 
 ```typescript
-function provideTableContext(ctx: TableContext): void;
+function provideTableContext(ctx: Omit<TableContext, "clientFactory">): void;
 ```
 
 ## Composables — features
@@ -715,7 +750,7 @@ type ExportResult =
     };
 ```
 
-The query is built by `state.buildQuery()` and run through `state.fetchPage()`, so a custom `:query-fn` is honoured. The primary key(s) are appended to `$sort` as a tiebreaker so paging can neither skip nor duplicate rows; `$actions` is never requested; client-owned display columns are stripped from `$select`.
+The query is built by `state.buildQuery()` and run through `state.fetchPage()`, so a custom `:query-fn` is honoured. The primary key(s) are appended to `$sort` as a tiebreaker so paging can neither skip nor duplicate rows; `$actions` is never requested; client-owned display columns are stripped from `$select`. Since 0.1.207 each page's dictionary texts are loaded (`state.loadValueTexts`) before its rows are written, so a code exports with its text.
 
 ### `downloadExport(result)`
 
@@ -753,7 +788,7 @@ function useCellLocale(): {
 };
 ```
 
-Since 0.1.148 the cell locale's `timezone` is also the zone the table's **date filters** read ("today", which instant a day means), so cells, filter inputs, chips and queries agree. `<AsTableRoot :time-zone>` overrides it for the table and re-provides it to the subtree.
+Since 0.1.148 the cell locale's `timezone` is also the zone the table's **date filters** read ("today", which instant a day means), so cells, filter inputs, chips and queries agree — since 0.1.207 in every table, a local-mode `<AsTableRoot :rows>` too. `<AsTableRoot :time-zone>` overrides it for the table and re-provides it to the subtree.
 
 ## Composables — presets
 
@@ -977,7 +1012,7 @@ The full reactive state object (the `ReactiveTableState` type exported by `@atsc
 
 - **Metadata**: `tableDef`, `loadingMetadata`, `metadataError`.
 - **Columns**: `columns`, `allColumns`, `columnNames`, `columnWidths`.
-- **Forced scope** (since 0.1.148): `forceFilters` (`ComputedRef<FilterExpr | undefined>`) and `forceSorters` (`ComputedRef<SortControl[]>`) — the live app-authored scope, for chrome such as a "scoped to …" badge — and `timeZone` (`ComputedRef<string | undefined>`; `undefined` = the browser's) — the zone dates are read in.
+- **Forced scope** (since 0.1.148): `forceFilters` (`ComputedRef<FilterExpr | undefined>`) and `forceSorters` (`ComputedRef<SortControl[]>`) — the live app-authored scope, for chrome such as a "scoped to …" badge — and `timeZone` (`ComputedRef<string | undefined>`; `undefined` = the browser's) — the zone dates are read in: the `timeZone` option, else the cell locale's (in every table since 0.1.207). Cells, chips and date inputs all read it.
 - **Filters / sorters / search**: `filters`, `filterFields`, `residualFilters` (`ShallowRef<FilterExpr[]>`, since 0.1.140 — AND-ed conditions field filters cannot hold; `setResidualFilters(exprs)`, `removeResidualFilter(index)`, cleared by `resetFilters()`; see [Custom filter conditions](/tables/filtering#custom-filter-conditions)), `sorters`, `searchTerm`, `ignoreSortersWhenSearched` (`Ref<boolean>` — suppress user sorters while searching; see [Sorting](/tables/sorting#search-relevance-sort-suppression)).
 - **Results**: `results`, `windowCache`, `windowLoading`, `topIndex`, `viewportRowCount`, `totalCount`, `loadedCount`, `resultsStart`.
 - **Pagination**: `pagination`.
@@ -987,6 +1022,7 @@ The full reactive state object (the `ReactiveTableState` type exported by `@atsc
 
   `getActiveRow(): Record<string, unknown> | undefined` resolves the currently-active row — nav-mode-aware: page-relative into `results` for paginated `<AsTable>`, absolute via `windowCache` for `<AsWindowTable>`. Returns `undefined` when no row is active (`activeIndex < 0`). It is the single resolver shared by selection, the `@main-action` emit, and the `level="row"` toolbar.
 
+- **Value texts** (since 0.1.207): `valueText`, `loadValueTexts`, `textOptions`, `cellText`, `cellItems`, and `clientFactory` (the factory the dictionaries are read through) — see [value texts](#value-texts).
 - **Errors**: `queryError`, `lastError`, `mustRefresh`.
 - **Dialog exit retention** (since 0.1.133): `confirmDisplay` / `actionFormDisplay` keep the last non-null request while the dialog animates out; `releaseConfirm()` / `releaseActionForm()` clear them (bound to the content's `after-leave`) and are no-ops when a new request was raised meanwhile.
 - **Querying flags**: `querying`, `queryingNext`.
@@ -998,6 +1034,67 @@ The full reactive state object (the `ReactiveTableState` type exported by `@atsc
 - **Local sorting** (since 0.1.134): `localColumnPaths` (paths of the client-owned columns) and `applyLocalSort(rows)` — `<AsTable>` runs the loaded page through it, sorting by the FULL sorter list so the server's ordering survives and a local sorter lands at its real priority. Inert without [display columns](/tables/customization#display-only-columns), in window mode, and for an in-memory table (its query function sorts the dataset itself, which is also what lets a window-mode in-memory table keep the affordance). `localSortAvailable` (since 0.1.135) is the single rule every sort affordance reads, so the header and the config dialog cannot offer different sets.
 - **URL bridge**: `applyUrlQuery(urlString, opts?)`. The URL decides what happens to filters and sorters it omits, within the `urlQuerySync` gates: a URL carrying `$snapshot` (every URL the table writes) clears them; any other URL resets them to the table's boot baseline (the owned filters and sorters it had before the first URL was applied — preset, persisted draft, props) and lays its own on top. `opts.mode` (`"merge"` / `"replace"`) overrides the marker. `<AsTableRoot>` calls it on every pass without a mode. Since 0.1.140 filter pieces the field model cannot hold are restored as `residualFilters`, and a marker-less URL owns every path it mentions (inside such a condition too). Since 0.1.139; 0.1.137–0.1.138 merged onto the current state on the first pass and replaced on every later one — see [Hydration and restoration](/tables/url-state#hydration-and-restoration).
 - **Query methods**: `query(opts?: { silent?: boolean })` (microtask-coalesced refresh; `{ silent: true }` runs the current query with no `querying` flip and leaves rows as-is on failure — for timer-driven live refresh), `queryImmediate(opts?: { silent?: boolean })` (awaitable form, same `silent` semantics), `queryNext()`, `loadRange()`, `invalidate()`. Every query keeps prior rows until the response settles, then swaps `results` + `totalCount` atomically (keep-rows-until-settle contract).
+
+### Value texts
+
+_Since 0.1.207._ The text a code shows with, and the text of a cell — the one
+flow behind the stock cells, the filter chips and the export, on the state
+(`useTableContext().state`) and on [`AsTableRoot`'s slot](#astableroot):
+
+```typescript
+interface ReactiveTableState {
+  /**
+   * The dictionary text of `value` in `column` — on a column bound to a
+   * dictionary whose binding declares a label: the dictionary row's, read by
+   * key (one batched request per dictionary, cached). `undefined` while it
+   * loads or when there is none. `opts.peek`: only a text already known, no
+   * lookup — a value still being typed. Reactive. (`cellText` lets a
+   * `@ui.valueLabel` sibling in the row win.)
+   */
+  valueText(
+    column: Pick<ColumnDef, "valueHelpInfo">,
+    value: unknown,
+    opts?: { peek?: boolean },
+  ): ValueText | undefined;
+  /**
+   * Loads the dictionary texts of `rows` in `columns`, batched; never rejects.
+   * The table runs it for every page or range of rows that lands, so its cells
+   * find the texts — one request per labelled column, not one per scroll step.
+   */
+  loadValueTexts(
+    columns: readonly ColumnDef[],
+    rows: readonly Record<string, unknown>[],
+  ): Promise<void>;
+  /**
+   * How the table words its values (`CellTextOptions`: the cell locale's
+   * language, the table's `timeZone`, the app's UI texts, `valueText`) — what
+   * the cells, the filter chips and date pills and the export read. A custom
+   * filter or export words with it the same way. Reactive.
+   */
+  textOptions: ComputedRef<CellTextOptions>;
+  /** The text the stock cells show (`formatCellText` with the cell locale, the table's `timeZone` and `valueText`). Reactive. */
+  cellText(row: Record<string, unknown>, column: ColumnDef): string;
+  /** The texts of an array cell's items — the chips of the stock array and union cells (`formatCellItems`); `undefined` unless a non-empty array of strings, numbers and booleans. Reactive. */
+  cellItems(row: Record<string, unknown>, column: ColumnDef): string[] | undefined;
+}
+```
+
+Render a `ValueText` with `displayValue` (or `arrangeText(code, text, arrangement)`)
+from `@atscript/ui`, or a whole cell with `formatCellText(column, row, textOptions)`.
+A custom export awaits `loadValueTexts` for each page before reading
+`valueText` / `cellText` / `cellItems`, and passes `textOptions` to
+`resolveExportValue`. The filter dialog's draft chips read with `{ peek: true }`. What declares a label, and the fallbacks:
+[A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
+
+```vue
+<AsTableRoot url="/db/tables/products" v-slot="{ results, columns, cellText }">
+  <ul>
+    <li v-for="row in results" :key="row.id">
+      <span v-for="col in columns" :key="col.path">{{ cellText(row, col) }}</span>
+    </li>
+  </ul>
+</AsTableRoot>
+```
 
 ### `TableActionsState`
 
@@ -1307,9 +1404,13 @@ type TVueTableActionInfo = Omit<TDbActionInfo, "processor"> & {
 
 ```typescript
 function getColumnWidth(column: ColumnDef, widths: ColumnWidthsMap): string;
+// re-exported from `@atscript/ui-table` — see its API: getCellValue, formatCellText (since 0.1.207)
 function getCellValue(row: Record<string, unknown>, path: string): unknown;
-/** Booleans read `UI_YES` / `UI_NO` through `t` (the active UI texts by default). A numeric string (`decimal`, `long`) is formatted from its text, never through a JS number (since 0.1.205). */
-function formatCellValue(value: unknown, type: string, t?: UiT): string;
+function formatCellText(
+  column: ColumnDef,
+  row: Record<string, unknown>,
+  opts?: CellTextOptions,
+): string;
 function extractIdentifier(
   source: unknown, // a row, or a scalar rowValueFn value
   fields: readonly string[],

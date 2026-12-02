@@ -1,4 +1,5 @@
 import type { FilterExpr } from "@atscript/db-client";
+import type { ValueLabelArrangement } from "../shared/value-label";
 
 /** An option for select/radio fields — either a plain string or a `{ key, label }` pair. */
 /**
@@ -58,4 +59,10 @@ export interface ValueHelpInfo {
    * order, instead of the dictionary view. Since 0.1.190.
    */
   columns?: string[];
+  /**
+   * `@ui.valueHelp.label`: the dictionary field holding the text of this
+   * binding's codes, instead of the dictionary's `@ui.dict.label`, and the
+   * arrangement they show in (the dictionary's when left out). Since 0.1.207.
+   */
+  label?: { field: string; arrangement?: ValueLabelArrangement };
 }

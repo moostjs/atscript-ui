@@ -1530,6 +1530,120 @@ annotate Customer {
   });
 });
 
+// ── Since 0.1.207: @ui.valueHelp.label, @ui.dict.label's arrangement ──
+
+describe("@ui.valueHelp.label diagnostics", () => {
+  it("accepts a string field of the own binding's or FK's dictionary, with an arrangement", async () => {
+    const m = await msgs(`
+export interface Customer {
+    @ui.valueHelp Country, 'code'
+    @ui.valueHelp.label 'name', 'keyText'
+    country?: string
+    @db.rel.FK
+    @ui.valueHelp.label 'name'
+    countryCode?: Country.code
+    @ui.valueHelp City, 'code', \`country = 'NL'\`
+    @ui.valueHelp.label 'name', 'text'
+    city?: string
+}`);
+    expect(m).toEqual([]);
+  });
+
+  it("LB1 / LB2: no own binding, a missing or non-string field, an unknown arrangement", async () => {
+    const m = (
+      await msgs(`
+export interface Customer {
+    @ui.valueHelp Rank, 'id'
+    @ui.valueHelp.label 'level'
+    rank?: number
+    @ui.valueHelp Country, 'code'
+    @ui.valueHelp.label 'nope'
+    a?: string
+    @ui.valueHelp City, 'code', \`country = 'NL'\`
+    @ui.valueHelp.label 'info'
+    b?: string
+    @ui.valueHelp Country, 'code'
+    @ui.valueHelp.label 'name', 'sideways'
+    c?: string
+    @ui.valueHelp.label 'name'
+    plain?: string
+}`)
+    ).join("\n");
+    expect(m).toContain("'Rank.level' must be a string field");
+    expect(m).toContain("Field 'nope' does not exist on 'Country'");
+    expect(m).toContain("'City.info' must be a scalar");
+    expect(m).toContain('("arrangement") must be one of [textKey, keyText, text]');
+    expect(m).toContain("@ui.valueHelp.label needs a binding of this field's own");
+    expect(m.split("\n").filter((x) => x.startsWith("E"))).toHaveLength(5);
+  });
+
+  it("is documented, prop-only, and completes, hovers and jumps as a field of the dictionary", async () => {
+    const { doc, text, messages } = await compile(`
+export interface Order {
+    @db.rel.FK
+    @ui.valueHelp.label 'name'
+    countryCode?: Country.code
+}`);
+    expect(messages).toEqual([]);
+    const spec = doc.resolveAnnotation("ui.valueHelp.label")!;
+    expect(spec.arguments.map((a) => a.name)).toEqual(["field", "arrangement"]);
+    expect(spec.arguments[1]).toMatchObject({
+      optional: true,
+      values: ["textKey", "keyText", "text"],
+    });
+    expect(spec.config.nodeType).toEqual(["prop"]);
+    expect(spec.renderDocs("@ui.valueHelp.label")).toContain("instead of its `@ui.dict.label`");
+
+    const label = doc.annotations.find((a) => a.name === "ui.valueHelp.label")!;
+    expect(getQueryScope(label.args[0], doc)?.unqualifiedTarget).toBe("Country");
+    const scope = getFieldPathCompletionScope(
+      label.args[0],
+      doc,
+      label.args[0].range.start.character + 2,
+    );
+    expect(scope?.typeName).toBe("Country");
+    expect(scope?.fields.map((f) => f.token("identifier")?.text)).toEqual(["code", "name"]);
+    const pos = at(text, "'name'", 3, "@ui.valueHelp.label");
+    const hover = resolveFieldRefAt(
+      doc.tokensIndex.at(pos.line, pos.character)!,
+      doc,
+      pos.character,
+    );
+    expect(hover?.typeName).toBe("Country");
+    expect(doc.getToDefinitionAt(pos.line, pos.character)![0].targetSelectionRange.start.line).toBe(
+      at(text, "name: string", 0, "export interface Country").line,
+    );
+  });
+});
+
+describe("@ui.dict.label", () => {
+  it("takes an optional arrangement", async () => {
+    const m = (
+      await msgs(`
+export interface Tag {
+    @meta.id
+    id: string
+    @ui.dict.label 'keyText'
+    name: string
+}
+export interface Unit {
+    @meta.id
+    id: string
+    @ui.dict.label
+    name: string
+}
+export interface Bad {
+    @meta.id
+    id: string
+    @ui.dict.label 'sideways'
+    name: string
+}`)
+    ).join("\n");
+    expect(m.split("\n").filter((x) => x.startsWith("E"))).toHaveLength(1);
+    expect(m).toContain('@ui.dict.label at argument #1 ("arrangement") must be one of');
+  });
+});
+
 describe("editor features of host references, fills and columns", () => {
   const INLINE = `
 export interface Customer {
@@ -1865,7 +1979,7 @@ annotate Office {
     expect(spec.config).toMatchObject({ nodeType: ["prop"], passedWhenReferred: false });
     // offered among the `ui` annotations the editor completes
     expect(Object.keys(doc.config.annotations!.ui as object)).toContain("valueLabel");
-    expect(spec.renderDocs("@ui.valueLabel")).toContain("filter chips show the code");
+    expect(spec.renderDocs("@ui.valueLabel")).toContain("filter chips show the dictionary's");
   });
 
   for (const [where, source] of [

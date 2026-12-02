@@ -12,10 +12,8 @@ import type { TAsTypeComponents } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import type { ClientLike } from "@atscript/db-client";
 import {
-  getCurrentInstance,
   getCurrentScope,
   onScopeDispose,
-  toValue,
   type Component,
   type MaybeRefOrGetter,
   type Ref,
@@ -46,8 +44,6 @@ import {
 } from "./use-table-state";
 import { useTableSelection, type SelectionPersistence } from "./use-table-selection";
 import { injectPresetsApp } from "./as-presets-app";
-import { useCellLocale } from "./use-cell-locale";
-import { weekStartOf } from "../utils/week-start";
 import { useLocalDraft } from "./use-local-draft";
 import { usePresets } from "./use-presets";
 import { DEFAULT_AVAILABLE_ASPECTS } from "./state/create-preset-state";
@@ -256,7 +252,6 @@ export function finalizeTableState(
     | "components"
     | "formTypes"
     | "formComponents"
-    | "clientFactory"
   > &
     Pick<TableContext, "locale">,
 ): void {
@@ -266,7 +261,6 @@ export function finalizeTableState(
     state,
     client,
     locale: opts?.locale,
-    clientFactory: opts?.clientFactory,
     controls: opts?.controls ?? {},
     types: opts?.types,
     components: opts?.components,
@@ -301,9 +295,6 @@ export function useTable(url: string, opts?: UseTableOptions): ReactiveTableStat
     client = createMetaClient(url, opts?.clientFactory, locale);
   }
 
-  // The zone the filters read dates in is the zone the cells render them in.
-  const cellLocale = getCurrentInstance() ? useCellLocale() : undefined;
-
   const preset = opts?.preset;
   const presetsHandle = preset
     ? usePresets({
@@ -327,6 +318,7 @@ export function useTable(url: string, opts?: UseTableOptions): ReactiveTableStat
 
   const { state, internals } = createTableState({
     client,
+    clientFactory: opts?.clientFactory,
     limit: opts?.limit,
     selection: {
       rowValueFn: opts?.rowValueFn,
@@ -349,8 +341,8 @@ export function useTable(url: string, opts?: UseTableOptions): ReactiveTableStat
       forceFilters: opts?.forceFilters,
       forceSorters: opts?.forceSorters,
       alwaysSelected: opts?.alwaysSelected,
-      timeZone: () => toValue(opts?.timeZone) ?? cellLocale?.timezone.value,
-      weekStart: () => toValue(opts?.weekStart) ?? weekStartOf(cellLocale?.locale.value),
+      timeZone: opts?.timeZone,
+      weekStart: opts?.weekStart,
       blockQuery: opts?.blockQuery,
       queryOnMount: opts?.queryOnMount,
       ignoreSortersWhenSearched:

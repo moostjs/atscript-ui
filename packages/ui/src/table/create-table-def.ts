@@ -201,8 +201,13 @@ function identifierFieldsOf(preferredId: string[], actions: TDbActionInfo[]): st
   return out ?? preferredId;
 }
 
-/** A field the caller may read: listed in `meta.fields` and not write-only. */
-function isReadable(field: FieldMeta | undefined): field is FieldMeta {
+/**
+ * A field the caller may read: listed in `meta.fields` and not write-only —
+ * the one rule for a table's columns and a dictionary's label.
+ *
+ * @internal Shared with the value help.
+ */
+export function isReadable(field: FieldMeta | undefined): field is FieldMeta {
   return field !== undefined && field.writeOnly !== true;
 }
 

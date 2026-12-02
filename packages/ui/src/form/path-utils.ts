@@ -25,6 +25,16 @@ export function joinPath(prefix: string, segment: string): string {
 }
 
 /**
+ * The path of the object holding `path`, with its trailing dot — `""` at the
+ * top: where a field's siblings are (`shipping.city` → `shipping.`).
+ *
+ * @internal Shared with `@atscript/vue-form`.
+ */
+export function parentPrefix(path: string): string {
+  return path.slice(0, path.lastIndexOf(".") + 1);
+}
+
+/**
  * Gets a nested value by dot-separated path.
  * Always dereferences `obj.value` first (form data is wrapped in `{ value: domainData }`).
  * When `path` is empty, returns the root domain data (`obj.value`).

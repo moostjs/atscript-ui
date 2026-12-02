@@ -43,10 +43,11 @@ import {
 
 /**
  * Editor scopes + validators of `@ui.valueHelp`, `@ui.valueHelp.distinct` and
- * `@ui.literalLabel` (since 0.1.148), and of `@ui.valueHelp.fill`,
+ * `@ui.literalLabel` (since 0.1.148), of `@ui.valueHelp.fill`,
  * `@ui.valueHelp.column`, host references in a binding filter and
- * `@ui.valueLabel` (since 0.1.190). Scopes and validators share one source,
- * so a diagnostic and what the editor completes never diverge.
+ * `@ui.valueLabel` (since 0.1.190), and of `@ui.valueHelp.label` (since
+ * 0.1.207). Scopes and validators share one source, so a diagnostic and what
+ * the editor completes never diverge.
  */
 
 const WARNING = 2;
@@ -90,7 +91,8 @@ export const valueHelpScopes = {
   },
   /**
    * A field of the target of the field's own binding — `@ui.valueHelp.fill`'s
-   * `targetField`, `@ui.valueHelp.column`'s `field` (since 0.1.190).
+   * `targetField`, `@ui.valueHelp.column`'s `field` (since 0.1.190),
+   * `@ui.valueHelp.label`'s `field` (since 0.1.207).
    */
   bindingField: (arg, doc) => {
     const binding = bindingOf(annotationTarget(arg, doc), doc);
@@ -907,25 +909,53 @@ export function validateFill(token: Token, args: Token[], doc: AtscriptDoc): TMe
   return errors;
 }
 
-export function validateColumn(token: Token, args: Token[], doc: AtscriptDoc): TMessages {
+/**
+ * A field of the target of the field's own binding, named by `args[0]` —
+ * `@ui.valueHelp.column` (CL1/CL2) and `@ui.valueHelp.label` (LB1/LB2): the
+ * binding must be there (`@ui.valueHelp` or `@db.rel.FK`) and hold the field;
+ * `check` adds the annotation's own rule.
+ */
+function bindingFieldMessages(
+  token: Token,
+  args: Token[],
+  doc: AtscriptDoc,
+  annotation: string,
+  check?: (binding: TBinding, name: string) => string | undefined,
+): TMessages {
   const field = annotationTarget(token, doc);
   if (!field) return [];
-  // CL1: the field's own binding
   const binding = bindingOf(field, doc);
   if (!binding) {
     return [
       {
-        message:
-          "@ui.valueHelp.column needs a binding of this field's own (@ui.valueHelp or @db.rel.FK)",
+        message: `${annotation} needs a binding of this field's own (@ui.valueHelp or @db.rel.FK)`,
         severity: ERROR,
         range: token.range,
       },
     ];
   }
-  // CL2: a scalar field of the target
   const name = args[0]?.text;
-  const problem = name === undefined ? undefined : targetFieldProblem(binding, name);
+  if (name === undefined) return [];
+  const problem = targetFieldProblem(binding, name) ?? check?.(binding, name);
   return problem ? [{ message: problem, severity: ERROR, range: args[0].range }] : [];
+}
+
+export function validateColumn(token: Token, args: Token[], doc: AtscriptDoc): TMessages {
+  return bindingFieldMessages(token, args, doc, "@ui.valueHelp.column");
+}
+
+// ── @ui.valueHelp.label (since 0.1.207) ─────────────────────
+
+export function validateValueHelpLabel(token: Token, args: Token[], doc: AtscriptDoc): TMessages {
+  // LB2: a string field — the text of the codes
+  return bindingFieldMessages(token, args, doc, "@ui.valueHelp.label", (binding, name) => {
+    const target = binding.target;
+    const prop = target?.props.get(name);
+    const design = prop && target && designOf(prop.getDefinition(), target.doc);
+    return design && design !== "string"
+      ? `'${binding.name}.${name}' must be a string field (the text of the codes)`
+      : undefined;
+  });
 }
 
 // ── @ui.valueHelp.distinct ──────────────────────────────────

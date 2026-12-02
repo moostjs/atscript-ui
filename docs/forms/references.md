@@ -294,11 +294,11 @@ nothing.
 ## Dialog columns: `@ui.valueHelp.column`
 
 _Since 0.1.190._ `@ui.valueHelp.column 'field'` (repeat per column) sets the
-columns of the binding's picker dialogs — the table's filter dialog and the
-form's [picker dialog](#a-picker-dialog-asrefpicker) — to exactly these
-dictionary fields, in this order, instead of the dictionary's key / label /
-description view. The combobox and the dropdown keep key, label
-and description; the combobox also shows the key members listed as columns
+columns of the binding's picker tables — the table's filter dialog, its
+inline filter dropdown (since 0.1.207) and the form's
+[picker dialog](#a-picker-dialog-asrefpicker) — to exactly these dictionary
+fields, in this order, instead of the dictionary's key / label / description
+view. The form's combobox and dropdown keep key, label and description; the combobox also shows the key members listed as columns
 next to each key (see [Columns tell rows apart](#columns-tell-rows-apart)).
 Like fills, columns belong to the field's own binding (or FK
 help); unlike fills, they travel with the binding through references.
@@ -382,6 +382,14 @@ color?: string
   text stays next to the new value.
 - A field with options of its own (a literal union, `@ui.form.options`) lists
   those, with its placeholder, not the dictionary.
+- Read-only, it shows the value as a table cell does (since 0.1.207): the
+  code with the dictionary's [label](#a-code-with-its-text-ui-dict-label),
+  `Berlin (BER)` — the code alone without one — not the option text
+  `Berlin — Capital`.
+
+Without Vue, [`listsDictionary`](/api/ui#valuehelpdropdown-rows-resolved-info-listsdictionary-holder)
+tells whether a field lists its dictionary, and `valueHelpDropdown` lists the
+options a read of it brings (since 0.1.207).
 
 In the table's filter bar, a dictionary column with `@ui.type 'select'` picks
 from a checklist of the dictionary's values instead of the dictionary table —
@@ -427,7 +435,115 @@ field's `selectItem`, `scope` and client factory, which `AsRef`'s `trailing`
 slot (after the input) and `list-end` slot (under the list) hand over —
 see the [vue-table API](/api/vue-table#asvaluehelpdialog).
 
-## A code with its text: `@ui.valueLabel`
+## A code with its text: `@ui.dict.label`
+
+_Since 0.1.207._ A field bound to a dictionary — an FK (`@db.rel.FK`) or a
+[`@ui.valueHelp`](#binding-without-a-foreign-key-ui-valuehelp) binding — shows
+its code together with the text of the dictionary row, when the dictionary
+declares its label with `@ui.dict.label`. Nothing is needed on the field and
+nothing is stored next to it.
+
+```atscript
+@db.table 'categories'
+export interface Category {
+    @meta.id
+    id: number
+
+    @ui.dict.label
+    name: string
+}
+
+@db.table 'products'
+export interface Product {
+    @meta.id
+    id: number
+
+    @db.rel.FK
+    categoryId: Category.id      // shows `Laptops (2)`
+}
+```
+
+| Arrangement (`@ui.dict.label 'keyText'`) | Shows         |
+| ---------------------------------------- | ------------- |
+| `'textKey'` (default)                    | `Laptops (2)` |
+| `'keyText'`                              | `2 (Laptops)` |
+| `'text'`                                 | `Laptops`     |
+
+- **Where.** Table cells (number cells too), [export](/tables/export#cell-values),
+  filter chips, read-only form fields, a read-only dropdown, and the reference
+  field while it is not focused — focused, it shows the code, to search from.
+  The pickers show the label as each row's text. A text is read only where it
+  shows: an editable field never reads it, and the filter dialog's draft chips
+  show only the texts already known — typing sends no lookup.
+- **The value stays the code.** Sorting, filtering and search use the code;
+  only the chip that shows a filter value reads the label.
+- **Loading.** The texts are read from the dictionary's own controller by key,
+  through the client the pickers use: one request per dictionary for the
+  codes a page — or a scrolled range of rows — brings (`$filter` the key `$in`
+  the codes, `$select` the key and the label field), cached for the session —
+  the 10 000 most recently read texts per dictionary. Codes show first, their
+  text when it arrives. A picker's rows fill the same cache, so a pick shows
+  its text at once. An export reads the texts of each page before it writes it.
+- **In the binding's scope.** A `@ui.valueHelp` filter scopes the texts too:
+  the lookup ANDs it in (`$filter` the scope and the key `$in` the codes), and
+  each scope keeps its own texts. A code several rows hold with different
+  texts shows alone — never one of them.
+- **After a change.** A backend action or a delete in a table — or your
+  `invalidateValueHelpCache()` after writing a dictionary — keeps the texts on
+  screen and reads each code again once; the new text replaces the old one.
+- **Only when declared.** Without a label — neither `@ui.dict.label` nor
+  [`@ui.valueHelp.label`](#another-field-as-the-label-ui-valuehelp-label) —
+  codes show alone: the dictionary's `/meta` is read (once per session) to
+  find there is no label, and no lookup follows. A picker without a declared
+  label still shows each row's first string field (else its key).
+- **Falls back to the code** — no error in the table or the form:
+  - A code no row holds, or an empty text, shows the code alone.
+  - A failed lookup (no access, no network) shows the code and asks again
+    after a while (30 s).
+  - A dictionary whose `/meta` cannot be read is not asked again until
+    `resetMetaCache()` / `invalidateValueHelpCache()`: its codes show alone.
+  - A dictionary label field the caller may not read (missing from the
+    `/meta` `fields`, or write-only) is no label: its codes show alone.
+  - A binding's `@ui.valueHelp.label` the caller cannot read counts as absent:
+    the dictionary's `@ui.dict.label` applies.
+- **Limitations.** These get no lookup — their codes show alone; their
+  pickers still show the label:
+  - a dictionary keyed by more than one field (`@meta.id` on two fields);
+  - a binding whose filter refers to host values (`targetField = Host.field`,
+    see [values of the form](#values-of-the-form-narrow-the-picker)) when its key
+    is not the dictionary's single primary key — a code then names no one row
+    a batched lookup could find.
+- A field's own [`@ui.valueLabel`](#a-code-with-a-text-of-the-row-ui-valuelabel)
+  wins where its row is at hand (cells, export, form fields).
+
+### Another field as the label: `@ui.valueHelp.label`
+
+`@ui.valueHelp.label 'field', 'arrangement'?` names the dictionary field that
+holds this binding's text, instead of the dictionary's `@ui.dict.label` — one
+label per binding, so the binding's pickers show it as each row's text too. It
+applies to an FK's binding as well. Without an arrangement, the dictionary's
+applies (else `textKey`).
+
+```atscript
+@db.rel.FK
+@ui.valueHelp.label 'fullName', 'text'
+assigneeId?: User.id
+```
+
+The compiler checks that the field has a binding of its own (`@ui.valueHelp`
+or `@db.rel.FK`) and that the label is a string field of its dictionary; the
+editor completes the dictionary's fields and jumps to them. Like
+`@ui.valueHelp.column`, it is passed through references.
+
+Custom controls and custom tables read the same texts: a form's
+`displayText` ([`props.displayText()`](/api/vue-form#tascomponentprops-v) in a
+control, [`useAsData().displayText`](/api/vue-form#useaspath-useastypemap-useasdata)
+elsewhere in a form — the `<AsForm>` slot's is the same), a table's
+[`state.cellText` / `state.valueText`](/api/vue-table#value-texts), or, without
+Vue, [`displayValue`](/api/ui#displayvalue-holder-value-opts-codeof-value) with
+[`valueHelpText`](/api/ui#value-help-texts).
+
+## A code with a text of the row: `@ui.valueLabel`
 
 _Since 0.1.190._ `@ui.valueLabel 'field'` shows the field's value — a code —
 together with its text, read from a string field of the same interface.
@@ -443,17 +559,15 @@ export interface Office {
 }
 ```
 
-| Arrangement (2nd argument) | Shows          |
-| -------------------------- | -------------- |
-| `'textKey'` (default)      | `Berlin (BER)` |
-| `'keyText'`                | `BER (Berlin)` |
-| `'text'`                   | `Berlin`       |
+The arrangements are those of [`@ui.dict.label`](#a-code-with-its-text-ui-dict-label).
 
 - **Where.** Table cells, [export](/tables/export#cell-values), read-only form
   fields, and the reference field while it is not focused — focused, it shows
   the code, to search from. An empty text shows the code alone.
-- **The value stays the code.** Sorting and filtering use the code; filter
-  chips show the code.
+- **Wins over a dictionary label** where the row is at hand. A filter chip has
+  no row: it shows the dictionary's label, if the binding declares one, else
+  the code.
+- **The value stays the code.** Sorting and filtering use the code.
 - **Keep the text current.** On a bound field, let the pick fill the text
   (`@ui.valueHelp.fill`): the compiler warns when no fill writes it, since the
   text would go stale after a pick. A `@meta.readonly` text, one the server
@@ -496,15 +610,16 @@ export interface CustomersTable {
 
 | Annotation            | Picker behaviour                                                |
 | --------------------- | --------------------------------------------------------------- |
-| `@ui.dict.label`      | Primary text shown for each row                                 |
+| `@ui.dict.label`      | Primary text shown for each row — and the label of every code   |
 | `@ui.dict.descr`      | Secondary text under the label                                  |
 | `@ui.dict.attr`       | Extra columns shown in the expanded mini-table view             |
 | `@ui.dict.searchable` | Forces the picker to send `$search` even without fulltext index |
 | `@ui.dict.filterable` | Field appears in the picker's filter dialog                     |
 | `@ui.dict.sortable`   | Field appears in the picker's sort options                      |
 
-Without `@ui.dict.label`, the picker falls back to the primary-key column —
-useable but not pretty.
+Without `@ui.dict.label`, the picker shows each row's first string field that
+is not a key (else the key), and codes bound to the dictionary show alone —
+see [A code with its text](#a-code-with-its-text-ui-dict-label).
 
 See [atscript-db queries](https://db.atscript.dev/api/queries) for the server
 side of `$search`, `$select`, `$limit`, and `$or` filter syntax.
@@ -560,7 +675,8 @@ The default `AsRef` component is a Reka-ui Combobox with:
   fallback for non-searchable ones).
 - Keyboard-navigable list of results (`data-highlighted` / `data-state` driven
   by Reka).
-- Display of `@ui.dict.label` plus a faint secondary `@ui.dict.descr` line.
+- Display of the binding's label (`@ui.valueHelp.label`, else `@ui.dict.label`)
+  plus a faint secondary `@ui.dict.descr` line.
 - A clear button (×) that clears the field's value and the search text —
   shown while the field has a value or search text, never on a disabled or
   read-only field. Focus returns to the input. It also clears what the last

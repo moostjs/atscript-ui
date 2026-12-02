@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import { getCellValue } from "../../utils/get-cell-value";
+import { getCellValue } from "@atscript/ui-table";
 import AsCellJsonPopover from "../internal/as-cell-json-popover.vue";
 import { useAsTexts } from "@atscript/vue-form/locale";
 

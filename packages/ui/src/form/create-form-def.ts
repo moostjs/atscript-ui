@@ -49,6 +49,7 @@ import {
 import { isPureLiteralUnion } from "../value-help/extract-literals";
 import { extractValueHelp, isValueHelpPicker } from "../value-help/extract-ref";
 import { isSkippedNavField } from "./skipped-nav";
+import { parentPrefix } from "./path-utils";
 import { columnHas, isDbDefaulted, soleValueMember } from "./db-column";
 import { AS_UI_MESSAGES, type AsUiMessageCode } from "../messages";
 import { isServedType } from "../i18n/model-texts";
@@ -393,11 +394,6 @@ function writtenByForm(field: FormFieldDef, filled: Set<string>): boolean {
     getFieldMeta(field.prop, UI_FORM_FN_VALUE) !== undefined ||
     getFieldMeta(field.prop, UI_FORM_FN_READONLY) !== undefined
   );
-}
-
-/** The path of the object holding `path`, with its trailing dot — `""` at the top. */
-function parentPrefix(path: string): string {
-  return path.slice(0, path.lastIndexOf(".") + 1);
 }
 
 /**

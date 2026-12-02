@@ -1,8 +1,7 @@
 import { formatIdentifier, type TDbActionInfo } from "@atscript/db-client";
-import { getCellValue } from "../../utils/get-cell-value";
+import { getCellValue, type SelectionQuery } from "@atscript/ui-table";
 import { navigateHrefFor, setByPath, getUiTexts, type TableDef, type UiT } from "@atscript/ui";
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
-import type { SelectionQuery } from "@atscript/ui-table";
 import {
   REMOVE_PROCESSOR,
   type ActionQueryTarget,

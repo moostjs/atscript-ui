@@ -1,59 +1,41 @@
-import { arrangeText, getByPath, optionLabel, str, type ColumnDef } from "@atscript/ui";
+import type { ColumnDef } from "@atscript/ui";
+import { formatCellText, getCellValue, valueWords, type CellTextOptions } from "../cells/cell-text";
 import type { ExportScalar } from "./csv";
 
 /**
- * Turn a raw cell value into the scalar an export carries, using the same
- * column metadata the cell renderers read:
+ * The scalar an export carries for `column` of `row`: the cell's words
+ * (`formatCellText`) where the value has them, the value itself where a
+ * spreadsheet wants it typed.
  *
  * - `null` / `undefined` → `null` (an empty CSV field).
- * - union / enum and boolean columns (`column.options`) → the option's
- *   **label** (`Yes` / `No` for an unlabelled boolean), so the file reads like
- *   the screen; an unknown key falls back to the raw value.
+ * - a value with words (`displayValue`, as the cell shows it) → the words, so
+ *   the file reads like the screen: an option's **label** (union / enum),
+ *   `Yes` / `No` for a boolean (since 0.1.207 also outside a boolean column),
+ *   a code with its text, in its arrangement — a `@ui.valueLabel` sibling's
+ *   (since 0.1.190), else the dictionary's (`opts.valueText`, since 0.1.207).
+ * - arrays → their items' words (`formatCellItems`), comma-joined; other
+ *   objects → JSON.
  * - `Date` → ISO 8601 (spreadsheet- and re-import-friendly, unlike a
  *   locale-formatted date).
- * - arrays → comma-joined scalars; other objects → JSON.
- * - a `@ui.valueLabel` column (`column.valueLabel`, given the `row`) → the
- *   code with the row's text, as the cell shows it (since 0.1.190).
- * - numbers (and booleans of a column without `options`) pass through
- *   untouched so a spreadsheet keeps them numeric.
+ * - numbers and strings otherwise pass through untouched, so a spreadsheet
+ *   keeps them numeric.
  *
- * Callers override per column (`formatters`) or globally (`formatCell`) when
- * they want different text.
+ * `opts` are the cells' (`formatCellText`): a table's `state.textOptions`
+ * words the file as its cells — `Yes` / `No` in the app's UI texts, codes with
+ * their dictionary texts. Callers override per column (`formatters`) or
+ * globally (`formatCell`) when they want different text. Takes the row and the
+ * cells' options since 0.1.207 (before: the value, the column and the row).
  */
 export function resolveExportValue(
-  value: unknown,
-  column?: ColumnDef,
-  row?: Record<string, unknown>,
+  column: ColumnDef,
+  row: Record<string, unknown>,
+  opts: CellTextOptions = {},
 ): ExportScalar {
+  const value = getCellValue(row, column.path);
   if (value === null || value === undefined) return null;
-
-  const label = column && optionLabel(column, value);
-  if (label !== undefined) return label;
-
-  const valueLabel = column?.valueLabel;
-  if (valueLabel && row && (typeof value === "string" || typeof value === "number")) {
-    const text = getByPath({ value: row }, valueLabel.path);
-    return arrangeText(String(value), text, valueLabel.arrangement);
-  }
-
-  if (typeof value === "number" || typeof value === "boolean") return value;
-  if (typeof value === "string") return value;
   if (value instanceof Date) return value.toISOString();
-  if (Array.isArray(value)) {
-    // an array of a union (`tags: Tag[]`): each element shows its option label
-    return value.map((v) => (column && optionLabel(column, v)) || scalarText(v)).join(", ");
+  if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") {
+    return valueWords(column, value, opts, row) ?? value;
   }
-  return scalarText(value);
-}
-
-function scalarText(value: unknown): string {
-  if (value === null || value === undefined || typeof value === "function") return "";
-  // `str` JSON-encodes anything that isn't a primitive, and a circular
-  // structure throws there — an unrepresentable cell exports as empty rather
-  // than as `[object Object]`.
-  try {
-    return str(value);
-  } catch {
-    return "";
-  }
+  return formatCellText(column, row, opts);
 }

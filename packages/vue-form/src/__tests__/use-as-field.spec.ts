@@ -30,6 +30,7 @@ function setupFormField(
     freshFields: new Set<symbol>(),
     register: vi.fn(),
     unregister: vi.fn(),
+    displayText: () => "",
     ...formStateOverrides,
   });
 

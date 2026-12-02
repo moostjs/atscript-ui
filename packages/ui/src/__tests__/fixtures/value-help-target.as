@@ -103,3 +103,44 @@ export interface PlainNote {
 
     note: string
 }
+
+// ── Texts of bound codes (since 0.1.207) ──
+
+/// Dictionary whose label shows codes as `key (text)`
+@db.http.path '/regions'
+export interface Region {
+    @meta.id
+    code: string
+
+    @ui.dict.label 'keyText'
+    name: string
+
+    short: string
+}
+
+/// Dictionary keyed by two fields: its codes get no lookup
+@db.http.path '/attribute-values'
+export interface AttributeValue {
+    @meta.id
+    attribute: string
+
+    @meta.id
+    value: string
+
+    @ui.dict.label
+    label: string
+}
+
+/// Dictionary whose codes repeat across attributes: a binding's filter scopes them
+@db.http.path '/attribute-options'
+export interface AttributeOption {
+    @meta.id
+    id: number
+
+    attribute: string
+
+    value: string
+
+    @ui.dict.label
+    label: string
+}

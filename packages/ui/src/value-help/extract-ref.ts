@@ -8,6 +8,7 @@ import {
   UI_VALUE_HELP,
   UI_VALUE_HELP_COLUMN,
   UI_VALUE_HELP_FILL,
+  UI_VALUE_HELP_LABEL,
 } from "../shared/annotation-keys";
 import { valueHelpFilter } from "./filter-tree";
 import type { ValueHelpInfo } from "./types";
@@ -69,10 +70,11 @@ function bindingInfo(node: TAtscriptAnnotatedType): ValueHelpInfo | undefined {
 }
 
 /**
- * Adds a link's `@ui.valueHelp.column` list and — on the prop itself only
- * (`own`) — its `@ui.valueHelp.fill` list to `info` (since 0.1.190). A link
- * reached through a reference names fields of ANOTHER interface, so its fills
- * stay there; its columns name the target, so they come along.
+ * Adds a link's `@ui.valueHelp.column` list and `@ui.valueHelp.label` (since
+ * 0.1.207) and — on the prop itself only (`own`) — its `@ui.valueHelp.fill`
+ * list to `info` (since 0.1.190). A link reached through a reference names
+ * fields of ANOTHER interface, so its fills stay there; its columns and label
+ * name the target, so they come along.
  */
 function withExtras(
   info: ValueHelpInfo,
@@ -81,6 +83,8 @@ function withExtras(
 ): ValueHelpInfo {
   const columns = node.metadata.get(UI_VALUE_HELP_COLUMN) as string[] | undefined;
   if (columns && columns.length > 0) info.columns = [...columns];
+  const label = node.metadata.get(UI_VALUE_HELP_LABEL) as ValueHelpInfo["label"] | undefined;
+  if (label?.field) info.label = { ...label };
   const fills = own
     ? (node.metadata.get(UI_VALUE_HELP_FILL) as
         | { local: string; targetField: string }[]
@@ -147,6 +151,14 @@ export function extractValueHelp(prop: TAtscriptAnnotatedType): ValueHelpInfo | 
   }
 
   return undefined;
+}
+
+/**
+ * The identity of a binding's dictionary and committed field (`url` and
+ * `targetField`) — what caches and per-binding state are keyed by. Since 0.1.207.
+ */
+export function valueHelpKey(info: Pick<ValueHelpInfo, "url" | "targetField">): string {
+  return `${info.url}\0${info.targetField}`;
 }
 
 /** Field types that still pick from the value help: the picker, a dropdown or radio group of the dictionary. */

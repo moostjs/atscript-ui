@@ -198,6 +198,7 @@ function setupFieldWithPatch(opts: {
     freshFields: new Set<symbol>(),
     register: () => {},
     unregister: () => {},
+    displayText: () => "",
   }) as unknown as TFormState;
 
   const Child = defineComponent({

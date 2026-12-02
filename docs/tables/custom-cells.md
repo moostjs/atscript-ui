@@ -65,6 +65,56 @@ need to read them — they v-bind onto the cell's `<td>` outer element
 via the parent's `<component :is="..." v-bind="cellBindings">`.
 :::
 
+### The stock text: `useCellText()`
+
+_Since 0.1.207._ To show what the built-in cells show — option labels, a code
+with its [dictionary label](/forms/references#a-code-with-its-text-ui-dict-label),
+money, units and dates in the cell locale — inside your own markup, take the
+text from `useCellText()` instead of formatting the value yourself:
+
+```vue
+<script setup lang="ts">
+import { useCellText } from "@atscript/vue-table";
+import type { ColumnDef } from "@atscript/ui";
+
+const props = defineProps<{ row: Record<string, unknown>; column: ColumnDef }>();
+const { cellText } = useCellText();
+</script>
+
+<template>
+  <td>
+    <span class="pill">{{ cellText(props.row, props.column) }}</span>
+  </td>
+</template>
+```
+
+It is the table's `state.cellText`, so a dictionary text that arrives later
+re-renders the cell. For an array column, `cellItems(row, column)` gives one
+text per item — what the stock array cell shows as chips:
+
+```vue
+<script setup lang="ts">
+import { useCellText } from "@atscript/vue-table";
+import type { ColumnDef } from "@atscript/ui";
+
+defineProps<{ row: Record<string, unknown>; column: ColumnDef }>();
+const { cellItems } = useCellText();
+</script>
+
+<template>
+  <td>
+    <span v-for="(text, i) in cellItems(row, column)" :key="i" class="tag">{{ text }}</span>
+  </td>
+</template>
+```
+
+For the text of a code alone (to lay it out yourself), read
+`useTableContext().state.valueText(column, value)` (the dictionary's) and
+render it with `displayValue` or `arrangeText` — see
+[value texts](/api/vue-table#value-texts). Outside a table (a bare
+`<AsTableBase>`) `useCellText()` writes the same texts in the cell locale and
+its zone, without dictionary texts.
+
 The type for cell-type maps is `TAsCellTypeComponents`:
 
 ```ts

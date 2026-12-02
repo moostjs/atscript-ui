@@ -7,13 +7,15 @@ import {
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import type { Client } from "@atscript/db-client";
 import { mount, type VueWrapper } from "@vue/test-utils";
-import { defineComponent, h, type MaybeRefOrGetter, type Slots } from "vue";
+import { defineComponent, h, type Component, type MaybeRefOrGetter, type Slots } from "vue";
 import { vi } from "vitest";
 import {
+  createStaticTableState,
   createTableState,
   provideTableContext,
   type QueryFn,
 } from "../composables/use-table-state";
+import { provideCellLocale, type CellLocale } from "../composables/use-cell-locale";
 import type { MainActionRequest, ReactiveTableState } from "../types";
 import type { FilterExpr } from "@uniqu/core";
 import type { SortControl } from "@atscript/ui";
@@ -227,7 +229,7 @@ export function mockTableDef(columns: ColumnDef[], fetchableExtra: string[] = []
 type MountTableStateOptions = {
   /** The UI locale the context's client asks in (`TableContext.locale`). */
   locale?: string;
-  /** The table's client factory (`TableContext.clientFactory`). */
+  /** The table's client factory (`state.clientFactory`, the context's too). */
   clientFactory?: import("@atscript/ui").ClientFactory;
   data?: Record<string, unknown>[];
   count?: number;
@@ -296,6 +298,7 @@ function mountWith(
       setup() {
         const { state: s, internals } = createTableState({
           client: opts.client ?? client,
+          clientFactory: opts.clientFactory,
           limit: opts.limit,
           selection: opts.selection,
           displayColumns: opts.displayColumns,
@@ -323,7 +326,6 @@ function mountWith(
           state,
           client: opts.client ?? client,
           locale: opts.locale,
-          clientFactory: opts.clientFactory,
           controls: {},
         });
         return () => render() as ReturnType<typeof h>;
@@ -426,6 +428,33 @@ export function mountTableStateDeferred(opts: MountTableStateOptions = {}): {
     client,
     init: (def) => initRef(def ?? mockTableDef(columns, opts.fetchableExtra)),
   };
+}
+
+/**
+ * Mount a cell component as a table renders it: in a row, under a table
+ * context (an in-memory state over `column`) and, with `locale`, a cell locale.
+ */
+export function mountCell(
+  cell: Component,
+  row: Record<string, unknown>,
+  column: ColumnDef,
+  locale?: CellLocale,
+): VueWrapper {
+  const Table = defineComponent({
+    setup() {
+      const { state } = createStaticTableState({ rows: [], columns: [column] });
+      provideTableContext({ state, client: {} as Client, controls: {} });
+      return () => h("table", [h("tbody", [h("tr", [h(cell, { row, column })])])]);
+    },
+  });
+  return mount(
+    defineComponent({
+      setup() {
+        if (locale) provideCellLocale(locale);
+        return () => h(Table);
+      },
+    }),
+  );
 }
 
 /** Mount a stub component executing `fn()` in setup. */

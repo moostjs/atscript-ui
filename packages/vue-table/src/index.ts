@@ -162,11 +162,12 @@ export {
 
 // ── Cell-renderer locale source (provide/inject) ────────────
 export { provideCellLocale, useCellLocale, type CellLocale } from "./composables/use-cell-locale";
+// The stock cells' text, for a custom cell (since 0.1.207)
+export { useCellText } from "./composables/use-cell-text";
 
 // ── Utilities ───────────────────────────────────────────────
 export { getColumnWidth } from "./utils/column-width";
-export { getCellValue } from "./utils/get-cell-value";
-export { formatCellValue } from "./utils/format-cell";
+export { formatCellText, getCellValue, type CellTextOptions } from "@atscript/ui-table";
 export {
   actionIdentifiers,
   extractIdentifier,

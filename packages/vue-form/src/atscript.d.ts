@@ -97,10 +97,11 @@ declare global {
     "ui.valueHelp": { target: import("@atscript/typescript/utils").AtscriptRef, field: string, filter?: import("@atscript/typescript/utils").AtscriptQueryNode }
     "ui.valueHelp.fill": ({ local: string, targetField: string })[]
     "ui.valueHelp.column": (string)[]
+    "ui.valueHelp.label": { field: string, arrangement?: string }
     "ui.valueHelp.distinct": boolean
     "ui.literalLabel": ({ value: string, label: string })[]
     "ui.valueLabel": { field: string, arrangement?: string }
-    "ui.dict.label": boolean
+    "ui.dict.label": string | true
     "ui.dict.descr": boolean
     "ui.dict.attr": (boolean)[]
     "ui.dict.filterable": boolean
@@ -111,6 +112,9 @@ declare global {
     "ui.nav.hidden": boolean
     "ui.array.add.label": string
     "ui.array.remove.label": string
+    "db.default": string | number | boolean
+    "db.default.uuid": boolean
+    "db.default.increment": boolean
     "db.onUpdate.now": boolean
     "db.column.version": boolean
     "db.rel.from": boolean

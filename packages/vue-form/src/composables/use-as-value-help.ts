@@ -1,14 +1,13 @@
 import {
-  ValueHelpClient,
-  getMetaEntry,
-  resolveValueHelp,
   retainMetaEntry,
   valueHelpFills,
   valueHelpScope,
+  valueHelpSource,
   type ClientFactory,
   type ResolvedValueHelp,
   type ValueHelpInfo,
   type ValueHelpScope,
+  type ValueHelpSource,
 } from "@atscript/ui";
 import {
   type ComputedRef,
@@ -59,7 +58,6 @@ export interface UseAsValueHelpReturn {
   searchText: Ref<string>;
   results: ShallowRef<Record<string, unknown>[]>;
   searching: Ref<boolean>;
-  labelIsFkValue: ComputedRef<boolean>;
   kickoff: () => Promise<void>;
   /**
    * The one pick path: commits `item[info.targetField]`, writes the binding's
@@ -123,17 +121,14 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
   // only merge texts the page never showed.
   const browser = typeof window !== "undefined";
   let release: (() => void) | undefined;
-  let vhClient: ValueHelpClient | undefined;
-  /**
-   * Binds the entry of the app's current locale — held while mounted, so
-   * `kickoff`'s `resolveValueHelp` finds it (and its client).
-   */
+  let source: ValueHelpSource | undefined;
+  /** Binds the dictionary in the app's current locale — its entry held while mounted. */
   function bindEntry(): void {
-    const entry = getMetaEntry(info.url, injectedFactory, { texts });
+    const next = valueHelpSource(info, { texts, clientFactory: injectedFactory });
     const previous = release;
-    release = scoped ? retainMetaEntry(entry) : undefined;
+    release = scoped ? retainMetaEntry(next.entry) : undefined;
     previous?.();
-    vhClient = new ValueHelpClient(entry.client);
+    source = next;
   }
   if (browser) bindEntry();
   if (scoped) onScopeDispose(() => release?.());
@@ -143,10 +138,6 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
   const searchText = ref("");
   const results: ShallowRef<Record<string, unknown>[]> = shallowRef([]);
   const searching = ref(false);
-
-  const labelIsFkValue = computed(
-    () => !!resolved.value && info.targetField === resolved.value.labelField,
-  );
 
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
   let kickoffPromise: Promise<void> | undefined;
@@ -163,7 +154,9 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
   async function kickoff(): Promise<void> {
     if (kickoffPromise) return kickoffPromise;
     const mine = ++kickoffSeq;
-    kickoffPromise = resolveValueHelp(info.url, { texts, clientFactory: injectedFactory })
+    if (!source) bindEntry();
+    kickoffPromise = source!
+      .resolve()
       .then((r) => {
         if (mine !== kickoffSeq) return;
         resolved.value = r;
@@ -199,21 +192,20 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
   }
 
   async function doSearch(text: string) {
-    const r = resolved.value;
-    if (!r || !vhClient) return;
+    const s = source;
+    if (!resolved.value || !s) return;
     if (text === lastSearchedText) return;
     lastSearchedText = text;
     const mine = ++searchSeq;
     searching.value = true;
     try {
-      const result = await vhClient.search(r, {
+      const result = await s.search({
         text: text || undefined,
         mode: "form",
         limit,
-        // `@ui.valueHelp` scope with the form's host values (since 0.1.190) + the
-        // binding (the field the picker commits, its columns and fill targets)
+        // `@ui.valueHelp` scope with the form's host values (since 0.1.190); the source
+        // selects what the binding needs (the committed field, its columns and fill targets)
         filter: scope.value.filter,
-        info,
       });
       if (mine === searchSeq) results.value = result.items;
     } catch {
@@ -290,7 +282,6 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
     searchText,
     results,
     searching,
-    labelIsFkValue,
     kickoff,
     selectItem,
     clear,

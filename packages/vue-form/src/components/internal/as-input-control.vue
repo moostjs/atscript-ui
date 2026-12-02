@@ -17,12 +17,22 @@ const props = defineProps<
  * `""` or `null`).
  */
 const inputModel = computed({
-  // read-only: the value as `@ui.valueLabel` shows it, with its text (since 0.1.190)
-  get: () =>
-    props.readonly && props.valueLabel !== undefined ? props.valueLabel : props.model.value,
+  // read-only: the value as text — with its text when it has one (`displayText`, since 0.1.207)
+  get: () => (props.readonly ? shownText.value : props.model.value),
   set: (v: unknown) => {
     props.model.value = v === "" ? props.emptiedValue : v;
   },
+});
+
+/** What a read-only input shows; never read while the field is edited (no dictionary read). */
+const shownText = computed(() => (props.readonly ? props.displayText() : ""));
+/** A read-only value shown with words (`Berlin (BER)`) needs a text input, not a number one. */
+const inputType = computed(() => {
+  if (!props.readonly || props.type !== "number") return props.type;
+  const value = props.model.value;
+  return shownText.value === (value === null || value === undefined ? "" : String(value))
+    ? props.type
+    : "text";
 });
 
 /**
@@ -63,7 +73,7 @@ function onFocus(e: FocusEvent): void {
     :placeholder="placeholder"
     :autocomplete="autocomplete"
     :name="name"
-    :type="readonly && valueLabel !== undefined ? 'text' : type"
+    :type="inputType"
     :disabled="disabled"
     :readonly="readonly"
     :aria-required="required || undefined"

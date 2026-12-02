@@ -1,4 +1,5 @@
-import { optionLabel, getUiTexts, type ColumnDef, type UiT } from "@atscript/ui";
+import { getUiTexts, type ColumnDef, type UiT } from "@atscript/ui";
+import { valueWords, type CellTextOptions } from "../cells/cell-text";
 import { columnFilterKind } from "./column-filter";
 import { isTemporalKind } from "./filter-conditions-map";
 import { formatFilterCondition } from "./filter-input-format";
@@ -18,7 +19,15 @@ export type FormatColumnConditionOptions = TemporalOptions & {
   locale?: string;
   /** Reads the wording's UI texts; the active UI locale's when omitted. */
   t?: UiT;
+  /**
+   * The dictionary text of a code in the column (a table's `state.valueText`):
+   * the code shows with it, as the cells show it. Since 0.1.207.
+   */
+  valueText?: CellTextOptions["valueText"];
 };
+
+/** What a chip reads of its column. */
+type ChipColumn = Pick<ColumnDef, "type" | "valueKind" | "options" | "valueHelpInfo">;
 
 /** UI text codes of a relative token, by unit: `n = 0`, `n = 1`, `n > 1`. */
 const RELATIVE: Record<RelativeUnit, [string, string, string]> = {
@@ -119,13 +128,14 @@ const DATE_COMPARISONS: Partial<Record<FilterCondition["type"], string>> = {
   gte: "UI_FILTER_ON_OR_AFTER_DATE",
 };
 
-/** `eq` / `ne` conditions on a union column show the option labels, not the raw literals. */
-function withOptionLabels(
-  column: Pick<ColumnDef, "options">,
+/** `eq` / `ne` conditions show their values in words, as the cells do (`valueWords`). */
+function withValueWords(
+  column: ChipColumn,
   cond: FilterCondition,
+  opts: FormatColumnConditionOptions,
 ): FilterCondition {
-  if (!column.options?.length || (cond.type !== "eq" && cond.type !== "ne")) return cond;
-  return { ...cond, value: cond.value.map((v) => optionLabel(column, v) ?? v) };
+  if (cond.type !== "eq" && cond.type !== "ne") return cond;
+  return { ...cond, value: cond.value.map((v) => valueWords(column, v, opts) ?? v) };
 }
 
 /**
@@ -138,12 +148,12 @@ function withOptionLabels(
  * @internal Shared with `@atscript/vue-table`.
  */
 export function formatColumnCondition(
-  column: Pick<ColumnDef, "type" | "valueKind" | "options">,
+  column: ChipColumn,
   cond: FilterCondition,
   opts: FormatColumnConditionOptions = {},
 ): string {
   if (!isTemporalKind(columnFilterKind(column))) {
-    return formatFilterCondition(withOptionLabels(column, cond));
+    return formatFilterCondition(withValueWords(column, cond, opts));
   }
 
   const t = opts.t ?? getUiTexts().t;
@@ -173,17 +183,18 @@ export function formatColumnCondition(
 
 /**
  * A single value on a column as a display string: a temporal value on a date
- * or date-time column in words, anything else `undefined`. For
+ * or date-time column in words; elsewhere its option label, or a code with its
+ * text (`opts.valueText`); anything else `undefined`. For
  * `formatFilterExpr`'s `formatValue`.
  *
  * @internal Shared with `@atscript/vue-table`.
  */
 export function formatColumnValue(
-  column: Pick<ColumnDef, "type" | "valueKind" | "options">,
+  column: ChipColumn,
   value: unknown,
   opts: FormatColumnConditionOptions = {},
 ): string | undefined {
-  if (!isTemporalKind(columnFilterKind(column))) return optionLabel(column, value);
+  if (!isTemporalKind(columnFilterKind(column))) return valueWords(column, value, opts);
   const p = parseTemporal(value);
   return p ? formatTemporal(p, opts) : undefined;
 }

@@ -5,6 +5,7 @@ import type { ColumnDef } from "@atscript/ui";
 import {
   clampTopIndex,
   filledFilterCount,
+  getCellValue,
   rowsToPks,
   type SelectionMode,
 } from "@atscript/ui-table";
@@ -24,7 +25,6 @@ import { useRafBatch } from "../../composables/use-raf-batch";
 import { useTableColumnHandlers } from "../../composables/use-table-column-handlers";
 import { useFillColumn } from "../../composables/use-fill-column";
 import { toSelectAllState } from "../../composables/state/create-selection";
-import { getCellValue } from "../../utils/get-cell-value";
 import { ROW_POOL_CELL_STYLE } from "../../utils/row-pool";
 import AsTableColgroup from "./as-table-colgroup.vue";
 import AsTableHeader from "./as-table-header.vue";

@@ -174,8 +174,9 @@ Since 0.1.203 its value cannot change through the form at all:
   or Clear (a nested `<AsForm>` that a custom component renders starts
   unlocked);
 - a read-only select renders as a read-only text input showing the option's
-  label (a native `<select>` ignores `readonly`); a read-only radio group
-  disables every option but the checked one.
+  label (a native `<select>` ignores `readonly`) — since 0.1.207 the field's
+  `displayText()`: its own option's label, else a code with its dictionary
+  text; a read-only radio group disables every option but the checked one.
 
 The value can still be set programmatically.
 A `@db.column.derived` field is read-only without any `@ui.*`
@@ -380,9 +381,12 @@ Since 0.1.190 its filter can name fields of the form
 ([picker dialog](/forms/references#a-picker-dialog-asrefpicker)), and
 `@ui.form.type 'select'` on a bound field lists the dictionary's values
 ([dropdown](/forms/references#a-dropdown-from-a-dictionary)).
-`@ui.valueLabel 'field', 'arrangement'?` (since 0.1.190) shows a code with the
-text of a sibling field in read-only fields and in the reference field while
-it is not focused — see [A code with its text](/forms/references#a-code-with-its-text-ui-valuelabel).
+A bound field whose dictionary declares `@ui.dict.label` (or whose binding
+names one with `@ui.valueHelp.label`, since 0.1.207) shows its code with the
+dictionary row's text in read-only fields and in the reference field while it
+is not focused — see [A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
+`@ui.valueLabel 'field', 'arrangement'?` (since 0.1.190) does the same with the
+text of a sibling field — see [A code with a text of the row](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel).
 `@ui.literalLabel` labels the literals of a union field's select / radio options
 without restating them in `@ui.form.options` — see
 [Union labels](/tables/filtering#union-labels). On a `boolean` (since 0.1.165)

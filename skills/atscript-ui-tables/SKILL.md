@@ -172,8 +172,13 @@ import {
   useLocalDraft,
   useCellLocale,
   provideCellLocale,
+  useCellText, // { cellText, cellItems } — the stock cells' texts in a custom cell (0.1.207+)
   useTableComponent,
 } from "@atscript/vue-table";
+// state.valueText(column, value, { peek }?) / loadValueTexts / textOptions / cellText / cellItems
+// (0.1.207+) — codes with their dictionary label, array items as chips; on the context and on
+// <AsTableRoot>'s slot. textOptions = the ONE options source of cells, chips, pills and export;
+// state.clientFactory = the context's clientFactory (provideTableContext takes none of its own)
 
 // Factories
 import { createDefaultControls, createDefaultCellTypes } from "@atscript/vue-table";
@@ -223,7 +228,10 @@ import {
   toCsv,
   collectExportRows,
   withStableOrder,
-  resolveExportValue,
+  resolveExportValue, // (column, row, opts?: CellTextOptions) since 0.1.207 — pass state.textOptions; booleans → Yes/No, arrays → item words
+  formatCellText, // the one cell text: options, Yes/No, code + text, money, dates (0.1.207+)
+  formatCellItems, // an array cell's item texts (the chips) (0.1.207+)
+  getCellValue,
   mergeDisplayColumns,
   sortRowsLocally,
 } from "@atscript/ui-table";

@@ -3,9 +3,8 @@ import type { Component, Slots } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import type { RowClassHook, RowSelectableVerdict, SelectOn } from "../../types";
 import type { CellResolver } from "../../composables/use-cell-resolver";
-import { getCellValue } from "../../utils/get-cell-value";
-import { useAsTexts } from "@atscript/vue-form/locale";
-import { displayCellValue } from "../../utils/display-cell-value";
+import { getCellValue } from "@atscript/ui-table";
+import { useCellText } from "../../composables/use-cell-text";
 import AsTableCellValue from "../defaults/as-table-cell-value.vue";
 import AsSelectCell from "./as-select-cell.vue";
 import { AsTableSlot } from "./as-table-slot";
@@ -53,7 +52,8 @@ const props = defineProps<{
   onRowClick: (row: Record<string, unknown>, event: MouseEvent, index: number) => void;
   onRowDblClick: (row: Record<string, unknown>, event: MouseEvent, index: number) => void;
 }>();
-const { t } = useAsTexts();
+// The default cell's text, rendered inline (`AsTableCellValue` without its component).
+const { cellText } = useCellText();
 </script>
 
 <template>
@@ -106,7 +106,7 @@ const { t } = useAsTexts();
             role="gridcell"
             v-bind="bindings"
           >
-            {{ displayCellValue(row, col, t) }}
+            {{ cellText(row, col) }}
           </td>
           <component
             v-else
@@ -133,7 +133,7 @@ const { t } = useAsTexts();
           :class="{ 'as-cell-number': col.type === 'number' }"
           role="gridcell"
         >
-          {{ displayCellValue(row, col, t) }}
+          {{ cellText(row, col) }}
         </td>
         <component v-else :is="cellComponents[col.path]" :row="row" :column="col" role="gridcell" />
       </template>

@@ -19,24 +19,26 @@ export function optLabel(opt: TFormEntryOptions): string {
 const labelMaps = new WeakMap<object, Map<string, string>>();
 
 /**
- * The display label of a literal-union (or boolean) column's option (`@ui.literalLabel`) for
- * `value` — `undefined` when the column has no options or none matches. Map-backed
- * per options array, so rendering a table does not scan the options per cell.
- * The one lookup behind the table cell, the filter chips, export and a custom cell.
+ * The display label of the option holding `value` (`@ui.literalLabel`) — of a
+ * literal-union (or boolean) column, or of a form field's options (since
+ * 0.1.207; a plain string option is its own label). `undefined` when there
+ * are no options or none matches. Map-backed per options array, so rendering
+ * a table does not scan the options per cell. The one lookup behind the table
+ * cell, the filter chips, export, read-only form fields and a custom cell.
  * Since 0.1.148.
  */
 export function optionLabel(
-  column: { options?: { key: string; label: string }[] },
+  holder: { options?: readonly TFormEntryOptions[] },
   value: unknown,
 ): string | undefined {
-  const options = column.options;
+  const options = holder.options;
   if (!options?.length) return undefined;
   if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") {
     return undefined;
   }
   let labels = labelMaps.get(options);
   if (!labels) {
-    labels = new Map(options.map((o) => [o.key, o.label]));
+    labels = new Map(options.map((o) => [optKey(o), optLabel(o)]));
     labelMaps.set(options, labels);
   }
   return labels.get(String(value));

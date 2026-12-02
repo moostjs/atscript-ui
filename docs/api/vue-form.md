@@ -263,9 +263,10 @@ interface TAsRefSlotProps {
 }
 ```
 
-A read-only `AsRef` opens no list (since 0.1.190). With
-[`@ui.valueLabel`](/forms/references#a-code-with-its-text-ui-valuelabel) the
-input shows the code with its text while the field is not focused.
+A read-only `AsRef` opens no list (since 0.1.190). With a text for its code —
+the dictionary's label ([`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label),
+since 0.1.207) or a [`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
+sibling — the input shows the code with its text while the field is not focused.
 
 ### `AsFieldShell` slots
 
@@ -463,6 +464,11 @@ interface UseAsFormReturn<TFormData, TFormContext> {
     dismissError: (path: string) => void;
     dismissFormError: () => void;
     formContext: TFormContext | undefined;
+    /**
+     * The text a field's value shows as — `useAsData().displayText(field, value, options?)`:
+     * the field's `@ui.valueLabel` sibling read from the form's data. Since 0.1.207.
+     */
+    displayText: UseAsDataReturn["displayText"];
   }>;
   invokeAction: (name: string) => void;
   dismissError: (path: string) => void;
@@ -490,8 +496,15 @@ function useAsState<TFormData, TFormContext>(options: {
   formContext: ComputedRef<TFormContext | undefined>;
   firstValidation: ComputedRef<TFormState["firstValidation"] | undefined>;
   submitValidator: TFormSubmitValidator;
+  /** The factory `formState.displayText` reads dictionary texts with. Default: the nearest `<AsForm :client-factory>`'s, else the app-wide one. Since 0.1.207. */
+  clientFactory?: ClientFactory;
 }): UseAsStateReturn;
 ```
+
+The `formState` it provides carries `displayText` (since 0.1.207) — see
+[`TFormState`](#tformstate-tformrule-tformfieldcallbacks-tformfieldregistration).
+Without `clientFactory` it reads dictionaries with the factory the form's
+pickers use — the nearest `<AsForm :client-factory>`'s — else the app-wide one.
 
 `TFormSubmitValidator` returns `true` for success or an `{ path, message }[]` error list.
 
@@ -828,7 +841,6 @@ interface UseAsValueHelpReturn {
   searchText: Ref<string>;
   results: ShallowRef<Record<string, unknown>[]>;
   searching: Ref<boolean>;
-  labelIsFkValue: ComputedRef<boolean>;
   kickoff: () => Promise<void>;
   /** The one pick path: commits `item[info.targetField]`, writes the binding's fills (since 0.1.190) and calls `onBlur`. */
   selectItem: (item: Record<string, unknown>) => void;
@@ -852,6 +864,16 @@ The picker searches with `scope.value.filter` and passes `info` to
 targets. A custom picker built on it commits through `selectItem(row)` to get
 the fills; writing the model directly skips them. Fills are written with
 `useAsData().setSibling`: each one is a committed edit.
+
+A dropdown over the dictionary (`@ui.form.type 'select'` on a bound field)
+searches with `limit: VALUE_HELP_OPTIONS_CAP + 1` and lists `results` with
+[`valueHelpDropdown`](/api/ui#valuehelpdropdown-rows-resolved-info-listsdictionary-holder);
+`undefined` means the list is too long and the field keeps its picker.
+
+::: warning Changed in 0.1.207
+`labelIsFkValue` is removed from the return. Compare `resolved.value.labelField`
+with `info.targetField` if you need it.
+:::
 
 ### `useAsDropdown(containerRef)`
 
@@ -973,6 +995,29 @@ function useAsLocale(): UseAsLocaleReturn;
 
 Both are also exported from `@atscript/vue-form/locale`, a subpath that does not reach the form components.
 
+### `useValueHelpTexts(clientFactory?)`
+
+_Since 0.1.207._ The dictionary texts of codes for a Vue root of your own — a
+form's and a table's state wire it already. `text(field, value)` is
+[`valueHelpText`](/api/ui#value-help-texts) for a field or column bound by
+`valueHelpInfo` (`undefined` for an unbound one), in the app's UI locale
+through `clientFactory`, re-run by a render or computed when texts arrive or
+are dropped — what the form's `displayText` and the table's `valueText` read;
+`opts.peek` reads only a text already known, no lookup (a value still being
+typed); `load` awaits the texts of many codes.
+Call in `setup`. Also exported from `@atscript/vue-form/locale`.
+
+```typescript
+function useValueHelpTexts(clientFactory?: ClientFactory): {
+  text: (
+    field: { valueHelpInfo?: ValueHelpInfo },
+    value: unknown,
+    opts?: { peek?: boolean },
+  ) => ValueText | undefined;
+  load: (info: ValueHelpInfo, values: Iterable<unknown>) => Promise<void>;
+};
+```
+
 ### `useAsModelTexts()`
 
 _Since 0.1.170._ The translator for the model's own texts (labels, hints, option labels, …) of the form the caller renders in: the app's `t` — the source text is the key, as on the server — or `undefined` when the form's schema was served translated. A getter: call it where the text is read, so a locale switch re-renders. Pass the result to `userText` / `fieldText` from `@atscript/ui`; outside a form it returns the app's `t`.
@@ -1035,10 +1080,41 @@ interface UseAsDataReturn {
   setValueAt: (path: string, value: unknown) => void;
   /** Write a sibling field relative to the current `useAsPath()` prefix. */
   setSibling: (name: string, value: unknown) => void;
+  /**
+   * The text `value` of `field` shows as, as a read-only field shows it (`TFormState.displayText`), with the
+   * field's `@ui.valueLabel` sibling read next to it and `options` — the field's own. `""` outside a form.
+   * Reactive. Since 0.1.207.
+   */
+  displayText: (
+    field: Pick<FormFieldDef, "path" | "prop" | "valueHelpInfo">,
+    value: unknown,
+    options?: readonly TFormEntryOptions[],
+  ) => string;
 }
 
 function useAsData(): UseAsDataReturn;
 ```
+
+`displayText` gives the words of any value of a field — say, a form slot
+listing the codes of an array field with their dictionary texts. Call it where
+the text shows: a dictionary is read only then.
+
+```vue
+<script setup lang="ts">
+import { computed } from "vue";
+import { useAsData, type TAsComponentProps } from "@atscript/vue-form";
+
+const props = defineProps<TAsComponentProps>();
+const data = useAsData();
+// `Berlin (BER)` once the dictionary text arrives, `BER` until then
+const shown = computed(() => data.displayText(props.field!, props.model.value));
+</script>
+```
+
+A control rendered by `AsField` gets the same text for its own value as the
+[`displayText`](#tascomponentprops-v) prop; the `<AsForm>` slot props' and
+`useAsForm`'s `displayText` are this one too (the sibling read from the form's
+data).
 
 A write is a committed edit: change tracking records it, the written field re-validates like one the user changed, and `AsForm` emits `change` with type `"update"`. Missing containers are created — an array where the next path segment is an index, else an object (an empty form root too). Outside a form the readers return `undefined` and the writers do nothing. See [Writing other fields](/forms/custom-components#useasdata).
 
@@ -1139,12 +1215,14 @@ interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   path: string;
   valueHelp?: ValueHelpInfo;
   /**
-   * The value as `@ui.valueLabel` shows it: the code with the text of the
-   * sibling field it names, arranged (`Berlin (BER)`). Read-only text fields
-   * and the reference field while not focused show it. `undefined` without
-   * the annotation or while the value is empty. Since 0.1.190.
+   * The field's value as text, as a read-only field shows it (`TFormState.displayText`): its own
+   * option's label, `Yes` / `No`, a code with its text (`Berlin (BER)`) — its `@ui.valueLabel`
+   * sibling's, else its dictionary row's, the code alone until it arrives — else the value as text;
+   * `""` for none. Call it where the text shows (a read-only field, the reference field while not
+   * focused): the dictionary is read only then, never while the field is edited. Reactive.
+   * Since 0.1.207; it replaces `valueLabel`.
    */
-  valueLabel?: string;
+  displayText: () => string;
   singularLabel?: string;
   inputId: string;
   errorId: string;
@@ -1171,6 +1249,11 @@ interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   hasAdornment?: boolean;
 }
 ```
+
+::: warning Changed in 0.1.207
+`displayText()` replaces the `valueLabel` prop (since 0.1.190). A custom
+control that wrote `props.valueLabel ?? value` now writes `props.displayText()`.
+:::
 
 ### `TAsComponentEmits<V>`
 
@@ -1249,7 +1332,28 @@ interface TAsCollapsibleSlots {
 
 ### `TFormState` / `TFormRule` / `TFormFieldCallbacks` / `TFormFieldRegistration`
 
-Internal-ish but exported for advanced wrappers building their own field renderer. `TFormRule` is the per-field validator signature:
+Internal-ish but exported for advanced wrappers building their own field renderer. Since 0.1.207 `TFormState` carries `displayText(field, value, opts?)`: the text a value of `field` shows as where a field shows it as text — [`displayValue`](/api/ui#displayvalue-holder-value-opts-codeof-value) with the field's own options and its `@ui.valueLabel` sibling's text (`opts`) and, on a field bound to a dictionary (`field.valueHelpInfo`), the dictionary row's text read through the form's client factory; else the value as text, `""` for none. Reactive. `useAsData().displayText` — also the `slotProps` bag's — reads the sibling for you; `AsField`'s `displayText` prop hands its result on. A hand-built `TFormState` (a test double) needs one.
+
+```typescript
+interface TFormState {
+  // …
+  displayText: (
+    field: { valueHelpInfo?: ValueHelpInfo },
+    value: unknown,
+    opts?: TFormDisplayTextOptions,
+  ) => string; // since 0.1.207
+}
+
+/** What `TFormState.displayText` reads besides the field and the value. Since 0.1.207. */
+interface TFormDisplayTextOptions {
+  /** The field's own options (`@ui.form.options`, `@ui.form.fn.options`, a literal union's) — not the dictionary rows a dropdown lists. */
+  options?: readonly TFormEntryOptions[];
+  /** The field's `@ui.valueLabel` sibling: its text and arrangement. */
+  siblingText?: { text: unknown; arrangement: ValueLabelArrangement };
+}
+```
+
+`TFormRule` is the per-field validator signature:
 
 ```typescript
 type TFormRule<TValue, TFormData, TContext> = (

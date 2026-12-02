@@ -172,3 +172,31 @@ export interface NewOrderForm {
     @meta.label 'Quantity'
     qty: number
 }
+
+/// Codes bound to a dictionary show its label (`@ui.dict.label`), read by the form (since 0.1.207)
+export interface DictLabelForm {
+    @meta.label 'City'
+    @ui.form.type 'ref'
+    city?: string
+
+    @meta.label 'Origin'
+    @meta.readonly
+    origin?: string
+
+    @meta.label 'Picked'
+    @ui.form.component 'code-text'
+    picked?: string
+
+    @meta.label 'Typed'
+    @ui.form.type 'text'
+    typed?: string
+
+    @meta.label 'Chosen'
+    @ui.form.type 'select'
+    chosen?: string
+
+    @meta.label 'Shown'
+    @meta.readonly
+    @ui.form.type 'select'
+    shown?: string
+}

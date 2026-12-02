@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { optKey, optLabel } from "@atscript/ui";
 import type { TAsComponentProps } from "../types";
 import { useAsTriStateCheckbox } from "../../composables/use-as-tri-state-checkbox";
 import AsFieldShell from "./as-field-shell.vue";
 import AsOptionalClear from "../internal/as-optional-clear.vue";
-import { useAsTexts } from "../../composables/use-as-locale";
 import { isTriState } from "../../composables/_shape";
 
 const props = defineProps<TAsComponentProps<boolean | undefined>>();
@@ -21,17 +19,8 @@ const { checked, indeterminate, inputRef, onChange } = useAsTriStateCheckbox({
   },
 });
 
-const { t } = useAsTexts();
-
-// Read-only: the value reads as its label (`@ui.literalLabel`, Yes / No by default) —
-// a native checkbox ignores `readonly` and would still toggle.
-const valueLabel = computed(() => {
-  const value = props.model.value;
-  if (typeof value !== "boolean") return "";
-  const key = value ? "true" : "false";
-  const option = props.options?.find((o) => optKey(o) === key);
-  return option === undefined ? t(value ? "UI_YES" : "UI_NO") : optLabel(option);
-});
+// Read-only: the value reads as its label (`displayText`: `@ui.literalLabel`, Yes / No by
+// default) — a native checkbox ignores `readonly` and would still toggle.
 </script>
 
 <template>
@@ -47,7 +36,7 @@ const valueLabel = computed(() => {
             :aria-labelledby="`${inputId}-label`"
             :aria-describedby="ariaDescribedBy"
           >
-            {{ valueLabel }}
+            {{ displayText() }}
           </span>
         </template>
         <label

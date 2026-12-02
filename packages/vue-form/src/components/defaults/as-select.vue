@@ -1,13 +1,5 @@
 <script setup lang="ts">
-import {
-  UI_FORM_FN_OPTIONS,
-  UI_FORM_OPTIONS,
-  extractFieldLiteralOptions,
-  hasFieldMeta,
-  optKey,
-  optLabel,
-  optionValue,
-} from "@atscript/ui";
+import { listsDictionary, optKey, optLabel, optionValue } from "@atscript/ui";
 import { computed } from "vue";
 import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
@@ -19,14 +11,8 @@ const props = defineProps<TAsComponentProps>();
 // it empties the field as the picker's "×" does. So does a business optional dropdown (since
 // 0.1.205) — it has no unset × of its own. Any other lists its options, with the placeholder
 // as before.
-const prop = props.field?.prop;
-const listsDictionary =
-  !!props.valueHelp &&
-  !!prop &&
-  !hasFieldMeta(prop, UI_FORM_OPTIONS) &&
-  !hasFieldMeta(prop, UI_FORM_FN_OPTIONS) &&
-  extractFieldLiteralOptions(prop) === undefined;
-const offersEmpty = listsDictionary || (!!props.optional && !isTriState(props));
+const offersEmpty =
+  (!!props.field && listsDictionary(props.field)) || (!!props.optional && !isTriState(props));
 // The empty option holds the field's `emptiedValue`; an unset value (absent or `null`)
 // selects it, whichever of the two it is (`v-model` matches `null` and `undefined` apart).
 const selected = computed({
@@ -37,17 +23,9 @@ const selected = computed({
 });
 
 // Read-only: a native `<select>` ignores `readonly` — it still opens and changes on a click
-// or a key. The value reads as its option's label (`@ui.valueLabel` first) in a read-only
-// input, as the other read-only fields do; a hidden input submits the value with a native
-// form, as the select would.
-function readonlyText(): string {
-  const value = props.model.value;
-  if (value === undefined || value === null || value === "") return "";
-  if (props.valueLabel !== undefined) return props.valueLabel;
-  const key = String(value);
-  const option = props.options?.find((o) => optKey(o) === key);
-  return option === undefined ? key : optLabel(option);
-}
+// or a key. The value reads as text (`displayText`: its option's label, a code with its
+// dictionary text) in a read-only input, as the other read-only fields do; a hidden input
+// submits the value with a native form, as the select would.
 </script>
 
 <template>
@@ -58,7 +36,7 @@ function readonlyText(): string {
           :id="inputId"
           type="text"
           readonly
-          :value="readonlyText()"
+          :value="displayText()"
           :placeholder="placeholder"
           :disabled="disabled"
           :aria-required="required || undefined"

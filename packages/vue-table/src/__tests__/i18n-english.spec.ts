@@ -7,7 +7,7 @@ import AsSortersConfig from "../components/internal/as-sorters-config.vue";
 import AsOrderableList from "../components/internal/as-orderable-list.vue";
 import AsSelectCell from "../components/internal/as-select-cell.vue";
 import AsFilters from "../components/as-filters.vue";
-import { formatCellValue } from "../utils/format-cell";
+import { formatCellText } from "@atscript/ui-table";
 import { mockColumn, mountWithTableContext } from "./helpers";
 
 /**
@@ -120,7 +120,8 @@ describe("built-in English texts are unchanged", () => {
   });
 
   it("boolean cells", () => {
-    expect([formatCellValue(true, "boolean"), formatCellValue(false, "boolean")]).toEqual([
+    const flag = mockColumn("flag", { type: "boolean" });
+    expect([formatCellText(flag, { flag: true }), formatCellText(flag, { flag: false })]).toEqual([
       "Yes",
       "No",
     ]);

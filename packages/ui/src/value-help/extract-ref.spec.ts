@@ -308,20 +308,22 @@ describe("extractValueHelp — host references, fills, columns (since 0.1.190)",
         { local: "locked", target: "name" },
       ],
       columns: ["code", "name"],
+      label: { field: "name" },
     });
   });
 
-  it("an FK help takes the field's fills and columns", async () => {
+  it("an FK help takes the field's fills, columns and label", async () => {
     const { Customer } = await import("../__tests__/fixtures/value-help-host.as");
     expect(extractValueHelp(getProp(Customer, "countryCode"))).toEqual({
       url: "/countries",
       targetField: "code",
       fill: [{ local: "countryName", target: "name" }],
       columns: ["name"],
+      label: { field: "name", arrangement: "text" },
     });
   });
 
-  it("extends keeps everything; a chain reference keeps the host references and columns, not the fills", async () => {
+  it("extends keeps everything; a chain reference keeps the host references, columns and label, not the fills", async () => {
     const { CustomerExtended, CustomerView } =
       await import("../__tests__/fixtures/value-help-host.as");
     expect(extractValueHelp(getProp(CustomerExtended, "city"))?.fill).toHaveLength(3);
@@ -329,6 +331,7 @@ describe("extractValueHelp — host references, fills, columns (since 0.1.190)",
     expect(viewed).toMatchObject({
       hostFilter: [{ target: "country", local: "country" }],
       columns: ["code", "name"],
+      label: { field: "name" },
     });
     expect(viewed).not.toHaveProperty("fill");
   });

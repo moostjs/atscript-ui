@@ -6,10 +6,11 @@ import {
   setDefaultClientFactory,
   setValueHelpCacheTtl,
 } from "@atscript/ui";
-import { flushPromises, mount } from "@vue/test-utils";
-import { nextTick, reactive } from "vue";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { h, nextTick, reactive } from "vue";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
+import type { UseAsDataReturn } from "../composables/use-as-data";
 
 // Since 0.1.190: `@ui.valueLabel` shows a code with the text of a sibling field in
 // read-only fields and in the reference field while it is not focused.
@@ -18,7 +19,7 @@ const str = { kind: "", designType: "string", tags: [] };
 const CITY_META = {
   searchable: false,
   primaryKeys: ["code"],
-  fields: {},
+  fields: { code: {}, name: {} },
   type: {
     $v: 2,
     metadata: {},
@@ -44,6 +45,9 @@ afterEach(() => {
   setValueHelpCacheTtl(5000);
   document.body.innerHTML = "";
 });
+// Unmounted before the caches reset (after hooks run last-registered first): a mounted
+// view re-reads its texts when they are dropped.
+enableAutoUnmount(afterEach);
 
 async function mountForm(initialValue: Record<string, unknown>) {
   setValueHelpCacheTtl(-1);
@@ -182,5 +186,26 @@ describe("@ui.valueLabel in forms (since 0.1.190)", () => {
     });
     await flushPromises();
     expect(inputOf(wrapper as unknown as Wrapper, "Ship to").element.value).toBe("Berlin (BER)");
+  });
+
+  // WHY: the `<AsForm>` slot's (and `useAsForm`'s) `displayText` was the raw form-state one,
+  // which leaves the sibling out — one name, two contracts. It is `useAsData`'s now.
+  it("the form slot's displayText reads the sibling, as useAsData's does", async () => {
+    const { ValueLabelShipment } = await import("./fixtures/ref-fill-forms.as");
+    const def = createFormDef(ValueLabelShipment);
+    const city = def.fields.find((f) => f.path === "shipping.city")!;
+    const formData = reactive({
+      value: { cityName: "Elsewhere", shipping: { city: "BER", cityName: "Berlin" } },
+    }) as { value: Record<string, unknown> };
+    const wrapper = mount(AsForm as any, {
+      props: { def, formData, types: createDefaultTypes() },
+      slots: {
+        "form.after": (props: { displayText: UseAsDataReturn["displayText"] }) =>
+          h("p", { class: "slot-text" }, props.displayText(city, "BER")),
+      },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(wrapper.find(".slot-text").text()).toBe("Berlin (BER)");
   });
 });

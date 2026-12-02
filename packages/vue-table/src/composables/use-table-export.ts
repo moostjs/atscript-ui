@@ -2,13 +2,13 @@ import { computed, ref, type ComputedRef, type Ref } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import {
   collectExportRows,
+  getCellValue,
   resolveExportValue,
   toCsv,
   withStableOrder,
   type CsvOptions,
   type ExportScalar,
 } from "@atscript/ui-table";
-import { getCellValue } from "../utils/get-cell-value";
 import { useTableContext, type TableContext } from "./use-table-state";
 
 /** Per-cell formatter override. Return `undefined` to fall back to the default. */
@@ -95,8 +95,10 @@ export interface UseTableExportReturn {
  * to the sort as a tiebreaker so pages never overlap or skip.
  *
  * Values come out of the same column metadata the cells read: union/enum keys
- * become their labels, dates become ISO strings, arrays join. Override per
- * column with `formatters`, or globally with `formatCell`.
+ * become their labels, a code shows with its text (a page's dictionary texts
+ * are read before its rows are written, since 0.1.207), dates become ISO
+ * strings, arrays join. Override per column with `formatters`, or globally
+ * with `formatCell`.
  *
  * ```ts
  * const { exportRows } = useTableExport()
@@ -134,6 +136,8 @@ export function useTableExport(ctx?: TableContext): UseTableExportReturn {
     columns: ColumnDef[],
     opts: ExportRowsOptions,
   ): ((row: Record<string, unknown>) => ExportScalar)[] {
+    // the cells' text options: the file reads like the screen
+    const textOptions = state.textOptions.value;
     return columns.map((column) => {
       const perColumn = opts.formatters?.[column.path];
       const formatCell = opts.formatCell;
@@ -147,7 +151,7 @@ export function useTableExport(ctx?: TableContext): UseTableExportReturn {
           const out = formatCell(raw, column, row);
           if (out !== undefined) return out;
         }
-        return resolveExportValue(raw, column, row);
+        return resolveExportValue(column, row, textOptions);
       };
     });
   }
@@ -177,7 +181,12 @@ export function useTableExport(ctx?: TableContext): UseTableExportReturn {
         pageSize: opts.pageSize,
         maxRows: opts.maxRows,
         signal: opts.signal,
-        fetchPage: state.fetchPage,
+        // a page's codes read their dictionary texts first (one batched read per dictionary)
+        fetchPage: async (q, page, size) => {
+          const result = await state.fetchPage(q, page, size);
+          await state.loadValueTexts(columns, result.data ?? []);
+          return result;
+        },
         mapRow: (row) => resolvers.map((resolve) => resolve(row)),
         onProgress: (done, reported) => {
           progress.value = { done, total: reported };

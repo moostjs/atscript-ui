@@ -7,7 +7,7 @@ import {
   setUiLocale,
   setValueHelpCacheTtl,
 } from "@atscript/ui";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLIENT_FACTORY_KEY, useAsValueHelp } from "../composables/use-as-value-help";
@@ -17,7 +17,7 @@ const str = { kind: "", designType: "string", tags: [] };
 const DICT_META = {
   searchable: false,
   primaryKeys: ["attribute", "value"],
-  fields: {},
+  fields: { attribute: {}, value: {}, label: {} },
   type: {
     $v: 2,
     metadata: {},
@@ -40,6 +40,9 @@ afterEach(() => {
   resetMetaCache();
   resetDefaultClientFactory();
 });
+// Unmounted before the caches reset (after hooks run last-registered first): a mounted
+// view re-reads its texts when they are dropped.
+enableAutoUnmount(afterEach);
 
 describe("useAsValueHelp — @ui.valueHelp scope", () => {
   it("applies the static filter and commits the `value` field, not the composite key head", async () => {

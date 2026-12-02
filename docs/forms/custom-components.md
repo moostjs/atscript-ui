@@ -48,6 +48,7 @@ Annotated breakdown of the props you'll touch most:
 | `formAction`                | For phantom action fields — `{ id, label }`                                |
 | `options`                   | Resolved options for select/radio/checkbox                                 |
 | `valueHelp`                 | Value-help descriptor (`ValueHelpInfo`): FK or `@ui.valueHelp` binding     |
+| `displayText`               | `() => string` — the value as read-only text (since 0.1.207, see below)    |
 | `singularLabel`             | From `@ui.form.label.singular` — used by arrays                            |
 | `prefix` / `suffix`         | Resolved adornment text                                                    |
 | `prefixIcon` / `suffixIcon` | Resolved adornment icon class                                              |
@@ -252,6 +253,32 @@ containers on the path are created (`setValueAt("lines.0.sku", …)` creates an
 array). Write only fields of the form's own type — a path the type
 doesn't have is neither rendered nor validated. Outside a form the writers
 do nothing.
+
+**A value as text.** A control `AsField` renders gets
+[`displayText()`](/api/vue-form#tascomponentprops-v) (since 0.1.207; it
+replaces the `valueLabel` prop): its value as a read-only field shows it —
+its own option's label, `Yes` / `No`, a code with its text
+(its [`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
+sibling's, else the
+[dictionary's](/forms/references#a-code-with-its-text-ui-dict-label), the code
+alone until it arrives), else the value as text. Call it where the text shows
+— in read-only mode, or while the input is not focused: the dictionary is read
+only then.
+
+```vue
+<template>
+  <span v-if="readonly">{{ displayText() }}</span>
+  <input v-else v-model="model.value" />
+</template>
+```
+
+For another value of the field — a form slot, an item of an array field —
+`useAsData().displayText(field, value)` gives the same text:
+
+```typescript
+const { displayText } = useAsData();
+const text = displayText(props.field!, code); // `Berlin (BER)`, `BER` until the text arrives
+```
 
 ### `useAsLocale`
 

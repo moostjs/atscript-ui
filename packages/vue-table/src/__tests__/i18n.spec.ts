@@ -6,7 +6,7 @@ import AsTableStatus from "../components/internal/as-table-status.vue";
 import AsFilterConditions from "../components/internal/as-filter-conditions.vue";
 import AsSelectCell from "../components/internal/as-select-cell.vue";
 import AsFilters from "../components/as-filters.vue";
-import { formatCellValue } from "../utils/format-cell";
+import { formatCellText } from "@atscript/ui-table";
 import { queryTargetGate } from "../composables/state/intent-scope";
 import { mockColumn, mountWithTableContext } from "./helpers";
 
@@ -117,7 +117,7 @@ describe("table components read the app's UI texts", () => {
 
   it("code outside components reads the global texts (setUiLocale)", () => {
     setUiLocale("de", de);
-    expect(formatCellValue(true, "boolean")).toBe("Ja");
+    expect(formatCellText(mockColumn("flag", { type: "boolean" }), { flag: true })).toBe("Ja");
     expect(queryTargetGate(10)({ name: "x" } as never)).toBe("Nicht für alle Treffer");
   });
 });

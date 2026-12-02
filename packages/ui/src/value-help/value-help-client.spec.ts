@@ -182,13 +182,14 @@ describe("ValueHelpClient.search", () => {
   it("valueHelpSelect: the one select rule (attrs in filter mode)", () => {
     const r = resolved({ descrField: "descr", attrFields: ["group"] });
     expect(valueHelpSelect(r)).toEqual(["attribute", "value", "label", "descr"]);
+    // the dictionary view (`valueHelpDictPaths`), then the committed field and the columns
     expect(valueHelpSelect(r, { targetField: "code", columns: ["kind"] }, "filter")).toEqual([
       "attribute",
       "value",
       "label",
-      "code",
-      "descr",
       "group",
+      "descr",
+      "code",
       "kind",
     ]);
   });

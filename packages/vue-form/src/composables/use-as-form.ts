@@ -65,6 +65,7 @@ import {
 import { CLIENT_FACTORY_KEY } from "./use-as-value-help";
 import { useAsExternalErrors } from "./use-as-external-errors";
 import { useAsState } from "./use-as-state";
+import { fieldDisplayText, type UseAsDataReturn } from "./use-as-data";
 import { useAsTexts } from "./use-as-locale";
 import type { TAsFormError, TFormState } from "./types";
 import type { TAsChangeType, TAsComponentProps, TAsTypeComponents } from "../components/types";
@@ -278,6 +279,11 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     getChanges: () => FormFieldChange[];
     /** Per-field dirty predicate (`false` for every path when tracking is off). */
     isDirtyPath: (path: string) => boolean;
+    /**
+     * The text a field's value shows as, its `@ui.valueLabel` sibling read
+     * from the form's data — `useAsData().displayText`. Since 0.1.207.
+     */
+    displayText: UseAsDataReturn["displayText"];
   }>;
   /**
    * Change-tracking handle — present ONLY when `trackChanges` is enabled.
@@ -364,8 +370,13 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   const modelT = () => (options.def().served ? undefined : t);
   provide(MODEL_TEXTS_KEY, modelT);
 
+  // The form's own client factory, for its pickers and texts (else the one above the form).
+  const cf = options.clientFactory?.();
+  if (cf) provide(CLIENT_FACTORY_KEY, cf);
+
   // ── Form state composable (also publishes FORM_STATE_KEY etc.) ──
   const {
+    formState,
     clearErrors: clearFieldErrors,
     reset: resetState,
     submit,
@@ -375,6 +386,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   } = useAsState({
     formData: data,
     formContext,
+    clientFactory: cf,
     firstValidation: computed(() => options.firstValidation?.()),
     // Runs from the submit handler (never inside an effect), so it walks the
     // RAW data — same values, without a proxy hop on every leaf read.
@@ -458,8 +470,6 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // calls `provideAsNestedSectionsStore()` *above* `<AsForm>`, and the form
   // inherits that shared store instead of creating its own.
   const sectionsStore = useAsNestedSectionsStore() ?? provideAsNestedSectionsStore();
-  const cf = options.clientFactory?.();
-  if (cf) provide(CLIENT_FACTORY_KEY, cf);
 
   // External (post-dismissal) + submit-time + LIVE field errors merged into a
   // single map. Drives both the descendant-count badges and the auto-open
@@ -644,6 +654,11 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   const title = computed(() => resolveRootProp(UI_FORM_FN_TITLE, META_LABEL));
   const description = computed(() => resolveRootProp(UI_FORM_FN_DESCRIPTION, META_DESCRIPTION));
 
+  // The text a field's value shows as — `useAsData().displayText`, siblings read from the data.
+  const displayText = fieldDisplayText(formState, (path) =>
+    getByPath(data.value as Record<string, unknown>, path),
+  );
+
   // ── Unified slot-props bag ─────────────────────────────────
   // The single bag every `<AsForm>` slot receives (spread via `v-bind`).
   // Reactive computeds are unwrapped to plain values; function references
@@ -673,6 +688,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     getPatch: patch ? patch.getPatch : EMPTY_GET_PATCH,
     getChanges: patch ? patch.getChanges : EMPTY_GET_CHANGES,
     isDirtyPath: patch ? patch.isDirtyPath : EMPTY_IS_DIRTY_PATH,
+    displayText,
   }));
 
   // ── Action handler (provided to AsField tree) ──────────────

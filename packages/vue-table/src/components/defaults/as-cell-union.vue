@@ -1,39 +1,34 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import { getCellValue } from "../../utils/get-cell-value";
-import { formatCellValue } from "../../utils/format-cell";
+import { getCellValue } from "@atscript/ui-table";
 import AsCellJsonPopover from "../internal/as-cell-json-popover.vue";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { useCellText } from "../../composables/use-cell-text";
 
 type View =
-  | { kind: "array-chips"; items: unknown[] }
+  | { kind: "array-chips"; texts: string[] }
   | { kind: "array-json"; items: unknown[] }
   | { kind: "array-empty" }
   | { kind: "object"; value: object }
-  | { kind: "primitive"; value: unknown };
+  | { kind: "primitive" };
 
 const props = defineProps<{
   row: Record<string, unknown>;
   column: ColumnDef;
 }>();
 
+const { cellText, cellItems } = useCellText();
+// Primitive items show as chips, each in its words (`cellItems`); others as JSON.
 const view = computed<View>(() => {
   const v = getCellValue(props.row, props.column.path);
   if (Array.isArray(v)) {
     if (v.length === 0) return { kind: "array-empty" };
-    let primitive = true;
-    for (const el of v) {
-      const t = typeof el;
-      if (t !== "string" && t !== "number" && t !== "boolean") {
-        primitive = false;
-        break;
-      }
-    }
-    return primitive ? { kind: "array-chips", items: v } : { kind: "array-json", items: v };
+    const texts = cellItems(props.row, props.column);
+    return texts ? { kind: "array-chips", texts } : { kind: "array-json", items: v };
   }
   if (v && typeof v === "object") return { kind: "object", value: v as object };
-  return { kind: "primitive", value: v };
+  return { kind: "primitive" };
 });
 const { t } = useAsTexts();
 </script>
@@ -41,7 +36,7 @@ const { t } = useAsTexts();
 <template>
   <td>
     <span v-if="view.kind === 'array-chips'" class="as-cell-chips">
-      <span v-for="(item, i) in view.items" :key="i" class="as-cell-chip">{{ item }}</span>
+      <span v-for="(text, i) in view.texts" :key="i" class="as-cell-chip">{{ text }}</span>
     </span>
     <AsCellJsonPopover v-else-if="view.kind === 'array-json'" :value="view.items">
       <template #trigger>
@@ -63,7 +58,7 @@ const { t } = useAsTexts();
       </template>
     </AsCellJsonPopover>
     <template v-else-if="view.kind === 'primitive'">
-      {{ formatCellValue(view.value, props.column.type, t) }}
+      {{ cellText(props.row, props.column) }}
     </template>
   </td>
 </template>

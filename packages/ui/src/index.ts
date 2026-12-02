@@ -148,12 +148,14 @@ export {
 } from "./shared/field-resolver";
 export { optKey, optLabel, optionLabel, parseStaticOptions, resolveOptions } from "./value-help";
 // `@ui.valueLabel` — a code shown with its text (since 0.1.190)
-export { arrangeText, valueLabelOf } from "./shared/value-label";
-export type { ValueLabel, ValueLabelArrangement } from "./shared/value-label";
+export { arrangeText, codeOf, valueLabelOf } from "./shared/value-label";
+export type { ValueLabel, ValueLabelArrangement, ValueText } from "./shared/value-label";
 
 // ── Path utilities ──────────────────────────────────────────
 export {
   joinPath,
+  // Internal: shared with `@atscript/vue-form`.
+  parentPrefix,
   getByPath,
   setByPath,
   deleteByPath,
@@ -286,6 +288,7 @@ export {
   extractLiteralOptions,
   isPureLiteralUnion,
   extractValueHelp,
+  valueHelpKey,
   valueHelpDictPaths,
   ValueHelpClient,
   invalidateValueHelpCache,
@@ -295,12 +298,27 @@ export {
   valueHelpFills,
   valueHelpOptions,
   VALUE_HELP_OPTIONS_CAP,
+  // One read of a binding's dictionary, the dropdowns over it and its rows' text (since 0.1.207)
+  valueHelpSource,
+  valueHelpColumns,
+  valueHelpRowText,
+  valueHelpDropdown,
+  listsDictionary,
   fetchDistinctValues,
   isPickerDeclined,
   resolveValueHelp,
   resetValueHelpCache,
+  // Texts of codes bound to a dictionary and the words a value shows as (since 0.1.207)
+  valueHelpText,
+  loadValueHelpTexts,
+  onValueHelpTexts,
+  displayValue,
 } from "./value-help";
 export type {
+  ValueHelpSource,
+  ValueHelpSourceOptions,
+  ValueHelpTextOptions,
+  DisplayValueOptions,
   ValueHelpInfo,
   ValueHelpSearchOptions,
   ValueHelpResult,

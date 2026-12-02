@@ -6,7 +6,7 @@ import {
   setDefaultClientFactory,
   type TOptionalMode,
 } from "@atscript/ui";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { nextTick, reactive } from "vue";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
@@ -21,7 +21,7 @@ const str = { kind: "", designType: "string", tags: [] };
 const USERS_META = {
   searchable: false,
   primaryKeys: ["id"],
-  fields: {},
+  fields: { id: {}, name: {} },
   type: {
     $v: 2,
     metadata: {},
@@ -53,6 +53,9 @@ afterEach(() => {
   resetDefaultClientFactory();
   document.body.innerHTML = "";
 });
+// Unmounted before the caches reset (after hooks run last-registered first): a mounted
+// view re-reads its texts when they are dropped.
+enableAutoUnmount(afterEach);
 
 async function mountRefForm(
   initialValue: Record<string, unknown>,
@@ -200,7 +203,8 @@ describe("AsRef — the × button clears the value (since 0.1.177)", () => {
 
   it("is shown for a value without search text, and for search text without a value", async () => {
     const { wrapper } = await mountRefForm({ ...STORED, assignee: "" });
-    expect(inputOf(wrapper, "Owner").element.value).toBe("u1");
+    // the dictionary's label (`@ui.dict.label`) shows with the code (since 0.1.207)
+    expect(inputOf(wrapper, "Owner").element.value).toBe("Ann (u1)");
     expect(clearBtn(wrapper, "Owner").exists()).toBe(true);
 
     // Nothing to clear on the empty required field until something is typed.

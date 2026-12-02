@@ -1047,7 +1047,12 @@ interface ValueHelpInfo {
   fill?: { local: string; target: string }[];
   /** `@ui.valueHelp.column`: the fields the picker dialogs show, in order. Since 0.1.190. */
   columns?: string[];
+  /** `@ui.valueHelp.label`: the dictionary field holding this binding's text (instead of `@ui.dict.label`) and its arrangement. Since 0.1.207. */
+  label?: { field: string; arrangement?: ValueLabelArrangement };
 }
+
+/** The identity of a binding's dictionary and committed field — key caches and per-binding state by it. Since 0.1.207. */
+function valueHelpKey(info: Pick<ValueHelpInfo, "url" | "targetField">): string;
 ```
 
 Since 0.1.190 a filter's host references (`targetField = Host.field`) are
@@ -1195,6 +1200,59 @@ function valueHelpOptions(
 ): { key: string; label: string; value: string | number | boolean }[];
 ```
 
+### `valueHelpRowText(resolved, row)`
+
+_Since 0.1.207._ The text of a dictionary row: its label field's
+(`resolved.labelField`) and its description, each a non-empty text or
+`undefined`. The one reader of a row's text — the reference field's list, the
+dropdown options and the texts of codes. A custom picker lists its rows with it.
+
+```typescript
+function valueHelpRowText(
+  resolved: { labelField: string; descrField?: string },
+  row: Record<string, unknown>,
+): { label?: string; descr?: string };
+```
+
+### `valueHelpDropdown(rows, resolved, info)` / `listsDictionary(holder)`
+
+_Since 0.1.207._ A dropdown that lists its dictionary. `listsDictionary` tells
+whether a form field or a column does: bound to a dictionary
+(`valueHelpInfo`), typed `select` or `radio`, and with no options of its own —
+for a form field none declared on its `prop` (`@ui.form.options`,
+`@ui.form.fn.options`, a literal union), for a column none in `options`.
+`valueHelpDropdown` lists its options from one read of
+`VALUE_HELP_OPTIONS_CAP + 1` rows of the binding's
+[source](#valuehelpsource-info-options) in its scope (in a form
+`valueHelpScope(info, read).filter`): the rows as options
+(`valueHelpOptions`), or `undefined` when there are more rows than the cap —
+the field then keeps its search picker. Forms and tables list their dropdowns
+with it.
+
+```typescript
+function listsDictionary(holder: {
+  valueHelpInfo?: ValueHelpInfo;
+  type: string;
+  prop?: TAtscriptAnnotatedType;
+  options?: readonly unknown[];
+}): boolean;
+function valueHelpDropdown(
+  rows: Record<string, unknown>[],
+  resolved: ResolvedValueHelp,
+  info: Pick<ValueHelpInfo, "targetField">,
+): { key: string; label: string; value: string | number | boolean }[] | undefined;
+```
+
+```typescript
+if (listsDictionary(field)) {
+  const info = field.valueHelpInfo!;
+  const source = valueHelpSource(info);
+  const { items } = await source.search({ limit: VALUE_HELP_OPTIONS_CAP + 1, filter: info.filter });
+  const options = valueHelpDropdown(items, await source.resolve(), info);
+  // undefined → render the search picker instead of a dropdown
+}
+```
+
 ### `setValueHelpCacheTtl(ms)` / `invalidateValueHelpCache(client?)`
 
 _Since 0.1.151._ In the browser, identical `ValueHelpClient.search()` calls on the same `Client` are shared: a call joins a request still in flight, and a settled result is reused for `ms` milliseconds (default 5000). A form with many pickers on one dictionary sends one request instead of one per picker. Server-side rendering never shares.
@@ -1204,22 +1262,36 @@ function setValueHelpCacheTtl(ms: number): void; // 0 = share in-flight only, < 
 function invalidateValueHelpCache(client?: ClientLike): void; // one client, or all when omitted
 ```
 
-`resetMetaCache()` clears every shared search, and so does a backend action or delete run through `<AsTable>`. Call `invalidateValueHelpCache()` after writing a dictionary any other way when pickers must refetch immediately.
+`resetMetaCache()` clears every shared search, and so does a backend action or delete run through `<AsTable>`. Call `invalidateValueHelpCache()` after writing a dictionary any other way when pickers must refetch immediately. Since 0.1.207 it also turns the [texts of codes](#value-help-texts) read from the dictionaries (of `client`, or of every client) stale: a code keeps showing its text until it is read again — the mounted views read at once (`onValueHelpTexts` listeners run), one batched request per dictionary — and the new text replaces it. The labels the bindings resolved stay (they are metadata); a dictionary whose `/meta` failed is asked again. `resetMetaCache()` drops the texts and the labels.
 
 ### `resolveValueHelp(url, options?)` / `resetValueHelpCache()`
 
-Globally caches resolved value-help endpoints by URL (and UI locale) so multiple fields pointing at the same target share one `/meta` fetch. `options.texts` (_since 0.1.165_) is the app's UI texts, as for [`getMetaEntry`](#meta-cache). `options.clientFactory` (_since 0.1.168_) is the factory of the host the picker belongs to (a form's or a table's `clientFactory`): it builds the client when this call creates the entry for the URL and locale — e.g. after a locale switch — instead of the app-wide default.
+Globally caches resolved value-help endpoints by URL (and UI locale) so multiple fields pointing at the same target share one `/meta` fetch. `options.texts` (_since 0.1.165_) is the app's UI texts, as for [`getMetaEntry`](#meta-cache). `options.clientFactory` (_since 0.1.168_) is the factory of the host the picker belongs to (a form's or a table's `clientFactory`): it builds the client when this call creates the entry for the URL and locale — e.g. after a locale switch — instead of the app-wide default. `options.info` (_since 0.1.207_) is the binding resolved for: its `@ui.valueHelp.label` becomes `label` and `labelField`, so pass it from a picker. A dictionary is resolved once per entry and binding label.
+
+A label field is readable by the rule of table columns: listed in the
+dictionary's `/meta` `fields` and not write-only for the caller. A binding's
+`@ui.valueHelp.label` the caller cannot read (not served, not listed,
+write-only) counts as absent: the dictionary's `@ui.dict.label` applies. A
+dictionary's own `@ui.dict.label` the caller cannot read gives no `label`: its
+codes show alone, and the pickers fall back to the first string field.
 
 ```typescript
 function resolveValueHelp(
   url: string,
-  options?: { texts?: MetaEntryOptions["texts"]; clientFactory?: ClientFactory },
+  options?: {
+    texts?: MetaEntryOptions["texts"];
+    clientFactory?: ClientFactory;
+    info?: Pick<ValueHelpInfo, "label">; // since 0.1.207
+  },
 ): Promise<ResolvedValueHelp>;
 function resetValueHelpCache(): void;
 
 interface ResolvedValueHelp {
   url: string;
   primaryKeys: string[];
+  /** The declared label of the codes: the binding's `@ui.valueHelp.label` (with `info`), else `@ui.dict.label`, with its arrangement; an unreadable binding label counts as absent; `undefined` when none is declared and readable. Since 0.1.207. */
+  label?: ValueLabel;
+  /** The picker's row text: `label.field`, else the first non-key string field, else the key. */
   labelField: string;
   descrField: string | undefined;
   attrFields: string[];
@@ -1230,12 +1302,63 @@ interface ResolvedValueHelp {
 }
 ```
 
+### `valueHelpSource(info, options?)`
+
+_Since 0.1.207._ A binding's dictionary — the one entry point of every reader:
+the pickers in forms and tables, the dropdowns that list a dictionary and the
+[texts of codes](#value-help-texts). One source per binding, meta-cache entry
+and UI locale. Rows read through `search` or `pages` fill the texts of the
+dictionary's codes. Browser only: a server render reads no dictionary.
+
+```typescript
+function valueHelpSource(info: ValueHelpInfo, options?: ValueHelpSourceOptions): ValueHelpSource;
+
+type ValueHelpSourceOptions = {
+  texts?: MetaEntryOptions["texts"]; // the app's UI texts — their locale picks the `/meta` entry
+  clientFactory?: ClientFactory; // the host's (a form's or a table's); default the app-wide one
+};
+
+interface ValueHelpSource {
+  /** The dictionary's meta-cache entry: hold it while mounted (`retainMetaEntry`). */
+  readonly entry: MetaCacheEntry;
+  /** `resolveValueHelp` with `info`, once per entry and label. Rejects when the `/meta` fails. */
+  readonly resolve: () => Promise<ResolvedValueHelp>;
+  /** A value-help search for the binding (`ValueHelpClient.search` with `info`). */
+  readonly search: (opts?: Omit<ValueHelpSearchOptions, "info">) => Promise<ValueHelpResult>;
+  /** One page of the dictionary for a picker table — usable as `useTable`'s `queryFn`. */
+  readonly pages: (query: Uniquery, page: number, size: number) => Promise<PageResult>;
+}
+```
+
+```typescript
+const source = valueHelpSource(info, { clientFactory });
+const release = retainMetaEntry(source.entry); // while mounted
+const { items } = await source.search({ text: "ber" });
+const label = valueHelpRowText(await source.resolve(), items[0]).label;
+```
+
 ### `valueHelpDictPaths(resolved)`
 
 Returns the dict-view path set of a resolved value-help target (PKs + label + descr + attr fields). Filter dialogs use it to clamp visible columns to the dictionary subset.
 
 ```typescript
 function valueHelpDictPaths(resolved: ResolvedValueHelp): Set<string>;
+```
+
+### `valueHelpColumns(resolved, info, available)`
+
+_Since 0.1.207._ The fields a picker table lists, of the `available` ones: the
+binding's `@ui.valueHelp.column` fields, in the order it names them; else the
+dictionary view (`valueHelpDictPaths`) minus the fields the binding's scope
+pins with `=`. One rule for the table's filter dropdown, its filter dialog and
+the form's picker dialog.
+
+```typescript
+function valueHelpColumns<T extends { path: string }>(
+  resolved: ResolvedValueHelp,
+  info: Pick<ValueHelpInfo, "columns" | "pinned">,
+  available: readonly T[],
+): T[];
 ```
 
 See [Forms — References (FK)](/forms/references).
@@ -1250,9 +1373,9 @@ function optKey(opt: TFormEntryOptions): string;
 function optLabel(opt: TFormEntryOptions): string;
 /** What a picker writes into the model: the typed literal (`true`, `3`) when the option has one, else the key (a string option is itself). Since 0.1.148; form options since 0.1.165. */
 function optionValue(opt: TFormEntryOptions): string | number | boolean;
-/** The `@ui.literalLabel` label of a union column's value (`undefined` when none) — what a custom cell shows. Since 0.1.148. */
+/** The label of the option holding `value` (`@ui.literalLabel`) — a union column's, or since 0.1.207 a form field's options (a string option is its own label); `undefined` when none. Since 0.1.148. */
 function optionLabel(
-  column: { options?: { key: string; label: string }[] },
+  holder: { options?: readonly TFormEntryOptions[] },
   value: unknown,
 ): string | undefined;
 function parseStaticOptions(
@@ -1270,15 +1393,136 @@ function resolveOptions(
 
 `resolveOptions` checks `@ui.form.fn.options` via the active resolver (with `@atscript/ui-fns` installed), then `@ui.form.options`, then literal-union (and, since 0.1.165, boolean) extraction. Pass `field.labelsFrom` as `labelsFrom` so an array item or a union variant also takes the enclosing prop's `@ui.literalLabel` labels. The built-in `AsSelect`, `AsRadio` and `AsMultiSelect` bind `optionValue(opt)`, so a select over a boolean or a number union writes `true` / `3`, not `"true"` / `"3"` (since 0.1.165); a custom picker should do the same.
 
+### Value-help texts
+
+_Since 0.1.207._ The text of a code bound to a dictionary — the label its
+binding declares (`@ui.valueHelp.label`, else the dictionary's
+`@ui.dict.label`). Read by key through the binding's
+[`valueHelpSource`](#valuehelpsource-info-options) — the client its pickers
+use, in the binding's scope: the misses of one tick go out as one request per
+dictionary and scope (`$filter` the binding's static `@ui.valueHelp` filter AND
+the key `$in` the codes, `$select` the key and the label field); answers and
+the rows the pickers read for that binding land in one cache per client and
+scope — stale after `invalidateValueHelpCache`, dropped by `resetMetaCache`.
+Browser only — a server render shows codes. A table's and a form's root wire these for you
+([table](/api/vue-table#value-texts), [form](/api/vue-form#useaspath-useastypemap-useasdata));
+reach for them in another framework or a custom root, and put the code and
+its text together with [`displayValue`](#displayvalue-holder-value-opts-codeof-value).
+
+```typescript
+interface ValueText {
+  text: string;
+  arrangement: ValueLabelArrangement;
+}
+/**
+ * The text of `value` (sync). `undefined` while it loads — a miss asks for it —
+ * and when the code shows alone (see below).
+ */
+function valueHelpText(
+  info: ValueHelpInfo,
+  value: unknown,
+  options?: ValueHelpTextOptions,
+): ValueText | undefined;
+type ValueHelpTextOptions = ValueHelpSourceOptions & {
+  /** Only a text already known — no lookup: a value still being typed (a draft filter chip). */
+  peek?: boolean;
+};
+/** Loads the texts of `values` in one batched read; resolves when they are known, never rejects. No code among them: reads nothing. */
+function loadValueHelpTexts(
+  info: ValueHelpInfo,
+  values: Iterable<unknown>,
+  options?: ValueHelpSourceOptions,
+): Promise<void>;
+/**
+ * Runs `listener` when texts arrive — with the binding's `valueHelpKey(info)`, so
+ * only its views read `valueHelpText` again — or when the cache is dropped (no
+ * binding: every view). Returns the unsubscribe.
+ */
+function onValueHelpTexts(listener: (binding?: string) => void): () => void;
+```
+
+```typescript
+const info = extractValueHelp(prop)!;
+onValueHelpTexts(() => render()); // read again when a text lands
+function render() {
+  const text = displayValue({}, row.categoryId, {
+    valueText: () => valueHelpText(info, row.categoryId),
+  });
+  el.textContent = text ?? String(row.categoryId); // `Laptops (2)`, `2` until it arrives
+}
+```
+
+When the code shows alone:
+
+- No label is declared, or the label field is not readable (see
+  [`resolveValueHelp`](#resolvevaluehelp-url-options-resetvaluehelpcache)).
+- Limitations — no lookup: the dictionary is keyed by more than one field, or
+  the binding's filter refers to host values (`info.hostFilter`) while its key
+  is not the dictionary's single primary key.
+- The dictionary's `/meta` cannot be read (403, 404, no network), also when its
+  cache entry is made again (evicted, another UI locale): it is not asked again
+  until `resetMetaCache()` / `invalidateValueHelpCache()`.
+- A successful answer holds no row for the code, several rows hold it with
+  different texts (never the first row's), or its text is empty: the code
+  shows alone until the cache is dropped.
+- A lookup fails: its codes show alone and are asked again after 30 s — the
+  `onValueHelpTexts` listeners then run, so a view that does not render again
+  reads too. A failure is never kept as "no text".
+
+The cache keeps the 10 000 most recently read texts per dictionary, scope and
+label field. `invalidateValueHelpCache` makes them stale: a read returns the
+old text and asks once again, rows read before it land as stale texts.
+Dropping or staling it runs the `onValueHelpTexts` listeners, so mounted views
+read again.
+
+### `displayValue(holder, value, opts?)` / `codeOf(value)`
+
+_Since 0.1.207._ The words a value shows as — the one rule behind the table
+cells, the filter chips, the export and the read-only form fields, in this
+order:
+
+1. the label of its option (`optionLabel`: `@ui.literalLabel`, a form field's
+   own options);
+2. `Yes` / `No` for a boolean (`UI_YES` / `UI_NO`, in the UI locale);
+3. a code (`codeOf`) with its text, arranged (`arrangeText`): its
+   `@ui.valueLabel` sibling's (`opts.siblingText` — it wins even when empty,
+   then the code shows alone), else its dictionary's (`opts.valueText()`,
+   called only when reached, so a value an option labels sends no lookup).
+
+`undefined` when none applies: the value shows as itself. `codeOf` is the one
+"is this a code" guard: a non-empty string, or a finite number written out.
+
+```typescript
+function displayValue(
+  holder: { options?: readonly TFormEntryOptions[] }, // a column, or `{ options }` of a form field
+  value: unknown,
+  opts?: DisplayValueOptions,
+): string | undefined;
+function codeOf(value: unknown): string | undefined;
+
+interface DisplayValueOptions {
+  /** The code as the caller writes it (a cell's number in its locale). Default: the code. */
+  keyText?: string;
+  /** The value's `@ui.valueLabel` sibling's text, read from its row, with the annotation's arrangement. */
+  siblingText?: { text: unknown; arrangement: ValueLabelArrangement };
+  /** The dictionary text of the code (`valueHelpText`) — called only when reached. */
+  valueText?: () => ValueText | undefined;
+  /** Words booleans. Default: the active UI texts. */
+  t?: UiT;
+}
+```
+
 ### `arrangeText(key, text, arrangement?)` / `valueLabelOf(prop)`
 
-_Since 0.1.190._ The one rendering of `@ui.valueLabel`: a code with its text.
-Cells, export and form fields use it; so can a custom cell.
+_Since 0.1.190._ The one rendering of a code with its text — a sibling's
+(`@ui.valueLabel`) or a dictionary's ([`valueHelpText`](#value-help-texts),
+since 0.1.207). Cells, export, filter chips and form fields use it; so can a
+custom cell.
 
 ```typescript
 type ValueLabelArrangement = "textKey" | "keyText" | "text";
 interface ValueLabel {
-  /** The sibling field holding the text. */
+  /** The field holding the text: a sibling's name (`@ui.valueLabel`), or a field of the dictionary (`ResolvedValueHelp.label`). */
   field: string;
   arrangement: ValueLabelArrangement;
 }

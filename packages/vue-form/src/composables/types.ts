@@ -1,3 +1,5 @@
+import type { DisplayValueOptions, TFormEntryOptions, ValueHelpInfo } from "@atscript/ui";
+
 export type TFormRule<TValue, TFormData, TContext> = (
   v: TValue,
   data?: TFormData,
@@ -50,4 +52,34 @@ export interface TFormState {
   freshFields: Set<symbol>;
   register: (id: symbol, registration: TFormFieldRegistration) => void;
   unregister: (id: symbol) => void;
+  /**
+   * The text `value` of `field` shows as where a field shows it as text — a
+   * read-only field, the reference field while not focused (since 0.1.207):
+   * `displayValue` with the field's own options (`opts.options`), its
+   * `@ui.valueLabel` sibling's text (`opts.siblingText`) and, on a field bound
+   * to a dictionary (`field.valueHelpInfo`: `@db.rel.FK` or `@ui.valueHelp`)
+   * whose binding declares a label, the dictionary row's text — read by key
+   * through the form's client factory, the code alone until it arrives; else
+   * the value as text, `""` for none. Reactive. Call it where the text shows:
+   * the dictionary is read only then. `useAsData().displayText` — also the
+   * `<AsForm>` slot's and `useAsForm`'s — reads the sibling for you; `AsField`
+   * hands its result to every control as `displayText`.
+   */
+  displayText: (
+    field: { valueHelpInfo?: ValueHelpInfo },
+    value: unknown,
+    opts?: TFormDisplayTextOptions,
+  ) => string;
+}
+
+/** What `TFormState.displayText` reads besides the field and the value. Since 0.1.207. */
+export interface TFormDisplayTextOptions {
+  /**
+   * The field's own options (`@ui.form.options`, `@ui.form.fn.options`, a
+   * literal union's) — not the dictionary rows a dropdown lists: a code shows
+   * with its dictionary text, as in a table.
+   */
+  options?: readonly TFormEntryOptions[];
+  /** The field's `@ui.valueLabel` sibling: its text and arrangement. */
+  siblingText?: DisplayValueOptions["siblingText"];
 }

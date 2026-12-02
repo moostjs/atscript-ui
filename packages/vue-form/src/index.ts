@@ -127,6 +127,10 @@ export {
 } from "./composables/use-as-locale";
 export type { AsServedTexts, UseAsLocaleReturn } from "./composables/use-as-locale";
 export { useAsModelTexts } from "./composables/use-as-model-texts";
+// Dictionary texts of codes (since 0.1.207) — `TFormState.displayText` / `useAsData().displayText`
+// read them for a form; a custom root wires its own.
+export { useValueHelpTexts } from "./composables/use-value-help-texts";
+export type { UseValueHelpTextsReturn } from "./composables/use-value-help-texts";
 export { variantLabel } from "./composables/variant-label";
 
 // Composables — measurement & date inputs (companions to defaults)
@@ -181,6 +185,7 @@ export type { FormFieldChange, FormDiffOptions, FormRebaseOptions } from "@atscr
 export type {
   TAsFormError,
   TFormState,
+  TFormDisplayTextOptions,
   TFormRule,
   TFormFieldCallbacks,
   TFormFieldRegistration,

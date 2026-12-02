@@ -5,6 +5,7 @@ import { createTableDef, type ColumnDef, type MetaResponse } from "@atscript/ui"
 import {
   columnFilterConditions,
   formatColumnCondition,
+  formatCellText,
   parseColumnFilterInput,
   resolveExportValue,
 } from "@atscript/ui-table";
@@ -13,9 +14,8 @@ import AsTableCellValue from "../components/defaults/as-table-cell-value.vue";
 import AsFilterInput from "../components/defaults/as-filter-input.vue";
 import AsFilterValueHelp from "../components/internal/as-filter-value-help.vue";
 import { hasValuePicker } from "../composables/use-value-pickers";
-import { formatCellValue } from "../utils/format-cell";
 import AsFilterField from "../components/defaults/as-filter-field.vue";
-import { mountWithTableContext } from "./helpers";
+import { mountCell, mountWithTableContext } from "./helpers";
 
 /**
  * A boolean column reads like a two-value enum: `true` / `false` labelled by
@@ -57,9 +57,7 @@ function booleanColumns(): (path: string) => ColumnDef {
 }
 
 function cellText(row: Record<string, unknown>, column: ColumnDef): string {
-  return mount(AsTableCellValue as never, { props: { row, column } } as never)
-    .text()
-    .trim();
+  return mountCell(AsTableCellValue, row, column).text().trim();
 }
 
 describe("boolean columns — labels everywhere", () => {
@@ -73,8 +71,9 @@ describe("boolean columns — labels everywhere", () => {
   });
 
   it("a boolean without options (hand-built column, union cell) formats as Yes / No", () => {
-    expect(formatCellValue(true, "boolean")).toBe("Yes");
-    expect(formatCellValue(false, "boolean")).toBe("No");
+    const flag = booleanColumns()("plain");
+    expect(formatCellText({ ...flag, options: undefined }, { plain: true })).toBe("Yes");
+    expect(formatCellText({ ...flag, options: undefined }, { plain: false })).toBe("No");
     const bare: ColumnDef = { ...booleanColumns()("plain"), options: undefined };
     expect(cellText({ plain: false }, bare)).toBe("No");
   });
@@ -87,9 +86,9 @@ describe("boolean columns — labels everywhere", () => {
 
   it("export carries the label", () => {
     const col = booleanColumns();
-    expect(resolveExportValue(true, col("active"))).toBe("Active");
-    expect(resolveExportValue(false, col("plain"))).toBe("No");
-    expect(resolveExportValue(null, col("plain"))).toBeNull();
+    expect(resolveExportValue(col("active"), { active: true })).toBe("Active");
+    expect(resolveExportValue(col("plain"), { plain: false })).toBe("No");
+    expect(resolveExportValue(col("plain"), { plain: null })).toBeNull();
   });
 
   it("typed filter text takes the label: `Active` filters true", () => {

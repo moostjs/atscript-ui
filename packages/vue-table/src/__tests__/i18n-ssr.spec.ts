@@ -5,7 +5,11 @@ import { renderToString } from "vue/server-renderer";
 import type { Client, ClientLike } from "@atscript/db-client";
 import { provideAsLocale } from "@atscript/vue-form";
 import AsTableCellValue from "../components/defaults/as-table-cell-value.vue";
-import { createTableState, useTableContext } from "../composables/use-table-state";
+import {
+  createTableState,
+  provideTableContext,
+  useTableContext,
+} from "../composables/use-table-state";
 import { useTable } from "../composables/use-table";
 import { resetDefaultClientFactory, setDefaultClientFactory } from "@atscript/ui";
 import type { ReactiveTableState } from "../types";
@@ -38,6 +42,7 @@ describe("table texts on a server", () => {
         const def = mockTableDef([mockColumn("id")]);
         def.canRemove = true;
         internals.init(def);
+        provideTableContext({ state, client, controls: {} });
         return () =>
           h(AsTableCellValue, {
             row: { active: true },

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { optionLabel, type ColumnDef } from "@atscript/ui";
+import { displayValue, type ColumnDef } from "@atscript/ui";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import type { FilterCondition, ColumnFilterType } from "@atscript/ui-table";
 import {
@@ -92,11 +92,11 @@ function updateValue(index: number, raw: string) {
 
 const { t } = useAsTexts();
 
-// The two values of a boolean, worded by the column (`@ui.literalLabel`, Yes / No by default).
+// The two values of a boolean, in their words (`displayValue`: `@ui.literalLabel`, Yes / No).
 const boolOptions = computed(() =>
-  (["true", "false"] as const).map((key) => ({
-    key,
-    label: optionLabel(props.column, key) ?? t(key === "true" ? "UI_YES" : "UI_NO"),
+  [true, false].map((value) => ({
+    key: String(value),
+    label: displayValue(props.column, value, { t })!,
   })),
 );
 

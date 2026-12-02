@@ -1,22 +1,18 @@
 <script setup lang="ts">
 import type { ColumnDef } from "@atscript/ui";
-import { useAsTexts } from "@atscript/vue-form/locale";
-import { displayCellValue } from "../../utils/display-cell-value";
+import { useCellText } from "../../composables/use-cell-text";
 
 const props = defineProps<{
   row: Record<string, unknown>;
   column: ColumnDef;
 }>();
-const { t } = useAsTexts();
-
-/** Union columns show the option label (`@ui.literalLabel`); anything else formats by type. */
-function display(): string {
-  return displayCellValue(props.row, props.column, t);
-}
+// The table's one cell text (`useCellText`): option labels, a code with its text,
+// anything else formatted by type.
+const { cellText } = useCellText();
 </script>
 
 <template>
   <td :class="{ 'as-cell-number': props.column.type === 'number' }">
-    {{ display() }}
+    {{ cellText(props.row, props.column) }}
   </td>
 </template>

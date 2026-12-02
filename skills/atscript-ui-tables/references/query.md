@@ -274,4 +274,4 @@ const { state } = createStaticTableState({
 provideTableContext({ state, client: {} as Client, controls: {} });
 ```
 
-`provideTableContext` / `useTableContext` + the `TableContext` type are exported (since 0.1.134) precisely so a custom root can do this. Cannot host server actions (no `client`); `client.pages` is replaced with an in-memory filter+sort.
+`provideTableContext` / `useTableContext` + the `TableContext` type are exported (since 0.1.134) precisely so a custom root can do this. Since 0.1.207 `provideTableContext` takes no `clientFactory`: the context's is `state.clientFactory` — pass the factory to `createStaticTableState` / `createTableState` (`{ clientFactory }`). Cannot host server actions (no `client`); `client.pages` is replaced with an in-memory filter+sort.

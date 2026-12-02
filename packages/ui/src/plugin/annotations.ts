@@ -1,4 +1,4 @@
-import type { TAnnotationsTree } from "@atscript/core";
+import type { TAnnotationArgument, TAnnotationsTree } from "@atscript/core";
 import { AnnotationSpec } from "@atscript/core";
 import {
   isValueHelpTarget,
@@ -8,6 +8,7 @@ import {
   validateOptionalMode,
   validateColumn,
   validateFill,
+  validateValueHelpLabel,
   validateLiteralLabel,
   validateValueHelp,
   validateValueLabel,
@@ -32,6 +33,23 @@ const BUILTIN_TYPES = [
   "paragraph",
   "action",
 ] as const;
+
+/**
+ * The optional `arrangement` of `@ui.valueLabel`, `@ui.dict.label` and
+ * `@ui.valueHelp.label`: how a code shows with its text.
+ */
+function arrangementArg(defaultNote: string): TAnnotationArgument {
+  return {
+    optional: true,
+    name: "arrangement",
+    type: "string",
+    description:
+      "How the code and its text are shown: `textKey` — `Berlin (BER)`; `keyText` — " +
+      "`BER (Berlin)`; `text` — `Berlin`. An empty text shows the code alone. " +
+      defaultNote,
+    values: ["textKey", "keyText", "text"],
+  };
+}
 
 const COL_SPAN_VALUES: string[] = [
   "1",
@@ -868,6 +886,31 @@ export const uiAnnotations: TAnnotationsTree = {
         },
         validate: validateColumn,
       }),
+      label: new AnnotationSpec({
+        description:
+          "The text of this binding's codes: a string field of the dictionary, instead of " +
+          "its `@ui.dict.label`. A code shows with the text of its dictionary row in table " +
+          "cells, export, filter chips, read-only form fields and the reference field while it " +
+          "is not focused; the pickers show it as each row's text. Sorting and filtering stay " +
+          "on the code. An `@ui.valueLabel` of the field wins where the row holds its text." +
+          "\n\n**Example:**\n" +
+          "```atscript\n" +
+          "@db.rel.FK\n" +
+          "@ui.valueHelp.label 'fullName', 'text'\n" +
+          "assigneeId?: User.id\n" +
+          "```\n",
+        nodeType: ["prop"],
+        argument: [
+          {
+            name: "field",
+            type: "string",
+            description: "A string field of the dictionary holding the text of the codes.",
+            fieldScope: valueHelpScopes.bindingField,
+          },
+          arrangementArg("Default: the dictionary's (`@ui.dict.label`), else `textKey`."),
+        ],
+        validate: validateValueHelpLabel,
+      }),
       distinct: new AnnotationSpec({
         description:
           "Offers a **distinct-values picker** for this column in table filters: the values already " +
@@ -921,10 +964,11 @@ export const uiAnnotations: TAnnotationsTree = {
       description:
         "Shows this field's value — a code — together with its text, read from a string field " +
         "of the same interface: in table cells, export, read-only form fields and the " +
-        "reference field while it is not focused. Sorting and filtering stay on the code, and " +
-        "filter chips show the code. On a field with a value-help binding, let the pick fill the " +
-        "text (`@ui.valueHelp.fill`), or it goes stale after a pick. Not passed through " +
-        "references." +
+        "reference field while it is not focused. Wins over a dictionary label " +
+        "(`@ui.dict.label`, `@ui.valueHelp.label`) wherever the row is at hand; filter chips " +
+        "show the dictionary's. Sorting and filtering stay on the code. On a field with a " +
+        "value-help binding, let the pick fill the text (`@ui.valueHelp.fill`), or it goes " +
+        "stale after a pick. Not passed through references." +
         "\n\n**Example:**\n" +
         "```atscript\n" +
         "@ui.valueHelp City, 'code'\n" +
@@ -945,15 +989,7 @@ export const uiAnnotations: TAnnotationsTree = {
             "A string field of this interface holding the text of this field's value — not this field.",
           valueScope: valueLabelFields,
         },
-        {
-          optional: true,
-          name: "arrangement",
-          type: "string",
-          description:
-            "How the code and its text are shown: `textKey` (default) — `Berlin (BER)`; " +
-            "`keyText` — `BER (Berlin)`; `text` — `Berlin`. An empty text shows the code alone.",
-          values: ["textKey", "keyText", "text"],
-        },
+        arrangementArg("Default: `textKey`."),
       ],
       validate: validateValueLabel,
     }),
@@ -975,9 +1011,19 @@ export const uiAnnotations: TAnnotationsTree = {
     dict: {
       label: new AnnotationSpec({
         description:
-          "Marks this field as the primary display label when the table is used as a value-help dictionary",
+          "The label of this dictionary's records: every code bound to it (`@db.rel.FK` or " +
+          "`@ui.valueHelp`) shows with this field's text — in table cells, export, filter " +
+          "chips, read-only form fields and the reference field while it is not focused — " +
+          "and the pickers show it as each row's text. A binding may name another field " +
+          "(`@ui.valueHelp.label`). Without it, codes show alone." +
+          "\n\n**Example:**\n" +
+          "```atscript\n" +
+          "@ui.dict.label 'keyText'\n" +
+          "name: string\n" +
+          "```\n",
         nodeType: ["prop"],
         passedWhenReferred: false,
+        argument: arrangementArg("Default: `textKey`."),
       }),
       descr: new AnnotationSpec({
         description: "Marks this field as the secondary description in value-help display",

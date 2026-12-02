@@ -1,10 +1,11 @@
 import {
   VALUE_HELP_OPTIONS_CAP,
-  valueHelpOptions,
+  valueHelpDropdown,
+  valueHelpKey,
   type TFormEntryOptions,
   type ValueHelpInfo,
 } from "@atscript/ui";
-import { computed, ref, watch, type ComputedRef, type Ref } from "vue";
+import { computed, watch, type ComputedRef, type Ref } from "vue";
 import { useAsValueHelp } from "./use-as-value-help";
 import { soleRow } from "./_shape";
 
@@ -42,26 +43,28 @@ function isDev(): boolean {
 const isEmpty = (v: unknown) => v === undefined || v === null || v === "";
 
 /**
- * Options of a `select` / `radio` field bound to a dictionary (`@ui.valueHelp`
- * or `@db.rel.FK`) that declares no options of its own (since 0.1.190): one
- * read of the dictionary in the binding's scope — the form's host values
- * included, read again when they change — with the select of every
- * value-help read, capped at `VALUE_HELP_OPTIONS_CAP`. A longer list
- * sets `overflow` (and warns once in development) until a read fits again.
+ * Options of a `select` / `radio` field that lists its dictionary
+ * (`listsDictionary`, since 0.1.190): one search of `VALUE_HELP_OPTIONS_CAP + 1`
+ * rows in the binding's scope — the form's host values included, searched
+ * again when they change, and again in a new locale — as `valueHelpDropdown`
+ * lists them. A list longer than the cap sets `overflow` (and warns once in
+ * development) until a search fits again.
  */
 export function useAsValueHelpOptions(
   opts: UseAsValueHelpOptionsOptions,
 ): UseAsValueHelpOptionsReturn {
   const { info, model, onBlur } = opts;
   const vh = useAsValueHelp({ info, model, onBlur, limit: VALUE_HELP_OPTIONS_CAP + 1 });
-  const overflow = ref(false);
+  /** The dictionary's options; `undefined` past the cap. */
+  const listed = computed(() =>
+    vh.resolved.value ? valueHelpDropdown(vh.results.value, vh.resolved.value, info) : [],
+  );
+  const overflow = computed(() => listed.value === undefined);
 
   // Every read decides: a list narrowed by a host value that fits again is a dropdown again.
-  watch(vh.results, (rows) => {
-    overflow.value = rows.length > VALUE_HELP_OPTIONS_CAP;
-    if (!overflow.value) return;
-    const key = `${info.url}\0${info.targetField}`;
-    if (isDev() && !warned.has(key)) {
+  watch(overflow, (over) => {
+    const key = valueHelpKey(info);
+    if (over && isDev() && !warned.has(key)) {
       warned.add(key);
       console.warn(
         `[vue-form] The dictionary at ${info.url} has more than ${VALUE_HELP_OPTIONS_CAP} values for a dropdown: the field shows the search picker instead.`,
@@ -70,17 +73,13 @@ export function useAsValueHelpOptions(
   });
 
   const options = computed<TFormEntryOptions[]>(() => {
-    const resolved = vh.resolved.value;
-    if (!resolved) return [];
-    const rows = vh.results.value.slice(0, VALUE_HELP_OPTIONS_CAP);
-    const list = valueHelpOptions(rows, resolved, info);
+    const list = listed.value ?? [];
     // A value the scope no longer lists stays (and shows) until it is changed.
     const current = model.value;
-    if (!isEmpty(current) && !rows.some((row) => row[info.targetField] === current)) {
-      const key = String(current as string | number | boolean);
-      list.unshift({ key, label: key, value: current as string | number | boolean });
-    }
-    return list;
+    const rows = vh.results.value;
+    if (isEmpty(current) || rows.some((row) => row[info.targetField] === current)) return list;
+    const key = String(current as string | number | boolean);
+    return [{ key, label: key, value: current as string | number | boolean }, ...list];
   });
 
   function pick(value: unknown) {

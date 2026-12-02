@@ -14,6 +14,7 @@ import { useResizeObserver } from "@vueuse/core";
 import type { ColumnDef, SortControl } from "@atscript/ui";
 import {
   filledFilterCount,
+  getCellValue,
   DEFAULT_ROW_HEIGHT_PX,
   type ColumnReorderPosition,
   type ColumnWidthsMap,
@@ -28,7 +29,6 @@ import type {
   SelectOn,
 } from "../../types";
 import { ComboboxItem, ComboboxItemIndicator, ListboxItem, ListboxItemIndicator } from "reka-ui";
-import { getCellValue } from "../../utils/get-cell-value";
 import { useTableContextOptional } from "../../composables/use-table-state";
 import { useCellResolver } from "../../composables/use-cell-resolver";
 import { useCellComponents } from "../../composables/use-cell-components";

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { optionLabel, type ColumnDef } from "@atscript/ui";
-import { getCellValue } from "@atscript/vue-table";
+import type { ColumnDef } from "@atscript/ui";
+import { getCellValue, useCellText } from "@atscript/vue-table";
 
 // Registered under both `status` (cell-type) and `status-badge` (named
 // component) — exercises both extension paths from a single component.
@@ -17,8 +17,9 @@ const value = computed(() => {
   return typeof v === "string" ? v : "";
 });
 
-// A union column's option label (`@ui.literalLabel`) when it has one; the raw key otherwise.
-const text = computed(() => optionLabel(props.column, value.value) ?? value.value);
+// The text the stock cells show: a union column's option label (`@ui.literalLabel`), else the key.
+const { cellText } = useCellText();
+const text = computed(() => cellText(props.row, props.column));
 
 const scopeClass = computed<string>(() => {
   switch (value.value) {

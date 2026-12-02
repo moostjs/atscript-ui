@@ -11,7 +11,7 @@ import { defineComponent, h, nextTick, ref } from "vue";
 import AsTable from "../components/as-table.vue";
 import AsTableCellValue from "../components/defaults/as-table-cell-value.vue";
 import { provideCellLocale, useCellLocale } from "../composables/use-cell-locale";
-import { mockColumn, mountWithTableContext } from "./helpers";
+import { mockColumn, mountCell, mountWithTableContext } from "./helpers";
 
 const columns = [mockColumn("name"), mockColumn("qty", { type: "number" })];
 const makeRows = (n: number) =>
@@ -188,13 +188,10 @@ describe("inline default cell", () => {
     const trs = bodyRows(wrapper.element);
     rows.forEach((row, r) => {
       cols.forEach((column, c) => {
-        const reference = mount(AsTableCellValue, {
-          props: { row, column },
-          attrs: { role: "gridcell" },
-        });
+        const reference = mountCell(AsTableCellValue, row, column).find("td");
+        reference.element.setAttribute("role", "gridcell");
         const td = trs[r]!.querySelectorAll("td")[c]!;
         expect(td.outerHTML).toBe(reference.element.outerHTML);
-        reference.unmount();
       });
     });
   });

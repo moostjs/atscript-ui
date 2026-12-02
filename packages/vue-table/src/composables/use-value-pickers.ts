@@ -1,24 +1,30 @@
 import { computed, ref, shallowReactive, shallowRef, toValue, watch } from "vue";
 import type { ComputedRef, MaybeRefOrGetter, ShallowRef } from "vue";
+import { until } from "@vueuse/core";
 import type { FilterExpr } from "@uniqu/core";
 import type {
-  ClientFactory,
   ColumnDef,
-  MetaEntryOptions,
+  ResolvedValueHelp,
   TableDef,
   UiT,
   ValueHelpInfo,
+  ValueHelpSourceOptions,
 } from "@atscript/ui";
 import { stableValueKey } from "@atscript/ui-table";
 import {
   VALUE_HELP_OPTIONS_CAP,
-  ValueHelpClient,
   fetchDistinctValues,
   getMetaEntry,
   isPickerDeclined,
-  resolveValueHelp,
-  valueHelpOptions,
+  listsDictionary,
+  valueHelpColumns,
+  valueHelpDropdown,
+  valueHelpKey,
+  valueHelpSelect,
+  valueHelpSource,
 } from "@atscript/ui";
+import { useAsTexts } from "@atscript/vue-form/locale";
+import { useTable, type UseTableOptions } from "./use-table";
 
 type Row = Record<string, unknown>;
 
@@ -31,6 +37,7 @@ type PickerHost =
   | {
       tableDef: ShallowRef<TableDef | null>;
       forceFilters?: { value: FilterExpr | undefined };
+      clientFactory?: ValueHelpSourceOptions["clientFactory"];
     }
   | undefined;
 
@@ -83,8 +90,6 @@ function storeOf(host: PickerHost): PickerStore {
   return store;
 }
 
-const keyOf = (info: ValueHelpInfo) => `${info.url}\0${info.targetField}`;
-
 /**
  * Whether `column` offers a value picker: literal options, the distinct values of
  * its own table, or a dictionary the server has not declined for this table —
@@ -98,7 +103,7 @@ export function hasValuePicker(host: PickerHost, column: ColumnDef): boolean {
   if (ops && !ops.includes("$eq")) return false;
   if (column.options?.length || column.distinct) return true;
   const info = column.valueHelpInfo;
-  return !!info && !storeOf(host).declined.has(keyOf(info));
+  return !!info && !storeOf(host).declined.has(valueHelpKey(info));
 }
 
 /**
@@ -106,7 +111,7 @@ export function hasValuePicker(host: PickerHost, column: ColumnDef): boolean {
  * offering that picker and the column takes free text. Anything else is no verdict.
  */
 export function declineIfRejected(host: PickerHost, info: ValueHelpInfo, err: unknown): void {
-  if (isPickerDeclined(err)) storeOf(host).declined.add(keyOf(info));
+  if (isPickerDeclined(err)) storeOf(host).declined.add(valueHelpKey(info));
 }
 
 /**
@@ -124,7 +129,7 @@ export function declineIfRejected(host: PickerHost, info: ValueHelpInfo, err: un
 export function createDistinctPager(
   host: PickerHost,
   column: ColumnDef,
-  opts?: { texts?: MetaEntryOptions["texts"]; clientFactory?: ClientFactory },
+  opts?: ValueHelpSourceOptions,
 ) {
   const { url, field } = column.distinct!;
   const paged = column.sortable;
@@ -228,48 +233,39 @@ export function useDistinctPicker(
   return { rows, count, more, querying, error, loaded, load };
 }
 
-/** A column bound to a dictionary and typed `@ui.type 'select'`, with no options of its own. */
-const isBoundSelect = (col: ColumnDef) =>
-  !!col.valueHelpInfo && col.type === "select" && !col.options?.length;
-
 /**
- * The column a filter picker works with (since 0.1.190). A column bound to a
- * dictionary and typed `@ui.type 'select'` — with no options of its own — gets
- * the dictionary's values (in the binding's scope) as literal options once
- * they load, so its picker is the options checklist; while they load, when the
- * read fails or when there are more than `VALUE_HELP_OPTIONS_CAP`, it stays
- * the column itself (the dictionary picker, which declines a 4xx itself).
+ * The column a filter picker works with (since 0.1.190). A column that lists
+ * its dictionary (`listsDictionary`: bound, typed `@ui.type 'select'`, no
+ * options of its own) gets the dictionary's values (in the binding's scope,
+ * `valueHelpDropdown`) as literal options once they load, so its picker is
+ * the options checklist; while they load, when the read fails or when there
+ * are more than `VALUE_HELP_OPTIONS_CAP`, it stays the column itself (the
+ * dictionary picker, which declines a 4xx itself). Only the picker works with
+ * it: the chips word the values with the column itself, as the cells do.
  */
 export function useBoundSelectColumn(
   column: MaybeRefOrGetter<ColumnDef | null>,
-  opts: Pick<MetaEntryOptions, "texts"> & { clientFactory?: ClientFactory },
+  opts: ValueHelpSourceOptions,
 ): ComputedRef<ColumnDef | null> {
   const loaded = shallowRef<{ source: ColumnDef; column: ColumnDef }>();
   watch(
     () => toValue(column),
     (col) => {
-      if (!col || !isBoundSelect(col) || loaded.value?.source === col) return;
+      if (!col || !listsDictionary(col) || loaded.value?.source === col) return;
       // read in the browser only: a server render asks nothing
       if (typeof window === "undefined") return;
       const info = col.valueHelpInfo!;
       void (async () => {
         try {
-          const resolved = await resolveValueHelp(info.url, opts);
-          const client = new ValueHelpClient(
-            getMetaEntry(info.url, opts.clientFactory, { texts: opts.texts }).client,
-          );
-          const { items } = await client.search(resolved, {
-            mode: "filter",
+          const source = valueHelpSource(info, opts);
+          const read = await source.search({
             limit: VALUE_HELP_OPTIONS_CAP + 1,
             filter: info.filter,
-            info,
           });
-          if (items.length > VALUE_HELP_OPTIONS_CAP) return;
+          const options = valueHelpDropdown(read.items, await source.resolve(), info);
+          if (!options) return;
           const { valueHelpInfo: _picker, ...rest } = col;
-          loaded.value = {
-            source: col,
-            column: { ...rest, options: valueHelpOptions(items, resolved, info) },
-          };
+          loaded.value = { source: col, column: { ...rest, options } };
         } catch {
           // no verdict here: the dictionary picker stays
         }
@@ -281,4 +277,84 @@ export function useBoundSelectColumn(
     const col = toValue(column);
     return col && loaded.value?.source === col ? loaded.value.column : col;
   });
+}
+
+/**
+ * The picker table over a binding's dictionary — the filter field's dropdown
+ * and the value-help table (the filter dialog's, a form field's picker
+ * dialog): the binding's `valueHelpSource` (read in the browser only) and an
+ * inner `useTable` over the dictionary whose pages fill the texts of its
+ * codes, scoped by `opts.scope().filter` and selecting what every value-help
+ * read selects (`valueHelpSelect`); `columns` — what it lists
+ * (`valueHelpColumns`, without the scope's pinned fields). Each caller keeps
+ * its trigger and queries: `open()` resolves the binding (`resolve()`: a 4xx
+ * declines the picker on `opts.host`), waits for the inner table's
+ * definition and clamps its columns to `columns`.
+ */
+export function useDictionaryTable(
+  info: ValueHelpInfo,
+  opts: {
+    /** The picker's scope, read live. Default: the binding's own (`info.filter`, `info.pinned`). */
+    scope?: () => Pick<ValueHelpInfo, "filter" | "pinned">;
+    /** Default: the host's. */
+    clientFactory?: ValueHelpSourceOptions["clientFactory"];
+    /** The table whose picker a 4xx declines. */
+    host?: PickerHost;
+  },
+  table: Pick<
+    UseTableOptions,
+    "limit" | "provideContext" | "selectionPersistence" | "selectedRows"
+  >,
+) {
+  const texts = useAsTexts();
+  const scope = opts.scope ?? (() => info);
+  const clientFactory = opts.clientFactory ?? opts.host?.clientFactory;
+  const source =
+    typeof window === "undefined" ? undefined : valueHelpSource(info, { texts, clientFactory });
+  const resolved = shallowRef<ResolvedValueHelp | null>(null);
+  const state = useTable(info.url, {
+    ...table,
+    // the first query goes out with the columns clamped (`open`), not with every column
+    queryOnMount: false,
+    rowValueFn: (row) => row[info.targetField],
+    clientFactory,
+    // its rows fill the texts of the dictionary's codes too
+    queryFn: source?.pages,
+    // the scope (host references apply in forms only), AND'd into every query
+    forceFilters: () => scope().filter,
+    alwaysSelected: () =>
+      resolved.value ? valueHelpSelect(resolved.value, info, "filter") : [info.targetField],
+  });
+  const columns = computed<ColumnDef[]>(() =>
+    resolved.value
+      ? valueHelpColumns(
+          resolved.value,
+          { columns: info.columns, pinned: scope().pinned },
+          state.allColumns.value,
+        )
+      : [],
+  );
+
+  /** The binding resolved, once; `null` when it cannot be read — a 4xx declines the picker. */
+  async function resolve(): Promise<ResolvedValueHelp | null> {
+    if (resolved.value) return resolved.value;
+    if (!source) return null;
+    try {
+      return (resolved.value = await source.resolve());
+    } catch (err) {
+      declineIfRejected(opts.host, info, err);
+      return null;
+    }
+  }
+
+  /** Ready to query: resolved, the inner table's definition loaded, its columns clamped. */
+  async function open(): Promise<ResolvedValueHelp | null> {
+    const r = await resolve();
+    if (!r) return null;
+    await until(() => state.tableDef.value).toBeTruthy();
+    if (columns.value.length > 0) state.columnNames.value = columns.value.map((c) => c.path);
+    return r;
+  }
+
+  return { state, source, columns, resolve, open };
 }

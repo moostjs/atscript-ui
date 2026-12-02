@@ -11,6 +11,7 @@ function baseProps(overrides: Record<string, unknown> = {}) {
     inputId: "p-input",
     errorId: "p-input-err",
     descId: "p-input-desc",
+    displayText: () => "",
     ...overrides,
   };
 }

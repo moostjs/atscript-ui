@@ -13,7 +13,8 @@ const props = defineProps<{
 // and texts follow a switch — of `provideAsLocale` or of `setUiLocale`.
 const texts = useAsTexts();
 const locale = useUiLocaleKey(texts);
-// A `select`-typed dictionary column picks from its values' checklist once they load (rebuilt then).
+// A `select`-typed dictionary column picks from its values' checklist once they load (rebuilt
+// then); the chips and the filter dialog keep the column itself, worded as the cells are.
 const picker = useBoundSelectColumn(() => props.column, {
   texts,
   clientFactory: useTableContext().clientFactory,
@@ -23,6 +24,7 @@ const picker = useBoundSelectColumn(() => props.column, {
 <template>
   <AsFilterFieldBody
     :key="`${locale ?? ''}${picker === column ? '' : '|options'}`"
-    :column="picker ?? column"
+    :column="column"
+    :picker-column="picker"
   />
 </template>

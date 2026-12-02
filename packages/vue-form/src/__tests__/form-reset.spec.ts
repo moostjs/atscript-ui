@@ -679,7 +679,10 @@ describe("form revert (since 0.1.196)", () => {
 const dictMeta = (type: TAtscriptAnnotatedType, key: string) => ({
   searchable: false,
   primaryKeys: [key],
-  fields: {},
+  // every field readable
+  fields: Object.fromEntries(
+    [...(type.type as { props: Map<string, unknown> }).props.keys()].map((k) => [k, {}]),
+  ),
   type: serializeAnnotatedType(type),
 });
 

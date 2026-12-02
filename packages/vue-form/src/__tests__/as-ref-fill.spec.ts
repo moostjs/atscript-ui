@@ -12,7 +12,7 @@ import {
   deserializeAnnotatedType,
   serializeAnnotatedType,
 } from "@atscript/typescript/utils";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { nextTick, reactive } from "vue";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
@@ -25,7 +25,7 @@ const str = { kind: "", designType: "string", tags: [] };
 const CITY_META = {
   searchable: false,
   primaryKeys: ["code"],
-  fields: {},
+  fields: { code: {}, name: {}, country: {}, region: {} },
   type: {
     $v: 2,
     metadata: {},
@@ -72,6 +72,9 @@ afterEach(() => {
   setValueHelpCacheTtl(5000);
   document.body.innerHTML = "";
 });
+// Unmounted before the caches reset (after hooks run last-registered first): a mounted
+// view re-reads its texts when they are dropped.
+enableAutoUnmount(afterEach);
 
 async function mountFillForm(initialValue: Record<string, unknown>, opts: { edit?: boolean } = {}) {
   // no shared results: every search is asked
@@ -126,7 +129,12 @@ async function pick(wrapper: Wrapper, label: string, text: string) {
   await nextTick();
 }
 
-const lastFilter = (query: ReturnType<typeof vi.fn>) => query.mock.calls.at(-1)![0].filter;
+/** The picker's last search — the reads of a code's text by key (`$in`, since 0.1.207) aside. */
+const lastFilter = (query: ReturnType<typeof vi.fn>) =>
+  query.mock.calls
+    .map(([req]) => req as { filter?: Record<string, unknown> })
+    .findLast((req) => !Object.values(req.filter ?? {}).some((v) => v && typeof v === "object"))!
+    .filter;
 
 describe("AsRef — host values narrow the picker (since 0.1.190)", () => {
   it("searches with the host value; an empty host field leaves the condition out", async () => {
@@ -602,7 +610,7 @@ describe("AsRef — key members listed as columns tell rows apart (since 0.1.191
     const meta = {
       searchable: false,
       primaryKeys: ["country", "code"],
-      fields: {},
+      fields: { country: {}, code: {}, name: {}, region: {} },
       type: {
         $v: 2,
         metadata: {},

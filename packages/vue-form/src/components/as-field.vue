@@ -65,8 +65,7 @@ import {
   UI_FORM_SUFFIX_REF,
   UI_FORM_VALIDATE,
   WF_ACTION_WITH_DATA,
-  arrangeText,
-  valueLabelOf,
+  listsDictionary,
   emptiedValue,
   resolveOptionalMode,
   type FormFieldDef,
@@ -770,29 +769,21 @@ const onBlur =
         }
       };
 
+// The value as text, where a control shows it as text (a read-only field, the reference field
+// while not focused; since 0.1.207): the form's one rule (`displayText`) with the field's own
+// options — not the dictionary rows a dropdown lists — and its `@ui.valueLabel` sibling. A
+// function the control calls where it shows the text, so the dictionary is read only then.
+const ownOptions = options;
+const fieldData = useAsData();
+const displayText = () => fieldData.displayText(props.field, model.value, unwrap(ownOptions));
+
 // A `select` / `radio` field bound to a dictionary with no options of its own lists the
 // dictionary's values (since 0.1.190). Its picks go through the value help's one pick
 // path, so the binding's fills apply; an empty value clears.
-const boundOptions =
-  valueHelp &&
-  options === undefined &&
-  (props.field.type === "select" || props.field.type === "radio")
-    ? useAsValueHelpOptions({ info: valueHelp, model, onBlur })
-    : undefined;
+const boundOptions = listsDictionary(props.field)
+  ? useAsValueHelpOptions({ info: valueHelp!, model, onBlur })
+  : undefined;
 if (boundOptions) options = boundOptions.options;
-
-// `@ui.valueLabel` (since 0.1.190): the code shown with the text of a sibling field. Bound
-// apart from the display props (like `isDirty`): it reads the data, next to the field.
-const valueLabelMeta = valueLabelOf(prop);
-let valueLabel: ComputedRef<string | undefined> | undefined;
-if (valueLabelMeta) {
-  const text = useAsData().siblingValue(siblingPrefix + valueLabelMeta.field);
-  valueLabel = computed(() => {
-    const v = model.value;
-    if (v === undefined || v === null || v === "" || typeof v === "object") return undefined;
-    return arrangeText(String(v), text.value, valueLabelMeta.arrangement);
-  });
-}
 
 // Leaf-only per-keystroke external-error dismissal. Structured/union
 // containers reach `dismissExternalAt` through `handleChange` instead.
@@ -836,6 +827,7 @@ const invariantProps = {
   // Resolved-once props: annotation reads + path/ids
   path: absolutePath.value,
   valueHelp,
+  displayText,
   // Static literal precision (the storage cap — composables pad to this).
   precisionScale,
   // Whether AsField saw at least one adornment-driving annotation on this
@@ -945,7 +937,6 @@ const ariaDescribedBy = computed<string | undefined>(() => {
     v-bind="componentProps"
     :is-dirty="isDirty"
     :ariaDescribedBy="ariaDescribedBy"
-    :value-label="valueLabel"
     @action="handleAction"
   />
   <div v-else class="as-field-missing">

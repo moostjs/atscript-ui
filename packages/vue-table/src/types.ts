@@ -364,11 +364,20 @@ export interface TableNavBridge {
   setActive: (absIndex: number) => void;
   clearActive: () => void;
 }
-import type { ColumnDef, PaginationControl, SortControl, TableDef } from "@atscript/ui";
+import type {
+  ClientFactory,
+  ColumnDef,
+  PaginationControl,
+  SortControl,
+  TableDef,
+  ValueHelpTextOptions,
+  ValueText,
+} from "@atscript/ui";
 import type { RowActionsPolicy } from "./composables/state/row-actions-config";
 import type {
   AspectMask,
   AsPresetEntryRow,
+  CellTextOptions,
   ColumnWidthsMap,
   ConfigTab,
   DroppedFields,
@@ -641,8 +650,9 @@ export interface ReactiveTableState extends TableStateMethods {
   forceSorters: ComputedRef<SortControl[]>;
   /**
    * The IANA time zone the table reads dates in (`undefined` = the browser's):
-   * the `timeZone` option, else the cell locale's. Date filters, their chips
-   * and their inputs all follow it. Since 0.1.148.
+   * the `timeZone` option, else the cell locale's (in every table since
+   * 0.1.207). The cells' dates, date filters, their chips and their inputs
+   * all follow it. Since 0.1.148.
    */
   timeZone: ComputedRef<string | undefined>;
   filterFields: ShallowRef<string[]>;
@@ -729,6 +739,62 @@ export interface ReactiveTableState extends TableStateMethods {
    * 0.1.144.
    */
   selectedRowObjects: ComputedRef<Record<string, unknown>[]>;
+  /**
+   * The factory the table builds its dictionaries' clients with (the
+   * `clientFactory` option; `undefined` for the app-wide one): its texts
+   * (`valueText`) and its filter pickers read through it, and the context's
+   * `clientFactory` is this one. Since 0.1.207.
+   */
+  clientFactory?: ClientFactory;
+  /**
+   * The dictionary text of a code in `column`, to show with it
+   * (`arrangeText(code, text, arrangement)`): on a column bound to a
+   * dictionary (`@db.rel.FK` or `@ui.valueHelp`) whose binding declares a
+   * label (`@ui.valueHelp.label`, else the dictionary's `@ui.dict.label`), the
+   * dictionary row's — read by key, one batched request per dictionary, and
+   * cached (`valueHelpText`). `undefined` while it loads or when there is
+   * none: the code shows alone. `opts.peek`: only a text already read, asking
+   * nothing — the filter dialog's draft chips. Reactive: a render reading it
+   * updates when the text arrives. The cells (where a `@ui.valueLabel` sibling
+   * in the row wins — `formatCellText`), the filter chips and the export read
+   * it. Since 0.1.207.
+   */
+  valueText: (
+    column: Pick<ColumnDef, "valueHelpInfo">,
+    value: unknown,
+    opts?: Pick<ValueHelpTextOptions, "peek">,
+  ) => ValueText | undefined;
+  /**
+   * Loads the dictionary texts {@link valueText} reads for the codes of
+   * `rows` in `columns` — batched; resolves once they are known, never
+   * rejects. The export awaits it per page. Since 0.1.207.
+   */
+  loadValueTexts: (
+    columns: readonly ColumnDef[],
+    rows: readonly Record<string, unknown>[],
+  ) => Promise<void>;
+  /**
+   * How the table words its values (`CellTextOptions`): the cell locale's
+   * language, the table's {@link timeZone}, the app's UI texts (`t`) and
+   * {@link valueText} — what the cells (`cellText`), the filter chips, the date
+   * pills and the export (`resolveExportValue`) all read. A custom filter or
+   * export passes it the same way. Reactive. Since 0.1.207.
+   */
+  textOptions: ComputedRef<CellTextOptions>;
+  /**
+   * The text the stock cells show for `column` of `row` (`formatCellText`):
+   * the value's words (`displayValue`: option labels, `Yes` / `No`, the code
+   * with its `@ui.valueLabel` sibling's or {@link valueText}), numbers with
+   * their currency / scale / unit and dates in the cell locale and the
+   * table's {@link timeZone} — with {@link textOptions}. Reactive. Since 0.1.207.
+   */
+  cellText: (row: Record<string, unknown>, column: ColumnDef) => string;
+  /**
+   * The texts of an array cell's items, as the stock array and union cells
+   * show them as chips (`formatCellItems`); `undefined` unless the value is a
+   * non-empty array of strings, numbers and booleans. Reactive. Since 0.1.207.
+   */
+  cellItems: (row: Record<string, unknown>, column: ColumnDef) => string[] | undefined;
   /**
    * Map a navigate action's interpolated href before it is used as an
    * anchor's `href` attribute or a mod/middle-click `window.open` target —

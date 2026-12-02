@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch, type Ref } from "vue";
+import { computed, onMounted, ref, watch, type Ref } from "vue";
 import type { FilterExpr } from "@uniqu/core";
-import type { ClientFactory, ResolvedValueHelp, ValueHelpInfo } from "@atscript/ui";
-import { resolveValueHelp, valueHelpDictPaths, valueHelpSelect } from "@atscript/ui";
+import type { ClientFactory, ValueHelpInfo } from "@atscript/ui";
 import { filledFilterCount, isColumnFilterable } from "@atscript/ui-table";
 import type { ReactiveTableState } from "../../types";
-import { useTable } from "../../composables/use-table";
 import { useTableContextOptional } from "../../composables/use-table-state";
-import { declineIfRejected } from "../../composables/use-value-pickers";
+import { useDictionaryTable } from "../../composables/use-value-pickers";
 import { useTableNavBridge } from "../../composables/use-table-nav-bridge";
 import AsWindowTable from "../as-window-table.vue";
 import AsFilterDialog from "../defaults/as-filter-dialog.vue";
@@ -39,77 +37,44 @@ const props = defineProps<{
   clientFactory?: ClientFactory;
 }>();
 const emit = defineEmits<{ pick: [row: Row] }>();
-const texts = useAsTexts();
-const { t } = texts;
+const { t } = useAsTexts();
 
 // The table around the picker (a filter dialog's) — read before the inner state is provided.
 const outer = useTableContextOptional();
 const info = props.info;
-const resolved = shallowRef<ResolvedValueHelp | null>(null);
 
 let innerState: ReactiveTableState | undefined;
 if (info) {
-  innerState = useTable(info.url, {
-    limit: 100,
-    // queryOnMount stays false: the query runs once the columns are clamped to the
-    // dictionary view below, so the first query does not go out with every column.
-    queryOnMount: false,
-    provideContext: true,
-    rowValueFn: (row) => row[info.targetField],
-    selectionPersistence: "persist",
-    selectedRows: props.selection,
-    // The scope, AND'd into every query. Every value-help read selects the same fields:
-    // the committed one, the dictionary view, the columns and the fill targets.
-    forceFilters: () => props.filter ?? info.filter,
-    alwaysSelected: () =>
-      resolved.value ? valueHelpSelect(resolved.value, info, "filter") : [info.targetField],
-    clientFactory: props.clientFactory ?? outer?.clientFactory,
-  });
-
-  onMounted(() => {
-    void resolveValueHelp(info.url, {
-      texts,
-      clientFactory: props.clientFactory ?? outer?.clientFactory,
-    })
-      .then((r) => {
-        resolved.value = r;
-      })
-      .catch((err) => {
-        // 4xx: the dictionary is not readable for this caller — a filter dialog falls
-        // back to its conditions tab. Anything else: the table shows what its own meta
-        // read brought; no clamping to the dictionary view.
-        declineIfRejected(outer?.state, info, err);
-      });
-  });
-
-  // Clamp the columns once the table's definition AND the dictionary roles are known,
-  // seed the filter inputs, then query — one fetch (the state coalesces them).
-  const fkState = innerState;
-  let initialized = false;
-  const stop = watch(
-    [() => fkState.tableDef.value, resolved],
-    ([def, r]) => {
-      if (!def || !r || initialized) return;
-      initialized = true;
-      stop();
-      // `@ui.valueHelp.column` (since 0.1.190): exactly these fields, in order. Else the
-      // dictionary view; fields the scope pins with `=` are constant in the picker — no
-      // column, no filter input.
-      const byPath = new Map(fkState.allColumns.value.map((c) => [c.path, c]));
-      const dictPaths = valueHelpDictPaths(r);
-      const pinned = new Set(props.pinned ?? info.pinned);
-      const dictCols = info.columns
-        ? info.columns.flatMap((p) => byPath.get(p) ?? [])
-        : fkState.allColumns.value.filter((c) => dictPaths.has(c.path) && !pinned.has(c.path));
-      fkState.columnNames.value = dictCols.map((c) => c.path);
-      if (fkState.filterFields.value.length === 0) {
-        fkState.filterFields.value = dictCols.filter(isColumnFilterable).map((c) => c.path);
-      }
-      if (props.search && def.searchable) fkState.searchTerm.value = props.search;
-      fkState.query();
+  // The scope, AND'd into every query; fields it pins with `=` are constant in the picker —
+  // no column, no filter input. A 4xx declines the picker: a filter dialog falls back to its
+  // conditions tab.
+  const dictionary = useDictionaryTable(
+    info,
+    {
+      scope: () => ({ filter: props.filter ?? info.filter, pinned: props.pinned ?? info.pinned }),
+      clientFactory: props.clientFactory,
+      host: outer?.state,
     },
-    { immediate: true },
+    {
+      limit: 100,
+      provideContext: true,
+      selectionPersistence: "persist",
+      selectedRows: props.selection,
+    },
   );
+  const inner = (innerState = dictionary.state);
+  // Its columns clamped (`@ui.valueHelp.column`, else the dictionary view), the filter
+  // inputs seeded, then one fetch (the state coalesces them).
+  onMounted(async () => {
+    if (!(await dictionary.open())) return;
+    if (inner.filterFields.value.length === 0) {
+      inner.filterFields.value = dictionary.columns.value
+        .filter(isColumnFilterable)
+        .map((c) => c.path);
+    }
+    if (props.search && inner.tableDef.value?.searchable) inner.searchTerm.value = props.search;
+    inner.query();
+  });
 } else {
   innerState = outer?.state;
 }

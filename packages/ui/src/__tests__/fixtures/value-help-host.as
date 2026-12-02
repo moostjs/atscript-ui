@@ -1,4 +1,4 @@
-/// Host references, fills and columns of value-help bindings (since 0.1.190)
+/// Host references, fills and columns of value-help bindings (since 0.1.190), labels (since 0.1.207)
 @db.http.path '/cities'
 export interface City {
     @meta.id
@@ -31,6 +31,7 @@ export interface Customer {
     @ui.valueHelp.fill 'locked', 'name'
     @ui.valueHelp.column 'code'
     @ui.valueHelp.column 'name'
+    @ui.valueHelp.label 'name'
     city?: string
 
     cityName?: string
@@ -41,6 +42,7 @@ export interface Customer {
     @db.rel.FK
     @ui.valueHelp.fill 'countryName', 'name'
     @ui.valueHelp.column 'name'
+    @ui.valueHelp.label 'name', 'text'
     countryCode?: Country.code
 
     countryName?: string

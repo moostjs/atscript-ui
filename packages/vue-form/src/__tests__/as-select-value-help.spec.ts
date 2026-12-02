@@ -7,7 +7,7 @@ import {
   setValueHelpCacheTtl,
   type ValueHelpInfo,
 } from "@atscript/ui";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { nextTick, reactive } from "vue";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
@@ -21,7 +21,7 @@ const str = { kind: "", designType: "string", tags: [] };
 const META = {
   searchable: false,
   primaryKeys: ["code"],
-  fields: {},
+  fields: { code: {}, name: {}, country: {} },
   type: {
     $v: 2,
     metadata: {},
@@ -57,6 +57,9 @@ afterEach(() => {
   vi.restoreAllMocks();
   document.body.innerHTML = "";
 });
+// Unmounted before the caches reset (after hooks run last-registered first): a mounted
+// view re-reads its texts when they are dropped.
+enableAutoUnmount(afterEach);
 
 async function mountSelectForm(initialValue: Record<string, unknown>, rows = CITIES) {
   setValueHelpCacheTtl(-1);
@@ -109,10 +112,10 @@ const optionTexts = (wrapper: Wrapper) =>
 describe("a dropdown bound to a dictionary (since 0.1.190)", () => {
   it("lists the dictionary's values in the binding's scope, after an empty option", async () => {
     const { wrapper, query } = await mountSelectForm({ country: "DE", city: "BER" });
-    const read = query.mock.calls.at(-1)![0] as {
-      filter?: unknown;
-      controls: { $limit: number; $select: string[] };
-    };
+    // the options read (a read of the value's text by key aside, since 0.1.207)
+    const read = query.mock.calls
+      .map(([req]) => req as { filter?: unknown; controls: { $limit: number; $select: string[] } })
+      .find((req) => req.controls.$limit === VALUE_HELP_OPTIONS_CAP + 1)!;
     expect(read.filter).toEqual({ country: "DE" });
     expect(read.controls.$limit).toBe(VALUE_HELP_OPTIONS_CAP + 1);
     expect(read.controls.$select).toEqual(["code", "name"]);

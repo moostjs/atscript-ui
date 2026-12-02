@@ -5,6 +5,9 @@ import { inferValueKind } from "../table/create-table-def";
 import type { ColumnValueKind } from "../table/types";
 import { coerceNumericText } from "../table/value-kind";
 import type { ResolvedValueHelp } from "./resolve";
+import { clientStore, now } from "./client-store";
+import { valueHelpDictPaths } from "./dict-paths";
+import { staleValueHelpTexts } from "./texts";
 import type { ValueHelpInfo } from "./types";
 
 export interface ValueHelpSearchOptions {
@@ -48,13 +51,14 @@ export interface ValueHelpResult {
 //
 // A form with N pickers on one dictionary mounts N `ValueHelpClient`s that
 // all fire the same initial search. Searches are shared per `Client`
-// instance: an identical request (same filter + controls) joins the one in
-// flight, and a settled result is reused for a short TTL. Keyed by the
-// `Client`, so the cache is dropped with it; `resetMetaCache()` (login /
-// logout) clears every client's cache, and so does a backend action or
-// delete run through vue-table's actions.
+// instance (its `clientStore`, next to the texts of its codes): an identical
+// request (same filter + controls) joins the one in flight, and a settled
+// result is reused for a short TTL. Dropped with the client, by
+// `resetMetaCache()` (login / logout) and by `invalidateValueHelpCache()` (a
+// backend action or delete run through vue-table's actions calls it).
 
-interface SharedSearch {
+/** A search shared on one client. @internal */
+export interface SharedSearch {
   promise: Promise<Record<string, unknown>[]>;
   /** `performance.now()`-style timestamp the response settled at; `undefined` while in flight. */
   settledAt?: number;
@@ -62,7 +66,6 @@ interface SharedSearch {
 
 const DEFAULT_VALUE_HELP_CACHE_TTL = 5000;
 let cacheTtl = DEFAULT_VALUE_HELP_CACHE_TTL;
-let searches = new WeakMap<ClientLike, Map<string, SharedSearch>>();
 
 /**
  * How long (ms) a settled value-help search is reused for an identical
@@ -75,17 +78,16 @@ export function setValueHelpCacheTtl(ms: number): void {
 }
 
 /**
- * Drop shared value-help search results — for one `client`, or for every
- * client when omitted. Call after writing to a dictionary outside the
- * built-in table actions to make pickers refetch at once.
+ * The dictionaries' data changed: drop shared value-help search results — for
+ * one `client`, or for every client when omitted — and (since 0.1.207) mark
+ * the texts of codes read from them stale: a code keeps its text until it is
+ * read again (one batched request), then the new text replaces it. The
+ * labels the bindings resolved stay (they are metadata); a dictionary whose
+ * `/meta` failed is asked again. Mounted views read their texts again. Call
+ * after writing to a dictionary outside the built-in table actions.
  */
 export function invalidateValueHelpCache(client?: ClientLike): void {
-  if (client) searches.get(client)?.clear();
-  else searches = new WeakMap();
-}
-
-function now(): number {
-  return typeof performance === "undefined" ? Date.now() : performance.now();
+  staleValueHelpTexts(client);
 }
 
 /** Cache key of a plain-JSON request; `undefined` when it holds anything else (never shared). */
@@ -114,8 +116,7 @@ function sharedQuery(
   if (cacheTtl < 0 || typeof window === "undefined") return run();
   const key = requestKey(request);
   if (key === undefined) return run();
-  let byKey = searches.get(client);
-  if (!byKey) searches.set(client, (byKey = new Map()));
+  const byKey = clientStore(client).searches;
   const hit = byKey.get(key);
   if (hit && (hit.settledAt === undefined || now() - hit.settledAt < cacheTtl)) return hit.promise;
   const entry: SharedSearch = {
@@ -140,8 +141,8 @@ function sharedQuery(
  * $select scoping).
  *
  * Consumers resolve the target's metadata once via `resolveValueHelp(url)`
- * and pass the resulting `ResolvedValueHelp` to `search()`. Label resolution
- * for cells is deliberately unsupported — cells always display raw ids.
+ * and pass the resulting `ResolvedValueHelp` to `search()`. A binding's
+ * `valueHelpSource` searches through it and fills the texts of its codes.
  *
  * Identical searches on the same `Client` are shared (see
  * {@link setValueHelpCacheTtl}).
@@ -216,18 +217,22 @@ export function valueHelpSelect(
 }
 
 /**
- * The dictionary's own fields of a value-help query — always including the
- * `valueField` the picker commits (a unique non-PK field is otherwise never fetched).
+ * The dictionary's own fields of a value-help query: in `"filter"` mode its
+ * dictionary view (`valueHelpDictPaths`), in `"form"` mode its keys, label and
+ * description — always including the `valueField` the picker commits (a
+ * unique non-PK field is otherwise never fetched).
  */
 function computeSelectFields(
   resolved: ResolvedValueHelp,
   mode: "form" | "filter",
   valueField?: string,
 ): string[] {
-  const fields = [...resolved.primaryKeys, resolved.labelField];
+  const fields =
+    mode === "filter"
+      ? [...valueHelpDictPaths(resolved)]
+      : [...resolved.primaryKeys, resolved.labelField];
   if (valueField) fields.push(valueField);
   if (resolved.descrField) fields.push(resolved.descrField);
-  if (mode === "filter") fields.push(...resolved.attrFields);
   return [...new Set(fields)];
 }
 

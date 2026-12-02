@@ -122,14 +122,16 @@ short, side-effect free, and never let untrusted content flow into the
 
 ## `@ui.dict.*` — value-help (FK target) annotations
 
-When a table column is a foreign-key reference (`@db.rel.FK`), the
-table doesn't show the raw ID — it shows a label resolved from the
-referenced row. The referenced interface declares which fields play
-which role with the `@ui.dict.*` family:
+When a table column is a foreign-key reference (`@db.rel.FK`) or a
+`@ui.valueHelp` binding, and the referenced interface declares its label
+with `@ui.dict.label`, the table shows the ID together with that label
+(`Laptops (2)`) — read from the referenced table by key (since 0.1.207).
+The referenced interface declares which fields play which role with the
+`@ui.dict.*` family:
 
 | Annotation            | Node                | Purpose                                                                                                           |
 | --------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `@ui.dict.label`      | `prop`              | Primary display field for value-help and `ref`-type cells.                                                        |
+| `@ui.dict.label`      | `prop`              | The label of every code bound to the dictionary, and the pickers' row text. Optional arrangement (since 0.1.207). |
 | `@ui.dict.descr`      | `prop`              | Secondary description in the value-help picker.                                                                   |
 | `@ui.dict.attr`       | `prop`              | Additional attribute column in table-mode value-help. Repeatable.                                                 |
 | `@ui.dict.filterable` | `prop`              | Filterable in the picker UI (surfaced via `meta.fields[name].filterable`).                                        |
@@ -152,8 +154,12 @@ export interface Category {
 ```
 
 When the parent table references `Category`, its `categoryId` column
-renders the category's `name`, and the filter dialog's value-help
-typeahead searches against `name` / `description`.
+renders the category's `name` with the ID (`Laptops (2)`; `@ui.dict.label
+'text'` shows the name alone), its filter chips show it too while the filter
+stays on the ID, and the filter dialog's value-help typeahead searches
+against `name` / `description`. Loading, fallbacks and the binding's own
+`@ui.valueHelp.label`:
+[A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
 
 ::: tip Read server-side
 `@ui.dict.filterable` / `@ui.dict.sortable` / `@ui.dict.searchable` are
@@ -171,9 +177,13 @@ editor check them. All three apply to `prop` and `type`.
   Host references in its filter (`country = Customer.country`, since 0.1.190)
   apply in forms only.
 - `@ui.valueHelp.column` (since 0.1.190, `prop` only) — the columns of the
-  binding's filter dialog, in order:
+  binding's filter dialog and (since 0.1.207) its inline filter dropdown, in
+  order:
   [Dialog columns](/forms/references#dialog-columns-ui-valuehelp-column).
   `@ui.valueHelp.fill` (same release) applies in forms only.
+- `@ui.valueHelp.label 'field', 'arrangement'?` (since 0.1.207, `prop` only) —
+  the binding's label instead of the dictionary's `@ui.dict.label`:
+  [Another field as the label](/forms/references#another-field-as-the-label-ui-valuehelp-label).
 - `@ui.valueHelp.distinct` — offers the column's own stored values in the table
   filters: [Distinct values](/tables/filtering#distinct-values).
 - `@ui.literalLabel` — labels one literal of a union, or (since 0.1.165) one
@@ -182,10 +192,11 @@ editor check them. All three apply to `prop` and `type`.
 - `@ui.valueLabel 'field', 'arrangement'?` (since 0.1.190, `prop` only) — the
   column's value is a code shown with the text of a sibling field
   (`Berlin (BER)`; `'keyText'` `BER (Berlin)`, `'text'` `Berlin`) in cells and
-  export. The text field is fetched with the column (it joins `selectWith`), so
-  it may be `@ui.table.exclude`. Sorting and filtering stay on the code, and
-  filter chips show the code. Not next to `@ui.literalLabel`:
-  [A code with its text](/forms/references#a-code-with-its-text-ui-valuelabel).
+  export, where it wins over a dictionary label. The text field is fetched with
+  the column (it joins `selectWith`), so it may be `@ui.table.exclude`. Sorting
+  and filtering stay on the code; filter chips (no row) show the dictionary's
+  label, if any. Not next to `@ui.literalLabel`:
+  [A code with its text](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel).
 
 ## `@ui.type` — shared renderer override
 

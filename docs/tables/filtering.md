@@ -502,9 +502,16 @@ field) from one of four sources, in this order:
 3. a **literal union** (`'open' | 'closed'`) — static options;
 4. **distinct values** of the column (`@ui.valueHelp.distinct`).
 
-A dictionary picker (1, 2) lists the target's rows by `@ui.dict.label` and
-searches the target's controller. The result is a plain `eq` (or `OR` of `eq`s)
-on the column; the picker is purely a UI affordance.
+A dictionary picker (1, 2) lists the target's rows by their label (the
+binding's `@ui.valueHelp.label`, else `@ui.dict.label`) and searches the
+target's controller. The result is a plain `eq` (or `OR` of `eq`s) on the
+column; the picker is purely a UI affordance. With a declared label the filter
+chips show the picked codes with their text (`Laptops (2)`, since 0.1.207),
+arranged as in the cells, while the query filters by the code — see
+[A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
+The filter dialog's chips of conditions still being edited show only the texts
+already known (a value picked from its list, a code the table shows): typing a
+code reads nothing.
 
 #### Dictionary bindings
 
@@ -514,17 +521,22 @@ pins with `=` are hidden from the picker's columns and filter inputs — see
 Conditions that name a field of the form (`country = Customer.country`, since
 0.1.190) apply in forms only: in the filter bar the picker shows the list
 without them. `@ui.valueHelp.column` (since 0.1.190) sets the columns of the
-filter dialog — exactly those dictionary fields, in order; the inline dropdown
-keeps the key / label view. Every read selects the committed field, the
-columns and the fill targets.
+filter dialog and, since 0.1.207, of the inline dropdown too — exactly those
+dictionary fields, in order; without it both list the dictionary's fields
+(key, label, description, `@ui.dict.attr`) minus the fields the binding pins. The dropdown fetches only
+the columns it shows. Every read selects the committed field, the columns and
+the fill targets. The rows the pickers read also fill the texts of the codes
+(since 0.1.207), so a picked code shows its text without another request.
 
 A dictionary column with `@ui.type 'select'` (since 0.1.190) picks from a
 checklist of the dictionary's values, like a literal union, once they load;
-with more than 200 values it keeps the dictionary picker.
-A column whose code shows with its text
-([`@ui.valueLabel`](/forms/references#a-code-with-its-text-ui-valuelabel),
-since 0.1.190) still filters and sorts on the code, and its filter chips show
-the code.
+with more than 200 values it keeps the dictionary picker. Since 0.1.207 the
+chips of its inline field word the values as the cells do (`Berlin (BER)`),
+not with the checklist's text (`Berlin — Capital`).
+A column whose code shows with a text of its row
+([`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel),
+since 0.1.190) still filters and sorts on the code; its filter chips have no
+row and show the dictionary's label, if the binding declares one, else the code.
 If the dictionary answers 4xx — the caller cannot read it — that table's column
 falls back to a free-text filter instead of an empty picker, until the table
 reloads.

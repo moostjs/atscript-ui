@@ -336,6 +336,8 @@ function createLocalState(): ReactiveTableState {
     displayColumns: props.displayColumns,
     limit: props.limit,
     queryOnMount: props.queryOnMount,
+    clientFactory: props.clientFactory,
+    timeZone: () => props.timeZone,
     selection: { rowValueFn: props.rowValueFn, selectedRows, querySelection },
     model: { filterFields, columnNames, columnWidths, sorters },
     actions: {
@@ -353,7 +355,6 @@ function createLocalState(): ReactiveTableState {
     components: props.components,
     formTypes: props.formTypes,
     formComponents: props.formComponents,
-    clientFactory: props.clientFactory,
   });
   watch(
     () => props.rows,
@@ -361,14 +362,6 @@ function createLocalState(): ReactiveTableState {
   );
   return localState;
 }
-
-// A `:time-zone` re-provides the cell locale for the subtree (language kept),
-// so cells and date filters never disagree about what day it is.
-const parentLocale = useCellLocale();
-provideCellLocale(() => ({
-  language: parentLocale.locale.value,
-  timezone: props.timeZone ?? parentLocale.timezone.value,
-}));
 
 const hasUnsupportedFilterListener = useHasEmitListener("onUnsupportedFilter");
 const hasFieldsDroppedListener = useHasEmitListener("onFieldsDropped");
@@ -426,6 +419,14 @@ const state = localMode
       preset: props.preset,
       displayColumns: props.displayColumns,
     });
+
+// The subtree's cell locale (language kept) takes the table's zone (`state.timeZone`: a
+// `:time-zone`, else the cell locale's), so a custom cell reading it and the table agree.
+const parentLocale = useCellLocale();
+provideCellLocale(() => ({
+  language: parentLocale.locale.value,
+  timezone: state.timeZone.value,
+}));
 
 /** A column's key in a `displayColumns` / `columns` list. */
 const listKey = (c: { key?: string; path?: string }) => c.key ?? c.path;
@@ -610,6 +611,11 @@ defineExpose({ state, navBridge });
     :remove-filter-field="state.removeFilterField"
     :actions="state.actions"
     :prompt="state.prompt"
+    :value-text="state.valueText"
+    :load-value-texts="state.loadValueTexts"
+    :text-options="state.textOptions.value"
+    :cell-text="state.cellText"
+    :cell-items="state.cellItems"
   />
 
   <component

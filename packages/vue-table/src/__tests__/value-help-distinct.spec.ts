@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { flushPromises, mount } from "@vue/test-utils";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, ref, shallowRef } from "vue";
 import {
   activateUiTexts,
@@ -56,6 +56,9 @@ afterEach(() => {
   resetMetaCache();
   resetDefaultClientFactory();
 });
+// Unmounted before the caches reset (after hooks run last-registered first): a mounted
+// view re-reads its texts when they are dropped.
+enableAutoUnmount(afterEach);
 
 async function mountDialog(col: ColumnDef) {
   const Wrapper = defineComponent({
@@ -148,9 +151,9 @@ describe("AsFilterValueHelp — the table's client factory", () => {
     const Host = defineComponent({
       setup() {
         provideTableContext({
-          state: { tableDef: shallowRef(null) } as never,
+          // the context's factory is the state's
+          state: { tableDef: shallowRef(null), clientFactory: tableFactory } as never,
           client: {} as never,
-          clientFactory: tableFactory as never,
           controls: {},
         });
         return () => h(AsFilterValueHelp as never, { column: column(), modelValue: [] });
