@@ -28,12 +28,12 @@ pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescrip
 
 ### Ecosystem versions
 
-The packages peer on the ecosystem release they were built against. The ranges published by 0.1.206:
+The packages peer on the ecosystem release they were built against. The ranges published by 0.1.207:
 
 | Peer                                                                  | Range      |
 | --------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.32`  |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.210` |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.33`  |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.211` |
 | `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`)           | `^0.3.0`   |
 | `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages) | `^0.7.14`  |
 | `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)     | `^0.8.9`   |
@@ -56,6 +56,7 @@ from.
 
 When upgrading from 0.1.206 or earlier (to 0.1.207):
 
+- Changed: the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.211 and `@atscript/core` / `@atscript/typescript` (and `unplugin-atscript`) 0.2.33 (see [Ecosystem versions](#ecosystem-versions)).
 - New: a code bound to a dictionary — an FK (`@db.rel.FK`) or a `@ui.valueHelp` binding — shows with the text of its dictionary row when the dictionary declares `@ui.dict.label`: table cells (number cells too), export, filter chips, read-only form fields, a read-only dropdown and the reference field while it is not focused (`Laptops (2)`). The tables guide described this for FK columns; it never worked before. Sorting, filtering and search stay on the code. A text is read only where it shows — an editable input reads none, and the filter dialog's draft chips use only the texts already known: from the dictionary's controller by key, in the binding's `@ui.valueHelp` scope, one request per dictionary for the codes a page (or a scrolled range of rows) brings, cached — the 10 000 most recently read per dictionary — and filled by the pickers' rows; codes show first. A code shows alone when no row holds it, several rows hold it with different texts, its text is empty or the label field is not readable for the caller. A dictionary whose `/meta` fails (403, 404, no network) is asked once per session; a failed lookup shows its codes alone and asks again after 30 s, also in a view that does not render again. Limitations: a dictionary keyed by more than one field gets no lookup, nor does a binding whose filter refers to host values (`targetField = Host.field`) when its key is not the dictionary's single primary key. See [A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
 - Changed: a table or form now reads the `/meta` of each dictionary whose codes it shows (once per session) to learn whether it declares a label; with a label, one lookup request per dictionary per page follows. A dictionary that already had `@ui.dict.label` now labels the codes everywhere — `@ui.dict.label 'text'` shows the text alone, `'keyText'` `2 (Laptops)`; a field's own `@ui.valueLabel` sibling still wins where its row is at hand.
 - New: `@ui.dict.label` takes an optional arrangement (`textKey` default, `keyText`, `text`), and `@ui.valueHelp.label 'field', 'arrangement'?` names another field of the dictionary as one binding's label — also the text its pickers show for each row. The compiler checks both; the editor completes the field. See [Another field as the label](/forms/references#another-field-as-the-label-ui-valuehelp-label).
