@@ -21,6 +21,22 @@ export function dbAnnotationsPlugin(): TAtscriptPlugin {
       return {
         annotations: {
           db: {
+            // Fields the database fills on insert (`db-defaults.spec.ts`).
+            default: {
+              $self: new AnnotationSpec({
+                description: "Static database default.",
+                nodeType: ["prop"],
+                argument: { name: "value", type: "value" },
+              }),
+              uuid: new AnnotationSpec({
+                description: "UUID database default.",
+                nodeType: ["prop"],
+              }),
+              increment: new AnnotationSpec({
+                description: "Auto-increment database default.",
+                nodeType: ["prop"],
+              }),
+            },
             onUpdate: {
               now: new AnnotationSpec({
                 description: "Update stamp the server sets on every update.",

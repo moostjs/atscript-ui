@@ -166,6 +166,51 @@ Optional objects, arrays (multiselect and tags included), tuples and unions
 keep their own controls in both modes — "Add …", "Not set" and remove, as
 before. `T | null` is a union: declare `T?` for a plain input.
 
+### Fields the database fills
+
+_Since 0.1.206._ On a create form, a field the database fills when an insert
+leaves it out is an optional field, declared optional or not — the fields
+`@atscript/db` makes optional on insert: every `@db.default*`
+(`@db.default <value>`, `@db.default.uuid`, `.increment`, `.now`, `.store`).
+
+```atscript
+@meta.id
+@db.default.uuid
+@ui.form.hidden
+ID: string.uuid          // left out of a create: the database issues the key
+
+@db.default.now
+createdAt: number.timestamp
+
+@db.default 'normal'
+priority: 'low' | 'normal' | 'high'
+```
+
+- **It starts unset**: a new form, `reset()` and an added object row leave it
+  out unless it has a `@meta.default` or `@ui.form.fn.value`.
+- **Emptied, it is unset again**, in both modes — a create leaves it out and
+  the database default applies.
+- **It is validated only when it holds a value**: what the user types is
+  checked (an invalid UUID fails) and sent as usual.
+- It is offered like any optional field: a plain input in the business mode
+  (a select gets its empty option), the tri-state in the technical mode.
+- Compiled types and served `/meta` types alike: `/meta` serves the
+  `@db.default*` annotations.
+- An **edit form** (`mode: "edit"`) is unchanged: the field holds the stored
+  row's value and is as required as its type says.
+- Where the database fills it: at any depth (embedded objects, object rows of
+  an array, `T | null`), but not below a tuple or a union of several types,
+  where it fills none.
+
+A select starts on its empty option and a checkbox unchecked, while the
+database stores its default. To show the default, give the field a
+`@meta.default` as well: the form then starts with it and sends it.
+
+Before 0.1.206 such a field started with its type's value — `""` for a
+hidden `string.uuid` key, which failed "Invalid UUID format" and blocked the
+submit without a visible error; `0` for an auto-increment key or a
+`@db.default.now` timestamp; a select's first option — and the form sent it.
+
 ### Choosing the mode
 
 The most specific setting wins: the field's `@ui.form.optionalMode` ▸ the
@@ -286,10 +331,11 @@ calls [`normalizeLoadedEmpty`](/api/ui#normalizeloadedempty-def-value-opts).
 
 ::: tip Optional fields and database defaults
 
-- **A checkbox whose column defaults to `true`** (`flag?: boolean` with
-  `@db.default true`): untouched it shows unchecked, but a create leaves it
-  out and the database stores `true`. Add `@meta.default true` — the form then
-  starts checked and sends `true`.
+- **A checkbox whose column defaults to `true`** (`@db.default true`,
+  optional or not — see [Fields the database fills](#fields-the-database-fills)):
+  untouched it shows unchecked, but a create leaves it out and the database
+  stores `true`. Add `@meta.default true` — the form then starts checked and
+  sends `true`.
 - **A unique-indexed optional text** (`@db.index.unique`): emptied on an edit
   form it holds `""`, which is a value for the index, so a second emptied row
   conflicts. Give the field `@expect.minLength 1` (it then empties to `null`)
@@ -603,6 +649,9 @@ formRef.value?.setErrors({ "address.street": "Unknown address" });
 - a scalar [reference](/forms/references#in-a-new-form) field the form
   renders as a picker is unset without a default, required or not (since
   0.1.197);
+- a field the database fills ([`@db.default*`](#fields-the-database-fills))
+  is unset without a `@meta.default` / `@ui.form.fn.value` default — on an
+  edit form too, which a reset turns into a new record's form (since 0.1.206);
 - optional fields without a default are absent — an optional object or
   union that was switched on is off again;
 - rows added to an array are gone;

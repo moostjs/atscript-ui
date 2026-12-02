@@ -43,7 +43,9 @@ All Tier-2 defaults are exported from `@atscript/vue-form` and can be
 imported by name when you want to reuse one inside a custom renderer.
 An optional scalar field renders the same input as a required one; the
 "Not set" tri-state is the opt-in technical mode — see
-[Optional fields](/forms/validation#optional-fields).
+[Optional fields](/forms/validation#optional-fields). On a create form a
+field the database fills (`@db.default*`) is optional too — see
+[Fields the database fills](/forms/validation#fields-the-database-fills).
 
 ### A narrow type map
 

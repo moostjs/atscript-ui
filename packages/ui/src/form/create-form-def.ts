@@ -46,9 +46,10 @@ import {
   UI_TYPE,
   UI_LITERAL_LABEL,
 } from "../shared/annotation-keys";
-import { isEmptyMember, isPureLiteralUnion } from "../value-help/extract-literals";
+import { isPureLiteralUnion } from "../value-help/extract-literals";
 import { extractValueHelp, isValueHelpPicker } from "../value-help/extract-ref";
 import { isSkippedNavField } from "./skipped-nav";
+import { columnHas, isDbDefaulted, soleValueMember } from "./db-column";
 import { AS_UI_MESSAGES, type AsUiMessageCode } from "../messages";
 import { isServedType } from "../i18n/model-texts";
 
@@ -93,6 +94,15 @@ export interface CreateFormDefOptions {
    * `@db.default.now`, or is an `@db.onUpdate.inc` counter (`0`). Since
    * 0.1.154; `@db.onUpdate.inc` since 0.1.159.
    *
+   * `"create"` makes a field the database fills when an insert leaves it out
+   * — a `@db.default*`, the fields `@atscript/db` makes optional on insert —
+   * an optional one: its def's `prop` is a view of the type's prop with
+   * `optional: true`, so it is offered, emptied and validated as an optional
+   * field, and a create leaves it out when empty. At the same places as the
+   * update stamps: any depth, but not a reference to another field, an array
+   * element, or below a tuple or a union of several types (the database fills
+   * none there). Since 0.1.206.
+   *
    * `"edit"` also sets `FormDef.edit`: an emptied optional field then holds
    * its empty value (`""`, `null` or `false`; business mode, see
    * `emptiedValue`), so a whole-record update clears it too. Since 0.1.205.
@@ -101,19 +111,27 @@ export interface CreateFormDefOptions {
 }
 
 /**
+ * How the server writes the fields at a place of the def: `"create"` — an
+ * insert, which fills a `@db.default*` field it leaves out; `"edit"` — an
+ * update, which sets the update-stamped fields; `undefined` — below a tuple or
+ * a union of several types, where it does neither.
+ */
+type TWrite = "create" | "edit" | undefined;
+
+/**
  * The object defs, and the array / union / tuple field defs, under
  * construction (innermost last). A recursive type reached again inside its own
  * build reuses the def being built, so the def graph gets a cycle instead of
  * an endless expansion: a tree's `children` items are the same def at every
  * depth, built once. A field def is reused only at the same path relative to
  * its object def, so a reused field always sits where it was built. Both are
- * per mode (`edit`), which shapes the defs.
+ * per {@link TWrite}, which shapes the defs.
  */
-const defsInProgress: { type: TAtscriptAnnotatedType; edit: boolean; def: FormDef }[] = [];
+const defsInProgress: { type: TAtscriptAnnotatedType; write: TWrite; def: FormDef }[] = [];
 const fieldsInProgress: {
   prop: TAtscriptAnnotatedType;
   path: string;
-  edit: boolean;
+  write: TWrite;
   field: FormFieldDef;
   /** Unnamed copies of `field` (see `unnamed`), filled once it is built. */
   copies: FormFieldDef[];
@@ -158,12 +176,12 @@ function unnamed(field: FormFieldDef): FormFieldDef {
  * becomes a nested object field, since inlining it would never end.
  */
 export function createFormDef(type: TAtscriptAnnotatedType, opts?: CreateFormDefOptions): FormDef {
-  const edit = opts?.mode === "edit";
-  const def = buildFormDef(type, edit, opts ?? {});
+  const write = opts?.mode === "edit" ? "edit" : "create";
+  const def = buildFormDef(type, write, opts ?? {});
   // The marks travel with the def: a renderer reads them off the def, whatever wraps it (a
   // reactive proxy loses the identity of `type`).
   if (isServedType(type)) def.served = true;
-  if (edit) def.edit = true;
+  if (write === "edit") def.edit = true;
   return def;
 }
 
@@ -173,12 +191,12 @@ export function createFormDef(type: TAtscriptAnnotatedType, opts?: CreateFormDef
  */
 function buildFormDef(
   type: TAtscriptAnnotatedType,
-  edit: boolean,
+  write: TWrite,
   root?: CreateFormDefOptions,
 ): FormDef {
   // Non-object types: single leaf field (never pushed down)
   if (type.type.kind !== "object") {
-    const rootField = createFieldDef("", type, edit);
+    const rootField = createFieldDef("", type, write);
     const fields = [rootField];
     return { type, rootField, fields, mainFields: fields, pushDownFields: [], flatMap: new Map() };
   }
@@ -186,7 +204,7 @@ function buildFormDef(
   // A nested def reached again inside its own build is the one being built.
   // The root's is never reused (root options shape it alone).
   if (!root) {
-    const reached = defsInProgress.find((e) => e.type === type && e.edit === edit);
+    const reached = defsInProgress.find((e) => e.type === type && e.write === write);
     if (reached) return reached.def;
   }
 
@@ -195,7 +213,8 @@ function buildFormDef(
   const flatMap = flattenAnnotatedType(objectType, { excludePhantomTypes: false });
   const opts: CreateFormDefOptions | undefined = root && {
     ...root,
-    versionColumn: root.versionColumn ?? (edit ? findVersionColumn(flatMap) : undefined),
+    versionColumn:
+      root.versionColumn ?? (write === "edit" ? findVersionColumn(flatMap) : undefined),
   };
 
   const fields: FormFieldDef[] = [];
@@ -212,9 +231,9 @@ function buildFormDef(
   rootField.objectDef = def;
 
   let collected: CollectedField[];
-  if (!root) defsInProgress.push({ type, edit, def });
+  if (!root) defsInProgress.push({ type, write, def });
   try {
-    collected = collectFields(objectType, flatMap, edit, opts);
+    collected = collectFields(objectType, flatMap, write, opts);
   } finally {
     if (!root) defsInProgress.pop();
   }
@@ -247,7 +266,7 @@ interface CollectedField {
 function collectFields(
   objectType: TAtscriptAnnotatedType<TAtscriptTypeObject>,
   flatMap: Map<string, TAtscriptAnnotatedType>,
-  edit: boolean,
+  write: TWrite,
   opts: CreateFormDefOptions | undefined,
 ): CollectedField[] {
   const fields: CollectedField[] = [];
@@ -293,7 +312,7 @@ function collectFields(
       structuredPrefixes.add(path + ".");
     }
 
-    const field = createFieldDef(path, originalProp, edit);
+    const field = createFieldDef(path, originalProp, write);
     if (isValueHelpPicker(originalProp)) field.picker = true;
     fields.push({
       field,
@@ -421,25 +440,25 @@ function keepWritableFills(fields: CollectedField[]): void {
 // ── Unified field def creation ───────────────────────────────
 
 /**
- * Creates a FormFieldDef from any ATScript annotated type. `edit`: the form
- * edits a stored row (`CreateFormDefOptions.mode`).
+ * Creates a FormFieldDef from any ATScript annotated type. `write`: how the
+ * server writes it ({@link TWrite}, from `CreateFormDefOptions.mode`).
  *
  * An array, union or tuple reached again at the same path inside its own
  * build (an array item, a union variant or a tuple item of a recursive alias)
  * gets the field def under construction. Every other recursion passes an
  * object def, which `defsInProgress` catches, so the build always ends.
  */
-function createFieldDef(path: string, prop: TAtscriptAnnotatedType, edit: boolean): FormFieldDef {
+function createFieldDef(path: string, prop: TAtscriptAnnotatedType, write: TWrite): FormFieldDef {
   const kind = prop.type.kind;
-  if (kind === "" || kind === "object") return buildFieldDef(path, prop, edit);
+  if (kind === "" || kind === "object") return buildFieldDef(path, prop, write);
   const reached = fieldsInProgress.find(
-    (e) => e.prop === prop && e.path === path && e.edit === edit,
+    (e) => e.prop === prop && e.path === path && e.write === write,
   );
   if (reached) return reached.field;
-  const building = { prop, path, edit, field: {} as FormFieldDef, copies: [] as FormFieldDef[] };
+  const building = { prop, path, write, field: {} as FormFieldDef, copies: [] as FormFieldDef[] };
   fieldsInProgress.push(building);
   try {
-    const field = Object.assign(building.field, buildFieldDef(path, prop, edit));
+    const field = Object.assign(building.field, buildFieldDef(path, prop, write));
     for (const copy of building.copies) Object.assign(copy, field, { name: "" });
     return field;
   } finally {
@@ -447,7 +466,18 @@ function createFieldDef(path: string, prop: TAtscriptAnnotatedType, edit: boolea
   }
 }
 
-function buildFieldDef(path: string, prop: TAtscriptAnnotatedType, edit: boolean): FormFieldDef {
+function buildFieldDef(
+  path: string,
+  typeProp: TAtscriptAnnotatedType,
+  write: TWrite,
+): FormFieldDef {
+  // The server fills and stamps a property only (`path`): no array element or
+  // union member (`T | null`'s column is the property's own, read by `columnHas`).
+  // On a create form a field the database fills is optional: a view of the prop.
+  const prop =
+    write === "create" && path !== "" && !typeProp.optional && isDbDefaulted(typeProp)
+      ? (Object.create(typeProp, { optional: { value: true } }) as TAtscriptAnnotatedType)
+      : typeProp;
   const kind = prop.type.kind;
   const name = path.slice(path.lastIndexOf(".") + 1);
   const allStatic = !hasComputedAnnotations(prop);
@@ -464,10 +494,9 @@ function buildFieldDef(path: string, prop: TAtscriptAnnotatedType, edit: boolean
   const valueHelpInfo = extractValueHelp(prop);
   // A server-computed annotation is valid only on a top-level field, so it
   // alone marks the field — no path bookkeeping. An edit form's update stamp
-  // is just as server-owned — on a property only (`path`): the server stamps
-  // no array element / union member (`T | null`'s is the property's own, read
-  // by `isUpdateStamped`).
-  const derived = isServerComputed(prop) || (edit && path !== "" && isUpdateStamped(prop));
+  // is just as server-owned.
+  const derived =
+    isServerComputed(prop) || (write === "edit" && path !== "" && isUpdateStamped(prop));
   const base = {
     path,
     prop,
@@ -510,7 +539,7 @@ function buildFieldDef(path: string, prop: TAtscriptAnnotatedType, edit: boolean
       type: "array",
       customType: isTags ? "tags" : isMultiselect ? "multiselect" : customType,
       itemType: arrayType.of,
-      itemField: labelledBy(createFieldDef("", arrayType.of, edit), prop),
+      itemField: labelledBy(createFieldDef("", arrayType.of, write), prop),
     } as FormArrayFieldDef;
   }
 
@@ -520,7 +549,7 @@ function buildFieldDef(path: string, prop: TAtscriptAnnotatedType, edit: boolean
       ...base,
       type: "object",
       customType,
-      objectDef: buildFormDef(prop, edit),
+      objectDef: buildFormDef(prop, write),
     } as FormObjectFieldDef;
   }
 
@@ -530,9 +559,12 @@ function buildFieldDef(path: string, prop: TAtscriptAnnotatedType, edit: boolean
       return { ...base, type: uiType ?? "select" };
     }
 
-    // The server sets an update stamp below `T | null`, not below a union of
+    // The server fills and stamps below `T | null`, not below a union of
     // several value types.
-    const unionVariants = createUnionVariants(prop, edit && soleValueMember(prop) !== undefined);
+    const unionVariants = createUnionVariants(
+      prop,
+      soleValueMember(prop) === undefined ? undefined : write,
+    );
     if (unionVariants.length > 1) {
       return { ...base, type: "union", customType, unionVariants } as FormUnionFieldDef;
     }
@@ -564,8 +596,10 @@ function buildFieldDef(path: string, prop: TAtscriptAnnotatedType, edit: boolean
       ...base,
       type: "tuple",
       customType,
-      // Not `edit`: the server stamps no field below a tuple.
-      itemFields: tupleType.items.map((item, i) => unnamed(createFieldDef(String(i), item, false))),
+      // The server fills and stamps no field below a tuple.
+      itemFields: tupleType.items.map((item, i) =>
+        unnamed(createFieldDef(String(i), item, undefined)),
+      ),
     } as FormTupleFieldDef;
   }
 
@@ -731,7 +765,7 @@ function isChildOfStructured(path: string, prefixes: Set<string>): boolean {
  * Iterates top-level items directly — one variant per item.
  */
 export function buildUnionVariants(typeDef: TAtscriptAnnotatedType): FormUnionVariant[] {
-  return createUnionVariants(typeDef, false);
+  return createUnionVariants(typeDef, undefined);
 }
 
 /**
@@ -746,13 +780,13 @@ function labelledBy(field: FormFieldDef, outer: TAtscriptAnnotatedType): FormFie
   return field;
 }
 
-function createUnionVariants(typeDef: TAtscriptAnnotatedType, edit: boolean): FormUnionVariant[] {
+function createUnionVariants(typeDef: TAtscriptAnnotatedType, write: TWrite): FormUnionVariant[] {
   const complex = typeDef.type as TAtscriptTypeComplex;
   const items = complex.items ?? [typeDef];
   const variants: FormUnionVariant[] = [];
 
   for (const item of items) {
-    const v = createVariant(item, edit);
+    const v = createVariant(item, write);
     if (v.itemField) labelledBy(v.itemField, typeDef);
     if (items.length > 1) {
       v.label = `${String(variants.length + 1)}. ${v.label}`;
@@ -764,7 +798,7 @@ function createUnionVariants(typeDef: TAtscriptAnnotatedType, edit: boolean): Fo
 }
 
 /** Creates a single union variant from an annotated type item. */
-function createVariant(def: TAtscriptAnnotatedType, edit: boolean): FormUnionVariant {
+function createVariant(def: TAtscriptAnnotatedType, write: TWrite): FormUnionVariant {
   const kind = def.type.kind;
 
   if (kind === "object") {
@@ -773,8 +807,8 @@ function createVariant(def: TAtscriptAnnotatedType, edit: boolean): FormUnionVar
     return {
       ...(label === undefined ? typeLabel("object") : { label, labelText: label }),
       type: def,
-      def: buildFormDef(def, edit),
-      itemField: hasComponent ? createFieldDef("", def, edit) : undefined,
+      def: buildFormDef(def, write),
+      itemField: hasComponent ? createFieldDef("", def, write) : undefined,
     };
   }
 
@@ -784,7 +818,7 @@ function createVariant(def: TAtscriptAnnotatedType, edit: boolean): FormUnionVar
     return {
       ...typeLabel(dt === "phantom" ? "item" : dt),
       type: def,
-      itemField: createFieldDef("", def, edit),
+      itemField: createFieldDef("", def, write),
       designType: dt,
     };
   }
@@ -793,7 +827,7 @@ function createVariant(def: TAtscriptAnnotatedType, edit: boolean): FormUnionVar
   return {
     ...typeLabel(kind),
     type: def,
-    itemField: createFieldDef("", def, edit),
+    itemField: createFieldDef("", def, write),
   };
 }
 
@@ -808,30 +842,9 @@ export function isServerComputed(prop: TAtscriptAnnotatedType): boolean {
   return meta.has(DB_COLUMN_DERIVED) || meta.has(DB_COMPUTE) || meta.has(DB_COMPUTE_HOST);
 }
 
-/**
- * An update-stamped field (see `CreateFormDefOptions.mode`). Read off the prop,
- * or — as `@atscript/db` does — off the one value member of `T | null`, unless
- * the prop references another field.
- */
+/** An update-stamped field (see `CreateFormDefOptions.mode`), read as {@link columnHas} reads it. */
 function isUpdateStamped(prop: TAtscriptAnnotatedType): boolean {
-  if (isServerStampedOnUpdate(prop.metadata)) return true;
-  const member = prop.ref?.field ? undefined : soleValueMember(prop);
-  return member !== undefined && isServerStampedOnUpdate(member.metadata);
-}
-
-/** The one non-`null` / `undefined` member of a (nested) union, if there is exactly one. */
-function soleValueMember(prop: TAtscriptAnnotatedType): TAtscriptAnnotatedType | undefined {
-  if (prop.type.kind !== "union") return undefined;
-  const members = new Set<TAtscriptAnnotatedType>();
-  const visit = (t: TAtscriptAnnotatedType): void => {
-    if (t.type.kind === "union") {
-      for (const item of (t.type as TAtscriptTypeComplex).items) visit(item);
-    } else if (!isEmptyMember(t)) {
-      members.add(t);
-    }
-  };
-  visit(prop);
-  return members.size === 1 ? members.values().next().value : undefined;
+  return columnHas(prop, isServerStampedOnUpdate);
 }
 
 function capitalize(s: string): string {

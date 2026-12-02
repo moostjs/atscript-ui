@@ -10,6 +10,7 @@ import { META_DEFAULT, UI_FORM_FN_VALUE } from "../shared/annotation-keys";
 import { resolveFieldProp } from "../shared/field-resolver";
 import { isExactNumberText } from "../shared/exact-number";
 import { isValueHelpPicker } from "../value-help/extract-ref";
+import { isDbDefaulted, soleValueMember } from "./db-column";
 
 // ── Path utilities ──────────────────────────────────────────
 
@@ -169,26 +170,36 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
   resolver?: TFormValueResolver,
 ): { value: TAtscriptDataType<T> } {
   const resolve = resolver ?? defaultValueResolver;
-  // A scalar property the form renders as a value-help picker (a foreign key,
-  // a dictionary reference) starts unset unless it has a default: the
-  // structural `0` / `""` is never a valid key. Only a named property of an
-  // object built here — not `type` itself (an optional field switched on keeps
-  // its value), an array item, a tuple position or a union-typed field (no
-  // picker: a union or select renders it).
-  const pickers = new Map<string, TAtscriptAnnotatedType>();
+  // Properties that start unset unless they have a default: a scalar the form
+  // renders as a value-help picker (the structural `0` / `""` is never a valid
+  // key; a union-typed field is no picker) and a field the database fills
+  // (`@db.default*`; a new record leaves it to the database, as a create form
+  // does — not below a tuple or a union of several types, where it fills none).
+  // Only a named property of an object built here — not `type` itself (an
+  // optional field switched on keeps its value), an array item or a tuple
+  // position.
+  const startUnset = new Map<string, TAtscriptAnnotatedType>();
   const unset: string[] = [];
+  // Paths of the tuples and unions of several types built here.
+  const ambiguous: string[] = [];
+  const filledAt = (path: string) =>
+    !ambiguous.some((a) => a === "" || path === a || path.startsWith(`${a}.`));
   let value = createDataFromAnnotatedType(type, {
     mode: (prop, path) => {
       const resolved = resolve(prop, path);
       if (resolved !== undefined) return resolved;
-      if (pickers.get(path) === prop) {
+      const kind = prop.type.kind;
+      if (startUnset.get(path) === prop) {
         unset.push(path);
-      } else if (prop.type.kind === "object") {
+      } else if (kind === "object") {
+        const filled = filledAt(path);
         for (const [key, child] of (prop.type as TAtscriptTypeObject).props) {
-          if (isValueHelpPicker(child)) {
-            pickers.set(joinPath(path, key), child);
+          if (isValueHelpPicker(child) || (filled && isDbDefaulted(child))) {
+            startUnset.set(joinPath(path, key), child);
           }
         }
+      } else if (kind === "tuple" || (kind === "union" && soleValueMember(prop) === undefined)) {
+        ambiguous.push(path);
       }
       return undefined;
     },

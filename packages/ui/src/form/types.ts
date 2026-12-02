@@ -19,6 +19,7 @@ export interface TFormAction {
 export interface FormFieldDef {
   /** Dot-separated path relative to the parent data context. `''` = root. */
   path: string;
+  /** The prop the field edits — on a create form an optional view of a `@db.default*` one (see `CreateFormDefOptions.mode`). */
   prop: TAtscriptAnnotatedType;
   /**
    * Render-key the renderer dispatches on. For structured kinds (array,

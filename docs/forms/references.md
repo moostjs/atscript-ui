@@ -614,10 +614,12 @@ customerId: CustomersTable.id
 ```
 
 A reference with a `@db.default*` of its own — a `@db.rel.FK` field or a
-`@ui.valueHelp` binding — is the exception while the user leaves it untouched:
-the form is sent without it, and the database fills it. The database fills
-defaults only on insert, so once the × has emptied the field the user picks a
-reference again (or resets the form); the emptied value fails as above.
+`@ui.valueHelp` binding — is the exception on a create form: it is an
+[optional field](/forms/validation#fields-the-database-fills) there, sent
+without a value unless the user picks one, and the database fills it. The ×
+leaves it unset again (since 0.1.206; before, the emptied value failed as
+above). On an edit form it stays required: the database fills defaults only on
+insert.
 
 These keep the value a plain field of their type gets (`0` for a number,
 `""` for a string), and the form accepts it as before:
@@ -674,9 +676,8 @@ The × empties the field as emptying an input does
   form cannot be submitted until a reference is picked — `""` only on a
   foreign key without `@meta.default ''`: a `@ui.valueHelp` binding on a plain
   string column takes it.
-  This holds for a reference with a `@db.default*` too: the database fills it
-  only when the form leaves it out, so after the × the user picks again (or
-  resets the form).
+  On an edit form this holds for a reference with a `@db.default*` too; on a
+  create form such a reference is optional (above).
 
 ::: warning Changed in 0.1.177
 Before 0.1.177 the × only emptied the search text; the selected reference

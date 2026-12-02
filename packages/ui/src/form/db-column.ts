@@ -1,0 +1,42 @@
+import { isDefaultedOnInsert } from "@atscript/db/validator";
+import type { TAtscriptAnnotatedType, TAtscriptTypeComplex } from "@atscript/typescript/utils";
+import { isEmptyMember } from "../value-help/extract-literals";
+
+/** The one non-`null` / `undefined` member of a (nested) union, if there is exactly one. */
+export function soleValueMember(prop: TAtscriptAnnotatedType): TAtscriptAnnotatedType | undefined {
+  if (prop.type.kind !== "union") return undefined;
+  const members = new Set<TAtscriptAnnotatedType>();
+  const visit = (t: TAtscriptAnnotatedType): void => {
+    if (t.type.kind === "union") {
+      for (const item of (t.type as TAtscriptTypeComplex).items) visit(item);
+    } else if (!isEmptyMember(t)) {
+      members.add(t);
+    }
+  };
+  visit(prop);
+  return members.size === 1 ? members.values().next().value : undefined;
+}
+
+/**
+ * Whether `test` holds for the column annotations of a field, read as
+ * `@atscript/db` reads them: the prop's own, or those of the one value member
+ * of `T | null` — unless the prop references another field, whose union keeps
+ * them.
+ */
+export function columnHas(
+  prop: TAtscriptAnnotatedType,
+  test: (metadata: TAtscriptAnnotatedType["metadata"]) => boolean,
+): boolean {
+  if (test(prop.metadata)) return true;
+  const member = prop.ref?.field ? undefined : soleValueMember(prop);
+  return member !== undefined && test(member.metadata);
+}
+
+/**
+ * Whether the database fills the field when an insert leaves it out: its column
+ * has a `@db.default*` (`@atscript/db`'s own insert rule) — see
+ * `CreateFormDefOptions.mode`.
+ */
+export function isDbDefaulted(prop: TAtscriptAnnotatedType): boolean {
+  return columnHas(prop, isDefaultedOnInsert);
+}

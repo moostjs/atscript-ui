@@ -28,16 +28,16 @@ pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescrip
 
 ### Ecosystem versions
 
-The packages peer on the ecosystem release they were built against. The ranges published by 0.1.205:
+The packages peer on the ecosystem release they were built against. The ranges published by 0.1.206:
 
 | Peer                                                                  | Range      |
 | --------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.31`  |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.209` |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.32`  |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.210` |
 | `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`)           | `^0.3.0`   |
-| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages) | `^0.7.13`  |
-| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)     | `^0.8.8`   |
-| `vunor` (`@atscript/ui-styles`)                                       | `^0.5.3`   |
+| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages) | `^0.7.14`  |
+| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)     | `^0.8.9`   |
+| `vunor` (`@atscript/ui-styles`)                                       | `^0.5.4`   |
 
 The packages whose classes and types pass between your app and atscript-ui
 are peers, so the app and the packages share one copy: `@atscript/db-client`
@@ -53,6 +53,13 @@ dependencies, installed and upgraded with the package that needs them:
 version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
+
+When upgrading from 0.1.205 or earlier (to 0.1.206):
+
+- Changed: the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.210 and `@atscript/core` / `@atscript/typescript` (and `unplugin-atscript`) 0.2.32 (see [Ecosystem versions](#ecosystem-versions)).
+- Fixed: a create form over a table whose key the database issues (`@meta.id @db.default.uuid ID: string.uuid`, hidden) refused to submit without showing why: the key started at `""`, which failed "Invalid UUID format". The form now leaves it out and the database issues the key.
+- Changed: on a create form every field the database fills when an insert leaves it out — any `@db.default*` (`@db.default <value>`, `.uuid`, `.increment`, `.now`, `.store`) — is an optional field, declared optional or not, over compiled and served (`/meta`) types alike: a new form, `reset()` and an added object row leave it unset unless it has a `@meta.default` / `@ui.form.fn.value`, an emptied one is unset again, a value is validated only when the field holds one, and a create leaves it out so the database default applies. Before, such a field started with its type's value and the form sent it: `0` for an auto-increment key or a `@db.default.now` timestamp, `""` for a `@db.default 'x'` string, a select's first option. A select now starts on its empty option and a checkbox unchecked — give the field a `@meta.default` to show (and send) the default. Its `FormFieldDef.prop` is a view of the type's prop with `optional: true`. Edit forms (`mode: "edit"`) are unchanged; an edit form's `reset()` leaves the field unset too. See [Fields the database fills](/forms/validation#fields-the-database-fills).
+- Changed: the × of a reference with a `@db.default*` of its own leaves it unset on a create form, so the database fills it (before, the emptied value failed as required until the user picked again). See [References — in a new form](/forms/references#in-a-new-form).
 
 When upgrading from 0.1.204 or earlier (to 0.1.205):
 
