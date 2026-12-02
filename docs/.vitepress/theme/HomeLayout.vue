@@ -584,7 +584,7 @@ watch(() => route.path, setupScrollAnimations);
             <h2 class="section-heading section-heading-center">Part of a model-driven stack.</h2>
             <p class="story-desc story-desc-center">
               One <code>.as</code> file powers TypeScript types, runtime validation, DB schema, REST
-              routes, forms and tables. Three sites, one source of truth.
+              routes, forms and tables. Four sites, one source of truth.
             </p>
             <div class="stack-grid">
               <a href="https://atscript.dev" class="stack-card">
@@ -602,6 +602,15 @@ watch(() => route.path, setupScrollAnimations);
                   Tables, relations, views, sync and REST — all from <code>.as</code>.
                 </div>
                 <span class="stack-card-host">db.atscript.dev →</span>
+              </a>
+              <a href="https://odata.atscript.dev" class="stack-card">
+                <div class="stack-card-tag">odata</div>
+                <div class="stack-card-name">Atscript OData</div>
+                <div class="stack-card-note">
+                  Typed OData v2/v4 apps: models from <code>$metadata</code>, Vue tables, forms and
+                  value helps.
+                </div>
+                <span class="stack-card-host">odata.atscript.dev →</span>
               </a>
               <a href="https://moost.org" class="stack-card">
                 <div class="stack-card-tag">runtime</div>
@@ -626,12 +635,14 @@ watch(() => route.path, setupScrollAnimations);
   margin: 0 auto;
 }
 .section-heading {
+  font-family: var(--font-display);
+  font-stretch: 112%;
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 760;
   color: var(--vp-c-text-1);
   margin: 0 0 16px;
-  letter-spacing: -0.5px;
-  line-height: 1.2;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
 }
 @media (min-width: 640px) {
   .section-heading {
@@ -643,7 +654,8 @@ watch(() => route.path, setupScrollAnimations);
 }
 .story-eyebrow {
   display: inline-block;
-  font-family: var(--vp-font-family-mono);
+  font-family: var(--font-display);
+  font-stretch: 125%;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -825,9 +837,11 @@ watch(() => route.path, setupScrollAnimations);
 .hero-kicker {
   margin: 0 0 12px;
   color: var(--vp-c-brand-1);
+  font-family: var(--font-display);
+  font-stretch: 125%;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 .kicker-link {
@@ -838,11 +852,16 @@ watch(() => route.path, setupScrollAnimations);
 .kicker-link:hover {
   text-decoration-thickness: 2px;
 }
+.hero-name,
+.hero-text {
+  font-family: var(--font-display);
+  font-stretch: 110%;
+  font-weight: 820;
+  letter-spacing: -0.02em;
+}
 .hero-name {
   font-size: 56px;
-  font-weight: 600;
-  letter-spacing: -1.5px;
-  line-height: 1.05;
+  line-height: 1;
   color: var(--vp-c-brand-1);
   margin: 0 0 12px;
   background: linear-gradient(135deg, var(--vp-c-brand-1) 0%, var(--vp-c-brand-2) 100%);
@@ -862,12 +881,10 @@ watch(() => route.path, setupScrollAnimations);
 }
 .hero-text {
   font-size: 22px;
-  font-weight: 700;
   color: var(--vp-c-text-1);
   line-height: 1.25;
   max-width: 600px;
   margin: 0 auto 12px;
-  letter-spacing: -0.5px;
 }
 @media (min-width: 640px) {
   .hero-text {
@@ -924,6 +941,11 @@ watch(() => route.path, setupScrollAnimations);
 .action {
   flex-shrink: 0;
   padding: 6px;
+}
+.action .VPButton {
+  font-family: var(--font-display);
+  font-stretch: 112%;
+  font-weight: 650;
 }
 .hero-pills {
   display: flex;
@@ -2140,7 +2162,7 @@ watch(() => route.path, setupScrollAnimations);
 }
 @media (min-width: 720px) {
   .stack-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 .stack-card {
@@ -2191,10 +2213,12 @@ watch(() => route.path, setupScrollAnimations);
   color: var(--vp-c-text-3);
 }
 .stack-card-name {
+  font-family: var(--font-display);
+  font-stretch: 108%;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 720;
   color: var(--vp-c-brand-1);
-  letter-spacing: -0.5px;
+  letter-spacing: -0.02em;
   margin-bottom: 2px;
 }
 .stack-card-note {
