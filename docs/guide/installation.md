@@ -28,12 +28,12 @@ pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescrip
 
 ### Ecosystem versions
 
-The packages peer on the ecosystem release they were built against. The ranges published by 0.1.207:
+The packages peer on the ecosystem release they were built against. The ranges published by 0.1.208:
 
 | Peer                                                                  | Range      |
 | --------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.33`  |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.211` |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)    | `^0.2.34`  |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`           | `^0.1.212` |
 | `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`)           | `^0.3.0`   |
 | `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages) | `^0.7.14`  |
 | `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)     | `^0.8.9`   |
@@ -56,6 +56,7 @@ from.
 
 When upgrading from 0.1.207 or earlier (to 0.1.208):
 
+- Changed: the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.212 and `@atscript/core` / `@atscript/typescript` (and `unplugin-atscript`) 0.2.34 (see [Ecosystem versions](#ecosystem-versions)).
 - Fixed: the dictionary-text lookup (0.1.207) sent no `$limit`, so the service's default page size applied and a service that caps `$top` lower refused it — codes showed alone, and over OData a refused lookup could fail its whole `$batch`. It now asks for at most 50 codes per request with `$limit` set to twice its codes (at most 100 rows). See [A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
 - Fixed: a table cell of a nested amount with `@db.amount.currency.ref` (or `@db.unit.ref`) read the currency from the row's top level — `price.amount` showed `row.currency`, not `row.price.currency`. It reads the field next to the amount, as a form field always did.
 - Fixed: hiding the column of an amount's `.ref` sibling (`price.currency`) dropped it from the query's `$select`, and the amount lost its currency (`12.5000`, not `$12.50`). A column fetches the currency / unit `.ref` siblings its cell reads, as it does its `@ui.valueLabel` text: `createTableDef` adds them to `ColumnDef.selectWith`.
