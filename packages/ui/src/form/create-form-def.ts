@@ -18,14 +18,10 @@ import type {
 } from "./types";
 import { getFieldMeta, hasComputedAnnotations } from "../shared/field-resolver";
 import {
-  DB_AMOUNT_CURRENCY,
-  DB_AMOUNT_CURRENCY_REF,
   DB_COLUMN_DERIVED,
   DB_COLUMN_VERSION,
   DB_COMPUTE,
   DB_COMPUTE_HOST,
-  DB_UNIT,
-  DB_UNIT_REF,
   META_DESCRIPTION,
   META_LABEL,
   UI_FORM_COMPONENT,
@@ -35,13 +31,7 @@ import {
   UI_FORM_NS,
   UI_FORM_OPTIONS,
   UI_FORM_ORDER,
-  UI_FORM_PREFIX,
-  UI_FORM_PREFIX_ICON,
-  UI_FORM_PREFIX_REF,
   UI_FORM_PUSH_DOWN,
-  UI_FORM_SUFFIX,
-  UI_FORM_SUFFIX_ICON,
-  UI_FORM_SUFFIX_REF,
   UI_FORM_TYPE,
   UI_TYPE,
   UI_LITERAL_LABEL,
@@ -50,6 +40,7 @@ import { isPureLiteralUnion } from "../value-help/extract-literals";
 import { extractValueHelp, isValueHelpPicker } from "../value-help/extract-ref";
 import { isSkippedNavField } from "./skipped-nav";
 import { parentPrefix } from "./path-utils";
+import { numberAdornment } from "./measurement";
 import { columnHas, isDbDefaulted, soleValueMember } from "./db-column";
 import { AS_UI_MESSAGES, type AsUiMessageCode } from "../messages";
 import { isServedType } from "../i18n/model-texts";
@@ -614,42 +605,16 @@ function buildFieldDef(
     }
   }
   const dt = kind === "" ? prop.type.designType : undefined;
-  // Numeric dispatcher — `@db.amount.currency` / `@db.unit` / `@ui.form.prefix` /
-  // `@ui.form.suffix` (literal or `.ref`) automatically dispatch the field to
-  // `decimal` (bank-UX two-input chrome) or `number` (single-input with
-  // prefix/suffix adornments). Mirrors the table-side cell dispatch where the
-  // same `@db.amount.*` / `@db.unit.*` annotations drive currency/unit
-  // formatting.
-  //
-  // Precedence chain inside the dispatcher:
-  //   1. Currency present → decimal (forces bank-UX chrome regardless of dt)
-  //   2. Native `decimal` design type → decimal
-  //   3. Native `number` with @db.unit OR @ui.form.prefix OR @ui.form.suffix → number
-  //      (adornment chrome lives in AsNumber; otherwise falls through to plain
-  //       AsInput type=number via the designType branch below)
+  // Numeric dispatcher (`numberAdornment`, the key list of `AsField`'s
+  // `hasAdornment` too): money is `decimal` (bank-UX two-input chrome)
+  // regardless of the design type, as is a native `decimal`; a `number` with a
+  // unit, prefix or suffix is `number` (adornment chrome in AsNumber) —
+  // otherwise it falls through to the plain number input below.
   let numericType: "decimal" | "number" | undefined;
   if (kind === "") {
-    const hasCurrency =
-      getFieldMeta(prop, DB_AMOUNT_CURRENCY) !== undefined ||
-      getFieldMeta(prop, DB_AMOUNT_CURRENCY_REF) !== undefined;
-    const isDecimalDesign = dt === "decimal";
-    if (hasCurrency) {
-      numericType = "decimal";
-    } else if (isDecimalDesign) {
-      numericType = "decimal";
-    } else if (dt === "number") {
-      const hasUnit =
-        getFieldMeta(prop, DB_UNIT) !== undefined || getFieldMeta(prop, DB_UNIT_REF) !== undefined;
-      const hasPrefix =
-        getFieldMeta(prop, UI_FORM_PREFIX) !== undefined ||
-        getFieldMeta(prop, UI_FORM_PREFIX_REF) !== undefined ||
-        getFieldMeta(prop, UI_FORM_PREFIX_ICON) !== undefined;
-      const hasSuffix =
-        getFieldMeta(prop, UI_FORM_SUFFIX) !== undefined ||
-        getFieldMeta(prop, UI_FORM_SUFFIX_REF) !== undefined ||
-        getFieldMeta(prop, UI_FORM_SUFFIX_ICON) !== undefined;
-      if (hasUnit || hasPrefix || hasSuffix) numericType = "number";
-    }
+    const adornment = numberAdornment(prop);
+    if (adornment === "currency" || dt === "decimal") numericType = "decimal";
+    else if (adornment && dt === "number") numericType = "number";
   }
   // `number.timestamp` (epoch-ms primitive) → render as datetime out of
   // the box, matching the cell-side `inferDisplayType` rule.

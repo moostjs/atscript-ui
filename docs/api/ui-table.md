@@ -76,6 +76,13 @@ type FieldFilters = Record<string, FilterCondition[]>;
 function isFilled(cond: FilterCondition): boolean;
 function hasSecondValue(type: FilterConditionType): boolean; // `true` only for `"bw"`
 function isSimpleEq(cond: FilterCondition): boolean;
+/** The values picked in `conditions` (each filled `eq`), as `column`'s typed option values. Since 0.1.208. */
+function pickedValues(
+  column: Pick<ColumnDef, "options">,
+  conditions: readonly FilterCondition[] | undefined,
+): unknown[];
+/** One `eq` condition per picked value — what `pickedValues` reads back. Since 0.1.208. */
+function pickedConditions(values: readonly unknown[]): FilterCondition[];
 /** `kind` (since 0.1.148): on `"date"` / `"datetime"` the comparisons read on / not on / before / on or before / after / on or after / between. */
 function conditionLabel(type: FilterConditionType, kind?: ColumnFilterType, t?: UiT): string;
 function filledFilterCount(filters: FieldFilters): number;
@@ -90,7 +97,7 @@ function filterTokenLabel(
 const NULL_OPS: ReadonlySet<FilterConditionType>; // { "null", "notNull" }
 ```
 
-`isFilled` returns true when the condition has at least one operand bound (or uses a `NULL_OPS` operator). `filledFilterCount` is used by toolbar badges. `compactFieldFilters` drops the fields with no filled condition — the shape table state holds (`state.setFieldFilter` and preset apply both write it) — returning the input itself when nothing goes. `filterTokenLabel` summarises a field's filled conditions into a chip-friendly token.
+`isFilled` returns true when the condition has at least one operand bound (or uses a `NULL_OPS` operator). `pickedValues` reads what a value picker shows picked — the inline filter field and the filter dialog's value help both read it: a string saved before the pickers wrote typed values (an old URL or preset: `"true"`, `"2"`) reads as the value of the option whose key it is (`true`, `2`). `pickedConditions` writes the picks back, one `eq` condition each; a picker keeps the field's other conditions — those `isSimpleEq` rejects — next to them. `filledFilterCount` is used by toolbar badges. `compactFieldFilters` drops the fields with no filled condition — the shape table state holds (`state.setFieldFilter` and preset apply both write it) — returning the input itself when nothing goes. `filterTokenLabel` summarises a field's filled conditions into a chip-friendly token.
 
 Every function here that words something for people (`conditionLabel`, `filterTokenLabel`, `formatFilterExpr`, `formatColumnCondition` / `formatColumnValue` via `opts.t`, `temporalShortcuts`, `resolveSystemPresets`) reads UI texts (`UI_FILTER_*`, `UI_DATE_*` in `AS_UI_MESSAGES`) through an optional `t` (`UiT` from `@atscript/ui`) — the active UI locale's when omitted. The Vue components pass the app's own (`useAsLocale().t`). See [Language & Translations](/guide/i18n).
 
@@ -1248,7 +1255,8 @@ interface CellTextOptions {
  * its text — its `@ui.valueLabel` sibling's in the row, else its dictionary's,
  * `opts.valueText`), the code written as below; else an array → its items' texts
  * (`formatCellItems`) comma-joined; a `number` column with its currency
- * (`currencyCode`, or the row's `currencyRefField`), else its scale and unit;
+ * (`currencyCode`, or its `currencyRefField` sibling), else its scale and unit
+ * (`resolveMeasurement` from `@atscript/ui`);
  * `date` / `datetime` in `locale` and `timeZone`, `relative` as how long ago;
  * anything else as text.
  */
@@ -1275,7 +1283,11 @@ interface CellTexts {
 }
 /** The value at a dotted path (`undefined` past a missing or scalar step). */
 function getCellValue(row: Record<string, unknown>, path: string): unknown;
-/** A cell value as a `Date`; `undefined` when empty, invalid or the epoch (`0`). */
+/**
+ * A cell value as a `Date` (`toDate` from `@atscript/ui`); `undefined` when empty,
+ * invalid or the epoch instant (`0`). Since 0.1.208 a date-only value (`2026-10-05`)
+ * is midnight UTC of its day: format it in UTC, or read `toDate` for `dateOnly`.
+ */
 function cellDate(value: unknown): Date | undefined;
 ```
 

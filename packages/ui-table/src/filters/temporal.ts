@@ -1,4 +1,4 @@
-import { getUiTexts, type UiT } from "@atscript/ui";
+import { getUiTexts, utcDay, type UiT } from "@atscript/ui";
 import { getZoneFormat } from "../utils/intl-cache";
 import type { FilterCondition } from "./filter-types";
 
@@ -48,11 +48,6 @@ export type ParsedTemporal =
   | { kind: "instant"; ms: number }
   | { kind: "epoch"; ms: number };
 
-function validDay(y: number, m: number, d: number): boolean {
-  if (m < 1 || m > 12 || d < 1) return false;
-  return d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
-}
-
 /** Parse a temporal value; `undefined` when it is not one. @internal */
 export function parseTemporal(v: unknown): ParsedTemporal | undefined {
   if (typeof v === "number") return Number.isFinite(v) ? { kind: "epoch", ms: v } : undefined;
@@ -60,12 +55,12 @@ export function parseTemporal(v: unknown): ParsedTemporal | undefined {
   let m = DAY_RE.exec(v);
   if (m) {
     const [y, mo, d] = [+m[1], +m[2], +m[3]];
-    return validDay(y, mo, d) ? { kind: "day", y, m: mo, d } : undefined;
+    return utcDay(y, mo, d) ? { kind: "day", y, m: mo, d } : undefined;
   }
   m = MINUTE_RE.exec(v);
   if (m) {
     const [y, mo, d, h, mi] = [+m[1], +m[2], +m[3], +m[4], +m[5]];
-    return validDay(y, mo, d) && h < 24 && mi < 60
+    return utcDay(y, mo, d) && h < 24 && mi < 60
       ? { kind: "minute", y, m: mo, d, h, mi }
       : undefined;
   }

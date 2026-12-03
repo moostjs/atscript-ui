@@ -27,10 +27,10 @@ export interface DecimalParts {
 
 export interface FormatDecimalOptions {
   value: string | number | null | undefined;
-  /** Scale used for display (typically the effective scale, not DB scale). Trailing zeros pad. */
+  /** Fraction digits shown: padded with zeros, cut past it — money aside (`formatDecimalForDisplay`). */
   scale?: number;
   locale?: string;
-  /** When set → Intl.NumberFormat with style:currency. Symbol/grouping handled by Intl. */
+  /** When set → Intl.NumberFormat with style:currency (`formatDecimalForDisplay`). */
   currency?: string;
   /** When set (and no currency) → "<formatted> <unit>". */
   unit?: string;
@@ -369,6 +369,12 @@ export function joinDecimalString(parts: DecimalParts): string {
 
 // ── Display formatter (canonical, used by cell + form) ────────
 
+/**
+ * A decimal as text in `locale`: with a `currency`, as money; else with
+ * `scale` fraction digits and the `unit`. Money is never cut: every digit of
+ * the value shows, padded to at least `scale`, else the currency's own digits
+ * (`"12.5"` → `$12.50`, `"12.505"` stays `$12.505`).
+ */
 export function formatDecimalForDisplay(opts: FormatDecimalOptions): string {
   const {
     value,
@@ -397,19 +403,13 @@ export function formatDecimalForDisplay(opts: FormatDecimalOptions): string {
     return canonical;
   }
 
-  // Pad/truncate to `scale` first so display is deterministic.
-  if (scale !== undefined && scale >= 0) {
-    canonical = enforceScale(canonical, scale);
-  }
-
   if (currency) {
     const parts = splitDecimalString(canonical);
-    // Without a scale every digit of the value shows, and at least the
-    // currency's own (`"12.5"` → `$12.50`): never rounded to the currency's
-    // digits (`"12.505"` stays `$12.505`). 100 is Intl's maximum.
-    const digits =
-      scale ??
-      Math.min(Math.max(getCurrencyDecimals(currency, locale) ?? 0, parts.decimal.length), 100);
+    // 100 is Intl's maximum.
+    const digits = Math.min(
+      Math.max(scale ?? getCurrencyDecimals(currency, locale) ?? 0, parts.decimal.length),
+      100,
+    );
     // Intl paints the currency from the canonical TEXT (a numeric string is
     // formatted exactly — through a JS number, more than 15 significant digits
     // would round). `Number()` only checks that it is a finite number.
@@ -432,7 +432,13 @@ export function formatDecimalForDisplay(opts: FormatDecimalOptions): string {
     return `${currency} ${formatPlain(parts, digits, locale, useGrouping)}`;
   }
 
-  const base = formatPlain(splitDecimalString(canonical), scale, locale, useGrouping);
+  // Pad/truncate to `scale` first so display is deterministic.
+  const base = formatPlain(
+    splitDecimalString(enforceScale(canonical, scale)),
+    scale,
+    locale,
+    useGrouping,
+  );
   return unit ? `${base} ${unit}` : base;
 }
 

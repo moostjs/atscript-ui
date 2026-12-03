@@ -2,7 +2,9 @@ import {
   displayValue,
   formatDecimalForDisplay,
   getByPath,
+  resolveMeasurement,
   str,
+  toDate,
   type ColumnDef,
   type UiT,
   type ValueText,
@@ -37,8 +39,8 @@ export function getCellValue(row: Record<string, unknown>, path: string): unknow
  * from the row, else `opts.valueText`), the code written as below; else
  *
  * - an array → its items' texts ({@link formatCellItems}), comma-joined;
- * - a `number` column → in `locale`, with its currency (`@db.amount.currency`,
- *   or the row's `currencyRefField`), else its scale and unit (`@db.unit`);
+ * - a `number` column → in `locale`, with the currency, unit and scale
+ *   `resolveMeasurement` resolves;
  * - a `date` / `datetime` column → the date (and time) in `locale` and
  *   `timeZone`; `relative` → how long ago (`3 days ago`);
  * - anything else as text.
@@ -170,8 +172,8 @@ function scalarText(value: unknown): string {
 // ── Numbers ──────────────────────────────────────────────────
 
 /**
- * A money column takes its currency's fraction digits (CLDR), over a static
- * `precisionScale`; any other number its scale and unit. A value that is no
+ * A number as `formatDecimalForDisplay` writes it, with the currency, unit and
+ * scale `resolveMeasurement` resolves — the form's rule too. A value that is no
  * number stays visible as it is.
  */
 function numberText(
@@ -181,28 +183,12 @@ function numberText(
   locale: string | undefined,
 ): string {
   if (value === "") return "";
-  const v = value as string | number;
-  const currency = refCode(column.currencyCode, column.currencyRefField, row);
-  const out = currency
-    ? formatDecimalForDisplay({ value: v, locale, currency })
-    : formatDecimalForDisplay({
-        value: v,
-        scale: column.precisionScale,
-        locale,
-        unit: refCode(column.unitCode, column.unitRefField, row),
-      });
+  const out = formatDecimalForDisplay({
+    value: value as string | number,
+    locale,
+    ...resolveMeasurement(column, column.path, (path) => getCellValue(row, path), locale),
+  });
   return out === "" ? String(value) : out;
-}
-
-/** A static code, else a non-empty string read from the row's ref field. */
-function refCode(
-  code: string | undefined,
-  refField: string | undefined,
-  row: Record<string, unknown>,
-): string | undefined {
-  if (code) return code;
-  const v = refField ? row[refField] : undefined;
-  return typeof v === "string" && v.length > 0 ? v : undefined;
 }
 
 // ── Dates ────────────────────────────────────────────────────
@@ -214,28 +200,23 @@ const DATETIME_OPTS: Intl.DateTimeFormatOptions = {
   minute: "2-digit",
 };
 
-/** A cell's value as a `Date`; `undefined` when it is empty, invalid or the epoch. */
+/**
+ * A cell's value as a `Date` — `toDate`'s; `undefined` when it is empty, invalid
+ * or the epoch instant (`0`). A date-only value (`2026-10-05`) is midnight UTC of
+ * its day: format it in UTC, or read `toDate` for `dateOnly`.
+ */
 export function cellDate(value: unknown): Date | undefined {
-  if (value === null || value === undefined || value === "") return undefined;
-  const d =
-    value instanceof Date
-      ? value
-      : typeof value === "number" || typeof value === "string"
-        ? new Date(value)
-        : undefined;
-  const time = d?.getTime();
-  return time !== undefined && Number.isFinite(time) && time !== 0 ? d : undefined;
+  return toDate(value)?.date;
 }
 
 function dateText(type: string, value: unknown, opts: CellTextOptions): string {
-  const d = cellDate(value);
-  if (!d) return "";
-  if (type === "relative") return timeAgo(d, opts.locale);
+  const read = toDate(value);
+  if (!read) return "";
+  if (type === "relative") return timeAgo(read.date, opts.locale);
   const base = type === "datetime" ? DATETIME_OPTS : DATE_OPTS;
-  return getDateTimeFormat(
-    opts.locale,
-    opts.timeZone ? { ...base, timeZone: opts.timeZone } : base,
-  ).format(d);
+  // A date-only value is the same day in every zone: written in UTC, where it is midnight.
+  const timeZone = read.dateOnly ? "UTC" : opts.timeZone;
+  return getDateTimeFormat(opts.locale, timeZone ? { ...base, timeZone } : base).format(read.date);
 }
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

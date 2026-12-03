@@ -24,6 +24,7 @@ import {
   UI_VALUE_HELP_DISTINCT,
 } from "../shared/annotation-keys";
 import { extractMeasurement } from "../form/measurement";
+import { parentPrefix } from "../form/path-utils";
 import { valueLabelOf } from "../shared/value-label";
 import { humanizePath } from "../shared/str";
 import {
@@ -152,15 +153,16 @@ function buildColumn(
   const sharedType = getFieldMeta(prop, UI_TYPE) as string | undefined;
   const tableComponent = getFieldMeta(prop, UI_TABLE_COMPONENT) as string | undefined;
   const filterOps = fieldMeta.filterOps;
-  let selectWith = getFieldMeta(prop, UI_TABLE_SELECT_WITH) as string[] | undefined;
-  // `@ui.valueLabel`: the text is a sibling of the column, fetched with it
+  const measurement = extractMeasurement(prop);
   const label = valueLabelOf(prop);
-  let valueLabel: ColumnDef["valueLabel"];
-  if (label) {
-    const dot = path.lastIndexOf(".");
-    const textPath = dot < 0 ? label.field : `${path.slice(0, dot + 1)}${label.field}`;
-    valueLabel = { path: textPath, arrangement: label.arrangement };
-    if (!selectWith?.includes(textPath)) selectWith = [...(selectWith ?? []), textPath];
+  // The siblings a cell reads — the `@ui.valueLabel` text, the currency / unit
+  // `.ref` — are fetched with the column.
+  const siblings = parentPrefix(path);
+  const valueLabel = label && { path: siblings + label.field, arrangement: label.arrangement };
+  let selectWith = getFieldMeta(prop, UI_TABLE_SELECT_WITH) as string[] | undefined;
+  for (const field of [label?.field, measurement.currencyRefField, measurement.unitRefField]) {
+    const sibling = field && siblings + field;
+    if (sibling && !selectWith?.includes(sibling)) selectWith = [...(selectWith ?? []), sibling];
   }
   return {
     path,
@@ -181,7 +183,7 @@ function buildColumn(
     valueHelpInfo,
     ...(valueLabel && { valueLabel }),
     ...(distinct && { distinct }),
-    ...extractMeasurement(prop),
+    ...measurement,
   };
 }
 

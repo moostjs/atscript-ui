@@ -2,7 +2,12 @@
 import { ref, watch } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import { optionValue } from "@atscript/ui";
-import { isSimpleEq, sameColumnSet, type FilterCondition } from "@atscript/ui-table";
+import {
+  pickedConditions,
+  pickedValues,
+  sameColumnSet,
+  type FilterCondition,
+} from "@atscript/ui-table";
 import type { ClientLike } from "@atscript/db-client";
 import type { ReactiveTableState } from "../../types";
 import {
@@ -34,31 +39,12 @@ const info = props.column.valueHelpInfo;
 const distinct = props.column.distinct;
 const options = props.column.options;
 
-// A filter saved before the picker carried typed values (a URL, a preset) may hold the
-// string form (`"true"`, `"1"`): read it as the option's typed value so it shows selected.
-const typedByKey = options && new Map(options.map((o) => [o.key, optionValue(o)]));
-
-function modelToValues(conds: FilterCondition[]): unknown[] {
-  const values: unknown[] = [];
-  for (const c of conds) {
-    if (!isSimpleEq(c)) continue;
-    const v = c.value[0];
-    values.push(typedByKey && typeof v === "string" ? (typedByKey.get(v) ?? v) : v);
-  }
-  return values;
-}
-function valuesToModel(values: unknown[]): FilterCondition[] {
-  const next: FilterCondition[] = [];
-  for (const v of values) next.push({ type: "eq", value: [v as string | number | boolean] });
-  return next;
-}
-
 // Single backing ref. Initialized from `model` once, then handed to the
 // table state — `state.selectedRows === selectionRef` for the dialog's
 // lifetime, so user toggles flow into this ref directly. The reverse
 // direction (parent mutating `model` while the dialog is open) is not
 // honoured: the dialog is the only writer for this column's filter.
-const selectionRef = ref<unknown[]>(modelToValues(model.value));
+const selectionRef = ref<unknown[]>(pickedValues(props.column, model.value));
 // Handed to the dictionary table as the ref itself (a template unwraps a top-level ref).
 const selection = { ref: selectionRef };
 
@@ -100,8 +86,8 @@ if (!info && distinct) {
 if (innerState) provideTableContext({ state: innerState, client: {} as ClientLike, controls: {} });
 
 watch(selectionRef, (v) => {
-  if (sameColumnSet(modelToValues(model.value), v)) return;
-  model.value = valuesToModel(v);
+  if (sameColumnSet(pickedValues(props.column, model.value), v)) return;
+  model.value = pickedConditions(v);
 });
 </script>
 

@@ -6,6 +6,8 @@ export {
   isFilled,
   hasSecondValue,
   isSimpleEq,
+  pickedValues,
+  pickedConditions,
   conditionLabel,
   filledFilterCount,
   compactFieldFilters,

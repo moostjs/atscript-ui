@@ -8,10 +8,11 @@ import {
   setByPath as _setByPath,
 } from "@atscript/ui";
 import type { TFormState } from "./types";
-import { computed, inject, provide, type ComputedRef } from "vue";
+import { computed, inject, provide, unref, type ComputedRef } from "vue";
 import {
   FORM_CONTEXT_KEY,
   FORM_STATE_KEY,
+  LOCK_KEY,
   PATH_PREFIX_KEY,
   ROOT_DATA_KEY,
   UNION_CONTEXT_KEY,
@@ -133,4 +134,15 @@ export function formatIndexedLabelParts(
     return base ? { base } : undefined;
   }
   return { base, suffix: `#${arrayIndex + 1}` };
+}
+
+/**
+ * Whether the structured field being rendered is locked — disabled or read-only,
+ * its own or an ancestor's: the state `<AsField>` hands to the fields inside a
+ * structured field. Its value cannot change through it: the one lock reader of
+ * `useAsArray`, `useAsTuple`, `useAsUnion` and `useAsOptionalField`.
+ */
+export function useInheritedLock(): ComputedRef<boolean> {
+  const lock = inject(LOCK_KEY, undefined);
+  return computed(() => !!lock && (unref(lock.disabled) || unref(lock.readonly)));
 }

@@ -438,6 +438,41 @@ describe("createTableDef", () => {
     expect(col.unitRefField).toBe("unit");
   });
 
+  // WHY: only the `@ui.valueLabel` text joined `selectWith` — hiding a `.ref` sibling's
+  // column dropped it from `$select`, and the amount lost its currency (`12.5000`, not `$12.50`).
+  it("a currency / unit `.ref` sibling is fetched with the column, next to it", () => {
+    const str = () => defineAnnotatedType().designType("string").$type;
+    const num = (key: string, ref: string) =>
+      defineAnnotatedType()
+        .designType("number")
+        .annotate(key as never, ref as never).$type;
+    const type = defineAnnotatedType("object")
+      .prop("total", num("db.amount.currency.ref", "currency"))
+      .prop("currency", str())
+      .prop(
+        "price",
+        defineAnnotatedType("object")
+          .prop("amount", num("db.amount.currency.ref", "currency"))
+          .prop("currency", str())
+          .prop("weight", num("db.unit.ref", "unit"))
+          .prop("unit", str()).$type,
+      ).$type;
+    const paths = [
+      "total",
+      "currency",
+      "price.amount",
+      "price.currency",
+      "price.weight",
+      "price.unit",
+    ];
+    const def = createTableDef(buildMeta(serializeAnnotatedType(type as never), paths));
+    const col = (path: string) => getColumn(def, path)!;
+    expect(col("total").selectWith).toEqual(["currency"]);
+    expect(col("price.amount").selectWith).toEqual(["price.currency"]);
+    expect(col("price.weight").selectWith).toEqual(["price.unit"]);
+    expect(col("currency").selectWith).toBeUndefined();
+  });
+
   it("reads @db.column.precision scale onto column.precisionScale", async () => {
     const { WithPrecision } = await import(F);
     const meta = buildMeta(serializeAnnotatedType(WithPrecision), ["price"]);

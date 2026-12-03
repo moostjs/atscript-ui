@@ -59,6 +59,8 @@ Each entry on `state.filters` is a path → conditions array. Value usage:
 
 `isFilled(condition)` determines whether a condition contributes to the Uniquery: `null`/`notNull` always count; `bw` requires both values present; everything else needs `value[0]`.
 
+A custom value picker reads what is picked with `pickedValues(column, conditions)` (`@atscript/ui-table`, 0.1.208+): each filled `eq` value, typed by the column's options — an old URL / preset `"true"` reads as `true`, so it shows picked. It writes picks back with `pickedConditions(values)` (one `eq` each), keeping the conditions `isSimpleEq` rejects. The inline filter field and the filter dialog both use them.
+
 ## Per-field OR / AND semantics
 
 `filtersToUniqueryFilter` semantics:

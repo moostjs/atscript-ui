@@ -26,6 +26,7 @@ const hasVariantPicker = computed(() => unionCtx !== undefined && unionCtx.varia
 const optionalEnabled = computed(() => Array.isArray(props.model?.value));
 // A read-only array is locked like a disabled one: no add, remove, clear or
 // switch-on (its items inherit the lock from AsField and render read-only too).
+// `useAsArray` reads the same lock itself; this one drives the controls.
 const locked = computed(() => !!props.disabled || !!props.readonly);
 
 const {
@@ -41,7 +42,7 @@ const {
   clear,
   canAdd,
   canRemove,
-} = useAsArray(arrayField, locked);
+} = useAsArray(arrayField);
 
 const level = computed(() => props.level ?? 0);
 

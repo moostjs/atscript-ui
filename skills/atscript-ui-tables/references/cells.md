@@ -19,8 +19,8 @@ Built-in cells, custom cell dispatch, slot API, locale.
 | `enum`      | `AsTableCellValue` | Enum label (lookup `column.options`).                                                                                 |
 | `ref`       | `AsTableCellValue` | The key with its text: the dictionary's `@ui.dict.label` (0.1.207+, looked up) or the row's `@ui.valueLabel` sibling. |
 | `boolean`   | `AsTableCellValue` | Option label: `@ui.literalLabel` or `Yes` / `No` (0.1.207+: a boolean reads `Yes` / `No` in ANY column).              |
-| `number`    | `AsCellNumber`     | `Intl.NumberFormat` with currency, precision, unit. Right-aligned, tabular-nums.                                      |
-| `date`      | `AsCellDate`       | Date-only via `Intl.DateTimeFormat`.                                                                                  |
+| `number`    | `AsCellNumber`     | Locale number with currency (`Intl.NumberFormat`), precision, unit (`12.5 kg`). Right-aligned, tabular-nums.          |
+| `date`      | `AsCellDate`       | Date-only via `Intl.DateTimeFormat`. A date-only value (`string.date`) = same day in any zone (0.1.208+, `toDate`).   |
 | `datetime`  | `AsCellDate`       | Date + time-of-day. Honours timezone from `useCellLocale`.                                                            |
 | `relative`  | `AsCellDate`       | "3 hours ago" (largest unit reached, `Intl.RelativeTimeFormat`).                                                      |
 | `array`     | `AsCellArray`      | Primitive arrays → chips from `state.cellItems` (item words); complex arrays → JSON popover.                          |
@@ -82,9 +82,9 @@ Locale-aware decimal formatter. Reads:
 | Unit (fixed / per-row)  | `@db.unit 'kg'` / `@db.unit.ref 'unit'`   | `unitCode` / `unitRefField` |
 | Precision scale         | `@db.column.precision 2`                  | `precisionScale`            |
 
-Money branch wins over precision (CLDR currency fraction digits are the minimum; a value with more keeps them — never rounded, 0.1.205+). Non-finite raw values render the source string so malformed decimals stay visible. Internally delegates to `formatDecimalForDisplay` from `@atscript/ui`.
+Unit: the number in the cell locale, a space, the unit code as declared (`12.5 kg`) — never `Intl.NumberFormat`'s `style: "unit"` (a unit is a free code). Money: CLDR currency fraction digits, capped at `precisionScale` (0.1.208+: a `USD` column of scale `0` shows `$12`); a value with more digits keeps them — never rounded (0.1.205+). A `.ref` (currency / unit) is read next to the amount: `price.currency` for a `price.amount` column (0.1.208+; it read the row's top level before), and fetched with the column even when its own column is hidden (`createTableDef` appends it to `selectWith`, 0.1.208+). Same rule as a form field: `resolveMeasurement` (`@atscript/ui`). Non-finite raw values render the source string so malformed decimals stay visible. Internally delegates to `formatDecimalForDisplay` from `@atscript/ui`.
 
-`decimal` and `long` columns (`type: 'number'`) arrive as TEXT and display from that text, never through a JS number (0.1.205+, here and in `AsTableCellValue`): no rounding (long > 2^53, decimal > 15 significant digits); without `@db.column.precision` a decimal keeps the served fraction digits (`"12.50"` from PostgreSQL / MySQL). A currency amount too (`Intl.NumberFormat` formats its text with max(currency digits, served digits): `"12.505"` USD → `$12.505`). A custom cell must not `Number()` them either.
+`decimal` and `long` columns (`type: 'number'`) arrive as TEXT and display from that text, never through a JS number (0.1.205+, here and in `AsTableCellValue`): no rounding (long > 2^53, decimal > 15 significant digits); without `@db.column.precision` a decimal keeps the served fraction digits (`"12.50"` from PostgreSQL / MySQL). A currency amount too (`"12.505"` USD → `$12.505`). A custom cell must not `Number()` them either.
 
 ### AsCellDate
 
@@ -96,7 +96,7 @@ Three sub-modes based on `column.type`:
 
 Reads the zone from `state.timeZone` (the `timeZone` option, else `useCellLocale().timezone`; omitted → browser default). `title` attribute always carries the canonical ISO string for e2e tests.
 
-Renders blank for null-like values (`null` / `undefined` / `""` / unparseable) **and** for the Unix epoch sentinel — any value whose timestamp is exactly `0`. A backend that stores "no date" as epoch 0 gets an empty cell, not `Jan 01, 1970`.
+Renders blank for null-like values (`null` / `undefined` / `""` / unparseable) **and** for the Unix epoch sentinel — an instant at exactly `0` (the number, a `Date`, an ISO text). A backend that stores "no date" as epoch 0 gets an empty cell, not `Jan 01, 1970`; a form date input blanks it too (0.1.208+, `toDate`'s rule). The calendar date `"1970-01-01"` is a real day and shows (0.1.208+; it was blank). `cellDate(value)` (`@atscript/ui-table`) is the `Date`: a date-only value is midnight UTC of its day (0.1.208+) — format it in UTC, or read `toDate(value).dateOnly`.
 
 ### AsCellArray
 
@@ -225,7 +225,7 @@ const types = { ...createDefaultCellTypes(), enum: MyEnumCell };
 
 Use `getCellValue(row, column.path)` for nested-path support (`"address.city"` etc.). Use `const { cellText, cellItems } = useCellText()` (in setup) for the stock texts — labels, `Yes`/`No`, money, dates, a code with its dictionary text; `cellItems` for chips of an array.
 
-For numeric cells, prefer composing with `useCellLocale()` + `formatDecimalForDisplay` from `@atscript/ui` so currency / precision / unit annotations keep working.
+For numeric cells, write `cellText(row, column)` so currency / precision / unit annotations keep working.
 
 ## Per-column slot API on AsTable
 

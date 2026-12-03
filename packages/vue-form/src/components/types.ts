@@ -200,14 +200,10 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
    */
   suffix?: string;
   /**
-   * Effective display scale (fractional digits) — composables enforce
-   * this when editing decimals.
-   *
-   * Resolution: `min(currencyDecimals, precisionScale)` when currency is
-   * resolved, else `currencyDecimals` (currency only), else
-   * `precisionScale` (DB only), else `undefined`. Smaller than
-   * `precisionScale` is fine — storage stays at the DB cap, display
-   * truncates to this.
+   * The fraction digits the number is written with — `resolveMeasurement`'s
+   * scale, the table cells' rule too; `undefined` when nothing declares one.
+   * `useAsDecimal` edits at it, widened to the digits the value holds (up to
+   * `precisionScale` when declared).
    */
   scale?: number;
   /**

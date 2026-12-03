@@ -661,7 +661,7 @@ interface UseAsArrayReturn {
 
 ### `useAsTuple(field)`
 
-Powers `AsTuple`. Fixed-length positional fields; auto-fills missing positions on mount unless the tuple is optional.
+Powers `AsTuple`. Fixed-length positional fields; auto-fills missing positions on mount unless the tuple is optional. A locked tuple — disabled or read-only, by its own flag or an enclosing field's, the lock `useAsArray` reads — is neither filled (on mount either) nor cleared: `fillMissing` / `clear` do nothing; a required one is filled when its lock lifts (since 0.1.208).
 
 ```typescript
 function useAsTuple(field: FormTupleFieldDef): UseAsTupleReturn;
@@ -678,7 +678,7 @@ interface UseAsTupleReturn {
 
 ### `useAsUnion(props)`
 
-Powers `AsUnion`. Owns the locally-selected variant index and stashes per-variant data so toggling back restores prior input. Pass the component's resolved `TAsComponentProps` (`AsUnion` reads `props.field` + `props.model`).
+Powers `AsUnion`. Owns the locally-selected variant index and stashes per-variant data so toggling back restores prior input. Pass the component's resolved `TAsComponentProps` (`AsUnion` reads `props.field` + `props.model`). A locked union — disabled or read-only, its own or an enclosing field's — keeps its variant: `changeVariant` does nothing (since 0.1.208).
 
 ```typescript
 function useAsUnion(props: TAsComponentProps): UseAsUnionReturn;
@@ -783,7 +783,10 @@ respectively.
 ### `useAsOptionalField(field)`
 
 Enable / clear an optional structured child — the same behavior `AsField` wires
-onto its optional toggle, usable from your own chrome.
+onto its optional toggle, usable from your own chrome. Inside a disabled or
+read-only structured field (an enclosing object's, array's, tuple's or union's
+lock, the one `useAsArray` reads) `toggle` does nothing, and so does the
+`onToggleOptional` prop `AsField` hands a control (since 0.1.208).
 
 ```typescript
 interface UseAsOptionalFieldReturn {
@@ -791,7 +794,7 @@ interface UseAsOptionalFieldReturn {
   optional: boolean;
   /** Whether the optional field currently holds a value (`!= null`). */
   enabled: ComputedRef<boolean>;
-  /** `true` → initialize with annotated defaults; `false` → clear to `undefined`. Emits the blur-committed `update` change. */
+  /** `true` → initialize with annotated defaults; `false` → clear to `undefined`. Emits the blur-committed `update` change. A no-op inside a locked field. */
   toggle: (enabled: boolean) => void;
 }
 
@@ -960,7 +963,7 @@ function useAsNumber(options: UseAsNumberOptions): UseAsNumberReturn;
 
 ### `useAsDecimal(options)`
 
-Decimal-string input model — enforces `precisionScale`, currency formatting, locale separators. Stores as string, never bounces through float.
+Decimal-string input model — enforces `precisionScale`, currency formatting, locale separators. Stores as string, never bounces through float. Shows and edits at `scale` widened to the digits the stored value holds, up to `storageScale` when one is set — a stored digit is never cut on display or edit (since 0.1.208). A `scale` that shrinks while the model stays (a switch to a currency with fewer digits) re-rounds the model to it; a model arriving with the new `scale` in one update (a load) is kept.
 
 ```typescript
 function useAsDecimal(options: UseAsDecimalOptions): UseAsDecimalReturn;

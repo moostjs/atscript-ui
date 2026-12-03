@@ -2,6 +2,7 @@ import type { TAtscriptAnnotatedType, TSerializedAnnotatedType } from "@atscript
 import type { TCrudPermissions, TDbActionInfo } from "@atscript/db-client";
 import type { ValueHelpInfo } from "../value-help/types";
 import type { ValueLabelArrangement } from "../shared/value-label";
+import type { MeasurementInfo } from "../form/measurement";
 
 // ── MetaResponse types (structurally compatible with @atscript/db-client) ────
 
@@ -204,8 +205,12 @@ export type ColumnValueKind =
   | "timestamp"
   | "boolean";
 
-/** A single column definition — built from field metadata + annotations. */
-export interface ColumnDef {
+/**
+ * A single column definition — built from field metadata + annotations; its
+ * currency / unit / precision fields are the `MeasurementInfo` of
+ * `extractMeasurement`.
+ */
+export interface ColumnDef extends MeasurementInfo {
   /** Field path in dot-notation (e.g. 'address.city'). */
   path: string;
   /** Display label — from @meta.label or humanized path. */
@@ -286,16 +291,6 @@ export interface ColumnDef {
    * options apply — independent of `valueHelpInfo`. Since 0.1.148.
    */
   distinct?: { url: string; field: string };
-  /** Literal currency code from `@db.amount.currency 'EUR'`. */
-  currencyCode?: string;
-  /** Sibling field path from `@db.amount.currency.ref 'fieldName'`. */
-  currencyRefField?: string;
-  /** Literal unit-of-measure from `@db.unit 'kg'`. */
-  unitCode?: string;
-  /** Sibling field path from `@db.unit.ref 'fieldName'`. */
-  unitRefField?: string;
-  /** Decimal scale (fraction digits) — second arg of `@db.column.precision precision, scale`. */
-  precisionScale?: number;
   /**
    * Synthesised, locked-chrome column. When `true`: header-cell column-menu
    * skipped, resize handle skipped, drag-reorder excluded, NOT in the

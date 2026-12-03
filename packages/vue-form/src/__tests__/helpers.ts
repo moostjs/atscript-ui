@@ -53,6 +53,24 @@ export function arrayType(itemType: TAtscriptAnnotatedType, meta?: Record<string
   return h.$type;
 }
 
+export function tupleType(
+  items: TAtscriptAnnotatedType[],
+  meta?: Record<string, unknown>,
+  optional = false,
+) {
+  const h = defineAnnotatedType("tuple").optional(optional);
+  for (const item of items) h.item(item);
+  annotate(h, meta);
+  return h.$type;
+}
+
+export function unionType(items: TAtscriptAnnotatedType[], meta?: Record<string, unknown>) {
+  const h = defineAnnotatedType("union");
+  for (const item of items) h.item(item);
+  annotate(h, meta);
+  return h.$type;
+}
+
 // ── Mount helper ────────────────────────────────────────────
 
 export function mountForm(

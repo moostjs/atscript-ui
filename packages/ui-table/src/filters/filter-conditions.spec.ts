@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { compactFieldFilters, conditionLabel, hasSecondValue, isFilled } from "./filter-conditions";
+import {
+  compactFieldFilters,
+  conditionLabel,
+  hasSecondValue,
+  isFilled,
+  pickedConditions,
+  pickedValues,
+} from "./filter-conditions";
 
 describe("isFilled", () => {
   it("returns true for null/notNull regardless of value", () => {
@@ -42,6 +49,67 @@ describe("isFilled", () => {
 
   it("returns true for eq with value 0", () => {
     expect(isFilled({ type: "eq", value: [0] })).toBe(true);
+  });
+});
+
+describe("pickedValues", () => {
+  const bool = {
+    options: [
+      { key: "true", label: "Active", value: true },
+      { key: "false", label: "Inactive", value: false },
+    ],
+  };
+
+  it("each filled eq value; other conditions are no picks", () => {
+    expect(
+      pickedValues({}, [
+        { type: "eq", value: ["BER"] },
+        { type: "ne", value: ["PAR"] },
+        { type: "eq", value: [""] },
+        { type: "eq", value: [3] },
+      ]),
+    ).toEqual(["BER", 3]);
+    expect(pickedValues({}, undefined)).toEqual([]);
+  });
+
+  // WHY: the inline filter field showed an old `"true"` filter (a URL, a preset) as unpicked.
+  it("a string saved before typed values reads as its option's typed value", () => {
+    expect(
+      pickedValues(bool, [
+        { type: "eq", value: ["true"] },
+        { type: "eq", value: [false] },
+      ]),
+    ).toEqual([true, false]);
+    // a string no option keys stays as it is
+    expect(pickedValues(bool, [{ type: "eq", value: ["maybe"] }])).toEqual(["maybe"]);
+  });
+
+  it("a numeric option's key reads as its number", () => {
+    const sizes = {
+      options: [
+        { key: "1", label: "One", value: 1 },
+        { key: "2", label: "Two", value: 2 },
+      ],
+    };
+    expect(
+      pickedValues(sizes, [
+        { type: "eq", value: ["2"] },
+        { type: "eq", value: [1] },
+      ]),
+    ).toEqual([2, 1]);
+  });
+});
+
+describe("pickedConditions", () => {
+  it("one eq condition per picked value — what pickedValues reads back", () => {
+    const conditions = pickedConditions([true, 2, "BER"]);
+    expect(conditions).toEqual([
+      { type: "eq", value: [true] },
+      { type: "eq", value: [2] },
+      { type: "eq", value: ["BER"] },
+    ]);
+    expect(pickedValues({}, conditions)).toEqual([true, 2, "BER"]);
+    expect(pickedConditions([])).toEqual([]);
   });
 });
 

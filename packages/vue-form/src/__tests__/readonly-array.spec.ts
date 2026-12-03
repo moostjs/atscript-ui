@@ -1,12 +1,32 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import type { DOMWrapper } from "@vue/test-utils";
-import { createFormDef, type FormArrayFieldDef } from "@atscript/ui";
+import { defineAnnotatedType } from "@atscript/typescript/utils";
+import {
+  createFormDef,
+  type FormArrayFieldDef,
+  type FormFieldDef,
+  type FormTupleFieldDef,
+} from "@atscript/ui";
 import { installDynamicResolver } from "@atscript/ui-fns";
 import { defineComponent, h, nextTick, reactive } from "vue";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
 import { useAsArray, type UseAsArrayReturn } from "../composables/use-as-array";
-import { arrayType, fieldOf, mountForm, objectType, sectionOf, stringProp } from "./helpers";
+import { useAsOptionalField } from "../composables/use-as-optional-field";
+import { useAsTuple, type UseAsTupleReturn } from "../composables/use-as-tuple";
+import { useAsUnion, type UseAsUnionReturn } from "../composables/use-as-union";
+import type { TAsComponentProps } from "../components/types";
+import {
+  arrayType,
+  fieldOf,
+  mountForm,
+  numberProp,
+  objectType,
+  sectionOf,
+  stringProp,
+  tupleType,
+  unionType,
+} from "./helpers";
 
 beforeAll(() => {
   installDynamicResolver();
@@ -232,6 +252,139 @@ describe("a custom array renderer is locked without passing anything", () => {
     formData.value.locked = false;
     await nextTick();
     expect(arrays.get("tags")!.canAdd.value).toBe(true);
+  });
+});
+
+/** Each group's data: a short required tuple, an optional tuple, a union holding text. */
+const groupValue = () => ({ short: ["a"], opt: ["a", "b"], pick: "a" });
+/** An optional field set, one unset. */
+const optionalValue = () => ({ set: "x" });
+
+// WHY: `useAsTuple`'s clear / fill and `useAsUnion`'s variant switch ignored the lock
+// `useAsArray` honours — a custom renderer could change a read-only tuple or union.
+describe("a custom tuple or union renderer is locked without passing anything", () => {
+  const tuples = new Map<string, UseAsTupleReturn>();
+  const unions = new Map<string, UseAsUnionReturn>();
+  // keyed by the absolute path AsField hands its component
+  const CustomTuple = defineComponent({
+    props: ["field", "path"],
+    inheritAttrs: false,
+    setup(props) {
+      tuples.set(props.path as string, useAsTuple(props.field as FormTupleFieldDef));
+      return () => h("div", { class: "custom-tuple" });
+    },
+  });
+  const CustomUnion = defineComponent({
+    props: ["field", "model", "path"],
+    inheritAttrs: false,
+    setup(props) {
+      unions.set(props.path as string, useAsUnion(props as TAsComponentProps));
+      return () => h("div", { class: "custom-union" });
+    },
+  });
+  const types = { ...createDefaultTypes(), tuple: CustomTuple, union: CustomUnion };
+  it("inside a read-only object, and when read-only or disabled itself", async () => {
+    tuples.clear();
+    unions.clear();
+    const fields = (meta?: Record<string, unknown>) => ({
+      short: tupleType([stringProp(), stringProp()], meta),
+      opt: tupleType([stringProp(), stringProp()], meta, true),
+      pick: unionType([stringProp(), numberProp()], meta),
+    });
+    const type = objectType({
+      box: objectType(fields(), { "meta.label": "Box", "meta.readonly": true }),
+      own: objectType(fields({ "meta.readonly": true })),
+      off: objectType(fields({ "ui.form.disabled": true })),
+      free: objectType(fields()),
+    });
+    const { formData } = mountForm(type, {
+      types,
+      initialValue: { box: groupValue(), own: groupValue(), off: groupValue(), free: groupValue() },
+    });
+    await nextTick();
+    for (const name of ["box", "own", "off"]) {
+      // a locked required tuple is not filled on mount either
+      expect(formData.value[name]).toEqual(groupValue());
+      tuples.get(`${name}.short`)!.fillMissing();
+      tuples.get(`${name}.opt`)!.clear();
+      unions.get(`${name}.pick`)!.changeVariant(1);
+      await nextTick();
+      expect(formData.value[name]).toEqual(groupValue());
+    }
+
+    expect(formData.value.free.short).toEqual(["a", ""]);
+    tuples.get("free.opt")!.clear();
+    unions.get("free.pick")!.changeVariant(1);
+    await nextTick();
+    expect(formData.value.free.opt).toBeUndefined();
+    expect(typeof formData.value.free.pick).toBe("number");
+  });
+});
+
+// WHY: a required tuple is padded on mount unless locked — and one whose lock lifted after mount
+// (a fn-driven read-only flag, its own or a parent's) was never padded.
+describe("a required tuple is padded when its lock lifts", () => {
+  it("its own lock or an enclosing field's", async () => {
+    const lockedBy = { "ui.form.fn.readonly": "(v, data) => data.locked" };
+    const pair = (meta?: Record<string, unknown>) => tupleType([stringProp(), stringProp()], meta);
+    const type = objectType({
+      locked: defineAnnotatedType().designType("boolean").$type,
+      own: pair(lockedBy),
+      box: objectType({ inner: pair() }, { "meta.label": "Box", ...lockedBy }),
+    });
+    const { formData } = mountForm(type, {
+      initialValue: { locked: true, own: ["a"], box: { inner: ["b"] } },
+    });
+    await nextTick();
+    expect(formData.value.own).toEqual(["a"]);
+    expect(formData.value.box.inner).toEqual(["b"]);
+    formData.value.locked = false;
+    await nextTick();
+    expect(formData.value.own).toEqual(["a", ""]);
+    expect(formData.value.box.inner).toEqual(["b", ""]);
+  });
+});
+
+// WHY: `useAsOptionalField`'s toggle — AsField's `onToggleOptional` — wrote through an enclosing
+// field's lock: a custom control could switch a field of a read-only object on or off.
+describe("a custom control cannot switch a locked optional field on or off", () => {
+  const toggles = new Map<string, Array<(on: boolean) => void>>();
+  const CustomText = defineComponent({
+    props: ["field", "path", "onToggleOptional"],
+    inheritAttrs: false,
+    setup(props) {
+      const own = useAsOptionalField(props.field as FormFieldDef).toggle;
+      toggles.set(props.path as string, [props.onToggleOptional as (on: boolean) => void, own]);
+      return () => h("div");
+    },
+  });
+  const optionalText = () => defineAnnotatedType().designType("string").optional().$type;
+
+  it("inside a read-only or disabled object; an editable one toggles", async () => {
+    toggles.clear();
+    const group = (meta: Record<string, unknown>) =>
+      objectType({ set: optionalText(), unset: optionalText() }, { "meta.label": "G", ...meta });
+    const type = objectType({
+      ro: group({ "meta.readonly": true }),
+      off: group({ "ui.form.disabled": true }),
+      free: group({}),
+    });
+    const { formData } = mountForm(type, {
+      types: { ...createDefaultTypes(), text: CustomText },
+      initialValue: { ro: optionalValue(), off: optionalValue(), free: optionalValue() },
+    });
+    await nextTick();
+    for (const name of ["ro", "off"]) {
+      for (const toggle of toggles.get(`${name}.set`)!) toggle(false);
+      for (const toggle of toggles.get(`${name}.unset`)!) toggle(true);
+      await nextTick();
+      expect(formData.value[name]).toEqual(optionalValue());
+    }
+    const [prop, own] = toggles.get("free.set")!;
+    prop(false);
+    expect(formData.value.free.set).toBeUndefined();
+    own(true);
+    expect(formData.value.free.set).toBe("");
   });
 });
 

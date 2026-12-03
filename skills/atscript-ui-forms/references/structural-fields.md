@@ -227,7 +227,7 @@ const u = useAsUnion(props);
 // u.hasMultipleVariants     ComputedRef<boolean>          (false if only one variant)
 // u.localUnionIndex         Ref<number>                   (current selected variant index)
 // u.innerField              ComputedRef<FormFieldDef | undefined>   (synthesized child field)
-// u.changeVariant(i)        switch to variant i; rewrites model.value to fresh instance
+// u.changeVariant(i)        switch to variant i; rewrites model.value to fresh instance (no-op while locked, 0.1.208+)
 // u.optionalEnabled         ComputedRef<boolean>          (model !== null && !== undefined)
 ```
 
@@ -280,7 +280,7 @@ const t = useAsTuple(props.field as FormTupleFieldDef);
 // t.fillMissing()     pad with createFormData defaults if length < itemFields.length
 ```
 
-`fillMissing()` runs `onMounted` automatically when the tuple is not optional. Skip it for optional tuples — the user clicks "Add" to populate.
+`fillMissing()` runs `onMounted` automatically when the tuple is not optional. Skip it for optional tuples — the user clicks "Add" to populate. A locked tuple (disabled / read-only, own or inherited — the lock `useAsArray` reads) is never filled or cleared: `fillMissing` / `clear` are no-ops (0.1.208+); a required one is filled when its lock lifts.
 
 Tuple positions take no annotations of their own — annotate the tuple prop as a whole (`@meta.label`, `@meta.description`, `@ui.form.validate` for range / cross-position rules). Each position renders with its type name as the base label (`number` → `Number` after capitalization) plus a 1-based `#N` suffix: `Number #1`, `Number #2`. Need named slots (latitude / longitude)? Use an object, or a custom renderer via `@ui.form.component`.
 

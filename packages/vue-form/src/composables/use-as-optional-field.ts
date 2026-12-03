@@ -1,7 +1,7 @@
 import type { FormFieldDef } from "@atscript/ui";
 import { computed, inject, type ComputedRef } from "vue";
 import { CHANGE_HANDLER_KEY } from "./internal-keys";
-import { useFormContext } from "./use-form-context";
+import { useFormContext, useInheritedLock } from "./use-form-context";
 
 export interface UseAsOptionalFieldReturn {
   /** Whether the field is declared optional in its atscript type. */
@@ -11,7 +11,8 @@ export interface UseAsOptionalFieldReturn {
   /**
    * Enable (initialize with annotated defaults, like AsField's optional
    * toggle) or disable (clear to `undefined`) the field. Emits the
-   * blur-committed `update` change for the field's absolute path.
+   * blur-committed `update` change for the field's absolute path. Does
+   * nothing inside a disabled or read-only structured field (as `useAsArray`).
    */
   toggle: (enabled: boolean) => void;
 }
@@ -24,10 +25,12 @@ export interface UseAsOptionalFieldReturn {
 export function useAsOptionalField(field: FormFieldDef): UseAsOptionalFieldReturn {
   const { buildPath, getByPath, setByPath, emptyValueOf } = useFormContext("useAsOptionalField");
   const handleChange = inject(CHANGE_HANDLER_KEY, () => {});
+  const locked = useInheritedLock();
 
   const enabled = computed(() => getByPath(buildPath(field.path)) != null);
 
   function toggle(on: boolean) {
+    if (locked.value) return;
     const path = buildPath(field.path);
     setByPath(path, on ? emptyValueOf(field.prop) : undefined);
     handleChange("update", path, getByPath(path));

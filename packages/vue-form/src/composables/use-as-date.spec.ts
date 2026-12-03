@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { useAsDate } from "./use-as-date";
 
@@ -25,6 +25,22 @@ describe("useAsDate — date kind", () => {
     expect(r.displayValue.value).toBe("");
     live.value = "";
     expect(r.displayValue.value).toBe("");
+  });
+
+  // WHY: only a table cell read the epoch (0, an unset numeric timestamp) as no date; a form's
+  // date input showed 1970-01-01 (`toDate`'s rule now). The calendar date 1970-01-01 is a day.
+  it("blanks for the epoch 0; shows the calendar date 1970-01-01", () => {
+    const live = ref<number | string>(0);
+    for (const kind of ["date", "datetime", "time"] as const) {
+      expect(
+        useAsDate({ modelValue: () => live.value, kind, onCommit: () => {} }).displayValue.value,
+      ).toBe("");
+    }
+    live.value = "1970-01-01";
+    expect(
+      useAsDate({ modelValue: () => live.value, kind: "date", onCommit: () => {} }).displayValue
+        .value,
+    ).toBe("1970-01-01");
   });
 
   it("setFromInput commits epoch-ms when previous value was numeric", () => {
@@ -107,5 +123,42 @@ describe("useAsDate — time kind", () => {
     expect(commits).toEqual(["14:45"]);
     r.setFromInput("");
     expect(commits).toEqual(["14:45", null]);
+  });
+});
+
+// WHY: a date-only value (`2026-10-05`) was read as UTC midnight and shown on the local clock —
+// west of UTC the input showed the day before, and a picked day stored as epoch ms came back
+// as the day before. A calendar date is the same day in every zone.
+describe.each(["America/New_York", "Asia/Tokyo"])("useAsDate — date-only values, TZ=%s", (zone) => {
+  beforeAll(() => vi.stubEnv("TZ", zone));
+  afterAll(() => vi.unstubAllEnvs());
+
+  const display = (v: unknown, kind: "date" | "datetime" = "date") =>
+    useAsDate({ modelValue: () => v as never, kind, onCommit: () => {} }).displayValue.value;
+
+  it("shows the calendar day of each `string.date` shape", () => {
+    for (const v of ["2026-10-05", "10/05/2026", "05-10-2026", "5 October 2026"]) {
+      expect(display(v)).toBe("2026-10-05");
+    }
+    expect(display("2026-10-05", "datetime")).toBe("2026-10-05T00:00");
+  });
+
+  it("a picked day round-trips through text and epoch storage", () => {
+    for (const previous of ["2020-01-01", 1]) {
+      const commits: (number | string | null)[] = [];
+      useAsDate({
+        modelValue: () => previous,
+        kind: "date",
+        onCommit: (v) => commits.push(v),
+      }).setFromInput("2026-10-05");
+      expect(typeof commits[0]).toBe(typeof previous);
+      expect(display(commits[0])).toBe("2026-10-05");
+    }
+  });
+
+  it("a value with a time is shown on the local clock", () => {
+    const day = zone === "Asia/Tokyo" ? "2026-10-06" : "2026-10-05";
+    expect(display(Date.UTC(2026, 9, 5, 23, 30))).toBe(day);
+    expect(display("2026-10-05T23:30:00Z")).toBe(day);
   });
 });

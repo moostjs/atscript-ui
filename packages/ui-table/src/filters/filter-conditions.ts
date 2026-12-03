@@ -1,4 +1,4 @@
-import { getUiTexts, type UiT } from "@atscript/ui";
+import { getUiTexts, optionValue, type ColumnDef, type UiT } from "@atscript/ui";
 import type { ColumnFilterType } from "./filter-conditions-map";
 import type { FieldFilters, FilterCondition, FilterConditionType } from "./filter-types";
 
@@ -34,6 +34,37 @@ export function hasSecondValue(type: FilterConditionType): boolean {
 
 export function isSimpleEq(condition: FilterCondition): boolean {
   return condition.type === "eq" && isFilled(condition);
+}
+
+/**
+ * The values picked in `conditions` — each filled `eq` condition's value — as
+ * the typed values of `column`'s options: a string saved before the pickers
+ * wrote typed values (a URL, a preset: `"true"`, `"2"`) reads as the value of
+ * the option whose key it is, so it shows picked. The one reader of the inline
+ * filter field and the filter dialog's value help. Since 0.1.208.
+ */
+export function pickedValues(
+  column: Pick<ColumnDef, "options">,
+  conditions: readonly FilterCondition[] | undefined,
+): unknown[] {
+  const { options } = column;
+  const values: unknown[] = [];
+  for (const c of conditions ?? []) {
+    if (!isSimpleEq(c)) continue;
+    const v = c.value[0];
+    const option = typeof v === "string" ? options?.find((o) => o.key === v) : undefined;
+    values.push(option ? optionValue(option) : v);
+  }
+  return values;
+}
+
+/**
+ * The conditions that pick `values`: one `eq` condition each —
+ * {@link pickedValues} reads them back. The one writer of the inline filter
+ * field and the filter dialog's value help. Since 0.1.208.
+ */
+export function pickedConditions(values: readonly unknown[]): FilterCondition[] {
+  return values.map((v) => ({ type: "eq", value: [v as string | number | boolean] }));
 }
 
 /** The UI text code of each condition's name. */

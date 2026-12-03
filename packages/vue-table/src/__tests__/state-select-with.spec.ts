@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { flushPromises } from "@vue/test-utils";
-import { mockColumn, mountTableState } from "./helpers";
+import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
+import { createTableDef } from "@atscript/ui";
+import { mockColumn, mountTableState, mountTableStateDeferred } from "./helpers";
 
 /**
  * `selectWith` / `alwaysSelected` harvesting in `buildCurrentQuery`. The gate
@@ -92,5 +94,50 @@ describe("buildCurrentQuery selectWith / alwaysSelected", () => {
     expect(sel).toContain("tenant");
     expect(sel).not.toContain("missing");
     expect(sel).toEqual(["name", "tenant"]);
+  });
+
+  // WHY: hiding the currency column dropped it from `$select`, so the amount lost its currency
+  // (`12.5000`, not `$12.50`). The `.ref` siblings a cell reads come with its column.
+  it("keeps a hidden currency / unit `.ref` sibling of a visible column", async () => {
+    const str = () => defineAnnotatedType().designType("string").$type;
+    const num = (key: string, ref: string) =>
+      defineAnnotatedType()
+        .designType("number")
+        .annotate(key as never, ref as never).$type;
+    const type = defineAnnotatedType("object")
+      .prop("id", str())
+      .prop(
+        "price",
+        defineAnnotatedType("object")
+          .prop("amount", num("db.amount.currency.ref", "currency"))
+          .prop("currency", str()).$type,
+      )
+      .prop("weight", num("db.unit.ref", "unit"))
+      .prop("unit", str()).$type;
+    const paths = ["id", "price.amount", "price.currency", "weight", "unit"];
+    const def = createTableDef({
+      searchable: false,
+      vectorSearchable: false,
+      searchIndexes: [],
+      primaryKeys: ["id"],
+      preferredId: ["id"],
+      crud: {},
+      actions: [],
+      relations: [],
+      fields: Object.fromEntries(paths.map((p) => [p, { sortable: true, filterable: true }])),
+      type: serializeAnnotatedType(type as never),
+    });
+    const { state, pagesFn, init } = mountTableStateDeferred({});
+    init(def);
+    state.columnNames.value = ["id", "price.amount", "weight"];
+    state.query();
+    await flushPromises();
+    expect(pagesFn.mock.calls.at(-1)![0].controls.$select).toEqual([
+      "id",
+      "price.amount",
+      "weight",
+      "price.currency",
+      "unit",
+    ]);
   });
 });

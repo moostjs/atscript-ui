@@ -141,8 +141,15 @@ when resolved from a unit annotation.
 - `precision` = total significant digits
 - `scale` = maximum fractional digits
 
-`AsDecimal` reads both — outgoing values are padded to `scale`, display values
-clamp to `min(currencyDecimals, scale)`.
+`AsDecimal` reads both — outgoing values are padded to `scale`, and the input
+shows and edits at the currency's digits capped at `scale`
+([`resolveMeasurement`](/api/ui#misc-utilities), the table cells' rule too).
+A stored digit is never cut on display or edit (since 0.1.208): a value
+holding more digits shows and edits with them, up to `scale` — or all of them
+without `@db.column.precision` — so `0.1234` in a `USD` field stays `0.1234`; a
+new value pads to the currency's `2`. A switch to a currency with fewer digits
+on an existing amount re-rounds it to them (`10.99` → `10` for `JPY`); a record
+loaded with its currency keeps its amount as stored.
 
 Without `@db.amount.currency`, only the scale matters for the form:
 
@@ -170,6 +177,10 @@ The timezone is **not** owned by `provideAsLocale` — only the language. For
 table cells, `provideCellLocale` carries both `language` and `timezone`. Form
 date inputs use the runtime timezone by default; pass an explicit timezone via
 `@ui.form.attr` or a custom `AsDate` swap if you need a fixed one.
+
+Forms and tables read a stored date the same way, and a date-only value
+(`2026-10-05`) shows the same day in every zone — see
+[`toDate`](/api/ui#misc-utilities) for which values follow the zone.
 
 ## Tables, briefly
 

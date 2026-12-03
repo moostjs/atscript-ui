@@ -2,9 +2,8 @@
 import type { ColumnDef } from "@atscript/ui";
 import { useCellText } from "../../composables/use-cell-text";
 
-// The text is the table's one cell text (`useCellText`): money in its currency's
-// fraction digits (CLDR, over a static `precisionScale`), else the scale and unit, in the
-// cell locale — and a code with its text.
+// The text is the table's one cell text (`useCellText`): the number with the currency,
+// unit and scale `resolveMeasurement` resolves, in the cell locale, and a code with its text.
 const props = defineProps<{
   row: Record<string, unknown>;
   column: ColumnDef;

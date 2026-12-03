@@ -10,6 +10,8 @@ import {
   columnFilterKind,
   isTemporalKind,
   parseColumnFilterInput,
+  pickedConditions,
+  pickedValues,
   stableValueKey,
   type FilterCondition,
 } from "@atscript/ui-table";
@@ -153,39 +155,30 @@ interface ChipItem {
   condition: FilterCondition;
 }
 
-function extractEqValues(conditions: FilterCondition[] | undefined): unknown[] {
-  if (!conditions) return [];
-  const values: unknown[] = [];
-  for (const c of conditions) {
-    if (isSimpleEq(c)) values.push(c.value[0]);
-  }
-  return values;
-}
+// The picked values, as the picker's typed option values (an old `"true"` shows picked).
+const picked = (conditions: FilterCondition[] | undefined) =>
+  pickedValues(pickerColumn(), conditions);
 
 const dropdownCapable = !!info || hasOptions || !!distinct;
 const selectedValues = ref<unknown[]>(
-  dropdownCapable ? extractEqValues(state.filters.value[props.column.path]) : [],
+  dropdownCapable ? picked(state.filters.value[props.column.path]) : [],
 );
 
 if (dropdownCapable) {
   watch(selectedValues, (values) => {
-    const current = extractEqValues(state.filters.value[props.column.path]);
+    const current = picked(state.filters.value[props.column.path]);
     if (arraysEqual(values, current)) return;
 
     const existing = state.filters.value[props.column.path] ?? [];
-    const nonEq = existing.filter((c) => c.type !== "eq");
-    const eqConditions = values.map((v) => ({
-      type: "eq" as const,
-      value: [v as string | number | boolean],
-    }));
+    const others = existing.filter((c) => !isSimpleEq(c));
     // `setFieldFilter` drops the field when nothing is filled.
-    state.setFieldFilter(props.column.path, [...eqConditions, ...nonEq]);
+    state.setFieldFilter(props.column.path, [...pickedConditions(values), ...others]);
   });
 
   watch(
     () => state.filters.value[props.column.path],
     (conditions) => {
-      const newValues = extractEqValues(conditions);
+      const newValues = picked(conditions);
       if (arraysEqual(newValues, selectedValues.value)) return;
       selectedValues.value = newValues;
     },
@@ -375,8 +368,7 @@ function commitTyped(): boolean {
   const existing = state.filters.value[props.column.path] ?? [];
   const filled = existing.filter(isFilled);
   // a value already picked stays one chip
-  const duplicate =
-    isSimpleEq(parsed) && filled.some((c) => isSimpleEq(c) && c.value[0] === parsed.value[0]);
+  const duplicate = isSimpleEq(parsed) && picked(filled).includes(parsed.value[0]);
   if (!duplicate) state.setFieldFilter(props.column.path, [...filled, parsed]);
   searchTerm.value = "";
   return true;

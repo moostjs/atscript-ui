@@ -224,8 +224,14 @@ export type { GridSpec, GridSpanArgs } from "./form/grid";
 export { resolveSingularLabel } from "./form/labels";
 
 // ── Measurement annotations (framework-agnostic) ────────────
-export { extractMeasurement } from "./form/measurement";
-export type { MeasurementInfo } from "./form/measurement";
+export {
+  extractMeasurement,
+  resolveMeasurement,
+  // Internal: shared with `@atscript/vue-form`.
+  numberAdornment,
+  refText,
+} from "./form/measurement";
+export type { Measurement, MeasurementInfo } from "./form/measurement";
 
 // ── Decimal formatting + parsing (framework-agnostic) ───────
 // Shared by `@atscript/vue-table` cells and `@atscript/vue-form` composables;
@@ -356,6 +362,12 @@ export { createMetaClient } from "./shared/meta-cache";
 
 // ── Shared utilities ────────────────────────────────────────
 export { str, escapeRegex } from "./shared/str";
+export {
+  toDate,
+  // Internal: shared with `@atscript/ui-table`.
+  utcDay,
+} from "./shared/to-date";
+export type { DateValue } from "./shared/to-date";
 
 // ── Table column helpers ────────────────────────────────────
 export { getSortableColumns, getFilterableColumns, getColumn } from "./table/column-resolver";

@@ -1,8 +1,8 @@
 import type { FormFieldDef, FormTupleFieldDef } from "@atscript/ui";
 import { getFieldMeta, META_LABEL } from "@atscript/ui";
-import { computed, inject, onMounted, type ComputedRef } from "vue";
+import { computed, inject, onMounted, watch, type ComputedRef } from "vue";
 import { CHANGE_HANDLER_KEY } from "./internal-keys";
-import { useFormContext } from "./use-form-context";
+import { useFormContext, useInheritedLock } from "./use-form-context";
 
 export interface UseAsTupleReturn {
   itemFields: FormFieldDef[];
@@ -13,10 +13,16 @@ export interface UseAsTupleReturn {
   fillMissing: () => void;
 }
 
-/** Composable for managing tuple field state. Fixed-length, position-typed; auto-fills missing positions on mount unless optional. */
+/**
+ * Composable for managing tuple field state. Fixed-length, position-typed; auto-fills missing
+ * positions on mount unless optional. A locked tuple — disabled or read-only, its own or a
+ * parent's (as `useAsArray`) — is neither filled nor cleared: `clear` / `fillMissing` do nothing;
+ * a required one is filled when its lock lifts.
+ */
 export function useAsTuple(field: FormTupleFieldDef): UseAsTupleReturn {
   const { pathPrefix, getByPath, setByPath, emptyValueOf } = useFormContext("useAsTuple");
   const handleChange = inject(CHANGE_HANDLER_KEY, () => {});
+  const locked = useInheritedLock();
 
   const isOptional = field.prop.optional ?? false;
 
@@ -42,6 +48,7 @@ export function useAsTuple(field: FormTupleFieldDef): UseAsTupleReturn {
   });
 
   function fillMissing() {
+    if (locked.value) return;
     let arr = getByPath(pathPrefix.value);
     if (!Array.isArray(arr)) {
       arr = [];
@@ -56,14 +63,15 @@ export function useAsTuple(field: FormTupleFieldDef): UseAsTupleReturn {
   }
 
   function clear() {
-    if (!isOptional) return;
+    if (!isOptional || locked.value) return;
     setByPath(pathPrefix.value, undefined);
     handleChange("array-remove", pathPrefix.value, undefined);
   }
 
-  onMounted(() => {
-    if (!isOptional) fillMissing();
-  });
+  if (!isOptional) {
+    onMounted(fillMissing);
+    watch(locked, () => fillMissing());
+  }
 
   return {
     itemFields,

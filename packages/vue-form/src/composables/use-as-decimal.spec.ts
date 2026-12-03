@@ -233,6 +233,84 @@ describe("useAsDecimal — commit paths preserve storage shape", () => {
   });
 });
 
+// WHY: a money field edited at its currency's digits cut the further digits it stored — `USD`
+// with storage scale 4 showed `0.1234` as `0.12`, and an edit stored `1.1200`. A stored digit is
+// never cut (as in a table cell): the input widens to the value's digits, up to the storage scale.
+describe("useAsDecimal — a stored digit is never cut", () => {
+  function money(initial: string | number | null) {
+    const type = objectType({ amount: numberProp() });
+    const live = ref<string | number | null | undefined>(initial);
+    const probe = mountWithProbe({
+      type,
+      modelValue: () => live.value,
+      scale: () => 2,
+      storageScale: () => 4,
+      locale: "en-US",
+      onCommit: (v) => {
+        live.value = v;
+      },
+    });
+    return { ...probe, live };
+  }
+
+  it("the display keeps the stored digits", () => {
+    const { api, commits } = money("0.1234");
+    expect(api.scale.value).toBe(4);
+    expect(api.displayValue.value).toBe("0.1234");
+    expect(api.rawValue.value).toBe("0.1234");
+    expect(api.parts.value).toEqual({ sign: "", integer: "0", decimal: "1234" });
+    expect(commits).toEqual([]);
+  });
+
+  it("an edit keeps 4 digits", () => {
+    const { api, commits } = money("0.1234");
+    api.setFromParts("", "1", "1234");
+    expect(commits).toEqual(["1.1234"]);
+    api.setFromInput("2.1234");
+    expect(commits).toEqual(["1.1234", "2.1234"]);
+  });
+
+  it("a new value still pads to 2, its trailing storage zeros aside", () => {
+    const { api, commits, live } = money(null);
+    api.setFromInput("5");
+    expect(commits).toEqual(["5.0000"]);
+    expect(api.displayValue.value).toBe("5.00");
+    live.value = 3;
+    api.setFromInput("5.5");
+    expect(commits.at(-1)).toBe(5.5);
+    expect(api.displayValue.value).toBe("5.50");
+  });
+
+  it("never past the storage scale", () => {
+    const { api } = money("0.123456");
+    expect(api.displayValue.value).toBe("0.1234");
+  });
+
+  // WHY: without a declared storage scale the currency's digits capped the value's: a `USD`
+  // field with no `@db.column.precision` cut `0.1234` to `0.12`. With no cap, every held digit
+  // stays (as a cell shows `$0.1234`).
+  it("without a storage scale: display and edit keep every digit; a new value pads to 2", () => {
+    const type = objectType({ amount: numberProp() });
+    const live = ref<string | number | null | undefined>("0.1234");
+    const { api, commits } = mountWithProbe({
+      type,
+      modelValue: () => live.value,
+      scale: () => 2,
+      locale: "en-US",
+      onCommit: (v) => {
+        live.value = v;
+      },
+    });
+    expect(api.displayValue.value).toBe("0.1234");
+    api.setFromParts("", "1", "1234");
+    expect(commits).toEqual(["1.1234"]);
+    live.value = null;
+    api.setFromInput("5");
+    expect(commits.at(-1)).toBe("5.00");
+    expect(api.displayValue.value).toBe("5.00");
+  });
+});
+
 describe("useAsDecimal — scale-shrink re-rounding", () => {
   it("scale shrinks 2→0 (e.g. EUR→JPY) re-commits truncated value", async () => {
     const type = objectType({ amount: numberProp() });
@@ -271,10 +349,60 @@ describe("useAsDecimal — scale-shrink re-rounding", () => {
     await nextTick();
     expect(commits).toEqual([]);
   });
+
+  // WHY: a load brings the amount and its currency together — the re-round cut the loaded
+  // amount (`0.1234` USD at storage scale 4 → `0.1200`). Only a scale that changes while the
+  // amount stays (a switch on an existing amount) re-rounds.
+  it.each([
+    ["amount first", true],
+    ["currency first", false],
+  ])("a load of a new amount and scale in one update keeps every digit (%s)", async (_, first) => {
+    const type = objectType({ amount: numberProp() });
+    const live = ref<string | number | null | undefined>(null);
+    const sc = ref<number | undefined>(undefined);
+    const { api, commits } = mountWithProbe({
+      type,
+      modelValue: () => live.value,
+      scale: () => sc.value,
+      storageScale: () => 4,
+      onCommit: (v) => {
+        live.value = v;
+      },
+    });
+    if (first) live.value = "0.1234";
+    sc.value = 2;
+    if (!first) live.value = "0.1234";
+    await nextTick();
+    expect(commits).toEqual([]);
+    expect(api.displayValue.value).toBe("0.1234");
+    // a later switch on the loaded amount still re-rounds
+    sc.value = 0;
+    await nextTick();
+    expect(commits).toEqual(["0.0000"]);
+  });
+
+  // The watcher follows the declared scale: a value widening the input never re-commits.
+  it("an edit to a value with more digits does not re-commit", async () => {
+    const type = objectType({ amount: numberProp() });
+    const live = ref<string | number | null | undefined>("0.1234");
+    const { api, commits } = mountWithProbe({
+      type,
+      modelValue: () => live.value,
+      scale: () => 2,
+      storageScale: () => 4,
+      onCommit: (v) => {
+        live.value = v as string;
+      },
+    });
+    api.setFromParts("", "0", "12");
+    await nextTick();
+    expect(commits).toEqual(["0.1200"]);
+    expect(api.displayValue.value).toBe("0.12");
+  });
 });
 
 describe("useAsDecimal — initial mount does not auto-correct", () => {
-  it("model='10.999' + scale=2: model stays untouched, rawValue truncates", () => {
+  it("model='10.999' + scale=2: model stays untouched and shows whole", () => {
     const type = objectType({ amount: numberProp() });
     const live = ref<string | number | null | undefined>("10.999");
     const { api, commits } = mountWithProbe({
@@ -288,7 +416,7 @@ describe("useAsDecimal — initial mount does not auto-correct", () => {
     });
     expect(commits).toEqual([]);
     expect(live.value).toBe("10.999");
-    expect(api.rawValue.value).toBe("10.99");
+    expect(api.rawValue.value).toBe("10.999");
   });
 });
 

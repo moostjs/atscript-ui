@@ -3,7 +3,7 @@ import { isUnionField, detectUnionVariant } from "@atscript/ui";
 import { computed, inject, ref, type ComputedRef, type Ref } from "vue";
 import { CHANGE_HANDLER_KEY, PATH_PREFIX_KEY } from "./internal-keys";
 import type { TAsComponentProps } from "../components/types";
-import { useFormContext } from "./use-form-context";
+import { useFormContext, useInheritedLock } from "./use-form-context";
 
 export interface UseAsUnionReturn {
   unionField: ComputedRef<FormUnionFieldDef | undefined>;
@@ -14,7 +14,11 @@ export interface UseAsUnionReturn {
   optionalEnabled: ComputedRef<boolean>;
 }
 
-/** Composable for union field state. Switching variants stashes per-index data so toggling back restores user's work instead of fresh defaults. */
+/**
+ * Composable for union field state. Switching variants stashes per-index data so toggling back
+ * restores user's work instead of fresh defaults. A locked union — disabled or read-only, its
+ * own or a parent's (as `useAsArray`) — keeps its variant: `changeVariant` does nothing.
+ */
 export function useAsUnion(props: TAsComponentProps): UseAsUnionReturn {
   const unionPath = inject(
     PATH_PREFIX_KEY,
@@ -22,6 +26,7 @@ export function useAsUnion(props: TAsComponentProps): UseAsUnionReturn {
   );
   const { emptyValueOf } = useFormContext("useAsUnion");
   const handleChange = inject(CHANGE_HANDLER_KEY, () => {});
+  const locked = useInheritedLock();
 
   const unionField = computed(() =>
     props.field && isUnionField(props.field) ? (props.field as FormUnionFieldDef) : undefined,
@@ -56,6 +61,7 @@ export function useAsUnion(props: TAsComponentProps): UseAsUnionReturn {
   const variantDataStash = new Map<number, unknown>();
 
   function changeVariant(newIndex: number) {
+    if (locked.value) return;
     // Only stash real user work — null/undefined would corrupt later restores and break picking the initially-detected variant.
     if (props.model?.value != null) {
       variantDataStash.set(localUnionIndex.value, props.model.value);

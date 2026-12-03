@@ -222,7 +222,7 @@ describe("formatDecimalForDisplay", () => {
     });
     expect(out.includes("1,234.50")).toBe(true);
   });
-  // WHY: a cell passes no scale — Intl's currency digits would round the stored value (since 0.1.205).
+  // WHY: Intl's currency digits would round the stored value (since 0.1.205).
   it("currency without a scale shows every digit, at least the currency's own", () => {
     const usd = (value: string) =>
       formatDecimalForDisplay({ value, locale: "en-US", currency: "USD" });
@@ -232,6 +232,14 @@ describe("formatDecimalForDisplay", () => {
     expect(formatDecimalForDisplay({ value: "1234.50", locale: "en-US", currency: "JPY" })).toBe(
       "¥1,234.50",
     );
+  });
+  // WHY: a table cell writes money at its resolved scale (`resolveMeasurement`) and never cuts it.
+  it("currency with a scale pads to it and still shows every further digit", () => {
+    const usd = (value: string, scale: number) =>
+      formatDecimalForDisplay({ value, scale, locale: "en-US", currency: "USD" });
+    expect(usd("12", 0)).toBe("$12");
+    expect(usd("12.3", 4)).toBe("$12.3000");
+    expect(usd("0.1234", 2)).toBe("$0.1234");
   });
   it("unit appends to plain", () => {
     expect(formatDecimalForDisplay({ value: "4.25", scale: 2, locale: "en-US", unit: "kg" })).toBe(

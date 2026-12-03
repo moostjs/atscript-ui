@@ -1,4 +1,5 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import { toDate } from "@atscript/ui";
 import { computed, type ComputedRef } from "vue";
 
 /**
@@ -43,16 +44,16 @@ function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }
 
-function toDate(v: ModelValue): Date | undefined {
-  if (v === null || v === undefined || v === "") return undefined;
-  if (v instanceof Date) return Number.isFinite(v.getTime()) ? v : undefined;
-  // For "time" we accept "HH:mm" or "HH:mm:ss" — Date can't parse those
-  // alone, so "time" formatting is handled by the kind branch in displayValue.
-  if (typeof v === "number" || typeof v === "string") {
-    const d = new Date(v);
-    return Number.isFinite(d.getTime()) ? d : undefined;
-  }
-  return undefined;
+/**
+ * A value (read by core `toDate`) on the local clock — the clock a native date
+ * input edits: a value with a time as it reads there, a date-only one at local
+ * midnight of its calendar day, so every zone shows the same day.
+ */
+function onLocalClock(v: unknown): Date | undefined {
+  const read = toDate(v);
+  if (!read?.dateOnly) return read?.date;
+  const d = read.date;
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 }
 
 /**
@@ -72,13 +73,13 @@ function formatLocal(d: Date, kind: "date" | "datetime"): string {
 
 /** Extract HH:mm from an epoch-ms number / Date / ISO string. */
 function formatTime(v: ModelValue): string {
-  if (v === null || v === undefined || v === "") return "";
-  // Bare "HH:mm" or "HH:mm:ss" — pass through (truncated to HH:mm).
+  // Bare "HH:mm" or "HH:mm:ss" — pass through (truncated to HH:mm): `Date` can't
+  // read a time of day alone.
   if (typeof v === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v)) {
     const [hh, mm] = v.split(":");
     return `${pad2(Number(hh))}:${mm}`;
   }
-  const d = toDate(v);
+  const d = onLocalClock(v);
   if (!d) return "";
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
@@ -89,8 +90,9 @@ function formatTime(v: ModelValue): string {
  *
  * - `'date'`: epoch-ms ↔ `YYYY-MM-DD` (local TZ).
  *   Empty input commits `null`. A string-stored field (`prop`) or one
- *   holding a `string` commits a string (`YYYY-MM-DD`); otherwise epoch-ms (UTC
- *   midnight on the picked date in local TZ — same as `new Date(str)`).
+ *   holding a `string` commits a string (`YYYY-MM-DD`); otherwise epoch-ms
+ *   (local midnight of the picked day, so it reads back as that day). A
+ *   date-only value shows its calendar day in every zone (`toDate`).
  * - `'datetime'`: epoch-ms ↔ `YYYY-MM-DDTHH:mm` (local TZ).
  * - `'time'`: prev-string ↔ `HH:mm`. Numeric storage isn't meaningful
  *   for naked time-of-day, so we commit a string.
@@ -104,7 +106,7 @@ export function useAsDate(opts: UseAsDateOptions): UseAsDateReturn {
   const displayValue = computed<string>(() => {
     const v = opts.modelValue();
     if (opts.kind === "time") return formatTime(v);
-    const d = toDate(v);
+    const d = onLocalClock(v);
     if (!d) return "";
     return formatLocal(d, opts.kind === "datetime" ? "datetime" : "date");
   });
@@ -119,16 +121,16 @@ export function useAsDate(opts: UseAsDateOptions): UseAsDateReturn {
       opts.onCommit(raw);
       return;
     }
-    // `<input type="date">` / `datetime-local` give a deterministic
-    // string we can hand straight to `Date()` — local-TZ semantics
-    // match what the user picked. Preserve the storage shape: a
-    // string-stored field, or one holding a string, commits a string; else epoch.
+    // `<input type="date">` / `datetime-local` give a deterministic string,
+    // read on the local clock: what the user picked. Preserve the storage
+    // shape: a string-stored field, or one holding a string, commits a string;
+    // else epoch (a picked day at its local midnight, so it reads back as that day).
     if (stringStored || typeof opts.modelValue() === "string") {
       opts.onCommit(raw);
       return;
     }
-    const d = new Date(raw);
-    if (!Number.isFinite(d.getTime())) return;
+    const d = onLocalClock(raw);
+    if (!d) return;
     opts.onCommit(d.getTime());
   }
 

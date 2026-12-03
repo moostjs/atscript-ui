@@ -129,19 +129,10 @@ alignment kicks in.
 
 ### `AsCellNumber`
 
-Locale-formatted, right-aligned, tabular-nums. Reads four pieces of
-`.as` metadata off `column`:
-
-- `@db.amount.currency 'USD'` → `column.currencyCode`. Wins over
-  precision; `Intl.NumberFormat` paints the symbol, with at least the
-  currency's fraction digits from CLDR (`12.5` → `$12.50`).
-- `@db.amount.currency.ref 'currency'` → `column.currencyRefField`.
-  Per-row currency code; the cell reads `row[refField]`.
-- `@db.column.precision 4` → `column.precisionScale`. Static fraction
-  digits when no currency is set.
-- `@db.unit 'kg'` / `@db.unit.ref 'unit'` → `column.unitCode` /
-  `column.unitRefField`. Renders as `Intl.NumberFormat({ style:
-"unit", unit })`.
+Locale-formatted, right-aligned, tabular-nums: the number in its currency
+(`@db.amount.currency` / `.ref`), else with its scale (`@db.column.precision`)
+and unit (`@db.unit` / `.ref`, written after it: `12.5 kg`) — resolved by
+[`resolveMeasurement`](/api/ui#misc-utilities), a form field's rule too.
 
 These annotations reach the table in the `/meta` type. `@atscript/moost-db`
 serves them from 0.1.192; with an older server the controller has to keep
@@ -168,8 +159,12 @@ Locale-and-timezone aware. The column type picks the format:
 - `datetime` → adds `{ hour: '2-digit', minute: '2-digit' }`
 - `relative` → how long ago, in the largest unit reached (e.g. `3 hours ago`).
 
-Null-like values (`null` / `undefined` / `""`) and the Unix-epoch
-sentinel (timestamp `0`) render as blank cells.
+A date-only value (`2026-10-05`) shows the same day in every zone; a
+value with a time is shown in the cell time zone — see
+[`toDate`](/api/ui#misc-utilities). Null-like values (`null` /
+`undefined` / `""`), an impossible day (`2026-02-30`) and the Unix-epoch
+sentinel (the instant `0`) render as blank cells; the calendar date
+`1970-01-01` shows (since 0.1.208).
 
 The cell always stamps `title` with the absolute ISO string so e2e
 tests can assert the canonical timestamp regardless of locale.

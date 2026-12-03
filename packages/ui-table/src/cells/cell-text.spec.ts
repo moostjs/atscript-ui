@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ColumnDef } from "@atscript/ui";
-import { cellCodes, formatCellItems, formatCellText, getCellValue } from "./cell-text";
+import { cellCodes, cellDate, formatCellItems, formatCellText, getCellValue } from "./cell-text";
 import { mockColumn } from "../__tests__/helpers";
 
 const col = (overrides: Partial<ColumnDef> = {}) => mockColumn("x", overrides);
@@ -77,6 +77,33 @@ describe("formatCellText", () => {
     expect(text(col({ type: "number", precisionScale: 2 }), 3, { locale: "en" })).toBe("3.00");
   });
 
+  // WHY: the cell read a `.ref` at the row's top level — `price.amount` showed `row.currency`.
+  it("reads a nested amount's currency and unit next to it, not at the row's top level", () => {
+    const amount = mockColumn("price.amount", {
+      type: "number",
+      currencyRefField: "currency",
+    });
+    const row = { currency: "EUR", price: { amount: "10", currency: "USD" } };
+    expect(formatCellText(amount, row, { locale: "en" })).toBe("$10.00");
+    const weight = mockColumn("pack.weight", { type: "number", unitRefField: "unit" });
+    expect(
+      formatCellText(weight, { unit: "lb", pack: { weight: 2, unit: "kg" } }, { locale: "en" }),
+    ).toBe("2 kg");
+  });
+
+  // WHY: money ignored `@db.column.precision` — a whole-dollar column showed `$12.00`.
+  it("money never shows more digits than its declared storage scale; stored digits all show", () => {
+    const money = (currencyCode: string, precisionScale?: number) =>
+      col({ type: "number", currencyCode, precisionScale });
+    expect(text(money("USD", 0), "12", { locale: "en" })).toBe("$12");
+    expect(text(money("KWD", 2), "1.2", { locale: "en" })).toBe("KWD\u00a01.20");
+    // the currency's digits pad, a stored digit past them still shows
+    expect(text(money("USD", 4), "12.3", { locale: "en" })).toBe("$12.30");
+    expect(text(money("USD", 4), "0.1234", { locale: "en" })).toBe("$0.1234");
+    expect(text(money("JPY", 2), "1234.50", { locale: "en" })).toBe("¥1,234.50");
+    expect(text(money("USD"), "12.505", { locale: "en" })).toBe("$12.505");
+  });
+
   it("writes dates in the locale and time zone; the epoch and junk are empty", () => {
     const at = "2026-03-05T23:30:00.000Z";
     expect(text(col({ type: "date" }), at, { locale: "en-US", timeZone: "UTC" })).toBe(
@@ -90,6 +117,34 @@ describe("formatCellText", () => {
     );
     expect(text(col({ type: "date" }), 0)).toBe("");
     expect(text(col({ type: "date" }), "junk")).toBe("");
+  });
+
+  // WHY: a cell read any value at the epoch as no date — the calendar date `1970-01-01` (a real
+  // day) showed empty. Only the epoch instant (`0`, an unset numeric timestamp) is none (`toDate`).
+  it("the calendar date 1970-01-01 is a date; the epoch instant is none", () => {
+    expect(text(col({ type: "date" }), "1970-01-01", { locale: "en-US" })).toBe("Jan 01, 1970");
+    expect(cellDate("1970-01-01")?.getTime()).toBe(0);
+    expect(cellDate(0)).toBeUndefined();
+  });
+
+  // WHY: a date-only text was read as UTC midnight and shown in the cell zone — west of UTC,
+  // the day before. A calendar date is the same day in every zone; a value with a time follows it.
+  it("a date-only value shows its calendar day in every zone; a value with a time follows the zone", () => {
+    for (const timeZone of ["America/New_York", "Asia/Tokyo"]) {
+      for (const v of ["2026-10-05", "10/05/2026", "05-10-2026", "5 October 2026"]) {
+        expect(text(col({ type: "date" }), v, { locale: "en-US", timeZone })).toBe("Oct 05, 2026");
+      }
+      expect(text(col({ type: "datetime" }), "2026-10-05", { locale: "en-GB", timeZone })).toBe(
+        "05 Oct 2026, 00:00",
+      );
+    }
+    const at = "2026-10-05T23:30:00.000Z";
+    expect(text(col({ type: "date" }), at, { locale: "en-US", timeZone: "Asia/Tokyo" })).toBe(
+      "Oct 06, 2026",
+    );
+    expect(text(col({ type: "date" }), at, { locale: "en-US", timeZone: "America/New_York" })).toBe(
+      "Oct 05, 2026",
+    );
   });
 
   it("a relative column reads how long ago", () => {
@@ -123,5 +178,16 @@ describe("formatCellItems", () => {
     expect(formatCellItems(c, { x: [] })).toBeUndefined();
     expect(formatCellItems(c, { x: [{ a: 1 }] })).toBeUndefined();
     expect(formatCellItems(c, { x: "a" })).toBeUndefined();
+  });
+});
+
+describe.each(["America/New_York", "Asia/Tokyo"])("formatCellText — date-only, TZ=%s", (zone) => {
+  // the runtime's own zone
+  beforeAll(() => vi.stubEnv("TZ", zone));
+  afterAll(() => vi.unstubAllEnvs());
+
+  it("without a cell zone, a date-only value is still its calendar day", () => {
+    expect(text(col({ type: "date" }), "2026-10-05", { locale: "en-US" })).toBe("Oct 05, 2026");
+    expect(cellDate("2026-10-05")?.toISOString()).toBe("2026-10-05T00:00:00.000Z");
   });
 });

@@ -56,8 +56,8 @@ export interface UseAsDataReturn {
 /**
  * {@link UseAsDataReturn.displayText} over `formState`: the field's
  * `@ui.valueLabel` sibling is read through `read` (a data path below where the
- * field's def is rendered) — the one sibling read of `useAsData` and the form's
- * slot (`useAsForm`).
+ * field's def is rendered) — the one sibling read of `useAsData`, `AsField` and
+ * the form's slot (`useAsForm`).
  */
 export function fieldDisplayText(
   formState: TFormState,

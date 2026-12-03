@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { flushPromises } from "@vue/test-utils";
 import { defineComponent, h, nextTick } from "vue";
 import { createDefaultTypes } from "../composables/create-default-types";
-import { mountForm, numberProp, objectType, stringProp } from "./helpers";
+import { arrayType, mountForm, numberProp, objectType, stringProp } from "./helpers";
 
 describe("AsField", () => {
   it("resolves label from @meta.label", async () => {
@@ -211,6 +212,123 @@ describe("AsField", () => {
     await nextTick();
     expect(wrapper.find(".money-prefix").text()).toBe("€");
   });
+
+  // The rule a table cell writes the number by too (`resolveMeasurement`): the currency's
+  // digits, never more than the declared storage scale; a switched currency re-resolves it.
+  it("scale: the sibling currency's digits, capped at @db.column.precision's scale", async () => {
+    const type = objectType({
+      currency: stringProp(),
+      amount: numberProp({
+        "db.amount.currency.ref": "currency",
+        "db.column.precision": { precision: 10, scale: 1 },
+      }),
+    });
+    const Money = defineComponent({
+      props: ["model", "scale", "currencyCode", "precisionScale"] as unknown as never,
+      setup(props: { scale?: number; currencyCode?: string; precisionScale?: number }) {
+        return () =>
+          h(
+            "span",
+            { class: "money" },
+            `${props.currencyCode}|${props.scale}|${props.precisionScale}`,
+          );
+      },
+    });
+    const { wrapper, formData } = mountForm(type, {
+      types: { ...createDefaultTypes(), decimal: Money },
+      initialValue: { currency: "USD", amount: 10 },
+    });
+    await nextTick();
+    expect(wrapper.find(".money").text()).toBe("USD|1|1");
+    formData.value.currency = "JPY";
+    await nextTick();
+    expect(wrapper.find(".money").text()).toBe("JPY|0|1");
+  });
+
+  // WHY: only an adorned field (currency, unit, prefix, suffix) got a resolved `scale` — a field
+  // with just `@db.column.precision` handed its component `scale: undefined`, not its storage scale.
+  it("scale: a precision-only field's is its storage scale", async () => {
+    const type = objectType({
+      rate: numberProp({ "db.column.precision": { precision: 5, scale: 3 } }),
+    });
+    const Probe = defineComponent({
+      props: ["model", "scale"] as unknown as never,
+      inheritAttrs: false,
+      setup(props: { scale?: number }) {
+        return () => h("span", { class: "probe" }, String(props.scale));
+      },
+    });
+    const { wrapper } = mountForm(type, {
+      types: { ...createDefaultTypes(), number: Probe },
+      initialValue: { rate: 0.125 },
+    });
+    await nextTick();
+    expect(wrapper.find(".probe").text()).toBe("3");
+  });
+
+  // Each array item reads the currency next to its own amount (`lines.1.currency`).
+  it("@db.amount.currency.ref in an array item reads the item's own currency", async () => {
+    const type = objectType({
+      currency: stringProp(),
+      lines: arrayType(
+        objectType({
+          currency: stringProp(),
+          amount: numberProp({ "db.amount.currency.ref": "currency" }),
+        }),
+      ),
+    });
+    const Money = defineComponent({
+      props: ["model", "currencyCode", "prefix"] as unknown as never,
+      setup(props: { currencyCode?: string; prefix?: string }) {
+        return () => h("span", { class: "money" }, `${props.currencyCode}|${props.prefix}`);
+      },
+    });
+    const { wrapper, formData } = mountForm(type, {
+      types: { ...createDefaultTypes(), decimal: Money },
+      initialValue: {
+        currency: "JPY",
+        lines: [
+          { currency: "USD", amount: 1 },
+          { currency: "EUR", amount: 2 },
+        ],
+      },
+    });
+    await nextTick();
+    const shown = () => wrapper.findAll(".money").map((m) => m.text());
+    expect(shown()).toEqual(["USD|$", "EUR|€"]);
+    formData.value.lines[1].currency = "GBP";
+    await nextTick();
+    expect(shown()).toEqual(["USD|$", "GBP|£"]);
+  });
+
+  // WHY: an edit form that loads its row after mount changes the amount and its currency together;
+  // the currency-switch re-round cut the loaded amount (`0.1234` → `0.1200`) and marked it dirty.
+  it.each([
+    ["USD", "0.1234", 4],
+    ["JPY", "10.99", 3],
+  ])(
+    "a %s amount loaded after mount keeps its digits and stays clean",
+    async (currency, amount, scale) => {
+      const type = objectType({
+        currency: stringProp(),
+        amount: numberProp({
+          "db.amount.currency.ref": "currency",
+          "db.column.precision": { precision: 10, scale },
+        }),
+      });
+      const { wrapper, formData } = mountForm(type, {
+        initialValue: { currency: "", amount: null },
+        trackChanges: true,
+      });
+      await nextTick();
+      formData.value = { currency, amount };
+      await flushPromises();
+      expect(formData.value).toEqual({ currency, amount });
+      expect(wrapper.find("[data-dirty]").exists()).toBe(false);
+      const decimal = wrapper.find<HTMLInputElement>("input.as-decimal-decimal");
+      expect(decimal.element.value).toBe(amount.split(".")[1]);
+    },
+  );
 
   it("surfaces @ui.form.prefix.icon as a `prefixIcon` prop on the rendered field component", async () => {
     const { IconField } = await import("./fixtures/field-annotations.as");

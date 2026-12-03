@@ -31,21 +31,10 @@ longitude, R / G / B), use an object instead, or a
 
 `useAsTuple()` runs an `onMounted` hook that fills missing positions
 with their type's default value — non-optional tuples are guaranteed
-to be the correct length before the user sees them.
-
-```ts
-function fillMissing() {
-  let arr = getByPath(pathPrefix.value);
-  if (!Array.isArray(arr)) {
-    arr = [];
-    setByPath(pathPrefix.value, arr);
-  }
-  if (arr.length >= itemFields.length) return;
-  for (let i = arr.length; i < itemFields.length; i++) {
-    arr.push(createFormData(field.itemFields[i].prop, resolver).value);
-  }
-}
-```
+to be the correct length before the user sees them. A disabled or
+read-only tuple (or one inside a disabled / read-only field) is left as
+it is: a lock never writes data. It is filled when the lock lifts — a
+`@ui.form.fn.disabled` / `fn.readonly` that turns false (since 0.1.208).
 
 Optional tuples (`coords?: [number, number]`) skip the auto-pad until
 the user toggles them on; clear() then resets them to `undefined`.
@@ -149,8 +138,8 @@ const {
   positionLabeled, // boolean[] — whether each position's type resolves a @meta.label
   isOptional, // boolean — from prop.optional
   isEmpty, // ComputedRef<boolean> — value is missing / empty array
-  clear, // () => void — optional tuples only; resets to undefined
-  fillMissing, // () => void — pad to declared length
+  clear, // () => void — optional tuples only; resets to undefined (not when locked)
+  fillMissing, // () => void — pad to declared length (not when locked)
 } = useAsTuple(field as FormTupleFieldDef);
 ```
 

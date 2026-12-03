@@ -30,7 +30,9 @@ import type { AsFormPatchHandle } from "./use-as-form-patch";
 //     useAsField / useAsState / useAsUnionVariant (and via the
 //     internal-only useFormContext); no standalone reader yet.
 //   LOCK_KEY -> consumed by AsField (it reaches components as their
-//     `disabled` / `readonly` props) and by useAsArray (its default lock).
+//     `disabled` / `readonly` props) and, through useInheritedLock, by
+//     useAsArray (its default lock), useAsTuple, useAsUnion and
+//     useAsOptionalField.
 //   FORM_OPTIONAL_KEY -> consumed by AsField (it reaches components as their
 //     `optionalMode` / `emptiedValue` props) and by useAsValueHelp.
 //

@@ -15,6 +15,7 @@ import AsFilterInput from "../components/defaults/as-filter-input.vue";
 import AsFilterValueHelp from "../components/internal/as-filter-value-help.vue";
 import { hasValuePicker } from "../composables/use-value-pickers";
 import AsFilterField from "../components/defaults/as-filter-field.vue";
+import AsFilterFieldBody from "../components/internal/as-filter-field-body.vue";
 import { mountCell, mountWithTableContext } from "./helpers";
 
 /**
@@ -212,5 +213,25 @@ describe("<AsFilterField> on a boolean column — typed text beside the picker",
   it("a raw value (`true`) still filters, as before the picker", async () => {
     const col = booleanColumns();
     expect(await typeAndEnter(col("plain"), "true")).toEqual([{ type: "eq", value: [true] }]);
+  });
+
+  // WHY: only the dialog read the string form as the typed value; the inline field showed
+  // an old `"true"` filter (a URL, a preset) unpicked — the dialog's reader is now the one.
+  it("a filter saved with the string form (`'true'`) shows picked; typing it again adds no chip", async () => {
+    const column = booleanColumns()("active");
+    const { wrapper, state } = mountWithTableContext(AsFilterField, {
+      columns: [column],
+      props: { column },
+      onReady: (s) => s.setFieldFilter("active", [{ type: "eq", value: ["true"] }]),
+    });
+    const body = wrapper.findComponent(AsFilterFieldBody as any);
+    expect((body.vm.$ as any).setupState.selectedValues).toEqual([true]);
+    // typed text naming the picked value (no row of the list is highlighted) adds no chip
+    const input = wrapper.find(".as-filter-field-search");
+    await input.setValue("=Active");
+    await input.trigger("keydown", { key: "Enter" });
+    await nextTick();
+    expect(state.filters.value.active).toEqual([{ type: "eq", value: ["true"] }]);
+    wrapper.unmount();
   });
 });

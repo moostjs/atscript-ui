@@ -69,6 +69,8 @@ describe("temporalKind", () => {
     expect(temporalKind(1759622400000)).toBe("epoch");
     expect(temporalKind("2026-02-30")).toBeUndefined();
     expect(temporalKind("abc")).toBeUndefined();
+    // a year below 100 is that year (0000 is a leap year, 1900 is not), as `toDate` reads it
+    expect(temporalKind("0000-02-29")).toBe("day");
   });
 });
 

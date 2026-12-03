@@ -148,6 +148,12 @@ import {
   enforceScale,
   formatDecimalForDisplay,
   parseDecimalInput,
+  // measured numbers: currency / unit / scale, the one rule of form fields + table cells (0.1.208+)
+  resolveMeasurement,
+  // a stored date value → { date, dateOnly } (form date inputs + table date cells, 0.1.208+);
+  // dateOnly (no time part: string.date shapes) = same day in every zone → format it in UTC;
+  // undefined for an impossible day (2026-13-01) and the epoch instant 0 (an unset timestamp)
+  toDate,
   // column helpers
   getSortableColumns,
   getFilterableColumns,

@@ -384,7 +384,8 @@ interface TableDef {
 A single column definition built from field metadata + annotations.
 
 ```typescript
-interface ColumnDef {
+/** The currency / unit / precision fields are `MeasurementInfo`'s (see Misc utilities). */
+interface ColumnDef extends MeasurementInfo {
   path: string;
   label: string;
   type: string;
@@ -397,7 +398,7 @@ interface ColumnDef {
    */
   valueKind?: ColumnValueKind;
   component?: string;
-  /** Extra sibling leaf paths to fetch when this column is visible — see [Custom Cells](/tables/custom-cells). */
+  /** Extra sibling leaf paths to fetch when this column is visible — `@ui.table.selectWith`'s, the `@ui.valueLabel` text and (since 0.1.208) the currency / unit `.ref` siblings; see [Custom Cells](/tables/custom-cells). */
   selectWith?: string[];
   sortable: boolean;
   /** Value comparisons accepted (the server's `filterable`). */
@@ -419,11 +420,6 @@ interface ColumnDef {
   valueLabel?: { path: string; arrangement: ValueLabelArrangement };
   /** Distinct-values picker (`@ui.valueHelp.distinct`): the table's own controller answers the values of `field`. Since 0.1.148. */
   distinct?: { url: string; field: string };
-  currencyCode?: string;
-  currencyRefField?: string;
-  unitCode?: string;
-  unitRefField?: string;
-  precisionScale?: number;
   /** Synthesised columns (e.g. row-actions) — locked chrome, excluded from `columnNames`. */
   fixed?: boolean;
 }
@@ -1574,31 +1570,52 @@ Framework-agnostic decimal-string formatting and parsing — shared by `@atscrip
 
 ```typescript
 interface CurrencyDisplay {
-  decimals: number;
+  /** Narrow symbol: `$` / `€` / `US$`, by locale; the code itself when `Intl` rejects it. */
   symbol: string;
+  /** Whether the symbol sits before or after the amount. */
+  position: "prefix" | "suffix";
 }
 interface DecimalParts {
+  sign: "" | "-";
+  /** Integer digits, no grouping, no leading zeros beyond `"0"`. */
   integer: string;
-  fraction: string;
-  sign: "+" | "-";
+  /** Fraction digits as given, no separator; `""` when absent. */
+  decimal: string;
 }
 interface FormatDecimalOptions {
-  currency?: string;
-  locale?: string;
-  /** Number of fractional digits to display. */
+  value: string | number | null | undefined;
+  /** Fraction digits: pads with zeros, cuts further digits (not rounded); with a `currency`, the minimum. */
   scale?: number;
+  locale?: string;
+  /** `Intl.NumberFormat` currency style. Money is never cut: every digit, at least `scale`, else the currency's (since 0.1.208). */
+  currency?: string;
+  /** Without a currency: `"<number> <unit>"`, the unit as given. */
+  unit?: string;
+  /** Group thousands. Default: when `currency`, `unit` or `scale` is set. */
+  useGrouping?: boolean;
 }
 
-function enforceScale(value: string, scale: number): string;
-function formatDecimalForDisplay(value: string, opts?: FormatDecimalOptions): string;
-function parseDecimalInput(input: string, opts?: FormatDecimalOptions): string | undefined;
-function getCurrencyDecimals(currency: string, locale?: string): number;
-function getCurrencyDisplayParts(currency: string, locale?: string): CurrencyDisplay;
+/** `s` with exactly `scale` fraction digits (padded or cut; `roundHalfUp` rounds); `s` itself when `scale` is `undefined`. */
+function enforceScale(
+  s: string,
+  scale: number | undefined,
+  opts?: { roundHalfUp?: boolean },
+): string;
+/** Display text of a decimal — from its text, never through a float; `""` for an empty value, a non-number text as it is. */
+function formatDecimalForDisplay(opts: FormatDecimalOptions): string;
+/** Typed text → canonical decimal (`"1234.56"`): either separator, the locale's grouping dropped, scale not enforced; `null` when invalid. */
+function parseDecimalInput(raw: string, locale?: string): string | null;
+/** The currency's fraction digits (JPY 0, USD 2, KWD 3); `undefined` for a code `Intl` rejects. */
+function getCurrencyDecimals(code: string, locale?: string): number | undefined;
+function getCurrencyDisplayParts(code: string, locale?: string): CurrencyDisplay;
+/** `"."` in en-US, `","` in fr-FR. */
 function getDecimalSeparator(locale?: string): string;
+/** `","` in en-US; `""` when the locale groups with none. */
 function getThousandsSeparator(locale?: string): string;
+/** An integer digit string with the locale's grouping inserted. */
 function groupInteger(integer: string, locale?: string): string;
 function joinDecimalString(parts: DecimalParts): string;
-function splitDecimalString(value: string): DecimalParts;
+function splitDecimalString(s: string): DecimalParts;
 ```
 
 ## Column helpers
@@ -1664,13 +1681,86 @@ function asArray<T>(x: T | T[]): T[];
 /** `@ui.form.label.singular`, else `t("UI_ITEM")` ("item"); `t` defaults to the active UI texts. */
 function resolveSingularLabel(prop: TAtscriptAnnotatedType | undefined, t?: UiT): string;
 
+interface MeasurementInfo {
+  /** `@db.amount.currency 'EUR'` */
+  currencyCode?: string;
+  /** `@db.amount.currency.ref 'field'`: the sibling holding the code */
+  currencyRefField?: string;
+  /** `@db.unit 'kg'` */
+  unitCode?: string;
+  /** `@db.unit.ref 'field'`: the sibling holding the unit */
+  unitRefField?: string;
+  /** `@db.column.precision precision, scale`'s scale: the digits the column stores */
+  precisionScale?: number;
+}
 /** Always returns a `MeasurementInfo` — individual fields are `undefined` when their annotation is absent. */
 function extractMeasurement(prop: TAtscriptAnnotatedType): MeasurementInfo;
+
+/** A measured number's currency, unit and fraction digits. Since 0.1.208. */
+interface Measurement {
+  currency?: string;
+  unit?: string;
+  scale?: number;
+}
+/** The currency, unit and scale of the number at `path`; `read` reads a path of the same data (a row, the form's data). Since 0.1.208. */
+function resolveMeasurement(
+  info: MeasurementInfo,
+  path: string,
+  read: (path: string) => unknown,
+  locale?: string,
+): Measurement;
+
+/** A date value read by `toDate`. Since 0.1.208. */
+interface DateValue {
+  /** The instant; a date-only value's is midnight UTC of its day. */
+  date: Date;
+  /** A calendar date (no time part): write it in UTC — `timeZone: "UTC"`, the `getUTC*` getters. */
+  dateOnly: boolean;
+}
+/** A `Date`, epoch ms or date text; `undefined` when empty, invalid or the epoch instant (`0`). Since 0.1.208. */
+function toDate(value: unknown): DateValue | undefined;
 
 function str(value: unknown): string;
 ```
 
-`extractMeasurement` reads `@db.amount.currency*` / `@db.unit*` / `@db.column.precision` and returns a structured info record consumed by AsField for currency/unit adornments.
+`extractMeasurement` reads `@db.amount.currency*` / `@db.unit*` / `@db.column.precision` and returns a structured info record (a table column carries it too: `ColumnDef.currencyCode` …).
+
+`resolveMeasurement` is the one rule a form field (`AsField`'s `currencyCode`, `unitCode` and `scale` props) and a table cell (`formatCellText` in `@atscript/ui-table`) write a number by. A `.ref` names the field next to the number — `price.currency` for `price.amount` — and only a non-empty string counts. The `scale` is the currency's fraction digits (CLDR) capped at the declared storage scale (`@db.column.precision`'s): `USD` with scale `0` → `0`, `KWD` with scale `2` → `2`, `USD` with scale `4` → `2`; without a currency, the storage scale. A stored digit is never cut: a cell pads money to `scale` and still shows any further digit the amount holds (`$0.1234` in a `USD` column of scale `4`) — `formatDecimalForDisplay` writes it so; a form input (`useAsDecimal`) shows and edits at `scale` widened to the digits the stored value holds, up to the storage scale when one is declared (`0.1234` stays `0.1234`, an edit keeps four digits; a new value pads to `2`). Call it when you format a measured number outside both — a custom control gets the resolved props, a custom cell `formatCellText`:
+
+```ts
+import {
+  extractMeasurement,
+  formatDecimalForDisplay,
+  getByPath,
+  resolveMeasurement,
+} from "@atscript/ui";
+
+const info = extractMeasurement(amountProp); // or a table column: it carries the same fields
+const read = (path: string) => getByPath({ value: order }, path);
+const text = formatDecimalForDisplay({
+  value: read("price.amount") as string,
+  locale,
+  ...resolveMeasurement(info, "price.amount", read, locale),
+});
+```
+
+`toDate` reads a stored date value — a form's date input and a table's date cell read theirs with it. The time-zone rule:
+
+- A calendar date — a value with no time part: the `string.date` shapes `YYYY-MM-DD`, `MM/DD/YYYY`, `DD-MM-YYYY` and `D Month YYYY` — shows the same day in every time zone. `toDate` marks it `dateOnly` and reads it as midnight UTC of its day: write it in UTC. A day that does not exist (`2026-13-01`, `31/12/2026` as `MM/DD/YYYY`, `30 February 2026`) is no date; a year below 100 is that year (`0050-01-01`).
+- The epoch instant — the number `0`, a `Date` or text at `1970-01-01T00:00Z` — is an unset timestamp, no date; the calendar date `1970-01-01` is a date.
+- The zone applies only to a value that carries a time — a number (epoch ms), a `Date`, a text with a time: a form's date input shows it on the local clock (the clock a native date input edits), a table cell in the cell time zone (`provideCellLocale`, else the runtime's). A day picked in a form date input over a number field is stored as its local midnight, so it reads back as that day.
+
+```ts
+import { toDate } from "@atscript/ui";
+
+const read = toDate(row.birthday); // "1990-04-12"
+const text = read
+  ? new Intl.DateTimeFormat(locale, {
+      dateStyle: "medium",
+      timeZone: read.dateOnly ? "UTC" : timeZone,
+    }).format(read.date)
+  : "";
+```
 
 ## Client factory
 

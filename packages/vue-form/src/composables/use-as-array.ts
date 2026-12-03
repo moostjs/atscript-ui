@@ -5,9 +5,9 @@ import type {
   FormUnionVariant,
 } from "@atscript/ui";
 import { getFieldMeta, isUnionField } from "@atscript/ui";
-import { computed, inject, reactive, unref, watch, type ComputedRef } from "vue";
-import { CHANGE_HANDLER_KEY, LOCK_KEY } from "./internal-keys";
-import { useFormContext } from "./use-form-context";
+import { computed, inject, reactive, watch, type ComputedRef } from "vue";
+import { CHANGE_HANDLER_KEY } from "./internal-keys";
+import { useFormContext, useInheritedLock } from "./use-form-context";
 
 export interface UseAsArrayReturn {
   arrayValue: ComputedRef<unknown[]>;
@@ -42,9 +42,7 @@ export function useAsArray(
 ): UseAsArrayReturn {
   const { pathPrefix, getByPath, setByPath, emptyValueOf } = useFormContext("useAsArray");
   const handleChange = inject(CHANGE_HANDLER_KEY, () => {});
-  const lock = inject(LOCK_KEY, undefined);
-  const disabled =
-    locked ?? computed(() => !!lock && (unref(lock.disabled) || unref(lock.readonly)));
+  const disabled = locked ?? useInheritedLock();
 
   const arrayValue = computed<unknown[]>(() => {
     const v = getByPath(pathPrefix.value);

@@ -113,7 +113,7 @@ const {
   hasMultipleVariants, // ComputedRef<boolean>
   localUnionIndex, // Ref<number>
   innerField, // ComputedRef<FormFieldDef | undefined>
-  changeVariant, // (newIndex: number) => void
+  changeVariant, // (newIndex: number) => void — a no-op while the union is disabled / read-only
   optionalEnabled, // ComputedRef<boolean>
 } = useAsUnion(props);
 ```

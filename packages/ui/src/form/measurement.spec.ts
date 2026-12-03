@@ -1,5 +1,6 @@
 import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { describe, expect, it } from "vitest";
+import { getByPath } from "./path-utils";
 import {
   DB_AMOUNT_CURRENCY,
   DB_AMOUNT_CURRENCY_REF,
@@ -7,7 +8,7 @@ import {
   DB_UNIT,
   DB_UNIT_REF,
 } from "../shared/annotation-keys";
-import { extractMeasurement } from "./measurement";
+import { extractMeasurement, numberAdornment, resolveMeasurement } from "./measurement";
 
 describe("extractMeasurement", () => {
   it("returns an empty record when no annotations are present", () => {
@@ -57,5 +58,68 @@ describe("extractMeasurement", () => {
         { precision: 10, scale: 2 } as never,
       ).$type;
     expect(extractMeasurement(prop).precisionScale).toBe(2);
+  });
+});
+
+describe("resolveMeasurement", () => {
+  const row = { currency: "EUR", unit: "lb", price: { amount: "10", currency: "USD", unit: "" } };
+  const read = (path: string) => getByPath({ value: row }, path);
+
+  it("a literal wins; a `.ref` is the sibling next to the number, a non-empty string", () => {
+    expect(
+      resolveMeasurement({ currencyCode: "JPY", currencyRefField: "currency" }, "x", read),
+    ).toMatchObject({ currency: "JPY" });
+    expect(resolveMeasurement({ currencyRefField: "currency" }, "amount", read).currency).toBe(
+      "EUR",
+    );
+    // WHY: the table read `row.currency` for `price.amount`
+    expect(
+      resolveMeasurement({ currencyRefField: "currency" }, "price.amount", read).currency,
+    ).toBe("USD");
+    expect(resolveMeasurement({ unitRefField: "unit" }, "price.amount", read).unit).toBeUndefined();
+    expect(resolveMeasurement({ unitRefField: "unit" }, "amount", read).unit).toBe("lb");
+  });
+
+  // WHY: the form capped the currency's digits at the storage scale, the table did not.
+  it("scale: the currency's digits, never more than the declared storage scale", () => {
+    const scale = (info: Parameters<typeof resolveMeasurement>[0]) =>
+      resolveMeasurement(info, "x", read, "en").scale;
+    expect(scale({ currencyCode: "USD", precisionScale: 0 })).toBe(0);
+    expect(scale({ currencyCode: "USD", precisionScale: 4 })).toBe(2);
+    expect(scale({ currencyCode: "KWD", precisionScale: 2 })).toBe(2);
+    expect(scale({ currencyCode: "JPY", precisionScale: 2 })).toBe(0);
+    expect(scale({ currencyCode: "USD" })).toBe(2);
+    expect(scale({ precisionScale: 3, unitCode: "kg" })).toBe(3);
+    expect(scale({})).toBeUndefined();
+    // an empty ref is no currency: the storage scale alone
+    expect(scale({ currencyRefField: "nothing", precisionScale: 1 })).toBe(1);
+  });
+});
+
+describe("numberAdornment", () => {
+  const prop = (key?: string) => {
+    const h = defineAnnotatedType().designType("number");
+    if (key) h.annotate(key as keyof AtscriptMetadata, "x" as never);
+    return h.$type;
+  };
+
+  it("money, another adornment, or none", () => {
+    for (const key of ["db.amount.currency", "db.amount.currency.ref"]) {
+      expect(numberAdornment(prop(key)), key).toBe("currency");
+    }
+    for (const key of [
+      "db.unit",
+      "db.unit.ref",
+      "ui.form.prefix",
+      "ui.form.prefix.ref",
+      "ui.form.prefix.icon",
+      "ui.form.suffix",
+      "ui.form.suffix.ref",
+      "ui.form.suffix.icon",
+    ]) {
+      expect(numberAdornment(prop(key)), key).toBe("other");
+    }
+    expect(numberAdornment(prop("db.column.precision"))).toBeUndefined();
+    expect(numberAdornment(prop())).toBeUndefined();
   });
 });

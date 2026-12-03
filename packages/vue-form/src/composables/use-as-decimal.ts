@@ -16,15 +16,16 @@ export interface UseAsDecimalOptions {
   /** Read the current value. Storage shape is preserved on commit. */
   modelValue: () => string | number | null | undefined;
   /**
-   * Effective display + edit scale. Composables truncate user-typed values
-   * to this so a paste of "10.99" into a JPY field doesn't propagate the
-   * lost ".99". Resolution lives at AsField — see TAsComponentProps.scale.
+   * The declared display + edit scale (`TAsComponentProps.scale`). The input
+   * widens it to the digits the value holds, up to `storageScale` when set; a typed
+   * value is cut to that (a paste of "10.99" into a JPY field holding a whole
+   * amount keeps "10").
    */
   scale?: () => number | undefined;
   /**
    * Storage cap (DB column scale). Outgoing strings are padded to this
    * regardless of `scale` — display can be tighter than storage. When
-   * absent, falls back to `scale`.
+   * absent, nothing caps the value's digits.
    */
   storageScale?: () => number | undefined;
   /** Locale override; defaults to `useAsLocale()` then runtime locale. */
@@ -34,9 +35,13 @@ export interface UseAsDecimalOptions {
 }
 
 export interface UseAsDecimalReturn {
-  /** Effective display + edit scale. Defaults to 2 when neither scale nor storageScale provided. */
+  /**
+   * Effective display + edit scale: the declared `scale` (else `storageScale`,
+   * else 2), widened to the digits the value holds, up to `storageScale` when set — a
+   * stored digit is never cut on display or edit.
+   */
   scale: ComputedRef<number>;
-  /** Storage cap (always populated; falls back to effective scale, then 2). */
+  /** Storage cap (always populated; falls back to the effective `scale`). */
   storageScale: ComputedRef<number>;
   decimalSeparator: ComputedRef<string>;
   thousandsSeparator: ComputedRef<string>;
@@ -60,6 +65,12 @@ export interface UseAsDecimalReturn {
   setFromParts: (sign: "" | "-", integer: string, decimal: string) => void;
 }
 
+/** The fraction digits `v` holds, trailing zeros aside (`"0.1230"` → 3). */
+function heldDigits(v: string | number | null | undefined): number {
+  const text = typeof v === "number" ? String(v) : (v ?? "");
+  return /\.(\d*?)0*$/.exec(text)?.[1]!.length ?? 0;
+}
+
 /**
  * Reactive composable for decimal-typed inputs (the `AsDecimal` SFC and
  * customer swaps built against `TAsComponentProps`).
@@ -70,9 +81,11 @@ export interface UseAsDecimalReturn {
  *
  * Storage shape is preserved on commit — string `modelValue` commits a
  * string padded to `storageScale`; number `modelValue` commits a number.
- * A change to the effective `scale` getter that shrinks it below the
- * model's actual precision triggers a re-round + re-commit (the same
- * "currency-change" behaviour as before).
+ * A stored digit is never cut: a value with more digits than `scale` shows
+ * and edits with them, up to `storageScale` when one is set (as a table cell
+ * shows it). A `scale` that shrinks below the model's precision while the
+ * model stays (a switch to a currency with fewer digits) re-rounds +
+ * re-commits it; a new model arriving with it (a load) is kept.
  */
 export function useAsDecimal(opts: UseAsDecimalOptions): UseAsDecimalReturn {
   const localeCtx = useAsLocale();
@@ -82,31 +95,24 @@ export function useAsDecimal(opts: UseAsDecimalOptions): UseAsDecimalReturn {
     return localeCtx.locale.value;
   });
 
-  // Effective display + edit scale.
-  const scale = computed<number>(() => {
-    const s = opts.scale?.();
-    if (s !== undefined) return s;
-    const storage = opts.storageScale?.();
-    if (storage !== undefined) return storage;
-    // No metadata → default to 2 (most common money case).
-    return 2;
-  });
-
-  // Storage cap — what the DB column accepts.
-  const storageScale = computed<number>(() => {
-    const storage = opts.storageScale?.();
-    if (storage !== undefined) return storage;
-    const s = opts.scale?.();
-    if (s !== undefined) return s;
-    return 2;
-  });
+  // The declared scale (no metadata → 2, the most common money case), and the
+  // effective display + edit one: the declared one, widened to the digits the
+  // value holds (trailing zeros aside) up to the storage cap — without one, up
+  // to Intl's 100. Outgoing values are padded to the cap, else the effective scale.
+  const declaredScale = computed<number>(() => opts.scale?.() ?? opts.storageScale?.() ?? 2);
+  const scale = computed<number>(() =>
+    Math.max(
+      declaredScale.value,
+      Math.min(heldDigits(opts.modelValue()), opts.storageScale?.() ?? 100),
+    ),
+  );
+  const storageScale = computed<number>(() => opts.storageScale?.() ?? scale.value);
 
   const decimalSeparator = computed(() => getDecimalSeparator(locale.value));
   const thousandsSeparator = computed(() => getThousandsSeparator(locale.value));
 
-  // rawValue — canonical "." decimal, truncated to the effective scale.
-  // No auto-re-commit during read; initial loads stay as-is in the model,
-  // user gets a truncated display while the model is untouched.
+  // rawValue — canonical "." decimal at the effective scale. No auto-re-commit
+  // during read; initial loads stay as-is in the model.
   const rawValue = computed<string>(() => {
     const v = opts.modelValue();
     if (v === null || v === undefined) return "";
@@ -150,8 +156,7 @@ export function useAsDecimal(opts: UseAsDecimalOptions): UseAsDecimalReturn {
     }
     const parsed = parseDecimalInput(raw, locale.value);
     if (parsed === null) return;
-    // Editing-precision: truncate to the effective scale so a paste of
-    // "10.99" into a JPY field doesn't propagate the lost ".99".
+    // Editing-precision: cut to the effective scale.
     const truncated = enforceScale(parsed, scale.value);
     commit(truncated);
   }
@@ -172,29 +177,23 @@ export function useAsDecimal(opts: UseAsDecimalOptions): UseAsDecimalReturn {
     commit(truncated);
   }
 
-  // Scale-shrink re-rounding watcher. Skips initial mount and only fires
-  // when the effective scale *shrinks* below the model's actual precision
-  // (raising scale never adds digits back). This mirrors the previous
-  // useAsAmount currency-change re-round; the trigger is now a scale-prop
-  // change driven by AsField's resolution.
-  watch(
-    scale,
-    (newScale, oldScale) => {
-      if (oldScale === undefined) return;
-      if (newScale >= oldScale) return;
-      const v = opts.modelValue();
-      if (v === null || v === undefined) return;
-      const s = typeof v === "number" ? (Number.isFinite(v) ? String(v) : "") : v;
-      if (s === "") return;
-      const parts = splitDecimalString(s);
-      if (parts.decimal.length <= newScale) return;
-      const truncated = enforceScale(s, newScale);
-      const padded = enforceScale(truncated, storageScale.value);
-      const shaped = preserveShape(v, padded);
-      opts.onCommit(shaped);
-    },
-    { flush: "sync" },
-  );
+  // Scale-shrink re-rounding watcher: fires only when the declared scale
+  // *shrinks* below the model's actual precision while the model itself did
+  // not change in that update — a currency switched on an existing amount
+  // (raising scale never adds digits back). A load brings a new amount with
+  // its currency in one update: it is kept as it is.
+  watch([declaredScale, () => opts.modelValue()], ([newScale, v], [oldScale, oldV]) => {
+    if (v !== oldV || newScale >= oldScale) return;
+    if (v === null || v === undefined) return;
+    const s = typeof v === "number" ? (Number.isFinite(v) ? String(v) : "") : v;
+    if (s === "") return;
+    const parts = splitDecimalString(s);
+    if (parts.decimal.length <= newScale) return;
+    const truncated = enforceScale(s, newScale);
+    const padded = enforceScale(truncated, opts.storageScale?.() ?? newScale);
+    const shaped = preserveShape(v, padded);
+    opts.onCommit(shaped);
+  });
 
   return {
     scale,

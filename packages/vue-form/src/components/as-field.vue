@@ -21,13 +21,11 @@ import {
   createFieldValidator,
   buildGridClasses,
   resolveGridSpec,
-  getCurrencyDecimals,
   getCurrencyDisplayParts,
-  DB_AMOUNT_CURRENCY,
-  DB_AMOUNT_CURRENCY_REF,
-  DB_COLUMN_PRECISION,
-  DB_UNIT,
-  DB_UNIT_REF,
+  extractMeasurement,
+  numberAdornment,
+  resolveMeasurement,
+  refText,
   EXPECT_MAX_LENGTH,
   META_DEFAULT,
   META_DESCRIPTION,
@@ -69,9 +67,10 @@ import {
   emptiedValue,
   resolveOptionalMode,
   type FormFieldDef,
+  type Measurement,
   type TFormAction,
 } from "@atscript/ui";
-import { useAsData } from "../composables/use-as-data";
+import { fieldDisplayText } from "../composables/use-as-data";
 import { useAsValueHelpOptions } from "../composables/use-as-value-help-options";
 import { useAsLocale, useAsTexts } from "../composables/use-as-locale";
 import { useAsModelTexts } from "../composables/use-as-model-texts";
@@ -129,8 +128,16 @@ const { t } = useAsTexts();
 const modelT = useAsModelTexts();
 
 // ── Form context ────────────────────────────────────────────
-const { rootFormData, formContext, joinPath, buildPath, getByPath, setByPath, buildScope } =
-  useFormContext<TFormData, TFormContext>("AsField");
+const {
+  formState,
+  rootFormData,
+  formContext,
+  joinPath,
+  buildPath,
+  getByPath,
+  setByPath,
+  buildScope,
+} = useFormContext<TFormData, TFormContext>("AsField");
 const absolutePath = joinPath(() => props.field.path);
 
 // ── Structured field detection ──────────────────────────────
@@ -230,127 +237,56 @@ const suffixIcon = getFieldMeta(prop, UI_FORM_SUFFIX_ICON);
 const valueHelp = props.field.valueHelpInfo;
 
 // ── Measurement / adornment resolution (sibling-ref aware) ────
-// Raw annotation reads (one-shot — these are static keys).
-const currencyLiteral = getFieldMeta(prop, DB_AMOUNT_CURRENCY) as string | undefined;
-const currencyRefField = getFieldMeta(prop, DB_AMOUNT_CURRENCY_REF) as string | undefined;
-const unitLiteral = getFieldMeta(prop, DB_UNIT) as string | undefined;
-const unitRefField = getFieldMeta(prop, DB_UNIT_REF) as string | undefined;
-const prefixLiteral = getFieldMeta(prop, UI_FORM_PREFIX) as string | undefined;
-const prefixRefField = getFieldMeta(prop, UI_FORM_PREFIX_REF) as string | undefined;
-const suffixLiteral = getFieldMeta(prop, UI_FORM_SUFFIX) as string | undefined;
-const suffixRefField = getFieldMeta(prop, UI_FORM_SUFFIX_REF) as string | undefined;
-const precisionMeta = getFieldMeta(prop, DB_COLUMN_PRECISION) as
-  | { precision: number; scale: number }
-  | undefined;
-const precisionScale = precisionMeta?.scale;
+// Currency, unit and storage scale: core `resolveMeasurement` resolves them —
+// the rule a table cell writes the number by too. Raw reads are one-shot
+// (static keys).
+const measurement = extractMeasurement(prop);
 
-// Whether the field carries ANY adornment-driving annotation. Surfaces as
-// `hasAdornment` on `TAsComponentProps` so AsNumber / AsDecimal can render
-// the merged-chrome shell consistently even when a sibling-ref source is
-// currently empty (otherwise the shell would flicker on/off as the user
-// selected the source value). Static value at AsField setup — never
-// changes for a given mount.
+// Whether the field carries ANY adornment-driving annotation (`numberAdornment`,
+// the key list a form field's type follows too). Surfaces as `hasAdornment` on
+// `TAsComponentProps` so AsNumber / AsDecimal can render the merged-chrome shell
+// consistently even when a sibling-ref source is currently empty (otherwise the
+// shell would flicker on/off as the user selected the source value). Static
+// value at AsField setup — never changes for a given mount.
 //
-// Also gates the data + locale wiring below — avoids the reactive
-// subscribe cost on every form field, structured field, or action.
-const hasAdornment =
-  currencyLiteral !== undefined ||
-  currencyRefField !== undefined ||
-  unitLiteral !== undefined ||
-  unitRefField !== undefined ||
-  prefixLiteral !== undefined ||
-  prefixRefField !== undefined ||
-  prefixIcon !== undefined ||
-  suffixLiteral !== undefined ||
-  suffixRefField !== undefined ||
-  suffixIcon !== undefined;
+// Also gates the locale wiring below — avoids the reactive subscribe cost on
+// every form field, structured field, or action.
+const hasAdornment = numberAdornment(prop) !== undefined;
 
-let resolvedCurrencyCode: string | ComputedRef<string | undefined> | undefined;
-let resolvedUnitCode: string | ComputedRef<string | undefined> | undefined;
-let resolvedPrefix: string | ComputedRef<string | undefined> | undefined;
-let resolvedSuffix: string | ComputedRef<string | undefined> | undefined;
-let resolvedScale: number | ComputedRef<number | undefined> | undefined;
+// A path below this field's position (`shipping.currency` next to
+// `shipping.amount`), read from the form data: the `.ref` siblings and the
+// `@ui.valueLabel` text.
+const read = (path: string) => getByPath(buildPath(path));
 
-// A field of a namespace object (`shipping.amount`) has its siblings next to it
-// (`shipping.currency`), not in the form's root: sibling reads go through its parent path.
-const siblingPrefix = props.field.path.slice(0, props.field.path.lastIndexOf(".") + 1);
+let measured: ComputedRef<Measurement> | undefined;
+let resolvedPrefix: ComputedRef<string | undefined> | undefined;
+let resolvedSuffix: ComputedRef<string | undefined> | undefined;
 
 if (hasAdornment) {
-  const _data = useAsData();
   const { locale: _locale } = useAsLocale();
+  const prefixLiteral = getFieldMeta(prop, UI_FORM_PREFIX) as string | undefined;
+  const prefixRefField = getFieldMeta(prop, UI_FORM_PREFIX_REF) as string | undefined;
+  const suffixLiteral = getFieldMeta(prop, UI_FORM_SUFFIX) as string | undefined;
+  const suffixRefField = getFieldMeta(prop, UI_FORM_SUFFIX_REF) as string | undefined;
+  const m = computed(() => resolveMeasurement(measurement, props.field.path, read, _locale.value));
+  measured = m;
 
-  // Currency: literal wins; otherwise sibling-ref read.
-  if (currencyLiteral !== undefined) {
-    resolvedCurrencyCode = currencyLiteral;
-  } else if (currencyRefField !== undefined) {
-    const ref = _data.siblingValue<string>(siblingPrefix + currencyRefField);
-    resolvedCurrencyCode = computed<string | undefined>(() => {
-      const v = ref.value;
-      return typeof v === "string" && v.length > 0 ? v : undefined;
-    });
-  }
-
-  // Unit: literal wins; otherwise sibling-ref read.
-  if (unitLiteral !== undefined) {
-    resolvedUnitCode = unitLiteral;
-  } else if (unitRefField !== undefined) {
-    const ref = _data.siblingValue<string>(siblingPrefix + unitRefField);
-    resolvedUnitCode = computed<string | undefined>(() => {
-      const v = ref.value;
-      return typeof v === "string" && v.length > 0 ? v : undefined;
-    });
-  }
-
-  // Reads the current resolved currency/unit code through whichever shape
-  // (literal string vs `computed<string | undefined>`) it landed in above.
-  const readCode = (v: string | ComputedRef<string | undefined> | undefined): string | undefined =>
-    isRef(v) ? v.value : v;
+  // An explicit adornment, else its `.ref` sibling's text.
+  const adornment = (key: string, literal: string | undefined, ref: string | undefined) =>
+    literal ? userText(key, literal, modelT()) : refText(props.field.path, ref, read);
 
   // Prefix: explicit @ui.form.prefix wins → .ref → currency narrow symbol.
-  const prefixRefValue = prefixRefField
-    ? _data.siblingValue<string>(siblingPrefix + prefixRefField)
-    : undefined;
   resolvedPrefix = computed<string | undefined>(() => {
-    if (prefixLiteral !== undefined && prefixLiteral.length > 0) {
-      return userText(UI_FORM_PREFIX, prefixLiteral, modelT());
-    }
-    if (prefixRefValue) {
-      const v = prefixRefValue.value;
-      if (typeof v === "string" && v.length > 0) return v;
-    }
-    // Fall back to currency symbol when resolved.
-    const code = readCode(resolvedCurrencyCode);
-    if (code) return getCurrencyDisplayParts(code, _locale.value).symbol;
-    return undefined;
+    const explicit = adornment(UI_FORM_PREFIX, prefixLiteral, prefixRefField);
+    if (explicit !== undefined) return explicit;
+    const code = m.value.currency;
+    return code ? getCurrencyDisplayParts(code, _locale.value).symbol : undefined;
   });
 
   // Suffix: explicit @ui.form.suffix wins → .ref → unit code.
-  const suffixRefValue = suffixRefField
-    ? _data.siblingValue<string>(siblingPrefix + suffixRefField)
-    : undefined;
-  resolvedSuffix = computed<string | undefined>(() => {
-    if (suffixLiteral !== undefined && suffixLiteral.length > 0) {
-      return userText(UI_FORM_SUFFIX, suffixLiteral, modelT());
-    }
-    if (suffixRefValue) {
-      const v = suffixRefValue.value;
-      if (typeof v === "string" && v.length > 0) return v;
-    }
-    return readCode(resolvedUnitCode);
-  });
-
-  // Effective display scale: min(currencyDecimals, precisionScale) when
-  // currency known; else currencyDecimals; else precisionScale; else undef.
-  resolvedScale = computed<number | undefined>(() => {
-    const code = readCode(resolvedCurrencyCode);
-    const currDecimals = code ? getCurrencyDecimals(code, _locale.value) : undefined;
-    if (currDecimals !== undefined && typeof precisionScale === "number") {
-      return Math.min(currDecimals, precisionScale);
-    }
-    if (currDecimals !== undefined) return currDecimals;
-    if (typeof precisionScale === "number") return precisionScale;
-    return undefined;
-  });
+  resolvedSuffix = computed<string | undefined>(
+    () => adornment(UI_FORM_SUFFIX, suffixLiteral, suffixRefField) ?? m.value.unit,
+  );
 }
 // `@ui.form.label.singular` lives on the array prop; fall back to the
 // item prop, then to "item" (`UI_ITEM`).
@@ -774,8 +710,8 @@ const onBlur =
 // options — not the dictionary rows a dropdown lists — and its `@ui.valueLabel` sibling. A
 // function the control calls where it shows the text, so the dictionary is read only then.
 const ownOptions = options;
-const fieldData = useAsData();
-const displayText = () => fieldData.displayText(props.field, model.value, unwrap(ownOptions));
+const textOf = fieldDisplayText(formState, read);
+const displayText = () => textOf(props.field, model.value, unwrap(ownOptions));
 
 // A `select` / `radio` field bound to a dictionary with no options of its own lists the
 // dictionary's values (since 0.1.190). Its picks go through the value help's one pick
@@ -829,7 +765,7 @@ const invariantProps = {
   valueHelp,
   displayText,
   // Static literal precision (the storage cap — composables pad to this).
-  precisionScale,
+  precisionScale: measurement.precisionScale,
   // Whether AsField saw at least one adornment-driving annotation on this
   // field (currency / unit / prefix / suffix, literal or `.ref`). Used by
   // AsNumber / AsDecimal to pick the chrome path. Static — never changes.
@@ -875,11 +811,12 @@ const displayProps = computed(() => {
     removeLabel: props.removeLabel,
     arrayIndex: props.arrayIndex,
     // Resolved measurement + adornment props (computed when present, else undef).
-    currencyCode: unwrap(resolvedCurrencyCode),
-    unitCode: unwrap(resolvedUnitCode),
-    prefix: unwrap(resolvedPrefix),
-    suffix: unwrap(resolvedSuffix),
-    scale: unwrap(resolvedScale),
+    currencyCode: measured?.value.currency,
+    unitCode: measured?.value.unit,
+    prefix: resolvedPrefix?.value,
+    suffix: resolvedSuffix?.value,
+    // without an adornment, `resolveMeasurement`'s scale is the storage scale
+    scale: measured ? measured.value.scale : measurement.precisionScale,
     ...unwrap(attrs),
   };
 });
