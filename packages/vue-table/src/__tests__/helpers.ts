@@ -231,7 +231,7 @@ type MountTableStateOptions = {
   locale?: string;
   /** Runs in a parent's setup, above the table's — e.g. the app's `provideAsLocale`. */
   parentSetup?: () => void;
-  /** The table's client factory (`state.clientFactory`, the context's too). */
+  /** The table's client factory (`state.clientFactory`). */
   clientFactory?: import("@atscript/ui").ClientFactory;
   data?: Record<string, unknown>[];
   count?: number;
@@ -270,6 +270,8 @@ type MountTableStateOptions = {
   selection?: import("../composables/use-table-state").TableSelectionOptions;
   /** Client-owned columns merged into the def's columns. */
   displayColumns?: readonly import("@atscript/ui-table").DisplayColumnDef[];
+  /** The definition the table loads (`createTableDef(...)`). Default: `mockTableDef(columns)`. */
+  def?: TableDef;
 };
 
 function buildClient(
@@ -384,7 +386,7 @@ export function mountWithTableContext(
     effective,
     client,
     ({ init }, s) => {
-      const def = mockTableDef(columns, opts.fetchableExtra);
+      const def = opts.def ?? mockTableDef(columns, opts.fetchableExtra);
       opts.decorateDef?.(def);
       init(def);
       if (opts.seedRows) seedWindowCache(s, opts.seedRows, opts.totalCount ?? opts.seedRows.length);
@@ -412,7 +414,7 @@ export function mountTableState(opts: MountTableStateOptions = {}): {
   });
   const effective = { ...opts, queryOnMount: opts.queryOnMount ?? false };
   const { state } = mountWith(effective, client, ({ init }) =>
-    init(mockTableDef(columns, opts.fetchableExtra)),
+    init(opts.def ?? mockTableDef(columns, opts.fetchableExtra)),
   );
   return { state, pagesFn, client };
 }

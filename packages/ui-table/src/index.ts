@@ -178,7 +178,7 @@ export type { PresetsLocale } from "./presets/locale-client";
 export type { BuildTableQueryOptions } from "./query/build-table-query";
 export { buildTableQuery } from "./query/build-table-query";
 export { mergeSorters } from "./query/merge-sorters";
-export { mergeFilters } from "./query/merge-filters";
+export { mergeFilters } from "@atscript/ui";
 
 // ── URL query bridge ───────────────────────────────────────
 export type {
@@ -215,7 +215,6 @@ export {
   rowsToPks,
   selectionQueryOf,
   selectionSignature,
-  stableValueKey,
 } from "./selection/selection-fns";
 
 // ── State types ────────────────────────────────────────────
@@ -283,5 +282,5 @@ export { mergeDisplayColumns } from "./columns/display-columns";
 // ── Local (in-memory) row sorting ──────────────────────────
 export { cellAsString, sortRowsLocally } from "./utils/sort-rows";
 
-// ── Dev-mode gate ───────────────────────────────────────────
-export { DEV } from "./utils/dev";
+// ── Dev-mode gate (in `@atscript/ui` since 0.1.208) ─────────
+export { DEV } from "@atscript/ui";

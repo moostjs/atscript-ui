@@ -492,6 +492,13 @@ import MyFilterDialog from "./MyFilterDialog.vue";
 const controls = { filterDialog: MyFilterDialog };
 ```
 
+A replacement edits the column's filter with
+[`useTableFilter(() => state.filterDialogColumn.value, state)`](/api/vue-table#usetablefilter-column-state)
+— the draft the stock dialog edits (picked values, typed conditions with a
+blank default row, the temporal shortcuts, apply), seeded again whenever the
+dialog opens on another column — and words its chips with
+[`useConditionFormat(state, { draft: true })`](/api/vue-table#useconditionformat-state-opts).
+
 ### Value-help filters
 
 A column gets a picker (in the filter dialog and as a dropdown in the inline
@@ -512,6 +519,14 @@ arranged as in the cells, while the query filters by the code — see
 The filter dialog's chips of conditions still being edited show only the texts
 already known (a value picked from its list, a code the table shows): typing a
 code reads nothing.
+
+A custom filter offers the same pickers from the table's
+[`state.valuePickers`](/api/vue-table#value-pickers): which source a column
+gets (`mode`, this order), the distinct values' pager, the column a `select`
+dictionary column picks with; a dictionary is listed with
+[`useValueHelpTable`](/api/vue-table#usevaluehelptable-info-opts), a dropdown
+searches the distinct values with
+[`useDistinctPicker`](/api/vue-table#usedistinctpicker-column-opts).
 
 #### Dictionary bindings
 

@@ -56,6 +56,22 @@ describe("ValueHelpClient.search", () => {
     expect(or).not.toContainEqual({ attribute: "bl" });
   });
 
+  // WHY: the search built its own `$and`, nesting the scope's; it ANDs with `mergeFilters`, the
+  // one AND of every filter the UI sends — the scope's clauses and the search in one `$and`.
+  it("ANDs the scope's clauses and the search into one $and through mergeFilters", async () => {
+    const { query, vh } = setup();
+    const filter = {
+      $and: [{ value: { $in: ["red", "blue"] } }, { value: { $in: ["blue", "green"] } }],
+    };
+    await vh.search(resolved(), { text: "bl", filter: filter as never, valueField: "value" });
+    const and = query.mock.calls[0][0].filter.$and;
+    expect(and.slice(0, 2)).toEqual([
+      { value: { $in: ["red", "blue"] } },
+      { value: { $in: ["blue", "green"] } },
+    ]);
+    expect(and[2]).toHaveProperty("$or");
+  });
+
   // WHY: a long key beyond 2^53 searched through Number() would match another row (since 0.1.205).
   it("matches a decimal / long key exactly on the typed text, never a rounded number", async () => {
     const { query, vh } = setup();

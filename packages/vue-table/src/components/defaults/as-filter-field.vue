@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import { useAsTexts, useUiLocaleKey } from "@atscript/vue-form/locale";
 import { useTableContext } from "../../composables/use-table-state";
-import { useBoundSelectColumn } from "../../composables/use-value-pickers";
 import AsFilterFieldBody from "../internal/as-filter-field-body.vue";
 
 const props = defineProps<{
@@ -11,20 +11,13 @@ const props = defineProps<{
 
 // The body is rebuilt per UI locale (its key): its dictionary, distinct values
 // and texts follow a switch — of `provideAsLocale` or of `setUiLocale`.
-const texts = useAsTexts();
-const locale = useUiLocaleKey(texts);
-// A `select`-typed dictionary column picks from its values' checklist once they load (rebuilt
-// then); the chips and the filter dialog keep the column itself, worded as the cells are.
-const picker = useBoundSelectColumn(() => props.column, {
-  texts,
-  clientFactory: useTableContext().clientFactory,
-});
+const locale = useUiLocaleKey(useAsTexts());
+// ...and per picker: a declined dictionary turns it to the next one or to free text, a
+// `select`-typed dictionary column to its values' checklist once they load.
+const { state } = useTableContext();
+const mode = computed(() => state.valuePickers.mode(props.column));
 </script>
 
 <template>
-  <AsFilterFieldBody
-    :key="`${locale ?? ''}${picker === column ? '' : '|options'}`"
-    :column="column"
-    :picker-column="picker"
-  />
+  <AsFilterFieldBody :key="`${locale ?? ''}|${mode ?? ''}`" :column="column" />
 </template>

@@ -801,11 +801,9 @@ Used by `buildTableQuery` to combine force + user controls; safe to call directl
 
 ```typescript
 function mergeSorters(force: SortControl[], user: SortControl[]): SortControl[];
-
-/** AND-merge two `FilterExpr` trees, producing a wire shape that survives the Uniquery parser collapse. */
-/** Variadic since 0.1.140 (`undefined` entries skipped); `mergeFilters(force, user)` still works. */
-function mergeFilters(...exprs: (FilterExpr | undefined)[]): FilterExpr | undefined;
 ```
+
+`mergeFilters` lives in `@atscript/ui` since 0.1.208 and is re-exported here — see [@atscript/ui — Misc utilities](/api/ui#misc-utilities).
 
 ## URL query bridge
 
@@ -1311,7 +1309,7 @@ function sameColumnSet(a: readonly string[], b: readonly string[]): boolean;
 function setsEqual<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean;
 function sortersEqual(a: readonly SortControl[], b: readonly SortControl[]): boolean;
 
-/** `true` outside a production build (`process.env.NODE_ENV !== "production"`, replaced by bundlers) — the gate for dev-only warnings. Since 0.1.139. */
+/** `true` outside a production build (`process.env.NODE_ENV !== "production"`, replaced by bundlers) — the gate for dev-only warnings. Since 0.1.139; re-exported from `@atscript/ui` since 0.1.208. */
 const DEV: boolean;
 
 type ColumnReorderPosition = "before" | "after";

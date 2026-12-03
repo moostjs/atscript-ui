@@ -111,7 +111,7 @@ Replace `url=` with `:query-fn="..."` for a custom backend. See [query.md](refer
 | 21 | **Views naming fields the caller cannot read degrade, never 400 (0.1.141+).** Only `/meta.fields` entries without `writeOnly` become columns / fetchable. Presets (the default one applies only after `/meta`, the local draft included) and restored URLs are pruned on apply (columns keep order, all-gone → every column; `filterOps` per field; a residual naming a hidden field anywhere goes whole — never pruned inside `$or`/`$not`) and reported once via `@fields-dropped` / `onFieldsDropped` (`source: preset \| url`). Direct model writes (`v-model`, `setFieldFilter`, `setResidualFilters`) are kept as written; the memoized query gate leaves hidden fields out (one dev warn per path set, no report). `state.preset.droppedFields` + a picker note; stored preset untouched, not dirty; `saveActive` appends hidden entries back, `saveAs` doesn't. URL not rewritten until the next change. `forceFilters`/`forceSorters` are **never** pruned — keep them to fields every role reads. See [hidden-fields.md](references/hidden-fields.md). |
 | 22 | **A query selection is not `selectedRows` (0.1.147+).** With `<AsTableRoot select-all-matching>` the user can select every row matching the filter/search: `state.querySelection` is set, `selectedRows` is `[]`, `selectedCount` = `total − excluded.length`. Read `state.selection` (`mode: "ids" \| "query"`) for counts and targets; only `'rows'` actions with `queryTarget` run on it. Dropped on filter/search change. See [select-all-matching.md](references/select-all-matching.md). |
 | 23 | **Filter values are encoded per column storage at query time (0.1.148+).** `ColumnDef.valueKind` (from the atscript type: `timestamp`, `isoDate`, `date`, `integer`, `number`, `decimal`, `long` (0.1.205+, integer text), `boolean`, `string`) picks the filter kind — `columnFilterKind(col)`, not `columnFilterType(col.type)` — and `createColumnValueEncoder(columns, { timeZone, weekStart })` (passed as `buildTableQuery({ encodeCondition })` / `filtersToUniqueryFilter(f, { encode })`) turns calendar conditions into what the server's filter guard accepts. Temporal filters are **calendar periods in the table time zone** (`<AsTableRoot :time-zone>` → cell locale's zone → browser): `eq 2026-10-05` is that day, `today-6`…`today` the last 7 days; epoch ms / ISO bounds are produced only at build time. **URLs, presets and chips keep the raw / relative form** (`createdAt>='today-6'`), so a shared link stays relative — never hand-roll epoch filters or store resolved dates. Boolean text becomes a boolean; clearing a number input is unfilled, never `0`; non-string columns offer no `contains` / `regex`. `temporalShortcuts()` replaces the deprecated absolute `dateShortcuts()`. See [filtering.md](references/filtering.md#date-and-time-filters-since-01148). |
-| 24 | **A custom table built on `<AsTableRoot>` reads every machinery from `state` (0.1.208+)** — the slot prop `state` or `useTableContext().state`. Actions: `state.actions.trigger(action, { row })` — or no opts for the current selection — never `invoke` from a button; links: `state.actions.href`. Input forms: render `state.actionForm` (loaded by the table; `identifierTexts` name the rows). A renderer calls `useTableRenderer({ select, rowActionsColumn, rowDelete, rowSelectable })` or loses select-all-matching and per-row `$actions`. Rows: `renderedResults` (paginated, local sort applied — what `getActiveRow` indexes). Selection: `toggleRow`, `selectAllState(rows?)` with `toggleAll(rows?)` (no rows → the loaded ones), `selectAllOffer`. Sorting UI: `sortableColumns`. Presets: `state.preset.favoriteIds` / `defaultId`. See [actions-selection.md](references/actions-selection.md), [customization.md](references/customization.md). |
+| 24 | **A custom table built on `<AsTableRoot>` reads every machinery from `state` (0.1.208+)** — the slot prop `state` or `useTableContext().state`. Actions: `state.actions.trigger(action, { row })` — or no opts for the current selection — never `invoke` from a button; links: `state.actions.href`. Input forms: render `state.actionForm` (loaded by the table; `identifierTexts` name the rows). A renderer calls `useTableRenderer({ select, rowActionsColumn, rowDelete, rowSelectable })` or loses select-all-matching and per-row `$actions`. Rows: `renderedResults` (paginated, local sort applied — what `getActiveRow` indexes). Selection: `toggleRow`, `selectAllState(rows?)` with `toggleAll(rows?)` (no rows → the loaded ones), `selectAllOffer`. Sorting UI: `sortableColumns`. Presets: `state.preset.favoriteIds` / `defaultId`. Cells: `v-bind="state.cellBindings(row, col, i)"`, `resolveCellComponent(col, ctx)`. Filters: `state.valuePickers` (`mode`, `decline`, `distinctPager`, `boundColumn`), `useValueHelpTable`, `useDistinctPicker`, `useTableFilter`, `useConditionFormat`. See [actions-selection.md](references/actions-selection.md), [customization.md](references/customization.md), [filtering.md](references/filtering.md#asfiltervaluehelp). |
 
 ## Key imports
 
@@ -162,7 +162,11 @@ import {
   useTableSelection,
   useTableRenderer, // a custom renderer's wiring: select mode, row delete, row-selectable, __actions column (0.1.208+)
   useTableNavBridge,
-  useTableFilter,
+  useTableFilter, // the filter dialog's model: picked + typed conditions, shortcuts, apply (0.1.208+)
+  useValueHelpTable, // a dictionary picker table for a custom filter; search(text) latest wins (0.1.208+)
+  useDistinctPicker, // a custom dropdown's distinct-values search, latest wins (0.1.208+)
+  useConditionFormat, // chip words; { draft: true } = known texts only (0.1.208+)
+  resolveCellComponent, // a custom table's cell component, the stock order (0.1.208+)
   useTableSearch,
   useTableActions,
   useTableUrlQuery,
@@ -181,7 +185,7 @@ import {
 // state.valueText(column, value, { peek }?) / loadValueTexts / textOptions / cellText / cellItems
 // (0.1.207+) — codes with their dictionary label, array items as chips; on the context and on
 // <AsTableRoot>'s slot. textOptions = the ONE options source of cells, chips, pills and export;
-// state.clientFactory = the context's clientFactory (provideTableContext takes none of its own)
+// state.clientFactory = the table's factory, the pickers' too (the context has none since 0.1.208)
 
 // Factories
 import { createDefaultControls, createDefaultCellTypes } from "@atscript/vue-table";
@@ -227,7 +231,7 @@ import {
   columnDefaultCondition, // per-column default op (0.1.139+)
   parseColumnFilterInput, // per-column typed-input parser (0.1.139+)
   isColumnFilterable,
-  DEV, // dev-build gate for warnings (0.1.139+)
+  DEV, // dev-build gate for warnings (0.1.139+; from @atscript/ui since 0.1.208)
   toCsv,
   collectExportRows,
   withStableOrder,

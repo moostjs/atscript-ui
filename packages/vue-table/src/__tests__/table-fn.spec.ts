@@ -1,6 +1,4 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { defineComponent, h } from "vue";
-import { mount } from "@vue/test-utils";
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import {
   createTableDef,
@@ -12,7 +10,7 @@ import {
 } from "@atscript/ui";
 import { installDynamicResolver } from "@atscript/ui-fns";
 import { provideAsLocale } from "@atscript/vue-form/locale";
-import { useCellResolver } from "../composables/use-cell-resolver";
+import { mountTableState } from "./helpers";
 
 beforeAll(() => installDynamicResolver());
 
@@ -38,30 +36,18 @@ function tableDef(meta: Record<string, unknown>) {
   return createTableDef(response, type);
 }
 
-/** The cell bindings of the `status` column for `row`, under `provideAsLocale`. */
+/** The cell bindings of the `status` column for `row` (`state.cellBindings`), under `provideAsLocale`. */
 function cellOf(
   meta: Record<string, unknown>,
   row: Record<string, unknown>,
   translate?: UiTranslate,
 ) {
   const def = tableDef(meta);
-  let out: Record<string, unknown> | undefined;
-  const Cell = defineComponent({
-    setup() {
-      const { resolve } = useCellResolver(() => def);
-      out = resolve(def.columns.find((c) => c.path === "status")!, row, 3);
-      return () => h("div");
-    },
+  const { state } = mountTableState({
+    def,
+    parentSetup: () => provideAsLocale(() => "de", translate),
   });
-  mount(
-    defineComponent({
-      setup() {
-        provideAsLocale(() => "de", translate);
-        return () => h(Cell);
-      },
-    }),
-  );
-  return out!;
+  return state.cellBindings(row, def.columns.find((c) => c.path === "status")!, 3);
 }
 
 describe("@ui.table.fn.* — (row, ctx, t) per cell", () => {

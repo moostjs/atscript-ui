@@ -5,7 +5,7 @@ import type { ClientFactory, ValueHelpInfo } from "@atscript/ui";
 import { filledFilterCount, isColumnFilterable } from "@atscript/ui-table";
 import type { ReactiveTableState } from "../../types";
 import { useTableContextOptional } from "../../composables/use-table-state";
-import { useDictionaryTable } from "../../composables/use-value-pickers";
+import { useValueHelpTable } from "../../composables/use-value-help-table";
 import { useTableNavBridge } from "../../composables/use-table-nav-bridge";
 import AsWindowTable from "../as-window-table.vue";
 import AsFilterDialog from "../defaults/as-filter-dialog.vue";
@@ -48,20 +48,14 @@ if (info) {
   // The scope, AND'd into every query; fields it pins with `=` are constant in the picker —
   // no column, no filter input. A 4xx declines the picker: a filter dialog falls back to its
   // conditions tab.
-  const dictionary = useDictionaryTable(
-    info,
-    {
-      scope: () => ({ filter: props.filter ?? info.filter, pinned: props.pinned ?? info.pinned }),
-      clientFactory: props.clientFactory,
-      host: outer?.state,
-    },
-    {
-      limit: 100,
-      provideContext: true,
-      selectionPersistence: "persist",
-      selectedRows: props.selection,
-    },
-  );
+  const dictionary = useValueHelpTable(info, {
+    scope: () => ({ filter: props.filter ?? info.filter, pinned: props.pinned ?? info.pinned }),
+    clientFactory: props.clientFactory,
+    limit: 100,
+    provideContext: true,
+    selectionPersistence: "persist",
+    selectedRows: props.selection,
+  });
   const inner = (innerState = dictionary.state);
   // Its columns clamped (`@ui.valueHelp.column`, else the dictionary view), the filter
   // inputs seeded, then one fetch (the state coalesces them).

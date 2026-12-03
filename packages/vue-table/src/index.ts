@@ -36,6 +36,8 @@ export type {
   TableSelection,
   SelectionResetEvent,
   RowActionsColumnPlacement,
+  TableValuePickers,
+  CellBindings,
 } from "./types";
 export { ROW_ACTIONS_PATH, ROW_ACTIONS_TYPE } from "./types";
 
@@ -74,7 +76,16 @@ export {
 export { useTableSelection, type SelectionPersistence } from "./composables/use-table-selection";
 export { useTableRenderer, type UseTableRendererOptions } from "./composables/use-table-renderer";
 export { useTableNavBridge } from "./composables/use-table-nav-bridge";
-export { useTableFilter } from "./composables/use-table-filter";
+export { useTableFilter, type TableFilterModel } from "./composables/use-table-filter";
+// The words of filter chips; `draft` ones read only known texts (since 0.1.208)
+export { useConditionFormat } from "./composables/use-condition-format";
+// The picker table over a binding's dictionary, for a custom filter or picker (since 0.1.208)
+export {
+  useValueHelpTable,
+  type UseValueHelpTableOptions,
+} from "./composables/use-value-help-table";
+// A distinct-values dropdown's search, latest wins (since 0.1.208)
+export { useDistinctPicker } from "./composables/use-value-pickers";
 export { useTableSearch } from "./composables/use-table-search";
 export { useTableActions } from "./composables/use-table-actions";
 export {
@@ -136,6 +147,8 @@ export {
 
 // ── Component resolution ────────────────────────────────────
 export { useTableComponent } from "./composables/use-table-component";
+// Which component renders a column's cells — the order of `<AsTable>` (since 0.1.208)
+export { resolveCellComponent } from "./composables/use-cell-components";
 
 // ── Public components (Tier 1 — user-tagged) ────────────────
 export { default as AsTableRoot } from "./components/as-table-root.vue";

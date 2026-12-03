@@ -1,6 +1,7 @@
 /**
  * `true` outside a production build — the gate for authoring-time warnings, so
- * their strings and checks cost a shipped app nothing.
+ * their strings and checks cost a shipped app nothing. In `@atscript/ui` since
+ * 0.1.208 (`@atscript/ui-table` re-exports it).
  *
  * Read from `process.env.NODE_ENV` rather than `import.meta.env`: bundlers
  * replace this expression with a literal in both the ESM and the CJS output,

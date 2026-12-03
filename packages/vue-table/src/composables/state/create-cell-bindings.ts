@@ -10,33 +10,14 @@ import {
   UI_TABLE_FN_STYLES,
   UI_TABLE_STYLES,
   type ColumnDef,
+  type SortControl,
   type TableDef,
   type UiT,
 } from "@atscript/ui";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
-import { useAsTexts } from "@atscript/vue-form/locale";
-import { computed, type ComputedRef } from "vue";
-import type { ReactiveTableState } from "../types";
-import { useTableContextOptional } from "./use-table-state";
-
-/**
- * Resolved per-cell bindings produced by the cell resolver. Flat shape so
- * `v-bind="bindings"` applies `class` + `style` + every attr in one go.
- */
-type CellBindings = {
-  class?: unknown;
-  style?: unknown;
-} & Record<string, unknown>;
-
-/**
- * Resolve `(column, row, rowIndex) => CellBindings` for one cell. Off-screen
- * rows pay nothing — virtualised renderers only invoke this for visible cells.
- */
-export type CellResolver = (
-  column: ColumnDef,
-  row: Record<string, unknown>,
-  rowIndex: number,
-) => CellBindings;
+import type { FieldFilters } from "@atscript/ui-table";
+import type { Ref, ShallowRef } from "vue";
+import type { CellBindings } from "../../types";
 
 /** Frozen sentinel for columns with no cell-level annotations. */
 const EMPTY_BINDINGS: CellBindings = Object.freeze({}) as CellBindings;
@@ -50,8 +31,6 @@ interface ColumnMeta {
   hasAttrs: boolean;
   /** True when any `@ui.table.fn.*` is present — only then does scope.ctx need to be built. */
   hasAnyFn: boolean;
-  /** True when at least one of class/style/attr (static or dynamic) is set. */
-  hasAny: boolean;
   /**
    * Cached bindings for static-only columns. Populated on first hit and reused
    * for every cell render — avoids per-cell metadata reads and object allocation.
@@ -87,56 +66,43 @@ function getColumnMetaMap(def: TableDef): Map<string, ColumnMeta> {
     const hasClasses = hasFnClasses || m.has(UI_TABLE_CLASSES as keyof AtscriptMetadata);
     const hasStyles = hasFnStyles || m.has(UI_TABLE_STYLES as keyof AtscriptMetadata);
     const hasAttrs = hasFnAttrs || m.has(UI_TABLE_ATTR as keyof AtscriptMetadata);
-    const hasAny = hasClasses || hasStyles || hasAttrs;
-    if (!hasAny) continue;
+    if (!hasClasses && !hasStyles && !hasAttrs) continue;
     map.set(path, {
       prop,
       hasClasses,
       hasStyles,
       hasAttrs,
       hasAnyFn: hasFnClasses || hasFnStyles || hasFnAttrs,
-      hasAny,
     });
   }
   metaCache.set(def.type, map);
   return map;
 }
 
-export interface UseCellResolverResult {
-  resolve: CellResolver;
-  /**
-   * True when any column on the current TableDef has cell-level annotations.
-   * Consumers gate the cell-resolver template branch on this — unannotated
-   * tables skip the per-cell `cellResolver(...)` call (and the `v-bind`)
-   * entirely.
-   */
-  hasAnyCellBindings: ComputedRef<boolean>;
+/**
+ * Whether any column of `def` has cell bindings — a renderer skips the
+ * per-cell `state.cellBindings(...)` call (and its `v-bind`) without one.
+ */
+export function hasCellBindings(def: TableDef | null | undefined): boolean {
+  return !!def && getColumnMetaMap(def).size > 0;
 }
 
 /**
- * Per-row cell composable.
- *
- * Returns `{ resolve, hasAnyCellBindings }`:
- * - `resolve(column, row, rowIndex)` produces `CellBindings`. For columns with
- *   no `@ui.table.classes` / `@ui.table.styles` / `@ui.table.attr` (static or
- *   dynamic), it short-circuits to a frozen empty object — no scope build, no
- *   reactive reads, no allocations. Static-only columns reuse a cached object.
- * - `hasAnyCellBindings` is `false` when no column on the def has any of the
- *   above annotations — consumers should skip calling `resolve` entirely.
+ * `state.cellBindings(row, column, index)`: a column with no
+ * `@ui.table.classes` / `styles` / `attr` (static or `fn`) short-circuits to a
+ * frozen empty object — no scope built, no reactive reads, no allocation; a
+ * static-only column reuses one cached object. Off-screen rows pay nothing:
+ * a virtualised renderer asks for visible cells only.
  */
-export function useCellResolver(getTableDef: () => TableDef | null): UseCellResolverResult {
-  const ctx = useTableContextOptional();
-  const state = ctx?.state;
-  // The app's texts: `@ui.table.fn.*` functions get them as `t`.
-  const { t } = useAsTexts();
-
-  const hasAnyCellBindings = computed(() => {
-    const def = getTableDef();
-    return !!def && getColumnMetaMap(def).size > 0;
-  });
-
-  const resolve: CellResolver = (column, row, rowIndex) => {
-    const def = getTableDef();
+export function createCellBindings(scope: {
+  tableDef: ShallowRef<TableDef | null>;
+  searchTerm: Ref<string>;
+  filters: ShallowRef<FieldFilters>;
+  sorters: ShallowRef<SortControl[]>;
+  t: UiT;
+}): (row: Record<string, unknown>, column: ColumnDef, index: number) => CellBindings {
+  return (row, column, rowIndex) => {
+    const def = scope.tableDef.value;
     if (!def) return EMPTY_BINDINGS;
     const colMeta = getColumnMetaMap(def).get(column.path);
     if (!colMeta) return EMPTY_BINDINGS;
@@ -145,24 +111,25 @@ export function useCellResolver(getTableDef: () => TableDef | null): UseCellReso
       return (colMeta.staticBindings ??= buildStaticBindings(colMeta));
     }
 
-    const scope = buildScope(state, row, rowIndex, t);
+    const fnScope = {
+      t: scope.t,
+      row,
+      ctx: {
+        searchTerm: scope.searchTerm.value,
+        filters: scope.filters.value,
+        sorters: scope.sorters.value,
+        rowIndex,
+      },
+    } as unknown as Record<string, unknown>;
     const cls = colMeta.hasClasses
-      ? resolveFieldProp(colMeta.prop, UI_TABLE_FN_CLASSES, UI_TABLE_CLASSES, scope)
+      ? resolveFieldProp(colMeta.prop, UI_TABLE_FN_CLASSES, UI_TABLE_CLASSES, fnScope)
       : undefined;
     const style = colMeta.hasStyles
-      ? resolveFieldProp(colMeta.prop, UI_TABLE_FN_STYLES, UI_TABLE_STYLES, scope)
+      ? resolveFieldProp(colMeta.prop, UI_TABLE_FN_STYLES, UI_TABLE_STYLES, fnScope)
       : undefined;
-    const attrs = colMeta.hasAttrs ? resolveAttrs(colMeta.prop, scope, TABLE_FN_KEYS) : undefined;
-
-    if (!attrs && cls === undefined && style === undefined) return EMPTY_BINDINGS;
-
-    const out: CellBindings = attrs ? { ...attrs } : {};
-    if (cls !== undefined) out.class = cls;
-    if (style !== undefined) out.style = style;
-    return out;
+    const attrs = colMeta.hasAttrs ? resolveAttrs(colMeta.prop, fnScope, TABLE_FN_KEYS) : undefined;
+    return toBindings(cls, style, attrs);
   };
-
-  return { resolve, hasAnyCellBindings };
 }
 
 function buildStaticBindings(colMeta: ColumnMeta): CellBindings {
@@ -171,29 +138,18 @@ function buildStaticBindings(colMeta: ColumnMeta): CellBindings {
   const attrs = colMeta.hasAttrs
     ? parseStaticAttrs(getFieldMeta(colMeta.prop, UI_TABLE_ATTR))
     : undefined;
+  return toBindings(cls, style, attrs);
+}
 
+/** One flat `v-bind` object — the shared empty one when nothing is set. */
+function toBindings(
+  cls: unknown,
+  style: unknown,
+  attrs: Record<string, unknown> | undefined,
+): CellBindings {
   if (!attrs && cls === undefined && style === undefined) return EMPTY_BINDINGS;
-
   const out: CellBindings = attrs ? { ...attrs } : {};
   if (cls !== undefined) out.class = cls;
   if (style !== undefined) out.style = style;
   return out;
-}
-
-function buildScope(
-  state: ReactiveTableState | undefined,
-  row: Record<string, unknown>,
-  rowIndex: number,
-  t: UiT,
-): Record<string, unknown> {
-  return {
-    t,
-    row,
-    ctx: {
-      searchTerm: state?.searchTerm.value ?? "",
-      filters: state?.filters.value ?? {},
-      sorters: state?.sorters.value ?? [],
-      rowIndex,
-    },
-  } as unknown as Record<string, unknown>;
 }

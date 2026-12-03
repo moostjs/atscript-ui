@@ -1,5 +1,5 @@
 import type { FormDef, UiT } from "@atscript/ui";
-import { createFormDef, createFormData, deserializeServedType } from "@atscript/ui";
+import { DEV, createFormDef, createFormData, deserializeServedType } from "@atscript/ui";
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import type { WfFinished } from "@atscript/moost-wf";
@@ -355,13 +355,13 @@ export function useWfForm(options: UseWfFormOptions): UseWfFormReturn {
         options.onLinkUsed();
       } catch (err) {
         // The answer stays good: a throwing handler only leaves the link in the URL.
-        if (import.meta.env?.DEV) console.error("[useWfForm] onLinkUsed threw:", err);
+        if (DEV) console.error("[useWfForm] onLinkUsed threw:", err);
       }
       return;
     }
     if (!persist || typeof window === "undefined") return;
     if (router) {
-      if (import.meta.env?.DEV) {
+      if (DEV) {
         console.warn(
           "[useWfForm] persistToken: the link token stays in the URL — pass `onLinkUsed` " +
             "(`@link-used` on <AsWfForm>) and remove it with your router.",
@@ -559,7 +559,7 @@ export function useWfForm(options: UseWfFormOptions): UseWfFormReturn {
 
     // Dev-only: surface the silent magic-link footgun (URL has ?wfs=… but
     // initialToken was not wired, so the flow restarts instead of resuming).
-    if (import.meta.env?.DEV && !link && transport !== "query") {
+    if (DEV && !link && transport !== "query") {
       const urlToken = new URLSearchParams(window.location.search).get(tokenName);
       if (urlToken) {
         console.warn(

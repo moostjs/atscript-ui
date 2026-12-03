@@ -310,7 +310,9 @@ export {
   valueHelpRowText,
   valueHelpDropdown,
   listsDictionary,
-  fetchDistinctValues,
+  // The picker a column's value filter offers, and the distinct values' pager (since 0.1.208)
+  valuePickerMode,
+  createDistinctPager,
   isPickerDeclined,
   resolveValueHelp,
   resetValueHelpCache,
@@ -331,6 +333,9 @@ export type {
   ResolvedValueHelp,
   ValueHelpScope,
   ValueHelpFillWrite,
+  ValuePickerMode,
+  DistinctPager,
+  DistinctPagerOptions,
 } from "./value-help";
 
 // ── Client factory (shared by tables + value-help) ──────────
@@ -362,6 +367,14 @@ export { createMetaClient } from "./shared/meta-cache";
 
 // ── Shared utilities ────────────────────────────────────────
 export { str, escapeRegex } from "./shared/str";
+// The dev-build gate for warnings (since 0.1.208 here; `@atscript/ui-table` re-exports it)
+export { DEV } from "./shared/dev";
+// AND-merges filters: the one AND of every filter the UI sends (since 0.1.208)
+export { mergeFilters } from "./shared/merge-filters";
+/** @internal Shared with `@atscript/ui-table` and `@atscript/vue-table`. */
+export { stableValueKey } from "./shared/stable-key";
+// Which component renders a field, a variant or a cell (since 0.1.208)
+export { resolveComponent } from "./shared/resolve-component";
 export {
   toDate,
   // Internal: shared with `@atscript/ui-table`.

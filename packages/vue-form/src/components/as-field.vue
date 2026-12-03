@@ -66,6 +66,7 @@ import {
   listsDictionary,
   emptiedValue,
   resolveOptionalMode,
+  resolveComponent,
   type FormFieldDef,
   type Measurement,
   type TFormAction,
@@ -361,21 +362,20 @@ const optionalMode = props.field.prop.optional
 const emptied = emptiedValue(props.field, { mode: optionalMode, edit: formOptional?.edit.value });
 
 // ── Component resolution ────────────────────────────────────
-// Precedence: @ui.form.component (named) > @ui.form.type / @ui.type
-// (structured-kind override stored as `customType`) > the field's
-// structural `type`. For primitives `customType` is undefined — the
-// `@ui.form.type` value was folded into `type` directly at create-def
-// time, so the existing single-key lookup still matches.
-const resolvedComponent = computed<Component | undefined>(() => {
-  if (componentName) return components?.value?.[componentName];
-  const map = types?.value;
-  if (!map) return undefined;
-  // a dropdown whose dictionary is too long for one falls back to the search picker
-  if (boundOptions?.overflow.value && map.ref) return map.ref;
-  return (
-    (props.field.customType ? map[props.field.customType] : undefined) ?? map[props.field.type]
-  );
-});
+// The one order of fields, variants and cells (`resolveComponent`):
+// `@ui.form.component`, else `@ui.form.type` / `@ui.type` on a structured
+// field (`customType`), else the field's `type`. A dropdown whose dictionary
+// is too long for one takes the search picker (`ref`).
+const resolvedComponent = computed<Component | undefined>(() =>
+  resolveComponent(
+    {
+      component: componentName,
+      customType: boundOptions?.overflow.value ? "ref" : props.field.customType,
+      type: props.field.type,
+    },
+    { components: components?.value, types: types?.value },
+  ),
+);
 
 // ── Declare all field properties ────────────────────────────
 let disabled: Flag;

@@ -269,7 +269,8 @@ with `:block-query` to hold the first fetch until the scope is known. See
   is dropped from the merged result.
 
 Both are exported from `@atscript/ui-table` for direct use in
-non-AsTableRoot contexts.
+non-AsTableRoot contexts (`mergeFilters` lives in `@atscript/ui` since
+0.1.208, which also exports it).
 
 ## Holding queries back
 

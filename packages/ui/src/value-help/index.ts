@@ -28,9 +28,12 @@ export {
   valueHelpDropdown,
   valueHelpOptions,
   valueHelpRowText,
+  valuePickerMode,
 } from "./options";
+export type { ValuePickerMode } from "./options";
 export type { ValueHelpFillWrite, ValueHelpScope } from "./scope";
-export { fetchDistinctValues, isPickerDeclined } from "./distinct-client";
+export { createDistinctPager, isPickerDeclined } from "./distinct-client";
+export type { DistinctPager, DistinctPagerOptions } from "./distinct-client";
 export { resolveValueHelp, resetValueHelpCache } from "./resolve";
 export type { ResolvedValueHelp } from "./resolve";
 export { loadValueHelpTexts, onValueHelpTexts, valueHelpText } from "./texts";

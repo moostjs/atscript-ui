@@ -1,5 +1,6 @@
 import type { ClientLike, FilterExpr } from "@atscript/db-client";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import { mergeFilters } from "../shared/merge-filters";
 import { escapeRegex } from "../shared/str";
 import { inferValueKind } from "../table/create-table-def";
 import type { ColumnValueKind } from "../table/types";
@@ -83,8 +84,9 @@ export function setValueHelpCacheTtl(ms: number): void {
  * the texts of codes read from them stale: a code keeps its text until it is
  * read again (one batched request), then the new text replaces it. The
  * labels the bindings resolved stay (they are metadata); a dictionary whose
- * `/meta` failed is asked again. Mounted views read their texts again. Call
- * after writing to a dictionary outside the built-in table actions.
+ * `/meta` failed is asked again. Mounted views read their texts again, and a
+ * distinct-values pager its first page (since 0.1.208). Call after writing to
+ * a dictionary outside the built-in table actions.
  */
 export function invalidateValueHelpCache(client?: ClientLike): void {
   staleValueHelpTexts(client);
@@ -186,7 +188,7 @@ export class ValueHelpClient {
         const search = buildOrFilter(text, fields, keyField, resolved.targetType);
         // Text no field can match (a name against a numeric dictionary): nothing to ask.
         if (!search) return { items: [] };
-        filter = scope ? ({ $and: [scope, search] } as FilterExpr) : search;
+        filter = mergeFilters(scope, search);
       }
     }
 

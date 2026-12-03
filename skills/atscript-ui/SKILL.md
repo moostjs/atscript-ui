@@ -189,6 +189,9 @@ import {
   valueHelpRowText, // a dictionary row's { label, descr } (0.1.207+)
   valueHelpDropdown, // a dictionary dropdown's options from a read of CAP + 1 rows; undefined past the cap (0.1.207+)
   listsDictionary, // does a field / column list its dictionary as options (0.1.207+)
+  mergeFilters, // the one AND of every filter the UI sends; nested $and flattened (here since 0.1.208)
+  resolveComponent, // the one component order of form fields, union variants, table cells (0.1.208+)
+  DEV, // dev-build gate for warnings, e.g. a named component missing from the map (here since 0.1.208)
 } from "@atscript/ui";
 
 // Atscript build plugin (in atscript.config.ts) — default exports

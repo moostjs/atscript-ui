@@ -102,14 +102,10 @@ const components = {
 </template>
 ```
 
-`<AsField>` resolves components in this order:
-
-1. `@ui.form.component 'name'` → `components[name]`
-2. `@ui.form.type 'name'` → `types[name]` (built-in id)
-3. Structural type → `types[type]` (`'text'`, `'number'`, etc.)
-
-A field with no annotation falls all the way back to the structural lookup —
-fine, that's how every default form already works.
+`<AsField>`, a union's active variant and a table cell resolve their component
+in one order — [`resolveComponent`](/api/ui#misc-utilities):
+`@ui.form.component 'name'` in `components`, else `@ui.form.type 'name'` (a
+built-in id) or the structural type (`'text'`, `'number'`, …) in `types`.
 
 :::tip Convention
 The `:types` map is reserved for **built-in renderer ids**. Custom

@@ -500,7 +500,6 @@ interface TableContext {
   state: ReactiveTableState;
   client: ClientLike; // `Client` before 0.1.190
   locale?: string; // since 0.1.165 — the UI locale `client` asks in; what it serves belongs to it
-  clientFactory?: ClientFactory; // since 0.1.168 — the table's; its filter pickers build their clients with it. Since 0.1.207 the state's (`state.clientFactory`)
   controls: TAsTableControls;
   types?: TAsCellTypeComponents;
   components?: Record<string, Component>;
@@ -529,8 +528,8 @@ form's served texts are merged into the app's while the app shows it.
 
 `opts.clientFactory` (since 0.1.207) — the factory the dictionaries' clients
 are built with, `state.clientFactory`: [`valueText`](#value-texts) reads the
-codes' texts through it, and the context's `clientFactory` — the filter
-pickers' — is this one (default: the app-wide one). Call it in a component's `setup`: the state takes
+codes' texts through it, and the filter pickers build theirs with it
+(default: the app-wide one). Call it in a component's `setup`: the state takes
 the cell locale from there — the language of `cellText`, and the default of
 `timeZone` and `weekStart`.
 
@@ -572,10 +571,10 @@ browser's zone while its cells used the cell locale's.
 
 ### `provideTableContext(ctx)`
 
-Provide a `TableContext` to the subtree. Exported since 0.1.134 so a custom root can build any state — including `createStaticTableState` — and hand it to `<AsTable>` / `<AsWindowTable>`. Advanced: `<AsTableRoot>` already covers both the fetching and the local case. Since 0.1.207 it takes no `clientFactory`: the context's is the state's (`state.clientFactory`), so the texts and the pickers read through one factory — pass yours to `createTableState` / `createStaticTableState`.
+Provide a `TableContext` to the subtree. Exported since 0.1.134 so a custom root can build any state — including `createStaticTableState` — and hand it to `<AsTable>` / `<AsWindowTable>`. Advanced: `<AsTableRoot>` already covers both the fetching and the local case. The texts and the pickers read through the state's factory, `state.clientFactory` — pass yours to `createTableState` / `createStaticTableState`.
 
 ```typescript
-function provideTableContext(ctx: Omit<TableContext, "clientFactory">): void;
+function provideTableContext(ctx: TableContext): void;
 ```
 
 ## Composables — features
@@ -627,8 +626,8 @@ const columns = useTableRenderer({ select: () => "multi", rowActionsColumn: () =
 
 <template>
   <table>
-    <tr v-for="row in state.renderedResults.value" :key="String(row.id)">
-      <td v-for="col in columns" :key="col.path">
+    <tr v-for="(row, i) in state.renderedResults.value" :key="String(row.id)">
+      <td v-for="col in columns" :key="col.path" v-bind="state.cellBindings(row, col, i)">
         <MyRowActions v-if="col.path === ROW_ACTIONS_PATH" :row="row" />
         <template v-else>{{ state.cellText(row, col) }}</template>
       </td>
@@ -636,6 +635,9 @@ const columns = useTableRenderer({ select: () => "multi", rowActionsColumn: () =
   </table>
 </template>
 ```
+
+To render the cells with the table's components instead of text, use
+[`resolveCellComponent`](#resolvecellcomponent-column-ctx)`(col, useTableContext())`.
 
 ### `useTableNavBridge()`
 
@@ -652,9 +654,161 @@ interface TableNavBridge {
 }
 ```
 
-### `useTableFilter()`
+### `useTableFilter(column, state)`
 
-Helpers for reading/writing the filter model from outside the dialog (toolbar chips, URL bridge, etc.).
+The editing model of one column's filter: a cancel-safe draft of
+`state.filters[column.path]`. The stock filter dialog and its conditions tab
+edit it (since 0.1.208); a custom filter dialog uses the same one.
+
+```typescript
+function useTableFilter(
+  column: MaybeRefOrGetter<ColumnDef | null | undefined>, // a getter or ref: one dialog, every column
+  state: ReactiveTableState,
+): TableFilterModel;
+
+interface TableFilterModel {
+  filterType: ComputedRef<ColumnFilterType | undefined>;
+  availableConditions: ComputedRef<readonly FilterConditionType[]>; // columnFilterConditions
+  defaultCondition: ComputedRef<FilterConditionType>; // a new row's
+  /** The quick temporal filters (relative tokens) of a date / date-time column, worded in the table's texts; `[]` otherwise. */
+  shortcuts: ComputedRef<TemporalShortcut[]>;
+  /** The column's value picker (`state.valuePickers.mode`), `undefined` without one. */
+  pickerMode: ComputedRef<ValuePickerMode | undefined>;
+  /** The picked values — the plain `eq` conditions — while the column has a picker; `[]` otherwise (a picker declined meanwhile turns them into `conditions`). */
+  picked: Ref<FilterCondition[]>;
+  /** The typed conditions, never empty: a blank row of `defaultCondition` stands in. */
+  conditions: Ref<FilterCondition[]>;
+  filledCount: ComputedRef<number>; // filled `conditions`
+  addCondition(): void;
+  removeCondition(index: number): void; // the last one leaves a blank row
+  updateCondition(index: number, update: Partial<FilterCondition>): void;
+  applyShortcut(shortcut: TemporalShortcut): void; // replaces `conditions`
+  /** Seed the draft from the applied filter — done at call and whenever `column` changes; call it to discard the edits. */
+  reset(): void;
+  /** Empty the draft (the applied filter stays). */
+  clear(): void;
+  /** Write `picked` and the filled `conditions` to the column; nothing filled removes its filter. */
+  apply(): void;
+}
+```
+
+Takes `state` rather than injecting it; call it in `setup` (it watches
+`column`). The shortcuts are worded with the table's UI texts: provide the app's locale
+above the table ([Installation](/guide/installation)).
+
+### `useValueHelpTable(info, opts?)`
+
+_Since 0.1.208._ The picker table over a binding's dictionary — the one the
+stock filter field's dropdown, the filter dialog's value-help tab and a form
+field's picker dialog list — for a custom filter or picker. Call it in `setup`,
+inside the table whose column it serves.
+
+```typescript
+function useValueHelpTable(
+  info: ValueHelpInfo,
+  opts?: UseValueHelpTableOptions,
+): {
+  state: ReactiveTableState; // the inner table over `info.url`
+  source: ValueHelpSource | undefined; // `undefined` during a server render
+  columns: ComputedRef<ColumnDef[]>; // what it lists (valueHelpColumns)
+  resolve(): Promise<ResolvedValueHelp | null>;
+  open(): Promise<ResolvedValueHelp | null>;
+  search(text: string): Promise<void>; // a dropdown's search, into `state.results`
+};
+
+interface UseValueHelpTableOptions {
+  /** The picker's scope, read live. Default: the binding's own (`info.filter`, `info.pinned`). */
+  scope?: () => Pick<ValueHelpInfo, "filter" | "pinned">;
+  /** Default: the factory of the table around the picker (`state.clientFactory`). */
+  clientFactory?: ClientFactory;
+  limit?: number;
+  provideContext?: boolean; // default true: the inner table is the context of its subtree
+  selectionPersistence?: SelectionPersistence;
+  selectedRows?: Ref<unknown[]>; // the picked values (row value: `info.targetField`)
+}
+```
+
+The inner table's rows are valued by `info.targetField`, every query ANDs the
+scope's `filter`, selects what every value-help read selects
+(`valueHelpSelect`) and fills the texts of the dictionary's codes. It does not
+query by itself: `await open()` (resolves the binding, waits for the inner
+table's definition, clamps its columns to `columns`), then `state.query()`. A
+dropdown calls `search(text)` instead: the first `limit` rows matching `text`
+(the value-help search, in the scope) land in `state.results` — the latest
+search wins, also over a first page still in flight — with `state.querying` and `state.queryError` following it. A 4xx from the
+dictionary declines its picker in the table around
+([`state.valuePickers.decline`](#value-pickers)): `open()` and `resolve()`
+give `null`.
+
+```ts
+const dictionary = useValueHelpTable(column.valueHelpInfo!, { limit: 10, provideContext: false });
+async function onOpen() {
+  if (await dictionary.open()) dictionary.state.query();
+}
+const onType = (text: string) => dictionary.search(text); // debounce it
+```
+
+### `useDistinctPicker(column, opts?)`
+
+_Since 0.1.208._ A dropdown over a column's distinct values
+(`@ui.valueHelp.distinct`) — the stock filter field's — for a custom filter.
+Call it in `setup`, inside the table whose column it serves.
+
+```typescript
+function useDistinctPicker(
+  column: ColumnDef,
+  opts?: { limit?: number }, // default 100
+): {
+  results: ShallowRef<Record<string, unknown>[]>; // `__value` (the value) and `__label` (its text)
+  more: Ref<boolean>; // more values follow — the filter dialog pages them
+  querying: Ref<boolean>;
+  queryError: ShallowRef<Error | null>;
+  search(text: string): Promise<void>;
+};
+```
+
+`search(text)` puts the first `limit` values matching `text` into `results`
+(a text prefix, case-insensitive; a number exactly), with `querying` and
+`queryError` following it — the latest search wins, as in
+[`useValueHelpTable`](#usevaluehelptable-info-opts). It reads through
+[`state.valuePickers.distinctPager(column)`](#value-pickers), in the table's
+`forceFilters`, so an unsearched first page of 100 is the one the filter
+dialog lists, and a repeated one is
+[reused](/api/ui#createdistinctpager-column-opts) — search on every open:
+
+```ts
+const picker = useDistinctPicker(column);
+// on every open, and as the user types (debounce it): the text in the box, "" at first
+const onSearch = (text: string) => picker.search(text);
+```
+
+### `useConditionFormat(state, opts?)`
+
+_Since 0.1.208._ The words of filter chips, as the stock filter field and
+filter dialog write them, with the table's text options
+(`state.textOptions`): `Last 7 days`, `on Oct 5, 2026` on date columns, the
+operator symbols elsewhere, and a code with its text as the cells show it
+(the query keeps the code).
+
+```typescript
+function useConditionFormat(
+  state: ReactiveTableState,
+  opts?: { draft?: boolean },
+): {
+  /** One condition on `column` as a chip label. */
+  formatCondition(column: ColumnDef | null | undefined, cond: FilterCondition): string;
+  /** One value of the field at `path`; `undefined` for a field the table does not have. */
+  formatValue(path: string, value: unknown): string | undefined;
+  /** The label of the field at `path`; `undefined` for a field the table does not have. */
+  labelOf(path: string): string | undefined;
+};
+```
+
+`draft: true` words the chips of conditions still being edited, as the stock
+filter dialog does: they use only the texts already known (a value picked
+from a list, a code the table shows), so typing a code asks the dictionary
+nothing. The functions read reactive sources: call them in a `computed` or a
+template.
 
 ### `useTableSearch()`
 
@@ -819,6 +973,21 @@ Resolve a single chrome skin-slot from the injected `controls` map, falling back
 function useTableComponent<K extends keyof TAsTableControls>(
   key: K,
   fallback: Component,
+): Component;
+```
+
+### `resolveCellComponent(column, ctx?)`
+
+_Since 0.1.208._ The component that renders `column`'s cells in the table of
+`ctx` (`useTableContext()`), as the stock renderers resolve it: the order of
+[`resolveComponent`](/api/ui#misc-utilities), `AsTableCellValue` when it
+finds none; the row-actions column (`ROW_ACTIONS_TYPE`) takes
+`controls.rowActions`, else `ctx.types.__actions`, else `AsRowActions`.
+
+```typescript
+function resolveCellComponent(
+  column: ColumnDef,
+  ctx?: Pick<TableContext, "types" | "components" | "controls">,
 ): Component;
 ```
 
@@ -1078,6 +1247,8 @@ The full reactive state object (the `ReactiveTableState` type exported by `@atsc
   `getActiveRow(): Record<string, unknown> | undefined` resolves the currently-active row — nav-mode-aware: page-relative into `renderedResults` (the order shown, since 0.1.208; `results` before, so a local sort resolved the wrong row) for paginated `<AsTable>`, absolute via `windowCache` for `<AsWindowTable>`. Returns `undefined` when no row is active (`activeIndex < 0`). It is the single resolver shared by selection, the `@main-action` emit, and the `level="row"` toolbar.
 
 - **Value texts** (since 0.1.207): `valueText`, `loadValueTexts`, `textOptions`, `cellText`, `cellItems`, and `clientFactory` (the factory the dictionaries are read through) — see [value texts](#value-texts).
+- **Cell bindings** (since 0.1.208): `cellBindings(row, column, index)` — a cell's `@ui.table.classes` / `styles` / `attr`, see [Cell bindings](#cell-bindings).
+- **Value pickers** (since 0.1.208): `valuePickers` — which picker a column's filter offers, the dictionaries the server declined, the distinct values' pager and the bound-select column, see [Value pickers](#value-pickers).
 - **Errors**: `queryError`, `lastError`, `mustRefresh`.
 - **Dialog exit retention** (since 0.1.133): `confirmDisplay` / `actionFormDisplay` keep the last non-null request while the dialog animates out; `releaseConfirm()` / `releaseActionForm()` clear them (bound to the content's `after-leave`) and are no-ops when a new request was raised meanwhile.
 - **Querying flags**: `querying`, `queryingNext`.
@@ -1149,6 +1320,84 @@ A custom export awaits `loadValueTexts` for each page before reading
     </li>
   </ul>
 </AsTableRoot>
+```
+
+### Cell bindings
+
+_Since 0.1.208._ The attributes of a cell, for a custom renderer — what the
+stock renderers bind on every `<td>`:
+
+```typescript
+interface ReactiveTableState {
+  /**
+   * `column`'s `@ui.table.classes` / `@ui.table.styles` / `@ui.table.attr` for
+   * `row`, flat for `v-bind` (`class`, `style`, every attribute). A
+   * `@ui.table.fn.*` one is called with the row, `ctx` — `{ searchTerm,
+   * filters, sorters, rowIndex }`, `rowIndex` being `index` — and the app's `t`.
+   * A frozen empty object for a column without any. Reactive.
+   */
+  cellBindings(row: Record<string, unknown>, column: ColumnDef, index: number): CellBindings;
+}
+
+type CellBindings = { class?: unknown; style?: unknown } & Record<string, unknown>;
+```
+
+The [`useTableRenderer`](#usetablerenderer-opts) example binds it; the
+component a cell renders with is [`resolveCellComponent`](#resolvecellcomponent-column-ctx).
+The annotations: [Cells — styling](/tables/cells).
+
+### Value pickers
+
+_Since 0.1.208._ What a filter needs to offer a column's value picker — the
+stock filter field and filter dialog read it, and so does a custom filter
+(`useTableContext().state.valuePickers`):
+
+```typescript
+interface TableValuePickers {
+  /**
+   * The picker `column` offers: `valuePickerMode` (`@atscript/ui`) of its
+   * `boundColumn`, with the dictionaries this table's server declined —
+   * "dictionary", "options", "distinct", or `undefined` (typed conditions
+   * only). Reactive: a `select` dictionary column turns to "options" once its
+   * values load.
+   */
+  mode(column: ColumnDef): ValuePickerMode | undefined;
+  /** A dictionary read failed with `err`: a 4xx declines its picker in this table until it reloads. */
+  decline(info: ValueHelpInfo, err: unknown): void;
+  /** `createDistinctPager` over `column.distinct` in the table's `forceFilters` — one per column, its first page shared. */
+  distinctPager(column: ColumnDef): DistinctPager;
+  /**
+   * The column a picker of `column` works with: a column that lists its dictionary
+   * (`listsDictionary`) carries the dictionary's values as `options` once they
+   * load (≤ `VALUE_HELP_OPTIONS_CAP`); otherwise `column`. The first read starts
+   * the load. Reactive.
+   */
+  boundColumn(column: ColumnDef): ColumnDef;
+}
+```
+
+What the table learned (declines, cached first pages, loaded options) is
+dropped when its definition reloads. A dictionary picker reads through
+[`useValueHelpTable`](#usevaluehelptable-info-opts), which declines on a 4xx
+itself; the options picker lists `boundColumn(column).options` (`optionValue`
+gives each option's typed value); a distinct-values dropdown searches with
+[`useDistinctPicker`](#usedistinctpicker-column-opts); edit the picked values with `pickedValues` /
+`pickedConditions` (`@atscript/ui-table`) or [`useTableFilter`](#usetablefilter-column-state).
+Which source a column gets: [Value-help filters](/tables/filtering#value-help-filters).
+
+```vue
+<script setup lang="ts">
+import { computed } from "vue";
+import type { ColumnDef } from "@atscript/ui";
+import { useTableContext } from "@atscript/vue-table";
+
+const props = defineProps<{ column: ColumnDef }>();
+const { state } = useTableContext();
+const mode = computed(() => state.valuePickers.mode(props.column));
+const picker = computed(() => state.valuePickers.boundColumn(props.column));
+// "options": picker.value.options · "distinct": useDistinctPicker(picker.value) in a child
+// "dictionary": useValueHelpTable(picker.value.valueHelpInfo!) in a child keyed by `mode`
+</script>
 ```
 
 ### `TableActionsState`

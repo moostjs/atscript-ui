@@ -97,11 +97,11 @@ const resolvedComponent = computed<Component | undefined>(() => {
 
 Precedence:
 
-1. `@ui.form.component 'name'` → `:components[name]`
+1. `@ui.form.component 'name'` → `:components[name]` (a name the map lacks falls through, 0.1.208+)
 2. `@ui.form.type 'id'` / `@ui.type 'id'` → `:types[customType]` (for structured kinds — primitives fold the override into `field.type` at create-def time)
 3. Structural `field.type` → `:types[type]`
 
-If no entry matches, AsField renders an inline diagnostic `[Label] No component for type "X" (component "Y" not supplied)`.
+If no entry matches, AsField renders an inline diagnostic `[Label] No component for type "X" (component "Y" not supplied)`. Union variants and table cells share the order (`resolveComponent` in `@atscript/ui`) — see [customization.md](customization.md).
 
 ### Write-only fields (`db.writeOnly`)
 

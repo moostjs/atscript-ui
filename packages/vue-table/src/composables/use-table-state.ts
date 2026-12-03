@@ -16,6 +16,7 @@ import {
 } from "vue";
 import {
   arrangeText,
+  stableValueKey,
   type ClientFactory,
   type ColumnDef,
   type PaginationControl,
@@ -47,7 +48,6 @@ import {
   reconcileColumnWidthDefaults,
   selectionQueryOf,
   selectionSignature,
-  stableValueKey,
   gateOwns,
   residualGateOwns,
   resolveAspectGate,
@@ -98,6 +98,8 @@ import { compileRowActionsConfig, resolveRowActions } from "./state/row-actions-
 import { createActionForm } from "./state/create-action-form";
 import { extractIdentifier, identifierFieldsOf, type PromptCtx } from "./state/intent-scope";
 import { useCellLocale } from "./use-cell-locale";
+import { createCellBindings } from "./state/create-cell-bindings";
+import { createValuePickers } from "./state/create-value-pickers";
 import { weekStartOf } from "../utils/week-start";
 import type { UseLocalDraftReturn } from "./use-local-draft";
 import type { UsePresetsReturn } from "./use-presets";
@@ -148,14 +150,6 @@ export interface TableContext {
    * locale. Since 0.1.165.
    */
   locale?: string;
-  /**
-   * The table's `clientFactory` (see `UseTableOptions`), `undefined` for the
-   * app-wide default. The filters' value pickers build their clients with it,
-   * so a dictionary or distinct-values picker talks to the server the way the
-   * table does. Since 0.1.168; since 0.1.207 always the state's
-   * (`state.clientFactory`): `provideTableContext` takes none of its own.
-   */
-  clientFactory?: ClientFactory;
   /** Skin-slot overrides for table chrome (header cells, filter dialog, etc.). */
   controls: TAsTableControls;
   /** Cell-type → component dispatch map. */
@@ -892,6 +886,13 @@ export function createTableState(opts: CreateTableStateOptions): {
     valueText,
   }));
   const { cellText, cellItems } = createCellTexts(() => textOptions.value);
+  // A cell's `@ui.table.classes` / `styles` / `attr` and the filters' value pickers (since 0.1.208).
+  const cellBindings = createCellBindings({ tableDef, searchTerm, filters, sorters, t });
+  const valuePickers = createValuePickers({
+    tableDef,
+    forceFilters,
+    source: { texts, clientFactory: opts.clientFactory },
+  });
 
   /**
    * A page of the table's rows (the query's, a window range's): as it lands,
@@ -1402,6 +1403,8 @@ export function createTableState(opts: CreateTableStateOptions): {
     textOptions,
     cellText,
     cellItems,
+    cellBindings,
+    valuePickers,
     resolveHref: opts.actions?.resolveHref ?? ((url: string) => url),
     isPkSelected,
     rowSelectable,
@@ -2160,13 +2163,9 @@ function buildStaticQueryFn(
   };
 }
 
-/**
- * Provide the full table context to the component subtree. Its
- * `clientFactory` is the state's (since 0.1.207): one factory for the texts
- * and the pickers.
- */
-export function provideTableContext(ctx: Omit<TableContext, "clientFactory">): void {
-  provide(TABLE_KEY, { ...ctx, clientFactory: ctx.state.clientFactory });
+/** Provide the full table context to the component subtree. */
+export function provideTableContext(ctx: TableContext): void {
+  provide(TABLE_KEY, ctx);
 }
 
 /** Inject the full table context (throws if used outside as-table-root). */

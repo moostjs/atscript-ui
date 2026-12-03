@@ -1251,6 +1251,68 @@ if (listsDictionary(field)) {
 }
 ```
 
+### `valuePickerMode(column, declined?)`
+
+_Since 0.1.208._ The picker a column's value filter offers — the one rule of
+the stock filter field, the filter dialog and a custom filter (a table passes
+its declined dictionaries through
+[`state.valuePickers.mode`](/api/vue-table#value-pickers)):
+
+1. `"dictionary"` — a `@ui.valueHelp` binding or a foreign key
+   (`valueHelpInfo`), unless its `valueHelpKey(info)` is in `declined` (the
+   server answered 4xx);
+2. `"options"` — `column.options` (a literal union, a boolean's labels, a
+   dictionary's values loaded as options);
+3. `"distinct"` — `column.distinct` (`@ui.valueHelp.distinct`);
+4. `undefined` — no picker: typed conditions only.
+
+Only a column the server filters by value with `$eq` (what a pick sends) has
+one: an existence-only (JSON-stored) column, or one whose `filterOps` lack
+`$eq`, gets `undefined`.
+
+```typescript
+type ValuePickerMode = "dictionary" | "options" | "distinct";
+function valuePickerMode(
+  column: Pick<ColumnDef, "filterable" | "filterOps" | "valueHelpInfo" | "options" | "distinct">,
+  declined?: ReadonlySet<string>,
+): ValuePickerMode | undefined;
+```
+
+### `createDistinctPager(column, opts?)`
+
+_Since 0.1.208._ The pager over a column's distinct values
+(`column.distinct`, `@ui.valueHelp.distinct`): each call reads one page from
+the table's own controller with `$groupBy`, in the current `opts.scope` (a
+table's `forceFilters`). A sortable column is ordered and paged; on another
+the first `size` values are the whole list (a later page is empty) and a
+search narrows it — a text prefix, case-insensitive; a number exactly. A 4xx
+rejects. The unsearched first page is reused for 30 s per page size and
+scope, so the pickers sharing one pager ask once — until the data drops
+([`invalidateValueHelpCache`](#setvaluehelpcachettl-ms-invalidatevaluehelpcache-client),
+which a table action or delete runs); a failure is not kept. Each
+request asks in the current locale of `opts.texts` through that locale's
+`/meta` entry, built with `opts.clientFactory`. A table gives one pager per
+column: [`state.valuePickers.distinctPager`](/api/vue-table#value-pickers).
+
+```typescript
+function createDistinctPager(
+  column: Pick<ColumnDef, "distinct" | "sortable" | "valueKind">,
+  opts?: DistinctPagerOptions,
+): DistinctPager;
+
+/** Picker rows: `__value` (the value) and `__label` (its text); `count` is one past the loaded values while more follow. */
+type DistinctPager = (
+  searchTerm: string,
+  page: number,
+  size: number,
+) => Promise<PageResult<Record<string, unknown>>>; // PageResult from @atscript/db-client
+
+interface DistinctPagerOptions extends ValueHelpSourceOptions {
+  /** The scope, read at every request: the values narrow like the table's rows. */
+  scope?: () => FilterExpr | undefined;
+}
+```
+
 ### `setValueHelpCacheTtl(ms)` / `invalidateValueHelpCache(client?)`
 
 _Since 0.1.151._ In the browser, identical `ValueHelpClient.search()` calls on the same `Client` are shared: a call joins a request still in flight, and a settled result is reused for `ms` milliseconds (default 5000). A form with many pickers on one dictionary sends one request instead of one per picker. Server-side rendering never shares.
@@ -1260,7 +1322,7 @@ function setValueHelpCacheTtl(ms: number): void; // 0 = share in-flight only, < 
 function invalidateValueHelpCache(client?: ClientLike): void; // one client, or all when omitted
 ```
 
-`resetMetaCache()` clears every shared search, and so does a backend action or delete run through `<AsTable>`. Call `invalidateValueHelpCache()` after writing a dictionary any other way when pickers must refetch immediately. Since 0.1.207 it also turns the [texts of codes](#value-help-texts) read from the dictionaries (of `client`, or of every client) stale: a code keeps showing its text until it is read again — the mounted views read at once (`onValueHelpTexts` listeners run), one batched request per dictionary — and the new text replaces it. The labels the bindings resolved stay (they are metadata); a dictionary whose `/meta` failed is asked again. `resetMetaCache()` drops the texts and the labels.
+`resetMetaCache()` clears every shared search, and so does a backend action or delete run through `<AsTable>`. Call `invalidateValueHelpCache()` after writing a dictionary any other way when pickers must refetch immediately. Since 0.1.207 it also turns the [texts of codes](#value-help-texts) read from the dictionaries (of `client`, or of every client) stale: a code keeps showing its text until it is read again — the mounted views read at once (`onValueHelpTexts` listeners run), one batched request per dictionary — and the new text replaces it. The labels the bindings resolved stay (they are metadata); a dictionary whose `/meta` failed is asked again. `resetMetaCache()` drops the texts and the labels. Since 0.1.208 a [distinct-values pager](#createdistinctpager-column-opts) reads its first page again after it, too.
 
 ### `resolveValueHelp(url, options?)` / `resetValueHelpCache()`
 
@@ -1723,7 +1785,43 @@ interface DateValue {
 function toDate(value: unknown): DateValue | undefined;
 
 function str(value: unknown): string;
+
+/**
+ * AND-merge filters (`undefined` ones skipped) into one `$and`. Since 0.1.208
+ * here (`@atscript/ui-table` re-exports it).
+ */
+function mergeFilters(...exprs: (FilterExpr | undefined)[]): FilterExpr | undefined;
+
+/**
+ * Which component renders a form field, a union variant or a table cell. Since 0.1.208.
+ */
+function resolveComponent<C>(
+  entry: { component?: string; customType?: string; type: string },
+  maps: { components?: Record<string, C>; types?: Record<string, C> },
+): C | undefined;
+
+/** `true` outside a production build. Since 0.1.208 here (`@atscript/ui-table` re-exports it). */
+const DEV: boolean;
 ```
+
+`mergeFilters` is how the UI ANDs every filter it sends: a nested `$and` is
+flattened into the one (the fields next to it kept); one expression comes
+back as is. Use it to AND your own filters into a query.
+
+`resolveComponent` is the one order of `<AsField>`, `AsUnion`'s variants and
+a table's cells: the component `entry.component` names
+(`@ui.form.component` / `@ui.table.component`) in `maps.components`, else
+`maps.types[entry.customType]` (a form's `@ui.form.type` / `@ui.type` on a
+structured field), else `maps.types[entry.type]`; `undefined` — the caller's
+default (a table's is `AsTableCellValue`). A named component the map lacks
+falls through to the type's; a development build (`DEV`) warns once per name:
+`component "stars" is not in the components map — rendering the type's
+component`. A table cell resolves with
+[`resolveCellComponent`](/api/vue-table#resolvecellcomponent-column-ctx).
+
+`DEV` reads `process.env.NODE_ENV !== "production"`, which bundlers replace
+with a literal — the gate of the packages' authoring-time warnings; gate your
+own with it so they cost a shipped app nothing.
 
 `extractMeasurement` reads `@db.amount.currency*` / `@db.unit*` / `@db.column.precision` and returns a structured info record (a table column carries it too: `ColumnDef.currencyCode` …).
 

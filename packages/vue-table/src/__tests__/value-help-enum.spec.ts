@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { mount, flushPromises } from "@vue/test-utils";
-import { defineComponent, h, ref, nextTick } from "vue";
+import { flushPromises } from "@vue/test-utils";
+import { nextTick } from "vue";
 import AsFilterValueHelp from "../components/internal/as-filter-value-help.vue";
 import type { ColumnDef } from "@atscript/ui";
+import { mountWithTableContext } from "./helpers";
 
 // Regression for the "filter dialog for enums shows always loading" bug:
 // `createStaticTableState` synthesizes a TableDef with `type: undefined`,
-// and `useCellResolver`'s WeakMap-keyed cache used to throw on `.set` —
+// and the cell bindings' WeakMap-keyed cache used to throw on `.set` —
 // which aborted the per-cell `v-bind` template branch in AsWindowTableBase
 // and left the dialog rendering an empty tbody forever. The guard in
 // `getColumnMetaMap` (skip cache when `def.type` isn't an object) keeps
@@ -28,18 +29,10 @@ describe("AsFilterValueHelp - enum mode", () => {
       ],
     };
 
-    const Wrapper = defineComponent({
-      setup() {
-        const conditions = ref([]);
-        return () =>
-          h(AsFilterValueHelp as any, {
-            column: enumColumn,
-            modelValue: conditions.value,
-          });
-      },
+    const { wrapper } = mountWithTableContext(AsFilterValueHelp, {
+      columns: [enumColumn],
+      props: { column: enumColumn, modelValue: [] },
     });
-
-    const wrapper = mount(Wrapper, { attachTo: document.body });
     const valueHelpComp = wrapper.findComponent(AsFilterValueHelp as any);
 
     await flushPromises();

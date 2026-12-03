@@ -1,6 +1,4 @@
 import { describe, it, expect } from "vitest";
-import { defineComponent, h } from "vue";
-import { mount } from "@vue/test-utils";
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import {
   createTableDef,
@@ -9,7 +7,8 @@ import {
   type ColumnDef,
   type MetaResponse,
 } from "@atscript/ui";
-import { useCellResolver } from "../composables/use-cell-resolver";
+import { hasCellBindings } from "../composables/state/create-cell-bindings";
+import { mountTableState } from "./helpers";
 
 function stringProp(meta?: Record<string, unknown>) {
   const h = defineAnnotatedType().designType("string");
@@ -39,42 +38,22 @@ function buildTableDef(props: Record<string, ReturnType<typeof stringProp>>) {
   return createTableDef(meta, objectType.$type);
 }
 
+/** `state.cellBindings(row, column, rowIndex)` of a table that loaded `def`. */
 function runResolver(
   def: ReturnType<typeof buildTableDef>,
   column: ColumnDef,
   row: Record<string, unknown>,
   rowIndex = 0,
 ) {
-  let result: ReturnType<ReturnType<typeof useCellResolver>["resolve"]> | undefined;
-  const Probe = defineComponent({
-    setup() {
-      const { resolve } = useCellResolver(() => def);
-      result = resolve(column, row, rowIndex);
-      return () => h("div");
-    },
-  });
-  mount(Probe);
-  return result!;
-}
-
-function runHasAny(def: ReturnType<typeof buildTableDef>): boolean {
-  let result = false;
-  const Probe = defineComponent({
-    setup() {
-      const { hasAnyCellBindings } = useCellResolver(() => def);
-      result = hasAnyCellBindings.value;
-      return () => h("div");
-    },
-  });
-  mount(Probe);
-  return result;
+  const { state } = mountTableState({ def });
+  return state.cellBindings(row, column, rowIndex);
 }
 
 // These cases exercise the static-resolver path (the default StaticFieldResolver
 // returns the raw static value for known keys). The dynamic-fn paths are
 // covered indirectly through the form-side dynamic-resolver tests.
 
-describe("useCellResolver — static @ui.table.* annotations", () => {
+describe("state.cellBindings — static @ui.table.* annotations", () => {
   it("returns the static @ui.table.classes value as-is", () => {
     const def = buildTableDef({
       name: stringProp({ [UI_TABLE_CLASSES]: ["font-bold"] }),
@@ -114,10 +93,10 @@ describe("useCellResolver — static @ui.table.* annotations", () => {
   });
 });
 
-describe("useCellResolver — hasAnyCellBindings", () => {
+describe("hasCellBindings (the renderers' gate)", () => {
   it("is false when no column has cell-level annotations", () => {
     const def = buildTableDef({ name: stringProp(), age: stringProp() });
-    expect(runHasAny(def)).toBe(false);
+    expect(hasCellBindings(def)).toBe(false);
   });
 
   it("is true when any column has @ui.table.classes / styles / attr", () => {
@@ -125,6 +104,6 @@ describe("useCellResolver — hasAnyCellBindings", () => {
       name: stringProp(),
       tag: stringProp({ [UI_TABLE_CLASSES]: ["font-bold"] }),
     });
-    expect(runHasAny(def)).toBe(true);
+    expect(hasCellBindings(def)).toBe(true);
   });
 });

@@ -52,10 +52,8 @@
 //     state-watcher reacting to the snapshot mutation.
 //
 // Wire-shape note (11.8): `forceFilters` AND user-side preset filters are
-// merged in `buildTableQuery` (`mergeFilters`). Same-field collisions go
-// out as `?status=cancelled&!(!(status=shipped))` — the `$not($not(...))`
-// wrap defeats `@uniqu/url`'s `mergeConjunction` collapse so both clauses
-// reach the server.
+// merged in `buildTableQuery` (`mergeFilters`). Two clauses on one field go
+// out as `?status=cancelled&status=shipped` — `@uniqu/url` keeps both.
 
 import type { Browser, Response } from "@playwright/test";
 
@@ -904,11 +902,11 @@ test.describe("Section 11 — Presets (single-file batch)", () => {
         },
         { table: "orders" },
       );
-      // Wire shape: `?status=cancelled&!(!(status=shipped))` — both clauses
+      // Wire shape: `?status=cancelled&status=shipped` — both clauses
       // reach the server, AND-evaluated, no row is both → empty result.
       const decoded = decodeURIComponent(captured.url);
-      expect(decoded).toMatch(/status=['"]?cancelled['"]?/u);
-      expect(decoded).toMatch(/!\(!\(status=['"]?shipped['"]?\)\)/u);
+      expect(decoded).toMatch(/(?:^|[?&])status=['"]?cancelled['"]?(?:&|$)/u);
+      expect(decoded).toMatch(/(?:^|[?&])status=['"]?shipped['"]?(?:&|$)/u);
       const rows = dlPage.locator("table[data-as-main-table] tbody tr:has(td)");
       await expect(rows).toHaveCount(0);
     } finally {

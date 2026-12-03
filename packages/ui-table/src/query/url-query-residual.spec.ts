@@ -665,8 +665,8 @@ describe("residual URL round trip is a fixed point", () => {
     "customerId=2&((status=shipped&total>500)^(status=pending&total<=50))&$snapshot",
     "a>1&a<5&$snapshot",
     "a!=3&a>1&a<5&$snapshot",
-    // (`status=A&status=B` itself is not in the corpus: @uniqu/url's parser
-    // collapses it to `status=A` before the table sees it.)
+    "status=A&status=B&$snapshot",
+    // how `mergeFilters` spelled a repeated clause before 0.1.208 (old URLs)
     "status=A&!(!(status=B))&$snapshot",
     "!(status=shipped&total>500)&customerId=2&$snapshot",
     "(a=1^b=2)&(c=3^d=4)&e>1&$snapshot",

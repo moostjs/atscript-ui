@@ -24,6 +24,7 @@ import AsFilterField from "../components/defaults/as-filter-field.vue";
 import { provideCellLocale } from "../composables/use-cell-locale";
 import { useTableContext } from "../composables/use-table-state";
 import { useTableExport } from "../composables/use-table-export";
+import { useConditionFormat } from "../index";
 import type { TVueTableActionInfo } from "../types";
 import { mockColumn, mountTableState, mountWithTableContext, stubClient } from "./helpers";
 
@@ -385,6 +386,25 @@ describe("reads that ask nothing or ask once", () => {
     expect(lookups.filter((q) => (q.filter as { id?: unknown } | undefined)?.id)).toEqual([]);
   });
 
+  // A custom filter dialog words its chips as the stock one does: `draft` chips use only the
+  // texts already known, the applied ones read a missing text.
+  it("useConditionFormat: draft chips read known texts only, applied chips read the text", async () => {
+    const { state } = mountTableState({ columns });
+    const draft = useConditionFormat(state, { draft: true });
+    const applied = useConditionFormat(state);
+    const games = { type: "eq" as const, value: [2] };
+    expect(draft.formatCondition(category, games)).toBe("2");
+    await settle();
+    expect(lookups).toEqual([]);
+
+    expect(applied.formatCondition(category, games)).toBe("2");
+    await settle();
+    expect(lookups).toHaveLength(1);
+    expect(applied.formatCondition(category, games)).toBe("Games (2)");
+    // known now: the draft chip shows it too
+    expect(draft.formatCondition(category, games)).toBe("Games (2)");
+  });
+
   // WHY: texts were read lazily at render: a window table sent a lookup per scroll step (each
   // step showed a few new codes), not one per range of rows that landed.
   it("a window table reads each landed range's texts once: scrolling asks nothing more", async () => {
@@ -457,8 +477,8 @@ describe("reads that ask nothing or ask once", () => {
   });
 
   // WHY: the factory lived in two fields — the state's (texts) and the context's (pickers) —
-  // which a custom root could set apart.
-  it("the context's client factory and text options are the state's", () => {
+  // which a custom root could set apart; the context now reads the state's.
+  it("the table's client factory and text options are the state's", () => {
     const factory = (() => ({})) as unknown as ClientFactory;
     let seen: ReturnType<typeof useTableContext> | undefined;
     const Probe = defineComponent({
@@ -469,7 +489,7 @@ describe("reads that ask nothing or ask once", () => {
     });
     const { state } = mountWithTableContext(Probe, { columns, clientFactory: factory });
     expect(state.clientFactory).toBe(factory);
-    expect(seen!.clientFactory).toBe(factory);
+    expect(seen!.state.clientFactory).toBe(factory);
     expect(state.textOptions.value.valueText).toBe(state.valueText);
   });
 });

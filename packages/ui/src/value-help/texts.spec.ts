@@ -501,6 +501,17 @@ describe("a binding's scope", () => {
     ]);
   });
 
+  // WHY: the lookup built its own `$and` of the scope and the codes; it ANDs with
+  // `mergeFilters`, the one AND of every filter the UI sends — a scope on the key itself stays
+  // a clause of its own next to the codes.
+  it("ANDs a scope on the key itself with the codes through mergeFilters", async () => {
+    const scoped: ValueHelpInfo = { ...options, filter: { value: { $in: ["M", "L"] } } };
+    await loadValueHelpTexts(scoped, ["M"]);
+    expect(queries.map((q) => q.request.filter)).toEqual([
+      { $and: [{ value: { $in: ["M", "L"] } }, { value: { $in: ["M"] } }] },
+    ]);
+  });
+
   // WHY: first-row-wins showed one of several texts a code has.
   it("a code several rows hold with different texts shows alone", async () => {
     await loadValueHelpTexts(options, ["M", "L"]);

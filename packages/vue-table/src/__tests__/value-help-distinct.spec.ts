@@ -1,25 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, h, nextTick, ref, shallowRef } from "vue";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { defineComponent, nextTick, ref } from "vue";
 import {
   activateUiTexts,
   createUiTexts,
-  getMetaEntry,
   resetMetaCache,
   setDefaultClientFactory,
   resetDefaultClientFactory,
   type ColumnDef,
 } from "@atscript/ui";
 import AsFilterValueHelp from "../components/internal/as-filter-value-help.vue";
-import { provideTableContext } from "../composables/use-table-state";
 import AsFilterField from "../components/defaults/as-filter-field.vue";
-import { mountWithTableContext, ownerColumn, recordingFactory } from "./helpers";
-import {
-  createDistinctPager,
-  declineIfRejected,
-  useDistinctPicker,
-  hasValuePicker,
-} from "../composables/use-value-pickers";
+import { mountTableState, mountWithTableContext, ownerColumn, recordingFactory } from "./helpers";
+import { useDistinctPicker } from "../composables/use-value-pickers";
 
 const META = {
   type: {
@@ -60,14 +53,13 @@ afterEach(() => {
 // view re-reads its texts when they are dropped.
 enableAutoUnmount(afterEach);
 
-async function mountDialog(col: ColumnDef) {
-  const Wrapper = defineComponent({
-    setup() {
-      const conditions = ref([]);
-      return () => h(AsFilterValueHelp as never, { column: col, modelValue: conditions.value });
-    },
+/** The filter dialog's value-help tab for `col`, in a table that has it (`factory`: the table's). */
+async function mountDialog(col: ColumnDef, factory?: unknown) {
+  const { wrapper, state: table } = mountWithTableContext(AsFilterValueHelp, {
+    columns: [col],
+    clientFactory: factory as never,
+    props: { column: col, modelValue: [] },
   });
-  const wrapper = mount(Wrapper, { attachTo: document.body });
   const comp = wrapper.findComponent(AsFilterValueHelp as never);
   await flushPromises();
   await nextTick();
@@ -84,7 +76,7 @@ async function mountDialog(col: ColumnDef) {
   await flushPromises();
   await nextTick();
   await flushPromises();
-  return { wrapper, state };
+  return { wrapper, state, table };
 }
 
 describe("AsFilterValueHelp — distinct values", () => {
@@ -131,9 +123,9 @@ describe("AsFilterValueHelp — distinct values", () => {
     expect(calls).toBeGreaterThan(0);
     // still a distinct picker: the next mount asks again (nothing global declined it)
     const before = calls;
-    await mountDialog(col);
+    const { table } = await mountDialog(col);
     expect(calls).toBeGreaterThan(before);
-    expect(hasValuePicker(undefined, col)).toBe(true);
+    expect(table.valuePickers.mode(col)).toBe("distinct");
   });
 });
 
@@ -148,26 +140,7 @@ describe("AsFilterValueHelp — the table's client factory", () => {
     setDefaultClientFactory(fallback as never);
     const client = fakeClient(async () => [{ city: "Berlin" }]);
     const tableFactory = vi.fn(() => client);
-    const Host = defineComponent({
-      setup() {
-        provideTableContext({
-          // the context's factory is the state's
-          state: { tableDef: shallowRef(null), clientFactory: tableFactory } as never,
-          client: {} as never,
-          controls: {},
-        });
-        return () => h(AsFilterValueHelp as never, { column: column(), modelValue: [] });
-      },
-    });
-    const wrapper = mount(Host, { attachTo: document.body });
-    const comp = wrapper.findComponent(AsFilterValueHelp as never);
-    await flushPromises();
-    const state = (comp as unknown as { vm: { $: { setupState: { innerState: never } } } }).vm.$
-      .setupState.innerState as unknown as { viewportRowCount: { value: number } };
-    state.viewportRowCount.value = 10;
-    await flushPromises();
-    await nextTick();
-    await flushPromises();
+    const { wrapper } = await mountDialog(column(), tableFactory);
     expect(tableFactory).toHaveBeenCalled();
     expect(
       (client as unknown as { aggregate: ReturnType<typeof vi.fn> }).aggregate,
@@ -209,199 +182,49 @@ describe("AsFilterField — a locale switch without a remount", () => {
   });
 });
 
-describe("hasValuePicker gating", () => {
-  const opts = [{ key: "bug", label: "Bug" }];
-
-  it("offers a picker on a value-filterable column (why: the picker emits eq)", () => {
-    expect(hasValuePicker(undefined, column({ options: opts }))).toBe(true);
-    expect(hasValuePicker(undefined, column({ options: opts, filterOps: ["$eq", "$in"] }))).toBe(
-      true,
+describe("the inline distinct picker", () => {
+  it("flags `more` when values follow the first `limit`", async () => {
+    setDefaultClientFactory(() =>
+      fakeClient(async () => Array.from({ length: 11 }, (_, i) => ({ city: `c${i}` }))),
     );
-  });
-
-  it("offers none on an existence-only column (why: eq on JSON storage is a 400)", () => {
-    const json = column({ options: opts, filterable: false, filterOps: ["$exists"] });
-    expect(hasValuePicker(undefined, json)).toBe(false);
-  });
-
-  it("offers none when the reported ops lack eq", () => {
-    expect(hasValuePicker(undefined, column({ options: opts, filterOps: ["$exists"] }))).toBe(
-      false,
+    const col = column();
+    let picker!: ReturnType<typeof useDistinctPicker>;
+    mountWithTableContext(
+      defineComponent({
+        setup() {
+          picker = useDistinctPicker(col, { limit: 10 });
+          return () => null;
+        },
+      }),
+      { columns: [col] },
     );
-    // A list without `$eq` on a filterable column: a pick would send a refused filter.
-    expect(
-      hasValuePicker(undefined, column({ options: opts, filterOps: ["$in", "$gt", "$lt"] })),
-    ).toBe(false);
-  });
-});
-
-describe("createDistinctPager", () => {
-  it("asks through the entry of the app's locale, not of the last mounted app", async () => {
-    const calls: unknown[][] = [];
-    const client = fakeClient(async () => [{ city: "A" }]);
-    setDefaultClientFactory((...args) => {
-      calls.push(args);
-      return client;
-    });
-    // a second app on the page, in English, activated after ours
-    const undo = activateUiTexts(createUiTexts({ locale: () => "en" }));
-    try {
-      const ours = createUiTexts({ locale: () => "de" });
-      const fetch = createDistinctPager({ tableDef: shallowRef({} as never) }, column(), {
-        texts: ours,
-      });
-      await fetch("x", 1, 10);
-      expect(calls).toEqual([["/customers", { locale: "de" }]]);
-    } finally {
-      undo();
-    }
-  });
-
-  // Why: after a locale switch without a remount the pager asked through a new
-  // entry built by the DEFAULT factory — dropping the table's `clientFactory`
-  // (auth, transport). Same locale must stay on the table's entry (no extra `/meta`).
-  it("follows a locale switch through the table's factory; the same locale reuses the table's entry", async () => {
-    const fallback = vi.fn(() => {
-      throw new Error("the default factory must not be used");
-    });
-    setDefaultClientFactory(fallback as never);
-    const created: unknown[] = [];
-    const tableFactory = vi.fn((url: string, opts?: { locale?: string }) => {
-      created.push([url, opts]);
-      return fakeClient(async () => [{ city: opts?.locale ?? "-" }]);
-    });
-    const locale = ref("de");
-    const texts = createUiTexts({ locale: () => locale.value });
-    // the table's own entry, as `useTable` creates it
-    getMetaEntry("/customers", tableFactory as never, { texts });
-    const fetch = createDistinctPager({ tableDef: shallowRef({} as never) }, column(), {
-      texts,
-      clientFactory: tableFactory as never,
-    });
-
-    expect((await fetch("x", 1, 10)).data[0]!.__value).toBe("de");
-    expect(created).toEqual([["/customers", { locale: "de" }]]);
-
-    locale.value = "en";
-    expect((await fetch("x", 1, 10)).data[0]!.__value).toBe("en");
-    expect(created).toEqual([
-      ["/customers", { locale: "de" }],
-      ["/customers", { locale: "en" }],
-    ]);
-    expect(fallback).not.toHaveBeenCalled();
-  });
-
-  function pager(col: ColumnDef, rows: Record<string, unknown>[] = [{ city: "A" }]) {
-    const client = fakeClient(async () => rows);
-    setDefaultClientFactory(() => client);
-    const aggregate = (client as unknown as { aggregate: ReturnType<typeof vi.fn> }).aggregate;
-    // the page cache hangs on the loaded table definition
-    const host = { tableDef: shallowRef({} as never) };
-    return { fetch: createDistinctPager(host, col), aggregate };
-  }
-
-  it("pages a sortable column (ordered, so stable)", async () => {
-    const { fetch, aggregate } = pager(column());
-    await fetch("", 2, 10);
-    const controls = aggregate.mock.calls[0]![0].controls;
-    expect(controls.$sort).toEqual({ city: 1 });
-    expect(controls.$skip).toBe(10);
-  });
-
-  it("the inline picker flags `more` (shown as N+) instead of exposing the one-past count", async () => {
-    const { fetch } = pager(
-      column(),
-      Array.from({ length: 11 }, (_, i) => ({ city: `c${i}` })),
-    );
-    const picker = useDistinctPicker(fetch, 10, 5);
-    await picker.load("");
-    expect(picker.rows.value).toHaveLength(5);
+    await picker.search("");
+    expect(picker.results.value).toHaveLength(10);
     expect(picker.more.value).toBe(true);
-    expect(picker.count.value - 1).toBe(10);
-  });
-
-  it("applies the table's forced scope, and re-asks when it changes", async () => {
-    const client = fakeClient(async () => [{ city: "A" }]);
-    setDefaultClientFactory(() => client);
-    const aggregate = (client as unknown as { aggregate: ReturnType<typeof vi.fn> }).aggregate;
-    const forceFilters = shallowRef<Record<string, unknown> | undefined>({ region: "EU" });
-    const host = { tableDef: shallowRef({} as never), forceFilters: forceFilters as never };
-    const fetch = createDistinctPager(host, column());
-
-    await fetch("", 1, 100);
-    expect(aggregate.mock.calls[0]![0].filter).toEqual({ region: "EU" });
-
-    await fetch("be", 1, 100);
-    expect(aggregate.mock.calls[1]![0].filter).toEqual({
-      $and: [{ region: "EU" }, { city: { $regex: "/^be/i" } }],
-    });
-
-    // same scope: the unsearched first page is reused; another scope is another page
-    await fetch("", 1, 100);
-    expect(aggregate).toHaveBeenCalledTimes(2);
-    forceFilters.value = { region: "US" };
-    await fetch("", 1, 100);
-    expect(aggregate).toHaveBeenCalledTimes(3);
-    expect(aggregate.mock.calls[2]![0].filter).toEqual({ region: "US" });
-  });
-
-  it("does not page a non-sortable column: one page, no more", async () => {
-    const { fetch, aggregate } = pager(
-      column({ sortable: false }),
-      Array.from({ length: 11 }, (_, i) => ({ city: `c${i}` })),
-    );
-    const first = await fetch("", 1, 10);
-    expect(first.data).toHaveLength(10);
-    expect(first.count).toBe(10);
-    expect((await fetch("", 2, 10)).data).toEqual([]);
-    expect(aggregate).toHaveBeenCalledTimes(1);
-  });
-
-  it("reuses the unsearched first page, but not a searched one", async () => {
-    const { fetch, aggregate } = pager(column());
-    await fetch("", 1, 100);
-    await fetch("", 1, 100);
-    expect(aggregate).toHaveBeenCalledTimes(1);
-    await fetch("be", 1, 100);
-    await fetch("be", 1, 100);
-    expect(aggregate).toHaveBeenCalledTimes(3);
-  });
-
-  it("does not cache a failed first page", async () => {
-    let fail = true;
-    const client = fakeClient(async () => {
-      if (fail) throw Object.assign(new Error("boom"), { status: 500 });
-      return [{ city: "A" }];
-    });
-    setDefaultClientFactory(() => client);
-    const fetch = createDistinctPager(undefined, column());
-    await expect(fetch("", 1, 100)).rejects.toThrow("boom");
-    fail = false;
-    expect((await fetch("", 1, 100)).data).toHaveLength(1);
   });
 });
 
-describe("dictionary picker decline", () => {
+describe("dictionary picker decline (state.valuePickers)", () => {
   const info = { url: "/countries", targetField: "code" };
   const col = column({ distinct: undefined, valueHelpInfo: info });
 
   it("a 4xx declines the picker for that table only, until the table definition reloads", () => {
-    const host = { tableDef: shallowRef({} as never) };
-    const other = { tableDef: shallowRef({} as never) };
-    expect(hasValuePicker(host, col)).toBe(true);
+    const { state } = mountTableState({ columns: [col] });
+    const { state: other } = mountTableState({ columns: [col] });
+    expect(state.valuePickers.mode(col)).toBe("dictionary");
 
-    declineIfRejected(host, info, Object.assign(new Error("forbidden"), { status: 403 }));
-    expect(hasValuePicker(host, col)).toBe(false);
-    expect(hasValuePicker(other, col)).toBe(true);
+    state.valuePickers.decline(info, Object.assign(new Error("forbidden"), { status: 403 }));
+    expect(state.valuePickers.mode(col)).toBeUndefined();
+    expect(other.valuePickers.mode(col)).toBe("dictionary");
 
-    host.tableDef.value = {} as never; // reload
-    expect(hasValuePicker(host, col)).toBe(true);
+    state.tableDef.value = { ...state.tableDef.value! }; // reload
+    expect(state.valuePickers.mode(col)).toBe("dictionary");
   });
 
   it("any other failure is no verdict", () => {
-    const host = { tableDef: shallowRef({} as never) };
-    declineIfRejected(host, info, Object.assign(new Error("boom"), { status: 500 }));
-    declineIfRejected(host, info, new Error("network"));
-    expect(hasValuePicker(host, col)).toBe(true);
+    const { state } = mountTableState({ columns: [col] });
+    state.valuePickers.decline(info, Object.assign(new Error("boom"), { status: 500 }));
+    state.valuePickers.decline(info, new Error("network"));
+    expect(state.valuePickers.mode(col)).toBe("dictionary");
   });
 });

@@ -1,8 +1,8 @@
+import { DEV } from "@atscript/ui";
 import { hasRelationOp, isLogicalKey, type FilterExpr } from "@uniqu/core";
 import type { FieldFilters, FilterCondition, FilterConditionType } from "./filter-types";
 import { unescapeRegex } from "./escape-regex";
 import { isExclusionType } from "./filters-to-uniquery";
-import { DEV } from "../utils/dev";
 import { buildUrl } from "@uniqu/url/builder";
 
 /**
@@ -357,7 +357,8 @@ function invert(cond: FilterCondition): FilterCondition | null {
  * anything else would invert into an OR of ANDs, which the model cannot hold.
  */
 function collectNot(child: unknown, out: Collected): void {
-  // `!!p ≡ p` — the shape `mergeFilters` wraps a colliding clause in.
+  // `!!p ≡ p` — how `mergeFilters` spelled a repeated same-field clause before
+  // 0.1.208: old URLs and presets hold it.
   if (isPlainObject(child) && Object.keys(child).length === 1 && "$not" in child) {
     return collect(child.$not, out);
   }
@@ -521,10 +522,9 @@ export function decomposeUniqueryFilter(
   for (const [field, groups] of positives) {
     if (groups.length < 2) continue;
     // Carrying: none of the groups stays a field filter. Which one would be
-    // "first" is not stable — `mergeFilters` wraps a repeated same-field
-    // clause in `$not: { $not }` (servers on older @uniqu/url parsers would
-    // collapse it otherwise), and the parser orders that logical node ahead
-    // of plain comparisons, so a round trip would swap pill and residual.
+    // "first" is not stable — the URL parser orders a logical node (a
+    // same-field `$or`) ahead of plain comparisons, so a round trip would
+    // swap pill and residual.
     const leftOut = opts.carry ? groups : groups.slice(1);
     if (opts.carry) {
       const kept = new Set(groups[0].conds);
@@ -566,9 +566,8 @@ export function filterExprKey(expr: FilterExpr): string {
 /**
  * A residual-condition list with empty expressions and duplicates (by
  * {@link filterExprKey}) dropped, sorted by key. Sorted, not first-appearance:
- * the URL parser moves \`$not\`-wrapped clauses (how \`mergeFilters\` spells
- * a repeated same-field clause) ahead of plain ones, so appearance order would
- * flip on every round trip.
+ * the URL parser moves logical clauses (`$or`, `$not`) ahead of plain ones,
+ * so appearance order would flip on every round trip.
  *
  * @internal Exported for `@atscript/vue-table`.
  */

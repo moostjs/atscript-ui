@@ -1,4 +1,5 @@
 import type { FilterExpr } from "@atscript/db-client";
+import { mergeFilters } from "../shared/merge-filters";
 import type { ValueHelpInfo } from "./types";
 
 /** The scope a picker of a form queries with: the binding's filter with its host values. */
@@ -44,12 +45,8 @@ export function valueHelpScope(
     conditions.push({ [target]: value } as FilterExpr);
     if (!pinned.includes(target)) pinned.push(target);
   }
-  if (conditions.length === 0) return { ...(info.filter && { filter: info.filter }), pinned };
-  const base = info.filter as { $and?: FilterExpr[] } | undefined;
-  const all = base
-    ? [...(Array.isArray(base.$and) ? base.$and : [info.filter!]), ...conditions]
-    : conditions;
-  return { filter: all.length === 1 ? all[0] : ({ $and: all } as FilterExpr), pinned };
+  const filter = mergeFilters(info.filter, ...conditions);
+  return { ...(filter && { filter }), pinned };
 }
 
 /**

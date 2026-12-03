@@ -30,7 +30,7 @@ import type {
 } from "../../types";
 import { ComboboxItem, ComboboxItemIndicator, ListboxItem, ListboxItemIndicator } from "reka-ui";
 import { useTableContextOptional } from "../../composables/use-table-state";
-import { useCellResolver } from "../../composables/use-cell-resolver";
+import { hasCellBindings } from "../../composables/state/create-cell-bindings";
 import { useCellComponents } from "../../composables/use-cell-components";
 import { useFillColumn } from "../../composables/use-fill-column";
 import AsTableColgroup from "./as-table-colgroup.vue";
@@ -131,9 +131,9 @@ const props = withDefaults(
 );
 
 const ctx = useTableContextOptional();
-const { resolve: cellResolver, hasAnyCellBindings } = useCellResolver(
-  () => ctx?.state.tableDef.value ?? null,
-);
+// `@ui.table.classes` / `styles` / `attr` per cell (`state.cellBindings`), skipped without any.
+const cellBindings = ctx?.state.cellBindings;
+const hasAnyCellBindings = computed(() => hasCellBindings(ctx?.state.tableDef.value));
 const cellComponents = useCellComponents(() => props.columns);
 
 const isStandalone = computed(() => props.renderMode === "standalone");
@@ -548,7 +548,7 @@ function rowTextValue(row: Record<string, unknown>): string {
               </td>
               <template v-if="hasAnyCellBindings">
                 <template v-for="col in columns" :key="col.path">
-                  <template v-for="bindings in [cellResolver(col, item, index)]" :key="0">
+                  <template v-for="bindings in [cellBindings!(item, col, index)]" :key="0">
                     <td v-if="cellSlotFlags[col.path]" v-bind="bindings">
                       <slot
                         :name="`cell-${col.path}`"
@@ -625,7 +625,7 @@ function rowTextValue(row: Record<string, unknown>): string {
               :columns="columns"
               :cell-components="cellComponents"
               :cell-slot-flags="cellSlotFlags"
-              :cell-resolver="hasAnyCellBindings ? cellResolver : undefined"
+              :cell-bindings="hasAnyCellBindings ? cellBindings : undefined"
               :with-filler="withFiller"
               :slots="slots"
               :has-select-slot="hasSelectSlot"

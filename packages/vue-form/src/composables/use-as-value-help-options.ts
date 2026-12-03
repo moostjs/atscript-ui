@@ -1,4 +1,5 @@
 import {
+  DEV,
   VALUE_HELP_OPTIONS_CAP,
   valueHelpDropdown,
   valueHelpKey,
@@ -32,14 +33,6 @@ export interface UseAsValueHelpOptionsReturn {
 /** One dev-mode warning per binding (url + field). */
 const warned = new Set<string>();
 
-function isDev(): boolean {
-  try {
-    return process.env.NODE_ENV !== "production";
-  } catch {
-    return true;
-  }
-}
-
 const isEmpty = (v: unknown) => v === undefined || v === null || v === "";
 
 /**
@@ -64,7 +57,7 @@ export function useAsValueHelpOptions(
   // Every read decides: a list narrowed by a host value that fits again is a dropdown again.
   watch(overflow, (over) => {
     const key = valueHelpKey(info);
-    if (over && isDev() && !warned.has(key)) {
+    if (over && DEV && !warned.has(key)) {
       warned.add(key);
       console.warn(
         `[vue-form] The dictionary at ${info.url} has more than ${VALUE_HELP_OPTIONS_CAP} values for a dropdown: the field shows the search picker instead.`,

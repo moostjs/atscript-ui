@@ -37,6 +37,17 @@ const CITY_META = {
     },
   },
 };
+/** The same dictionary without `@ui.dict.label`: `name` is only the text of its rows. */
+const UNLABELLED_META = {
+  ...CITY_META,
+  type: {
+    ...CITY_META.type,
+    type: {
+      ...CITY_META.type.type,
+      props: { ...CITY_META.type.type.props, name: { metadata: {}, type: str } },
+    },
+  },
+};
 const CITIES = [
   { code: "BER", name: "Berlin" },
   { code: "LYO", name: "Lyon" },
@@ -48,16 +59,19 @@ let lookups: string[][];
 /** Every other read (picker searches, dropdown options). */
 let searches: number;
 let metaGate: Promise<unknown>;
+/** The dictionary's `/meta`. */
+let cityMeta: unknown;
 
 beforeEach(() => {
   lookups = [];
   searches = 0;
   metaGate = Promise.resolve();
+  cityMeta = CITY_META;
   setValueHelpCacheTtl(-1);
   setDefaultClientFactory(
     () =>
       ({
-        meta: () => metaGate.then(() => CITY_META),
+        meta: () => metaGate.then(() => cityMeta),
         query: async (q: Query) => {
           const wanted = q.filter?.code?.$in;
           if (wanted) lookups.push(wanted);
@@ -212,5 +226,20 @@ describe("a field bound to a labelled dictionary (since 0.1.207)", () => {
     expect(inputOf(wrapper, "Shown").element.value).toBe("Lyon (LYO)");
     expect(searches).toBeGreaterThan(0);
     expect(lookups.flat()).not.toContain("BER");
+  });
+
+  // Since 0.1.207 a code without `@ui.dict.label` on its dictionary has no text: a read-only
+  // dropdown shows the bare code, as a table cell does — not its option's text.
+  it("a read-only dropdown over a dictionary without a label shows the bare code", async () => {
+    cityMeta = UNLABELLED_META;
+    const { wrapper } = await mountForm({ chosen: "BER", shown: "BER" });
+    await settle();
+    // the option's text is the row's (`name`) …
+    const options = fieldOf(wrapper, "Chosen")
+      .findAll("option")
+      .map((o) => o.text());
+    expect(options).toContain("Berlin");
+    // … the read-only field shows the code alone
+    expect(inputOf(wrapper, "Shown").element.value).toBe("BER");
   });
 });

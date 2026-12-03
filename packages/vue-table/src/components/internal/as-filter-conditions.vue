@@ -1,57 +1,35 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import {
-  columnFilter,
-  conditionLabel,
-  isTemporalKind,
-  temporalShortcuts,
-  type TemporalShortcut,
-  type FilterCondition,
-  type FilterConditionType,
-} from "@atscript/ui-table";
+import { conditionLabel, type FilterCondition, type FilterConditionType } from "@atscript/ui-table";
 import { useTableComponent } from "../../composables/use-table-component";
+import type { TableFilterModel } from "../../composables/use-table-filter";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import AsFilterInput from "../defaults/as-filter-input.vue";
 
 const props = defineProps<{
   column: ColumnDef;
+  /** The column's filter draft (`useTableFilter`): its typed conditions are edited here. */
+  filter: TableFilterModel;
 }>();
 
 // Static skin-slot resolution — `controls.filterInput ?? AsFilterInput`.
 const FilterInput = useTableComponent("filterInput", AsFilterInput);
 
-const model = defineModel<FilterCondition[]>({ required: true });
-
-const spec = computed(() => columnFilter(props.column));
-const filterType = computed(() => spec.value.kind);
-const availableConditions = computed(() => spec.value.conditions);
-const defCondition = computed(() => spec.value.defaultCondition);
+const {
+  conditions,
+  availableConditions,
+  filterType,
+  shortcuts,
+  addCondition,
+  removeCondition,
+  updateCondition,
+  applyShortcut,
+} = props.filter;
 const { t } = useAsTexts();
-// Relative conditions (`today-6`…`today`): a saved or shared filter keeps its meaning.
-const allShortcuts = temporalShortcuts(t);
-const shortcuts = computed(() => (isTemporalKind(filterType.value) ? allShortcuts : []));
-
-function updateCondition(index: number, update: Partial<FilterCondition>) {
-  model.value = model.value.map((c, i) => (i === index ? { ...c, ...update } : c));
-}
-
-function addCondition() {
-  model.value = [...model.value, { type: defCondition.value, value: [] }];
-}
-
-function removeCondition(index: number) {
-  const next = model.value.filter((_, i) => i !== index);
-  model.value = next.length > 0 ? next : [{ type: defCondition.value, value: [] }];
-}
-
-function applyShortcut(sc: TemporalShortcut) {
-  model.value = sc.conditions.map((c) => ({ type: c.type, value: [...c.value] }));
-}
 </script>
 
 <template>
-  <div v-for="(cond, index) in model" :key="index" class="as-filter-condition-row">
+  <div v-for="(cond, index) in conditions" :key="index" class="as-filter-condition-row">
     <select
       class="as-filter-condition-select"
       :value="cond.type"
@@ -63,7 +41,7 @@ function applyShortcut(sc: TemporalShortcut) {
       "
     >
       <option v-for="ct in availableConditions" :key="ct" :value="ct">
-        {{ conditionLabel(ct, filterType, t) }}
+        {{ conditionLabel(ct, filterType!, t) }}
       </option>
     </select>
 
@@ -71,15 +49,15 @@ function applyShortcut(sc: TemporalShortcut) {
       :is="FilterInput"
       :column="column"
       :condition="cond"
-      :filter-type="filterType"
+      :filter-type="filterType!"
       @update:condition="(c: Partial<FilterCondition>) => updateCondition(index, c)"
     />
 
     <button
       type="button"
       class="as-filter-condition-remove"
-      :disabled="model.length <= 1"
-      :style="model.length <= 1 ? 'visibility:hidden' : ''"
+      :disabled="conditions.length <= 1"
+      :style="conditions.length <= 1 ? 'visibility:hidden' : ''"
       :aria-label="t('UI_FILTER_REMOVE_CONDITION')"
       @click="removeCondition(index)"
     >

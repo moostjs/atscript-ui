@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { emptiedValue } from "@atscript/ui";
+import { UI_FORM_COMPONENT, emptiedValue, getFieldMeta, resolveComponent } from "@atscript/ui";
 import type { TAsComponentProps, TAsUnionContext } from "../types";
-import { computed, provide, ref } from "vue";
+import { computed, inject, provide, ref } from "vue";
 import { useAsUnion } from "../../composables/use-as-union";
 import { useAsDropdown } from "../../composables/use-as-dropdown";
 import { useAsTypeMap } from "../../composables/use-as-type-map";
 import { useAsOptionalAddFlow } from "../../composables/use-as-optional-add-flow";
-import { UNION_CONTEXT_KEY } from "../../composables/internal-keys";
+import { COMPONENTS_KEY, UNION_CONTEXT_KEY } from "../../composables/internal-keys";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useAsModelTexts } from "../../composables/use-as-model-texts";
 import { variantLabel } from "../../composables/variant-label";
@@ -24,6 +24,7 @@ const {
 } = useAsUnion(props);
 
 const { types } = useAsTypeMap();
+const components = inject(COMPONENTS_KEY, undefined);
 
 // Provided so the variant component renders the picker via useAsUnionVariant()
 // (consume-and-clear so descendants don't double-render).
@@ -41,9 +42,20 @@ if (unionCtx) provide(UNION_CONTEXT_KEY, unionCtx);
 // the "Add" placeholder shows once focus leaves it.
 const editing = provideEditingHold();
 
-const variantComponent = computed(() =>
-  innerField.value ? types.value?.[innerField.value.type] : undefined,
-);
+// The variant's component in the order a field's is resolved (`resolveComponent`).
+const variantComponent = computed(() => {
+  const inner = innerField.value;
+  return inner
+    ? resolveComponent(
+        {
+          component: getFieldMeta(inner.prop, UI_FORM_COMPONENT),
+          customType: inner.customType,
+          type: inner.type,
+        },
+        { components: components?.value, types: types.value },
+      )
+    : undefined;
+});
 // What the variant's input writes when emptied: an optional union is unset; a required one
 // holds the variant's own empty value (`""` for a text variant, else `null`).
 const variantEmptied = computed(() =>

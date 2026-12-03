@@ -12,17 +12,17 @@ import type { ReactiveTableState } from "../types";
 const PEEK = { peek: true };
 
 /**
- * Chip wording for filter conditions, with the table's text options
- * (`state.textOptions`): "Last 7 days", "on Oct 5, 2026", "after Oct 5, 2026,
- * 14:30" on date columns, the operator symbols elsewhere — and a code with its
- * text, as the cells show it (since 0.1.207; the query keeps the code).
- * `draft`: the chips of conditions still being edited (the filter dialog's)
- * read only the texts already known (`valueText`'s `peek`), so typing asks
- * the dictionary nothing. Reads reactive sources, so call the returned
+ * The words of filter chips (public since 0.1.208), with the table's text
+ * options (`state.textOptions`): "Last 7 days", "on Oct 5, 2026", "after Oct
+ * 5, 2026, 14:30" on date columns, the operator symbols elsewhere — and a code
+ * with its text, as the cells show it (the query keeps the code).
+ * `opts.draft`: the chips of conditions still being edited (the filter
+ * dialog's) use only the texts already known (`valueText`'s `peek`), so typing
+ * asks the dictionary nothing. Reads reactive sources, so call the returned
  * functions inside `computed` / templates.
  */
-export function useConditionFormat(state: ReactiveTableState, draft = false) {
-  const textOptions = draft
+export function useConditionFormat(state: ReactiveTableState, opts: { draft?: boolean } = {}) {
+  const textOptions = opts.draft
     ? computed<CellTextOptions>(() => ({
         ...state.textOptions.value,
         valueText: (column, value) => state.valueText(column, value, PEEK),

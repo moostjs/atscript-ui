@@ -3,6 +3,8 @@ import { UI_FORM_FN_OPTIONS, UI_FORM_OPTIONS } from "../shared/annotation-keys";
 import { hasFieldMeta } from "../shared/field-resolver";
 import { codeOf } from "../shared/value-label";
 import { extractFieldLiteralOptions } from "./extract-literals";
+import type { ColumnDef } from "../table/types";
+import { valueHelpKey } from "./extract-ref";
 import type { ResolvedValueHelp } from "./resolve";
 import type { TFormEntryOptions, ValueHelpInfo } from "./types";
 
@@ -87,4 +89,30 @@ export function listsDictionary(holder: {
     !hasFieldMeta(prop, UI_FORM_FN_OPTIONS) &&
     extractFieldLiteralOptions(prop) === undefined
   );
+}
+
+/** The picker a column's value filter offers — see {@link valuePickerMode}. */
+export type ValuePickerMode = "dictionary" | "options" | "distinct";
+
+/**
+ * The picker a column's value filter offers (since 0.1.208) — the one rule of
+ * the inline filter field, the filter dialog and a custom filter:
+ * `"dictionary"` (a `@ui.valueHelp` binding or a foreign key, unless its
+ * {@link valueHelpKey} is in `declined` — the server answered 4xx), else
+ * `"options"` (a literal union, a boolean's Yes / No, a dictionary's values
+ * loaded as options), else `"distinct"` (`@ui.valueHelp.distinct`);
+ * `undefined` — no picker: the column takes typed conditions. Only a column
+ * the server filters by value with `$eq` (what a pick sends; several picks are
+ * an `$or` of them) has one: an existence-only (JSON-stored) column takes the
+ * empty / not-empty conditions instead.
+ */
+export function valuePickerMode(
+  column: Pick<ColumnDef, "filterable" | "filterOps" | "valueHelpInfo" | "options" | "distinct">,
+  declined?: ReadonlySet<string>,
+): ValuePickerMode | undefined {
+  if (!column.filterable || (column.filterOps && !column.filterOps.includes("$eq"))) return;
+  const info = column.valueHelpInfo;
+  if (info && !declined?.has(valueHelpKey(info))) return "dictionary";
+  if (column.options?.length) return "options";
+  if (column.distinct) return "distinct";
 }

@@ -6,7 +6,9 @@ import {
   valueHelpDropdown,
   valueHelpOptions,
   valueHelpRowText,
+  valuePickerMode,
 } from "./options";
+import { valueHelpKey } from "./extract-ref";
 import type { ResolvedValueHelp } from "./resolve";
 
 const resolved = (over: Partial<ResolvedValueHelp> = {}): ResolvedValueHelp => ({
@@ -97,5 +99,38 @@ describe("listsDictionary (since 0.1.207)", () => {
     expect(
       listsDictionary({ valueHelpInfo: info, type: "select", options: [{ key: "a", label: "A" }] }),
     ).toBe(false);
+  });
+});
+
+const col = (over: Record<string, unknown> = {}) => ({ filterable: true, ...over });
+
+describe("valuePickerMode (since 0.1.208)", () => {
+  const options = [{ key: "bug", label: "Bug" }];
+  const info = { url: "/countries", targetField: "code" };
+
+  it("a dictionary, else options, else distinct values; none without a source", () => {
+    expect(valuePickerMode(col({ valueHelpInfo: info, options }))).toBe("dictionary");
+    expect(valuePickerMode(col({ options, distinct: { url: "/t", field: "f" } }))).toBe("options");
+    expect(valuePickerMode(col({ distinct: { url: "/t", field: "f" } }))).toBe("distinct");
+    expect(valuePickerMode(col())).toBeUndefined();
+    expect(valuePickerMode(col({ options: [] }))).toBeUndefined();
+  });
+
+  it("a declined dictionary gives way to the next source, or to typed conditions", () => {
+    const declined = new Set([valueHelpKey(info)]);
+    expect(valuePickerMode(col({ valueHelpInfo: info }), declined)).toBeUndefined();
+    expect(valuePickerMode(col({ valueHelpInfo: info, options }), declined)).toBe("options");
+    expect(valuePickerMode(col({ valueHelpInfo: { ...info, targetField: "id" } }), declined)).toBe(
+      "dictionary",
+    );
+  });
+
+  it("only on a column the server filters by value with $eq (what a pick sends)", () => {
+    expect(valuePickerMode(col({ options, filterOps: ["$eq", "$in"] }))).toBe("options");
+    // existence-only (JSON storage): eq is a 400
+    expect(valuePickerMode(col({ options, filterable: false, filterOps: ["$exists"] }))).toBe(
+      undefined,
+    );
+    expect(valuePickerMode(col({ options, filterOps: ["$in", "$gt", "$lt"] }))).toBeUndefined();
   });
 });

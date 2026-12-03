@@ -8,6 +8,8 @@ import AsFilterConditions from "../components/internal/as-filter-conditions.vue"
 import AsFilterInput from "../components/defaults/as-filter-input.vue";
 import { mockColumn, mountTableState, mountWithTableContext } from "./helpers";
 import { defineComponent, h } from "vue";
+import { useTableFilter, type TableFilterModel } from "../composables/use-table-filter";
+import { useTableContext } from "../composables/use-table-state";
 import type { FilterCondition } from "@atscript/ui-table";
 
 enableAutoUnmount(afterEach);
@@ -290,21 +292,17 @@ describe("<AsFilterInput>", () => {
 
 describe("<AsFilterConditions> on a date-time column", () => {
   function mountConditions(column = createdAt) {
-    const model = ref<FilterCondition[]>([{ type: "eq", value: [] }]);
+    let filter!: TableFilterModel;
     const { wrapper } = mountWithTableContext(
       defineComponent({
         setup() {
-          return () =>
-            h(AsFilterConditions, {
-              column,
-              modelValue: model.value,
-              "onUpdate:modelValue": (v: FilterCondition[]) => (model.value = v),
-            });
+          filter = useTableFilter(column, useTableContext().state);
+          return () => h(AsFilterConditions, { column, filter });
         },
       }),
       { columns: [column] },
     );
-    return { wrapper, model };
+    return { wrapper, model: filter.conditions };
   }
 
   it("words the operators for dates", () => {

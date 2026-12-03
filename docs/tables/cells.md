@@ -47,12 +47,15 @@ Pass the map to the table root:
 
 ## Resolution rules
 
-`useCellComponents()` runs once per column on mount and on every
-TableDef change. The order matches `<AsField>` in vue-form:
+The table resolves each column's component once, on mount and on every
+TableDef change, in the order of form fields —
+[`resolveComponent`](/api/ui#misc-utilities): `@ui.table.component "name"` in
+`components`, else the column's `type` in `types`, else `AsTableCellValue`.
 
-1. `@ui.table.component "name"` on the field → `ctx.components[name]`.
-2. Column `type` (`text`, `number`, …) → `ctx.types[type]`.
-3. Fallback → `AsTableCellValue`.
+A custom table resolves the same way with
+[`resolveCellComponent(column, useTableContext())`](/api/vue-table#resolvecellcomponent-column-ctx),
+and binds a cell's `@ui.table.classes` / `styles` / `attr` with
+[`state.cellBindings(row, column, index)`](/api/vue-table#cell-bindings).
 
 The lookup happens per-column, not per-row — a 50×10 table avoids
 about 500 redundant resolutions per render. Named overrides win

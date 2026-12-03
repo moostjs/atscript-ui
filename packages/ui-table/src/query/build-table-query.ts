@@ -1,11 +1,10 @@
-import type { SortControl } from "@atscript/ui";
+import { mergeFilters, type SortControl } from "@atscript/ui";
 import type { FilterExpr, Uniquery } from "@uniqu/core";
 import type { FieldFilters } from "../filters/filter-types";
 import { filtersToUniqueryFilter } from "../filters/filters-to-uniquery";
 import type { ConditionEncoder } from "../filters/value-encoder";
 import { encodeFilterExpr } from "../filters/encode-expr";
 import { mergeSorters } from "./merge-sorters";
-import { mergeFilters } from "./merge-filters";
 
 /** Options for building a Uniquery from table state. */
 export interface BuildTableQueryOptions {

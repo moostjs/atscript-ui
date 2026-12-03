@@ -1,8 +1,15 @@
-import type { ClientLike, FilterExpr } from "@atscript/db-client";
+import type { ClientLike, FilterExpr, PageResult } from "@atscript/db-client";
 import { getByPath } from "../form/path-utils";
+import { clientStore, type ClientStore } from "./client-store";
+import { mergeFilters } from "../shared/merge-filters";
+import { getMetaEntry } from "../shared/meta-cache";
+import { stableValueKey } from "../shared/stable-key";
 import { escapeRegex } from "../shared/str";
-import type { ColumnValueKind } from "../table/types";
+import type { ColumnDef, ColumnValueKind } from "../table/types";
 import { NUMERIC_VALUE_KINDS, coerceNumericText } from "../table/value-kind";
+import type { ValueHelpSourceOptions } from "./source";
+
+type Row = Record<string, unknown>;
 
 export interface DistinctValuesOptions {
   /** Search text: a case-insensitive prefix match for strings, an exact match for numbers. */
@@ -27,6 +34,12 @@ export interface DistinctValuesOptions {
   filter?: FilterExpr;
 }
 
+/** Distinct values of a field; `hasMore` — another page follows. */
+export interface DistinctValues {
+  items: unknown[];
+  hasMore: boolean;
+}
+
 /**
  * `true` for a 4xx answer — the server declined this picker (gate, ARBAC, unknown field).
  * @internal Shared with `@atscript/vue-table`.
@@ -43,28 +56,27 @@ export function isPickerDeclined(err: unknown): boolean {
  * 4xx rejects with a `ClientError` — see {@link isPickerDeclined}.
  * `hasMore` tells whether another page follows.
  *
- * @internal Backs the distinct-values picker of `@atscript/vue-table`.
+ * @internal Backs {@link createDistinctPager}.
  */
 export async function fetchDistinctValues(
   client: Pick<ClientLike, "aggregate">,
   field: string,
   opts: DistinctValuesOptions = {},
-): Promise<{ items: unknown[]; hasMore: boolean }> {
+): Promise<DistinctValues> {
   const limit = opts.limit ?? 50;
   const text = opts.text?.trim();
 
-  const conditions: FilterExpr[] = [];
-  if (opts.filter) conditions.push(opts.filter);
+  let search: FilterExpr | undefined;
   if (text) {
     if (opts.valueKind && NUMERIC_VALUE_KINDS.has(opts.valueKind)) {
       const value = coerceNumericText(text, opts.valueKind);
       if (value === undefined) return { items: [], hasMore: false };
-      conditions.push({ [field]: value } as FilterExpr);
+      search = { [field]: value } as FilterExpr;
     } else {
-      conditions.push({ [field]: { $regex: `/^${escapeRegex(text)}/i` } } as FilterExpr);
+      search = { [field]: { $regex: `/^${escapeRegex(text)}/i` } } as FilterExpr;
     }
   }
-  const filter = conditions.length > 1 ? ({ $and: conditions } as FilterExpr) : conditions[0];
+  const filter = mergeFilters(opts.filter, search);
 
   const rows = (await client.aggregate({
     ...(filter && { filter }),
@@ -84,4 +96,99 @@ export async function fetchDistinctValues(
     .map((r) => getByPath({ value: r }, field))
     .filter((v) => v !== null && v !== undefined);
   return { items, hasMore: rows.length > limit };
+}
+
+/**
+ * `(searchTerm, page, size)` → one page of a column's distinct values as
+ * picker rows — `__value` (the value) and `__label` (its text) — sized for a
+ * window: `count` is one past the values loaded so far while more follow
+ * (see {@link createDistinctPager}).
+ */
+export type DistinctPager = (
+  searchTerm: string,
+  page: number,
+  size: number,
+) => Promise<PageResult<Row>>;
+
+export interface DistinctPagerOptions extends ValueHelpSourceOptions {
+  /**
+   * The table's scope, read at every request (its `forceFilters`): the values
+   * narrow like the rows, so a picker never offers one the table cannot show.
+   */
+  scope?: () => FilterExpr | undefined;
+}
+
+/** How long an unsearched first page is reused. */
+const PAGE1_TTL_MS = 30_000;
+
+/**
+ * The pager over the distinct values of `column.distinct`
+ * (`@ui.valueHelp.distinct`; since 0.1.208): each page is a
+ * {@link fetchDistinctValues} on the table's controller, in the current scope
+ * (`opts.scope`). Values are ordered, and so paged, only on a sortable column;
+ * otherwise the first `size` values are the whole list (a later page is
+ * empty) and a search narrows it. A 4xx rejects. The unsearched first page
+ * is reused for 30 s per page size and scope, so every picker sharing this
+ * pager asks once — until the data drops (`invalidateValueHelpCache`, which
+ * a table action or delete runs); a failure is not kept. Each request asks
+ * in the current locale of `opts.texts` through that locale's `/meta` entry,
+ * built with `opts.clientFactory` (the table's).
+ */
+export function createDistinctPager(
+  column: Pick<ColumnDef, "distinct" | "sortable" | "valueKind">,
+  opts: DistinctPagerOptions = {},
+): DistinctPager {
+  const { url, field } = column.distinct!;
+  const paged = column.sortable;
+  // `store`: the client's value-help store the page was read under — a data drop replaces it
+  const page1 = new Map<
+    string,
+    { at: number; store: ClientStore; result: Promise<DistinctValues> }
+  >();
+
+  return async (searchTerm, page, size) => {
+    const text = searchTerm.trim();
+    const skip = paged ? (page - 1) * size : 0;
+    const scope = opts.scope?.();
+    const client = getMetaEntry(url, opts.clientFactory, { texts: opts.texts }).client;
+    const load = () =>
+      fetchDistinctValues(client, field, {
+        text,
+        limit: size,
+        skip,
+        sortable: paged,
+        valueKind: column.valueKind,
+        filter: scope,
+      });
+
+    let result: DistinctValues;
+    if (!paged && page > 1) {
+      result = { items: [], hasMore: false };
+    } else if (text || page > 1) {
+      result = await load();
+    } else {
+      const key = `${size}\0${scope ? stableValueKey(scope) : ""}`;
+      const store = clientStore(client);
+      const at = Date.now();
+      for (const [k, old] of page1) if (at - old.at > PAGE1_TTL_MS) page1.delete(k);
+      let hit = page1.get(key);
+      if (hit?.store !== store) {
+        const entry = { at, store, result: load() };
+        entry.result.catch(() => page1.get(key) === entry && page1.delete(key));
+        page1.set(key, entry);
+        hit = entry;
+      }
+      result = await hit.result;
+    }
+
+    const hasMore = paged && result.hasMore;
+    const count = skip + result.items.length + (hasMore ? 1 : 0);
+    return {
+      data: result.items.map((v) => ({ __value: v, __label: String(v) })),
+      count,
+      page,
+      itemsPerPage: size,
+      pages: Math.max(1, Math.ceil(count / size)),
+    };
+  };
 }

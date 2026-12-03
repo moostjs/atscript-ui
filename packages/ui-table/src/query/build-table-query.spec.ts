@@ -136,9 +136,8 @@ describe("buildTableQuery", () => {
     });
   });
 
-  it("wraps same-field collision so wire shape survives upstream parser merge", () => {
-    // forceFilters AND user filter target `status` with the same op — see
-    // `mergeFilters` for the `$not($not(...))` wrap rationale.
+  it("ANDs a forceFilters clause and a user filter on the same field as two clauses", () => {
+    // a user filter cannot widen the forced scope: both reach the server (Scenario 11.8)
     const filters: FieldFilters = {
       status: [{ type: "eq", value: ["shipped"] }],
     };
@@ -149,9 +148,7 @@ describe("buildTableQuery", () => {
       filters,
       forceFilters,
     });
-    expect(q.filter).toEqual({
-      $and: [{ status: "cancelled" }, { $not: { $not: { status: "shipped" } } }],
-    });
+    expect(q.filter).toEqual({ $and: [{ status: "cancelled" }, { status: "shipped" }] });
   });
 
   it("uses forceFilters alone when user filters are empty", () => {
@@ -309,14 +306,14 @@ describe("buildTableQuery — residual filters", () => {
     expect(q.filter).toEqual({ $and: [{ d: 4 }, { c: 3 }, OR] });
   });
 
-  it("keeps a colliding residual clause parser-safe", () => {
+  it("keeps a residual clause on a filtered field as a clause of its own", () => {
     const q = buildTableQuery({
       visibleColumnPaths: [],
       sorters: [],
       filters: { status: [{ type: "eq", value: ["A"] }] },
       residualFilters: [{ status: "B" }],
     });
-    expect(q.filter).toEqual({ $and: [{ status: "A" }, { $not: { $not: { status: "B" } } }] });
+    expect(q.filter).toEqual({ $and: [{ status: "A" }, { status: "B" }] });
   });
 
   it("is unchanged without residual conditions", () => {

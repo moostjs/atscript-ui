@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defineComponent, h } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import AsTableStatus from "../components/internal/as-table-status.vue";
 import AsFilterConditions from "../components/internal/as-filter-conditions.vue";
@@ -8,6 +9,8 @@ import AsOrderableList from "../components/internal/as-orderable-list.vue";
 import AsSelectCell from "../components/internal/as-select-cell.vue";
 import AsFilters from "../components/as-filters.vue";
 import { formatCellText } from "@atscript/ui-table";
+import { useTableFilter } from "../composables/use-table-filter";
+import { useTableContext } from "../composables/use-table-state";
 import { mockColumn, mountWithTableContext } from "./helpers";
 
 /**
@@ -33,6 +36,16 @@ const name = mockColumn("name", { label: "Name" });
 const noop = () => {};
 const at = mockColumn("at", { label: "At", type: "datetime", valueKind: "timestamp" });
 
+/** `AsFilterConditions` over a draft of `column`'s filter holding one blank `eq` condition. */
+const conditionsOf = (column: ColumnDef) =>
+  defineComponent({
+    setup() {
+      const filter = useTableFilter(column, useTableContext().state);
+      filter.conditions.value = [{ type: "eq", value: [] }];
+      return () => h(AsFilterConditions, { column, filter });
+    },
+  });
+
 function html(component: unknown, props: Record<string, unknown>, columns: ColumnDef[] = []) {
   return edges(mountWithTableContext(component, { columns, props }).wrapper.html());
 }
@@ -52,13 +65,7 @@ describe("built-in English texts are unchanged", () => {
 
   it("filter conditions and inputs", () => {
     for (const column of [created, name, flag, at]) {
-      expect(
-        html(
-          AsFilterConditions,
-          { column, modelValue: [{ type: "eq", value: [] }], "onUpdate:modelValue": () => {} },
-          [column],
-        ),
-      ).toMatchSnapshot();
+      expect(html(conditionsOf(column), {}, [column])).toMatchSnapshot();
     }
     for (const [column, condition, filterType] of [
       [flag, { type: "eq", value: [] }, "boolean"],

@@ -33,22 +33,22 @@ API contract:
 - **Every `TAsTypeComponents` key is optional (0.1.164+).** For a smaller bundle + CSS, build a narrow map from named imports (`{ object: AsObject, text: AsInput, ... }` — `object` always, it renders the root) and never call `createDefaultTypes()` (the ui-styles extractor treats the call as "all defaults"). A type with no entry renders a "No component for type" notice.
 - **Custom widgets go through `:components`** + `@ui.form.component 'name'`.
 
-Resolution order at AsField:
+Resolution order at AsField — `resolveComponent(entry, maps)` from `@atscript/ui` (0.1.208+), the one order of fields, union variants and table cells:
 
 ```typescript
-const resolvedComponent = computed<Component | undefined>(() => {
-  if (componentName) return components?.value?.[componentName];
-  const map = types?.value;
-  if (!map) return undefined;
-  return (
-    (props.field.customType ? map[props.field.customType] : undefined) ?? map[props.field.type]
-  );
-});
+import { resolveComponent } from "@atscript/ui";
+
+resolveComponent(
+  { component: "stars", customType: field.customType, type: field.type }, // component = @ui.form.component
+  { components, types },
+); // → the component, or undefined (no match)
 ```
 
-1. `@ui.form.component 'name'` → `:components[name]`. Wins regardless of type.
+1. `@ui.form.component 'name'` → `:components[name]`. Wins regardless of type; a name the map lacks falls through (0.1.208+; it showed a "not supplied" placeholder) — a dev build (`DEV`) warns once per name.
 2. `@ui.form.type 'X'` (structured kinds — `customType`) → `:types[X]`.
 3. Structural `field.type` → `:types[type]`.
+
+`AsUnion` resolves its active variant the same way (0.1.208+): a variant type annotated `@ui.form.component` (or `@ui.form.type`) renders that component.
 
 For primitive fields, `@ui.form.type 'textarea'` folds the override into `field.type` directly at create-def time, so the existing single-key `:types[type]` lookup still matches.
 

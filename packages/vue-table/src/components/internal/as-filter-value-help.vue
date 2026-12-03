@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import { optionValue } from "@atscript/ui";
 import {
   pickedConditions,
   pickedValues,
@@ -13,31 +12,26 @@ import type { ReactiveTableState } from "../../types";
 import {
   createStaticTableState,
   provideTableContext,
-  useTableContextOptional,
+  useTableContext,
 } from "../../composables/use-table-state";
-import { createDistinctPager, valueColumn } from "../../composables/use-value-pickers";
+import { optionRows, valueColumn } from "../../composables/use-value-pickers";
 import AsValueHelpTable from "./as-value-help-table.vue";
 import { useAsTexts } from "@atscript/vue-form/locale";
 
 const props = defineProps<{
   column: ColumnDef;
 }>();
-const texts = useAsTexts();
-const { t } = texts;
+const { t } = useAsTexts();
 
 const model = defineModel<FilterCondition[]>({ default: () => [] });
 
 // The table this dialog belongs to — read before the inner state is provided below.
-const outer = useTableContextOptional();
-// Its pickers build their clients the way the table does.
-const clientFactory = outer?.clientFactory;
-// A dictionary target (FK or `@ui.valueHelp`): a full inner table, built by
-// `AsValueHelpTable`. Its host references apply in forms only.
-const info = props.column.valueHelpInfo;
-// Distinct values of the column itself (`@ui.valueHelp.distinct`) read like an
-// enum picker (one value column) but page + search on the server.
-const distinct = props.column.distinct;
-const options = props.column.options;
+const outer = useTableContext().state;
+// Its picker (`state.valuePickers.mode`): a dictionary's is a full inner table, built by
+// `AsValueHelpTable` (its host references apply in forms only); options and distinct
+// values are one value column — distinct values page and search on the server.
+const mode = outer.valuePickers.mode(props.column);
+const info = mode === "dictionary" ? props.column.valueHelpInfo : undefined;
 
 // Single backing ref. Initialized from `model` once, then handed to the
 // table state — `state.selectedRows === selectionRef` for the dialog's
@@ -47,42 +41,32 @@ const options = props.column.options;
 const selectionRef = ref<unknown[]>(pickedValues(props.column, model.value));
 // Handed to the dictionary table as the ref itself (a template unwraps a top-level ref).
 const selection = { ref: selectionRef };
+const valueSelection = {
+  rowValueFn: (row: Record<string, unknown>) => row.__value,
+  selectedRows: selectionRef,
+};
 
 let innerState: ReactiveTableState | undefined;
-if (!info && distinct) {
-  const fetchPage = createDistinctPager(outer?.state, props.column, { texts, clientFactory });
-  const { state } = createStaticTableState({
+if (mode === "distinct") {
+  const fetchPage = outer.valuePickers.distinctPager(props.column);
+  innerState = createStaticTableState({
     rows: [],
     columns: [valueColumn(false, t)],
     searchPaths: ["__label"],
     // one page = one window block (100), so a follow-up block is the next page
     limit: 100,
-    selection: {
-      rowValueFn: (row) => row.__value,
-      selectedRows: selectionRef,
-    },
-    remote: ({ searchTerm }, page, size) => fetchPage(searchTerm.trim(), page, size),
-  });
-  innerState = state;
-} else if (!info && options) {
-  const enumRows: Record<string, unknown>[] = options.map((o) => ({
-    // The typed literal (`true`, `3`) — what the inline picker and the server use.
-    __value: optionValue(o),
-    __label: o.label,
-  }));
-  const enumColumns: ColumnDef[] = [valueColumn(true, t)];
-  const { state } = createStaticTableState({
-    rows: enumRows,
-    columns: enumColumns,
+    selection: valueSelection,
+    remote: ({ searchTerm }, page, size) => fetchPage(searchTerm, page, size),
+  }).state;
+} else if (mode === "options") {
+  innerState = createStaticTableState({
+    rows: optionRows(props.column),
+    columns: [valueColumn(true, t)],
     searchPaths: ["__label"],
-    selection: {
-      rowValueFn: (row) => row.__value,
-      selectedRows: selectionRef,
-    },
-  });
-  innerState = state;
+    selection: valueSelection,
+  }).state;
 }
-// The enum and distinct pickers render their in-memory state through the same table.
+// The options and distinct pickers render their in-memory state through the same table.
 if (innerState) provideTableContext({ state: innerState, client: {} as ClientLike, controls: {} });
 
 watch(selectionRef, (v) => {
@@ -92,12 +76,6 @@ watch(selectionRef, (v) => {
 </script>
 
 <template>
-  <AsValueHelpTable
-    v-if="info"
-    select="multi"
-    :info="info"
-    :selection="selection.ref"
-    :client-factory="clientFactory"
-  />
+  <AsValueHelpTable v-if="info" select="multi" :info="info" :selection="selection.ref" />
   <AsValueHelpTable v-else-if="innerState" select="multi" />
 </template>

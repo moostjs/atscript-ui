@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import { optionValue } from "@atscript/ui";
 import {
   arraysEqual,
   debounce,
@@ -12,7 +11,6 @@ import {
   parseColumnFilterInput,
   pickedConditions,
   pickedValues,
-  stableValueKey,
   type FilterCondition,
 } from "@atscript/ui-table";
 import {
@@ -26,28 +24,21 @@ import { useConditionFormat } from "../../composables/use-condition-format";
 import { textAround } from "../../utils/text-around";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableContext } from "../../composables/use-table-state";
-import {
-  createDistinctPager,
-  hasValuePicker,
-  useDictionaryTable,
-  useDistinctPicker,
-  valueColumn,
-} from "../../composables/use-value-pickers";
+import { optionRows, useDistinctPicker, valueColumn } from "../../composables/use-value-pickers";
+import { useValueHelpTable } from "../../composables/use-value-help-table";
 import { useDragScroll } from "../../composables/use-drag-scroll";
 import AsTableBase from "../internal/as-table-base.vue";
 
 const props = defineProps<{
   /** The column filtered: its chips word their values as the cells do. */
   column: ColumnDef;
-  /** The column the picker works with (a dictionary dropdown's options column, see `AsFilterField`). Default: `column`. */
-  pickerColumn?: ColumnDef | null;
 }>();
-const pickerColumn = () => props.pickerColumn ?? props.column;
 
-const { state, clientFactory } = useTableContext();
+const { state } = useTableContext();
+// The column the picker works with (`state.valuePickers.boundColumn`).
+const pickerColumn = () => state.valuePickers.boundColumn(props.column);
 const { formatCondition } = useConditionFormat(state);
-const texts = useAsTexts();
-const { t } = texts;
+const { t } = useAsTexts();
 const noMatchText = computed(() =>
   textAround(t, "UI_TABLE_NO_MATCH_SEARCH", "term", { term: searchTerm.value }),
 );
@@ -56,59 +47,39 @@ const isTemporal = computed(() => isTemporalKind(columnFilterKind(props.column))
 const chipsScrollEl = ref<HTMLElement | null>(null);
 useDragScroll(chipsScrollEl);
 
-// ── Determine column mode ──────────────────────────────────
-// A dictionary target (FK or `@ui.valueHelp`) and the distinct values of the
-// column itself (`@ui.valueHelp.distinct`) are separate pickers; a column has
-// at most one of them, or literal options.
-const info = pickerColumn().valueHelpInfo;
-const distinct = props.column.distinct;
-const hasOptions = !!pickerColumn().options?.length;
-const hasDropdown = computed(() => hasValuePicker(state, pickerColumn()));
+// ── The picker (`state.valuePickers.mode`) ─────────────────
+// One per mount: `<AsFilterField>` rebuilds this body when the picker changes (a
+// declined dictionary, a dictionary's values loaded as options) or the app's
+// locale does, so the dictionary and distinct pickers ask in the new one.
+const mode = state.valuePickers.mode(props.column);
+const hasDropdown = !!mode;
+const hasOptions = mode === "options";
+const info = mode === "dictionary" ? pickerColumn().valueHelpInfo : undefined;
 
-// One locale per mount: `<AsFilterField>` rebuilds this body when the app's
-// locale changes, so the dictionary and distinct pickers ask in the new one.
 // The dictionary's picker table: its first page goes out as the dropdown first opens.
-const dictionary = info
-  ? useDictionaryTable(info, { host: state }, { limit: 10, provideContext: false })
-  : undefined;
+const dictionary = info ? useValueHelpTable(info, { limit: 10, provideContext: false }) : undefined;
 const innerState = dictionary?.state;
 
 // ── Distinct values (server-searched flat list) ─────────────
 // One window-sized first page (shared with the dialog), the first 10 shown.
-const DISTINCT_WINDOW = 100;
 const DISTINCT_SHOWN = 10;
-const distinctPicker = distinct
-  ? useDistinctPicker(
-      createDistinctPager(state, props.column, { texts, clientFactory }),
-      DISTINCT_WINDOW,
-      DISTINCT_SHOWN,
-    )
-  : undefined;
+const distinctPicker = mode === "distinct" ? useDistinctPicker(pickerColumn()) : undefined;
 
 // A 4xx (not readable for this caller) declines the picker: free text.
 function kickoffResolve() {
   void dictionary?.resolve();
 }
 
-// ── Enum options (static data for dropdown) ────────────────
-const enumRows = hasOptions
-  ? computed(() =>
-      (pickerColumn().options ?? []).map((opt) => ({
-        __key: opt.key,
-        __label: opt.label,
-        // The typed literal (`true`, `3`) — what the server's filter accepts.
-        __value: optionValue(opt),
-      })),
-    )
-  : undefined;
+// ── Options (static data for dropdown) ─────────────────────
+const enumRows = hasOptions ? computed(() => optionRows(pickerColumn())) : undefined;
 
 const enumColumns: ColumnDef[] | undefined =
-  hasOptions || distinct ? [valueColumn(false, t)] : undefined;
+  hasOptions || distinctPicker ? [valueColumn(false, t)] : undefined;
 
 // ── Dropdown rows & columns (unified) ──────────────────────
 const dropdownRows = computed(() => {
   if (innerState) return innerState.results.value;
-  if (distinctPicker) return distinctPicker.rows.value;
+  if (distinctPicker) return distinctPicker.results.value.slice(0, DISTINCT_SHOWN);
   if (enumRows) return enumRows.value;
   return [];
 });
@@ -126,7 +97,7 @@ const dropdownQuerying = computed(() => {
 
 const dropdownQueryError = computed<Error | null>(() => {
   if (innerState) return innerState.queryError.value;
-  return distinctPicker?.error.value ?? null;
+  return distinctPicker?.queryError.value ?? null;
 });
 
 const dropdownLoadingMetadata = computed(() => {
@@ -136,16 +107,14 @@ const dropdownLoadingMetadata = computed(() => {
 
 const seeAllCount = computed(() => {
   if (innerState) return innerState.totalCount.value;
-  // distinct: the dialog pages the rest — `count` is one past the window when more follow
-  if (distinctPicker) return distinctPicker.count.value;
+  // distinct: the first page — the dialog pages the rest
+  if (distinctPicker) return distinctPicker.results.value.length;
   if (enumRows) return enumRows.value.length;
   return 0;
 });
-/** "100+" when a distinct picker has more values than its first page (its count is one past it). */
+/** "100+" when a distinct picker has more values than its first page. */
 const seeAllLabel = computed(() =>
-  !innerState && distinctPicker?.more.value
-    ? `${distinctPicker.count.value - 1}+`
-    : String(seeAllCount.value),
+  distinctPicker?.more.value ? `${seeAllCount.value}+` : String(seeAllCount.value),
 );
 
 // ── Chip model ───────────────────────────────────────────────
@@ -159,12 +128,11 @@ interface ChipItem {
 const picked = (conditions: FilterCondition[] | undefined) =>
   pickedValues(pickerColumn(), conditions);
 
-const dropdownCapable = !!info || hasOptions || !!distinct;
 const selectedValues = ref<unknown[]>(
-  dropdownCapable ? picked(state.filters.value[props.column.path]) : [],
+  hasDropdown ? picked(state.filters.value[props.column.path]) : [],
 );
 
-if (dropdownCapable) {
+if (hasDropdown) {
   watch(selectedValues, (values) => {
     const current = picked(state.filters.value[props.column.path]);
     if (arraysEqual(values, current)) return;
@@ -210,9 +178,7 @@ watch(
 
 // ── Row value extraction ───────────────────────────────────
 function rowValueFn(row: Record<string, unknown>): unknown {
-  if (info) return row[info.targetField];
-  if (hasOptions || distinct) return row.__value;
-  return undefined;
+  return info ? row[info.targetField] : row.__value;
 }
 
 const inputId = useId();
@@ -232,7 +198,7 @@ if (dictionary) {
   );
 }
 
-const serverSearch = !!info || !!distinct;
+const serverSearch = !!info || !!distinctPicker;
 const debouncedSearch = serverSearch
   ? debounce(() => {
       void doSearch(searchTerm.value);
@@ -240,18 +206,9 @@ const debouncedSearch = serverSearch
   : undefined;
 
 if (distinctPicker) {
-  // A changed table scope makes the loaded values stale: the next open asks again.
-  watch(
-    () => stableValueKey(state.forceFilters.value ?? null),
-    () => {
-      distinctPicker.loaded.value = false;
-    },
-  );
-  // First open loads the first page; typing re-queries the server.
+  // Each open asks (the pager reuses its unsearched first page); typing re-queries.
   watch(dropdownOpen, (open) => {
-    if (open && !distinctPicker.loaded.value && !distinctPicker.querying.value) {
-      void distinctPicker.load("");
-    }
+    if (open) void distinctPicker.search(searchTerm.value);
   });
 }
 
@@ -266,26 +223,8 @@ function onSearchInput(event: Event) {
   }
 }
 
-async function doSearch(text: string) {
-  if (distinctPicker) return distinctPicker.load(text);
-  if (!dictionary?.source || !(await dictionary.resolve())) return;
-  const { source, state: inner } = dictionary;
-  inner.querying.value = true;
-  try {
-    const result = await source.search({
-      text: text || undefined,
-      mode: "filter",
-      limit: 10,
-      filter: info?.filter,
-    });
-    inner.results.value = result.items;
-    inner.queryError.value = null;
-  } catch (err) {
-    inner.results.value = [];
-    inner.queryError.value = err instanceof Error ? err : new Error(String(err));
-  } finally {
-    inner.querying.value = false;
-  }
+function doSearch(text: string) {
+  return distinctPicker ? distinctPicker.search(text) : dictionary?.search(text);
 }
 
 function filterFunction(val: unknown[]): unknown[] {
@@ -312,8 +251,8 @@ const noEnumMatches = computed(() => {
   if (distinctPicker) {
     return (
       !distinctPicker.querying.value &&
-      !distinctPicker.error.value &&
-      distinctPicker.rows.value.length === 0
+      !distinctPicker.queryError.value &&
+      distinctPicker.results.value.length === 0
     );
   }
   if (!enumRows) return false;

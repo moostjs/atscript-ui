@@ -18,7 +18,7 @@ import type {
   SelectOn,
 } from "../../types";
 import { useTableContext } from "../../composables/use-table-state";
-import { useCellResolver } from "../../composables/use-cell-resolver";
+import { hasCellBindings } from "../../composables/state/create-cell-bindings";
 import { useCellComponents } from "../../composables/use-cell-components";
 import { useRafBatch } from "../../composables/use-raf-batch";
 import { useTableColumnHandlers } from "../../composables/use-table-column-handlers";
@@ -109,7 +109,8 @@ const emit = defineEmits<{
 
 const slots = useSlots();
 const { state } = useTableContext();
-const { resolve: cellResolver, hasAnyCellBindings } = useCellResolver(() => state.tableDef.value);
+// `@ui.table.classes` / `styles` / `attr` per cell (`state.cellBindings`), skipped without any.
+const hasAnyCellBindings = computed(() => hasCellBindings(state.tableDef.value));
 const columns = computed(() => props.columns ?? state.columns.value);
 const cellComponents = useCellComponents(() => columns.value);
 
@@ -594,7 +595,7 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
               <template v-if="hasAnyCellBindings">
                 <template v-for="col in columns" :key="col.path">
                   <template
-                    v-for="bindings in [cellResolver(col, slot.row as Row, slot.abs)]"
+                    v-for="bindings in [state.cellBindings(slot.row as Row, col, slot.abs)]"
                     :key="0"
                   >
                     <td

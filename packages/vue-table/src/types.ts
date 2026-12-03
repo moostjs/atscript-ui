@@ -465,11 +465,14 @@ export interface TableNavBridge {
 import type {
   ClientFactory,
   ColumnDef,
+  DistinctPager,
   FormDef,
   PaginationControl,
   SortControl,
   TableDef,
+  ValueHelpInfo,
   ValueHelpTextOptions,
+  ValuePickerMode,
   ValueText,
 } from "@atscript/ui";
 import type { RowActionsPolicy } from "./composables/state/row-actions-config";
@@ -719,6 +722,54 @@ export interface ApplyUrlQueryOptions {
 }
 
 /**
+ * The value pickers of a table's filters (`state.valuePickers`, since
+ * 0.1.208) — what every filter UI, stock or custom, reads to offer a column's
+ * picker: which picker, the dictionaries this table's server declined, the
+ * distinct values' pager and the column a picker works with. What it learns
+ * (declines, cached pages, loaded options) is dropped when the table's
+ * definition reloads.
+ */
+export interface TableValuePickers {
+  /**
+   * The picker `column` offers (`valuePickerMode` of its {@link boundColumn},
+   * with the dictionaries this table's server declined): `"dictionary"`,
+   * `"options"`, `"distinct"`, or `undefined` — typed conditions only. A
+   * `select`-typed dictionary column turns to `"options"` once its values
+   * load. Reactive.
+   */
+  mode: (column: ColumnDef) => ValuePickerMode | undefined;
+  /**
+   * A read of `info`'s dictionary failed with `err`: a 4xx (not readable for
+   * this caller) declines its picker in this table — `mode` turns to the
+   * next one or none — until the table reloads. Anything else is no verdict.
+   */
+  decline: (info: ValueHelpInfo, err: unknown) => void;
+  /**
+   * The pager over `column.distinct`'s values (`createDistinctPager`) in this
+   * table's `forceFilters`, through its client factory — one per column, so
+   * every picker of the column shares its cached first page.
+   */
+  distinctPager: (column: ColumnDef) => DistinctPager;
+  /**
+   * The column a picker of `column` works with: a column that lists its
+   * dictionary (`listsDictionary` — bound, typed `select`, no options of its
+   * own) with the dictionary's values (in the binding's scope) as `options`
+   * and no binding, once they load; `column` itself while they load, when
+   * the read fails or when there are more than `VALUE_HELP_OPTIONS_CAP`.
+   * Reactive: the first read starts the load (in the browser only). Word
+   * chips with `column`, as the cells do.
+   */
+  boundColumn: (column: ColumnDef) => ColumnDef;
+}
+
+/**
+ * A cell's `@ui.table.classes` / `@ui.table.styles` / `@ui.table.attr`
+ * (static or `@ui.table.fn.*`), flat for `v-bind`: `class`, `style` and every
+ * attribute. Since 0.1.208.
+ */
+export type CellBindings = { class?: unknown; style?: unknown } & Record<string, unknown>;
+
+/**
  * Reactive table state — Vue implementation of the framework-agnostic
  * TableStateData + TableStateMethods interfaces.
  *
@@ -900,6 +951,17 @@ export interface ReactiveTableState extends TableStateMethods {
    * non-empty array of strings, numbers and booleans. Reactive. Since 0.1.207.
    */
   cellItems: (row: Record<string, unknown>, column: ColumnDef) => string[] | undefined;
+  /**
+   * The bindings of `column`'s cell in `row` (`v-bind` them on the cell
+   * element): its `@ui.table.classes` / `@ui.table.styles` / `@ui.table.attr`,
+   * a `@ui.table.fn.*` one called with `{ row, ctx: { searchTerm, filters,
+   * sorters, rowIndex }, t }` (`index` is `rowIndex`: the row's position as
+   * the renderer renders it). A frozen empty object for a column without
+   * any. Reactive. Since 0.1.208.
+   */
+  cellBindings: (row: Record<string, unknown>, column: ColumnDef, index: number) => CellBindings;
+  /** The value pickers of the table's filters — see {@link TableValuePickers}. Since 0.1.208. */
+  valuePickers: TableValuePickers;
   /**
    * Map a navigate action's interpolated href before it is used as an
    * anchor's `href` attribute or a mod/middle-click `window.open` target —

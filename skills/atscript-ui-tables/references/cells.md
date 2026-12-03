@@ -36,9 +36,11 @@ Built-in cells, custom cell dispatch, slot API, locale.
 
 ## Resolution order
 
-1. `@ui.table.component "name"` annotation on the field → `ctx.components[name]`
+1. `@ui.table.component "name"` annotation on the field → `ctx.components[name]` (a name the map lacks falls through; a dev build warns once per name)
 2. `column.type` → `ctx.types[type]`
 3. Fallback → `AsTableCellValue`
+
+The same order as form fields — `resolveComponent(entry, maps)` in `@atscript/ui` (0.1.208+). A custom table resolves a column's component with `resolveCellComponent(column, useTableContext())` from `@atscript/vue-table` (the `__actions` column included).
 
 ```atscript
 @db.table 'orders'
@@ -53,7 +55,7 @@ export interface Order {
 
 Per invariant 4, `@ui.table.type` is **only** for swapping among built-in renderer ids (e.g. forcing a relative date on a `number` epoch column with `@ui.table.type 'relative'`). Custom cells always go through `@ui.table.component` + the `:components` map.
 
-Resolution is computed once per column via `useCellComponents(() => columns)` and reused for every row in that column.
+The stock renderers resolve once per column and reuse it for every row in that column.
 
 ## Built-in cell components
 
@@ -284,7 +286,7 @@ Dynamic variants (per-cell, require `@atscript/ui-fns`):
 | `@ui.table.fn.styles 'row.bg ? `background: ${row.bg}` : ""'` | `(row, ctx) => string \| Record<string, unknown>`             |
 | `@ui.table.fn.attr 'title', 'row.tooltip'`                    | `(row, ctx) => string`. Repeatable per attribute name.        |
 
-Function expressions run inside a sandbox built from `useCellResolver`'s `scope`:
+Function expressions run with this scope (`state.cellBindings` builds it; `t` = the table's UI texts):
 
 ```typescript
 {
@@ -298,7 +300,7 @@ Function expressions run inside a sandbox built from `useCellResolver`'s `scope`
 }
 ```
 
-Available variables: `row.<field>` (current row), `ctx.searchTerm`, `ctx.filters`, `ctx.sorters`, `ctx.rowIndex`. The resolver is opt-in — cells with no annotations skip the per-cell `v-bind` entirely. Static-only columns reuse a cached object.
+Available variables: `row.<field>` (current row), `ctx.searchTerm`, `ctx.filters`, `ctx.sorters`, `ctx.rowIndex`, `t`. A custom renderer binds them with `v-bind="state.cellBindings(row, column, index)"` (0.1.208+; `index` = `ctx.rowIndex`) — a frozen empty object for a column with none. Static-only columns reuse a cached object.
 
 ```atscript
 @db.table 'orders'

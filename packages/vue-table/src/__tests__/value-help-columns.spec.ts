@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, h, nextTick, ref } from "vue";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { nextTick } from "vue";
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import {
   VALUE_HELP_OPTIONS_CAP,
@@ -11,10 +11,11 @@ import {
   type MetaResponse,
   type ValueHelpInfo,
 } from "@atscript/ui";
+import AsFilterDialog from "../components/defaults/as-filter-dialog.vue";
 import AsFilterValueHelp from "../components/internal/as-filter-value-help.vue";
 import AsValueHelpTable from "../components/internal/as-value-help-table.vue";
-import { useBoundSelectColumn } from "../composables/use-value-pickers";
-import { createMockClient } from "./helpers";
+import type { ReactiveTableState } from "../types";
+import { createMockClient, mountTableState, mountWithTableContext } from "./helpers";
 
 // Since 0.1.190: `@ui.valueHelp.column` sets the columns of the binding's dialog,
 // and every value-help read selects the committed field, the columns and the
@@ -77,14 +78,11 @@ enableAutoUnmount(afterEach);
 async function mountDialog(info: ValueHelpInfo) {
   const { client, pagesFn } = createMockClient({ meta: cityMeta(), data: [] });
   setDefaultClientFactory(() => client);
-  const Wrapper = defineComponent({
-    setup() {
-      const conditions = ref([]);
-      return () =>
-        h(AsFilterValueHelp as never, { column: column(info), modelValue: conditions.value });
-    },
+  const col = column(info);
+  const { wrapper } = mountWithTableContext(AsFilterValueHelp, {
+    columns: [col],
+    props: { column: col, modelValue: [] },
   });
-  const wrapper = mount(Wrapper, { attachTo: document.body });
   // the dictionary's table is the inner value-help table's (since 0.1.190)
   const comp = wrapper.findComponent(AsValueHelpTable as never);
   await flushPromises();
@@ -138,16 +136,11 @@ describe("a `select`-typed dictionary column in the filter bar (since 0.1.190)",
       invalidateMeta: () => {},
     };
     setDefaultClientFactory(() => client as never);
-    let picker!: { value: ColumnDef | null };
-    const Harness = defineComponent({
-      setup() {
-        picker = useBoundSelectColumn(() => col, { texts: undefined });
-        return () => h("div");
-      },
-    });
-    mount(Harness);
+    const { state } = mountTableState({ columns: [col] });
+    // the first read starts the load
+    expect(state.valuePickers.boundColumn(col)).toBe(col);
     await flushPromises();
-    return picker.value;
+    return { picked: state.valuePickers.boundColumn(col), mode: state.valuePickers.mode(col) };
   }
 
   const bound: ColumnDef = {
@@ -156,7 +149,7 @@ describe("a `select`-typed dictionary column in the filter bar (since 0.1.190)",
   };
 
   it("picks from the dictionary's values as literal options", async () => {
-    const picked = await pickerColumn(
+    const { picked, mode } = await pickerColumn(
       [
         { code: "BER", name: "Berlin" },
         { code: "BON", name: "Bonn" },
@@ -168,12 +161,46 @@ describe("a `select`-typed dictionary column in the filter bar (since 0.1.190)",
       { key: "BER", label: "Berlin", value: "BER" },
       { key: "BON", label: "Bonn", value: "BON" },
     ]);
+    // `mode` reads the bound column: the options checklist
+    expect(mode).toBe("options");
+  });
+
+  // The value-help tab lists `column.options`: the dialog hands it the bound column.
+  it("the filter dialog's value-help tab lists the dictionary's values as options", async () => {
+    const rows = [
+      { code: "BER", name: "Berlin" },
+      { code: "BON", name: "Bonn" },
+    ];
+    setDefaultClientFactory(
+      () =>
+        ({
+          meta: () => Promise.resolve(cityMeta()),
+          query: async () => rows,
+          pages: async () => ({ data: rows, count: 2, page: 1, itemsPerPage: 100, pages: 1 }),
+          invalidateMeta: () => {},
+        }) as never,
+    );
+    const { wrapper, state } = mountWithTableContext(AsFilterDialog, { columns: [bound] });
+    state.openFilterDialog(bound);
+    // the values load (the dialog's first read starts it); the tab remounts with the options
+    await vi.waitFor(() => expect(state.valuePickers.mode(bound)).toBe("options"));
+    await flushPromises();
+
+    const tab = wrapper.findComponent(AsFilterValueHelp as never);
+    const inner = (
+      tab as unknown as { vm: { $: { setupState: { innerState: ReactiveTableState } } } }
+    ).vm.$.setupState.innerState;
+    inner.viewportRowCount.value = 10;
+    await flushPromises();
+    await nextTick();
+    await flushPromises();
+    expect([...inner.windowCache.value.values()].map((r) => r.__label)).toEqual(["Berlin", "Bonn"]);
   });
 
   it("past the cap, and for a column of another type: the dictionary picker", async () => {
     const many = Array.from({ length: VALUE_HELP_OPTIONS_CAP + 1 }, (_, i) => ({ code: `C${i}` }));
-    expect(await pickerColumn(many, bound)).toBe(bound);
+    expect(await pickerColumn(many, bound)).toEqual({ picked: bound, mode: "dictionary" });
     const plain = column({ url: "/cities", targetField: "code" });
-    expect(await pickerColumn([{ code: "BER" }], plain)).toBe(plain);
+    expect((await pickerColumn([{ code: "BER" }], plain)).picked).toBe(plain);
   });
 });

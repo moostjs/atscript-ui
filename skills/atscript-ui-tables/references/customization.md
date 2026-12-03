@@ -174,6 +174,8 @@ const columns = useTableRenderer({
 // header checkbox: state.selectAllState() + state.toggleAll() — the loaded rows
 // "Select all N matching" offer: state.selectAllOffer → state.selectAllMatching()
 // sort UI: state.sortableColumns
+// <td v-bind="state.cellBindings(row, col, i)">  — @ui.table.classes / styles / attr / fn.* (0.1.208+)
+// <component :is="resolveCellComponent(col, ctx)">  — the stock cell order, __actions included (0.1.208+)
 ```
 
 | #   | Rule                                                                                                                                                                                                                            |
@@ -211,6 +213,7 @@ import {
   createDefaultControls,
   useTableContext,
   useTableComponent,
+  resolveCellComponent, // a custom table's cell component (0.1.208+)
   getCellValue,
 } from "@atscript/vue-table";
 import AsActionFormDialog from "@atscript/vue-table/as-action-form-dialog";

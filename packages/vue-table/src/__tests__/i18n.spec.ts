@@ -8,6 +8,8 @@ import AsSelectCell from "../components/internal/as-select-cell.vue";
 import AsFilters from "../components/as-filters.vue";
 import { formatCellText } from "@atscript/ui-table";
 import { queryTargetGate } from "../composables/state/intent-scope";
+import { useTableFilter } from "../composables/use-table-filter";
+import { useTableContext } from "../composables/use-table-state";
 import { mockColumn, mountWithTableContext } from "./helpers";
 
 /** A German translator for the codes the tests read. */
@@ -68,12 +70,15 @@ describe("table components read the app's UI texts", () => {
   });
 
   it("condition names and date shortcuts", () => {
+    // The draft's shortcuts are worded in the table's texts: the app's locale is provided above it.
     const { wrapper } = mountWithTableContext(
-      german(AsFilterConditions, {
-        column: created,
-        modelValue: [{ type: "eq", value: [] }],
+      defineComponent({
+        setup() {
+          const filter = useTableFilter(created, useTableContext().state);
+          return () => h(AsFilterConditions, { column: created, filter });
+        },
       }),
-      { columns: [created] },
+      { columns: [created], parentSetup: () => provideAsLocale(() => "de", de) },
     );
     const options = wrapper.findAll(".as-filter-condition-select option").map((o) => o.text());
     expect(options[0]).toBe("am");

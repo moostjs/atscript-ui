@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, h, nextTick, ref } from "vue";
-import { createTableDef, type ColumnDef, type MetaResponse } from "@atscript/ui";
+import { nextTick } from "vue";
+import { createTableDef, valuePickerMode, type ColumnDef, type MetaResponse } from "@atscript/ui";
 import {
   columnFilterConditions,
   formatColumnCondition,
@@ -13,7 +13,6 @@ import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescrip
 import AsTableCellValue from "../components/defaults/as-table-cell-value.vue";
 import AsFilterInput from "../components/defaults/as-filter-input.vue";
 import AsFilterValueHelp from "../components/internal/as-filter-value-help.vue";
-import { hasValuePicker } from "../composables/use-value-pickers";
 import AsFilterField from "../components/defaults/as-filter-field.vue";
 import AsFilterFieldBody from "../components/internal/as-filter-field-body.vue";
 import { mountCell, mountWithTableContext } from "./helpers";
@@ -100,7 +99,7 @@ describe("boolean columns — labels everywhere", () => {
 
   it("the column offers the value picker; `boolean | null` also offers is empty", () => {
     const col = booleanColumns();
-    expect(hasValuePicker(undefined, col("active"))).toBe(true);
+    expect(valuePickerMode(col("active"))).toBe("options");
     expect(columnFilterConditions(col("active"))).toEqual(["eq", "ne"]);
     expect(columnFilterConditions(col("maybe"))).toEqual(["eq", "ne", "null", "notNull"]);
   });
@@ -129,13 +128,10 @@ describe("boolean columns — labels everywhere", () => {
 
 describe("AsFilterValueHelp — enum rows carry the typed value", () => {
   async function dialogRows(column: ColumnDef, model: unknown[]) {
-    const Wrapper = defineComponent({
-      setup() {
-        const conditions = ref(model.map((v) => ({ type: "eq", value: [v] })));
-        return () => h(AsFilterValueHelp as never, { column, modelValue: conditions.value });
-      },
+    const { wrapper } = mountWithTableContext(AsFilterValueHelp, {
+      columns: [column],
+      props: { column, modelValue: model.map((v) => ({ type: "eq", value: [v] })) },
     });
-    const wrapper = mount(Wrapper, { attachTo: document.body });
     const vh = wrapper.findComponent(AsFilterValueHelp as any);
     await flushPromises();
     const inner = (vh.vm.$ as any).setupState.innerState;

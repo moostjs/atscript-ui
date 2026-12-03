@@ -1,4 +1,5 @@
 import type { ClientLike, FilterExpr } from "@atscript/db-client";
+import { mergeFilters } from "../shared/merge-filters";
 import { codeOf, type ValueLabel, type ValueText } from "../shared/value-label";
 import { clientStore, dropClientStores, staleClientStores, type ClientStore } from "./client-store";
 import { valueHelpKey } from "./extract-ref";
@@ -243,7 +244,8 @@ async function lookup(texts: Texts, batch: Batch): Promise<void> {
     // Bounded, never a backend's default (a service may cap `$top` lower): a key gives one row
     // per code; one that is not unique may give more — an ambiguous code is told within it.
     const request = {
-      filter: filter ? { $and: [filter, codes] } : codes,
+      // the scope AND the codes
+      filter: mergeFilters(filter, codes),
       controls: { $select: select, $limit: chunk.length * 2 },
     };
     requests.push(

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch, type Component, type Ref } from "vue";
-import type { ColumnDef, SortControl, ClientFactory } from "@atscript/ui";
+import { stableValueKey, type ColumnDef, type SortControl, type ClientFactory } from "@atscript/ui";
 import type { TAsTypeComponents } from "@atscript/vue-form";
 import type { FilterExpr, Uniquery } from "@uniqu/core";
 import type {
@@ -9,7 +9,7 @@ import type {
   UnsupportedFilter,
   UrlQuerySync,
 } from "@atscript/ui-table";
-import { DEV, stableValueKey } from "@atscript/ui-table";
+import { DEV } from "@atscript/ui-table";
 import type {
   ActionResult,
   DroppedFieldsReport,

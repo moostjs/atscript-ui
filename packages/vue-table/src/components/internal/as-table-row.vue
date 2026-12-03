@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { Component, Slots } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import type { RowClassHook, RowSelectableVerdict, SelectOn } from "../../types";
-import type { CellResolver } from "../../composables/use-cell-resolver";
+import type { ReactiveTableState, RowClassHook, RowSelectableVerdict, SelectOn } from "../../types";
 import { getCellValue } from "@atscript/ui-table";
 import { useCellText } from "../../composables/use-cell-text";
 import AsTableCellValue from "../defaults/as-table-cell-value.vue";
@@ -45,7 +44,7 @@ const props = defineProps<{
   slots: Slots;
   hasSelectSlot: boolean;
   /** Set only when some column carries cell bindings. */
-  cellResolver?: CellResolver;
+  cellBindings?: ReactiveTableState["cellBindings"];
   /** Whether the trailing filler `<td>` renders. */
   withFiller: boolean;
   slotRev: number;
@@ -90,9 +89,9 @@ const { cellText } = useCellText();
         <AsTableSlot :slots="slots" name="cell-__select" :scope="scope" />
       </template>
     </AsSelectCell>
-    <template v-if="cellResolver">
+    <template v-if="cellBindings">
       <template v-for="col in columns" :key="col.path">
-        <template v-for="bindings in [cellResolver(col, row, index)]" :key="0">
+        <template v-for="bindings in [cellBindings(row, col, index)]" :key="0">
           <td v-if="cellSlotFlags[col.path]" role="gridcell" v-bind="bindings">
             <AsTableSlot
               :slots="slots"

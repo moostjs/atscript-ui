@@ -1,4 +1,4 @@
-import { DEV } from "./dev";
+import { DEV } from "@atscript/ui";
 
 // Intl formatter constructors are expensive (~50–200μs cached, 0.5–2ms cold).
 // Virtual-scroll cells re-format on every recycle and every filter chip and

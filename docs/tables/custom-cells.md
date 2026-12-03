@@ -59,10 +59,9 @@ the `<td>` you emit.
 
 ::: warning Annotation-driven bindings
 `@ui.table.classes`, `@ui.table.styles`, `@ui.table.attr`, and their
-`fn.*` variants are applied automatically by the per-cell resolver
-(`useCellResolver`) before the cell mounts. Your custom cell doesn't
-need to read them — they v-bind onto the cell's `<td>` outer element
-via the parent's `<component :is="..." v-bind="cellBindings">`.
+`fn.*` variants are bound by the renderer on the cell's `<td>`
+([`state.cellBindings`](/api/vue-table#cell-bindings)). Your custom cell
+doesn't need to read them; a custom renderer binds them itself.
 :::
 
 ### The stock text: `useCellText()`

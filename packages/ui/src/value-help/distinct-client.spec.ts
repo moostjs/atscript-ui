@@ -1,5 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
-import { fetchDistinctValues, isPickerDeclined } from "./distinct-client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetDefaultClientFactory, setDefaultClientFactory } from "../client-factory";
+import { activateUiTexts, createUiTexts } from "../i18n/ui-texts";
+import { getMetaEntry, resetMetaCache } from "../shared/meta-cache";
+import type { ColumnDef } from "../table/types";
+import { createDistinctPager, fetchDistinctValues, isPickerDeclined } from "./distinct-client";
+import { invalidateValueHelpCache } from "./value-help-client";
 
 function setup(rows: Record<string, unknown>[] = []) {
   const aggregate = vi.fn().mockResolvedValue(rows);
@@ -82,10 +87,199 @@ describe("fetchDistinctValues", () => {
     });
   });
 
+  // WHY: the distinct read built its own `$and`; it ANDs with `mergeFilters`, the one AND of
+  // every filter the UI sends — a scope on the field itself stays next to the search.
+  it("ANDs a scope on the field itself with the search through mergeFilters", async () => {
+    const { aggregate, dv } = setup();
+    await dv.values("n", { text: "7", valueKind: "number", filter: { n: 5 } as never });
+    expect(aggregate.mock.calls[0][0].filter).toEqual({ $and: [{ n: 5 }, { n: 7 }] });
+  });
+
   it("flags 4xx answers as 'no help'", () => {
     expect(isPickerDeclined({ status: 400 })).toBe(true);
     expect(isPickerDeclined({ status: 403 })).toBe(true);
     expect(isPickerDeclined({ status: 500 })).toBe(false);
     expect(isPickerDeclined(new Error("network"))).toBe(false);
+  });
+});
+
+function column(
+  over: Partial<ColumnDef> = {},
+): Pick<ColumnDef, "distinct" | "sortable" | "valueKind"> {
+  return {
+    sortable: true,
+    valueKind: "string",
+    distinct: { url: "/customers", field: "city" },
+    ...over,
+  };
+}
+
+describe("createDistinctPager", () => {
+  const META = {
+    type: { $v: 2, metadata: {}, type: { kind: "object", props: {}, propsPatterns: [], tags: [] } },
+  };
+
+  function fakeClient(aggregate: (q: unknown) => Promise<unknown>) {
+    return {
+      meta: () => Promise.resolve(META),
+      aggregate: vi.fn(aggregate),
+      invalidateMeta: () => {},
+    };
+  }
+
+  /** A pager over a client answering `rows`, and its `aggregate` spy. */
+  function pager(col = column(), rows: Record<string, unknown>[] = [{ city: "A" }]) {
+    const client = fakeClient(async () => rows);
+    setDefaultClientFactory(() => client as never);
+    return { fetch: createDistinctPager(col), aggregate: client.aggregate };
+  }
+
+  // The meta cache keeps entries in the browser only — these tests run in node.
+  beforeEach(() => vi.stubGlobal("window", {}));
+  afterEach(() => {
+    resetMetaCache();
+    resetDefaultClientFactory();
+    vi.unstubAllGlobals();
+  });
+
+  it("asks through the entry of the app's locale, not of the last mounted app", async () => {
+    const calls: unknown[][] = [];
+    const client = fakeClient(async () => [{ city: "A" }]);
+    setDefaultClientFactory((...args) => {
+      calls.push(args);
+      return client as never;
+    });
+    // a second app on the page, in English, activated after ours
+    const undo = activateUiTexts(createUiTexts({ locale: () => "en" }));
+    try {
+      const fetch = createDistinctPager(column(), { texts: createUiTexts({ locale: () => "de" }) });
+      await fetch("x", 1, 10);
+      expect(calls).toEqual([["/customers", { locale: "de" }]]);
+    } finally {
+      undo();
+    }
+  });
+
+  // Why: after a locale switch the pager asked through an entry built by the DEFAULT factory —
+  // dropping the table's `clientFactory`. The same locale stays on the table's entry.
+  it("follows a locale switch through the given factory; the same locale reuses the table's entry", async () => {
+    const fallback = vi.fn(() => {
+      throw new Error("the default factory must not be used");
+    });
+    setDefaultClientFactory(fallback as never);
+    const created: unknown[] = [];
+    const tableFactory = vi.fn((url: string, opts?: { locale?: string }) => {
+      created.push([url, opts]);
+      return fakeClient(async () => [{ city: opts?.locale ?? "-" }]);
+    });
+    let locale = "de";
+    const texts = createUiTexts({ locale: () => locale });
+    // the table's own entry, as `useTable` creates it
+    getMetaEntry("/customers", tableFactory as never, { texts });
+    const fetch = createDistinctPager(column(), { texts, clientFactory: tableFactory as never });
+
+    expect((await fetch("x", 1, 10)).data[0]!.__value).toBe("de");
+    expect(created).toEqual([["/customers", { locale: "de" }]]);
+
+    locale = "en";
+    expect((await fetch("x", 1, 10)).data[0]!.__value).toBe("en");
+    expect(created).toEqual([
+      ["/customers", { locale: "de" }],
+      ["/customers", { locale: "en" }],
+    ]);
+    expect(fallback).not.toHaveBeenCalled();
+  });
+
+  it("pages a sortable column (ordered, so stable)", async () => {
+    const { fetch, aggregate } = pager();
+    await fetch("", 2, 10);
+    const controls = aggregate.mock.calls[0]![0] as { controls: Record<string, unknown> };
+    expect(controls.controls.$sort).toEqual({ city: 1 });
+    expect(controls.controls.$skip).toBe(10);
+  });
+
+  it("counts one past the loaded values while more follow", async () => {
+    const rows = Array.from({ length: 11 }, (_, i) => ({ city: `c${i}` }));
+    const { fetch } = pager(column(), rows);
+    const page = await fetch("", 1, 10);
+    expect(page.data).toHaveLength(10);
+    expect(page.data[0]).toEqual({ __value: "c0", __label: "c0" });
+    expect(page.count).toBe(11);
+  });
+
+  it("applies the scope, and re-asks when it changes", async () => {
+    const client = fakeClient(async () => [{ city: "A" }]);
+    setDefaultClientFactory(() => client as never);
+    let scope: Record<string, unknown> | undefined = { region: "EU" };
+    const fetch = createDistinctPager(column(), { scope: () => scope as never });
+
+    await fetch("", 1, 100);
+    expect((client.aggregate.mock.calls[0]![0] as { filter: unknown }).filter).toEqual({
+      region: "EU",
+    });
+
+    await fetch("be", 1, 100);
+    expect((client.aggregate.mock.calls[1]![0] as { filter: unknown }).filter).toEqual({
+      $and: [{ region: "EU" }, { city: { $regex: "/^be/i" } }],
+    });
+
+    // an equal scope (another object): the unsearched first page is reused; another scope is another page
+    scope = { region: "EU" };
+    await fetch("", 1, 100);
+    expect(client.aggregate).toHaveBeenCalledTimes(2);
+    scope = { region: "US" };
+    await fetch("", 1, 100);
+    expect(client.aggregate).toHaveBeenCalledTimes(3);
+    expect((client.aggregate.mock.calls[2]![0] as { filter: unknown }).filter).toEqual({
+      region: "US",
+    });
+  });
+
+  it("does not page a non-sortable column: one page, no more", async () => {
+    const rows = Array.from({ length: 11 }, (_, i) => ({ city: `c${i}` }));
+    const { fetch, aggregate } = pager(column({ sortable: false }), rows);
+    const first = await fetch("", 1, 10);
+    expect(first.data).toHaveLength(10);
+    expect(first.count).toBe(10);
+    expect((await fetch("", 2, 10)).data).toEqual([]);
+    expect(aggregate).toHaveBeenCalledTimes(1);
+  });
+
+  it("reuses the unsearched first page, but not a searched one", async () => {
+    const { fetch, aggregate } = pager();
+    await fetch("", 1, 100);
+    await fetch("", 1, 100);
+    expect(aggregate).toHaveBeenCalledTimes(1);
+    await fetch("be", 1, 100);
+    await fetch("be", 1, 100);
+    expect(aggregate).toHaveBeenCalledTimes(3);
+  });
+
+  // WHY: the first page outlived a data change — a table action or delete runs
+  // `invalidateValueHelpCache`, and the next open listed the old values for up to 30 s.
+  it("reads the first page again once the data drops (invalidateValueHelpCache)", async () => {
+    const { fetch, aggregate } = pager();
+    await fetch("", 1, 100);
+    invalidateValueHelpCache();
+    await fetch("", 1, 100);
+    await fetch("", 1, 100);
+    expect(aggregate).toHaveBeenCalledTimes(2);
+    // a drop of this table's client alone
+    invalidateValueHelpCache(getMetaEntry("/customers").client);
+    await fetch("", 1, 100);
+    expect(aggregate).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not keep a failed first page", async () => {
+    let fail = true;
+    const client = fakeClient(async () => {
+      if (fail) throw Object.assign(new Error("boom"), { status: 500 });
+      return [{ city: "A" }];
+    });
+    setDefaultClientFactory(() => client as never);
+    const fetch = createDistinctPager(column());
+    await expect(fetch("", 1, 100)).rejects.toThrow("boom");
+    fail = false;
+    expect((await fetch("", 1, 100)).data).toHaveLength(1);
   });
 });
