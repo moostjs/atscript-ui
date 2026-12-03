@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="TFormData = any, TFormContext = any">
-import { useAsField } from "../composables/use-as-field";
+import { useAsValidatedField } from "../composables/use-as-field";
 import { emptyScope } from "../composables/use-as-field-scope";
 import { useAsOptionalField } from "../composables/use-as-optional-field";
 import {
@@ -18,6 +18,8 @@ import {
   UI_FORM_LABEL_SINGULAR,
   hasFieldMeta,
   isFieldHidden,
+  isFieldDisabled,
+  isFieldReadonly,
   createFieldValidator,
   buildGridClasses,
   resolveGridSpec,
@@ -31,21 +33,17 @@ import {
   META_DESCRIPTION,
   META_LABEL,
   META_READONLY,
-  META_REQUIRED,
   UI_FORM_ACTION,
   UI_FORM_ATTR,
   UI_FORM_AUTOCOMPLETE,
   UI_FORM_CLASSES,
-  UI_FORM_COMPONENT,
   UI_FORM_DISABLED,
   UI_FORM_FN_CLASSES,
   UI_FORM_FN_DESCRIPTION,
-  UI_FORM_FN_DISABLED,
   UI_FORM_FN_HINT,
   UI_FORM_FN_LABEL,
   UI_FORM_FN_PLACEHOLDER,
   UI_FORM_FN_PREFIX,
-  UI_FORM_FN_READONLY,
   UI_FORM_FN_STYLES,
   UI_FORM_FN_TITLE,
   UI_FORM_FN_VALUE,
@@ -65,6 +63,7 @@ import {
   WF_ACTION_WITH_DATA,
   listsDictionary,
   emptiedValue,
+  isFieldRequired,
   resolveOptionalMode,
   resolveComponent,
   type FormFieldDef,
@@ -196,8 +195,6 @@ function orFlag(own: Flag, inherited: Flag | undefined): Flag {
   return computed(() => own.value || inherited.value);
 }
 
-// Optional+required is intentionally treated as not-required here: undefined
-// passes validation, so the `*` marker would mislead the user.
 // `@ui.form.classes` is a `multiple: true` annotation, so its metadata value is
 // an ARRAY of class strings (one per annotation, append-merged) — spreading an
 // array into the object would produce numeric keys ("0", "1") rendered as bogus
@@ -206,7 +203,6 @@ function buildFieldClasses(
   classValue: unknown,
   isDisabled: boolean,
   isRequired: boolean,
-  isOptional: boolean,
 ): Record<string, boolean> {
   const normalized =
     typeof classValue === "string"
@@ -217,7 +213,7 @@ function buildFieldClasses(
   return {
     ...normalized,
     disabled: isDisabled,
-    required: isRequired && !isOptional,
+    required: isRequired,
   };
 }
 
@@ -226,7 +222,6 @@ const prop = props.field.prop;
 // ── Static reads (always) ──────────────────────────────────
 const autocomplete = getFieldMeta(prop, UI_FORM_AUTOCOMPLETE);
 const maxLength = getFieldMeta(prop, EXPECT_MAX_LENGTH)?.length;
-const componentName = getFieldMeta(prop, UI_FORM_COMPONENT);
 const prefixIcon = getFieldMeta(prop, UI_FORM_PREFIX_ICON);
 const suffixIcon = getFieldMeta(prop, UI_FORM_SUFFIX_ICON);
 
@@ -289,9 +284,10 @@ if (hasAdornment) {
     () => adornment(UI_FORM_SUFFIX, suffixLiteral, suffixRefField) ?? m.value.unit,
   );
 }
+const arrayField = isArrayField(props.field) ? props.field : undefined;
 // `@ui.form.label.singular` lives on the array prop; fall back to the
 // item prop, then to "item" (`UI_ITEM`).
-const arrayItemProp = isArrayField(props.field) ? props.field.itemField.prop : undefined;
+const arrayItemProp = arrayField?.itemField.prop;
 const singularLabelOf = () => {
   if (!arrayItemProp) return arrayItemProp;
   const text = modelT();
@@ -359,20 +355,16 @@ const formOptional = inject(FORM_OPTIONAL_KEY, undefined);
 const optionalMode = props.field.prop.optional
   ? resolveOptionalMode(props.field, formOptional?.mode.value)
   : undefined;
-const emptied = emptiedValue(props.field, { mode: optionalMode, edit: formOptional?.edit.value });
+const emptyOpts = { mode: optionalMode, edit: formOptional?.edit.value };
+const emptied = emptiedValue(props.field, emptyOpts);
 
 // ── Component resolution ────────────────────────────────────
-// The one order of fields, variants and cells (`resolveComponent`):
-// `@ui.form.component`, else `@ui.form.type` / `@ui.type` on a structured
-// field (`customType`), else the field's `type`. A dropdown whose dictionary
-// is too long for one takes the search picker (`ref`).
+// The one order of fields, variants and cells (`resolveComponent`), read from
+// the def. A dropdown whose dictionary is too long for one takes the search
+// picker (`ref`).
 const resolvedComponent = computed<Component | undefined>(() =>
   resolveComponent(
-    {
-      component: componentName,
-      customType: boundOptions?.overflow.value ? "ref" : props.field.customType,
-      type: props.field.type,
-    },
+    boundOptions?.overflow.value ? { ...props.field, customType: "ref" } : props.field,
     { components: components?.value, types: types?.value },
   ),
 );
@@ -382,7 +374,6 @@ let disabled: Flag;
 let hidden: Flag;
 let optional: Flag;
 let readonly: Flag;
-let required: boolean | ComputedRef<boolean> | undefined;
 let label: string | undefined | ComputedRef<string | undefined>;
 let description: string | undefined | ComputedRef<string | undefined>;
 let hint: string | undefined | ComputedRef<string | undefined>;
@@ -408,10 +399,9 @@ const staticOptions = () => {
 };
 
 // Static — shared by both paths. A `derived` field is server-owned: always
-// read-only, never marked required, never validated.
+// read-only, never validated.
 const isDerived = props.field.derived === true;
 const staticReadonly = isDerived || getFieldMeta(prop, META_READONLY) !== undefined;
-const hasMetaRequired = !isDerived && getFieldMeta(prop, META_REQUIRED) !== undefined;
 
 if (props.field.allStatic) {
   // Fast path: no fn keys → no scope, no computeds.
@@ -422,9 +412,6 @@ if (props.field.allStatic) {
   hidden = hasFieldMeta(prop, UI_FORM_HIDDEN);
   optional = props.field.prop.optional ?? false;
   readonly = staticReadonly;
-
-  // Required: based on @meta.required (skip for phantom)
-  required = props.field.phantom ? undefined : hasMetaRequired;
 
   // Display: static reads
   label = getFieldMeta(prop, META_LABEL);
@@ -477,13 +464,9 @@ if (props.field.allStatic) {
   const bs = baseScope as ComputedRef<TFnScope>;
 
   // ── Constraints (baseScope phase) ──────────────────────────
-  const boolOpts = { staticAsBoolean: true } as const;
-
   disabled = maybeComputed(
     hasFn.has("disabled"),
-    () =>
-      resolveFieldProp<boolean>(prop, UI_FORM_FN_DISABLED, UI_FORM_DISABLED, bs.value, boolOpts) ??
-      false,
+    () => isFieldDisabled(prop, bs.value),
     getFieldMeta(prop, UI_FORM_DISABLED) !== undefined,
   );
 
@@ -497,23 +480,14 @@ if (props.field.allStatic) {
 
   readonly = maybeComputed(
     hasFn.has("readonly") && !isDerived,
-    () =>
-      resolveFieldProp<boolean>(prop, UI_FORM_FN_READONLY, META_READONLY, bs.value, boolOpts) ??
-      false,
+    () => isFieldReadonly(props.field, bs.value),
     staticReadonly,
   );
-
-  // Required: based on @meta.required (skip for phantom)
-  required = props.field.phantom ? undefined : hasMetaRequired;
 
   // ── Full scope with entry (derived from baseScope) ─────────
   const scope = needsFullScope
     ? computed<TFnScope>(() =>
-        buildFieldEntry(prop, bs.value, props.field.path, {
-          type: props.field.type,
-          component: componentName,
-          name: props.field.name,
-          optional: unwrap(optional),
+        buildFieldEntry(props.field, bs.value, absolutePath.value, {
           disabled: unwrap(disabled),
           hidden: unwrap(hidden),
           readonly: unwrap(readonly),
@@ -634,19 +608,24 @@ if (isStructured || isUnion) {
   provide(LOCK_KEY, { disabled: shownDisabled, readonly: shownReadonly });
 }
 
-// A plain object unless a fn or the lock can change it.
+// ── Required marker (`isFieldRequired`, since 0.1.208) ──────
+// The `*` and `aria-required`: the value the input writes emptied is one the
+// validator refuses — never while the field shows read-only.
+const refusesEmptied = isFieldRequired(props.field, { ...emptyOpts, readonly: false });
+const shownRequired: Flag = !refusesEmptied
+  ? false
+  : typeof shownReadonly === "boolean"
+    ? !shownReadonly
+    : computed(() => !shownReadonly.value);
+
+// A plain object unless a fn, the lock or the read-only state can change it.
 const staticClasses = getFieldMeta(prop, UI_FORM_CLASSES);
-const classesOf = (isDisabled: boolean) =>
-  buildFieldClasses(
-    fnClasses ? fnClasses() : staticClasses,
-    isDisabled,
-    hasMetaRequired,
-    optional as boolean,
-  );
+const classesOf = (isDisabled: boolean, isRequired: boolean) =>
+  buildFieldClasses(fnClasses ? fnClasses() : staticClasses, isDisabled, isRequired);
 const classesBase =
-  fnClasses || typeof shownDisabled !== "boolean"
-    ? computed(() => classesOf(unwrap(shownDisabled)))
-    : classesOf(shownDisabled);
+  fnClasses || typeof shownDisabled !== "boolean" || typeof shownRequired !== "boolean"
+    ? computed(() => classesOf(unwrap(shownDisabled), unwrap(shownRequired)))
+    : classesOf(shownDisabled, shownRequired);
 
 // ── Validation rule (shared by both paths) ──────────────────
 // Always thread the form-data + context through the validator: even when
@@ -675,6 +654,7 @@ function formRule(v: unknown) {
     },
     context: formContext.value,
     t,
+    path: absolutePath.value,
   });
 }
 
@@ -684,7 +664,7 @@ const {
   error: formError,
   onBlur: _onBlur,
   isDirty,
-} = useAsField({
+} = useAsValidatedField({
   getValue: getModel,
   setValue: setModel,
   rules: isDerived ? [] : [formRule],
@@ -800,7 +780,7 @@ const displayProps = computed(() => {
     style: unwrap(styles),
     optional: unwrap(optional),
     onToggleOptional: unwrap(optional) ? toggleOptional : undefined,
-    required: required !== undefined ? unwrap(required) : undefined,
+    required: unwrap(shownRequired),
     disabled: unwrap(shownDisabled),
     hidden: unwrap(hidden),
     readonly: unwrap(shownReadonly),
@@ -879,6 +859,6 @@ const ariaDescribedBy = computed<string | undefined>(() => {
   <div v-else class="as-field-missing">
     [{{ unwrap(label) ?? field.name }}] No component for type "{{
       field.customType ?? field.type
-    }}"{{ componentName ? ` (component "${componentName}" not supplied)` : "" }}
+    }}"{{ field.component ? ` (component "${field.component}" not supplied)` : "" }}
   </div>
 </template>

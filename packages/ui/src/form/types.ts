@@ -40,6 +40,12 @@ export interface FormFieldDef {
    * consumer to attach a flat custom widget to e.g. a `string[]`.
    */
   customType?: string;
+  /**
+   * `@ui.form.component` — the name of the component that renders the field
+   * (`components[name]`, first in `resolveComponent`'s order), read once
+   * while the def is built. Since 0.1.208.
+   */
+  component?: string;
   phantom: boolean;
   name: string;
   /** True when no `ui.fn.*` metadata keys exist. Vue perf flag. */
@@ -158,6 +164,14 @@ export interface FormArrayFieldDef extends FormFieldDef {
   itemType: TAtscriptAnnotatedType;
   /** Pre-built template field def for items (path=''). */
   itemField: FormFieldDef;
+  /**
+   * `@expect.array.uniqueItems` — its own, or its union's on a `T[] | null`
+   * variant: a control that takes free entries (`tags`) refuses a duplicate.
+   * Since 0.1.208.
+   */
+  uniqueItems: boolean;
+  /** The items are numbers: a free-entry control converts the typed text. Since 0.1.208. */
+  numericItems: boolean;
 }
 
 /** Extended field def for object (interface/type) nested fields. */
@@ -196,6 +210,11 @@ export function isUnionField(field: FormFieldDef): field is FormUnionFieldDef {
 /** Type guard: checks if a field def is a tuple field. */
 export function isTupleField(field: FormFieldDef): field is FormTupleFieldDef {
   return field.type === "tuple";
+}
+
+/** An object, array, tuple or union field: one holding other fields, which no input empties. */
+export function holdsFields(field: FormFieldDef): boolean {
+  return isObjectField(field) || isArrayField(field) || isTupleField(field) || isUnionField(field);
 }
 
 /**

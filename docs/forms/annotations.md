@@ -399,11 +399,10 @@ shows the label instead (`Yes` / `No` when unlabelled) — see
 A few patterns you'll see again and again:
 
 - **Optional + required** — `firstName?: string` with `@meta.required`
-  means "if you provide it, you must provide a value". In practice
-  vue-form treats this as not-required for the field marker (the `*`
-  would mislead). A create form leaves it out when emptied; an edit form in
-  the business mode reports it `REQUIRED` when emptied, as the server would
-  (see [Optional + required](/forms/validation#layer-2-meta-required)).
+  means "if you provide it, you must provide a value". A create form leaves
+  it out when emptied; an edit form in the business mode reports it
+  `REQUIRED` when emptied, as the server would, and only there it shows the
+  `*` (see [The required marker](/forms/validation#the-required-marker)).
 - **Optional fields** — `name?: T` renders as a plain input (business
   mode, since 0.1.205) or with the "Not set" tri-state (technical) — see
   [Optional fields](/forms/validation#optional-fields).

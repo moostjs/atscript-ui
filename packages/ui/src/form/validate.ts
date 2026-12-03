@@ -19,6 +19,7 @@ import {
   DB_REL_FK,
   EXPECT_MESSAGE,
   META_DEFAULT,
+  META_READONLY,
   META_REQUIRED,
   UI_FORM_VALIDATE,
 } from "../shared/annotation-keys";
@@ -26,6 +27,7 @@ import { isForeignKey, isValueHelpPicker } from "../value-help/extract-ref";
 import { isSkippedNavField } from "./skipped-nav";
 import { validatorErrorsToMap } from "./error-utils";
 import { isServerComputed, resolveOriginalProp } from "./create-form-def";
+import { emptiedValue, type TOptionalMode } from "./optional-mode";
 import type { FormDef, FormFieldDef } from "./types";
 import { isArrayField, isObjectField, isTupleField, isUnionField } from "./types";
 import { getUiTexts, type UiT } from "../i18n/ui-texts";
@@ -359,6 +361,18 @@ export function isContainerKind(kind: string): boolean {
 }
 
 /**
+ * The plugins a field's own value is judged with: the server-managed rules,
+ * `rules`, then a value-help picker left unpicked (`picker`).
+ */
+function fieldPlugins(
+  prop: TAtscriptAnnotatedType,
+  picker: boolean | undefined,
+  rules: TValidatorPlugin[],
+): TValidatorPlugin[] {
+  return [serverManagedPlugin, ...rules, ...(picker ? [missingPickPlugin(new Set([prop]))] : [])];
+}
+
+/**
  * Creates a cached validator function for a single ATScript prop.
  *
  * The `Validator` instance is created lazily on first call and reused.
@@ -369,11 +383,16 @@ export function isContainerKind(kind: string): boolean {
  * judges it (the value itself is not changed).
  * With `rootOnly`, an object / array / tuple prop is validated at its root
  * only (descendants are not walked — their errors would be discarded anyway).
+ * `externalCtx.path` is where the value sits in the form data — the path a
+ * `@ui.form.validate` rule's `entry.field` starts from (since 0.1.208).
  */
 export function createFieldValidator(
   prop: TAtscriptAnnotatedType,
   opts?: TFieldValidatorOptions,
-): (value: unknown, externalCtx?: { data: unknown; context: unknown; t?: UiT }) => true | string {
+): (
+  value: unknown,
+  externalCtx?: { data: unknown; context: unknown; t?: UiT; path?: string },
+) => true | string {
   let cached: InstanceType<typeof Validator> | undefined;
   let options: Partial<TValidatorOptions>;
   // A container validated at its root only is not walked for normalizers:
@@ -389,11 +408,7 @@ export function createFieldValidator(
       options = {
         plugins: rootOfContainer
           ? [skipDescendantsPlugin, serverManagedPlugin, ...defaultValidatorPlugins]
-          : [
-              serverManagedPlugin,
-              ...defaultValidatorPlugins,
-              ...(opts?.picker ? [missingPickPlugin(new Set([prop]))] : []),
-            ],
+          : fieldPlugins(prop, opts?.picker, defaultValidatorPlugins),
       };
       cached = new Validator(prop, options);
     }
@@ -408,4 +423,62 @@ export function createFieldValidator(
     const error = cached.errors?.[0];
     return (error && messageIn(error, t, served)) || t("UI_INVALID_VALUE");
   };
+}
+
+// ── Required marker ──────────────────────────────────────────
+
+/** Per prop: whether its type refuses an emptied value, keyed by value (and the picker rule). */
+const refusedCache = new WeakMap<TAtscriptAnnotatedType, Map<string, boolean>>();
+
+/** Options of {@link isFieldRequired}. */
+interface TFieldRequiredOptions {
+  mode?: TOptionalMode;
+  edit?: boolean;
+  readonly?: boolean;
+  variant?: FormFieldDef;
+}
+
+/**
+ * Whether `field` shows as required — the `*` of its label, `aria-required`
+ * (since 0.1.208): the value the field is left with once the user empties it
+ * is one the type's own rules refuse — its kind, `@expect.*`,
+ * `@meta.required`, a value-help picker left unpicked; not a
+ * `@ui.form.validate` rule, which may read other fields. That value is
+ * {@link emptiedValue} (per `opts.mode`, the field's `resolveOptionalMode`,
+ * and `opts.edit`, the form's `FormDef.edit`); `[]` for a required array;
+ * for a required union, the emptied value of the variant it shows
+ * (`opts.variant`), judged by the union's rules. Never for a phantom,
+ * server-owned (`derived`) or read-only field, an object or a tuple, an
+ * optional array or union, nor a union without `opts.variant`.
+ * `opts.readonly` is the field's read-only state when the caller resolved it
+ * (`@ui.form.fn.readonly`, an enclosing field's lock); `@meta.readonly` when
+ * left out.
+ */
+export function isFieldRequired(field: FormFieldDef, opts?: TFieldRequiredOptions): boolean {
+  const readonly = opts?.readonly ?? field.prop.metadata.has(META_READONLY);
+  if (readonly || field.phantom || field.derived) return false;
+  const value = leftEmpty(field, opts);
+  if (value === undefined) return false;
+  const prop = field.prop;
+  let byValue = refusedCache.get(prop);
+  if (!byValue) refusedCache.set(prop, (byValue = new Map()));
+  const key = `${field.picker ? "picker:" : ""}${JSON.stringify(value)}`;
+  let refused = byValue.get(key);
+  if (refused === undefined) {
+    const validator = new Validator(prop, { plugins: fieldPlugins(prop, field.picker, []) });
+    refused = !validator.validate(value, true);
+    byValue.set(key, refused);
+  }
+  return refused;
+}
+
+/** The value {@link isFieldRequired} judges: `undefined` for one no input leaves. */
+function leftEmpty(field: FormFieldDef, opts?: TFieldRequiredOptions): unknown {
+  // an object or a tuple keeps its fields / positions: never left empty
+  if (isObjectField(field) || isTupleField(field)) return undefined;
+  if (isUnionField(field)) {
+    return opts?.variant && !field.prop.optional ? leftEmpty(opts.variant) : undefined;
+  }
+  if (isArrayField(field)) return field.prop.optional ? undefined : [];
+  return emptiedValue(field, opts);
 }

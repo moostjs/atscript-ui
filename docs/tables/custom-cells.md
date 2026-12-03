@@ -373,7 +373,7 @@ be added from the config dialog, and aren't filterable or sortable —
 while `@ui.table.selectWith` still pulls their data into the payload so
 the cell can read them.
 
-### Renderless renderers — `alwaysSelected`
+### Renderless renderers — `alwaysSelected` {#renderless-renderers-alwaysselected}
 
 When you skip `ColumnDef` entirely — a fully custom renderer built on
 `<AsTableRoot>`'s default slot — there's no column to hang

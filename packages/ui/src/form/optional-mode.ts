@@ -3,13 +3,7 @@ import { UI_FORM_OPTIONAL_MODE } from "../shared/annotation-keys";
 import { getFieldMeta } from "../shared/field-resolver";
 import { isExactNumberText } from "../shared/exact-number";
 import { isForeignKey } from "../value-help/extract-ref";
-import {
-  isArrayField,
-  isObjectField,
-  isTupleField,
-  isUnionField,
-  type FormFieldDef,
-} from "./types";
+import { holdsFields, type FormFieldDef } from "./types";
 
 /**
  * How a form offers an optional scalar field (`name?: T`). Since 0.1.205.
@@ -50,9 +44,7 @@ export function getDefaultOptionalMode(): TOptionalMode {
  */
 export function resolveOptionalMode(field: FormFieldDef, formMode?: TOptionalMode): TOptionalMode {
   // A field holding other fields keeps its "Add …" / remove controls.
-  if (isObjectField(field) || isArrayField(field) || isTupleField(field) || isUnionField(field)) {
-    return "technical";
-  }
+  if (holdsFields(field)) return "technical";
   const own = getFieldMeta(field.prop, UI_FORM_OPTIONAL_MODE);
   if (own === "business" || own === "technical") return own;
   return formMode ?? defaultOptionalMode;
@@ -91,7 +83,8 @@ function takesEmptyText(prop: TAtscriptAnnotatedType): boolean {
  * - a set-only field (`@db.writeOnly`): always `undefined` — an empty input
  *   keeps the stored secret.
  *
- * A required field: `""` for text and a string key, else `null`.
+ * A required field: `false` for a boolean (since 0.1.208; was `null`), `""`
+ * for text and a string key, else `null`.
  */
 export function emptiedValue(
   field: FormFieldDef,
@@ -104,13 +97,11 @@ export function emptiedValue(
   const key = !!field.valueHelpInfo || field.type === "ref" || isForeignKey(prop);
   // An exact number as text (`decimal`, `long`) is never `""`.
   const text = TEXT.has(field.type) && !key && !isExactNumberText(prop);
-  if (prop.optional) {
-    if (opts?.mode === "technical" || !opts?.edit || prop.metadata.has("db.writeOnly")) {
-      return undefined;
-    }
-    if (dt === "boolean") return false;
-    return text && takesEmptyText(prop) ? "" : null;
-  }
+  const unset = opts?.mode === "technical" || !opts?.edit || prop.metadata.has("db.writeOnly");
+  if (prop.optional && unset) return undefined;
+  // A checkbox is unchecked, never emptied.
+  if (dt === "boolean") return false;
+  if (prop.optional) return text && takesEmptyText(prop) ? "" : null;
   if (key) return dt === "string" ? "" : null;
   return text ? "" : null;
 }

@@ -367,7 +367,7 @@ function dateShortcuts(now?: Date): DateShortcut[];
 //   Last 12 Months, Year to Date
 ```
 
-## Presets — wire types
+## Presets — wire types {#presets-wire-types}
 
 ### `PresetSnapshot`
 
@@ -422,7 +422,7 @@ CLEARS that state on apply — a saved view with no filters owns `filterOps` and
 clears them — while an absent aspect leaves the state alone. The two are never
 collapsed into each other in either direction.
 
-## Presets — application types
+## Presets — application types {#presets-application-types}
 
 ```typescript
 interface AsPresetEntryRow {
@@ -490,7 +490,7 @@ type AsPresetsErrorCode =
   | "action_unsupported";
 ```
 
-## Presets — id helpers
+## Presets — id helpers {#presets-id-helpers}
 
 ```typescript
 const SYSTEM_PRESET_PREFIX: "sys:";
@@ -507,7 +507,7 @@ function normaliseSystemPresetId(id: string): string;
 
 User-authored preset ids must NOT start with any prefix in `RESERVED_ID_PREFIXES` — the controller rejects writes that try.
 
-## Presets — system presets
+## Presets — system presets {#presets-system-presets}
 
 System presets are read-only, framework-defined snapshots like "Standard view". Apps may also register custom synthetic presets via `useTable({ preset.systemPresets })`.
 
@@ -533,7 +533,7 @@ function resolveSystemPresets(
 
 `resolveSystemPresets` always emits a `sys:standard` entry as item 0 and follows it with the consumer-supplied list.
 
-## Presets — dirty detection
+## Presets — dirty detection {#presets-dirty-detection}
 
 ```typescript
 function stableStringify(value: unknown): string;
@@ -588,7 +588,7 @@ function restoreDroppedEntries(captured: PresetSnapshot, dropped: DroppedFields)
 
 `prunePresetSnapshot` falls back to every column when no column name survives, and omits a `columnWidths` map it emptied. A width-only drop reports nothing (`dropped: null`) but still returns the pruned snapshot.
 
-## Presets — local draft
+## Presets — local draft {#presets-local-draft}
 
 Opt-in localStorage overlay that captures the user's in-flight tweaks. Persists `columns`/`filters`/`sorters` and optionally `itemsPerPage`; `filterOps`, `searchTerm`, and pagination are never persisted.
 
@@ -619,7 +619,7 @@ function draftMatchesPreset(
 ): boolean;
 ```
 
-## Presets — HTTP clients
+## Presets — HTTP clients {#presets-http-clients}
 
 ### `PresetsClient`
 

@@ -67,13 +67,9 @@ export function useAsFieldScope(): UseAsFieldScopeReturn {
   }
 
   function scopeFor(field: FormFieldDef, opts?: { withEntry?: boolean }): TFnScope {
-    const base = buildScope(getByPath(buildPath(field.path)));
-    if (!opts?.withEntry) return base;
-    return buildFieldEntry(field.prop, base, field.path, {
-      type: field.type,
-      name: field.name,
-      modelT: modelT(),
-    });
+    const path = absolutePath(field);
+    const base = buildScope(getByPath(path));
+    return opts?.withEntry ? buildFieldEntry(field, base, path, { modelT: modelT() }) : base;
   }
 
   function resolveProp<T>(

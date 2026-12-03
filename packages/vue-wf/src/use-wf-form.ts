@@ -1,5 +1,13 @@
 import type { FormDef, UiT } from "@atscript/ui";
-import { DEV, createFormDef, createFormData, deserializeServedType } from "@atscript/ui";
+import {
+  DEV,
+  createFormDef,
+  createFormData,
+  deserializeServedType,
+  formPayload,
+  getDeclaredFormAction,
+  getFormValidator,
+} from "@atscript/ui";
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import type { WfFinished } from "@atscript/moost-wf";
@@ -11,6 +19,7 @@ import {
   reactive,
   ref,
   shallowRef,
+  toRaw,
   type Ref,
   type ShallowRef,
 } from "vue";
@@ -200,6 +209,20 @@ export interface UseWfFormReturn {
   submit: (data: unknown) => Promise<void>;
   action: (name: string) => Promise<void>;
   actionWithData: (name: string, data: unknown) => Promise<void>;
+  /**
+   * Whether the current step's form declares the action `name`
+   * (`@ui.form.action`, `@wf.action.withData`) — `false` with no form.
+   * Since 0.1.208.
+   */
+  supportsAction: (name: string) => boolean;
+  /**
+   * Fire an action of the current step the way it is declared: a
+   * `@wf.action.withData` one sends `data` with it (`actionWithData`) — the
+   * form's data, as `<AsForm>`'s `action` event carries it; without `data`,
+   * what `<AsForm>`'s own button sends (the step's `formData`, normalized:
+   * `formPayload`). Any other sends its name alone (`action`). Since 0.1.208.
+   */
+  dispatchAction: (name: string, data?: unknown) => Promise<void>;
   retry: () => Promise<void>;
 }
 
@@ -593,6 +616,23 @@ export function useWfForm(options: UseWfFormOptions): UseWfFormReturn {
     await post({ input: { action: name, formData: data } });
   }
 
+  // The current step's declared actions gate a fired one and route it (`getDeclaredFormAction`).
+  function supportsAction(name: string): boolean {
+    return !!formDef.value && getDeclaredFormAction(formDef.value, name) !== undefined;
+  }
+
+  function dispatchAction(name: string, data?: unknown): Promise<void> {
+    const def = formDef.value;
+    if (!def || !getDeclaredFormAction(def, name)?.withData) return action(name);
+    return actionWithData(name, data === undefined ? stepPayload(def) : data);
+  }
+
+  /** What the step's form sends with an action, as `<AsForm>`'s button does: its data, normalized. */
+  function stepPayload(def: FormDef): unknown {
+    const value = (toRaw(formData.value) as { value?: unknown } | null)?.value;
+    return formPayload(def, getFormValidator(def).normalize(value));
+  }
+
   async function retry(): Promise<void> {
     if (lastRequestBody && wfidName in lastRequestBody && startWaits()) await settleInFlight();
     if (lastRequestBody) await post(lastRequestBody);
@@ -620,6 +660,8 @@ export function useWfForm(options: UseWfFormOptions): UseWfFormReturn {
     submit,
     action,
     actionWithData,
+    supportsAction,
+    dispatchAction,
     retry,
   };
 }

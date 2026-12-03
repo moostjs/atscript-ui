@@ -95,7 +95,7 @@ page math.
 Detailed Uniquery semantics, operators and projection rules live in the
 [atscript-db query syntax docs](https://db.atscript.dev/api/queries).
 
-## Path B — custom `queryFn`
+## Path B — custom `queryFn` {#path-b-custom-queryfn}
 
 Bring your own fetcher. The signature:
 
@@ -159,7 +159,7 @@ Don't wrap an in-memory array in a fake client — use
 [local rows](#path-c-local-rows) instead.
 :::
 
-## Path C — local rows
+## Path C — local rows {#path-c-local-rows}
 
 When the data is already in hand — a fixture, a dev playground, a small
 list fetched by the page itself — give `<AsTableRoot>` the rows and the

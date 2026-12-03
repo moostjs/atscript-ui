@@ -23,8 +23,20 @@ function plainText(value: unknown): string {
   return String(value as string | number | boolean);
 }
 
-/** Custom form-level validator. Returns `Record<path, message>` (empty = passed). */
+/**
+ * The form's validator, run by a submit. Returns `Record<path, message>`
+ * (empty = passed). It judges the fields `<AsField>` renders; the rules a
+ * control registers through `useAsField` run beside it.
+ */
 export type TFormSubmitValidator = () => Record<string, string>;
+
+/**
+ * A registration whose rule is the form validator's verdict on its field
+ * (`<AsField>`'s): a submit running that validator leaves it out.
+ */
+export interface TValidatedRegistration extends TFormFieldRegistration {
+  validated?: boolean;
+}
 
 export interface UseAsStateReturn {
   formState: TFormState;
@@ -47,7 +59,11 @@ export function useAsState<TFormData, TContext>(opts: {
   formData: MaybeRef<TFormData>;
   formContext?: MaybeRef<TContext>;
   firstValidation?: MaybeRef<TFormState["firstValidation"] | undefined>;
-  /** When provided, replaces per-field iteration on submit. */
+  /**
+   * The form's validator: a submit runs it, then the rules of every
+   * registered field it does not judge (a control's own `useAsField` rules).
+   * Without it, a submit runs every registered field's rules.
+   */
   submitValidator?: TFormSubmitValidator;
   /**
    * The client factory dictionary texts are read with (`formState.displayText`):
@@ -56,7 +72,7 @@ export function useAsState<TFormData, TContext>(opts: {
    */
   clientFactory?: ClientFactory;
 }): UseAsStateReturn {
-  const fieldsById = new Map<symbol, TFormFieldRegistration>();
+  const fieldsById = new Map<symbol, TValidatedRegistration>();
   // Bumped on register/unregister so the aggregation computeds below see
   // mounts/unmounts. `fieldsById` itself stays a plain Map — per-edit
   // reactivity flows through each field's `getError`/`path` (cached computed
@@ -146,25 +162,20 @@ export function useAsState<TFormData, TContext>(opts: {
     formState.freshFields.clear();
     if (formState.firstValidation === "none") return true;
 
-    // Custom form-level validator — replaces per-field iteration
-    if (opts.submitValidator) {
-      const errors = opts.submitValidator();
-      const entries = Object.entries(errors);
-      if (entries.length === 0) return true;
-      setErrors(errors);
-      return entries.map(([path, message]) => ({ path, message }));
-    }
-
-    // Fallback: per-field iteration
-    const errors: TAsFormError[] = [];
+    // One flow: the form's validator, then the rules of every registered field it does not
+    // judge — `<AsField>`'s rule is its verdict, a control's own `useAsField` rules are not.
+    // A path keeps its first error.
+    const errors: Record<string, string> = { ...opts.submitValidator?.() };
     for (const reg of fieldsById.values()) {
+      if (opts.submitValidator && reg.validated) continue;
       const result = reg.callbacks.validate();
-      if (result !== true) {
-        const path = reg.path();
-        errors.push({ path, message: result as string });
-      }
+      const path = reg.path();
+      if (result !== true && errors[path] === undefined) errors[path] = result as string;
     }
-    return errors.length > 0 ? errors : true;
+    const entries = Object.entries(errors);
+    if (entries.length === 0) return true;
+    setErrors(errors);
+    return entries.map(([path, message]) => ({ path, message }));
   }
 
   function setErrors(errors: Record<string, string>) {

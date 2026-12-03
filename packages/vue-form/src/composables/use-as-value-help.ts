@@ -24,7 +24,6 @@ import {
   shallowRef,
   watch,
 } from "vue";
-import { FORM_OPTIONAL_KEY } from "./internal-keys";
 import { useAsData } from "./use-as-data";
 import { useAsTexts, useUiLocaleKey } from "./use-as-locale";
 
@@ -106,8 +105,6 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
   const hostLocals = new Set(info.hostFilter?.map((h) => h.local));
   /** What this field's last pick wrote into each fill target. */
   const written = new Map<string, unknown>();
-  /** A cleared fill on an edit form holds `null`, so a whole-record update clears it too. */
-  const formOptional = inject(FORM_OPTIONAL_KEY, undefined);
 
   // Resolution order: nearest-ancestor prop override → app-wide default → built-in `new Client(url)`.
   // Only applied when this is the first consumer for `info.url` — the shared
@@ -262,7 +259,8 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
     // field the binding reads as a host value (it scopes the picker, the user set it).
     for (const [local, wrote] of written) {
       if (wrote !== undefined && !hostLocals.has(local) && Object.is(readSibling(local), wrote)) {
-        data.setSibling(local, formOptional?.edit.value ? null : undefined);
+        // A cleared fill on an edit form holds `null`, so a whole-record update clears it too.
+        data.setSibling(local, data.edit.value ? null : undefined);
       }
     }
     written.clear();

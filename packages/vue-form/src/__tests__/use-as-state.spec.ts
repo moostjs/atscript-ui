@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { defineComponent, ref } from "vue";
-import { useAsState } from "../composables/use-as-state";
+import { useAsState, type TValidatedRegistration } from "../composables/use-as-state";
 import type { TFormFieldRegistration } from "../composables/types";
 
 // Helper to run useAsState inside a component (provide requires setup context)
@@ -89,18 +89,28 @@ describe("useAsState", () => {
     expect(f1.registration.callbacks.validate).not.toHaveBeenCalled();
   });
 
-  it("submit() uses submitValidator when provided", () => {
+  // WHY: a control's own `useAsField` rule never ran beside the form's validator (since 0.1.208).
+  it("submit() runs submitValidator, then the rules of the fields it does not judge", () => {
     const submitValidator = vi.fn(() => ({ email: "Bad email" }));
     const { submit, formState } = setupFormState({ submitValidator });
 
-    // Register a field so we can verify per-field validate is NOT called
-    const f1 = mockField("email", { validate: vi.fn(() => true) });
-    formState.register(f1.id, f1.registration);
+    // `<AsField>`'s registration: the validator judges it — its rule is not run again
+    const judged = mockField("email", { validate: vi.fn(() => "Not run") });
+    const validated: TValidatedRegistration = { ...judged.registration, validated: true };
+    formState.register(judged.id, validated);
+    // a control's own rule runs; a path keeps its first error
+    const own = mockField("consents", { validate: vi.fn(() => "Accept the terms") });
+    formState.register(own.id, own.registration);
+    const second = mockField("email", { validate: vi.fn(() => "Second") });
+    formState.register(second.id, second.registration);
 
     const result = submit();
     expect(submitValidator).toHaveBeenCalled();
-    expect(f1.registration.callbacks.validate).not.toHaveBeenCalled();
-    expect(result).toEqual([{ path: "email", message: "Bad email" }]);
+    expect(judged.registration.callbacks.validate).not.toHaveBeenCalled();
+    expect(result).toEqual([
+      { path: "email", message: "Bad email" },
+      { path: "consents", message: "Accept the terms" },
+    ]);
   });
 
   it("submit() with submitValidator returning {} means valid", () => {

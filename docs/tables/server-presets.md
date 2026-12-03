@@ -27,7 +27,7 @@ mysql / mongo. The schema is portable.
 
 `AsPresetEntry` is one row per preset, userConf, or appConf. The
 schema ships with `@atscript/moost-ui-presets`
-([reference](/api/moost-ui-presets#schema-—-aspresetentry)):
+([reference](/api/moost-ui-presets#schema-aspresetentry)):
 
 ```atscript
 @db.table 'as_presets'

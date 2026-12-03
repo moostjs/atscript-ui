@@ -51,7 +51,7 @@ Form-level functions — `@ui.form.fn.title`, `@ui.form.fn.description`,
 keys on a **nested object field** (its section header) are field-level and
 use the full `(v, data, context, entry, t)` signature.
 
-## Texts in the user's language
+## Texts in the user's language {#texts-in-the-users-language}
 
 A server that translates (moost's `setTranslator`, see
 [Translations on the server](/guide/i18n-server)) collects the string literals

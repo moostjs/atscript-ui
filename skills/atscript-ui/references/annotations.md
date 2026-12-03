@@ -260,21 +260,22 @@ Constant: `WF_ACTION_WITH_DATA` (`wf.action.withData`). `wf.context.pass` and `w
 
 These come from `@atscript/core` — full reference in the `atscript` skill. Subset relevant to forms/tables:
 
-| Annotation                        | Constant in `@atscript/ui` | Used by                                                                                                                                                                                                    |
-| --------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@meta.label "text"`              | `META_LABEL`               | Form label, table column header.                                                                                                                                                                           |
-| `@meta.description "text"`        | `META_DESCRIPTION`         | Form field description, table column tooltip.                                                                                                                                                              |
-| `@meta.required`                  | `META_REQUIRED`            | Form required marker, validator.                                                                                                                                                                           |
-| `@meta.default <value>`           | `META_DEFAULT`             | Form initial value, primitive init fallback.                                                                                                                                                               |
-| `@meta.id`                        | `META_ID`                  | Primary-key marker. Rejected by `@wf.store.fromContext`.                                                                                                                                                   |
-| `@meta.readonly`                  | `META_READONLY`            | Form readonly; locks the fields inside an object / array / tuple / union too (0.1.203+). A display flag: still validated + sent when changed (0.1.205+; server-owned fields come from `/meta` `readOnly`). |
-| `@meta.sensitive`                 | `META_SENSITIVE`           | Marks values that must be masked (e.g. passwords).                                                                                                                                                         |
-| `@expect.minLength n`             | (no const)                 | String/array min length.                                                                                                                                                                                   |
-| `@expect.maxLength n`             | `EXPECT_MAX_LENGTH`        | Used by `computeDefaultColumnWidth` to derive table column width.                                                                                                                                          |
-| `@expect.min n` / `@expect.max n` | (no const)                 | Numeric bounds.                                                                                                                                                                                            |
-| `@expect.exclusiveMin/Max n`      | (no const)                 | Numeric bounds, `n` itself rejected.                                                                                                                                                                       |
-| `@expect.pattern "re"`            | (no const)                 | Regex validation.                                                                                                                                                                                          |
-| `?:` (optional prop syntax)       | —                          | Drives `ColumnDef.nullable` (drops `null` / `notNull` filter ops on non-nullable cols); form: plain input / toggle.                                                                                        |
+| Annotation                        | Constant in `@atscript/ui`  | Used by                                                                                                                                                                                                    |
+| --------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@meta.label "text"`              | `META_LABEL`                | Form label, table column header.                                                                                                                                                                           |
+| `@meta.description "text"`        | `META_DESCRIPTION`          | Form field description, table column tooltip.                                                                                                                                                              |
+| `@meta.required`                  | `META_REQUIRED`             | Validator (non-empty string / checked boolean). The `*` marker follows the validator (0.1.208+, `isFieldRequired`), not this key alone.                                                                    |
+| `@meta.default <value>`           | `META_DEFAULT`              | Form initial value, primitive init fallback.                                                                                                                                                               |
+| `@meta.id`                        | `META_ID`                   | Primary-key marker. Rejected by `@wf.store.fromContext`.                                                                                                                                                   |
+| `@meta.readonly`                  | `META_READONLY`             | Form readonly; locks the fields inside an object / array / tuple / union too (0.1.203+). A display flag: still validated + sent when changed (0.1.205+; server-owned fields come from `/meta` `readOnly`). |
+| `@meta.sensitive`                 | `META_SENSITIVE`            | Marks values that must be masked (e.g. passwords).                                                                                                                                                         |
+| `@expect.minLength n`             | (no const)                  | String/array min length.                                                                                                                                                                                   |
+| `@expect.maxLength n`             | `EXPECT_MAX_LENGTH`         | Used by `computeDefaultColumnWidth` to derive table column width.                                                                                                                                          |
+| `@expect.array.uniqueItems`       | `EXPECT_ARRAY_UNIQUE_ITEMS` | Array items unique; the field's control gets `uniqueItems` (0.1.208+); set-semantics diff.                                                                                                                 |
+| `@expect.min n` / `@expect.max n` | (no const)                  | Numeric bounds.                                                                                                                                                                                            |
+| `@expect.exclusiveMin/Max n`      | (no const)                  | Numeric bounds, `n` itself rejected.                                                                                                                                                                       |
+| `@expect.pattern "re"`            | (no const)                  | Regex validation.                                                                                                                                                                                          |
+| `?:` (optional prop syntax)       | —                           | Drives `ColumnDef.nullable` (drops `null` / `notNull` filter ops on non-nullable cols); form: plain input / toggle.                                                                                        |
 
 See the `atscript` skill for the full list of `@meta.*` / `@expect.*` annotations.
 
@@ -305,7 +306,7 @@ Full reference in the `atscript-db` skill.
 **Form component dispatch**:
 
 ```text
-@ui.form.component (named in components map)
+@ui.form.component (named in components map; FormFieldDef.component, 0.1.208+)
   > @ui.form.type / @ui.type (structural-kind override stored as customType on FormFieldDef)
   > FormFieldDef.type (the structural type — 'array', 'object', 'union', 'tuple', or a primitive)
 ```

@@ -1,5 +1,16 @@
 import { isPlainObject } from "./path-utils";
+import { omitSkippedNavFields } from "./skipped-nav";
 import type { FormDef } from "./types";
+
+/**
+ * What a form sends of its data `value` (the unwrapped domain data of `def`'s
+ * type, normalized) — `<AsForm>`'s submit data and an action's: without the
+ * navigation fields the form leaves out ({@link omitSkippedNavFields}) and the
+ * fields the server owns ({@link omitDerivedFields}). Since 0.1.208.
+ */
+export function formPayload<T>(def: FormDef, value: T): T {
+  return omitDerivedFields(def, omitSkippedNavFields(def, value));
+}
 
 /**
  * Form data `value` (the unwrapped domain data of `def`'s type) without the

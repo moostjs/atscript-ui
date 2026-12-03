@@ -17,7 +17,7 @@ Vue 3 smart table powered by `@atscript/ui` + `@atscript/ui-table`. Tier-1 prima
 - [Types](#types)
 - [Utilities](#utilities)
 
-## Tier 1 — Primary components
+## Tier 1 — Primary components {#tier-1-primary-components}
 
 ### `AsTableRoot`
 
@@ -269,7 +269,7 @@ Toolbar action row. Reads `state.actions` and renders default/other actions per 
 
 Dropdown picker showing the active preset, the system presets, the user's saved presets, and the favorite row. Backed by `state.preset`.
 
-## Tier 2 — Cells
+## Tier 2 — Cells {#tier-2-cells}
 
 Default cell renderers — all implement the standard cell-props contract (path, value, row, column, locale).
 
@@ -315,7 +315,7 @@ interface CellTexts {
 }
 ```
 
-## Tier 2 — Dialogs
+## Tier 2 — Dialogs {#tier-2-dialogs}
 
 ### `AsConfigDialog`
 
@@ -393,7 +393,7 @@ const types = { ...createDefaultTypes(), ref: AsRefPicker };
 
 Guide: [A picker dialog](/forms/references#a-picker-dialog-asrefpicker).
 
-## Tier 2 — Filter UI
+## Tier 2 — Filter UI {#tier-2-filter-ui}
 
 ### `AsFilterField`
 
@@ -409,7 +409,7 @@ Input control for one condition — switches between text / number / date / date
 
 `filterType` may be `"datetime"` (since 0.1.148 — a timestamp or ISO date-time column, see [Date and time filters](/tables/filtering#date-and-time-filters)). A custom `controls.filterInput` with an exhaustive `switch` must handle it; falling through to a text input keeps working, because the query encoder accepts typed day, minute and ISO strings. The default input renders a number box that stays empty (never `0`) when cleared, a native date input — plus a clock toggle (`as-filter-input-time-toggle`, `aria-label="Pick a time"`) on date-time columns that switches to `datetime-local` — and a pill (`as-filter-input-token`) for a relative or epoch value.
 
-## Tier 2 — Headers & rows
+## Tier 2 — Headers & rows {#tier-2-headers-rows}
 
 ### `AsTableHeaderCell`
 
@@ -423,7 +423,7 @@ Dropdown menu shown on header click — sort, filter, hide, reset width. Configu
 
 Per-row actions cell — single button or `…` dropdown. Actions the row disabled with a reason render `aria-disabled` with the reason (see [Disabled with a reason](/tables/actions#disabled-with-a-reason)).
 
-## Composables — table root
+## Composables — table root {#composables-table-root}
 
 ### `useTable(url, opts?)`
 
@@ -489,7 +489,7 @@ interface UseTableOptions {
 
 Drops the shared `/meta` cache (alias of `resetMetaCache` from `@atscript/ui`). For login / logout / role changes prefer `setMetaCacheIdentity` — see the [meta cache reference](/api/ui#meta-cache).
 
-## Composables — state contracts
+## Composables — state contracts {#composables-state-contracts}
 
 ### `useTableContext()` / `useTableContextOptional()`
 
@@ -577,7 +577,7 @@ Provide a `TableContext` to the subtree. Exported since 0.1.134 so a custom root
 function provideTableContext(ctx: TableContext): void;
 ```
 
-## Composables — features
+## Composables — features {#composables-features}
 
 ### `useTableSelection(state, opts?)`
 
@@ -1010,7 +1010,7 @@ function useCellLocale(): {
 
 Since 0.1.148 the cell locale's `timezone` is also the zone the table's **date filters** read ("today", which instant a day means), so cells, filter inputs, chips and queries agree — since 0.1.207 in every table, a local-mode `<AsTableRoot :rows>` too. `<AsTableRoot :time-zone>` overrides it for the table and re-provides it to the subtree.
 
-## Composables — presets
+## Composables — presets {#composables-presets}
 
 ### `usePresets(options)`
 

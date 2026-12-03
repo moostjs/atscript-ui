@@ -105,7 +105,9 @@ const components = {
 `<AsField>`, a union's active variant and a table cell resolve their component
 in one order — [`resolveComponent`](/api/ui#misc-utilities):
 `@ui.form.component 'name'` in `components`, else `@ui.form.type 'name'` (a
-built-in id) or the structural type (`'text'`, `'number'`, …) in `types`.
+built-in id) or the structural type (`'text'`, `'number'`, …) in `types`. The
+name is on the field's def (`FormFieldDef.component`, since 0.1.208): a renderer
+of your own calls `resolveComponent(field, { components, types })`.
 
 :::tip Convention
 The `:types` map is reserved for **built-in renderer ids**. Custom
@@ -275,20 +277,10 @@ the chrome around the field tree — header, footer, error banner, submit button
 loading overlay. Every one receives the **same unified `slotProps` bag**, so you
 can read form state from any slot without prop drilling.
 
-The bag every slot gets:
-
-| Key                                         | What it is                                             |
-| ------------------------------------------- | ------------------------------------------------------ |
-| `title` / `description`                     | Resolved form header text (`@meta.label` / fn variant) |
-| `data`                                      | The reactive form-data container `{ value }`           |
-| `errors` / `formError`                      | External leaf errors + the form-level message          |
-| `disabled` / `loading`                      | Submit-disabled flag and busy state                    |
-| `submitText`                                | Resolved submit-button label                           |
-| `submit` / `reset`                          | Trigger submit (returns the outcome) / reset the form  |
-| `revert`                                    | Discard unsaved edits (change tracking; since 0.1.196) |
-| `clearErrors` / `setErrors`                 | Imperative error control                               |
-| `dismissError(path)` / `dismissFormError()` | Dismiss a leaf error or the banner                     |
-| `formContext`                               | The reactive form context                              |
+The bag — the form's title and description, its data and errors, `submit`,
+`action(name)` (fire a declared form action; since 0.1.208), `reset` /
+`revert`, the error controls, the change-tracking surface, `displayText` — is
+typed in the [`useAsForm` return](/api/vue-form#useasform-options).
 
 Slot list (each gets the bag, plus the extras noted):
 
@@ -312,9 +304,6 @@ Slot list (each gets the bag, plus the extras noted):
   </AsForm>
 </template>
 ```
-
-The full bag type lives in the [`useAsForm` return](/api/vue-form#useasform-options)
-(API reference) — narrative pages link rather than restate it.
 
 ### Hide props
 

@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string | number">
-import { hasFieldMeta, optKey, optLabel, optionValue } from "@atscript/ui";
+import { isArrayField, optKey, optLabel, optionValue } from "@atscript/ui";
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -54,19 +54,16 @@ function selectAll() {
 // user types the values. Enter or "," adds, pasted text is split on ",",
 // a value left in the input is added on blur, Backspace selects then removes
 // the last chip. Duplicates are refused when the array is
-// `@expect.array.uniqueItems`.
+// `@expect.array.uniqueItems`; typed numbers are converted — both read from
+// the field's def (`FormArrayFieldDef.uniqueItems` / `numericItems`).
 const tags = computed(() => props.field?.customType === "tags");
-const uniqueItems = computed(
-  () => !!props.field && hasFieldMeta(props.field.prop, "expect.array.uniqueItems"),
+const arrayDef = computed(() =>
+  props.field && isArrayField(props.field) ? props.field : undefined,
 );
-const numericItems = computed(() => {
-  const item = props.field?.prop.type;
-  return item?.kind === "array" && item.of.type.kind === "" && item.of.type.designType === "number";
-});
 
 function toItem(text: string): T {
   const trimmed = text.trim();
-  return (numericItems.value && trimmed !== "" ? Number(trimmed) : trimmed) as T;
+  return (arrayDef.value?.numericItems && trimmed !== "" ? Number(trimmed) : trimmed) as T;
 }
 
 function onTags(values: T[]) {
@@ -87,7 +84,7 @@ const { t } = useAsTexts();
         v-if="tags"
         :model-value="model.value ?? []"
         :disabled="disabled || readonly"
-        :duplicate="!uniqueItems"
+        :duplicate="!arrayDef?.uniqueItems"
         :convert-value="toItem"
         add-on-blur
         add-on-paste

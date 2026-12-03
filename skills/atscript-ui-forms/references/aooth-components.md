@@ -105,6 +105,16 @@ import {
   AsSsoProviders,
 } from "@atscript/vue-aooth";
 // per-component subpaths exist too: @atscript/vue-aooth/as-qr-code, @atscript/vue-aooth/as-sso-providers, …
+
+// 0.1.208+: the rules of AsPasswordRules / AsConsentArray, for a replacement component
+import { consentRule, evaluatePasswordPolicies } from "@atscript/vue-aooth";
+evaluatePasswordPolicies(props.policies, props.password, useAsTexts().t); // → { description, passed }[] (AsPasswordPolicyResult); empty password meets none; a throwing rule is unmet, warned once
+useAsField({
+  getValue,
+  setValue,
+  rules: [consentRule(() => props.pendingConsents)],
+  path: () => props.path,
+}); // true | first missing required consent's message — a submit runs it beside the form's validator and is refused while it fails (0.1.208+)
 ```
 
 ## See also

@@ -80,6 +80,12 @@ interface FormFieldDef {
    * components are wired via `@ui.form.component` + `:components`.
    */
   customType?: string;
+  /**
+   * `@ui.form.component` — the name of the component that renders the field
+   * (`components[name]`), read once while the def is built. A renderer passes
+   * the field to `resolveComponent`. Since 0.1.208.
+   */
+  component?: string;
   phantom: boolean;
   name: string;
   /** True when no `ui.fn.*` keys exist on the prop — perf flag. */
@@ -132,6 +138,10 @@ Extended field defs for structural kinds.
 interface FormArrayFieldDef extends FormFieldDef {
   itemType: TAtscriptAnnotatedType;
   itemField: FormFieldDef;
+  /** `@expect.array.uniqueItems` — its own, or its union's on a `T[] | null` variant: a free-entry control refuses a duplicate. Since 0.1.208. */
+  uniqueItems: boolean;
+  /** The items are numbers: a free-entry control converts the typed text. Since 0.1.208. */
+  numericItems: boolean;
 }
 
 interface FormObjectFieldDef extends FormFieldDef {
@@ -177,6 +187,21 @@ interface TFormAction {
 }
 ```
 
+### `getDeclaredFormActions(def)` / `getDeclaredFormAction(def, id)`
+
+```typescript
+interface FormActionInfo {
+  id: string;
+  /** A `@wf.action.withData` action: it carries the form's data. */
+  withData: boolean;
+}
+
+function getDeclaredFormActions(def: FormDef): FormActionInfo[];
+function getDeclaredFormAction(def: FormDef, id: string): FormActionInfo | undefined; // since 0.1.208
+```
+
+The actions a form declares — `@ui.form.action` and `@wf.action.withData` ids across its fields. `getDeclaredFormAction` is the one `id`, `undefined` when the form declares none: what `<AsForm>` emits `action` or `unsupported-action` on, and what `useWfForm`'s `supportsAction` / `dispatchAction` gate and route on.
+
 ### `TFormEntryOptions`
 
 A select/radio option — plain string or `{ key, label }` pair.
@@ -221,6 +246,14 @@ Form data (the unwrapped domain value) without the root fields `def` marks [`der
 
 ```typescript
 function omitDerivedFields<T>(def: FormDef, data: T): T;
+```
+
+### `formPayload(def, data)`
+
+What a form sends of its data (the unwrapped domain value, normalized) — `AsForm`'s `submit` data and an action's: [`omitSkippedNavFields`](#omitskippednavfields-def-data), then [`omitDerivedFields`](#omitderivedfields-def-data). Since 0.1.208.
+
+```typescript
+function formPayload<T>(def: FormDef, data: T): T;
 ```
 
 Recursive types (a tree's `children: Node[]`, mutual references, a union containing the type itself) are supported at any depth: the nested defs repeat instead of expanding forever, and an object reached again inside itself renders as a nested object field rather than inline. Since 0.1.164.
@@ -328,12 +361,18 @@ function emptiedValue(
 ): unknown;
 ```
 
-The value an input of `field` writes when the user empties it; `mode` is the field's [`resolveOptionalMode`](#resolveoptionalmode-field-formmode) (`"business"` when left out), `edit` the form's [`FormDef.edit`](#formdef) (`false` when left out). Both matter for an optional field only.
+The value an input of `field` writes when the user empties it — the rule, per input and form: [Emptied inputs](/forms/validation#emptied-inputs). `mode` is the field's [`resolveOptionalMode`](#resolveoptionalmode-field-formmode) (`"business"` when left out), `edit` the form's [`FormDef.edit`](#formdef) (`false` when left out); both matter for an optional field only. A required boolean empties to `false` since 0.1.208 (was `null`). `<AsField>` hands it to components as `emptiedValue`.
 
-- Optional field: `undefined` in the technical mode, on a create form and for a set-only (`@db.writeOnly`) field. On a business edit form its empty value: `false` for a boolean, `""` for text whose type accepts `""`, else `null` (numbers, dates, selections, references and foreign keys, and text whose type rejects `""`: a pattern, an e-mail, a minimum length, `@meta.required`).
-- Required field: `""` for text and a string key, else `null`.
+### `isFieldRequired(field, opts?)`
 
-`<AsField>` hands it to components as `emptiedValue`. Table per input: [Emptied inputs](/forms/validation#emptied-inputs).
+```typescript
+function isFieldRequired(
+  field: FormFieldDef,
+  opts?: { mode?: TOptionalMode; edit?: boolean; readonly?: boolean; variant?: FormFieldDef },
+): boolean;
+```
+
+Whether `field` shows as required — the `*` of its label and `aria-required` (since 0.1.208): the value the field is left with once emptied is one the validator refuses — the rule, per kind of field: [The required marker](/forms/validation#the-required-marker). `mode` is the field's [`resolveOptionalMode`](#resolveoptionalmode-field-formmode), `edit` the form's [`FormDef.edit`](#formdef) (both for its [`emptiedValue`](#emptiedvalue-field-opts)), `readonly` the read-only state the field shows (`@ui.form.fn.readonly`, an enclosing field's lock; `@meta.readonly` when left out), `variant` the variant a union shows. `<AsField>` hands the result to components as `required` — `AsUnion` its variant's; call it in a form renderer of your own (below `<AsForm>`, `useAsData()` gives the form's `optionalMode` and `edit`).
 
 ### `normalizeLoadedEmpty(def, value, opts?)`
 
@@ -694,9 +733,18 @@ function hasFieldMeta(prop: TAtscriptAnnotatedType, key: string): boolean;
  * (`{ v, data, context, entry }`); dynamic resolution needs `@atscript/ui-fns`.
  */
 function isFieldHidden(prop: TAtscriptAnnotatedType, scope: Record<string, unknown>): boolean;
+
+/** A field's own disabled state: `@ui.form.fn.disabled`, else `@ui.form.disabled`; `false` without both. Since 0.1.208. */
+function isFieldDisabled(prop: TAtscriptAnnotatedType, scope: Record<string, unknown>): boolean;
+
+/**
+ * A field's own read-only state: always for a field the server owns (`FormFieldDef.derived`),
+ * else `@ui.form.fn.readonly`, else `@meta.readonly`; `false` without them. Since 0.1.208.
+ */
+function isFieldReadonly(field: FormFieldDef, scope: Record<string, unknown>): boolean;
 ```
 
-`resolveStatic` is exposed so dynamic resolvers (in `ui-fns`) can fall back to it without duplicating logic. `hasFieldMeta` and `isFieldHidden` are shared by `AsField` and vue-form's [`useAsVisibleFields`](/api/vue-form#useasvisiblefields-fields); both are re-exported from `@atscript/vue-form` for container-renderer code.
+`resolveStatic` is exposed so dynamic resolvers (in `ui-fns`) can fall back to it without duplicating logic. `hasFieldMeta` and `isFieldHidden` are shared by `AsField` and vue-form's [`useAsVisibleFields`](/api/vue-form#useasvisiblefields-fields). `isFieldDisabled` and `isFieldReadonly` are the flags `<AsField>` and the fn `entry` ([`buildFieldEntry`](/api/ui-fns#buildfieldentry-field-basescope-path-opts)) read — a field's own, not an enclosing field's lock. All four are re-exported from `@atscript/vue-form` for container-renderer code.
 
 ### `parseStaticAttrs(value)` / `resolveAttrs(prop, scope, keys?)`
 
@@ -757,7 +805,7 @@ Every supported annotation has a stringly-typed constant exported from `@atscrip
 
 ### Meta / expect
 
-`META_LABEL`, `META_ID`, `META_DESCRIPTION`, `META_READONLY`, `META_REQUIRED`, `META_DEFAULT`, `META_SENSITIVE`, `EXPECT_MAX_LENGTH`.
+`META_LABEL`, `META_ID`, `META_DESCRIPTION`, `META_READONLY`, `META_REQUIRED`, `META_DEFAULT`, `META_SENSITIVE`, `EXPECT_MAX_LENGTH`, `EXPECT_ARRAY_UNIQUE_ITEMS` (since 0.1.208).
 
 ## Validators
 
@@ -803,8 +851,14 @@ Field-level validator with internal `Validator` caching. Returns `true` on succe
 function createFieldValidator(
   prop: TAtscriptAnnotatedType,
   opts?: { rootOnly?: boolean; t?: UiT; served?: () => boolean; picker?: boolean }, // `t` since 0.1.165: words the fallback error; `served` since 0.1.170, see below; `picker` since 0.1.198: the field's `FormFieldDef.picker`
-): (value: unknown, externalCtx?: { data: unknown; context: unknown; t?: UiT }) => true | string;
+): (
+  value: unknown,
+  externalCtx?: { data: unknown; context: unknown; t?: UiT; path?: string },
+) => true | string;
 ```
+
+`externalCtx.path` (_since 0.1.208_): where the value sits in the form data —
+[`TValidatorContext.path`](/api/ui-fns#tvalidatorcontext).
 
 `externalCtx.t` / `callOpts.t` (since 0.1.165) is the app's texts: the `t`
 argument of `@ui.form.validate` rules, and the language every message is
@@ -1809,7 +1863,8 @@ flattened into the one (the fields next to it kept); one expression comes
 back as is. Use it to AND your own filters into a query.
 
 `resolveComponent` is the one order of `<AsField>`, `AsUnion`'s variants and
-a table's cells: the component `entry.component` names
+a table's cells — `entry` is the field's `FormFieldDef` or the column's
+`ColumnDef`: the component `entry.component` names
 (`@ui.form.component` / `@ui.table.component`) in `maps.components`, else
 `maps.types[entry.customType]` (a form's `@ui.form.type` / `@ui.type` on a
 structured field), else `maps.types[entry.type]`; `undefined` — the caller's

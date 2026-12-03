@@ -168,13 +168,21 @@ export {
   getDefaultOptionalMode,
   resolveOptionalMode,
   emptiedValue,
+  // The required marker's rule (since 0.1.208)
+  isFieldRequired,
   UI_FORM_OPTIONAL_MODE,
   type TOptionalMode,
 } from "@atscript/ui";
 // Framework-agnostic helpers used alongside the container-renderer
 // composables — re-exported so consumers don't reach into the transitive
 // `@atscript/ui` dep.
-export { joinPath, hasFieldMeta, isFieldHidden } from "@atscript/ui";
+export {
+  joinPath,
+  hasFieldMeta,
+  isFieldHidden,
+  isFieldDisabled,
+  isFieldReadonly,
+} from "@atscript/ui";
 // Change-tracking value shapes — re-exported so a consumer of
 // `useAsFormPatch()` can type holding variables (`FormFieldChange[]`) and the
 // `getPatch` options (`FormDiffOptions`) without reaching into the transitive

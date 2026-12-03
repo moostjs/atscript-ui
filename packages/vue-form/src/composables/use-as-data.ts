@@ -7,9 +7,11 @@ import {
   valueLabelOf,
   type FormFieldDef,
   type TFormEntryOptions,
+  type TOptionalMode,
 } from "@atscript/ui";
 import {
   CHANGE_HANDLER_KEY,
+  FORM_OPTIONAL_KEY,
   FORM_STATE_KEY,
   PATH_PREFIX_KEY,
   ROOT_DATA_KEY,
@@ -51,6 +53,16 @@ export interface UseAsDataReturn {
     value: unknown,
     options?: readonly TFormEntryOptions[],
   ) => string;
+  /**
+   * The form's optional mode — `<AsForm optional-mode>` (`useAsForm({ optionalMode })`),
+   * `undefined` for the app-wide default — for a field you render without
+   * `AsField`: `resolveOptionalMode(field, optionalMode.value)`. With
+   * {@link edit}, what `emptiedValue` and `isFieldRequired` take. Outside a
+   * form, `undefined`. Since 0.1.208.
+   */
+  optionalMode: ComputedRef<TOptionalMode | undefined>;
+  /** Whether the form edits a stored record (`FormDef.edit`); `false` outside a form. Since 0.1.208. */
+  edit: ComputedRef<boolean>;
 }
 
 /**
@@ -75,6 +87,10 @@ export function fieldDisplayText(
 
 const EMPTY_PATH = computed(() => "");
 const EMPTY_DATA = computed<unknown>(() => undefined);
+const NO_FORM_OPTIONAL = {
+  mode: computed<TOptionalMode | undefined>(() => undefined),
+  edit: computed(() => false),
+};
 
 /**
  * Reactive access to form data at any point in the `<AsForm>` tree: readers
@@ -89,6 +105,7 @@ export function useAsData(): UseAsDataReturn {
   const formState = inject(FORM_STATE_KEY, undefined);
   const pathPrefix = inject(PATH_PREFIX_KEY, EMPTY_PATH);
   const handleChange = inject(CHANGE_HANDLER_KEY, undefined);
+  const formOptional = inject(FORM_OPTIONAL_KEY, NO_FORM_OPTIONAL);
 
   // `wrapped.value` is the form-data container `{ value: domainData }`.
   // `getByPath` already understands the wrapper, but `rootData` exposes
@@ -133,5 +150,14 @@ export function useAsData(): UseAsDataReturn {
     ? fieldDisplayText(formState, readSibling)
     : () => "";
 
-  return { rootData, getValueAt, siblingValue, setValueAt, setSibling, displayText };
+  return {
+    rootData,
+    getValueAt,
+    siblingValue,
+    setValueAt,
+    setSibling,
+    displayText,
+    optionalMode: formOptional.mode,
+    edit: formOptional.edit,
+  };
 }

@@ -16,7 +16,7 @@ emptied input holds, and how to merge server-side errors.
 ```text
 @expect.*         (declarative constraints — runs through Validator)
    ▼
-@meta.required    (non-empty check + label * marker)
+@meta.required    (non-empty check)
    ▼
 @ui.form.validate (custom JS expression — requires @atscript/ui-fns)
 ```
@@ -54,7 +54,8 @@ the validator's format-specific message.
 
 ::: tip Optional + required
 `field?: string` with `@meta.required` means "if present, can't be
-empty". vue-form does **not** paint the required marker on these.
+empty". It shows the [required marker](#the-required-marker) only on a
+business edit form, where emptying it fails.
 
 Since atscript 0.1.103 such a field rejects `null` (it may only be
 omitted), and `""` fails `@meta.required` too. Emptied on a create form it is
@@ -253,6 +254,7 @@ What a default input writes when the user deletes its whole value:
 | number, decimal, long (a text input), date, datetime, time                                                           | `null`                             | `undefined`                            | `null`                                          |
 | select over its own options (literal union, `@ui.form.options`) — the empty option                                   | (no empty option)                  | `undefined`                            | `null`                                          |
 | reference — the picker's ×, a dictionary dropdown's empty option, plain-text input, a foreign key with no value help | `""` for a string key, else `null` | `undefined`                            | `null`                                          |
+| checkbox — unchecked (it is clicked, not emptied; see below)                                                         | `false`                            | `undefined`                            | `false`                                         |
 
 An **edit form** is one whose def is built with `mode: "edit"` —
 `createAsFormDef(type, undefined, { mode: "edit" })` or
@@ -341,6 +343,49 @@ calls [`normalizeLoadedEmpty`](/api/ui#normalizeloadedempty-def-value-opts).
   conflicts. Give the field `@expect.minLength 1` (it then empties to `null`)
   or `@ui.form.optionalMode 'technical'`.
   :::
+
+### The required marker
+
+_Since 0.1.208._ A field shows as required — the `*` after its label and
+`aria-required` on its input — when the value the field is left with once the
+user empties it (the table above) is one the validator refuses. One rule,
+[`isFieldRequired`](/api/ui#isfieldrequired-field-opts), for `<AsField>` and
+the `required` prop a [custom control](/forms/custom-components#the-contract)
+gets:
+
+- A required number, decimal, long, date, datetime, time or selection is
+  marked, in the technical mode too: it empties to `null`. So is a required
+  foreign-key picker, or one over a number key: emptied, it holds no key. A
+  `@ui.valueHelp` binding on a plain string field empties to `""`, which is
+  valid, so it is not marked.
+- Required text is marked only when its type refuses `""` — `@meta.required`,
+  an `@expect.pattern`, `string.email` and the other string formats, an
+  `@expect.minLength` of 1 or more. A plain `title: string` takes `""` and is
+  not marked.
+- A required checkbox is marked only with `@meta.required` (it must be
+  checked): unchecked, it holds `false`.
+- A required array is marked when it refuses `[]` — an `@expect.minLength` of
+  1 or more: with every item removed it holds `[]`. A tuple or an object is not
+  marked: it keeps its positions / fields, each marked on its own.
+- A union is marked by the variant it shows: that variant's emptied value,
+  judged by the union's rules. `@meta.required note: string | null` showing its
+  text input is marked (`""` fails); `amount: string | number` is marked while
+  it shows its number input (`null` is neither) and not while it shows its
+  text input.
+- An optional field is never marked in the technical mode or on a create
+  form — emptied, it is unset. On a business edit form it holds its empty
+  value: an optional `@meta.required` text field is marked there, as `null`
+  fails.
+- Never marked: a read-only field (`@meta.readonly`, `@ui.form.fn.readonly`
+  or an enclosing field's lock), a field the server owns, a phantom field, an
+  object section, and an optional array, tuple or union.
+- Only the type's rules count — its kind, `@expect.*` and `@meta.required`;
+  a `@ui.form.validate` rule is not asked, as it may read other fields.
+
+Before 0.1.208 a required field showed the marker for `@meta.required` alone —
+a required number, date or selection showed none. An optional `@meta.required`
+field showed no `*` but had `aria-required="true"`; now it has neither on a
+create or technical form, and both on a business edit form.
 
 ### Technical mode: the tri-state
 

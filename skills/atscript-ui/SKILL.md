@@ -111,6 +111,8 @@ import {
   FieldResolver,
   resolveFieldProp,
   resolveFormProp,
+  isFieldHidden, // + isFieldDisabled(prop, scope), isFieldReadonly(field, scope) (0.1.208+): a field's own flags
+  getDeclaredFormAction, // (def, id) → { id, withData } | undefined (0.1.208+); the list: getDeclaredFormActions(def)
   // path helpers
   getByPath,
   setByPath,
@@ -126,6 +128,7 @@ import {
   setDefaultOptionalMode, // app-wide, once at startup
   resolveOptionalMode, // field annotation ▸ form mode ▸ app default
   emptiedValue, // what an emptied input writes (+ type TOptionalMode)
+  isFieldRequired, // the required marker: emptied value refused by the validator; a required array `[]`, a union by its `variant` (0.1.208+)
   // error maps
   validatorErrorsToMap, // validator errors → Record<path, message>; root error → "__form", first per path wins (0.1.158+)
   FORM_ERROR_KEY, // "__form" (0.1.158+)

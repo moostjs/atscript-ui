@@ -218,7 +218,7 @@ const csv = toCsv(
 An export that must run **server-side** (a big report, a signed URL) is
 still best modelled as a `processor: 'custom'` table action matched by
 name in `@action` — see
-[Actions & Selection](/tables/actions#custom-actions). Use the native
+[Actions & Selection](/tables/actions#the-action-emit). Use the native
 hook when the data the user sees is the data they want.
 
 ## DOs and DON'Ts

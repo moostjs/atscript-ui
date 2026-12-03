@@ -1,6 +1,9 @@
 import { mount } from "@vue/test-utils";
-import { defineComponent, h, reactive } from "vue";
+import { defineComponent, h, nextTick, reactive } from "vue";
 import { describe, expect, it, vi } from "vitest";
+import { defineAnnotatedType } from "@atscript/typescript/utils";
+import { createFormDef } from "@atscript/ui";
+import { AsForm, createDefaultTypes } from "@atscript/vue-form";
 import AsConsentArray from "../components/as-consent-array.vue";
 
 type ConsentItem = { id: string; text: string; required?: string };
@@ -114,4 +117,40 @@ describe("AsConsentArray", () => {
   // deliberately omits that wiring, so the gate stays closed here.
   // End-to-end coverage lives in `tests/e2e/o-aooth-components/
   // section-36-aooth-components.spec.ts` (cases A5/A6/A9).
+});
+
+describe("AsConsentArray in a form", () => {
+  // WHY: a submit ran the form's validator only — an unchecked required consent did not block it.
+  it("an unchecked required consent blocks the submit", async () => {
+    const consents = defineAnnotatedType("array").of(
+      defineAnnotatedType().designType("string").$type,
+    );
+    consents.annotate("ui.form.component" as never, "consent" as never);
+    const type = defineAnnotatedType("object").prop("consents", consents.$type).$type;
+    const Consent = defineComponent({
+      inheritAttrs: false,
+      setup:
+        (_, { attrs }) =>
+        () =>
+          h(AsConsentArray, { ...attrs, pendingConsents: sampleConsents }),
+    });
+    const formData = reactive({ value: { consents: ["privacy"] } });
+    const wrapper = mount(AsForm as any, {
+      props: {
+        def: createFormDef(type),
+        formData,
+        types: createDefaultTypes(),
+        components: { consent: Consent },
+      },
+    });
+    const submit = () => (wrapper.vm as unknown as { submit: () => unknown }).submit();
+    expect(submit()).toEqual({
+      ok: false,
+      errors: [{ path: "consents", message: "Terms are mandatory" }],
+    });
+    expect(wrapper.emitted("submit")).toBeUndefined();
+    formData.value.consents = ["privacy", "tos"];
+    await nextTick();
+    expect(submit()).toMatchObject({ ok: true });
+  });
 });

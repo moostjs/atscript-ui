@@ -1,4 +1,4 @@
-import { defineAnnotatedType } from "@atscript/typescript/utils";
+import { defineAnnotatedType, type TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import {
   META_LABEL,
   UI_FORM_DISABLED,
@@ -7,6 +7,7 @@ import {
   UI_FORM_FN_LABEL,
   UI_FORM_FN_OPTIONS,
   UI_FORM_HIDDEN,
+  createFormDef,
   getResolver,
   resolveFieldProp,
   resolveFormProp,
@@ -158,6 +159,9 @@ describe("DynamicFieldResolver", () => {
 
 // ── buildFieldEntry ──────────────────────────────────────────
 
+/** The field a form of `prop`'s type renders. */
+const fieldOf = (prop: TAtscriptAnnotatedType) => createFormDef(prop).rootField;
+
 describe("buildFieldEntry", () => {
   beforeAll(() => {
     installDynamicResolver();
@@ -168,7 +172,7 @@ describe("buildFieldEntry", () => {
     prop.metadata.set(UI_FORM_DISABLED as keyof AtscriptMetadata, true as never);
 
     const baseScope: TFnScope = { v: "test", data: {}, context: {}, entry: undefined };
-    const scope = buildFieldEntry(prop, baseScope, "name");
+    const scope = buildFieldEntry(fieldOf(prop), baseScope, "name");
 
     expect(scope.entry).toBeDefined();
     expect(scope.entry!.field).toBe("name");
@@ -190,7 +194,7 @@ describe("buildFieldEntry", () => {
       context: {},
       entry: undefined,
     };
-    const scope = buildFieldEntry(prop, baseScope, "field1");
+    const scope = buildFieldEntry(fieldOf(prop), baseScope, "field1");
 
     expect(scope.entry!.disabled).toBe(true);
   });
@@ -199,15 +203,13 @@ describe("buildFieldEntry", () => {
     const prop = defineAnnotatedType().designType("string").$type;
 
     const baseScope: TFnScope = { v: "test", data: {}, context: {}, entry: undefined };
-    const scope = buildFieldEntry(prop, baseScope, "myField", {
-      name: "custom",
-      type: "textarea",
+    const scope = buildFieldEntry(fieldOf(prop), baseScope, "myField", {
       disabled: false,
       hidden: true,
     });
 
-    expect(scope.entry!.name).toBe("custom");
-    expect(scope.entry!.type).toBe("textarea");
+    expect(scope.entry!.name).toBe("myField");
+    expect(scope.entry!.type).toBe("text");
     expect(scope.entry!.disabled).toBe(false);
     expect(scope.entry!.hidden).toBe(true);
   });
@@ -220,7 +222,7 @@ describe("buildFieldEntry", () => {
     );
 
     const baseScope: TFnScope = { v: "test", data: {}, context: {}, entry: undefined };
-    const scope = buildFieldEntry(prop, baseScope, "choice");
+    const scope = buildFieldEntry(fieldOf(prop), baseScope, "choice");
 
     expect(scope.entry!.options).toEqual(["a", "b", "c"]);
   });
@@ -229,7 +231,7 @@ describe("buildFieldEntry", () => {
     const prop = defineAnnotatedType().designType("string").$type;
 
     const baseScope: TFnScope = { v: "", data: {}, context: {}, entry: undefined };
-    const scope = buildFieldEntry(prop, baseScope, "address.city");
+    const scope = buildFieldEntry(fieldOf(prop), baseScope, "address.city");
 
     expect(scope.entry!.name).toBe("city");
     expect(scope.entry!.field).toBe("address.city");

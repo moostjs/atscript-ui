@@ -141,37 +141,32 @@ See [Validation](/forms/validation) for end-to-end usage.
 
 ## Helpers
 
-### `buildFieldEntry(prop, baseScope, path, opts?)`
+### `buildFieldEntry(field, baseScope, path, opts?)`
 
-Implements the dual-scope pattern used by the resolver and the validator plugin:
-
-1. Resolve constraints (`disabled`, `hidden`, `readonly`) from `baseScope`.
-2. Assemble a `TFieldEvaluated` entry object.
-3. Build the full scope `{ ...baseScope, entry }`.
-4. Resolve `options` against the full scope (so option expressions can read the entry's `type` / `disabled`).
+`baseScope` with the field's evaluated `entry` — the `entry` of a `@ui.form.fn.*` fn and of a `@ui.form.validate` rule. The one builder: `<AsField>`, `useAsFieldScope().scopeFor(field, { withEntry: true })` and the validator plugin all build it here.
 
 ```typescript
 function buildFieldEntry(
-  prop: TAtscriptAnnotatedType,
+  field: FormFieldDef,
   baseScope: TFnScope,
   path: string,
   opts?: TBuildFieldEntryOpts,
 ): TFnScope;
 
-type TBuildFieldEntryOpts = Partial<
-  Pick<
-    TFieldEvaluated,
-    "name" | "type" | "component" | "optional" | "disabled" | "hidden" | "readonly"
-  >
-> & {
+/** The field's own flags when the caller resolved them already; else resolved in `baseScope`. */
+type TBuildFieldEntryOpts = Partial<Pick<TFieldEvaluated, "disabled" | "hidden" | "readonly">> & {
   /** Since 0.1.170: translates the model's option labels of `entry.options` (`useAsModelTexts()()`). */
   modelT?: UserTextT;
 };
 ```
 
-The returned scope is the full evaluation scope (with `entry` populated). Use it when invoking other compiled fns that depend on resolved field state.
+- `path` is the field's path in the form data — `entry.field`; its last segment is `entry.name`. `entry.type` and `entry.component` are the field def's (`FormFieldDef.type`, `.component`), `entry.optional` its prop's.
+- `disabled`, `hidden` and `readonly` are the field's own state in `baseScope` — [`isFieldDisabled`, `isFieldHidden`, `isFieldReadonly`](/api/ui#standalone-helpers) (a server-owned field is read-only) — unless `opts` gives them: always booleans.
+- `options` are resolved in the full scope `{ ...baseScope, entry }`, so an options fn reads the entry too. `opts.modelT` (_since 0.1.170_) translates the static option labels (`@ui.form.options`, `@ui.literalLabel`) of a type compiled into the client, with the source text as the key; omit it for a served type, which arrives translated. The default boolean labels are worded with `baseScope.t`. See [Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
 
-`opts.modelT` (_since 0.1.170_) translates the static option labels (`@ui.form.options`, `@ui.literalLabel`) of a type compiled into the client, with the source text as the key; omit it for a served type, which arrives translated. The default boolean labels are worded with `baseScope.t`. See [Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
+The validator plugin judges a node as the field a form of its type renders (`createFormDef(node).rootField`), at its path in the form data (`TValidatorContext.path` joined with the walk's path), so a rule gets the same `entry` live and at submit.
+
+_Changed in 0.1.208:_ it took the prop (`buildFieldEntry(prop, baseScope, path, opts?)`) and `opts` could set `name`, `type`, `component` and `optional`; without them `type` was `@ui.form.type` / `@ui.type` or `"text"` — a number field's rule got `"text"` — and the flags could be `undefined`. A live `@ui.form.validate` rule got `field: ""`; an `@ui.form.fn.*` fn of a field in an array row got the path inside the row (`qty`, not `rows.0.qty`).
 
 ## Types
 
@@ -223,7 +218,7 @@ type TComputed<T> = T | ((scope: TFnScope) => T);
 
 ### `TFieldEvaluated`
 
-Resolved per-field snapshot passed to validators and computed annotations as `entry`.
+Resolved per-field snapshot passed to validators and computed annotations as `entry` — built by [`buildFieldEntry`](#buildfieldentry-field-basescope-path-opts): `field` is the path in the form data, `name` its last segment.
 
 ```typescript
 interface TFieldEvaluated {
@@ -249,12 +244,17 @@ interface TValidatorContext {
   context: Record<string, unknown>;
   /** The rules' `t`; a string result is reported through it. Default: the active UI texts. */
   t?: UiT;
+  /**
+   * Since 0.1.208: where the validated value sits in the form data — a field validated on its
+   * own is walked from `""`, so its rules' `entry.field` starts here. Default `""`.
+   */
+  path?: string;
 }
 ```
 
 ### `TBuildFieldEntryOpts`
 
-Defined above next to [`buildFieldEntry`](#helpers).
+Defined above next to [`buildFieldEntry`](#buildfieldentry-field-basescope-path-opts).
 
 ## Security
 
@@ -268,7 +268,7 @@ A page served with a Content-Security-Policy needs `script-src 'unsafe-eval'` to
 
 - Every fn string is compiled once and cached in `FNPool` for the lifetime of the process. Identical strings on different fields share the same compiled function.
 - `hasComputedAnnotations` short-circuits Vue's per-keystroke re-resolution: fields where every annotation is static skip the resolver loop entirely. The `FormFieldDef.allStatic` flag mirrors this on the form side.
-- `buildFieldEntry` resolves constraints once, then reuses the entry across `options` and validator evaluation in the same submit pass.
+- `buildFieldEntry` resolves constraints once, then reuses the entry across `options` and the rules of one node.
 
 ## Cross-links
 

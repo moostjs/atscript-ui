@@ -367,7 +367,7 @@ for the broader shortcut tree.
 ## Reference
 
 - Types and helpers: [finish-screen envelope](/api/moost-wf#finish-screen-envelope) (`@atscript/moost-wf`)
-- Default component and client wiring: [`AsWfForm`](/api/vue-wf#component-—-aswfform) (`@atscript/vue-wf`)
+- Default component and client wiring: [`AsWfForm`](/api/vue-wf#component-aswfform) (`@atscript/vue-wf`)
 
 ## Where to go next
 

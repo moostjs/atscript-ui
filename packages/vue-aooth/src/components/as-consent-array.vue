@@ -7,6 +7,7 @@ import {
   type TAsComponentProps,
 } from "@atscript/vue-form";
 import { fieldText, META_LABEL } from "@atscript/ui";
+import { consentRule } from "../rules";
 import type { AsConsentArrayItem } from "../types";
 
 const props = defineProps<
@@ -39,26 +40,18 @@ const explicitLabel = computed<string | undefined>(() => {
 
 // Register an additional field-state entry alongside the one AsField
 // already created. `formState.register` is keyed by Symbol, so two
-// registrations under the same path coexist; both rules run at submit
-// time, and the gating (touched / blur / freshFields / firstSubmitHappened)
-// is shared via the injected formState — no local touched ref needed.
+// registrations under the same path coexist; a submit runs this rule beside
+// the form's validator and is refused while it fails. The gating (touched /
+// blur / freshFields / firstSubmitHappened) is shared via the injected
+// formState — no local touched ref needed.
 const { error: localError, onBlur } = useAsField<string[]>({
   getValue: () => props.model.value ?? [],
   setValue: (v) => {
     props.model.value = v;
   },
-  rules: [
-    (value) => {
-      for (const c of consents.value) {
-        if (c.required && !value.includes(c.id)) {
-          // First missing required item wins for the form-level error
-          // string — per-item rendering still surfaces every miss below.
-          return c.required;
-        }
-      }
-      return true;
-    },
-  ],
+  // The first missing required consent words the field's error; every miss
+  // still shows under its own row below.
+  rules: [consentRule(consents)],
   path: () => props.path,
 });
 
@@ -73,14 +66,13 @@ const { error: localError, onBlur } = useAsField<string[]>({
 const showRequiredErrors = computed(() => !!localError.value);
 
 // Per-item error surface — pinpoints each missing required consent
-// with its own backend-supplied message. Gated by `showRequiredErrors`
-// so messages only appear after the form considers validation active.
+// with its own backend-supplied message (the group's rule, one row at a
+// time). Gated by `showRequiredErrors` so messages only appear after the
+// form considers validation active.
 function errorFor(item: AsConsentArrayItem): string | undefined {
   if (!showRequiredErrors.value) return undefined;
-  if (!item.required) return undefined;
-  const value = props.model.value ?? [];
-  if (value.includes(item.id)) return undefined;
-  return item.required;
+  const verdict = consentRule([item])(props.model.value);
+  return verdict === true ? undefined : verdict;
 }
 
 function commit(id: string, on: boolean) {

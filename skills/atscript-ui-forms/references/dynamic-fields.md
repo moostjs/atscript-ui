@@ -70,8 +70,8 @@ export interface TFnScope<V = unknown, D = Record<string, unknown>, C = Record<s
 
 ```typescript
 export interface TFieldEvaluated {
-  field: string; // dotted path
-  type: string; // resolved field type ('text', 'select', ...)
+  field: string; // the field's path in the form data (`rows.0.qty` in an array row; 0.1.208+)
+  type: string; // the field def's type ('text', 'number', 'select', ...)
   component?: string; // @ui.form.component value
   name: string; // last path segment
   disabled?: boolean;
@@ -83,6 +83,8 @@ export interface TFieldEvaluated {
 ```
 
 `data` is the unwrapped domain data — already de-referenced from the `{ value: ... }` container. `context` is whatever you passed to `<AsForm :form-context>`.
+
+`entry` has ONE builder (0.1.208+): `buildFieldEntry(field, baseScope, path, opts?)` from `@atscript/ui-fns` (takes the `FormFieldDef`; it took the prop) — `<AsField>`, `useAsFieldScope().scopeFor` and the `@ui.form.validate` plugin. A rule sees the same `entry` live and at submit (`field` the path in the form data, `type` / `component` the def's — a number field is `"number"`, was `"text"`; flags always booleans: core `isFieldDisabled(prop, scope)` / `isFieldHidden` / `isFieldReadonly(field, scope)`, derived → read-only); a field validated on its own passes its path as `createFieldValidator(...)(value, { data, context, t, path })` (`TValidatorContext.path`).
 
 Form-level functions — root-interface `@ui.form.fn.title`, `@ui.form.fn.description`, `@ui.form.fn.submit.text`, `@ui.form.fn.submit.disabled` — compile via `compileTopFn`:
 

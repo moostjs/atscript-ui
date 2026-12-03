@@ -70,6 +70,7 @@ export {
   META_DEFAULT,
   META_SENSITIVE,
   EXPECT_MAX_LENGTH,
+  EXPECT_ARRAY_UNIQUE_ITEMS,
   // Form dynamic
   UI_FORM_FN_PREFIX,
   UI_FORM_FN_LABEL,
@@ -125,7 +126,7 @@ export type { TOptionalMode } from "./form/optional-mode";
 export { normalizeLoadedEmpty } from "./form/loaded-empty";
 
 // ── Declared form actions (host-fired action gating) ────────
-export { getDeclaredFormActions } from "./form/form-actions";
+export { getDeclaredFormActions, getDeclaredFormAction } from "./form/form-actions";
 export type { FormActionInfo } from "./form/form-actions";
 
 // ── Field resolver (extensible) ─────────────────────────────
@@ -140,6 +141,8 @@ export {
   resolveStatic,
   hasComputedAnnotations,
   isFieldHidden,
+  isFieldDisabled,
+  isFieldReadonly,
   getFieldMeta,
   hasFieldMeta,
   asArray,
@@ -177,6 +180,7 @@ export {
   getDefaultValidatorPlugins,
   isContainerKind,
   UI_FORM_VALIDATE_ERROR_CODE,
+  isFieldRequired,
 } from "./form/validate";
 export type {
   FormValidator,
@@ -187,7 +191,7 @@ export type {
 // ── Form diff engine (framework-agnostic) ───────────────────
 export { buildFormDiff, deepEqual } from "./form/diff";
 export { omitSkippedNavFields } from "./form/skipped-nav";
-export { omitDerivedFields } from "./form/omit-derived";
+export { omitDerivedFields, formPayload } from "./form/omit-derived";
 export type { FormDiffResult, FormDiffOptions, FormFieldChange } from "./form/diff";
 
 // ── Per-field dirty predicate (framework-agnostic) ──────────

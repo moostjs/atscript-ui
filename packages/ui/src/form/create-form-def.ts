@@ -16,12 +16,14 @@ import type {
   FormUnionFieldDef,
   FormUnionVariant,
 } from "./types";
+import { isArrayField } from "./types";
 import { getFieldMeta, hasComputedAnnotations } from "../shared/field-resolver";
 import {
   DB_COLUMN_DERIVED,
   DB_COLUMN_VERSION,
   DB_COMPUTE,
   DB_COMPUTE_HOST,
+  EXPECT_ARRAY_UNIQUE_ITEMS,
   META_DESCRIPTION,
   META_LABEL,
   UI_FORM_COMPONENT,
@@ -218,6 +220,7 @@ function buildFormDef(
     name: "",
     allStatic: false,
     pushDown: false,
+    component: getFieldMeta(type, UI_FORM_COMPONENT),
   } as FormObjectFieldDef;
   const def: FormDef = { type, rootField, fields, mainFields: fields, pushDownFields: [], flatMap };
   rootField.objectDef = def;
@@ -492,6 +495,7 @@ function buildFieldDef(
     allStatic,
     pushDown,
     valueHelpInfo,
+    component: getFieldMeta(prop, UI_FORM_COMPONENT),
     ...(derived && { derived: true as const }),
   };
   // Structured kinds (array, object, tuple, multi-variant union) need to
@@ -521,12 +525,15 @@ function buildFieldDef(
       isPureLiteralUnion(arrayType.of);
     const isTags = customType === "tags" || (customType === "multiselect" && !hasOptions);
     const isMultiselect = customType === "multiselect" || hasOptions;
+    const item = arrayType.of.type;
     return {
       ...base,
       type: "array",
       customType: isTags ? "tags" : isMultiselect ? "multiselect" : customType,
       itemType: arrayType.of,
       itemField: labelledBy(createFieldDef("", arrayType.of, write), prop),
+      uniqueItems: prop.metadata.has(EXPECT_ARRAY_UNIQUE_ITEMS),
+      numericItems: item.kind === "" && item.designType === "number",
     } as FormArrayFieldDef;
   }
 
@@ -749,6 +756,15 @@ function createUnionVariants(typeDef: TAtscriptAnnotatedType, write: TWrite): Fo
   for (const item of items) {
     const v = createVariant(item, write);
     if (v.itemField) labelledBy(v.itemField, typeDef);
+    // The union's own constraints apply to its branches, as the validator applies them: an
+    // `@expect.array.uniqueItems` nullable array (`T[] | null`) refuses a duplicate too.
+    if (
+      v.itemField &&
+      isArrayField(v.itemField) &&
+      typeDef.metadata.has(EXPECT_ARRAY_UNIQUE_ITEMS)
+    ) {
+      v.itemField.uniqueItems = true;
+    }
     if (items.length > 1) {
       v.label = `${String(variants.length + 1)}. ${v.label}`;
     }

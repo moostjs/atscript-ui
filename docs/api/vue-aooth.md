@@ -10,6 +10,7 @@ Custom Vue 3 form-field components for [Aooth](https://aooth.moost.org)-flavoure
 - [Component — AsQrCode](#component-asqrcode)
 - [Component — AsCopy](#component-ascopy)
 - [Component — AsSsoProviders](#component-asssoproviders)
+- [Rules for a component of your own](#rules-for-a-component-of-your-own)
 - [Custom-component patterns used](#custom-component-patterns-used)
 
 ## Subpath
@@ -33,6 +34,9 @@ import AsSsoProviders from "@atscript/vue-aooth/as-sso-providers";
 
 // descriptor types (prop payload item shapes)
 import type { AsConsentArrayItem, AsPasswordRulesPolicy, AsSsoProvider } from "@atscript/vue-aooth";
+
+// the rules behind AsPasswordRules / AsConsentArray (since 0.1.208)
+import { consentRule, evaluatePasswordPolicies } from "@atscript/vue-aooth";
 ```
 
 None of the five are auto-resolved — all are Tier-2 swap targets. Register them by name in `<AsForm :components>` and tag the field with `@ui.form.component`. The narrative guide with end-to-end examples lives at [Forms · Aooth components](/forms/aooth-components).
@@ -43,7 +47,7 @@ The descriptor types behind the custom props are exported too — use them to ty
 - `AsPasswordRulesPolicy` — one `policies` entry for [`AsPasswordRules`](#component-aspasswordrules).
 - `AsSsoProvider` — one `providers` entry for [`AsSsoProviders`](#component-asssoproviders).
 
-## Component — AsConsentArray
+## Component — AsConsentArray {#component-asconsentarray}
 
 Multi-consent checkbox group. The bound value is a `string[]` containing the ids of every checked consent. When the source list is empty, the entire field is suppressed — useful for "show the legal block only when the backend says it has new consents to collect".
 
@@ -74,7 +78,7 @@ interface AsConsentArrayProps extends TAsComponentProps<string[]> {
 - One row per `pendingConsents` entry. The whole shell is hidden when `pendingConsents` is empty or omitted.
 - A required consent renders an asterisk marker on its label. Missing required consents surface their `required` message inline beneath the row (the shell-level error footer is suppressed to avoid duplication).
 - Consent text is parsed for markdown links `[label](url)`. Only `http://`, `https://`, and `mailto:` URLs render as anchors; any other scheme falls back to the verbatim source string so dangerous schemes (e.g. `javascript:`) can't sneak through.
-- Validation runs through `useAsField` — registered alongside the field-state entry `<AsField>` already provides, so all rules run at submit time and external errors propagate.
+- Validation runs through `useAsField` — registered alongside the field-state entry `<AsField>` already provides: a submit is refused while a required consent is unchecked (since 0.1.208; see [`useAsState`](/api/vue-form#useasstate-options)), and external errors propagate.
 - The committed array preserves insertion order — checks append, unchecks remove. The display order follows `pendingConsents`.
 
 ### How to wire
@@ -128,7 +132,7 @@ const formContext = {
 </template>
 ```
 
-## Component — AsPasswordRules
+## Component — AsPasswordRules {#component-aspasswordrules}
 
 Display-only readout of password-policy fulfilment. Pair it with a sibling password field; the component re-evaluates on every password keystroke and toggles each row's met / unmet state.
 
@@ -210,7 +214,7 @@ const formContext = {
 </template>
 ```
 
-## Component — AsQrCode
+## Component — AsQrCode {#component-asqrcode}
 
 Phantom field that renders an SVG QR code from any string. Primarily used for TOTP enrolment: for `otpauth://` URIs it also surfaces the `?secret=` query param beneath the SVG as a manual-entry fallback for users who can't scan.
 
@@ -257,7 +261,7 @@ export interface EnrolStep {
 
 `totpUri` is supplied from `formContext` (server-side via `@wf.context.pass 'totpUri'` on a workflow form). See [Phantom vs data-bound](/forms/aooth-components#phantom-vs-data-bound) for the full pattern.
 
-## Component — AsCopy
+## Component — AsCopy {#component-ascopy}
 
 Phantom field that surfaces a one-shot string with a read-only input and a Copy button. Click writes through `navigator.clipboard.writeText` and swaps the button label to "Copied" for ~1.5 s; focusing the input selects the full value for fallback Ctrl+C / Cmd+C copy.
 
@@ -293,7 +297,7 @@ export interface ShareStep {
 
 Use it for magic links, share tokens, generated identifiers — any one-off value the user needs to paste somewhere else.
 
-## Component — AsSsoProviders
+## Component — AsSsoProviders {#component-asssoproviders}
 
 SSO / social-login provider picker. Renders providers as a main stack of full-width buttons; any provider flagged `secondary: true` drops below an "or" divider as a compact chip. Each provider button is a one-click action — clicking selects the provider (writes its id to the bound model) _and_ fires the field's `@ui.form.action` in a single click, so there is no separate submit button. The bound value is the selected provider id. When the source list is empty the entire field is suppressed.
 
@@ -386,6 +390,53 @@ function onAction(name: string, data: { ssoProvider?: string }) {
     :components="components"
     @action="onAction"
   />
+</template>
+```
+
+## Rules for a component of your own
+
+_Since 0.1.208._ The rules `AsPasswordRules` and `AsConsentArray` apply are exported, so a component that replaces either keeps them.
+
+```typescript
+interface AsPasswordPolicyResult {
+  description: string;
+  passed: boolean;
+}
+
+function evaluatePasswordPolicies(
+  policies: readonly AsPasswordRulesPolicy[] | undefined,
+  password: string | undefined,
+  t?: UiT,
+): AsPasswordPolicyResult[];
+
+function consentRule(
+  consents: MaybeRefOrGetter<readonly AsConsentArrayItem[] | undefined>,
+): (value: readonly string[] | undefined) => true | string;
+```
+
+- `evaluatePasswordPolicies` — each policy with whether `password` meets it, in order: what `AsPasswordRules` shows. A `rule` is compiled with `compileFieldFn` and gets the password first and `t` last — pass the app's (`useAsTexts().t` from `@atscript/vue-form/locale`); the active UI texts when omitted. An empty password meets none; a rule that throws is unmet, logged once per rule.
+- `consentRule` — the validation rule of a consent group: `true` when the value holds the id of every required consent, else the first missing one's `required` message. Pass it to [`useAsField`](/api/vue-form#useasfield-opts) in your control: `useAsField({ getValue, setValue, rules: [consentRule(() => props.pendingConsents)], path: () => props.path })`. The list is read when the rule runs — a ref or a getter stays current.
+
+```vue
+<script setup lang="ts">
+import { computed } from "vue";
+import type { TAsComponentProps } from "@atscript/vue-form";
+import { useAsTexts } from "@atscript/vue-form/locale";
+import { evaluatePasswordPolicies, type AsPasswordRulesPolicy } from "@atscript/vue-aooth";
+
+const props = defineProps<
+  TAsComponentProps & { policies?: AsPasswordRulesPolicy[]; password?: string }
+>();
+const { t } = useAsTexts();
+const rows = computed(() => evaluatePasswordPolicies(props.policies, props.password, t));
+</script>
+
+<template>
+  <ul>
+    <li v-for="row in rows" :key="row.description" :class="{ met: row.passed }">
+      {{ row.description }}
+    </li>
+  </ul>
 </template>
 ```
 

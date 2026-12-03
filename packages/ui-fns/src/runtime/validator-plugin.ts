@@ -1,11 +1,14 @@
-import type { TValidatorPlugin } from "@atscript/typescript/utils";
+import type { TAtscriptAnnotatedType, TValidatorPlugin } from "@atscript/typescript/utils";
 import {
   UI_FORM_VALIDATE,
   UI_FORM_VALIDATE_ERROR_CODE,
   asArray,
+  createFormDef,
   getFieldMeta,
   getUiTexts,
   isContainerKind,
+  joinPath,
+  type FormFieldDef,
   type UiT,
 } from "@atscript/ui";
 import { buildFieldEntry } from "./dynamic-resolver";
@@ -17,6 +20,21 @@ export interface TValidatorContext {
   context: Record<string, unknown>;
   /** The rules' `t` and the language of their messages; the active UI texts when omitted. */
   t?: UiT;
+  /**
+   * Where the validated value sits in the form data — a field validated on its
+   * own (`createFieldValidator`) is walked from `""`: its path, so a rule's
+   * `entry.field` is the one a submit gives. `""` when omitted. Since 0.1.208.
+   */
+  path?: string;
+}
+
+/** Per node: the field a form of its type renders — the `type` and `component` of its `entry`. */
+const fieldOfNode = new WeakMap<TAtscriptAnnotatedType, FormFieldDef>();
+
+function fieldOf(node: TAtscriptAnnotatedType): FormFieldDef {
+  let field = fieldOfNode.get(node);
+  if (!field) fieldOfNode.set(node, (field = createFormDef(node).rootField));
+  return field;
 }
 
 /**
@@ -37,7 +55,9 @@ function containerShapeMismatch(kind: string, value: unknown): boolean {
  *
  * The rule receives `(value, data, context, entry)`: `value` is the node's own
  * value (the whole object for an interface / object-type rule), `data` is the
- * form data passed in the validation context.
+ * form data passed in the validation context, `entry` the node's field
+ * ({@link buildFieldEntry}): the field a form of its type renders, at its path
+ * in the form data.
  *
  * On a leaf, a failing rule ends that leaf's validation (`@expect.*` is not
  * checked). On an object / array / tuple, a failing rule is recorded at the
@@ -65,10 +85,10 @@ export function uiFnsValidatorPlugin(): TValidatorPlugin {
     const data = fnsCtx?.data ?? {};
     const context = fnsCtx?.context ?? {};
 
-    // Build entry + full scope via dual-scope utility (`t` resolved once for every rule)
+    // The rules' scope with the node's `entry` (`t` resolved once for every rule)
     const t = fnsCtx?.t ?? getUiTexts().t;
     const baseScope = { v: value, data, context, entry: undefined, t };
-    const scope = buildFieldEntry(def, baseScope, ctx.path);
+    const scope = buildFieldEntry(fieldOf(def), baseScope, joinPath(fnsCtx?.path ?? "", ctx.path));
 
     // Run custom validators with full scope
     const fns = asArray(hasValidators);

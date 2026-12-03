@@ -1,35 +1,28 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import type {
   FieldResolver,
+  FormFieldDef,
   TFormEntryOptions,
   TResolveOptions,
   UiT,
   UserTextT,
 } from "@atscript/ui";
 import {
-  META_READONLY,
-  UI_FORM_COMPONENT,
-  UI_FORM_DISABLED,
   UI_FORM_FN_ATTR,
   UI_FORM_FN_DESCRIPTION,
-  UI_FORM_FN_DISABLED,
-  UI_FORM_FN_HIDDEN,
   UI_FORM_FN_HINT,
   UI_FORM_FN_LABEL,
   UI_FORM_FN_OPTIONS,
   UI_FORM_FN_PLACEHOLDER,
   UI_FORM_FN_PREFIX,
-  UI_FORM_FN_READONLY,
   UI_FORM_FN_SUBMIT_TEXT,
   UI_FORM_FN_TITLE,
-  UI_FORM_HIDDEN,
-  UI_FORM_TYPE,
   UI_TABLE_FN_ATTR,
   UI_TABLE_FN_PREFIX,
-  UI_TYPE,
   asArray,
-  getFieldMeta,
-  resolveFieldProp,
+  isFieldDisabled,
+  isFieldHidden,
+  isFieldReadonly,
   resolveOptions,
   resolveStatic,
 } from "@atscript/ui";
@@ -85,12 +78,9 @@ function translateResult(fnKey: string, result: unknown, scope: TFnScope): unkno
   return result;
 }
 
-/** Options for buildFieldEntry — allows pre-resolved overrides. */
+/** Options for {@link buildFieldEntry}. */
 export type TBuildFieldEntryOpts = Partial<
-  Pick<
-    TFieldEvaluated,
-    "name" | "type" | "component" | "optional" | "disabled" | "hidden" | "readonly"
-  >
+  Pick<TFieldEvaluated, "disabled" | "hidden" | "readonly">
 > & {
   /**
    * Translates the texts the model declares (the option labels of `entry.options`): the app's
@@ -207,55 +197,40 @@ function resolveAnnotatedProp<T>(
 // ── buildFieldEntry (dual-scope pattern) ─────────────────────
 
 /**
- * Builds a `TFieldEvaluated` entry and returns a full scope containing it.
+ * `baseScope` with `field`'s evaluated `entry` — the `entry` of a
+ * `@ui.form.fn.*` fn and of a `@ui.form.validate` rule; the one builder of
+ * `<AsField>`, `useAsFieldScope` and the validator plugin.
  *
- * Implements the dual-scope pattern:
- * 1. Resolve constraints (disabled/hidden/readonly) from `baseScope`
- * 2. Assemble the entry object
- * 3. Build full scope (`{ ...baseScope, entry }`)
- * 4. Resolve options into the entry using the full scope
+ * `path` is the field's path in the form data: `entry.field`, its last
+ * segment `entry.name`. `entry.type` and `entry.component` are the field
+ * def's; `disabled`, `hidden` and `readonly` its own state in `baseScope`
+ * (`isFieldDisabled`, `isFieldHidden`, `isFieldReadonly`) unless `opts` gives
+ * them; `options` are resolved in the full scope, so an options fn reads the
+ * entry too.
  */
 export function buildFieldEntry(
-  prop: TAtscriptAnnotatedType,
+  field: FormFieldDef,
   baseScope: TFnScope,
   path: string,
   opts?: TBuildFieldEntryOpts,
 ): TFnScope {
-  const boolOpts = { staticAsBoolean: true } as const;
-  const scopeAsRecord = baseScope as unknown as Record<string, unknown>;
-
+  const prop = field.prop;
+  const base = baseScope as unknown as Record<string, unknown>;
   const entry: TFieldEvaluated = {
     field: path,
-    type:
-      opts?.type ??
-      (getFieldMeta(prop, UI_FORM_TYPE) as string | undefined) ??
-      (getFieldMeta(prop, UI_TYPE) as string | undefined) ??
-      "text",
-    component: opts?.component ?? (getFieldMeta(prop, UI_FORM_COMPONENT) as string | undefined),
-    name: opts?.name ?? path.slice(path.lastIndexOf(".") + 1),
-    optional: opts?.optional ?? prop.optional,
-    disabled:
-      opts?.disabled ??
-      resolveFieldProp<boolean>(
-        prop,
-        UI_FORM_FN_DISABLED,
-        UI_FORM_DISABLED,
-        scopeAsRecord,
-        boolOpts,
-      ),
-    hidden:
-      opts?.hidden ??
-      resolveFieldProp<boolean>(prop, UI_FORM_FN_HIDDEN, UI_FORM_HIDDEN, scopeAsRecord, boolOpts),
-    readonly:
-      opts?.readonly ??
-      resolveFieldProp<boolean>(prop, UI_FORM_FN_READONLY, META_READONLY, scopeAsRecord, boolOpts),
+    type: field.type,
+    component: field.component,
+    name: path.slice(path.lastIndexOf(".") + 1),
+    optional: prop.optional ?? false,
+    disabled: opts?.disabled ?? isFieldDisabled(prop, base),
+    hidden: opts?.hidden ?? isFieldHidden(prop, base),
+    readonly: opts?.readonly ?? isFieldReadonly(field, base),
   };
-
   const scope: TFnScope = { ...baseScope, entry };
   entry.options = resolveOptions(
     prop,
     scope as unknown as Record<string, unknown>,
-    undefined,
+    field.labelsFrom,
     baseScope.t,
     opts?.modelT,
   );

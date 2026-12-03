@@ -9,6 +9,7 @@ import {
 } from "vue";
 import { FORM_CONTEXT_KEY, FORM_DATA_KEY, FORM_PATCH_KEY, FORM_STATE_KEY } from "./internal-keys";
 import type { TFormRule } from "./types";
+import type { TValidatedRegistration } from "./use-as-state";
 import { useAsTexts } from "./use-as-locale";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -50,6 +51,26 @@ export interface UseAsFieldReturn<TValue = any> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function useAsField<TValue = any, TFormData = any, TContext = any>(
   opts: UseAsFieldOptions<TValue, TFormData, TContext>,
+): UseAsFieldReturn<TValue> {
+  return fieldState(opts, false);
+}
+
+/**
+ * `<AsField>`'s field state (internal): its one rule is the form validator's
+ * verdict on the field, which a submit running that validator has already —
+ * so the submit leaves the rule out ({@link TValidatedRegistration}).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function useAsValidatedField<TValue = any>(
+  opts: UseAsFieldOptions<TValue>,
+): UseAsFieldReturn<TValue> {
+  return fieldState(opts, true);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function fieldState<TValue = any, TFormData = any, TContext = any>(
+  opts: UseAsFieldOptions<TValue, TFormData, TContext>,
+  validated: boolean,
 ): UseAsFieldReturn<TValue> {
   const formState = inject(FORM_STATE_KEY);
   const formData = inject(FORM_DATA_KEY) as ComputedRef<TFormData | undefined> | undefined;
@@ -146,7 +167,8 @@ export function useAsField<TValue = any, TFormData = any, TContext = any>(
 
   // Register with form
   if (formState) {
-    formState.register(id, {
+    const registration: TValidatedRegistration = {
+      validated,
       path: opts.path,
       callbacks: {
         validate: () => {
@@ -170,7 +192,8 @@ export function useAsField<TValue = any, TFormData = any, TContext = any>(
         // error, so badges update the moment the display does.
         getError: () => error.value,
       },
-    });
+    };
+    formState.register(id, registration);
   }
 
   onUnmounted(() => {

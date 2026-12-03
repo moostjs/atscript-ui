@@ -277,7 +277,7 @@ function mergeVunorShortcuts(sets: TVunorShortcut[][]): TVunorShortcut[];
 function toUnoShortcut(shortcut: TVunorShortcut): readonly [string | RegExp, string];
 ```
 
-## Vite subpath — AsResolver
+## Vite subpath — AsResolver {#vite-subpath-asresolver}
 
 ### `@atscript/ui-styles/vite`
 

@@ -303,6 +303,18 @@ describe("createFormDef", () => {
       expect(addressField).toBeDefined();
     });
 
+    // WHY: the field, a union variant and AsField each read `@ui.form.component` themselves;
+    // the def carries it once, so `resolveComponent(field, maps)` gets it from the def.
+    it("@ui.form.component surfaces as `component` (since 0.1.208)", () => {
+      const def = createFormDef(ComponentNestedObject);
+      expect(def.fields.find((f) => f.path === "address")!.component).toBe("custom-address");
+      expect(def.fields.find((f) => f.path === "address")!.type).toBe("object");
+      // A type's own component: the root of a form of it.
+      const address = (def.fields[0] as FormObjectFieldDef).objectDef;
+      expect(address.rootField.component).toBe("custom-address");
+      expect(createFormDef(LabeledNestedObject).fields[0]!.component).toBeUndefined();
+    });
+
     it("@ui.form.type on a structured object surfaces as `customType`, type stays 'object'", () => {
       const def = createFormDef(LabeledTypedNestedObject);
 

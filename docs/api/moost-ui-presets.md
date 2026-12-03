@@ -95,7 +95,7 @@ All endpoints inherited from `AsDbController` work with `AsPresetEntry` rows. Th
 
 The `@atscript/ui-table` [`PresetsClient`](/api/ui-table#presets-http-clients) targets this exact controller.
 
-## Schema — AsPresetEntry
+## Schema — AsPresetEntry {#schema-aspresetentry}
 
 The atscript-db row shape. Stored in table `as_presets`.
 

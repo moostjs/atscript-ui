@@ -30,3 +30,12 @@ export function getDeclaredFormActions(def: FormDef): FormActionInfo[] {
   }
   return out;
 }
+
+/**
+ * The declared action `id` of a form ({@link getDeclaredFormActions}) —
+ * `undefined` when the form declares none with that id: what a host gates a
+ * fired action on, and its `withData` how it is sent. Since 0.1.208.
+ */
+export function getDeclaredFormAction(def: FormDef, id: string): FormActionInfo | undefined {
+  return getDeclaredFormActions(def).find((a) => a.id === id);
+}

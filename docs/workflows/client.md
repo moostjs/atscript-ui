@@ -156,7 +156,8 @@ composable's state for total layout control:
 ```vue
 <AsWfForm path="/api/wf" name="hello" :types="types">
   <template #default="{ form, state, actions }">
-    <!-- actions: { start, submit, retry, action, supportsAction } -->
+    <!-- form: { def, formData, formContext, errors, key } (errors, key: since 0.1.208)
+         actions: { start, submit, retry, action, supportsAction } -->
     <pre>{{ form }}</pre>
     <button :disabled="state.loading" @click="actions.retry">Retry</button>
   </template>
@@ -308,28 +309,11 @@ async function login() {
 
 ### Return shape
 
-```ts
-interface UseWfFormReturn {
-  // Reactive state
-  formDef: ShallowRef<FormDef | null>;
-  formData: ShallowRef<Record<string, unknown> | null>;
-  formContext: ShallowRef<Record<string, unknown>>;
-  errors: ShallowRef<Record<string, string>>;
-  formKey: Ref<number>; // bump :key on AsForm to force remount
-  loading: Ref<boolean>;
-  finished: Ref<boolean>;
-  response: ShallowRef<unknown>;
-  error: ShallowRef<unknown>;
-  token: Readonly<Ref<string | undefined>>; // the token the next request sends, what @token emits
-
-  // Methods
-  start: (input?: Record<string, unknown>) => Promise<void>;
-  submit: (data: unknown) => Promise<void>;
-  action: (name: string) => Promise<void>;
-  actionWithData: (name: string, data: unknown) => Promise<void>;
-  retry: () => Promise<void>;
-}
-```
+The reactive state (`formDef`, `formData`, `formContext`, `errors`,
+`formKey` — bind it as `:key` on your `<AsForm>` —, `loading`, `finished`,
+`response`, `error`, `token`) and the methods (`start`, `submit`, `action`,
+`actionWithData`, `supportsAction`, `dispatchAction`, `retry`) are typed in
+[`UseWfFormReturn`](/api/vue-wf#usewfformreturn).
 
 ### What `start()` sends
 
@@ -373,7 +357,8 @@ const types = createDefaultTypes();
     :errors="wf.errors.value"
     :form-context="wf.formContext.value"
     @submit="wf.submit"
-    @action="wf.action"
+    @action="wf.dispatchAction"
+    @unsupported-action="wf.dispatchAction"
   />
 </template>
 ```
@@ -481,8 +466,8 @@ The `<AsForm>` shell itself is SSR-safe — it has nothing to render until `form
 
 ## Reference
 
-- Component: [`AsWfForm`](/api/vue-wf#component-—-aswfform)
-- Composable: [`useWfForm`](/api/vue-wf#composable-—-usewfform)
+- Component: [`AsWfForm`](/api/vue-wf#component-aswfform)
+- Composable: [`useWfForm`](/api/vue-wf#composable-usewfform)
 
 ## Where to go next
 

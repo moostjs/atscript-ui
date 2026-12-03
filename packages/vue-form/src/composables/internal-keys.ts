@@ -33,8 +33,9 @@ import type { AsFormPatchHandle } from "./use-as-form-patch";
 //     `disabled` / `readonly` props) and, through useInheritedLock, by
 //     useAsArray (its default lock), useAsTuple, useAsUnion and
 //     useAsOptionalField.
-//   FORM_OPTIONAL_KEY -> consumed by AsField (it reaches components as their
-//     `optionalMode` / `emptiedValue` props) and by useAsValueHelp.
+//   FORM_OPTIONAL_KEY -> useAsData (`optionalMode`, `edit`; useAsValueHelp
+//     reads `edit` there); also read by AsField (it reaches components as
+//     their `optionalMode` / `emptiedValue` props).
 //
 // When adding a new key here, also add the matching public reader.
 

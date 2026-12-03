@@ -67,20 +67,20 @@ All slots are typed via slot props.
 
 ```vue
 <AsWfForm v-slot="{ form, state, actions }" path="..." name="..." :types>
-  <!-- form: { def, formData, formContext } -->
+  <!-- form: { def, formData, formContext, errors, key } -->
   <!-- state: { loading, error, finished, response } -->
   <!-- actions: { start, submit, retry, action, supportsAction } -->
   <pre>{{ form.formContext }}</pre>
 </AsWfForm>
 ```
 
-| Slot prop | Shape                                                                                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `form`    | `{ def: FormDef \| null, formData: Record<string, unknown> \| null, formContext: Record<string, unknown> }`                                                  |
-| `state`   | `{ loading: boolean, error: unknown, finished: boolean, response: unknown }`                                                                                 |
-| `actions` | `{ start: (input?) => Promise<void>, submit: (data) => void, retry: () => Promise<void>, action: (name, data?) => void, supportsAction: (name) => boolean }` |
+| Slot prop | Shape                                                                                                                                                                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `form`    | `{ def: FormDef \| null, formData: Record<string, unknown> \| null, formContext: Record<string, unknown>, errors: Record<string, string>, key: number }` — `errors` (server field errors → `<AsForm :errors>`) and `key` (→ `<AsForm :key>`, remount on a new schema) since 0.1.208 |
+| `state`   | `{ loading: boolean, error: unknown, finished: boolean, response: unknown }`                                                                                                                                                                                                        |
+| `actions` | `{ start: (input?) => Promise<void>, submit: (data) => void, retry: () => Promise<void>, action: (name, data?) => void, supportsAction: (name) => boolean }`                                                                                                                        |
 
-When you supply the default slot's contents, you take over the entire layout. The component still ships the named slots below for the standard layout — opt-in by **omitting** the default slot.
+When you supply the default slot's contents, you take over the entire layout. A custom body renders its own `<AsForm :key="form.key" :def="form.def" :form-data="form.formData" :form-context="form.formContext" :errors="form.errors" @submit="actions.submit" @action="actions.action" @unsupported-action="actions.action">` (0.1.208+); a button in its slots fires an action with the AsForm slot's `action(name)`. The component still ships the named slots below for the standard layout — opt-in by **omitting** the default slot.
 
 ### Host-fired actions
 
@@ -88,7 +88,7 @@ A host can fire a workflow action it renders itself (e.g. a dialog's own Cancel 
 
 | Member                 | Rule                                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `action(name, data?)`  | Fires the named action. Auto-classifies — a `@wf.action.withData` action ships the current form payload, a plain `@ui.form.action` action ships none. Host need not know which.                                                                                                                                                     |
+| `action(name, data?)`  | Fires the named action. Auto-classifies — a `@wf.action.withData` action ships the current form payload (normalized; from a custom default-slot body too, 0.1.208+ — it shipped none), a plain `@ui.form.action` action ships none. Host need not know which.                                                                       |
 | `supportsAction(name)` | `true` only when the **current** step's form declares that action id. **Gate the host affordance on this** — keyed on the declared action id (`@ui.form.action` id ∪ `@wf.action.withData` value), **NOT** the field name (field is typically `cancelAction`, id is `cancel`); firing an undeclared action is rejected server-side. |
 
 ```vue
@@ -177,17 +177,21 @@ interface UseWfFormReturn {
   submit: (data: unknown) => Promise<void>;
   action: (name: string) => Promise<void>;
   actionWithData: (name: string, data: unknown) => Promise<void>;
+  supportsAction: (name: string) => boolean; // 0.1.208+
+  dispatchAction: (name: string, data?: unknown) => Promise<void>; // 0.1.208+
   retry: () => Promise<void>;
 }
 ```
 
-| Method                       | Sends                                | Purpose                                                                                                                                                                                                                                                                                             |
-| ---------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `start(input?)`              | `{ wfid, input?, wfs? }`             | start, or resume: `wfs` = start token until a request carrying it is answered (or `initialToken` changed), else the current token — mid-run resumes the pause (`input` → its `formData`), run over → new run (since 0.1.187; cookie: until the server clears the cookie, `@wooksjs/event-wf` 0.8.6) |
-| `submit(data)`               | `{ wfs, input: data }`               | submit the current form                                                                                                                                                                                                                                                                             |
-| `action(name)`               | `{ wfs, action: name }`              | dispatch a plain action (no data)                                                                                                                                                                                                                                                                   |
-| `actionWithData(name, data)` | `{ wfs, action: name, input: data }` | dispatch a `@wf.action.withData` action                                                                                                                                                                                                                                                             |
-| `retry()`                    | last request body                    | replay the last failed request — see error recovery                                                                                                                                                                                                                                                 |
+| Method                        | Sends                                | Purpose                                                                                                                                                                                                                                                                                                          |
+| ----------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start(input?)`               | `{ wfid, input?, wfs? }`             | start, or resume: `wfs` = start token until a request carrying it is answered (or `initialToken` changed), else the current token — mid-run resumes the pause (`input` → its `formData`), run over → new run (since 0.1.187; cookie: until the server clears the cookie, `@wooksjs/event-wf` 0.8.6)              |
+| `submit(data)`                | `{ wfs, input: data }`               | submit the current form                                                                                                                                                                                                                                                                                          |
+| `action(name)`                | `{ wfs, action: name }`              | dispatch a plain action (no data)                                                                                                                                                                                                                                                                                |
+| `actionWithData(name, data)`  | `{ wfs, action: name, input: data }` | dispatch a `@wf.action.withData` action                                                                                                                                                                                                                                                                          |
+| `supportsAction(name)`        | —                                    | 0.1.208+: the current step's form declares the action (`@ui.form.action` id / `@wf.action.withData` value); `false` with no form                                                                                                                                                                                 |
+| `dispatchAction(name, data?)` | `actionWithData` or `action`         | 0.1.208+: routed as declared (`getDeclaredFormAction(def, name)`) — a `@wf.action.withData` action sends `data`, without it the step's `formData` normalized; any other its name. Bind `<AsForm @action>` / `@unsupported-action` to it in a custom shell (binding `wf.action` drops a `withData` action's data) |
+| `retry()`                     | last request body                    | replay the last failed request — see error recovery                                                                                                                                                                                                                                                              |
 
 ### State refs
 
@@ -338,7 +342,7 @@ const wf = useWfForm({ path: props.path, name: props.name });
 Things `AsWfForm` does for you that you must replicate in a custom shell:
 
 - Bind `:key="wf.formKey.value"` on `AsForm` — without this, same-form re-validation will **not** preserve user input (the diff still bumps the key on schema change; you must wire that to remount).
-- Classify actions: `@wf.action.withData` actions need `actionWithData(name, data)`, plain actions need `action(name)`. Use the public `getDeclaredFormActions(def)` from `@atscript/ui` (returns `{ id, withData }[]`) to build the set instead of hand-reading field meta.
+- Route actions: bind `<AsForm @action>` / `@unsupported-action` to `wf.dispatchAction` (0.1.208+) — it sends a `@wf.action.withData` action with its data and a plain one without. Its gate: `getDeclaredFormAction(def, id)` from `@atscript/ui` (`{ id, withData } | undefined`; the list: `getDeclaredFormActions(def)`) — never hand-read field meta.
 - Forward `clientFactory` if your forms have FK pickers.
 
 ## Recipe — minimal mount with custom slots

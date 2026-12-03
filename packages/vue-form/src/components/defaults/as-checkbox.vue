@@ -54,6 +54,7 @@ const { checked, indeterminate, inputRef, onChange } = useAsTriStateCheckbox({
             @blur="onBlur"
             :name="name"
             :disabled="disabled"
+            :aria-required="required || undefined"
             :aria-invalid="!!error || undefined"
             :aria-describedby="ariaDescribedBy"
           />

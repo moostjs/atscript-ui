@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UI_FORM_COMPONENT, emptiedValue, getFieldMeta, resolveComponent } from "@atscript/ui";
+import { emptiedValue, isFieldRequired, resolveComponent } from "@atscript/ui";
 import type { TAsComponentProps, TAsUnionContext } from "../types";
 import { computed, inject, provide, ref } from "vue";
 import { useAsUnion } from "../../composables/use-as-union";
@@ -46,20 +46,20 @@ const editing = provideEditingHold();
 const variantComponent = computed(() => {
   const inner = innerField.value;
   return inner
-    ? resolveComponent(
-        {
-          component: getFieldMeta(inner.prop, UI_FORM_COMPONENT),
-          customType: inner.customType,
-          type: inner.type,
-        },
-        { components: components?.value, types: types.value },
-      )
+    ? resolveComponent(inner, { components: components?.value, types: types.value })
     : undefined;
 });
 // What the variant's input writes when emptied: an optional union is unset; a required one
 // holds the variant's own empty value (`""` for a text variant, else `null`).
 const variantEmptied = computed(() =>
   props.optional || !innerField.value ? undefined : emptiedValue(innerField.value),
+);
+// The variant's required marker (`*`, `aria-required`): its emptied value is one the union's
+// rules refuse (`isFieldRequired`) — never while read-only.
+const variantRequired = computed(
+  () =>
+    !!unionField.value &&
+    isFieldRequired(unionField.value, { readonly: !!props.readonly, variant: innerField.value }),
 );
 
 const fieldLabel = computed(() => props.title ?? props.label ?? props.name ?? "");
@@ -159,6 +159,8 @@ const modelT = useAsModelTexts();
     :field="innerField"
     :type="innerField.type"
     :emptied-value="variantEmptied"
+    :required="variantRequired"
+    :class="{ required: variantRequired }"
     :title="fieldLabel"
     :key="localUnionIndex"
   />

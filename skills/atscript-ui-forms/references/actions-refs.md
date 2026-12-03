@@ -54,7 +54,7 @@ Annotation arity: `@ui.form.action 'id'` or `@ui.form.action 'id', 'label'`. The
 Phantom fields:
 
 - Carry no data — they never appear in form submissions.
-- Have `required === undefined` (the `*` marker never renders).
+- Are never required (`required: false` — the `*` marker never renders).
 - Can also display computed text via `@ui.form.fn.value` if needed.
 
 ## AsAction default component

@@ -16,15 +16,14 @@ import {
   deepEqual,
   deleteByPath,
   getByPath,
-  getDeclaredFormActions,
+  getDeclaredFormAction,
   setByPath,
   getFormValidator,
   iteratePathAncestors,
   mergeErrorMaps,
   normalizeLoadedEmpty,
-  omitDerivedFields,
+  formPayload,
   omitPaths,
-  omitSkippedNavFields,
   resolveFormProp,
   META_DESCRIPTION,
   META_LABEL,
@@ -261,6 +260,12 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     loading: boolean;
     submitText: string;
     submit: () => TAsFormSubmitResult<TFormData>;
+    /**
+     * Fire a declared form action as its button does: emits `action` (or
+     * `unsupported-action`) with the data a submit would send — normalized, not
+     * validated. Since 0.1.208.
+     */
+    action: (name: string) => void;
     reset: () => Promise<void>;
     /** Fields back to the change-tracking baseline (a no-op when tracking is off). */
     revert: () => Promise<void>;
@@ -673,6 +678,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     loading: options.loading?.() === true,
     submitText: submitText.value,
     submit: onSubmit,
+    action: invokeAction,
     reset,
     revert,
     clearErrors,
@@ -692,27 +698,13 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   }));
 
   // ── Action handler (provided to AsField tree) ──────────────
-  function supportsAction(def: FormDef, actionId: string): boolean {
-    return getDeclaredFormActions(def).some((a) => a.id === actionId);
-  }
-
-  /**
-   * What the form sends — on submit and with an action: without the related rows of
-   * navigation fields the form leaves out (loaded with `$with`, never rendered or
-   * validated) and without the fields the server owns (`derived`: `/meta` `readOnly`,
-   * computed, …).
-   */
-  function outgoing<T>(def: FormDef, data: T): T {
-    return omitDerivedFields(def, omitSkippedNavFields(def, data));
-  }
-
   function invokeAction(name: string) {
     // The data an action carries is what a submit would send, normalized (`@normalize.*`).
     // Not validated — an action is not a submit (a workflow validates a
     // `withData` action's data deep-partial on the server).
     const def = options.def();
-    const data = outgoing(def, formValidator.value.normalize(domainData()));
-    if (supportsAction(def, name)) {
+    const data = formPayload(def, formValidator.value.normalize(domainData()));
+    if (getDeclaredFormAction(def, name)) {
       options.emits?.action?.(name, data);
     } else {
       options.emits?.unsupportedAction?.(name, data);
@@ -750,7 +742,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     const result = submit();
     if (result === true) {
       internalErrors.value = {};
-      const payload = outgoing(options.def(), data);
+      const payload = formPayload(options.def(), data);
       options.emits?.submit?.(payload);
       return { ok: true, data: payload };
     }

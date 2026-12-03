@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, toRaw, watch, type Component } from "vue";
+import { toRaw, watch, type Component } from "vue";
 import { useWfForm } from "../use-wf-form";
 import type { UseWfFormOptions, WfFormError } from "../use-wf-form";
 import { AsForm, type TAsTypeComponents } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import type { FormDef, ClientFactory } from "@atscript/ui";
-import { getDeclaredFormActions } from "@atscript/ui";
 import type { TFormState } from "@atscript/vue-form";
 import type { WfActionRequest } from "@atscript/moost-wf";
 import AsWfFinish from "./defaults/as-wf-finish.vue";
@@ -79,20 +78,6 @@ watch(
   (v) => emit("token", v),
 );
 
-// ── Action classification ───────────────────────────────────
-// Declared actions of the current FormDef — single source of truth (shared
-// with <AsForm>'s supportsAction) for "what actions can the host fire".
-const formActions = computed(() => {
-  const def = wf.formDef.value;
-  return def ? getDeclaredFormActions(def) : [];
-});
-// "withData" action IDs route through actionWithData (send the form payload).
-const withDataActions = computed<Set<string>>(() => {
-  const set = new Set<string>();
-  for (const a of formActions.value) if (a.withData) set.add(a.id);
-  return set;
-});
-
 // ── Event handlers ──────────────────────────────────────────
 function onSubmit(data: unknown) {
   const raw = toRaw(data) as Record<string, unknown>;
@@ -100,36 +85,17 @@ function onSubmit(data: unknown) {
   wf.submit(raw);
 }
 
-const asForm = ref<{ action: (name: string) => void } | null>(null);
-
-/** The form's `action` / `unsupported-action`: it always carries the form's data. */
-function onFormAction(name: string, data?: unknown) {
-  if (withDataActions.value.has(name)) {
-    void wf.actionWithData(name, toRaw(data) as Record<string, unknown>);
-  } else {
-    void wf.action(name);
-  }
-}
-
 /**
- * Fired by the host (`ref`, slot): a `withData` action without data is fired
- * by the form with its current data — what its own button sends, normalized.
+ * Fired by the host (`ref`, slot), routed as declared (`dispatchAction`, as the
+ * form's `action` / `unsupported-action`): without data, a `withData` action
+ * carries what the form's own button sends.
  */
 function onAction(name: string, data?: unknown) {
-  if (data === undefined && asForm.value && withDataActions.value.has(name)) {
-    asForm.value.action(name);
-  } else {
-    onFormAction(name, data);
-  }
-}
-
-/** Whether the current step's form declares this action id (host gating). */
-function supportsAction(name: string): boolean {
-  return formActions.value.some((a) => a.id === name);
+  void wf.dispatchAction(name, data);
 }
 
 // Host-callable surface: a dialog host's `ref` can fire/gate actions.
-defineExpose({ action: onAction, supportsAction });
+defineExpose({ action: onAction, supportsAction: wf.supportsAction });
 </script>
 
 <template>
@@ -138,6 +104,8 @@ defineExpose({ action: onAction, supportsAction });
       def: wf.formDef.value,
       formData: wf.formData.value,
       formContext: wf.formContext.value,
+      errors: wf.errors.value,
+      key: wf.formKey.value,
     }"
     :state="{
       loading: wf.loading.value,
@@ -150,7 +118,7 @@ defineExpose({ action: onAction, supportsAction });
       submit: onSubmit,
       retry: wf.retry,
       action: onAction,
-      supportsAction,
+      supportsAction: wf.supportsAction,
     }"
   >
     <div v-if="wf.loading.value && !wf.formDef.value" class="as-wf-form-loading">
@@ -207,7 +175,6 @@ defineExpose({ action: onAction, supportsAction });
         </div>
       </slot>
       <AsForm
-        ref="asForm"
         :key="wf.formKey.value"
         :def="wf.formDef.value"
         :form-data="wf.formData.value"
@@ -221,8 +188,8 @@ defineExpose({ action: onAction, supportsAction });
         :hide-submit="hideSubmit"
         :loading="wf.loading.value"
         @submit="onSubmit"
-        @action="onFormAction"
-        @unsupported-action="onFormAction"
+        @action="wf.dispatchAction"
+        @unsupported-action="wf.dispatchAction"
       >
         <template v-if="$slots['form.header']" #form.header="slotProps">
           <slot name="form.header" v-bind="slotProps" />

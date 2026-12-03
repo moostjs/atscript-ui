@@ -18,7 +18,7 @@ Vue 3 form library backed by `@atscript/ui`. Three tiers of components, ~30 comp
 - [Component prop & emit types](#component-prop-emit-types)
 - [Other types](#other-types)
 
-## Tier 1 — Primary components
+## Tier 1 — Primary components {#tier-1-primary-components}
 
 Imported automatically by `AsResolver()` (see [@atscript/ui-styles](/api/ui-styles)).
 
@@ -197,7 +197,7 @@ interface AsCollapsibleProps {
 (focus first / first-new focusable inside after toggle). Used by array/optional
 add-flows; rarely needed directly.
 
-## Tier 2 — Default field components
+## Tier 2 — Default field components {#tier-2-default-field-components}
 
 Default swap targets for the `types` map. Importable both via the package root and the kebab subpath used by `AsResolver`.
 
@@ -356,7 +356,7 @@ function formatIndexedLabelParts(
 ): { base: string; suffix?: string } | undefined;
 ```
 
-## Composables — form / state
+## Composables — form / state {#composables-form-state}
 
 ### `useAsForm(options)`
 
@@ -457,6 +457,12 @@ interface UseAsFormReturn<TFormData, TFormContext> {
     loading: boolean;
     submitText: string;
     submit: () => TAsFormSubmitResult<TFormData>;
+    /**
+     * Fire a declared form action as its button does: emits `action` (or
+     * `unsupported-action`) with the data a submit would send — normalized,
+     * not validated. Since 0.1.208.
+     */
+    action: (name: string) => void;
     reset: () => Promise<void>;
     revert: () => Promise<void>; // since 0.1.196
     clearErrors: () => void;
@@ -464,6 +470,12 @@ interface UseAsFormReturn<TFormData, TFormContext> {
     dismissError: (path: string) => void;
     dismissFormError: () => void;
     formContext: TFormContext | undefined;
+    /** Change tracking (`trackChanges`); without it: `false`, `[]`, `{}`, `[]`, `() => false`. */
+    isDirty: boolean;
+    changes: readonly FormFieldChange[];
+    getPatch: (opts?: FormDiffOptions) => Record<string, unknown>;
+    getChanges: () => FormFieldChange[];
+    isDirtyPath: (path: string) => boolean;
     /**
      * The text a field's value shows as — `useAsData().displayText(field, value, options?)`:
      * the field's `@ui.valueLabel` sibling read from the form's data. Since 0.1.207.
@@ -495,7 +507,7 @@ function useAsState<TFormData, TFormContext>(options: {
   formData: ComputedRef<TFormData>;
   formContext: ComputedRef<TFormContext | undefined>;
   firstValidation: ComputedRef<TFormState["firstValidation"] | undefined>;
-  submitValidator: TFormSubmitValidator;
+  submitValidator?: TFormSubmitValidator; // () => Record<path, message>, empty = passed
   /** The factory `formState.displayText` reads dictionary texts with. Default: the nearest `<AsForm :client-factory>`'s, else the app-wide one. Since 0.1.207. */
   clientFactory?: ClientFactory;
 }): UseAsStateReturn;
@@ -506,7 +518,13 @@ The `formState` it provides carries `displayText` (since 0.1.207) — see
 Without `clientFactory` it reads dictionaries with the factory the form's
 pickers use — the nearest `<AsForm :client-factory>`'s — else the app-wide one.
 
-`TFormSubmitValidator` returns `true` for success or an `{ path, message }[]` error list.
+Its `submit()` runs `submitValidator` — the form's validator, which judges the
+fields `<AsField>` renders — then the rules of every other registered field (a
+control's own [`useAsField`](#useasfield-opts) rules), and refuses when any
+fails; a path keeps its first error. Without `submitValidator` it runs every
+registered field's rules. It returns `true` or the `{ path, message }[]` list.
+_Since 0.1.208_ — before, a `submitValidator` replaced the fields' rules: a
+control's own rule showed its message after a submit but did not block it.
 
 Its `reset()` runs each registered field's `resetValue` (only where one was passed to `useAsField`), then clears the error state; it does not write field values. The form data's reset to a new form's values is `useAsForm`'s `reset()`.
 
@@ -533,7 +551,7 @@ interface UseAsExternalErrorsReturn {
 }
 ```
 
-## Composables — change tracking
+## Composables — change tracking {#composables-change-tracking}
 
 ### `useAsFormPatch()`
 
@@ -596,7 +614,7 @@ interface RebaseOntoResult {
 
 `FormRebaseOptions` (`{ conflict?: 'ours' | 'theirs' }`) is re-exported from `@atscript/ui` — see [@atscript/ui — Form diff engine](/api/ui#form-diff-engine).
 
-## Composables — field & structure
+## Composables — field & structure {#composables-field-structure}
 
 ### `useAsField(opts)`
 
@@ -635,6 +653,9 @@ function useAsField<TValue, TFormData, TContext>(
   opts: UseAsFieldOptions<TValue, TFormData, TContext>,
 ): UseAsFieldReturn<TValue>;
 ```
+
+`rules` run live (per `firstValidation`) and at submit — a failing rule refuses
+it ([`useAsState`](#useasstate-options)'s `submit()`; since 0.1.208).
 
 ### `useAsArray(field, locked?)`
 
@@ -701,7 +722,7 @@ Reads the current union context (`TAsUnionContext`) injected by the closest `AsU
 function useAsUnionVariant(): TAsUnionContext | undefined;
 ```
 
-## Composables — custom container renderers
+## Composables — custom container renderers {#composables-custom-container-renderers}
 
 Primitives for a custom `@ui.form.component` that **replaces a structured
 (object) field's chrome** — a tabbed shell, side-nav, or wizard — and
@@ -757,7 +778,10 @@ interface TResolveFieldPropOptions<T> extends TResolveOptions<T> {
 interface UseAsFieldScopeReturn {
   /** Absolute dotted path of a child field (current prefix + `field.path`). */
   absolutePath: (field: FormFieldDef) => string;
-  /** Fn scope `{ v, data, context }` with `v` at the child's absolute path; `withEntry` layers the evaluated field entry on top. */
+  /**
+   * Fn scope `{ v, data, context }` with `v` at the child's absolute path; `withEntry` layers
+   * the evaluated field `entry` on top — the one `<AsField>` builds (since 0.1.208).
+   */
   scopeFor: (field: FormFieldDef, opts?: { withEntry?: boolean }) => TFnScope;
   /**
    * Resolve a `fnKey`/`staticKey` annotation pair, presence-gated like AsField:
@@ -816,7 +840,7 @@ function useAsVisibleFields(
 ): ComputedRef<FormFieldDef[]>;
 ```
 
-## Composables — value help / dropdown
+## Composables — value help / dropdown {#composables-value-help-dropdown}
 
 ### `useAsValueHelp(options)`
 
@@ -892,7 +916,7 @@ function useAsDropdown(containerRef: Ref<HTMLElement | null>): {
 };
 ```
 
-## Composables — choreography
+## Composables — choreography {#composables-choreography}
 
 ### `useAsOptionalAddFlow(options)`
 
@@ -943,7 +967,7 @@ function useAsFocusFirstAfter(onToggleOptional?: (enabled: boolean) => void): {
 };
 ```
 
-## Composables — date / number / decimal
+## Composables — date / number / decimal {#composables-date-number-decimal}
 
 ### `useAsDate(options)`
 
@@ -977,7 +1001,7 @@ Powers the merged-shell `AsDecimal` / `AsNumber` layout — two visual inputs (i
 function useAsDualInput(options: UseAsDualInputOptions): UseAsDualInputReturn;
 ```
 
-## Composables — context / utility
+## Composables — context / utility {#composables-context-utility}
 
 ### `useAsLocale()` / `provideAsLocale(getter)`
 
@@ -1093,9 +1117,29 @@ interface UseAsDataReturn {
     value: unknown,
     options?: readonly TFormEntryOptions[],
   ) => string;
+  /**
+   * The form's optional mode (`<AsForm optional-mode>`; `undefined`: the app-wide default) —
+   * `undefined` outside a form. Since 0.1.208.
+   */
+  optionalMode: ComputedRef<TOptionalMode | undefined>;
+  /** Whether the form edits a stored record (`FormDef.edit`) — `false` outside a form. Since 0.1.208. */
+  edit: ComputedRef<boolean>;
 }
 
 function useAsData(): UseAsDataReturn;
+```
+
+`optionalMode` and `edit` are what a field you render without `AsField` needs
+for its optional mode, its emptied value and its required marker:
+
+```ts
+const { optionalMode, edit } = useAsData();
+const required = computed(() =>
+  isFieldRequired(field, {
+    mode: resolveOptionalMode(field, optionalMode.value),
+    edit: edit.value,
+  }),
+);
 ```
 
 `displayText` gives the words of any value of a field — say, a form slot
@@ -1197,9 +1241,15 @@ interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
    * The value to write when the user empties the input: `undefined` (a
    * technical field, or any optional field on a create form), the field's
    * empty value on a business edit form (`""`, `null` or `false`), `""` (text,
-   * a string key) or `null` on a required field. Since 0.1.205.
+   * a string key), `false` (a boolean) or `null` on a required field. Since 0.1.205.
    */
   emptiedValue?: unknown;
+  /**
+   * Show the field as required (`*`, `aria-required`): `isFieldRequired` — the
+   * value the field is left with once emptied is one the validator refuses (a
+   * union's variant: by the union's rules), and the field is not read-only.
+   * Since 0.1.208 (before: `@meta.required`).
+   */
   required?: boolean;
   readonly?: boolean;
   type: string;
@@ -1374,11 +1424,11 @@ Return type of [`useAsFormPatch()`](#useasformpatch) — the change-tracking sur
 
 `setDefaultClientFactory`, `getDefaultClientFactory`, `resetDefaultClientFactory`, `ClientFactory`, `TypedClientFactory` — see [@atscript/ui — Client factory](/api/ui#client-factory).
 
-`setDefaultOptionalMode`, `getDefaultOptionalMode`, `resolveOptionalMode`, `emptiedValue`, `TOptionalMode` — the optional-field mode helpers — and `UI_FORM_OPTIONAL_MODE`, the `@ui.form.optionalMode` key (since 0.1.205); see [@atscript/ui — Optional fields](/api/ui#optional-fields).
+`setDefaultOptionalMode`, `getDefaultOptionalMode`, `resolveOptionalMode`, `emptiedValue`, `TOptionalMode` — the optional-field mode helpers — and `UI_FORM_OPTIONAL_MODE`, the `@ui.form.optionalMode` key (since 0.1.205); `isFieldRequired`, the required marker's rule (since 0.1.208); see [@atscript/ui — Optional fields](/api/ui#optional-fields).
 
 `FormFieldChange`, `FormDiffOptions`, `FormRebaseOptions` — change-tracking value shapes, re-exported so `useAsFormPatch()` consumers can type holding variables, `getPatch` options, and `rebaseOnto` options without reaching into the transitive `@atscript/ui` dep. See [@atscript/ui — Form diff engine](/api/ui#form-diff-engine).
 
-`joinPath`, `hasFieldMeta`, `isFieldHidden` — framework-agnostic path/metadata helpers re-exported so container-renderer code can join dotted paths and check hidden state alongside the container composables without a second import. See [@atscript/ui — Path utilities](/api/ui#path-utilities) and [Field resolver](/api/ui#field-resolver).
+`joinPath`, `hasFieldMeta`, `isFieldHidden`, `isFieldDisabled`, `isFieldReadonly` (the last two since 0.1.208) — framework-agnostic path/metadata helpers re-exported so container-renderer code can join dotted paths and check a field's own hidden / disabled / read-only state alongside the container composables without a second import. See [@atscript/ui — Path utilities](/api/ui#path-utilities) and [Field resolver](/api/ui#field-resolver).
 
 ## Cross-links
 

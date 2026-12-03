@@ -55,7 +55,7 @@ Type the template ref with `AsFormExposed<typeof formData>` (`ref<AsFormExposed<
 
 ### Slots
 
-Every slot is spread with the full `useAsForm` **slot-props bag** (`title`, `description`, `data`, `errors`, `formError`, `disabled`, `loading`, `submitText`, `submit`, `reset`, `revert`, `clearErrors`, `setErrors`, `dismissError`, `dismissFormError`, `formContext`) — documented once in [customization.md → AsForm slot-props bag](customization.md#asform-slot-props-bag). The per-slot extras below layer on top of it.
+Every slot is spread with the full `useAsForm` **slot-props bag** (`title`, `description`, `data`, `errors`, `formError`, `disabled`, `loading`, `submitText`, `submit`, `action` (0.1.208+), `reset`, `revert`, `clearErrors`, `setErrors`, `dismissError`, `dismissFormError`, `formContext`) — documented once in [customization.md → AsForm slot-props bag](customization.md#asform-slot-props-bag). The per-slot extras below layer on top of it.
 
 | Slot           | When                                                                                                                   | Default                                |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -85,14 +85,10 @@ Renders one field — resolves all annotations, picks the component, manages mod
 ### Component resolution
 
 ```typescript
-const resolvedComponent = computed<Component | undefined>(() => {
-  if (componentName) return components?.value?.[componentName];
-  const map = types?.value;
-  if (!map) return undefined;
-  return (
-    (props.field.customType ? map[props.field.customType] : undefined) ?? map[props.field.type]
-  );
-});
+// `field.component` = `@ui.form.component`, set by `createFormDef` (0.1.208+)
+const resolvedComponent = computed(() =>
+  resolveComponent(field, { components: components?.value, types: types?.value }),
+);
 ```
 
 Precedence:
@@ -196,7 +192,7 @@ Three layers, run in order on submit. Live (pre-submit) validation runs only the
 | Layer                       | Source                                       | Runs at                                                                                                                                         |
 | --------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@expect.*` rules           | Atscript Validator (`getFormValidator(def)`) | Submit + live (when active). Built-in rules: `email`, `int`, `minLength`, `maxLength`, `minValue`, `maxValue`, `pattern`, `notEmpty`, `values`. |
-| `@meta.required`            | Implicit non-empty check                     | Same as above. Renders the `*` marker.                                                                                                          |
+| `@meta.required`            | Implicit non-empty check                     | Same as above. The `*` marker follows the validator, not this annotation — see [Required marker](#required-marker).                             |
 | `@ui.form.validate '(...)'` | Custom validator strings (requires ui-fns)   | Same as above. Receives `TFnScope` with `v`/`data`/`context`/`entry`.                                                                           |
 
 Optional + `@meta.required` (`name?: string`): atscript ≥ 0.1.103 rejects `null` there, and `""` fails it — see [Optional fields](#optional-fields) for what an emptied input holds.
@@ -270,6 +266,7 @@ What a default input writes when the user deletes its whole value (`resolveOptio
 | select over own options (literal union, `@ui.form.options`) — empty option                           | — (none)                 | `undefined` (business create)         | `null`                                                                                                         |
 | reference: `AsRef` ×, dictionary dropdown's empty option, plain-text fallback, FK with no value help | `""` string key / `null` | `undefined`                           | `null` (a string FK too)                                                                                       |
 | set-only `@db.writeOnly` (password)                                                                  | —                        | `undefined`                           | `undefined` (an empty input keeps the secret)                                                                  |
+| checkbox (unchecked — clicked, not emptied)                                                          | `false`                  | `undefined`                           | `false`                                                                                                        |
 
 - `undefined` = unset: the validator skips it (no `@meta.required` / `@expect.*` / `@ui.form.validate`); a create payload omits it (JSON drops `undefined` → a `@db.default` applies).
 - The validator accepts `""` / `null` on optional fields, as `@atscript/db` does. EXCEPT optional + `@meta.required`: a business edit form reports `REQUIRED` (the server refuses it too — once set it can't be cleared); a create form omits it; a technical form passes `undefined`, then the patch's `null` gets a server 400.
@@ -282,6 +279,15 @@ What a default input writes when the user deletes its whole value (`resolveOptio
 - Technical only — "Click to edit" starts the field at its `@meta.default`, else `""` (text; date/time over a string), `0` (number; date/time over a number) or `"0"` (decimal, long). Untouched `""` is a value: `@meta.required` still fails.
 - Checkbox + `@db.default true` (optional, or required on a create form — rule 7): untouched it shows unchecked, a create omits it → stored `true`. Add `@meta.default true`.
 - Unique-indexed optional text (`@db.index.unique`): a business edit form empties it to `""` → a second emptied row CONFLICTs. Add `@expect.minLength 1` (→ `null`) or `@ui.form.optionalMode 'technical'`.
+
+### Required marker
+
+0.1.208+: the `*` (`.required` class), `aria-required` (checkbox input too) and a control's `required` prop = `isFieldRequired(field, { mode, edit, readonly, variant? })` (`@atscript/ui`, re-exported by vue-form): the value the field is left with once emptied (table above, per optional mode + create/edit; `[]` for a required array; a union's SHOWN variant's emptied value, judged by the UNION's rules) is REFUSED by the validator. Before 0.1.208: `@meta.required` alone on a required field; an optional `@meta.required` field had `aria-required` without the `*`.
+
+- Marked: required number / decimal / long / date / datetime / time / select (→ `null`) — technical mode too; a required FK picker or number-key picker (no key); required text only when its type refuses `""` (`@meta.required`, pattern, `string.email` / formats, `minLength ≥ 1`); a required checkbox only with `@meta.required` (unchecked = `false` — `emptiedValue` of a required boolean is `false` since 0.1.208); a required array with `@expect.minLength ≥ 1`; a required union by its shown variant (`@meta.required x: string | null` showing text; `string | number` showing number — `AsUnion` binds the variant's `required` / class / aria, off while read-only); optional `@meta.required` text ONLY on a business edit form (holds `null` → refused).
+- NOT marked: plain required text (`""` valid), a `@ui.valueHelp` binding on a plain string (`""` valid), optional fields in technical mode / on create forms (emptied = unset), read-only (`@meta.readonly`, `@ui.form.fn.readonly`, an enclosing lock — AsField passes the shown state), derived, phantom, object sections, tuples, an array taking `[]`, optional array / union, a union without `variant`.
+- Only the type's rules (kind, `@expect.*`, `@meta.required`, picker) — `@ui.form.validate` is NOT asked (may read other fields).
+- Custom renderer (no AsField): `const { optionalMode, edit } = useAsData()` → `isFieldRequired(field, { mode: resolveOptionalMode(field, optionalMode.value), edit: edit.value, readonly })`.
 
 ## firstValidation strategies
 
@@ -363,7 +369,7 @@ const { submit, clearErrors, reset, setErrors } = useAsState({
 });
 ```
 
-`submitValidator` is called with no args; it returns `Record<path, message>` (empty = passed). The composable also calls `setErrors(errors)` so per-field state stays in sync. The validator is responsible for reading data from its closure.
+`submitValidator` is called with no args; it returns `Record<path, message>` (empty = passed). The validator is responsible for reading data from its closure. ONE submit flow (0.1.208+): `submitValidator`, then the `rules` of every registered field it does not judge — a control's own `useAsField({ rules })` (e.g. `AsConsentArray`'s required consents) — refused when any fails, a path keeps its first error; `<AsField>`'s own rule is the validator's verdict and is not re-run. Without `submitValidator`: every registered field's rules. Then `setErrors(errors)` keeps per-field state in sync. Before 0.1.208 a `submitValidator` replaced the rules: a control's own rule showed its message but never blocked the submit.
 
 ## reset / clearErrors / setErrors
 

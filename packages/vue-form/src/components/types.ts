@@ -81,7 +81,12 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
    * this when emptied. Since 0.1.205.
    */
   emptiedValue?: unknown;
-  /** Whether the field is required (inverse of optional). */
+  /**
+   * Whether the field shows as required — the `*`, `aria-required`
+   * (`isFieldRequired`, since 0.1.208): the value the field is left with once
+   * emptied is one the validator refuses (a union's variant: by the union's
+   * rules), and the field is not read-only.
+   */
   required?: boolean | undefined;
   /** Whether the field is read-only. */
   readonly?: boolean | undefined;

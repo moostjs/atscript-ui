@@ -123,7 +123,7 @@ current data at call time, so they are safe to call at submit time —
 even mid-edit. They never hand a live Vue proxy onto the wire, and a later
 keystroke can't mutate a patch you already built.
 
-## Marking changed fields — per-field dirty
+## Marking changed fields — per-field dirty {#marking-changed-fields-per-field-dirty}
 
 The changes list answers _what_ changed; sometimes you want the inverse — given
 **one field**, did it change? That's what powers a visual mark on every edited
@@ -389,7 +389,7 @@ enable `track-changes`. That's deliberate: a Save button that silently
 reports "not dirty" because tracking was never turned on is worse than one
 that fails loudly at development time.
 
-## Parent template ref — the `defineExpose` surface
+## Parent template ref — the `defineExpose` surface {#parent-template-ref-the-defineexpose-surface}
 
 A parent that owns `<AsForm>` via a template ref gets the tracking surface
 on the instance, alongside the form's own controls. Type the ref with
@@ -412,7 +412,7 @@ When `track-changes` is **off**, these still exist and are safe to call —
 `isDirty` is `false`, `changes` is empty, and `getPatch()` returns `{}` —
 so a generic parent can call them unconditionally without a feature check.
 
-### After a successful save — `rebase()`
+### After a successful save — `rebase()` {#after-a-successful-save-rebase}
 
 After the server confirms the write, call `rebase()` to make the current
 data the new baseline. The form becomes clean (`isDirty === false`)
@@ -430,7 +430,7 @@ back to the loaded row (see
 column is kept, so `$cas` still carries the stored version. To throw the
 unsaved edits away instead, call [`revert()`](#discard-changes-revert).
 
-## Discard changes — `revert()`
+## Discard changes — `revert()` {#discard-changes-revert}
 
 _Since 0.1.196._ `revert()` throws the user's unsaved edits away: the form's
 fields go back to the baseline — the loaded row, or the data the last
@@ -467,7 +467,7 @@ A revert restores the baseline exactly: a custom field's
 `track-changes` there is no baseline, and `revert()` does nothing; the same
 holds before an async `:form-data` has delivered its first data.
 
-## Folding in fresh server data — `rebaseOnto()`
+## Folding in fresh server data — `rebaseOnto()` {#folding-in-fresh-server-data-rebaseonto}
 
 `rebase()` re-baselines to the form's _current_ data, and a hard reset
 (replacing `formData`) throws unsaved edits away. Neither folds **fresh
@@ -525,7 +525,7 @@ Either way you get the full conflict list back, so a "kept your edits"
   treated as edits, so under the default on-change strategy they validate
   the moment they land — they are not suppressed as "fresh".
 
-## Optimistic concurrency — `$cas`
+## Optimistic concurrency — `$cas` {#optimistic-concurrency-cas}
 
 If your row can be edited from more than one place at once, a plain
 read-modify-write is unsafe: whoever saves second silently clobbers the

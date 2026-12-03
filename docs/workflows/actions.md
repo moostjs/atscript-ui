@@ -204,6 +204,10 @@ wf.action("resend");
 
 // Action with data — current form data, validated deep-partial server-side.
 wf.actionWithData("saveDraft", currentFormData);
+
+// Either, routed as the current step declares it (since 0.1.208); without data,
+// a withData action sends the step's formData, normalized.
+if (wf.supportsAction("saveDraft")) wf.dispatchAction("saveDraft");
 ```
 
 Bodies:

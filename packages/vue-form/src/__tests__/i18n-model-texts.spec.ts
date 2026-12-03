@@ -194,7 +194,9 @@ describe("option labels that expressions read (entry.options)", () => {
       order.type as unknown as { props: Map<string, TAtscriptAnnotatedType> }
     ).props.get("color")!;
     const entry = (modelT?: (text: string) => string | undefined) =>
-      buildFieldEntry(color, { data: {}, context: {} }, "color", { modelT }).entry!.options;
+      buildFieldEntry(createFormDef(color).rootField, { data: {}, context: {} }, "color", {
+        modelT,
+      }).entry!.options;
     expect(entry((text) => DICT.de![text])).toEqual([
       { key: "Red", label: "Rot" },
       { key: "blue", label: "Dunkelblau" },

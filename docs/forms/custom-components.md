@@ -23,45 +23,46 @@ defineEmits<TAsComponentEmits>();
 
 Annotated breakdown of the props you'll touch most:
 
-| Prop                        | Meaning                                                                    |
-| --------------------------- | -------------------------------------------------------------------------- |
-| `model`                     | `{ value: T }` — bind with `v-model="model.value"`                         |
-| `label`                     | Resolved label (`@meta.label` / `@ui.form.fn.label`)                       |
-| `description`               | Resolved description                                                       |
-| `hint`                      | Resolved hint                                                              |
-| `placeholder`               | Resolved placeholder                                                       |
-| `disabled`                  | Resolved `@ui.form.disabled` / `@ui.form.fn.disabled`                      |
-| `hidden`                    | Resolved `@ui.form.hidden` / `@ui.form.fn.hidden`                          |
-| `readonly`                  | Resolved `@meta.readonly` / `@ui.form.fn.readonly`                         |
-| `required` / `optional`     | Mirror each other; true/false for required-status                          |
-| `onToggleOptional`          | Callable when `optional` is true — `true` sets default, `false` sets undef |
-| `optionalMode`              | If `optional`: `"business"` = no unset control, `"technical"` = tri-state  |
-| `emptiedValue`              | Write it when the user empties your control (`undefined` / `""` / `null`)  |
-| `error`                     | Current validation error message                                           |
-| `errorId` / `descId`        | Stable ids for `aria-describedby` wiring                                   |
-| `inputId`                   | Stable id for `<label :for>` on your inner control                         |
-| `ariaDescribedBy`           | Pre-resolved — bind directly to `aria-describedby`                         |
-| `type`                      | Resolved field type string                                                 |
-| `name`                      | Last segment of the field's dotted path                                    |
-| `path`                      | Absolute dotted path inside form data                                      |
-| `field`                     | Full `FormFieldDef` for advanced inspection                                |
-| `formAction`                | For phantom action fields — `{ id, label }`                                |
-| `options`                   | Resolved options for select/radio/checkbox                                 |
-| `valueHelp`                 | Value-help descriptor (`ValueHelpInfo`): FK or `@ui.valueHelp` binding     |
-| `displayText`               | `() => string` — the value as read-only text (since 0.1.207, see below)    |
-| `singularLabel`             | From `@ui.form.label.singular` — used by arrays                            |
-| `prefix` / `suffix`         | Resolved adornment text                                                    |
-| `prefixIcon` / `suffixIcon` | Resolved adornment icon class                                              |
-| `currencyCode`              | Resolved currency code (post sibling-ref)                                  |
-| `unitCode`                  | Resolved unit code (post sibling-ref)                                      |
-| `scale`                     | Effective display scale for decimals                                       |
-| `hasAdornment`              | True when at least one adornment annotation is set                         |
-| `arrayIndex`                | Index when rendered as a direct array item                                 |
-| `onRemove`                  | Callback to remove this array item (only present inside arrays)            |
-| `canRemove`                 | Whether removal respects `minLength` constraints                           |
-| `removeLabel`               | Label for the remove button (`@ui.array.remove.label`)                     |
-| `level`                     | Nesting depth (0 at root, increments per nested object/array)              |
-| `onBlur`                    | Call when your control blurs — triggers field validation                   |
+| Prop                        | Meaning                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `model`                     | `{ value: T }` — bind with `v-model="model.value"`                                                    |
+| `label`                     | Resolved label (`@meta.label` / `@ui.form.fn.label`)                                                  |
+| `description`               | Resolved description                                                                                  |
+| `hint`                      | Resolved hint                                                                                         |
+| `placeholder`               | Resolved placeholder                                                                                  |
+| `disabled`                  | Resolved `@ui.form.disabled` / `@ui.form.fn.disabled`                                                 |
+| `hidden`                    | Resolved `@ui.form.hidden` / `@ui.form.fn.hidden`                                                     |
+| `readonly`                  | Resolved `@meta.readonly` / `@ui.form.fn.readonly`                                                    |
+| `required`                  | Show the field as required (`*`, `aria-required`) — [the rule](/forms/validation#the-required-marker) |
+| `optional`                  | The field is optional (`name?: T`)                                                                    |
+| `onToggleOptional`          | Callable when `optional` is true — `true` sets default, `false` sets undef                            |
+| `optionalMode`              | If `optional`: `"business"` = no unset control, `"technical"` = tri-state                             |
+| `emptiedValue`              | Write it when the user empties your control (`undefined` / `""` / `null` / `false`)                   |
+| `error`                     | Current validation error message                                                                      |
+| `errorId` / `descId`        | Stable ids for `aria-describedby` wiring                                                              |
+| `inputId`                   | Stable id for `<label :for>` on your inner control                                                    |
+| `ariaDescribedBy`           | Pre-resolved — bind directly to `aria-describedby`                                                    |
+| `type`                      | Resolved field type string                                                                            |
+| `name`                      | Last segment of the field's dotted path                                                               |
+| `path`                      | Absolute dotted path inside form data                                                                 |
+| `field`                     | Full `FormFieldDef` for advanced inspection                                                           |
+| `formAction`                | For phantom action fields — `{ id, label }`                                                           |
+| `options`                   | Resolved options for select/radio/checkbox                                                            |
+| `valueHelp`                 | Value-help descriptor (`ValueHelpInfo`): FK or `@ui.valueHelp` binding                                |
+| `displayText`               | `() => string` — the value as read-only text (since 0.1.207, see below)                               |
+| `singularLabel`             | From `@ui.form.label.singular` — used by arrays                                                       |
+| `prefix` / `suffix`         | Resolved adornment text                                                                               |
+| `prefixIcon` / `suffixIcon` | Resolved adornment icon class                                                                         |
+| `currencyCode`              | Resolved currency code (post sibling-ref)                                                             |
+| `unitCode`                  | Resolved unit code (post sibling-ref)                                                                 |
+| `scale`                     | Effective display scale for decimals                                                                  |
+| `hasAdornment`              | True when at least one adornment annotation is set                                                    |
+| `arrayIndex`                | Index when rendered as a direct array item                                                            |
+| `onRemove`                  | Callback to remove this array item (only present inside arrays)                                       |
+| `canRemove`                 | Whether removal respects `minLength` constraints                                                      |
+| `removeLabel`               | Label for the remove button (`@ui.array.remove.label`)                                                |
+| `level`                     | Nesting depth (0 at root, increments per nested object/array)                                         |
+| `onBlur`                    | Call when your control blurs — triggers field validation                                              |
 
 The complete list (and forward-compat fields) is in the
 [`TAsComponentProps` reference](/api/vue-form#tascomponentprops-v).
@@ -150,7 +151,7 @@ Notes:
   [pre-built CSS](/styling/prebuilt-css), the outcome depends on the order in
   which your own CSS loads.
 
-## Bare root — skipping `AsFieldShell`
+## Bare root — skipping `AsFieldShell` {#bare-root-skipping-asfieldshell}
 
 Presentational fields that don't want the standard label/error chrome — a
 section header, a media block, a read-only summary — render their own root
@@ -279,6 +280,13 @@ For another value of the field — a form slot, an item of an array field —
 const { displayText } = useAsData();
 const text = displayText(props.field!, code); // `Berlin (BER)`, `BER` until the text arrives
 ```
+
+**The form's optional mode.** A field you render without `AsField` reads the
+form's `optionalMode` and `edit` from `useAsData()` (since 0.1.208) — what
+[`resolveOptionalMode`](/api/ui#resolveoptionalmode-field-formmode),
+[`emptiedValue`](/api/ui#emptiedvalue-field-opts) and
+[`isFieldRequired`](/api/ui#isfieldrequired-field-opts) take, so it empties and
+marks the field as `AsField` does. See [`useAsData`](/api/vue-form#useaspath-useastypemap-useasdata).
 
 ### `useAsLocale`
 
@@ -612,7 +620,7 @@ chrome absorbs (usually `1`). In the tabbed example above, each tab body
 absorbs the child object's own island, so `:levels="1"` keeps the grandchildren
 one step further along the alternation, matching the stock rendering.
 
-### Partitioning children — `useAsVisibleFields`
+### Partitioning children — `useAsVisibleFields` {#partitioning-children-useasvisiblefields}
 
 `useAsVisibleFields(fields)` returns a `ComputedRef<FormFieldDef[]>` with the
 hidden children removed, applying AsField's exact hidden semantics: a static
@@ -632,7 +640,7 @@ Resolving `@ui.form.fn.hidden` (like any `fn` annotation) requires the dynamic
 resolver — call `installDynamicResolver()` from `@atscript/ui-fns` once at app
 startup. Without it, only the static `@ui.form.hidden` presence is honored.
 
-### Reading custom metadata — `useAsFieldScope`
+### Reading custom metadata — `useAsFieldScope` {#reading-custom-metadata-useasfieldscope}
 
 `useAsFieldScope()` returns plain (non-reactive) functions for working with a
 child field's path and annotations. Wrap the calls in your own `computed` to
@@ -650,6 +658,9 @@ const { absolutePath, scopeFor, resolveProp } = useAsFieldScope();
   with `v` read at the child's absolute path. `withEntry` layers the evaluated
   field `entry` on top (display-style fns take the entry-carrying scope,
   constraint fns take the bare one — mirrors AsField's dual-scope pattern).
+  It is the `entry` `<AsField>` builds, one builder
+  ([`buildFieldEntry`](/api/ui-fns#buildfieldentry-field-basescope-path-opts);
+  since 0.1.208).
 - **`resolveProp<T>(field, fnKey?, staticKey?, opts?)`** — resolve a custom
   annotation pair, presence-gated like AsField: neither key present →
   `undefined` without touching reactive state; only the static key present →
@@ -665,7 +676,7 @@ const icon = resolveProp<string>(child, "ui.form.fn.tab.icon", "ui.form.tab.icon
 `fn`-key resolution again requires `installDynamicResolver()` from
 `@atscript/ui-fns`; the static key resolves with or without it.
 
-### Optional sections — `useAsOptionalField`
+### Optional sections — `useAsOptionalField` {#optional-sections-useasoptionalfield}
 
 For an optional object child, `useAsOptionalField(field)` gives you the same
 enable/clear behavior `AsField` wires onto its optional toggle, usable from

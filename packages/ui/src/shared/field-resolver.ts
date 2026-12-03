@@ -1,9 +1,14 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { userText, type UserTextT } from "../i18n/model-texts";
+import type { FormFieldDef } from "../form/types";
 import {
+  META_READONLY,
   UI_FORM_ATTR,
+  UI_FORM_DISABLED,
   UI_FORM_FN_ATTR,
+  UI_FORM_FN_DISABLED,
   UI_FORM_FN_HIDDEN,
+  UI_FORM_FN_READONLY,
   UI_FORM_HIDDEN,
 } from "./annotation-keys";
 
@@ -143,6 +148,8 @@ export function hasComputedAnnotations(prop: TAtscriptAnnotatedType): boolean {
   return activeResolver.hasComputedAnnotations(prop);
 }
 
+const BOOL = { staticAsBoolean: true } as const;
+
 /**
  * SSOT for field hidden resolution — resolves `@ui.form.fn.hidden`
  * (dynamic, via the active resolver) with static `@ui.form.hidden`
@@ -152,10 +159,34 @@ export function isFieldHidden(
   prop: TAtscriptAnnotatedType,
   scope: Record<string, unknown>,
 ): boolean {
+  return resolveFieldProp<boolean>(prop, UI_FORM_FN_HIDDEN, UI_FORM_HIDDEN, scope, BOOL) ?? false;
+}
+
+/**
+ * A field's own disabled state — `@ui.form.fn.disabled` (dynamic, via the
+ * active resolver), else `@ui.form.disabled`; `false` without both. Not an
+ * enclosing field's lock. Since 0.1.208.
+ */
+export function isFieldDisabled(
+  prop: TAtscriptAnnotatedType,
+  scope: Record<string, unknown>,
+): boolean {
   return (
-    resolveFieldProp<boolean>(prop, UI_FORM_FN_HIDDEN, UI_FORM_HIDDEN, scope, {
-      staticAsBoolean: true,
-    }) ?? false
+    resolveFieldProp<boolean>(prop, UI_FORM_FN_DISABLED, UI_FORM_DISABLED, scope, BOOL) ?? false
+  );
+}
+
+/**
+ * A field's own read-only state — always for a field the server owns
+ * (`FormFieldDef.derived`), else `@ui.form.fn.readonly` (dynamic, via the
+ * active resolver), else `@meta.readonly`; `false` without them. Not an
+ * enclosing field's lock. Since 0.1.208.
+ */
+export function isFieldReadonly(field: FormFieldDef, scope: Record<string, unknown>): boolean {
+  return (
+    field.derived === true ||
+    (resolveFieldProp<boolean>(field.prop, UI_FORM_FN_READONLY, META_READONLY, scope, BOOL) ??
+      false)
   );
 }
 

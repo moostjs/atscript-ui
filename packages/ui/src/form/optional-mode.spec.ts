@@ -1,6 +1,7 @@
 import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { OptionalScalars, RequiredPlainCat } from "../__tests__/fixtures/optional-mode.as";
+import { RequiredMarker } from "../__tests__/fixtures/required-marker.as";
 import { createFormDef } from "./create-form-def";
 import {
   emptiedValue,
@@ -101,6 +102,16 @@ describe("emptiedValue", () => {
       expect(of("pages")).toBeNull();
       expect(of("reqCode")).toBe("");
       expect(of("reqAuthor")).toBeNull();
+    }
+  });
+
+  // WHY: a checkbox is unchecked, never emptied — a required boolean's emptied value is `false`
+  // (it was `null`, which the validator refuses: the required marker read it as required).
+  it("a required boolean empties to false", () => {
+    const active = createFormDef(RequiredMarker).fields.find((f) => f.path === "active")!;
+    for (const edit of [false, true]) {
+      expect(emptiedValue(active, { mode: "business", edit })).toBe(false);
+      expect(emptiedValue(active, { mode: "technical", edit })).toBe(false);
     }
   });
 
