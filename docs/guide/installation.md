@@ -56,6 +56,7 @@ from.
 
 When upgrading from 0.1.207 or earlier (to 0.1.208):
 
+- Fixed: the dictionary-text lookup (0.1.207) sent no `$limit`, so the service's default page size applied and a service that caps `$top` lower refused it — codes showed alone, and over OData a refused lookup could fail its whole `$batch`. It now asks for at most 50 codes per request with `$limit` set to twice its codes (at most 100 rows). See [A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
 - Fixed: a table cell of a nested amount with `@db.amount.currency.ref` (or `@db.unit.ref`) read the currency from the row's top level — `price.amount` showed `row.currency`, not `row.price.currency`. It reads the field next to the amount, as a form field always did.
 - Fixed: hiding the column of an amount's `.ref` sibling (`price.currency`) dropped it from the query's `$select`, and the amount lost its currency (`12.5000`, not `$12.50`). A column fetches the currency / unit `.ref` siblings its cell reads, as it does its `@ui.valueLabel` text: `createTableDef` adds them to `ColumnDef.selectWith`.
 - Changed: a money cell caps the currency's fraction digits at the column's declared scale (`@db.column.precision`'s second argument), as a form field always did: a `USD` column of scale `0` shows `$12` (was `$12.00`), a `KWD` column of scale `2` two digits (was three). A digit the amount holds past the currency's still shows (`$0.1234` in a `USD` column of scale `4`). See [`AsCellNumber`](/tables/cells#ascellnumber).

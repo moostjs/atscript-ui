@@ -36,9 +36,10 @@ test.describe("Section 5 — dictionary labels", () => {
     await expect(cell(1)).toHaveText("Laptops (2)");
     await expect(cell(4)).toHaveText("Fiction (5)");
 
-    // one request for every code on the page: the key `$in` the codes, the key and the label
+    // one request for every code on the page: the key `$in` the codes, the key and the label,
+    // bounded by `$limit` (twice the codes) whatever the service's default
     expect(lookups).toHaveLength(1);
-    expect(lookups[0]).toMatch(/\/query\?id\{1,2,3,4,5\}&\$select=id,name$/);
+    expect(lookups[0]).toMatch(/\/query\?id\{1,2,3,4,5\}&\$select=id,name&\$limit=10$/);
   });
 
   test("the Category filter chip shows the label; the query filters by the code", async ({

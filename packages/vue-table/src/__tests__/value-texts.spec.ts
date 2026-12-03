@@ -151,7 +151,7 @@ describe("a column bound to a labelled dictionary", () => {
     await settle();
     expect(cells()).toEqual(["Books (1)", "Games (2)", "Books (1)"]);
     expect(lookups).toEqual([
-      { filter: { id: { $in: [1, 2] } }, controls: { $select: ["id", "name"] } },
+      { filter: { id: { $in: [1, 2] } }, controls: { $select: ["id", "name"], $limit: 4 } },
     ]);
   });
 

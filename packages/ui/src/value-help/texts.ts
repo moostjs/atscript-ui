@@ -20,7 +20,7 @@ import type { ValueHelpInfo } from "./types";
 // (`resetMetaCache`) drops them.
 
 /** Codes per request: a lookup is a GET, the codes travel in its URL. */
-const LOOKUP_BATCH = 100;
+const LOOKUP_BATCH = 50;
 /** Texts kept per dictionary, binding scope and label field; the least recently read go first. */
 const MAX_TEXTS = 10_000;
 /** A failed lookup (no access, no network) asks again after this long (ms). */
@@ -240,10 +240,11 @@ async function lookup(texts: Texts, batch: Batch): Promise<void> {
   for (let i = 0; i < entries.length; i += LOOKUP_BATCH) {
     const chunk = entries.slice(i, i + LOOKUP_BATCH);
     const codes = { [key]: { $in: chunk.map(([, value]) => value) } };
-    // No `$limit`: a key that is not unique returns every row holding a code (ambiguous ones).
+    // Bounded, never a backend's default (a service may cap `$top` lower): a key gives one row
+    // per code; one that is not unique may give more — an ambiguous code is told within it.
     const request = {
       filter: filter ? { $and: [filter, codes] } : codes,
-      controls: { $select: select },
+      controls: { $select: select, $limit: chunk.length * 2 },
     };
     requests.push(
       // through `then`: a client that throws instead of rejecting fails the chunk alike

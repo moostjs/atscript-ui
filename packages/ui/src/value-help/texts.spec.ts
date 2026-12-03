@@ -219,7 +219,7 @@ describe("valueHelpText", () => {
         url: "/authors",
         request: {
           filter: { id: { $in: [1, 2] } },
-          controls: { $select: ["id", "name"] },
+          controls: { $select: ["id", "name"], $limit: 4 },
         },
       },
     ]);
@@ -278,7 +278,7 @@ describe("valueHelpText", () => {
     valueHelpText(short, "S");
     await settle();
     await settle();
-    expect(queries[0].request.controls).toEqual({ $select: ["code", "short"] });
+    expect(queries[0].request.controls).toEqual({ $select: ["code", "short"], $limit: 2 });
     expect(valueHelpText(short, "S")).toEqual({ text: "So", arrangement: "text" });
   });
 
@@ -291,16 +291,19 @@ describe("valueHelpText", () => {
     expect(valueHelpText(authors, 2)).toEqual({ text: "Bob", arrangement: "textKey" });
   });
 
-  it("loadValueHelpTexts awaits the texts of many codes, in batches of 100", async () => {
-    const many = Array.from({ length: 150 }, (_, i) => i + 1);
+  // WHY: 0.1.207 sent no `$limit`, so the service's default page size applied — a service
+  // capping `$top` lower refused every lookup. Each request is bounded by its own codes.
+  it("loadValueHelpTexts awaits the texts of many codes, 50 per request, each bounded by $limit", async () => {
+    const many = Array.from({ length: 120 }, (_, i) => i + 1);
     await loadValueHelpTexts(authors, many);
     expect(queries.map((q) => (q.request.filter.id as { $in: unknown[] }).$in.length)).toEqual([
-      100, 50,
+      50, 50, 20,
     ]);
+    expect(queries.map((q) => q.request.controls.$limit)).toEqual([100, 100, 40]);
     expect(valueHelpText(authors, 1)?.text).toBe("Ann");
     // already known: resolves without a request
     await loadValueHelpTexts(authors, [1, 2]);
-    expect(queries).toHaveLength(2);
+    expect(queries).toHaveLength(3);
   });
 
   // WHY: every table action or delete dropped every text — labelled cells and fields

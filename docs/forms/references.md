@@ -513,6 +513,10 @@ export interface Product {
     see [values of the form](#values-of-the-form-narrow-the-picker)) when its key
     is not the dictionary's single primary key — a code then names no one row
     a batched lookup could find.
+- **Request size.** A lookup asks for at most 50 codes and bounds its answer
+  with `$limit` — twice its codes, at most 100 rows — whatever the service's
+  default page size (since 0.1.208). For a key that is not unique, an
+  ambiguous code is told within that bound.
 - A field's own [`@ui.valueLabel`](#a-code-with-a-text-of-the-row-ui-valuelabel)
   wins where its row is at hand (cells, export, form fields).
 
