@@ -318,6 +318,7 @@ export function useTable(url: string, opts?: UseTableOptions): ReactiveTableStat
 
   const { state, internals } = createTableState({
     client,
+    locale,
     clientFactory: opts?.clientFactory,
     limit: opts?.limit,
     selection: {

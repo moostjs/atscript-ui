@@ -13,6 +13,7 @@ import {
   DB_HTTP_PATH,
   EXPECT_MAX_LENGTH,
   META_LABEL,
+  UI_DICT_LABEL,
   UI_TABLE_COMPONENT,
   UI_TABLE_EXCLUDE,
   UI_TABLE_FILL,
@@ -25,7 +26,7 @@ import {
 } from "../shared/annotation-keys";
 import { extractMeasurement } from "../form/measurement";
 import { parentPrefix } from "../form/path-utils";
-import { valueLabelOf } from "../shared/value-label";
+import { valueLabelOf, type ValueLabel, type ValueLabelArrangement } from "../shared/value-label";
 import { humanizePath } from "../shared/str";
 import {
   extractFieldLiteralOptions,
@@ -120,6 +121,7 @@ export function createTableDef(
     preferredId,
     identifierFields: identifierFieldsOf(preferredId, meta.actions ?? []),
     versionColumn: meta.versionColumn,
+    label: dictLabelOf(meta, type),
     crud,
     canRemove: "remove" in crud,
     actions,
@@ -206,11 +208,46 @@ function identifierFieldsOf(preferredId: string[], actions: TDbActionInfo[]): st
 /**
  * A field the caller may read: listed in `meta.fields` and not write-only —
  * the one rule for a table's columns and a dictionary's label.
+ */
+function isReadable(field: FieldMeta | undefined): field is FieldMeta {
+  return field !== undefined && field.writeOnly !== true;
+}
+
+/**
+ * The label a type's rows declare: the own field its `@ui.dict.label` marks
+ * (`@ui.dict.label 'keyText'` → that arrangement, default `textKey`), when
+ * the caller can read it. The one rule for a dictionary's label
+ * (`ResolvedValueHelp.label`) and a table's (`TableDef.label`).
+ */
+export function dictLabelOf(
+  meta: MetaResponse,
+  type: TAtscriptAnnotatedType,
+): ValueLabel | undefined {
+  if (type.type.kind !== "object") return undefined;
+  let label: ValueLabel | undefined;
+  for (const [field, prop] of (type.type as TAtscriptTypeObject).props) {
+    const declared = prop.metadata.get(UI_DICT_LABEL);
+    if (declared === undefined || field === meta.versionColumn) continue;
+    const arrangement =
+      typeof declared === "string" ? (declared as ValueLabelArrangement) : undefined;
+    label = readableLabel(meta, field, arrangement);
+  }
+  return label;
+}
+
+/**
+ * `field` of the served type as a label, when the caller may read it
+ * (`isReadable`); the arrangement defaults to `textKey`.
  *
  * @internal Shared with the value help.
  */
-export function isReadable(field: FieldMeta | undefined): field is FieldMeta {
-  return field !== undefined && field.writeOnly !== true;
+export function readableLabel(
+  meta: MetaResponse,
+  field: string,
+  arrangement: ValueLabelArrangement | undefined,
+): ValueLabel | undefined {
+  if (!isReadable(meta.fields?.[field])) return undefined;
+  return { field, arrangement: arrangement ?? "textKey" };
 }
 
 /** Sort by (order ?? 0). `toSorted` is stable per spec, so ties preserve declaration order. */

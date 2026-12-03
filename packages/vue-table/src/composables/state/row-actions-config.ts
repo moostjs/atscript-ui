@@ -1,4 +1,7 @@
+import type { TDbActionInfo } from "@atscript/db-client";
+import { navigateHrefFor } from "@atscript/ui";
 import type {
+  ActionTriggerOpts,
   LocalRowAction,
   ReactiveTableState,
   ResolvedRowActions,
@@ -6,10 +9,12 @@ import type {
   TVueTableActionInfo,
 } from "../../types";
 import {
-  actionHref,
   applyGate,
   isActionDisabled,
+  preferredIdOf,
   rowActionGate,
+  targetIdentifiers,
+  triggerScope,
   type ActionBuckets,
   type ActionGate,
 } from "./intent-scope";
@@ -42,26 +47,35 @@ export function toLocalActionInfo(local: LocalRowAction): LocalActionInfo {
 }
 
 /**
- * Render-time href for a row action, whichever kind it is: a client-only
- * action builds its own from the row — still mapped through
- * `state.resolveHref`, so router base paths apply exactly as they do for a
- * server `navigate` action — and a server action goes through
- * {@link actionHref}. A disabled action has none — one of the two disabled
- * choke points (the other is `triggerAction`): no href means no anchor, no
- * new-tab gesture, nothing to follow.
+ * `state.actions.href` — the render-time href of an action, mapped through
+ * `state.resolveHref` (router base paths apply alike): a client-only
+ * action's own `href(row)`, or a `processor: 'navigate'` action's `value`
+ * with `$1` filled from the first targeted identifier (`ids[0]`, else the
+ * row's; by default the selection's — `triggerScope`). `undefined` when no link is possible — any other action, one with
+ * an `inputForm` (the dialog IS the interaction), a row action without a
+ * computable identifier — so callers keep the plain button + `trigger`
+ * path. Actions WITH `promptText` still get their href (the button's
+ * mod/middle-click new-tab path needs it); whether to render an anchor is
+ * the call site's `promptText` check. A disabled action has none — one of
+ * the two disabled choke points (the other is `triggerAction`): no href
+ * means no anchor, no new-tab gesture, nothing to follow.
  */
-export function rowActionHref(
+export function actionHref(
   state: ReactiveTableState,
   action: TVueTableActionInfo,
-  id: Record<string, unknown> | undefined,
-  row: Record<string, unknown> | undefined,
+  given: Pick<ActionTriggerOpts, "row" | "ids"> = {},
 ): string | undefined {
   if (isActionDisabled(action)) return undefined;
+  const target = triggerScope(state, action, given);
   const local = localActionOf(action);
+  let href: string | undefined;
   if (local) {
-    return local.href && row !== undefined ? state.resolveHref(local.href(row)) : undefined;
+    if (local.href && target.row !== undefined) href = local.href(target.row);
+  } else if (action.processor === "navigate" && !action.inputForm) {
+    const id = targetIdentifiers(state, target)[0];
+    href = navigateHrefFor(action as TDbActionInfo, id, preferredIdOf(state));
   }
-  return actionHref(state, action, id);
+  return href === undefined ? undefined : state.resolveHref(href);
 }
 
 /**

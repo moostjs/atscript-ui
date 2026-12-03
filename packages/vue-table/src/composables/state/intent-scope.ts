@@ -1,11 +1,15 @@
-import { formatIdentifier, type TDbActionInfo } from "@atscript/db-client";
-import { getCellValue, type SelectionQuery } from "@atscript/ui-table";
-import { navigateHrefFor, setByPath, getUiTexts, type TableDef, type UiT } from "@atscript/ui";
+import type { TDbActionInfo } from "@atscript/db-client";
+import { getCellValue } from "@atscript/ui-table";
+import { setByPath, getUiTexts, type TableDef, type UiT } from "@atscript/ui";
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import {
   REMOVE_PROCESSOR,
   type ActionQueryTarget,
+  type ActionResult,
+  type ActionSelectionTarget,
+  type ActionTriggerOpts,
   type ConfirmScope,
+  type InvokeOpts,
   type ReactiveTableState,
   type TVueTableActionInfo,
 } from "../../types";
@@ -111,6 +115,7 @@ export function isActionDisabled(action: TVueTableActionInfo): boolean {
   return !!action.disabledReason;
 }
 
+/** Actions by role on one surface: its default, the others, and the rows-level ones. */
 export interface ActionBuckets {
   default: TVueTableActionInfo | undefined;
   others: TVueTableActionInfo[];
@@ -244,9 +249,11 @@ export function queryTargetGate(count: number, t: UiT = getUiTexts().t): ActionG
 }
 
 /**
- * Apply the BULK union gate to a `{default, others, rows}` triple. See
- * {@link rowsActionGate} for the union semantics; identity-stable (returns
- * the input `buckets` reference) when no selected row carries `$actions`.
+ * Apply the BULK union gate to a `{default, others, rows}` triple — what a
+ * toolbar offers for the selected rows (pass the LOADED ones,
+ * `state.selectedRowObjects`). See {@link rowsActionGate} for the union
+ * semantics; identity-stable (returns the input `buckets` reference) when no
+ * selected row carries `$actions`. Exported since 0.1.208.
  */
 export function applyRowsGate(buckets: ActionBuckets, rows: readonly unknown[]): ActionBuckets {
   return applyGate(buckets, rowsActionGate(rows));
@@ -442,8 +449,8 @@ export function ariaDisabled(action: TVueTableActionInfo): "true" | undefined {
  * Whether a trigger renders as a real anchor: it has a resolved `href` and no
  * `promptText` (a confirm dialog must guard the navigation, so a prompted
  * action stays a button — mod/middle-click on it still confirms → new tab).
- * A disabled action never has an href (see `rowActionHref`), so it is never
- * a link.
+ * A disabled action never has an href (see `state.actions.href`), so it is
+ * never a link.
  */
 export function isLinkTrigger(action: TVueTableActionInfo, href: string | undefined): boolean {
   return href !== undefined && !action.promptText;
@@ -498,76 +505,46 @@ export function isModClick(e: MouseEvent): boolean {
 }
 
 /**
- * Render-time href for a `processor: 'navigate'` action, mapped through
- * `state.resolveHref`. Returns `undefined` when no link is possible —
- * non-navigate processors, actions with an `inputForm` (the dialog IS the
- * interaction), or a row-level action without a computable identifier — so
- * callers keep the plain button + invoke path. Actions WITH `promptText`
- * still get their href (the button's mod/middle-click new-tab path needs
- * it); whether to render an anchor is the call site's `promptText` check.
- */
-export function actionHref(
-  state: ReactiveTableState,
-  action: TVueTableActionInfo,
-  id: Record<string, unknown> | undefined,
-): string | undefined {
-  if (action.processor !== "navigate" || action.inputForm) return undefined;
-  const href = navigateHrefFor(action as TDbActionInfo, id, preferredIdOf(state));
-  return href === undefined ? undefined : state.resolveHref(href);
-}
-
-/**
- * "Open in new tab" path for navigate actions: run the action's confirmation
- * (immediate accept when it declares no `promptText`), then hand the already
- * `resolveHref`-mapped `href` to the browser via `window.open`. Never touches
- * `state.actions.invoke` and never reaches the `@action` emit — the browser
- * owns the navigation.
- */
-export async function openNavigateInNewTab(
-  state: ReactiveTableState,
-  action: TVueTableActionInfo,
-  ctx: PromptCtx,
-  href: string,
-): Promise<void> {
-  if (isActionDisabled(action)) return;
-  const ok = await confirmAction(state, action, ctx);
-  if (!ok) return;
-  // Navigate URLs can be external — sever the opener link so the new tab
-  // can't reach back into the app (`window.opener`) and sends no referrer.
-  window.open(href, "_blank", "noopener,noreferrer");
-}
-
-/**
- * Gesture handler set for the primary trigger (single CTA anchor/button)
- * shared by `<AsRowActions>` and `<AsTableActions>`. Parameterized only by
- * the surface's prompt-context getter and href resolver so the click-dispatch
- * policy — plain left → SPA invoke, cmd/ctrl or middle on a promptText
- * navigate button → confirm → new tab — has a single home. A disabled
- * action needs no guard here: it has no href (`rowActionHref`), and the
- * invoke path ends in `triggerAction`, which refuses it.
+ * Gesture handler set for an action trigger (the single CTA anchor/button
+ * and the `…` menu) shared by `<AsRowActions>` and `<AsTableActions>`.
+ * Parameterized only by what the surface triggers on (`opts`), so the
+ * click-dispatch policy — plain left → `state.actions.trigger`, cmd/ctrl or
+ * middle on a prompted navigate button → the same with `newTab` — has a
+ * single home. A disabled action needs no guard here: it has no href
+ * (`state.actions.href`), and `trigger` refuses it.
  */
 export function createNavigateGestures(
   state: ReactiveTableState,
-  promptCtx: () => PromptCtx,
-  hrefFor: (action: TVueTableActionInfo) => string | undefined,
+  opts: () => Pick<ActionTriggerOpts, "row" | "ids" | "target">,
 ) {
+  function trigger(action: TVueTableActionInfo, event?: KeyboardEvent | MouseEvent) {
+    return state.actions.trigger(action, { ...opts(), event });
+  }
+  /** Confirm → open the action's link in a new tab. */
+  function openNewTab(action: TVueTableActionInfo): void {
+    void state.actions.trigger(action, { ...opts(), newTab: true });
+  }
   return {
+    trigger,
+    openNewTab,
+    /** The action's link for the surface's row(s) — `state.actions.href`. */
+    hrefFor: (action: TVueTableActionInfo) => state.actions.href(action, opts()),
     /**
      * Unified primary-trigger click. Anchor mode intercepts ONLY plain left
-     * clicks (preventDefault + SPA invoke path) and yields modified clicks
-     * to native anchor behaviour; button mode sends cmd/ctrl-click on a
+     * clicks (preventDefault + `trigger`) and yields modified clicks to
+     * native anchor behaviour; button mode sends cmd/ctrl-click on a
      * promptText navigate action (`href` present while not an anchor)
-     * through confirm → new tab, everything else through the invoke path.
+     * through confirm → new tab, everything else through `trigger`.
      */
     onTriggerClick(action: TVueTableActionInfo, href: string | undefined, event: MouseEvent): void {
       if (isLinkTrigger(action, href)) {
         if (!isPlainLeftClick(event)) return;
         event.preventDefault();
       } else if (href !== undefined && isModClick(event)) {
-        void openNavigateInNewTab(state, action, promptCtx(), href);
+        openNewTab(action);
         return;
       }
-      void triggerAction(state, action, promptCtx(), event);
+      void trigger(action, event);
     },
     /**
      * Middle click on a promptText navigate button → confirm → new tab.
@@ -580,45 +557,28 @@ export function createNavigateGestures(
     ): void {
       if (href === undefined || isLinkTrigger(action, href) || event.button !== 1) return;
       event.preventDefault();
-      void openNavigateInNewTab(state, action, promptCtx(), href);
-    },
-    /** `newtab` from a promptText navigate menu item — confirm → `window.open`. */
-    openNewTab(action: TVueTableActionInfo): void {
-      const href = hrefFor(action);
-      if (href === undefined) return;
-      void openNavigateInNewTab(state, action, promptCtx(), href);
+      openNewTab(action);
     },
   };
 }
 
 /** The table's `preferredId` (empty before its definition loads). */
-function preferredIdOf(state: ReactiveTableState): readonly string[] {
+export function preferredIdOf(state: ReactiveTableState): readonly string[] {
   return state.tableDef.value?.preferredId ?? [];
 }
-
-/**
- * The query a query selection targets, with the excluded rows' identifiers
- * (built from `identifierFields`) — see `PromptCtx.target`. Since 0.1.147.
- */
-export type PromptTarget = SelectionQuery & { exclude: Record<string, unknown>[] };
 
 /** Context for prompt-text substitution. */
 export interface PromptCtx {
   /** Identifier objects for the targeted rows (in invocation order). `length` doubles as the row count for `$N` and singular/plural selection (unless `count` is set). */
   identifiers: Record<string, unknown>[];
-  /** Preferred-id field order, used to render `$1`. */
+  /** The table's `preferredId` — the fields a non-delegated action's identifiers keep. */
   preferredId: readonly string[];
-  /**
-   * The row the action was triggered from, forwarded to `invoke` so a
-   * client-only row action's `onInvoke(row, pk)` receives it. Since 0.1.134.
-   */
-  row?: Record<string, unknown>;
   /**
    * The selection is a query selection: run the action on every row matching
    * this query instead of on `identifiers` (empty then). `triggerAction`
    * counts the rows first and confirms with that count. Since 0.1.147.
    */
-  target?: PromptTarget;
+  target?: ActionSelectionTarget;
   /** Row count for `$N` and singular/plural when it is not `identifiers.length` (a query target). Since 0.1.147. */
   count?: number;
 }
@@ -635,7 +595,8 @@ function countOf(ctx: PromptCtx): number {
  * `promptText` may be a string or `[singular, plural]` tuple. Tuple form
  * picks `singular` when there is at most one identifier, `plural` otherwise.
  * Substitutions:
- * - `$1` → `formatIdentifier(ctx.identifiers[0], ctx.preferredId)`
+ * - `$1` → the first row as the action dialog names it
+ *   (`state.identifierText`: its key, arranged with its label)
  * - `$N` → the row count (`ctx.count`, else `ctx.identifiers.length`)
  *
  * A query-targeted run (`ctx.target`) is always confirmed: an action without
@@ -653,15 +614,14 @@ export async function confirmAction(
     return state.prompt(targetPrompt(action, count), { scope: intentToScope(action.intent) });
   }
   const template = Array.isArray(raw) ? (count <= 1 ? raw[0]! : raw[1]!) : raw;
-  const message = substitute(template, ctx);
+  const first = ctx.identifiers[0];
+  const message = substitute(template, first ? state.identifierText(first) : "", count);
   return state.prompt(message, { scope: intentToScope(action.intent) });
 }
 
-/** Substitute `$1` and `$N` into a prompt-text template. */
-export function substitute(template: string, ctx: PromptCtx): string {
-  return template
-    .replace(/\$1/g, () => formatIdentifier(ctx.identifiers[0], ctx.preferredId))
-    .replace(/\$N/g, () => String(countOf(ctx)));
+/** Substitute `$1` (the first row's text) and `$N` (the row count) into a prompt-text template. */
+export function substitute(template: string, first: string, count: number): string {
+  return template.replace(/\$1/g, () => first).replace(/\$N/g, () => String(count));
 }
 
 /** `N row(s)`. */
@@ -678,81 +638,124 @@ function targetPrompt(action: TVueTableActionInfo, count: number): string {
 }
 
 /**
- * Dispatch user-initiated invocation: actions with `inputForm` open the form
- * dialog (the form IS the confirm surface, so `promptText` is ignored);
- * others run `confirmAction()`. Cancelling either dialog short-circuits. A
- * disabled action (`disabledReason`) never runs: this is the choke point
- * every built-in trigger — and a custom slot's `invoke` — funnels through
- * (the other is `rowActionHref`, which gives it no link to follow).
+ * What the current selection targets: a query selection's query, minus the
+ * excluded rows' identifiers; else the selected rows' identifiers, and the
+ * row when exactly one is selected. Built from `identifierFields`.
+ */
+export function selectionTarget(
+  state: ReactiveTableState,
+): Pick<ActionTriggerOpts, "row" | "ids" | "target"> {
+  const fields = identifierFieldsOf(state.tableDef.value);
+  const q = state.querySelection.value;
+  if (q) return { target: { ...q.query, exclude: collectIdentifiers(state, q.excluded, fields) } };
+  const selected = state.selectedRows.value;
+  return {
+    ids: collectIdentifiers(state, selected, fields),
+    row: selected.length === 1 ? state.rowOf(selected[0]) : undefined,
+  };
+}
+
+/**
+ * What a trigger acts on: `opts` as given, or — when they name no `row`,
+ * `ids` or `target` — the current selection for a row or rows action
+ * (a table action takes none). Shared by `state.actions.trigger` and `href`.
+ */
+export function triggerScope(
+  state: ReactiveTableState,
+  action: TVueTableActionInfo,
+  opts: ActionTriggerOpts,
+): ActionTriggerOpts {
+  if (opts.row || opts.ids || opts.target || action.level === "table") return opts;
+  return { ...opts, ...selectionTarget(state) };
+}
+
+/**
+ * The identifiers a trigger targets: `ids`, else the `row`'s (built from
+ * `identifierFields`).
+ */
+export function targetIdentifiers(
+  state: ReactiveTableState,
+  { row, ids }: Pick<ActionTriggerOpts, "row" | "ids">,
+): Record<string, unknown>[] {
+  if (ids) return ids;
+  return row ? collectIdentifiers(state, [row], identifierFieldsOf(state.tableDef.value)) : [];
+}
+
+/**
+ * `state.actions.trigger` — the user-initiated run of `action`, on what
+ * {@link triggerScope} gives (the current selection by default). A disabled
+ * action (`disabledReason`) never runs: this is the choke point every stock
+ * trigger and a custom UI funnel through (the other is `state.actions.href`,
+ * which gives it no link to follow). `newTab` confirms, then opens the
+ * action's link — never on a query target (a link carries no query). A table
+ * action ignores a `target`; a row or rows action without a query target is
+ * refused one. A query `target` first counts the matching rows
+ * (`state.actions.countTarget` — a failure settles as the action's error
+ * result) and asks with that count; the run then expects it, so a set that
+ * changed in between is re-confirmed once with its new count instead of
+ * silently run. An action with an `inputForm` opens the form dialog (the
+ * form IS the confirm surface, so `promptText` is ignored); any other runs
+ * `confirmAction()`. Cancelling either dialog short-circuits.
  */
 export async function triggerAction(
   state: ReactiveTableState,
   action: TVueTableActionInfo,
-  ctx: PromptCtx,
-  event?: KeyboardEvent | MouseEvent,
-): Promise<void> {
-  if (isActionDisabled(action)) return;
-  if (ctx.target) {
-    await triggerTargetAction(state, action, ctx, ctx.target, event);
-    return;
+  given: ActionTriggerOpts = {},
+): Promise<ActionResult | undefined> {
+  if (isActionDisabled(action)) return undefined;
+  const opts = triggerScope(state, action, given);
+  const { event, row } = opts;
+  // A table action runs on the table, whatever is selected.
+  const selection = action.level === "table" ? undefined : opts.target;
+  let ctx: PromptCtx = {
+    identifiers: targetIdentifiers(state, opts),
+    preferredId: preferredIdOf(state),
+    target: selection,
+  };
+  if (opts.newTab) {
+    if (selection) return undefined;
+    const href = state.actions.href(action, opts);
+    if (href === undefined || !(await confirmAction(state, action, ctx))) return undefined;
+    // Navigate URLs can be external — sever the opener link so the new tab
+    // can't reach back into the app (`window.opener`) and sends no referrer.
+    window.open(href, "_blank", "noopener,noreferrer");
+    return undefined;
   }
-  const pk = pkForLevel(action.level, actionIdentifiers(action, ctx.identifiers, ctx.preferredId));
+  let pk: Record<string, unknown> | Record<string, unknown>[] | undefined;
+  let invokeOpts: InvokeOpts = { event, row };
+  if (selection) {
+    if (!action.queryTarget) return undefined;
+    const exclude = excludeIdentifiers(action, selection.exclude, ctx.preferredId);
+    const target: ActionQueryTarget = {
+      filter: selection.filter as ActionQueryTarget["filter"],
+      search: selection.search,
+      index: selection.index,
+      exclude: exclude.length > 0 ? exclude : undefined,
+    };
+    const matched = await state.actions.countTarget(action, target, event);
+    if (matched === undefined) return undefined;
+    ctx = { ...ctx, identifiers: [], count: matched };
+    invokeOpts = {
+      event,
+      target,
+      expectCount: matched,
+      confirmTargetChange: (now) =>
+        state.prompt(
+          getUiTexts().t("UI_ACTION_TARGET_CHANGED", { question: targetPrompt(action, now) }),
+          { scope: intentToScope(action.intent) },
+        ),
+    };
+  } else {
+    pk = pkForLevel(action.level, actionIdentifiers(action, ctx.identifiers, ctx.preferredId));
+  }
   if (action.inputForm) {
     const input = await state.requestActionInput(action, ctx);
-    if (input === null) return;
-    void state.actions.invoke(action, pk, { event, input, row: ctx.row });
-    return;
+    if (input === null) return undefined;
+    invokeOpts.input = input;
+  } else if (!(await confirmAction(state, action, ctx))) {
+    return undefined;
   }
-  const ok = await confirmAction(state, action, ctx);
-  if (!ok) return;
-  void state.actions.invoke(action, pk, { event, row: ctx.row });
-}
-
-/**
- * The query-target path of {@link triggerAction}: count the matching rows
- * (`state.actions.countTarget` — a failure settles as the action's error
- * result), confirm with that count (the input form, which shows it, or the
- * prompt), then run with `expectCount` so a set that changed in between is
- * re-confirmed once with its new count instead of silently run.
- */
-async function triggerTargetAction(
-  state: ReactiveTableState,
-  action: TVueTableActionInfo,
-  ctx: PromptCtx,
-  selection: PromptTarget,
-  event?: KeyboardEvent | MouseEvent,
-): Promise<void> {
-  if (action.level !== "rows" || !action.queryTarget) return;
-  const exclude = excludeIdentifiers(action, selection.exclude, ctx.preferredId);
-  const target: ActionQueryTarget = {
-    filter: selection.filter as ActionQueryTarget["filter"],
-    search: selection.search,
-    index: selection.index,
-    exclude: exclude.length > 0 ? exclude : undefined,
-  };
-  const matched = await state.actions.countTarget(action, target, event);
-  if (matched === undefined) return;
-  const counted: PromptCtx = { ...ctx, identifiers: [], count: matched };
-  let input: unknown;
-  if (action.inputForm) {
-    input = await state.requestActionInput(action, counted);
-    if (input === null) return;
-  } else if (!(await confirmAction(state, action, counted))) {
-    return;
-  }
-  void state.actions.invoke(action, undefined, {
-    event,
-    input,
-    target,
-    expectCount: matched,
-    confirmTargetChange: (now) =>
-      state.prompt(
-        getUiTexts().t("UI_ACTION_TARGET_CHANGED", { question: targetPrompt(action, now) }),
-        {
-          scope: intentToScope(action.intent),
-        },
-      ),
-  });
+  return state.actions.invoke(action, pk, invokeOpts);
 }
 
 /**

@@ -1014,7 +1014,8 @@ export const uiAnnotations: TAnnotationsTree = {
           "The label of this dictionary's records: every code bound to it (`@db.rel.FK` or " +
           "`@ui.valueHelp`) shows with this field's text — in table cells, export, filter " +
           "chips, read-only form fields and the reference field while it is not focused — " +
-          "and the pickers show it as each row's text. A binding may name another field " +
+          "and the pickers show it as each row's text; a table of these records names a row " +
+          "an action runs on by it in the action dialog. A binding may name another field " +
           "(`@ui.valueHelp.label`). Without it, codes show alone." +
           "\n\n**Example:**\n" +
           "```atscript\n" +

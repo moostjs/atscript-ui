@@ -77,7 +77,7 @@ function onSelect(e: Event) {
   // The item stays focusable with `aria-disabled` + the reason in its
   // accessible name and inline under the label; activation is swallowed
   // here, so the menu stays open and nothing runs. (It has no href — see
-  // `rowActionHref` — so there is no link or new-tab gesture to guard.)
+  // `state.actions.href` — so there is no link or new-tab gesture to guard.)
   if (isActionDisabled(props.action)) {
     e.preventDefault();
     return;

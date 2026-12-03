@@ -59,11 +59,8 @@ useSeedOnOpen(isOpen, () => {
 });
 
 const filterableColumns = computed(() => state.allColumns.value.filter(isColumnFilterable));
-const sortableColumns = computed(() => {
-  // Same rule as the table header — `state.localSortAvailable` owns it.
-  const localOk = state.localSortAvailable.value;
-  return state.allColumns.value.filter((c) => c.sortable && (localOk || !c.local));
-});
+// The one sortable-column rule — the table header reads it too.
+const sortableColumns = state.sortableColumns;
 
 // The summary under the tabs: "3 of 10 columns visible" (the count in a badge) and a hint.
 const tabSummary = computed(() => {

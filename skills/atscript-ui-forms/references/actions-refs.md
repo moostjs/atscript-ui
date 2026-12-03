@@ -402,14 +402,14 @@ compiled `.as` type and from `/meta` therefore agree on the dictionary.
 
 Annotations on the target type control how it renders inside an FK picker.
 
-| Annotation            | Effect                                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `@ui.dict.label`      | The row's display label in pickers AND the label of every code bound to the dictionary (0.1.207+, optional arrangement). |
-| `@ui.dict.descr`      | Secondary text under the label.                                                                                          |
-| `@ui.dict.searchable` | Include in the picker's free-text search (`?$search=`).                                                                  |
-| `@ui.dict.filterable` | Available as a filter dropdown in the picker UI.                                                                         |
-| `@ui.dict.sortable`   | Sortable in the picker.                                                                                                  |
-| `@ui.dict.attr`       | Mark the field as an additional attribute column shown in table-mode value help. Repeatable.                             |
+| Annotation            | Effect                                                                                                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ui.dict.label`      | The row's display label in pickers AND the label of every code bound to the dictionary (0.1.207+, optional arrangement); 0.1.208+ also how its own table's action dialog names a targeted row. |
+| `@ui.dict.descr`      | Secondary text under the label.                                                                                                                                                                |
+| `@ui.dict.searchable` | Include in the picker's free-text search (`?$search=`).                                                                                                                                        |
+| `@ui.dict.filterable` | Available as a filter dropdown in the picker UI.                                                                                                                                               |
+| `@ui.dict.sortable`   | Sortable in the picker.                                                                                                                                                                        |
+| `@ui.dict.attr`       | Mark the field as an additional attribute column shown in table-mode value help. Repeatable.                                                                                                   |
 
 Example — a target type optimized for picker UX:
 

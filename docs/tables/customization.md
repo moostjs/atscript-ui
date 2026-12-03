@@ -186,9 +186,10 @@ sorting is unavailable: it caches rows by absolute index and drops them
 as the viewport moves, so there is no page to re-order and the ordering
 would shift under the user as they scrolled. The sort affordance for a
 display column is withheld there, in the header and in the config dialog
-alike. One rule decides it for both — `state.localSortAvailable`. Since
-0.1.135 the exclusion is scoped to the server case; before it, in-memory
-window tables were caught by it too.
+alike. One rule decides it for both — `state.sortableColumns` (since
+0.1.208; it applies `state.localSortAvailable`), which a custom sort
+control reads too. Since 0.1.135 the exclusion is scoped to the server
+case; before it, in-memory window tables were caught by it too.
 
 An unknown key in a stored preset is ignored, so removing a display
 column later doesn't break saved views.
@@ -344,19 +345,20 @@ with `excludeComponents` — see [Bundle Optimization](/guide/bundle-optimizatio
 
 A common need: the project's design system has its own buttons,
 icons, and dropdown menu chrome. We swap `rowActions` while letting
-the table own the action invocation.
+the table own the action invocation — its confirm, its input form and
+its links.
 
 ```vue
 <!-- DesignSystemRowActions.vue -->
 <script setup lang="ts">
 import { computed } from "vue";
-import { resolveRowActions, useTableContext } from "@atscript/vue-table";
+import { ROW_ACTIONS_TYPE, resolveRowActions, useTableContext } from "@atscript/vue-table";
 import type { TVueTableActionInfo } from "@atscript/vue-table";
 import { DsButton, DsMenu, DsMenuItem } from "@my-org/design-system";
 
 const props = defineProps<{
   row: Record<string, unknown>;
-  column: { type: "__actions" };
+  column: { type: typeof ROW_ACTIONS_TYPE };
 }>();
 
 const { state } = useTableContext();
@@ -365,9 +367,9 @@ const actions = computed(() => {
   return [...(r.default ? [r.default] : []), ...r.others, ...r.rows, ...r.extra];
 });
 
-function onClick(action: TVueTableActionInfo) {
-  if (action.disabledReason) return;
-  void state.actions.invoke(action, { id: props.row.id }, { row: props.row });
+// The stock cell's sequence — confirm, input form, disabled check.
+function onClick(action: TVueTableActionInfo, event?: MouseEvent) {
+  void state.actions.trigger(action, { row: props.row, event });
 }
 </script>
 
@@ -379,7 +381,7 @@ function onClick(action: TVueTableActionInfo) {
       :label="actions[0].label"
       :disabled="!!actions[0].disabledReason"
       :title="actions[0].disabledReason"
-      @click="onClick(actions[0])"
+      @click="onClick(actions[0], $event)"
     />
     <DsMenu v-else trigger-icon="more-vertical">
       <DsMenuItem
@@ -387,7 +389,7 @@ function onClick(action: TVueTableActionInfo) {
         :key="action.name"
         :icon="action.icon"
         :label="action.label"
-        :destructive="action.intent === 'destructive'"
+        :destructive="action.intent === 'negative'"
         :disabled="!!action.disabledReason"
         :hint="action.disabledReason"
         @select="onClick(action)"
@@ -408,9 +410,11 @@ carrying `disabledReason` must render disabled (see
 [Disabled with a reason](/tables/actions#disabled-with-a-reason)).
 `state.actions.cellRow` is its server-declared part, ungated and without
 the policy.
-`state.actions.invoke()` returns the discriminated
-`ActionResult`; the table's `@action` emit fires after invoke
-resolves so the page chrome can toast.
+Run an action with
+[`state.actions.trigger(action, { row })`](/tables/actions#custom-action-triggers),
+never `state.actions.invoke`, which asks nothing; the `@action` emit
+fires as it settles so the page chrome can toast. A navigate action's
+link is `state.actions.href(action, { row })`.
 
 The default `AsRowActions` does the same thing with vunor's
 `c8-*` button primitives and reka-ui's dropdown. The swap above replaces only the

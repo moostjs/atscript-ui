@@ -55,8 +55,10 @@ them.
 ### Sorters
 
 Reorder, add, or remove `SortControl[]`. Drag rows to set priority.
-The dialog shows only fields where `column.sortable === true` (see
-the `sortableColumns` filter in `<AsConfigDialog>`).
+The dialog shows only the columns in `state.sortableColumns` — the
+`sortable` ones, minus client-owned display columns where a local sort
+does nothing (`<AsWindowTable>` behind a server). The header reads the
+same rule; a custom sort control should too.
 
 The Sorters tab is also where you'd hit **Clear all** to drop every
 sorter in one click.

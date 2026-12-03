@@ -473,6 +473,27 @@ describe("createTableDef", () => {
     expect(col("currency").selectWith).toBeUndefined();
   });
 
+  it("the label of the table's own rows: the readable field its @ui.dict.label marks", () => {
+    const str = () => defineAnnotatedType().designType("string").$type;
+    const typeWith = (arrangement?: string) =>
+      defineAnnotatedType("object")
+        .prop("id", str())
+        .prop(
+          "title",
+          defineAnnotatedType()
+            .designType("string")
+            .annotate("ui.dict.label" as never, (arrangement ?? true) as never).$type,
+        ).$type;
+    const defOf = (type: unknown, fields?: MetaResponse["fields"]) =>
+      createTableDef(buildMeta(serializeAnnotatedType(type as never), ["id", "title"], fields));
+    expect(defOf(typeWith()).label).toEqual({ field: "title", arrangement: "textKey" });
+    expect(defOf(typeWith("keyText")).label).toEqual({ field: "title", arrangement: "keyText" });
+    // A label the caller cannot read, or none declared: no label.
+    const hidden = { id: { sortable: true, filterable: true } };
+    expect(defOf(typeWith(), hidden).label).toBeUndefined();
+    expect(defOf(defineAnnotatedType("object").prop("id", str()).$type).label).toBeUndefined();
+  });
+
   it("reads @db.column.precision scale onto column.precisionScale", async () => {
     const { WithPrecision } = await import(F);
     const meta = buildMeta(serializeAnnotatedType(WithPrecision), ["price"]);

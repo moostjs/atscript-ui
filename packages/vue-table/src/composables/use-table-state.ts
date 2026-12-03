@@ -15,12 +15,14 @@ import {
   type Ref,
 } from "vue";
 import {
+  arrangeText,
   type ClientFactory,
   type ColumnDef,
   type PaginationControl,
   type SortControl,
   type TableDef,
 } from "@atscript/ui";
+import { formatIdentifier, type ClientLike, type PageResult } from "@atscript/db-client";
 import {
   buildTableQuery,
   cellAsString,
@@ -65,7 +67,6 @@ import {
   type UnsupportedFilter,
   type UrlQuerySync,
 } from "@atscript/ui-table";
-import type { ClientLike, PageResult } from "@atscript/db-client";
 import type { TAsTypeComponents } from "@atscript/vue-form";
 import { useAsTexts, useValueHelpTexts } from "@atscript/vue-form/locale";
 import type { FilterExpr, Uniquery } from "@uniqu/core";
@@ -94,13 +95,8 @@ import { createNavController } from "./state/create-nav-controller";
 import { createPresetState } from "./state/create-preset-state";
 import { createWindowFetcher } from "./state/create-window-fetcher";
 import { compileRowActionsConfig, resolveRowActions } from "./state/row-actions-config";
-import {
-  collectIdentifiers,
-  extractIdentifier,
-  identifierFieldsOf,
-  triggerAction,
-  type PromptCtx,
-} from "./state/intent-scope";
+import { createActionForm } from "./state/create-action-form";
+import { extractIdentifier, identifierFieldsOf, type PromptCtx } from "./state/intent-scope";
 import { useCellLocale } from "./use-cell-locale";
 import { weekStartOf } from "../utils/week-start";
 import type { UseLocalDraftReturn } from "./use-local-draft";
@@ -361,6 +357,12 @@ export interface CreateTableStateOptions {
   /** Data-layer client used for `client.pages` calls. */
   client: ClientLike;
   /**
+   * The UI locale `client` asks the server in (`TableContext.locale`) — what
+   * it serves belongs to it. An action form's served texts are merged into
+   * the app's while the app shows this locale. Since 0.1.208.
+   */
+  locale?: string;
+  /**
    * The factory the dictionaries' clients are built with — `state.clientFactory`:
    * `valueText` reads the texts of codes through it, the filter pickers search
    * with it. Default: the app-wide one. Since 0.1.207.
@@ -503,7 +505,8 @@ export function createTableState(opts: CreateTableStateOptions): {
   const client = opts.client;
   // The app's UI texts (the active ones outside a component): built-in labels
   // this state makes (remove action, default preset) are worded with them.
-  const { t } = useAsTexts();
+  const texts = useAsTexts();
+  const { t } = texts;
   const modelOpts = opts.model;
   const selectionOpts = opts.selection;
   const windowOpts = opts.window;
@@ -828,6 +831,8 @@ export function createTableState(opts: CreateTableStateOptions): {
     if (def?.identifierFields && def.identifierFields !== def.preferredId)
       for (const p of def.identifierFields)
         if (available.has(p) && !def.preferredId.includes(p)) extra.add(p);
+    // The label an action names a row by (`identifierText`), kept when its column is hidden.
+    if (def?.label && available.has(def.label.field)) extra.add(def.label.field);
     const model = queryModel.value;
     if (DEV && model.stripped.length > 0) {
       const key = model.stripped.join(",");
@@ -930,6 +935,11 @@ export function createTableState(opts: CreateTableStateOptions): {
    * so every absolute index arrives already in place.
    */
   const localSortAvailable = computed(() => navMode.value !== "window" || !!queryOpts?.preSorted);
+  // The one sortable-column rule: every sort affordance reads it.
+  const sortableColumns = computed(() => {
+    const localOk = localSortAvailable.value;
+    return allColumns.value.filter((c) => c.sortable && (localOk || !c.local));
+  });
 
   // ── Sub-factories (constructed in dependency order) ─────────────────────
   // `blockQuery` is reactive — a table mounted while blocked must run its
@@ -978,16 +988,30 @@ export function createTableState(opts: CreateTableStateOptions): {
   //     `topIndex + offset`); rows live in the absolute-keyed window cache,
   //     so resolve via `dataAt`.
   //   • pagination → PAGE-RELATIVE index (the paginated renderer sets it to the
-  //     row's position within the page); the current page lives in `results`,
-  //     so index straight into it.
+  //     row's position within the page AS SHOWN); the page lives in
+  //     `renderedResults` — a local sort reorders `results`, so `results[idx]`
+  //     would be another row.
   // Resolving both through `dataAt(abs)` silently broke pagination past page 1:
   // there `resultsStart > 0` shifts the cache keys, so a page-relative index
   // hit an empty slot and selection / main-action no-opped on every page but
   // the first.
+  const renderedResults = computed(() => applyLocalSort(results.value));
   function getActiveRow(): Row | undefined {
     const idx = activeIndex.value;
     if (idx < 0) return undefined;
-    return navMode.value === "window" ? dataAt(idx) : results.value[idx];
+    return navMode.value === "window" ? dataAt(idx) : renderedResults.value[idx];
+  }
+
+  /**
+   * The loaded rows in the order shown, with the index the `rowSelectable`
+   * predicate sees: the cache by absolute index in window mode, the rendered
+   * page otherwise — what "all rows on this page" and a header without its
+   * own rows act on.
+   */
+  function loadedRows(): { rows: Row[]; indexOf?: (position: number) => number } {
+    if (navMode.value !== "window") return { rows: renderedResults.value };
+    const entries = [...windowCache.value].toSorted(([a], [b]) => a - b);
+    return { rows: entries.map(([, row]) => row), indexOf: (i) => entries[i]![0] };
   }
 
   /**
@@ -1016,9 +1040,7 @@ export function createTableState(opts: CreateTableStateOptions): {
   // 3. Selection.
   const selection = createSelectionApi(
     { ...selectionOpts, identityOf: selectionIdentity },
-    getActiveRow,
-    activeIndex,
-    windowCache,
+    { getActiveRow, activeIndex, windowCache, loadedRows },
   );
   const {
     selectedRows,
@@ -1037,28 +1059,15 @@ export function createTableState(opts: CreateTableStateOptions): {
     selectAll,
     deselectAll,
     toggleAll,
+    selectAllState,
+    loadedEligiblePks,
+    loadedSelectedCount,
     clearSelection,
     toggleActiveSelection,
+    toggleRow,
   } = selection;
 
-  // 3b. Query selection ("Select all N matching"). Loaded eligible rows are
-  // the cached ones the predicate admits — `index` in the space the renderer
-  // hands the predicate (absolute in window mode, page-relative otherwise).
-  const loadedEligiblePks = computed<unknown[]>(() => {
-    const out: unknown[] = [];
-    const offset = navMode.value === "window" ? 0 : resultsStart.value;
-    const gated = !!rowSelectable.value;
-    for (const [abs, row] of windowCache.value) {
-      if (!gated || isRowSelectable(row, abs - offset).ok) out.push(rowValueFn(row));
-    }
-    return out;
-  });
-  const loadedSelectedCount = computed(() => {
-    let n = 0;
-    for (const pk of loadedEligiblePks.value) if (isPkSelected(pk)) n++;
-    return n;
-  });
-
+  // 3b. Query selection ("Select all N matching").
   const hasQueryTargetAction = computed(
     () => tableDef.value?.actions.rows.some((a) => !!a.queryTarget) ?? false,
   );
@@ -1078,6 +1087,13 @@ export function createTableState(opts: CreateTableStateOptions): {
   function currentSelectionQuery() {
     return selectionQueryOf(buildCurrentQuery({ includeActions: false }));
   }
+
+  // Offered once every loaded eligible row is picked — the step before it.
+  const selectAllOffer = computed(() => {
+    if (querySelection.value || !canSelectAllMatching.value) return false;
+    const loaded = loadedEligiblePks.value.length;
+    return loaded > 0 && loadedSelectedCount.value === loaded;
+  });
 
   function selectAllMatching(): void {
     if (!canSelectAllMatching.value) return;
@@ -1113,11 +1129,37 @@ export function createTableState(opts: CreateTableStateOptions): {
     if (rows.length > 0 && querySelection.value) querySelection.value = null;
   });
 
+  // 3c. How an action names a targeted row — the dialog's chips and `$1`:
+  // the loaded row each identifier points at (compared like a query
+  // selection's exclusions) lends its label; a map built only for a table
+  // whose rows declare one.
+  const rowsByIdentity = computed(() => {
+    const map = new Map<unknown, Row>();
+    for (const row of windowCache.value.values()) map.set(selectionIdentity(row), row);
+    return map;
+  });
+  function identifierText(id: Record<string, unknown>): string {
+    const key = formatIdentifier(id, tableDef.value?.preferredId ?? []);
+    const label = tableDef.value?.label;
+    const row = label && rowsByIdentity.value.get(selectionIdentity(id));
+    return row ? arrangeText(key, getCellValue(row, label.field), label.arrangement) : key;
+  }
+  const actionForm = createActionForm({
+    request: actionFormRequest,
+    display: actionFormDisplay,
+    client,
+    texts,
+    locale: opts.locale,
+    identifierText,
+  });
+
   // 4. Actions namespace. Built before `mainAction` so the registry's fallback
-  // path can resolve `actions.default.row` and call `actions.invoke`. Refetch
+  // path can resolve `actions.default.row` and call `actions.trigger`. Refetch
   // policy is honored inline inside `invoke` — `createActions` calls
   // `scheduleQuery` directly when the per-call + root-prop gates allow it.
   const actionsNs = createActions({
+    // `trigger` / `href` run against the finished state (called only after it is built).
+    state: () => state,
     tableDef,
     t,
     client,
@@ -1136,23 +1178,17 @@ export function createTableState(opts: CreateTableStateOptions): {
   // `$actions` / `$disabledReasons` gate + the `:row-actions` policy), so an
   // excluded default, or one the server hid or disabled for that row, does
   // not fire on Enter / double-click, and `overrides` (e.g. `promptText`)
-  // apply. It then routes through `triggerAction`, so keyboard-Enter honours
+  // apply. It then routes through `actions.trigger`, so keyboard-Enter honours
   // `promptText` / `inputForm` exactly like a click on the action — and a
-  // disabled default is refused there.
-  // `stateRef` is patched after `state` is built below; the guard turns the
-  // construction-order hazard into a typed early-return.
-  let stateRef: ReactiveTableState | null = null;
+  // disabled default is refused there. It runs only on a user's Enter /
+  // double-click, so after `state` is built below.
   const mainAction = createMainActionRegistry({
     getActiveIndex: () => activeIndex.value,
     getActiveRow,
     getDefaultRowAction: () => actions.default.row,
     invokeFallback: (row, event) => {
-      if (!stateRef) return;
-      const action = resolveRowActions(stateRef, row, { withRows: false }).default;
-      if (!action) return;
-      const preferredId = tableDef.value?.preferredId ?? [];
-      const identifiers = collectIdentifiers(stateRef, [row], identifierFieldsOf(tableDef.value));
-      void triggerAction(stateRef, action, { identifiers, preferredId, row }, event);
+      const action = resolveRowActions(state, row, { withRows: false }).default;
+      if (action) void actions.trigger(action, { row, event });
     },
   });
   const {
@@ -1321,6 +1357,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     residualFilters,
     sorters,
     results,
+    renderedResults,
     resultsStart,
     windowCache,
     windowLoading,
@@ -1353,6 +1390,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     loadedEligiblePks,
     loadedSelectedCount,
     canSelectAllMatching,
+    selectAllOffer,
     selectAllMatching,
     rowValueFn,
     rowByValue,
@@ -1373,6 +1411,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     selectAll,
     deselectAll,
     toggleAll,
+    selectAllState,
     clearSelection,
     rowDelete,
     rowActions,
@@ -1386,6 +1425,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     setActive,
     clearActive,
     toggleActiveSelection,
+    toggleRow,
     requestMainAction,
     handleNavKey,
     registerMainActionListener,
@@ -1398,6 +1438,8 @@ export function createTableState(opts: CreateTableStateOptions): {
     releaseConfirm,
     actionFormRequest,
     actionFormDisplay,
+    actionForm,
+    identifierText,
     requestActionInput,
     acceptActionForm,
     dismissActionForm,
@@ -1413,6 +1455,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     localColumnPaths,
     applyLocalSort,
     localSortAvailable,
+    sortableColumns,
     rowActionsPolicy,
     dataAt,
     loadingAt,
@@ -1467,7 +1510,6 @@ export function createTableState(opts: CreateTableStateOptions): {
     /** Preset feature surface. Inert when no `presetsHandle` is wired. */
     preset: presetSlice,
   };
-  stateRef = state;
 
   // ── URL query bridge ────────────────────────────────────────────────────
   // Echo guard for both directions — skip emit when state re-serializes to

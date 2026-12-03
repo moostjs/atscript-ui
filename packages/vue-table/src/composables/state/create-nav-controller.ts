@@ -1,6 +1,6 @@
 import { ref, watch, type Ref, type ShallowRef } from "vue";
 import type { SelectionMode } from "@atscript/ui-table";
-import type { EnterAction } from "../../types";
+import type { EnterAction, ReactiveTableState } from "../../types";
 
 type Row = Record<string, unknown>;
 
@@ -276,19 +276,27 @@ export function createNavController(inputs: NavControllerInputs): NavController 
 }
 
 /** What the row-selection helpers below need from table state. */
-interface RowToggleState {
-  setActive: (index: number) => void;
-  toggleActiveSelection: (mode: SelectionMode) => void;
+type RowToggleState = Pick<ReactiveTableState, "setActive" | "toggleRow">;
+
+/** A row the user clicks or presses Space on — and its index as the renderer counts it. */
+interface RowAt {
+  row: Record<string, unknown>;
+  index: number;
 }
 
 /**
- * Toggle the row at `index`: it becomes the active row, then the active row
- * toggles. Selectability is NOT re-checked here: `toggleActiveSelection`
- * gates on `rowSelectable` itself, which is the single place that rule lives.
+ * Toggle `row`: it becomes the active row, and it — not whatever sits at
+ * `index` in the loaded rows, which a local sort reorders — toggles.
+ * Selectability is NOT re-checked here: `toggleRow` gates on `rowSelectable`
+ * itself, which is the single place that rule lives.
  */
-export function toggleRowAt(index: number, mode: SelectionMode, state: RowToggleState): void {
+export function toggleRowAt(
+  { row, index }: RowAt,
+  mode: SelectionMode,
+  state: RowToggleState,
+): void {
   state.setActive(index);
-  state.toggleActiveSelection(mode);
+  state.toggleRow(row, index, mode);
 }
 
 /**
@@ -303,7 +311,7 @@ export function toggleRowAt(index: number, mode: SelectionMode, state: RowToggle
  */
 export function onSelectControlKeydown(
   event: KeyboardEvent,
-  index: number,
+  at: RowAt,
   mode: SelectionMode,
   state: RowToggleState,
 ): void {
@@ -311,5 +319,5 @@ export function onSelectControlKeydown(
   if (mode === "none") return;
   event.preventDefault();
   event.stopPropagation();
-  toggleRowAt(index, mode, state);
+  toggleRowAt(at, mode, state);
 }

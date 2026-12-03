@@ -6,12 +6,13 @@ import {
   type ActionQueryTarget,
   type ActionResult,
   type InvokeOpts,
+  type ReactiveTableState,
   type RowDeleteOpt,
   type TableActionsState,
   type TVueTableActionInfo,
 } from "../../types";
-import { idsForAction } from "./intent-scope";
-import { localActionOf } from "./row-actions-config";
+import { idsForAction, triggerAction } from "./intent-scope";
+import { actionHref, localActionOf } from "./row-actions-config";
 
 const REMOVE_NAME = REMOVE_PROCESSOR;
 
@@ -21,6 +22,8 @@ const REMOVE_DEFAULTS = {
 };
 
 interface CreateActionsOpts {
+  /** The table state `trigger` / `href` run against — read when they are called. */
+  state: () => ReactiveTableState;
   /** Source table definition (server-declared actions live here). */
   tableDef: ShallowRef<TableDef | null>;
   /** The table's UI texts (the built-in remove action's label and prompts). */
@@ -287,6 +290,8 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
       return groups.value.cellRow;
     },
     invoke,
+    trigger: (action, target) => triggerAction(opts.state(), action, target),
+    href: (action, target) => actionHref(opts.state(), action, target),
     countTarget,
     invoking,
     lastResult,

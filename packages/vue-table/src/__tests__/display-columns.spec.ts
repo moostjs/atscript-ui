@@ -4,7 +4,7 @@ import { h, nextTick } from "vue";
 import { flushPromises } from "@vue/test-utils";
 import type { Uniquery } from "@uniqu/core";
 import AsTable from "../components/as-table.vue";
-import AsWindowTableBase from "../components/internal/as-window-table-base.vue";
+import AsWindowTable from "../components/as-window-table.vue";
 import { createStaticTableState } from "../composables/use-table-state";
 import { mockColumn, mountSetup, mountTableState, mountWithTableContext } from "./helpers";
 
@@ -285,7 +285,7 @@ describe("display columns — window mode", () => {
   });
 
   it("hides it in window mode, where there is no page to re-order", async () => {
-    const { wrapper } = mountWithTableContext(AsWindowTableBase, {
+    const { wrapper } = mountWithTableContext(AsWindowTable, {
       columns: [mockColumn("id")],
       displayColumns: display,
       props: { rowHeight: 32 },
@@ -303,7 +303,7 @@ describe("display columns — window mode", () => {
   // An in-memory provider sorts the whole dataset before it slices, so every
   // absolute index already arrives in place and the sort works here too.
   it("offers it in window mode when the provider pre-sorts the whole dataset", async () => {
-    const { wrapper } = mountWithTableContext(AsWindowTableBase, {
+    const { wrapper } = mountWithTableContext(AsWindowTable, {
       columns: [mockColumn("id")],
       displayColumns: display,
       preSorted: true,
@@ -324,7 +324,7 @@ describe("display columns — window mode", () => {
       [false, false],
       [true, true],
     ] as const) {
-      const { state } = mountWithTableContext(AsWindowTableBase, {
+      const { state } = mountWithTableContext(AsWindowTable, {
         columns: [mockColumn("id")],
         displayColumns: display,
         preSorted,

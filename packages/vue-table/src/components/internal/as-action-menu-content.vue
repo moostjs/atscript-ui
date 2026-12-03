@@ -12,7 +12,7 @@ const props = defineProps<{
   /** Class prefix shared with the consumer (`as-row-actions` / `as-table-actions`). */
   prefix: string;
   /**
-   * Per-action resolved navigate href (see `actionHref`). `undefined` (per
+   * Per-action resolved navigate href (`state.actions.href`). `undefined` (per
    * action or wholesale) keeps the classic menu item + `select` path; a
    * string turns navigate items into real anchors / new-tab-able prompts.
    */

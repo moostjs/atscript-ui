@@ -56,6 +56,8 @@ function makeHandle(rows: AsPresetEntryRow[], opts: { defaultId?: string } = {})
     presets,
     presetsById: computed(() => new Map(presets.value.map((r) => [r.id, r]))),
     userConf: shallowRef(opts.defaultId ? { data: { defaultPresetId: opts.defaultId } } : null),
+    favoriteIds: computed(() => new Set<string>()),
+    defaultId: computed(() => opts.defaultId ?? null),
     capabilities: ref(null),
     systemPresets: computed(() => system),
     systemPresetsById: computed(() => new Map(system.map((p) => [p.id, p]))),

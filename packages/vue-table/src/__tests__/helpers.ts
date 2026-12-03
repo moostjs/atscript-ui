@@ -227,8 +227,10 @@ export function mockTableDef(columns: ColumnDef[], fetchableExtra: string[] = []
 }
 
 type MountTableStateOptions = {
-  /** The UI locale the context's client asks in (`TableContext.locale`). */
+  /** The UI locale the client asks in (`TableContext.locale`, `createTableState`'s `locale`). */
   locale?: string;
+  /** Runs in a parent's setup, above the table's — e.g. the app's `provideAsLocale`. */
+  parentSetup?: () => void;
   /** The table's client factory (`state.clientFactory`, the context's too). */
   clientFactory?: import("@atscript/ui").ClientFactory;
   data?: Record<string, unknown>[];
@@ -293,46 +295,54 @@ function mountWith(
   attachTo?: boolean,
 ): { state: ReactiveTableState; wrapper: VueWrapper } {
   let state!: ReactiveTableState;
-  const wrapper = mount(
-    defineComponent({
-      setup() {
-        const { state: s, internals } = createTableState({
-          client: opts.client ?? client,
-          clientFactory: opts.clientFactory,
-          limit: opts.limit,
-          selection: opts.selection,
-          displayColumns: opts.displayColumns,
-          query: {
-            queryOnMount: opts.queryOnMount,
-            blockQuery: opts.blockQuery,
-            forceFilters: opts.forceFilters,
-            forceSorters: opts.forceSorters,
-            alwaysSelected: opts.alwaysSelected,
-            timeZone: opts.timeZone,
-            weekStart: opts.weekStart,
-            ignoreSortersWhenSearched: opts.ignoreSortersWhenSearched,
-            fn: opts.queryFn,
-            preSorted: opts.preSorted,
-            urlQueryReady: opts.urlQueryReady,
-            onUrlQueryChange: opts.onUrlQueryChange,
-            urlQuerySync: opts.urlQuerySync,
-          },
-          window: { blockSize: opts.blockSize },
-        });
-        state = s;
-        initFn(internals, s);
-        if (!render) return () => h("div");
-        provideTableContext({
-          state,
-          client: opts.client ?? client,
-          locale: opts.locale,
-          controls: {},
-        });
-        return () => render() as ReturnType<typeof h>;
-      },
-    }),
-    attachTo ? { attachTo: document.body } : undefined,
-  );
+  const Table = defineComponent({
+    setup() {
+      const { state: s, internals } = createTableState({
+        client: opts.client ?? client,
+        locale: opts.locale,
+        clientFactory: opts.clientFactory,
+        limit: opts.limit,
+        selection: opts.selection,
+        displayColumns: opts.displayColumns,
+        query: {
+          queryOnMount: opts.queryOnMount,
+          blockQuery: opts.blockQuery,
+          forceFilters: opts.forceFilters,
+          forceSorters: opts.forceSorters,
+          alwaysSelected: opts.alwaysSelected,
+          timeZone: opts.timeZone,
+          weekStart: opts.weekStart,
+          ignoreSortersWhenSearched: opts.ignoreSortersWhenSearched,
+          fn: opts.queryFn,
+          preSorted: opts.preSorted,
+          urlQueryReady: opts.urlQueryReady,
+          onUrlQueryChange: opts.onUrlQueryChange,
+          urlQuerySync: opts.urlQuerySync,
+        },
+        window: { blockSize: opts.blockSize },
+      });
+      state = s;
+      initFn(internals, s);
+      if (!render) return () => h("div");
+      provideTableContext({
+        state,
+        client: opts.client ?? client,
+        locale: opts.locale,
+        controls: {},
+      });
+      return () => render() as ReturnType<typeof h>;
+    },
+  });
+  const parentSetup = opts.parentSetup;
+  const root = parentSetup
+    ? defineComponent({
+        setup() {
+          parentSetup();
+          return () => h(Table);
+        },
+      })
+    : Table;
+  const wrapper = mount(root, attachTo ? { attachTo: document.body } : undefined);
   return { state, wrapper };
 }
 

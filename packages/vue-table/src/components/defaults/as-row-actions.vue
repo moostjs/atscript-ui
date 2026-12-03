@@ -20,13 +20,10 @@ import { useTableContext } from "../../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import {
   createNavigateGestures,
-  extractIdentifier,
-  identifierFieldsOf,
   intentClass,
-  triggerAction,
   triggerBindings,
 } from "../../composables/state/intent-scope";
-import { resolveRowActions, rowActionHref } from "../../composables/state/row-actions-config";
+import { resolveRowActions } from "../../composables/state/row-actions-config";
 import AsActionMenuContent from "../internal/as-action-menu-content.vue";
 import type { TVueTableActionInfo } from "../../types";
 
@@ -45,24 +42,15 @@ const props = defineProps<{
 const { state } = useTableContext();
 const { t } = useAsTexts();
 
-/**
- * The row's identifier — the `pk` prop when given, else extracted from the
- * row (`identifierFields`: what a delegated action maps from rides along).
- */
-function identifierOf(): Record<string, unknown> | undefined {
-  return props.pk !== undefined
-    ? props.pk
-    : extractIdentifier(props.row, identifierFieldsOf(state.tableDef.value));
-}
-
-function promptCtx() {
-  const id = identifierOf();
-  return {
-    identifiers: id === undefined ? [] : [id],
-    preferredId: state.tableDef.value?.preferredId ?? [],
+// What the actions target: the row, identified by the `pk` prop when given
+// (else `trigger` / `href` build its identifier from `identifierFields`).
+const { trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } = createNavigateGestures(
+  state,
+  () => ({
     row: props.row,
-  };
-}
+    ids: props.pk === undefined ? undefined : [props.pk],
+  }),
+);
 
 const view = computed(() => {
   const explicit = props.actions;
@@ -99,20 +87,6 @@ const view = computed(() => {
     ],
   };
 });
-
-async function trigger(action: TVueTableActionInfo, event?: MouseEvent | KeyboardEvent) {
-  await triggerAction(state, action, promptCtx(), event);
-}
-
-function hrefFor(action: TVueTableActionInfo): string | undefined {
-  return rowActionHref(state, action, identifierOf(), props.row);
-}
-
-const { onTriggerClick, onTriggerAuxClick, openNewTab } = createNavigateGestures(
-  state,
-  promptCtx,
-  hrefFor,
-);
 </script>
 
 <template>

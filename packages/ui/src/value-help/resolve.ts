@@ -4,9 +4,9 @@ import type {
   TAtscriptTypeObject,
 } from "@atscript/typescript/utils";
 import { getMetaEntry, resetMetaCache, type MetaCacheEntry } from "../shared/meta-cache";
-import { META_ID, UI_DICT_ATTR, UI_DICT_DESCR, UI_DICT_LABEL } from "../shared/annotation-keys";
-import type { ValueLabel, ValueLabelArrangement } from "../shared/value-label";
-import { isReadable } from "../table/create-table-def";
+import { META_ID, UI_DICT_ATTR, UI_DICT_DESCR } from "../shared/annotation-keys";
+import type { ValueLabel } from "../shared/value-label";
+import { dictLabelOf, readableLabel } from "../table/create-table-def";
 import type { MetaResponse } from "../table/types";
 import type { ValueHelpSourceOptions } from "./source";
 import type { ValueHelpInfo } from "./types";
@@ -87,16 +87,6 @@ export function resolveValueHelp(
   return resolved;
 }
 
-/** `field` of the served type as a label, when the caller may read it (`isReadable`). */
-function readableLabel(
-  meta: MetaResponse,
-  field: string,
-  arrangement: ValueLabelArrangement | undefined,
-): ValueLabel | undefined {
-  if (!isReadable(meta.fields?.[field])) return undefined;
-  return { field, arrangement: arrangement ?? "textKey" };
-}
-
 /** Thin alias over `resetMetaCache` — retained so existing test code keeps working. */
 export function resetValueHelpCache(): void {
   resetMetaCache();
@@ -112,7 +102,7 @@ function buildResolved(
   const versionColumn = meta.versionColumn;
 
   const primaryKeys: string[] = [];
-  let label: ValueLabel | undefined;
+  const label = dictLabelOf(meta, targetType);
   let descrField: string | undefined;
   const attrFields: string[] = [];
   let firstStringField: string | undefined;
@@ -123,12 +113,6 @@ function buildResolved(
       const isPK = fieldProp.metadata.has(META_ID);
       if (isPK) primaryKeys.push(name);
 
-      const dictLabel = fieldProp.metadata.get(UI_DICT_LABEL);
-      if (dictLabel !== undefined) {
-        // `@ui.dict.label` → `true`; `@ui.dict.label 'keyText'` → the arrangement
-        const arrangement = typeof dictLabel === "string" ? dictLabel : undefined;
-        label = readableLabel(meta, name, arrangement as ValueLabelArrangement | undefined);
-      }
       if (fieldProp.metadata.has(UI_DICT_DESCR)) descrField = name;
       if (fieldProp.metadata.has(UI_DICT_ATTR)) attrFields.push(name);
 

@@ -367,6 +367,8 @@ interface TableDef {
   identifierFields: string[];
   /** Mirrors `MetaResponse.versionColumn` — name of the OCC version column when the table opts into `@db.column.version`. */
   versionColumn?: string;
+  /** The label of the table's own rows: the field its type's `@ui.dict.label` marks (one the caller can read) and its arrangement. Since 0.1.208. */
+  label?: ValueLabel;
   crud: TCrudPermissions;
   canRemove: boolean;
   actions: TableActionsModel;

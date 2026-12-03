@@ -53,31 +53,18 @@ describe("extractIdentifier", () => {
 });
 
 describe("substitute", () => {
-  it("substitutes $1 with formatted preferredId values", () => {
-    expect(
-      substitute("Delete $1?", {
-        identifiers: [{ id: "abc" }],
-        preferredId: ["id"],
-      }),
-    ).toBe("Delete abc?");
+  it("substitutes $1 with the first row's text", () => {
+    expect(substitute("Delete $1?", "abc", 1)).toBe("Delete abc?");
   });
 
-  it("substitutes $N with the identifier count", () => {
-    expect(
-      substitute("Cancel $N orders?", {
-        identifiers: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }],
-        preferredId: ["id"],
-      }),
-    ).toBe("Cancel 4 orders?");
+  it("substitutes $N with the row count", () => {
+    expect(substitute("Cancel $N orders?", "1", 4)).toBe("Cancel 4 orders?");
   });
 
   it("substitutes both $1 and $N in the same template", () => {
-    expect(
-      substitute("Action on $1 (and $N more)?", {
-        identifiers: [{ id: "first" }, { id: "second" }, { id: "third" }],
-        preferredId: ["id"],
-      }),
-    ).toBe("Action on first (and 3 more)?");
+    expect(substitute("Action on $1 (and $N more)?", "first", 3)).toBe(
+      "Action on first (and 3 more)?",
+    );
   });
 });
 
@@ -93,8 +80,11 @@ function makeAction(opts: Partial<TVueTableActionInfo> = {}): TVueTableActionInf
 }
 
 function makeState(promptResolver: (msg: string) => Promise<boolean>): ReactiveTableState {
-  // Only `prompt` is exercised — cast keeps the surface narrow.
-  return { prompt: vi.fn(promptResolver) } as unknown as ReactiveTableState;
+  // Only `prompt` and the row text `$1` reads are exercised — cast keeps the surface narrow.
+  return {
+    prompt: vi.fn(promptResolver),
+    identifierText: (id: Record<string, unknown>) => String(id.id),
+  } as unknown as ReactiveTableState;
 }
 
 describe("confirmAction", () => {
@@ -394,7 +384,6 @@ describe("disabled reasons ($disabledReasons)", () => {
         requestActionInput: vi.fn(async () => ({})),
         actions: { invoke },
         tableDef: { value: { preferredId: ["id"] } },
-        resolveHref: (h: string) => h,
       } as unknown as ReactiveTableState;
       return { state, invoke };
     }
@@ -406,15 +395,8 @@ describe("disabled reasons ($disabledReasons)", () => {
 
     it("triggerAction is a no-op (no prompt, no form, no invoke)", async () => {
       const { state, invoke } = gestureState();
-      await triggerAction(
-        state,
-        { ...disabled, promptText: "Sure?" },
-        { identifiers: [], preferredId: [] },
-      );
-      await triggerAction(state, { ...disabled, inputForm: { name: "f", url: "/f" } } as never, {
-        identifiers: [],
-        preferredId: [],
-      });
+      await triggerAction(state, { ...disabled, promptText: "Sure?" });
+      await triggerAction(state, { ...disabled, inputForm: { name: "f", url: "/f" } } as never);
       expect(state.prompt).not.toHaveBeenCalled();
       expect(state.requestActionInput).not.toHaveBeenCalled();
       expect(invoke).not.toHaveBeenCalled();
@@ -432,7 +414,7 @@ describe("disabled reasons ($disabledReasons)", () => {
           title: "Open",
         },
       });
-      // A disabled action never has an href (`rowActionHref`) — a button.
+      // A disabled action never has an href (`state.actions.href`) — a button.
       expect(triggerBindings({ ...nav, disabledReason: "Archived" }, undefined)).toEqual({
         tag: "button",
         attrs: {

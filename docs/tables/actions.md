@@ -89,16 +89,16 @@ async refund(@DbActionID() id: { id: string }, @InputForm(RefundInput) input: Re
 }
 ```
 
-When the user invokes `refund`, the table opens
-`<AsActionFormDialog>`. The dialog fetches the form schema, renders
-it through `<AsForm>` (from `@atscript/vue-form`), and submits with
-the form data wrapped as `{ input: ... }`. The dialog is mounted
-lazily — only when an action with `@InputForm` is detected on the
-table.
+When the user invokes `refund`, the table loads its form schema
+(`state.actionForm`) and opens `<AsActionFormDialog>`, which renders
+it through `<AsForm>` (from `@atscript/vue-form`) and submits with the
+form data wrapped as `{ input: ... }`. The dialog is mounted lazily —
+only when an action with `@InputForm` is detected on the table.
 
-To customise the dialog body, use `<AsTableRoot>`'s `#actionForm`
-slot — it forwards through to the dialog. To replace the dialog
-entirely, swap `controls.actionFormDialog` (Tier 2).
+To replace the dialog, swap `controls.actionFormDialog` (Tier 2): yours
+renders `state.actionForm` — loading, error, form, title, submit text —
+and answers with `state.acceptActionForm(input)` /
+`state.dismissActionForm()`. See [Action form](/api/vue-table#action-form).
 
 ## Selection
 
@@ -255,10 +255,69 @@ that announces `"<label> running"` on start and
 outside the default slot, so a custom toolbar keeps the
 announcements. Since 0.1.133.
 
+## Custom action triggers
+
+A custom action button — your own row-actions cell, toolbar or menu —
+runs an action with `state.actions.trigger(action, opts)`: the sequence
+every stock surface runs. Since 0.1.208.
+
+```ts
+import { useTableContext } from "@atscript/vue-table";
+
+const { state } = useTableContext();
+
+// A row's action: its identifier is built from the row.
+await state.actions.trigger(action, { row, event });
+// A toolbar's: no opts — the current selection (picked rows, or every row
+// matching a select-all-matching selection).
+await state.actions.trigger(action);
+```
+
+1. A disabled action (`disabledReason`) does nothing.
+2. A query `target` — a select-all-matching selection: the matching rows
+   are counted, and the count is confirmed — see
+   [Select All Matching Rows](/tables/select-all-matching). An action
+   without a query target is refused it; a table action ignores it and
+   runs on the table.
+3. An action with an `inputForm` opens its input form
+   (`state.actionForm`); the form is its confirmation.
+4. Any other asks its `promptText` through `state.prompt` — `$1` is the
+   first row as the action dialog names it (`state.identifierText`: its
+   key, with the label the table's rows declare —
+   [`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label)),
+   `$N` the row count; none, no question.
+5. It then runs (`invoke`) and `trigger` resolves with the
+   `ActionResult` — `undefined` when cancelled or refused.
+
+What it acts on: `ids` (identifiers, built from
+`tableDef.identifierFields`), else the `row`'s, else — for a row or rows
+action called with none of `row` / `ids` / `target` — the current
+selection: a query selection's `target`, or the selected rows' `ids` (and
+the `row` when exactly one is selected). A client-only `extra` action's
+`onInvoke(row, pk)` gets the `row`. `<AsRowActions>`, `<AsTableActions>`
+(its default slot's `invoke`) and Enter / double-click all go through
+`trigger`. A custom toolbar choosing which actions to offer gates the bulk
+ones with `applyRowsGate(buckets, state.selectedRowObjects.value)` (and
+`queryTargetGate(count)` under a query selection), as `<AsTableActions>`
+does.
+
+`state.actions.href(action, { row })` (or `{ ids }`) is the action's
+link: a [navigate action](#navigate-actions)'s `value` with `$1` filled,
+or a client-only action's `href(row)`, mapped through `resolveHref`;
+`undefined` for any other action, one with an input form, and a disabled
+one. Render an anchor when there is a link and no `promptText`; a
+prompted navigate action stays a button, and its cmd/ctrl- or
+middle-click runs `trigger(action, { row, newTab: true })` — confirm,
+then the link in a new tab (never on a query `target`: a link carries no
+query).
+
+**DON'T** call `state.actions.invoke` from a button: it asks nothing —
+no confirm, no input form — and does not refuse a disabled action.
+
 ## Programmatic invocation
 
-`state.actions.invoke(action, pk?, opts?)` invokes any action
-without going through the UI:
+`state.actions.invoke(action, pk?, opts?)` runs any action as is —
+no question, no input form, no disabled check:
 
 ```ts
 import { useTableActions } from "@atscript/vue-table";
@@ -648,7 +707,9 @@ How a disabled action looks and behaves:
   render `action.disabledReason` if you want it visible. A full
   `default`-slot replacement must render the disabled state itself (its
   `invoke` ignores a disabled action); so must a custom row-actions
-  cell, which gets its actions from `resolveRowActions` — see
+  cell, which gets its actions from `resolveRowActions` and runs them
+  with [`state.actions.trigger`](#custom-action-triggers), which ignores
+  a disabled one — see
   [Customization](/tables/customization#worked-example-design-system-row-actions).
 
 The server stays authoritative: a request that gets past the UI anyway

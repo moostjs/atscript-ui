@@ -30,7 +30,7 @@ const ctx = useTableContextOptional();
 const { t } = useAsTexts();
 
 function toggle() {
-  if (ctx) toggleRowAt(props.index, props.select, ctx.state);
+  if (ctx) toggleRowAt(props, props.select, ctx.state);
 }
 
 /**
@@ -49,7 +49,7 @@ function onDblClick(event: MouseEvent) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (ctx) onSelectControlKeydown(event, props.index, props.select, ctx.state);
+  if (ctx) onSelectControlKeydown(event, props, props.select, ctx.state);
 }
 
 /** Accessible name for the control, carrying the disabled reason. */

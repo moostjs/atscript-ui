@@ -7,7 +7,7 @@ import { useAsTexts } from "@atscript/vue-form/locale";
  * The "select every row matching the query" strip (Gmail pattern), rendered
  * by `<AsTable>` / `<AsWindowTable>` above their body:
  *
- * - every loaded eligible row is picked and `state.canSelectAllMatching` →
+ * - `state.selectAllOffer` (every loaded eligible row is picked) →
  *   "All {n} rows on this page are selected. Select all {total} matching";
  * - a query selection is held → "All {count} matching rows are selected.
  *   Clear selection".
@@ -28,9 +28,7 @@ const { t } = useAsTexts();
 const kind = computed<"offer" | "query" | null>(() => {
   if (state.selectMode.value !== "multi") return null;
   if (state.querySelection.value) return "query";
-  if (!state.canSelectAllMatching.value) return null;
-  const loaded = state.loadedEligiblePks.value.length;
-  return loaded > 0 && state.loadedSelectedCount.value === loaded ? "offer" : null;
+  return state.selectAllOffer.value ? "offer" : null;
 });
 
 const loadedCount = computed(() => state.loadedEligiblePks.value.length);

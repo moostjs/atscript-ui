@@ -569,6 +569,7 @@ defineExpose({ state, navBridge });
 
 <template>
   <slot
+    :state="state"
     :table-def="state.tableDef.value"
     :loading-metadata="state.loadingMetadata.value"
     :all-columns="state.allColumns.value"

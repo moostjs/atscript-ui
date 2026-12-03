@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import type { SelectionMode } from "@atscript/ui-table";
 import {
@@ -13,9 +13,8 @@ import {
 } from "../types";
 import { useRegisterMainActionListener, useTableContext } from "../composables/use-table-state";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
-import { useSelectModeReset } from "../composables/use-table-selection";
 import { useTableColumnHandlers } from "../composables/use-table-column-handlers";
-import { useRowActionsColumn } from "../composables/use-row-actions-column";
+import { useTableRenderer } from "../composables/use-table-renderer";
 import AsTableBase from "./internal/as-table-base.vue";
 import AsSelectionBanner from "./internal/as-selection-banner.vue";
 
@@ -128,39 +127,21 @@ const emit = defineEmits<{
 
 const { state } = useTableContext();
 
-watch(
-  () => props.rowDelete,
-  (val) => {
-    state.rowDelete.value = val;
-  },
-  { immediate: true },
-);
-
-// Renderer-pushed like `rowDelete`: the selection model owns the rule, so
-// click / Space / Enter / select-all all gate on the same predicate.
-watch(
-  () => props.rowSelectable,
-  (val) => {
-    state.rowSelectable.value = val;
-  },
-  { immediate: true },
-);
-
-useSelectModeReset(state, () => props.select);
-
-// `applyLocalSort` re-orders the loaded page by any sorter that targets a
-// client-owned (`:display-columns`) column — those never reach the server, so
-// the renderer is where they take effect. A no-op (same array reference) for
-// tables without such a sorter.
-const effectiveRows = computed<Record<string, unknown>[]>(() =>
-  state.applyLocalSort(props.rows ?? state.results.value),
-);
-
-const effectiveColumns = useRowActionsColumn(state, {
-  placement: () => props.rowActionsColumn,
+const effectiveColumns = useTableRenderer({
   select: () => props.select,
-  columns: () => props.columns ?? state.columns.value,
+  rowActionsColumn: () => props.rowActionsColumn,
+  rowDelete: () => props.rowDelete,
+  rowSelectable: () => props.rowSelectable,
+  columns: () => props.columns,
 });
+
+// The page as the state orders it (`renderedResults`: a sorter on a
+// client-owned `:display-columns` column re-orders it — those never reach the
+// server), the order `getActiveRow` reads; `:rows` of the caller's get the
+// same local sort.
+const effectiveRows = computed<Record<string, unknown>[]>(() =>
+  props.rows ? state.applyLocalSort(props.rows) : state.renderedResults.value,
+);
 
 useRegisterMainActionListener(
   state,

@@ -195,6 +195,51 @@ export interface ResolvedRowActions {
   extra: TVueTableActionInfo[];
 }
 
+/**
+ * A query selection as an action target — "every row matching the query":
+ * its filter / search / index, minus the excluded rows (their identifiers,
+ * built from `identifierFields`). `<AsTableActions>` passes it as its slot's
+ * `target`. Since 0.1.208.
+ */
+export type ActionSelectionTarget = SelectionQuery & { exclude: Record<string, unknown>[] };
+
+/**
+ * What `state.actions.trigger` and `state.actions.href` act on. Without
+ * `row`, `ids` or `target`, a row or rows action acts on the current
+ * selection (`state.selection`): a query selection's target, else the
+ * selected rows. Since 0.1.208.
+ */
+export interface ActionTriggerOpts {
+  /**
+   * The row the action is triggered from. Its identifier (built from
+   * `identifierFields`) is the default `ids`; a client-only action's
+   * `onInvoke(row, pk)` and `href(row)` receive it.
+   */
+  row?: Record<string, unknown>;
+  /**
+   * The targeted rows' identifiers — `extractIdentifier(row,
+   * identifierFieldsOf(state.tableDef.value))` per row. Default: `row`'s.
+   */
+  ids?: Record<string, unknown>[];
+  /**
+   * Run a row or rows action that takes a query target on every row
+   * matching a query selection instead of on `ids` (one without a query
+   * target is refused; a table action ignores it): the rows are counted, the
+   * count is confirmed, and a set that changed before the run is confirmed
+   * again.
+   */
+  target?: ActionSelectionTarget;
+  /** The originating event, handed to the `@action` emit. */
+  event?: KeyboardEvent | MouseEvent;
+  /**
+   * Open the action's link (`state.actions.href`) in a new tab once its
+   * `promptText` is confirmed, instead of running it — a navigate action's
+   * mod- or middle-click. Nothing happens when it has no link, or on a
+   * query `target` (a link carries no query).
+   */
+  newTab?: boolean;
+}
+
 /** Discriminated result returned by `state.actions.invoke`. Never throws. */
 export type ActionResult =
   | {
@@ -253,6 +298,26 @@ export interface TableActionsState {
     pk?: Record<string, unknown> | Record<string, unknown>[],
     opts?: InvokeOpts,
   ) => Promise<ActionResult>;
+  /**
+   * Run `action` the way the stock action surfaces do — what a custom action
+   * button calls (`invoke` asks nothing); the sequence: "Custom action
+   * triggers" in the tables guide. Resolves with the run's result, or
+   * `undefined` when nothing ran. Since 0.1.208.
+   */
+  trigger: (
+    action: TVueTableActionInfo,
+    opts?: ActionTriggerOpts,
+  ) => Promise<ActionResult | undefined>;
+  /**
+   * The link of `action` for `opts.row` / `opts.ids[0]` (default: the
+   * selection), mapped through `state.resolveHref`: a navigate action
+   * without an input form, or a client-only action's `href(row)`;
+   * `undefined` otherwise and when disabled. Since 0.1.208.
+   */
+  href: (
+    action: TVueTableActionInfo,
+    opts?: Pick<ActionTriggerOpts, "row" | "ids">,
+  ) => string | undefined;
   /**
    * How many rows a query-targeted run of `action` would cover right now
    * (`client.countActionTarget` — a dry run, the handler does not run).
@@ -353,6 +418,39 @@ export interface ActionFormRequest {
 }
 
 /**
+ * The action-form dialog's content (`state.actionForm`): the input form of
+ * the request on show, loaded by the table. Since 0.1.208.
+ */
+export interface ActionFormState {
+  /** The request on show — `state.actionFormDisplay`, kept while the dialog leaves. */
+  request: ActionFormRequest;
+  /**
+   * The targeted rows as the dialog names them, in `request.identifiers`
+   * order: the key (`preferredId`'s values), shown with the label the table's
+   * rows declare (`@ui.dict.label`, `TableDef.label`, arranged) when the
+   * loaded row holds one — `Dune (3f2a…)`. Since 0.1.208.
+   */
+  identifierTexts: string[];
+  /** `true` while the form loads. */
+  loading: boolean;
+  /** Why the form did not load, or `null`. */
+  error: string | null;
+  /** The form (`createFormDef` of the action's input type), once loaded. */
+  def: FormDef | null;
+  /** The form's reactive data container (`{ value }`) — `AsForm`'s `form-data`. */
+  data: { value: Record<string, unknown> } | null;
+  /**
+   * The form's label (`@meta.label`), else the action's label; a
+   * query-targeted run adds its row count (`"Approve · 120 rows"`).
+   */
+  title: string;
+  /** The form's `@ui.form.submit.text`, else "Proceed". */
+  submitText: string;
+  /** The action's intent as a scope (`negative` → `"error"`, …) — for the submit button. */
+  scope: ConfirmScope | undefined;
+}
+
+/**
  * Public bridge object exposed by `state.navBridge` (and by the slot prop
  * on `<AsTableRoot>`). Lets external `<input>`s drive table nav without
  * losing focus. Space, unmodified Home/End, and printable keys pass
@@ -367,6 +465,7 @@ export interface TableNavBridge {
 import type {
   ClientFactory,
   ColumnDef,
+  FormDef,
   PaginationControl,
   SortControl,
   TableDef,
@@ -549,9 +648,9 @@ export interface TAsTableControls {
   confirmDialog?: Component;
 
   /**
-   * Dialog rendered for actions that declare an `@InputForm` schema. Owns
-   * the form-schema fetch + dialog chrome; the consumer fills the body via
-   * `<AsTableRoot>`'s `#actionForm` slot (forwarded through to this dialog).
+   * Dialog rendered for actions that declare an `@InputForm` schema. The
+   * table loads the form (`state.actionForm`); the dialog renders it and
+   * answers with `state.acceptActionForm(input)` / `dismissActionForm()`.
    */
   actionFormDialog?: Component;
 
@@ -668,6 +767,12 @@ export interface ReactiveTableState extends TableStateMethods {
   residualFilters: ShallowRef<FilterExpr[]>;
   sorters: ShallowRef<SortControl[]>;
   results: ShallowRef<Record<string, unknown>[]>;
+  /**
+   * `results` in the order a paginated renderer shows them — `applyLocalSort`
+   * applied. `getActiveRow()` reads it, so a paginated renderer renders it
+   * for its row indexes to match. Since 0.1.208.
+   */
+  renderedResults: ComputedRef<Record<string, unknown>[]>;
   /** Absolute index where `results[0]` sits. */
   resultsStart: Ref<number>;
   /** Universal cache of every loaded row keyed by absolute index. */
@@ -876,9 +981,23 @@ export interface ReactiveTableState extends TableStateMethods {
    * 0.1.147). Since 0.1.142.
    */
   toggleAll: (
-    rows: readonly Record<string, unknown>[],
+    rows?: readonly Record<string, unknown>[],
     indexOf?: (position: number) => number,
   ) => void;
+  /**
+   * The header checkbox's tri-state over `rows` — the rows `toggleAll` acts
+   * on, with the same `indexOf`: `"all"` once every eligible one is
+   * selected, `"none"` while none is (never in a query selection, which
+   * also covers unloaded rows), else `"some"`. Ineligible rows and picks
+   * outside `rows` do not count. Without `rows` — `toggleAll()` too — the
+   * loaded rows: the window cache by absolute index in window mode, else
+   * {@link renderedResults}; that count is memoised (`loadedEligiblePks`,
+   * `loadedSelectedCount`). Since 0.1.208.
+   */
+  selectAllState: (
+    rows?: readonly Record<string, unknown>[],
+    indexOf?: (position: number) => number,
+  ) => SelectAllState;
   /**
    * Empty the selection — every pk, whether or not its row is loaded or
    * eligible. The header checkbox only ever acts on loaded rows; this is the
@@ -912,7 +1031,7 @@ export interface ReactiveTableState extends TableStateMethods {
   /**
    * `rowValueFn` values of the LOADED rows the `rowSelectable` predicate
    * lets through — the set "all rows on this page" covers (every cached row
-   * in window mode). Since 0.1.147.
+   * in window mode), in the order shown. Since 0.1.147.
    */
   loadedEligiblePks: ComputedRef<unknown[]>;
   /** How many of `loadedEligiblePks` are selected. Since 0.1.147. */
@@ -924,6 +1043,12 @@ export interface ReactiveTableState extends TableStateMethods {
    * ∧ at least one `'rows'` action that takes a query target. Since 0.1.147.
    */
   canSelectAllMatching: ComputedRef<boolean>;
+  /**
+   * Whether to offer "Select all N matching" now: {@link canSelectAllMatching},
+   * no query selection held, and every loaded eligible row selected. The
+   * stock selection banner shows its offer exactly then. Since 0.1.208.
+   */
+  selectAllOffer: ComputedRef<boolean>;
   /**
    * Select every row matching the current query (filter, search, index —
    * force filters and custom filter conditions included). A no-op unless
@@ -944,8 +1069,9 @@ export interface ReactiveTableState extends TableStateMethods {
   navMode: Ref<"pagination" | "window">;
   /**
    * The currently-active row, resolved correctly for the current nav mode
-   * (page-relative into `results` in pagination, absolute via `dataAt` in
-   * window). `undefined` when no row is active (`activeIndex < 0`).
+   * (page-relative into {@link renderedResults} in pagination — the order
+   * the page shows, a local sort applied — absolute via `dataAt` in window).
+   * `undefined` when no row is active (`activeIndex < 0`).
    */
   getActiveRow: () => Record<string, unknown> | undefined;
   /** True when at least one of `<AsTableRoot>` / `<AsTable>` / `<AsWindowTable>` has a `main-action` listener bound. */
@@ -962,6 +1088,14 @@ export interface ReactiveTableState extends TableStateMethods {
    * `select="none"` and on a row the `rowSelectable` predicate rejects.
    */
   toggleActiveSelection: (mode: SelectionMode) => void;
+  /**
+   * Toggle `row`'s selection in `mode` — a click on a row or its checkbox.
+   * `index` is the row's position in what the renderer renders (absolute in
+   * window mode), as the `rowSelectable` predicate sees it. No-op in
+   * `"none"` and on a row the predicate rejects; in a query selection it
+   * edits `excluded`. Since 0.1.208.
+   */
+  toggleRow: (row: Record<string, unknown>, index: number, mode: SelectionMode) => void;
   /** Ask the rendering component to emit `main-action` for the active row. */
   requestMainAction: (event: KeyboardEvent | MouseEvent) => void;
   /** Translate a keyboard event into the appropriate downstream mutations. */
@@ -1020,6 +1154,23 @@ export interface ReactiveTableState extends TableStateMethods {
    * and form survive the exit animation. Internal. @since 0.1.133
    */
   actionFormDisplay: Ref<ActionFormRequest | null>;
+  /**
+   * The action-form dialog's content: the request on show
+   * ({@link actionFormDisplay}) with its input form, loaded by the table —
+   * `loading`, `error`, `def`, `data`, `title`, `submitText`, `scope`. A
+   * request superseded while its form loads never shows it. `null` while no
+   * form is on show. A `controls.actionFormDialog` renders it and answers
+   * with `acceptActionForm(input)` / `dismissActionForm()`. Since 0.1.208.
+   */
+  actionForm: ComputedRef<ActionFormState | null>;
+  /**
+   * The text an action names a targeted row by — the action dialog's chips
+   * and a prompt's `$1`: the key (`formatIdentifier` over `preferredId`),
+   * arranged with the label the table's rows declare (`TableDef.label`,
+   * `@ui.dict.label`) when the loaded row holds a text — `Dune (3f2a…)`.
+   * Since 0.1.208.
+   */
+  identifierText: (id: Record<string, unknown>) => string;
   /**
    * Open the action-form dialog. Resolves with the submitted form payload
    * on accept, or `null` on cancel/dismiss.
@@ -1105,14 +1256,20 @@ export interface ReactiveTableState extends TableStateMethods {
    */
   applyLocalSort: <T extends Record<string, unknown>>(rows: T[]) => T[];
   /**
-   * Whether a sorter on a client-owned column currently does anything — the
-   * single rule behind every sort affordance, so the header and the config
-   * dialog cannot offer different sets. `false` only in window mode behind a
+   * Whether a sorter on a client-owned column currently does anything
+   * ({@link sortableColumns} applies it). `false` only in window mode behind a
    * server fetcher, where rows are cached by absolute index and dropped as
    * the viewport moves; an in-memory provider orders the whole dataset before
    * it slices, so the sort holds there. Since 0.1.135.
    */
   localSortAvailable: ComputedRef<boolean>;
+  /**
+   * The columns a sorter can go on — `sortable` ones, minus client-owned
+   * ones while {@link localSortAvailable} is `false`. The one rule the
+   * header's sort affordance and the config dialog's sorters tab read.
+   * Since 0.1.208.
+   */
+  sortableColumns: ComputedRef<ColumnDef[]>;
   /**
    * The row-action policy from {@link rowActions}, compiled once per config
    * change. Every surface that renders row actions reads it — the row-actions
@@ -1140,6 +1297,14 @@ export interface PresetSurface {
   presetsById: ComputedRef<Map<string, AsPresetEntryRow>>;
   /** This user's userConf row (`type='userConf'`), or null. */
   userConf: ShallowRef<AsPresetEntryRow | null>;
+  /** The favourite preset ids (`userConf.favPresetIds`), stale ones included. Since 0.1.208. */
+  favoriteIds: ComputedRef<ReadonlySet<string>>;
+  /**
+   * The preset id pinned as default (`userConf.defaultPresetId`) as stored —
+   * possibly stale, which {@link resolveDefaultId} falls back from — or
+   * `null`. Since 0.1.208.
+   */
+  defaultId: ComputedRef<string | null>;
   /** Server-issued capabilities (`canPublish`, `presetLimit`); null when unavailable. */
   capabilities: Ref<PresetCapabilities | null>;
   /** Standard always at index 0; consumer-supplied named presets follow. */
@@ -1195,6 +1360,13 @@ export interface PresetSurface {
   currentUser: ComputedRef<string | null>;
   /** Open state for `<AsPresetDialog>` — picker's "Manage…" item flips this. */
   dialogOpen: Ref<boolean>;
+  /** Whether the current user owns stored preset `id` (`false` for system and unknown ids). */
+  isOwned: (id: string) => boolean;
+  /**
+   * `true` once the default preset is applied at bootstrap, or always when
+   * the feature is not configured — the URL bridge waits for it.
+   */
+  ready: ComputedRef<boolean>;
 
   /** Capture a snapshot of the current state, gated by `availableAspects`. */
   captureSnapshot: (mask?: AspectMask) => PresetSnapshot;

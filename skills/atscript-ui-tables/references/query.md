@@ -204,7 +204,8 @@ The public state surface exposed via the default slot, `useTableContext().state`
 | `applyUrlQuery(urlString, opts?)`                                | Hydrate from a URL (echo-guarded). `$snapshot` replaces, else overlays the boot baseline; `opts.mode` overrides. [More](state-persistence.md).                |
 | `prompt(message, opts?)`                                         | Open the in-app confirm dialog. Resolves `boolean`.                                                                                                           |
 | `requestActionInput(action, ctx)`                                | Open action-form dialog. Resolves with form payload or `null`.                                                                                                |
-| `actions.invoke(action, pk?, opts?)`                             | See [actions-selection.md](actions-selection.md).                                                                                                             |
+| `actions.trigger(action, opts?)`                                 | 0.1.208+. A user's click — see [actions-selection.md](actions-selection.md) T1–T4.                                                                            |
+| `actions.invoke(action, pk?, opts?)`                             | Raw run — asks nothing. See [actions-selection.md](actions-selection.md).                                                                                     |
 | `preset.*`                                                       | See [state-persistence.md](state-persistence.md).                                                                                                             |
 | `dataAt(absIndex)` / `loadingAt(absIndex)` / `errorAt(absIndex)` | Window-mode row accessors. Use these from a custom virtual renderer; the built-in `<AsWindowTable>` calls them internally.                                    |
 

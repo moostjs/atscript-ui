@@ -10,153 +10,52 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui";
-import {
-  createFormData,
-  createFormDef,
-  fieldText,
-  markServedType,
-  META_LABEL,
-  UI_FORM_SUBMIT_TEXT,
-  type FormDef,
-} from "@atscript/ui";
 import { AsForm, createDefaultTypes } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { formatIdentifier } from "@atscript/db-client";
 import { useTableContext } from "../../composables/use-table-state";
-import { intentToScope, rowsLabel } from "../../composables/state/intent-scope";
 
-// `locale`: the one the table's client asks in — what it serves belongs to it.
-const { state, client, locale: clientLocale, formTypes, formComponents } = useTableContext();
-const texts = useAsTexts();
-const { t } = texts;
+const { state, formTypes, formComponents } = useTableContext();
+const { t } = useAsTexts();
 
-const req = state.actionFormRequest;
 const open = computed({
-  get: () => req.value !== null,
+  get: () => state.actionFormRequest.value !== null,
   set: (v: boolean) => {
     if (!v) state.dismissActionForm();
   },
 });
 
-// `display` is the RETAINED request, not the live one: `actionFormRequest` is
-// nulled the instant the user submits or cancels, but Reka keeps the content
-// mounted until its exit animation ends — rendering the live ref there blanks
-// the title, the id chips and the form mid-fade. The slot clears the retained
-// copy on `releaseActionForm`, bound to the content's `after-leave`; the
-// loaded schema / draft are reset from the same transition below.
-const display = state.actionFormDisplay;
-
-const def = ref<FormDef | null>(null);
-const formData = ref<{ value: Record<string, unknown> } | null>(null);
-const loading = ref(false);
-const error = ref<string | null>(null);
-
-// The retained request going away is the surface having left: drop the
-// loaded schema / draft with it so a reopen never flashes the old form.
-watch(display, (next) => {
-  if (next !== null) return;
-  def.value = null;
-  formData.value = null;
-  error.value = null;
-  loading.value = false;
-});
+// The table loads the form (`state.actionForm`) for the RETAINED request, not
+// the live one: `actionFormRequest` is nulled the instant the user submits or
+// cancels, but Reka keeps the content mounted until its exit animation ends.
+// `releaseActionForm`, bound to the content's `after-leave`, lets it go.
+const form = state.actionForm;
 
 const resolvedTypes = formTypes ?? createDefaultTypes();
 
-// `immediate: true` — this dialog is lazy-mounted by `<AsTableRoot>`, so a
-// request raised while its chunk is still loading would otherwise be missed
-// (the component mounts with `req` already non-null and no transition to
-// observe). On the eager path the immediate run sees `null` and no-ops.
-watch(
-  req,
-  async (next) => {
-    // A `null` transition is the dialog closing: the retained `display` and
-    // the loaded schema/draft stay alive so the leaving surface still renders
-    // them, and the `display` watcher below does the reset once it is gone.
-    if (next === null) return;
-    def.value = null;
-    formData.value = null;
-    error.value = null;
-    loading.value = false;
-    if (!next.action.inputForm) {
-      error.value = t("UI_ACTION_NO_FORM");
-      return;
-    }
-    loading.value = true;
-    // A second request supersedes the first — `req.value !== next` short-circuits
-    // every continuation, so the prior in-flight `getActionForm()` can't paint
-    // stale state into the dialog.
-    const stale = () => req.value !== next;
-    try {
-      const annotated = await client.getActionForm(next.action.name);
-      if (stale()) return;
-      if (annotated === null) {
-        error.value = `Form schema "${next.action.inputForm}" not registered on server.`;
-        return;
-      }
-      // The form's own served texts (translated expression literals), in the
-      // client's locale. Optional: a missing or failing lookup never blocks the form.
-      const served = await client.getActionFormTexts?.(next.action.name).catch(() => undefined);
-      if (stale()) return;
-      // Merged only while the app still shows that locale (a switch without a
-      // remount keeps the table's client on the old one).
-      if (clientLocale === texts.locale()) texts.merge(clientLocale, served);
-      // The schema is translated by the server when it carries `$i18n`: the form (and this
-      // dialog's title) must not translate it again with the app's `t`.
-      if (served !== undefined) markServedType(annotated);
-      def.value = createFormDef(annotated);
-      formData.value = createFormData(annotated) as { value: Record<string, unknown> };
-    } catch (err) {
-      if (stale()) return;
-      error.value = err instanceof Error ? err.message : String(err);
-    } finally {
-      if (!stale()) loading.value = false;
-    }
-  },
-  { immediate: true },
-);
-
-// `recomputeFit` breaks at the first overflow, so cap formatting at 50 — a
-// 1000-row bulk action would otherwise format 950 ids + render 950 hidden
-// chips that are never visible. `idTotal` keeps the real count for "+N more".
+// `recomputeFit` breaks at the first overflow, so measure at most 50 chips — a
+// 1000-row bulk action would otherwise render 950 hidden chips that are never
+// visible. `idTotal` keeps the real count for "+N more".
 const MEASURE_CAP = 50;
 
 const formId = `as-action-form-${useId()}`;
 
-const view = computed(() => {
-  const r = display.value;
-  if (!r) return null;
-  const d = def.value;
-  const ids = r.identifiers;
-  const idTotal = ids.length;
-  const slice = idTotal > MEASURE_CAP ? ids.slice(0, MEASURE_CAP) : ids;
-  const allIds = slice.map((id) => formatIdentifier(id, r.preferredId));
-  const intent = r.action.intent;
-  const scope = intent ? intentToScope(intent) : undefined;
-  // A form schema the server translated is shown as served; a compiled one is translated here.
-  const text = d?.served ? undefined : t;
-  const title =
-    (d ? fieldText(d.type, META_LABEL, text) : undefined) ?? r.action.label ?? r.action.name;
-  return {
-    // A query-targeted run has no ids to list: the title carries its count.
-    title: r.count === undefined ? title : `${title} · ${rowsLabel(r.count, t)}`,
-    // Default verb avoids collisions with "Cancel" on negative-intent actions
-    // ("Cancel" vs "Cancel orders"); intent colour carries the semantic.
-    submitText: (d && fieldText(d.type, UI_FORM_SUBMIT_TEXT, text)) || t("UI_ACTION_PROCEED"),
-    submitClass: scope ? `as-action-form-submit-${scope}` : undefined,
-    description: r.action.description ?? "",
-    allIds,
-    idTotal,
-    needsMeasure: allIds.length > 1,
-  };
+// The targeted rows as the table names them (a labelled row: `Dune (3f2a…)`):
+// the first `MEASURE_CAP` to measure, and `total` for "+N more".
+const chips = computed(() => {
+  const texts = form.value?.identifierTexts ?? [];
+  const all = texts.length > MEASURE_CAP ? texts.slice(0, MEASURE_CAP) : texts;
+  return { all, total: texts.length };
 });
+const submitClass = computed(() =>
+  form.value?.scope ? `as-action-form-submit-${form.value.scope}` : undefined,
+);
 
 const idsRef = ref<HTMLElement | null>(null);
 const measureRef = ref<HTMLElement | null>(null);
 const visibleIdsCount = ref(0);
 
 function recomputeFit() {
-  const len = view.value?.allIds.length ?? 0;
+  const len = chips.value.all.length;
   if (len <= 1) {
     if (visibleIdsCount.value !== len) visibleIdsCount.value = len;
     return;
@@ -187,7 +86,7 @@ function recomputeFit() {
 }
 
 useResizeObserver(idsRef, recomputeFit);
-watch(() => view.value?.allIds, recomputeFit, { flush: "post" });
+watch(() => chips.value.all, recomputeFit, { flush: "post" });
 
 function onSubmit(payload: unknown) {
   state.acceptActionForm(payload);
@@ -199,35 +98,35 @@ function onSubmit(payload: unknown) {
     <DialogPortal>
       <DialogOverlay class="as-action-form-overlay" />
       <DialogContent class="as-action-form-content" @after-leave="state.releaseActionForm()">
-        <template v-if="view">
+        <template v-if="form">
           <header class="as-action-form-header">
-            <DialogTitle class="as-action-form-title">{{ view.title }}</DialogTitle>
+            <DialogTitle class="as-action-form-title">{{ form.title }}</DialogTitle>
             <div ref="idsRef" class="as-action-form-ids">
               <span
-                v-for="(id, idx) in view.allIds.slice(0, visibleIdsCount)"
+                v-for="(id, idx) in chips.all.slice(0, visibleIdsCount)"
                 :key="idx"
                 class="as-action-form-id"
                 >{{ id }}</span
               >
-              <span v-if="view.idTotal - visibleIdsCount > 0" class="as-action-form-id-more">{{
-                t("UI_ACTION_MORE_IDS", { count: view.idTotal - visibleIdsCount })
+              <span v-if="chips.total - visibleIdsCount > 0" class="as-action-form-id-more">{{
+                t("UI_ACTION_MORE_IDS", { count: chips.total - visibleIdsCount })
               }}</span>
             </div>
             <div
-              v-if="view.needsMeasure"
+              v-if="chips.all.length > 1"
               ref="measureRef"
               class="as-action-form-ids-measure"
               aria-hidden="true"
             >
               <span
-                v-for="(id, idx) in view.allIds"
+                v-for="(id, idx) in chips.all"
                 :key="idx"
                 data-id-chip
                 class="as-action-form-id"
                 >{{ id }}</span
               >
               <span data-id-more class="as-action-form-id-more">{{
-                t("UI_ACTION_MORE_IDS", { count: view.idTotal })
+                t("UI_ACTION_MORE_IDS", { count: chips.total })
               }}</span>
             </div>
             <DialogClose type="button" class="as-action-form-close" :aria-label="t('UI_CLOSE')">
@@ -240,18 +139,21 @@ function onSubmit(payload: unknown) {
                  declares no description, so the fallback copy is kept
                  screen-reader-only. -->
             <DialogDescription
-              :class="view.description ? 'as-action-form-description' : 'as-sr-only'"
+              :class="form.request.action.description ? 'as-action-form-description' : 'as-sr-only'"
               >{{
-                view.description || t("UI_ACTION_PROVIDE_INPUT", { action: view.title })
+                form.request.action.description ||
+                t("UI_ACTION_PROVIDE_INPUT", { action: form.title })
               }}</DialogDescription
             >
-            <p v-if="loading" class="as-action-form-status">{{ t("UI_ACTION_LOADING_FORM") }}</p>
-            <p v-else-if="error" class="as-action-form-error">{{ error }}</p>
+            <p v-if="form.loading" class="as-action-form-status">
+              {{ t("UI_ACTION_LOADING_FORM") }}
+            </p>
+            <p v-else-if="form.error" class="as-action-form-error">{{ form.error }}</p>
             <AsForm
-              v-else-if="def && formData"
+              v-else-if="form.def && form.data"
               :id="formId"
-              :def="def"
-              :form-data="formData"
+              :def="form.def"
+              :form-data="form.data"
               :types="resolvedTypes"
               :components="formComponents"
               hide-root-title
@@ -259,17 +161,12 @@ function onSubmit(payload: unknown) {
               @submit="onSubmit"
             />
           </div>
-          <footer v-if="def" class="as-action-form-footer">
+          <footer v-if="form.def" class="as-action-form-footer">
             <button type="button" class="as-action-form-cancel" @click="state.dismissActionForm()">
               {{ t("UI_CANCEL") }}
             </button>
-            <button
-              type="submit"
-              :form="formId"
-              class="as-action-form-submit"
-              :class="view.submitClass"
-            >
-              {{ view.submitText }}
+            <button type="submit" :form="formId" class="as-action-form-submit" :class="submitClass">
+              {{ form.submitText }}
             </button>
           </footer>
         </template>

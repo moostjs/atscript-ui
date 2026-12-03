@@ -32,6 +32,8 @@ function makePresetSurface(overrides: Partial<PresetSurface> = {}) {
     presets,
     presetsById: computed(() => new Map(presets.value.map((r) => [r.id, r]))),
     userConf: shallowRef(null),
+    favoriteIds: computed(() => new Set<string>()),
+    defaultId: computed(() => null),
     capabilities: ref(null),
     systemPresets: computed(() => []),
     systemPresetsById: computed(() => new Map()),

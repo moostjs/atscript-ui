@@ -20,6 +20,11 @@ export type {
   SelectAllState,
   SelectOn,
   TableActionsState,
+  ActionTriggerOpts,
+  ActionSelectionTarget,
+  ActionFormRequest,
+  ActionFormState,
+  ConfirmScope,
   ActionResult,
   InvokeOpts,
   RowDeleteOpt,
@@ -30,7 +35,9 @@ export type {
   QuerySelection,
   TableSelection,
   SelectionResetEvent,
+  RowActionsColumnPlacement,
 } from "./types";
+export { ROW_ACTIONS_PATH, ROW_ACTIONS_TYPE } from "./types";
 
 // ── Composables ─────────────────────────────────────────────
 export { useTable, clearTableCache, type UseTableOptions } from "./composables/use-table";
@@ -65,6 +72,7 @@ export {
   type UseTableExportReturn,
 } from "./composables/use-table-export";
 export { useTableSelection, type SelectionPersistence } from "./composables/use-table-selection";
+export { useTableRenderer, type UseTableRendererOptions } from "./composables/use-table-renderer";
 export { useTableNavBridge } from "./composables/use-table-nav-bridge";
 export { useTableFilter } from "./composables/use-table-filter";
 export { useTableSearch } from "./composables/use-table-search";
@@ -170,9 +178,11 @@ export { getColumnWidth } from "./utils/column-width";
 export { formatCellText, getCellValue, type CellTextOptions } from "@atscript/ui-table";
 export {
   actionIdentifiers,
+  applyRowsGate,
   extractIdentifier,
   identifierFieldsOf,
   QUERY_TARGET_UNSUPPORTED_REASON,
   queryTargetGate,
+  type ActionBuckets,
 } from "./composables/state/intent-scope";
 export { resolveRowActions } from "./composables/state/row-actions-config";

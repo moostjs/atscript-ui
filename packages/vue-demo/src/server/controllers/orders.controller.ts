@@ -111,7 +111,7 @@ export class OrdersController extends DemoArbacDbController<typeof OrdersTable> 
     disabled: perRow((o) => o.status === "delivered" || o.status === "cancelled"),
     onDisabledRows: "skip",
     // No `promptText`: the action declares `@InputForm(CancelOrdersInput)`,
-    // so `triggerAction()` short-circuits to the form-dialog path and any
+    // so `state.actions.trigger()` short-circuits to the form-dialog path and any
     // `promptText` would be unreachable.
   })
   @ArbacAction("update")

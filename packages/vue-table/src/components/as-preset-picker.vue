@@ -191,16 +191,10 @@ function storedItem(row: AsPresetEntryRow, fav: boolean, meta?: string): PresetI
   };
 }
 
-const favIds = computed<Set<string>>(() => {
-  const arr = (state.preset.userConf.value?.data as { favPresetIds?: string[] } | undefined)
-    ?.favPresetIds;
-  return new Set(arr ?? []);
-});
-
 // Favorites excludes own rows (they already render under "My presets");
 // system favorites surface here since system presets aren't "owned".
 const sections = computed<PickerSection[]>(() => {
-  const ids = favIds.value;
+  const ids = state.preset.favoriteIds.value;
   const sys = state.preset.systemPresets.value;
   const mine: PresetItem[] = [];
   const fav: PresetItem[] = [];

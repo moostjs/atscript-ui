@@ -132,11 +132,21 @@ export interface SelectionApi {
    */
   deselectAll: (rows: readonly Row[]) => void;
   /**
-   * The header checkbox's action over `rows`: deselect them when every
-   * eligible one is selected, otherwise select them. `indexOf` as in
-   * `selectAll`. Since 0.1.142.
+   * The header checkbox's action over `rows` (default: the loaded rows):
+   * deselect them when every eligible one is selected, otherwise select
+   * them. `indexOf` as in `selectAll`. Since 0.1.142.
    */
-  toggleAll: (rows: readonly Row[], indexOf?: (position: number) => number) => void;
+  toggleAll: (rows?: readonly Row[], indexOf?: (position: number) => number) => void;
+  /**
+   * The header checkbox's tri-state over `rows` — measured on the eligible
+   * rows `toggleAll` acts on (same `indexOf`). Without `rows`, the loaded
+   * ones, from the memoised counts below. Since 0.1.208.
+   */
+  selectAllState: (rows?: readonly Row[], indexOf?: (position: number) => number) => SelectAllState;
+  /** `rowValueFn` values of the loaded rows the predicate admits, in the order shown. */
+  loadedEligiblePks: ComputedRef<unknown[]>;
+  /** How many of `loadedEligiblePks` are selected. */
+  loadedSelectedCount: ComputedRef<number>;
   /** Empty the selection — every pk, loaded or not, eligible or not. Since 0.1.142. */
   clearSelection: () => void;
   /**
@@ -146,13 +156,31 @@ export interface SelectionApi {
    * so is a row the `rowSelectable` predicate rejects.
    */
   toggleActiveSelection: (mode: SelectionMode) => void;
+  /**
+   * Toggle `row` in `mode`; `index` is its position as the renderer counts
+   * it (the predicate's `index`). `"none"` and an ineligible row are no-ops.
+   * Since 0.1.208.
+   */
+  toggleRow: (row: Row, index: number, mode: SelectionMode) => void;
+}
+
+/** Where the selection reads the table's rows. */
+export interface SelectionSource {
+  /** The keyboard-active row, and its index. */
+  getActiveRow: () => Row | undefined;
+  activeIndex: Ref<number>;
+  /** Every loaded row by absolute index — scalar selection values resolve through it. */
+  windowCache: ShallowRef<Map<number, Row>>;
+  /**
+   * The loaded rows in the order shown, with the index the `rowSelectable`
+   * predicate sees them at (default: the position).
+   */
+  loadedRows: () => { rows: Row[]; indexOf?: (position: number) => number };
 }
 
 export function createSelectionApi(
   opts: SelectionApiOptions | undefined,
-  getActiveRow: () => Row | undefined,
-  activeIndex: Ref<number>,
-  windowCache: ShallowRef<Map<number, Row>>,
+  { getActiveRow, activeIndex, windowCache, loadedRows }: SelectionSource,
 ): SelectionApi {
   const selectedRows = (opts?.selectedRows ?? shallowRef<unknown[]>([])) as Ref<unknown[]>;
   const querySelection = (opts?.querySelection ??
@@ -306,8 +334,20 @@ export function createSelectionApi(
     removePks(eligiblePks(rows));
   }
 
-  function toggleAll(rows: readonly Row[], indexOf?: (position: number) => number): void {
-    const pks = eligiblePks(rows, indexOf);
+  // The loaded rows the predicate admits — depends only on the rows and the
+  // predicate, so a selection change never re-runs it over them.
+  const loadedEligiblePks = computed(() => {
+    const { rows, indexOf } = loadedRows();
+    return eligiblePks(rows, indexOf);
+  });
+  const loadedSelectedCount = computed(() => {
+    let n = 0;
+    for (const pk of loadedEligiblePks.value) if (isPkSelected(pk)) n++;
+    return n;
+  });
+
+  function toggleAll(rows?: readonly Row[], indexOf?: (position: number) => number): void {
+    const pks = rows ? eligiblePks(rows, indexOf) : loadedEligiblePks.value;
     const all = pks.every(isPkSelected);
     // Query selection: unticking a fully selected header ends it (every
     // matching row, not just the loaded ones, was what it selected).
@@ -320,22 +360,41 @@ export function createSelectionApi(
     else addPks(pks);
   }
 
+  // The same eligible rows `toggleAll` acts on, so the header's state and
+  // its click can never disagree.
+  function selectAllState(rows?: readonly Row[], indexOf?: (position: number) => number) {
+    if (!rows) {
+      return toSelectAllState(
+        loadedSelectedCount.value,
+        loadedEligiblePks.value.length,
+        !!querySelection.value,
+      );
+    }
+    const pks = eligiblePks(rows, indexOf);
+    let selected = 0;
+    for (const pk of pks) if (isPkSelected(pk)) selected++;
+    return toSelectAllState(selected, pks.length, !!querySelection.value);
+  }
+
   function clearSelection(): void {
     if (querySelection.value) querySelection.value = null;
     if (selectedRows.value.length > 0) selectedRows.value = [];
   }
 
-  function toggleActiveSelection(mode: SelectionMode): void {
+  function toggleRow(row: Row, index: number, mode: SelectionMode): void {
     if (mode === "none") return;
-    const row = getActiveRow();
-    if (row === undefined) return;
-    if (!isRowSelectable(row, activeIndex.value).ok) return;
+    if (!isRowSelectable(row, index).ok) return;
     const q = querySelection.value;
     if (q) {
       setExcluded(togglePk(q.excluded, rowValueFn(row), "multi", identityOf));
       return;
     }
     selectedRows.value = togglePk(selectedRows.value, rowValueFn(row), mode);
+  }
+
+  function toggleActiveSelection(mode: SelectionMode): void {
+    const row = getActiveRow();
+    if (row !== undefined) toggleRow(row, activeIndex.value, mode);
   }
 
   return {
@@ -357,7 +416,11 @@ export function createSelectionApi(
     selectAll,
     deselectAll,
     toggleAll,
+    selectAllState,
+    loadedEligiblePks,
+    loadedSelectedCount,
     clearSelection,
     toggleActiveSelection,
+    toggleRow,
   };
 }

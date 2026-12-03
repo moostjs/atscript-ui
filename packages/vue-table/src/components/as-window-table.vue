@@ -15,8 +15,7 @@ import type {
 } from "../types";
 import { useRegisterMainActionListener, useTableContext } from "../composables/use-table-state";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
-import { useSelectModeReset } from "../composables/use-table-selection";
-import { useRowActionsColumn } from "../composables/use-row-actions-column";
+import { useTableRenderer } from "../composables/use-table-renderer";
 import AsWindowTableBase from "./internal/as-window-table-base.vue";
 import AsSelectionBanner from "./internal/as-selection-banner.vue";
 
@@ -153,32 +152,12 @@ const emit = defineEmits<{
 
 const { state } = useTableContext();
 
-// Renderer owns row-delete opt-in. The synthetic `__remove` action in
-// `state.actions.row` derives from `state.rowDelete.value`.
-watch(
-  () => props.rowDelete,
-  (val) => {
-    state.rowDelete.value = val;
-  },
-  { immediate: true },
-);
-
-// Renderer-pushed like `rowDelete`: the selection model owns the rule, so
-// click / Space / Enter / select-all all gate on the same predicate.
-watch(
-  () => props.rowSelectable,
-  (val) => {
-    state.rowSelectable.value = val;
-  },
-  { immediate: true },
-);
-
-useSelectModeReset(state, () => props.select);
-
-const effectiveColumns = useRowActionsColumn(state, {
-  placement: () => props.rowActionsColumn,
+const effectiveColumns = useTableRenderer({
   select: () => props.select,
-  columns: () => state.columns.value,
+  rowActionsColumn: () => props.rowActionsColumn,
+  rowDelete: () => props.rowDelete,
+  rowSelectable: () => props.rowSelectable,
+  window: true,
 });
 
 useRegisterMainActionListener(

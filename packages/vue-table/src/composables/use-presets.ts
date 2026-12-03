@@ -21,6 +21,7 @@ import {
   type PresetSnapshot,
   type SystemPreset,
   type SystemPresetInput,
+  type UserConfData,
 } from "@atscript/ui-table";
 import { type ClientFactory } from "@atscript/ui";
 import {
@@ -60,6 +61,15 @@ export interface UsePresetsReturn {
   presets: ShallowRef<AsPresetEntryRow[]>;
   presetsById: ComputedRef<Map<string, AsPresetEntryRow>>;
   userConf: ShallowRef<AsPresetEntryRow | null>;
+  /** The favourite preset ids (`userConf.favPresetIds`), stale ones included. Since 0.1.208. */
+  favoriteIds: ComputedRef<ReadonlySet<string>>;
+  /**
+   * The preset id pinned as default (`userConf.defaultPresetId`) as stored —
+   * possibly stale, which `state.preset.resolveDefaultId()` falls back from —
+   * or `null`.
+   * Since 0.1.208.
+   */
+  defaultId: ComputedRef<string | null>;
   capabilities: Ref<PresetCapabilities | null>;
   systemPresets: ComputedRef<SystemPreset[]>;
   systemPresetsById: ComputedRef<Map<string, SystemPreset>>;
@@ -185,6 +195,12 @@ export function usePresets(opts: UsePresetsOptions): UsePresetsReturn {
 
   const presets = shallowRef<AsPresetEntryRow[]>([]);
   const userConf = shallowRef<AsPresetEntryRow | null>(null);
+  // The one read of the userConf row's data: favourites and the pinned default.
+  const userConfData = computed(() => (userConf.value?.data ?? {}) as UserConfData);
+  const favoriteIds = computed<ReadonlySet<string>>(
+    () => new Set(userConfData.value.favPresetIds ?? []),
+  );
+  const defaultId = computed(() => userConfData.value.defaultPresetId ?? null);
   const capabilities = ref<PresetCapabilities | null>(null);
   const loading = ref(false);
   const error = ref<unknown>(null);
@@ -445,8 +461,7 @@ export function usePresets(opts: UsePresetsOptions): UsePresetsReturn {
   }
 
   async function toggleFav(id: string): Promise<void> {
-    const current = (userConf.value?.data as { favPresetIds?: string[] } | undefined)?.favPresetIds;
-    const set = new Set(current ?? []);
+    const set = new Set(favoriteIds.value);
     if (set.has(id)) set.delete(id);
     else set.add(id);
     await setFavorites([...set]);
@@ -474,6 +489,8 @@ export function usePresets(opts: UsePresetsOptions): UsePresetsReturn {
     presets,
     presetsById,
     userConf,
+    favoriteIds,
+    defaultId,
     capabilities,
     systemPresets: systemPresetsResolved,
     systemPresetsById,

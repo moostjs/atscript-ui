@@ -137,26 +137,26 @@ The default CTA renders as an `<a href>` anchor when it's a linkable navigate ac
 
 Slots:
 
-| Slot                    | Slot props                                                                |
-| ----------------------- | ------------------------------------------------------------------------- |
-| default (full layout)   | `{ defaultAction, otherActions, trailingRowActions, level, ids, invoke }` |
-| `#button` (default CTA) | `{ action }`                                                              |
-| `#menu-item` (per item) | `{ action }`                                                              |
+| Slot                    | Slot props                                                                                                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| default (full layout)   | `{ defaultAction, otherActions, trailingRowActions, level, ids, target, count, invoke }` — `invoke(action, event?)` = `state.actions.trigger` over `ids` / `target` / the row |
+| `#button` (default CTA) | `{ action }`                                                                                                                                                                  |
+| `#menu-item` (per item) | `{ action }`                                                                                                                                                                  |
 
 ### Disabled with a reason
 
 Server `disabled` predicate returns a string → row gets `$disabledReasons: { name: reason }` (`@atscript/db` 0.1.141+) → action SHOWN disabled instead of hidden. Since 0.1.144.
 
-| #   | Rule                                                                                                                                                                                                                                                                                            |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Gated copies carry `action.disabledReason` (non-empty); `state.actions.*` never do. Test `!!action.disabledReason`.                                                                                                                                                                             |
-| 2   | Rendered `aria-disabled="true"`, never native / reka `disabled`: stays focusable (Tab, arrow keys) so the reason is announced. Accessible name + button `title` = `"Label, reason"`; menu items show the reason on its own line (`.as-*-menu-item-reason`).                                     |
-| 3   | Inert on every path: click, Enter, middle/cmd-click, slot `invoke`, the menu (`select` swallowed, menu stays open). A disabled `navigate` action gets no href (never an anchor).                                                                                                                |
-| 4   | Bulk (≥2 selected): allowed by no loaded row but reasoned by some → disabled with the distinct reasons (max 3, `"A; B; C; +2 more"`); any row allowing it wins.                                                                                                                                 |
-| 5   | Main action (dblclick / Enter fallback) resolves the active row's default through `resolveRowActions`: hidden, disabled, excluded or not `include`d → does NOT fire; `overrides` (e.g. `promptText`) apply. A registered `@main-action` listener still gets every request.                      |
-| 6   | `:row-actions` `overrides` keep the reason; `include`/`exclude` still hide. `extra[].enabled(row)`: non-empty string = disabled with that reason; `false` = hidden; `true` / `""` = enabled.                                                                                                    |
-| 7   | `#button` / `#menu-item` slots replace content only (wrapper keeps the disabled state). A `default`-slot replacement or a custom row-actions cell (`controls.rowActions` + `resolveRowActions(state, row)`) must render it and skip `invoke` itself (`state.actions.invoke` does not check it). |
-| 8   | A request that slips through → 409 `ActionDisabledError`; `message` is the reason (toast-ready via `result.error.message`); db-client error has `.reason` / `.reasons`.                                                                                                                         |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                           |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Gated copies carry `action.disabledReason` (non-empty); `state.actions.*` never do. Test `!!action.disabledReason`.                                                                                                                                                                                                                            |
+| 2   | Rendered `aria-disabled="true"`, never native / reka `disabled`: stays focusable (Tab, arrow keys) so the reason is announced. Accessible name + button `title` = `"Label, reason"`; menu items show the reason on its own line (`.as-*-menu-item-reason`).                                                                                    |
+| 3   | Inert on every path: click, Enter, middle/cmd-click, slot `invoke`, the menu (`select` swallowed, menu stays open). A disabled `navigate` action gets no href (never an anchor).                                                                                                                                                               |
+| 4   | Bulk (≥2 selected): allowed by no loaded row but reasoned by some → disabled with the distinct reasons (max 3, `"A; B; C; +2 more"`); any row allowing it wins.                                                                                                                                                                                |
+| 5   | Main action (dblclick / Enter fallback) resolves the active row's default through `resolveRowActions`: hidden, disabled, excluded or not `include`d → does NOT fire; `overrides` (e.g. `promptText`) apply. A registered `@main-action` listener still gets every request.                                                                     |
+| 6   | `:row-actions` `overrides` keep the reason; `include`/`exclude` still hide. `extra[].enabled(row)`: non-empty string = disabled with that reason; `false` = hidden; `true` / `""` = enabled.                                                                                                                                                   |
+| 7   | `#button` / `#menu-item` slots replace content only (wrapper keeps the disabled state). A `default`-slot replacement or a custom row-actions cell (`controls.rowActions` + `resolveRowActions(state, row)`) must render it; run actions with `state.actions.trigger` (refuses a disabled one) — never `state.actions.invoke` (checks nothing). |
+| 8   | A request that slips through → 409 `ActionDisabledError`; `message` is the reason (toast-ready via `result.error.message`); db-client error has `.reason` / `.reasons`.                                                                                                                                                                        |
 
 ## AsActionFormDialog
 
@@ -167,17 +167,7 @@ Opens automatically when:
 1. The action's `inputForm` field is set (an atscript type whose `@InputForm` schema describes the payload).
 2. The user triggers the action.
 
-Wire diagram:
-
-```
-user click → triggerAction(state, action, ctx, event)
-  if action.inputForm:
-    input = await state.requestActionInput(action, ctx)
-    if input === null: return                    // cancel
-    state.actions.invoke(action, pk, { event, input })
-  else:
-    confirmAction(state, action, ctx)            // prompt-text path
-```
+A user's click runs `state.actions.trigger` (rules T1–T4 below); an `inputForm` action opens the form instead of the `promptText` confirm, and the table loads it into `state.actionForm`.
 
 On submit, the dialog calls `state.acceptActionForm(input)`, the promise resolves, and `invoke` posts the action body:
 
@@ -192,6 +182,8 @@ On submit, the dialog calls `state.acceptActionForm(input)`, the promise resolve
 
 Cross-link atscript-db skill for the action envelope shape and server-side processing.
 
+**`state.actionForm`** (0.1.208+, `ComputedRef<ActionFormState | null>`) — the table loads the form of the request on show: `{ request, identifierTexts, loading, error, def, data, title, submitText, scope }`. A superseded request's late form never shows. `identifierTexts` = the targeted rows as chips: `formatIdentifier(id, preferredId)`, arranged with `TableDef.label` (the table type's own `@ui.dict.label`) when the LOADED row holds a non-empty text → `Dune (3f2a…)`; the key otherwise. `<AsActionFormDialog>` only renders it; a replacement does the same (render `def`/`data` with `<AsForm>`, answer `acceptActionForm(input)` / `dismissActionForm()`, call `releaseActionForm()` after its exit). `createTableState({ locale })` (the client's) gates merging the form's served texts.
+
 Override via `controls.actionFormDialog` — assigning eager-mounts (skips the dynamic import). Subpath import for that path:
 
 ```typescript
@@ -204,20 +196,22 @@ Form-type and form-component dispatch maps for the dialog interior come from `<A
 
 `state.actions: TableActionsState`:
 
-| Field            | Type                                    | Notes                                                                      |
-| ---------------- | --------------------------------------- | -------------------------------------------------------------------------- |
-| `table`          | `TVueTableActionInfo[]`                 | Every table-level action.                                                  |
-| `row`            | `TVueTableActionInfo[]`                 | Every row-level action; includes synthesized `__remove` when opted in.     |
-| `rows`           | `TVueTableActionInfo[]`                 | Every rows-level (bulk) action.                                            |
-| `default.table`  | `TVueTableActionInfo \| undefined`      | The declared default at that level.                                        |
-| `default.row`    | `TVueTableActionInfo \| undefined`      | Never the synthesized `__remove`.                                          |
-| `default.rows`   | `TVueTableActionInfo \| undefined`      |                                                                            |
-| `others.<level>` | `TVueTableActionInfo[]`                 | The per-level list with the declared default removed.                      |
-| `cellRow`        | `TVueTableActionInfo[]`                 | `[default?, ...others.row, ...rows]` — not gated; see `resolveRowActions`. |
-| `invoke`         | see below                               | Dispatcher.                                                                |
-| `countTarget`    | `(action, target, event?)`              | 0.1.147+. Query-target dry-run count — see select-all-matching.md.         |
-| `invoking`       | `ShallowRef<Set<string>>`               | Action names with in-flight invokes.                                       |
-| `lastResult`     | `ShallowRef<Map<string, ActionResult>>` | Latest result per action name.                                             |
+| Field            | Type                                    | Notes                                                                                                                                    |
+| ---------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `table`          | `TVueTableActionInfo[]`                 | Every table-level action.                                                                                                                |
+| `row`            | `TVueTableActionInfo[]`                 | Every row-level action; includes synthesized `__remove` when opted in.                                                                   |
+| `rows`           | `TVueTableActionInfo[]`                 | Every rows-level (bulk) action.                                                                                                          |
+| `default.table`  | `TVueTableActionInfo \| undefined`      | The declared default at that level.                                                                                                      |
+| `default.row`    | `TVueTableActionInfo \| undefined`      | Never the synthesized `__remove`.                                                                                                        |
+| `default.rows`   | `TVueTableActionInfo \| undefined`      |                                                                                                                                          |
+| `others.<level>` | `TVueTableActionInfo[]`                 | The per-level list with the declared default removed.                                                                                    |
+| `cellRow`        | `TVueTableActionInfo[]`                 | `[default?, ...others.row, ...rows]` — not gated; see `resolveRowActions`.                                                               |
+| `invoke`         | see below                               | Raw dispatcher — no confirm, no input form, no disabled check.                                                                           |
+| `trigger`        | `(action, opts?)`                       | 0.1.208+. The user-click run — T1–T4 below. Resolves `ActionResult \| undefined`.                                                        |
+| `href`           | `(action, { row?, ids? }?)`             | 0.1.208+. The action's link (navigate w/o input form, or `extra[].href(row)`), via `resolveHref`; `undefined` otherwise / when disabled. |
+| `countTarget`    | `(action, target, event?)`              | 0.1.147+. Query-target dry-run count — see select-all-matching.md.                                                                       |
+| `invoking`       | `ShallowRef<Set<string>>`               | Action names with in-flight invokes.                                                                                                     |
+| `lastResult`     | `ShallowRef<Map<string, ActionResult>>` | Latest result per action name.                                                                                                           |
 
 Invoke signature:
 
@@ -245,7 +239,14 @@ Per invariant on level: `pk = pkForLevel(action.level, identifiers)`:
 | `'row'`        | `identifiers[0]` (single id object) |
 | `'rows'`       | full identifier array               |
 
-The convenience helper `triggerAction(state, action, ctx, event)` routes through `requestActionInput` (form actions) or `confirmAction` (prompt-text actions) before calling `invoke`. Use it when wiring custom action triggers; `<AsRowActions>` and `<AsTableActions>` use it internally.
+**Custom triggers → `state.actions.trigger(action, opts)`** (0.1.208+) — the one sequence `<AsRowActions>`, `<AsTableActions>` and Enter / dblclick run:
+
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1  | `opts`: `row` (its identifier from `identifierFields` is the default `ids`; client-only `onInvoke(row, pk)` / `href(row)` get it), `ids`, `target`, `event` (→ `@action`), `newTab`. None of `row` / `ids` / `target` on a row / rows action → the CURRENT SELECTION (query selection → `target`, else selected `ids` + the `row` when one) — a custom toolbar passes nothing. A table action ignores `target`; a row / rows action without `queryTarget` is refused one. `href` takes the same default. |
+| T2  | Sequence and `$1` (= `state.identifierText(id)`, the label-arranged key): [Custom action triggers](https://ui.atscript.dev/tables/actions#custom-action-triggers). `newTab` never opens on a query `target`. Cancel / refused → `undefined`.                                                                                                                                                                                                                                                             |
+| T3  | Render an anchor when `state.actions.href(action, { row })` is set AND no `promptText`; a prompted navigate stays a button — mod/middle-click → `trigger(action, { row, newTab: true })`.                                                                                                                                                                                                                                                                                                                |
+| T4  | NEVER wire a button to `state.actions.invoke` — it skips the confirm, the input form and the disabled check.                                                                                                                                                                                                                                                                                                                                                                                             |
 
 ## Action result processing
 
@@ -280,10 +281,10 @@ The `<AsTableRoot @action="(action, ids, result, event) => …">` emit settles *
 
 Trigger — user clicks a linkable navigate action (anchor variant):
 
-| Gesture                                                | Effect                                                                                                                                                   |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plain left click (main button, no ctrl/meta/shift/alt) | `preventDefault()` → same invoke path (`triggerAction` → `state.actions.invoke`). SPA `navigate` hook runs **and** `@action` fires (`kind: 'navigate'`). |
-| Modified / middle / right click                        | Native browser (new tab, copy link). **No invoke, no `@action` emit.**                                                                                   |
+| Gesture                                                | Effect                                                                                                                                      |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Plain left click (main button, no ctrl/meta/shift/alt) | `preventDefault()` → same path (`state.actions.trigger` → `invoke`). SPA `navigate` hook runs **and** `@action` fires (`kind: 'navigate'`). |
+| Modified / middle / right click                        | Native browser (new tab, copy link). **No invoke, no `@action` emit.**                                                                      |
 
 Confirmable navigate action (has `promptText`) stays a `<button>`: plain click → confirm → invoke; middle / cmd(ctrl)+click → same confirm → on accept `window.open(href, "_blank", "noopener,noreferrer")` (no invoke, no emit).
 
@@ -298,23 +299,25 @@ Invariants:
 
 ## Selection model
 
-| Field / fn                       | Source                                                                                                                                           |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `state.selectedRows`             | `ShallowRef<unknown[]>` — PKs derived via `rowValueFn(row)`.                                                                                     |
-| `state.selectedCount`            | `ComputedRef<number>`.                                                                                                                           |
-| `state.isPkSelected(pk)`         | Quick membership check.                                                                                                                          |
-| `state.selectAll(rows)`          | ADD the eligible rows' PKs (0.1.142+; replaced the selection before). Everything else stays.                                                     |
-| `state.deselectAll(rows)`        | 0.1.142+. Remove the eligible rows' PKs; everything else (and ineligible picks) stays.                                                           |
-| `state.toggleAll(rows)`          | 0.1.142+. The header's action over `rows`: deselect when every eligible one is selected, else select.                                            |
-| `state.clearSelection()`         | 0.1.142+. The real clear — every PK, loaded or not, eligible or not.                                                                             |
-| `state.getActiveRow()`           | Active-row resolver — nav-mode-aware (see invariant below). Returns `undefined` when `activeIndex < 0`. Signature: API ref `ReactiveTableState`. |
-| `state.rowValueFn(row)`          | Default extracts `preferredId` field(s); consumer can override via `<AsTableRoot :row-value-fn>`.                                                |
-| `state.rowOf(value)`             | 0.1.144+. Loaded row behind a selection value (object → itself, scalar → lookup); `undefined` if not loaded.                                     |
-| `state.selectedRowObjects`       | 0.1.144+. `ComputedRef` — the selection's LOADED rows, in order (unloaded values left out).                                                      |
-| `state.rowByValue`               | 0.1.144+. `ComputedRef<ReadonlyMap>` of loaded rows by `rowValueFn` value; rebuilt once per fetch, lazily.                                       |
-| `togglePk(sel, pk, mode)`        | `@atscript/ui-table` helper. `"none"` no-op; `"single"` replaces; `"multi"` toggles.                                                             |
-| `trimSelection(sel, presentPks)` | Drops PKs not in the result set. Identity-stable on no-op.                                                                                       |
-| `rowsToPks(rows, rowValueFn)`    | Map a row array → PK array.                                                                                                                      |
+| Field / fn                              | Source                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `state.selectedRows`                    | `ShallowRef<unknown[]>` — PKs derived via `rowValueFn(row)`.                                                                                                                                                                                                                                              |
+| `state.selectedCount`                   | `ComputedRef<number>`.                                                                                                                                                                                                                                                                                    |
+| `state.isPkSelected(pk)`                | Quick membership check.                                                                                                                                                                                                                                                                                   |
+| `state.selectAll(rows)`                 | ADD the eligible rows' PKs (0.1.142+; replaced the selection before). Everything else stays.                                                                                                                                                                                                              |
+| `state.deselectAll(rows)`               | 0.1.142+. Remove the eligible rows' PKs; everything else (and ineligible picks) stays.                                                                                                                                                                                                                    |
+| `state.toggleAll(rows)`                 | 0.1.142+. The header's action over `rows`: deselect when every eligible one is selected, else select.                                                                                                                                                                                                     |
+| `state.selectAllState(rows?, indexOf?)` | 0.1.208+. The header tri-state over the SAME rows/`indexOf` as `toggleAll(rows?, indexOf?)` (eligible only; never `"none"` in a query selection). No rows → the loaded rows (window cache by absolute index / `renderedResults`), memoised. `<AsTable>` passes its rendered rows, `<AsWindowTable>` none. |
+| `state.toggleRow(row, index, mode)`     | 0.1.208+. A click on a row / its checkbox: toggles THAT row (gated; `excluded` in a query selection). Not `setActive(i)` + `toggleActiveSelection` — under a local sort the loaded row at `i` is another row.                                                                                             |
+| `state.clearSelection()`                | 0.1.142+. The real clear — every PK, loaded or not, eligible or not.                                                                                                                                                                                                                                      |
+| `state.getActiveRow()`                  | Active-row resolver — nav-mode-aware (see invariant below). Returns `undefined` when `activeIndex < 0`. Signature: API ref `ReactiveTableState`.                                                                                                                                                          |
+| `state.rowValueFn(row)`                 | Default extracts `preferredId` field(s); consumer can override via `<AsTableRoot :row-value-fn>`.                                                                                                                                                                                                         |
+| `state.rowOf(value)`                    | 0.1.144+. Loaded row behind a selection value (object → itself, scalar → lookup); `undefined` if not loaded.                                                                                                                                                                                              |
+| `state.selectedRowObjects`              | 0.1.144+. `ComputedRef` — the selection's LOADED rows, in order (unloaded values left out).                                                                                                                                                                                                               |
+| `state.rowByValue`                      | 0.1.144+. `ComputedRef<ReadonlyMap>` of loaded rows by `rowValueFn` value; rebuilt once per fetch, lazily.                                                                                                                                                                                                |
+| `togglePk(sel, pk, mode)`               | `@atscript/ui-table` helper. `"none"` no-op; `"single"` replaces; `"multi"` toggles.                                                                                                                                                                                                                      |
+| `trimSelection(sel, presentPks)`        | Drops PKs not in the result set. Identity-stable on no-op.                                                                                                                                                                                                                                                |
+| `rowsToPks(rows, rowValueFn)`           | Map a row array → PK array.                                                                                                                                                                                                                                                                               |
 
 Invariants:
 

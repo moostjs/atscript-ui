@@ -44,6 +44,8 @@ describe("window: ctrl+down activates last row", () => {
           window: { dragReleaseDebounceMs: 0 },
         });
         provideTableContext({ state, client: {} as Client, controls: {} });
+        // What `<AsWindowTable>` (`useTableRenderer({ window: true })`) sets.
+        state.navMode.value = "window";
         state.viewportRowCount.value = 10;
         internals.init(mockTableDef([mockColumn("id"), mockColumn("name")]));
         stateRef = state;

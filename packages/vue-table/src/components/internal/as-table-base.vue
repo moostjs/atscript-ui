@@ -32,7 +32,6 @@ import { ComboboxItem, ComboboxItemIndicator, ListboxItem, ListboxItemIndicator 
 import { useTableContextOptional } from "../../composables/use-table-state";
 import { useCellResolver } from "../../composables/use-cell-resolver";
 import { useCellComponents } from "../../composables/use-cell-components";
-import { toSelectAllState } from "../../composables/state/create-selection";
 import { useFillColumn } from "../../composables/use-fill-column";
 import AsTableColgroup from "./as-table-colgroup.vue";
 import AsTableHeader from "./as-table-header.vue";
@@ -170,22 +169,13 @@ const DEFAULT_ROW_META: RowMeta = Object.freeze({
 // so the common table pays nothing. `selectable` comes from the SELECTION
 // MODEL — `state.rowSelectable`, which every selection path already gates
 // on — so the renderer never re-implements the rule, only paints it.
-const rowHooks = computed<{ metas: RowMeta[]; selectable: number; selected: number }>(() => {
-  const rows = props.rows;
+const rowMetas = computed<RowMeta[]>(() => {
   // Row hooks are a standalone-rendering concern: the Reka-wrapped modes let
   // their own root own selection.
-  if (!isStandalone.value) return { metas: [], selectable: rows.length, selected: 0 };
+  if (!isStandalone.value) return [];
   const gated = !!ctx?.state.rowSelectable.value;
-  if (!gated && !props.rowClass && !props.rowAttrs) {
-    // No hooks at all: every rendered row is selectable, and "all" is
-    // measured against the rendered rows that are actually selected.
-    let selected = 0;
-    for (const row of rows) if (isPkSelected(row)) selected++;
-    return { metas: [], selectable: rows.length, selected };
-  }
-  let selectable = 0;
-  let selected = 0;
-  const metas = rows.map((row, index) => {
+  if (!gated && !props.rowClass && !props.rowAttrs) return [];
+  return props.rows.map((row, index) => {
     // A getter, not a value: a predicate that ignores `selected` must not be
     // re-run on every selection change.
     const hookCtx = {
@@ -194,22 +184,16 @@ const rowHooks = computed<{ metas: RowMeta[]; selectable: number; selected: numb
         return isPkSelected(row);
       },
     };
-    const verdict = gated ? ctx!.state.isRowSelectable(row, index) : SELECTABLE;
-    if (verdict.ok) {
-      selectable++;
-      if (isPkSelected(row)) selected++;
-    }
     return {
-      selectable: verdict,
+      selectable: gated ? ctx!.state.isRowSelectable(row, index) : SELECTABLE,
       cls: props.rowClass?.(row, hookCtx),
       attrs: props.rowAttrs?.(row, hookCtx),
     };
   });
-  return { metas, selectable, selected };
 });
 
 function metaFor(index: number): RowMeta {
-  return rowHooks.value.metas[index] ?? DEFAULT_ROW_META;
+  return rowMetas.value[index] ?? DEFAULT_ROW_META;
 }
 
 const hasActiveFilters = computed(() =>
@@ -220,15 +204,10 @@ const showSelectAllCheckbox = computed(
   () => isStandalone.value && props.select === "multi" && !!props.selectedRows,
 );
 
-const selectAllState = computed<SelectAllState | undefined>(() => {
-  if (!showSelectAllCheckbox.value) return undefined;
-  // Measured against the LOADED rows — the rows the header acts on — and
-  // only the SELECTABLE ones: "all" is reached once every eligible loaded
-  // row is picked, and neither a pick on another page nor an ineligible pk
-  // left in the selection moves it off "none".
-  const { selectable, selected } = rowHooks.value;
-  return toSelectAllState(selected, selectable, !!ctx?.state.querySelection.value);
-});
+// Over the rows the header's click acts on (`onToggleAll`) — the rendered ones.
+const selectAllState = computed<SelectAllState | undefined>(() =>
+  showSelectAllCheckbox.value ? ctx?.state.selectAllState(props.rows) : undefined,
+);
 
 const emit = defineEmits<{
   (e: "sort", column: ColumnDef, direction: "asc" | "desc" | null): void;
@@ -297,9 +276,9 @@ function onRowClick(row: Record<string, unknown>, event: MouseEvent, index: numb
   // active-row pointer.
   // With `selectOn: "control"` only the checkbox toggles.
   if (props.select === "none" || props.selectOn === "control") return;
-  if (!ctx) return;
-  // `toggleActiveSelection` gates on `rowSelectable` itself.
-  ctx.state.toggleActiveSelection(props.select);
+  // The clicked row, not the loaded row at `index` (a local sort reorders);
+  // `toggleRow` gates on `rowSelectable` itself.
+  ctx?.state.toggleRow(row, index, props.select);
 }
 
 function onRowDblClick(row: Record<string, unknown>, event: MouseEvent, index: number) {

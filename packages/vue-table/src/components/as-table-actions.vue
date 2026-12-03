@@ -21,19 +21,16 @@ import {
   applyGate,
   applyRowsGate,
   ariaLabelFor,
-  collectIdentifiers,
   createNavigateGestures,
-  identifierFieldsOf,
   intentClass,
   queryTargetGate,
-  triggerAction,
+  selectionTarget,
+  targetIdentifiers,
   triggerBindings,
-  type PromptCtx,
-  type PromptTarget,
 } from "../composables/state/intent-scope";
-import { resolveRowActions, rowActionHref } from "../composables/state/row-actions-config";
+import { resolveRowActions } from "../composables/state/row-actions-config";
 import AsActionMenuContent from "./internal/as-action-menu-content.vue";
-import type { TVueTableActionInfo } from "../types";
+import type { ActionSelectionTarget, TVueTableActionInfo } from "../types";
 
 const props = withDefaults(
   defineProps<{
@@ -71,7 +68,7 @@ interface Resolved {
   level: "table" | "rows" | "row";
   ids: Record<string, unknown>[];
   /** A query selection's target (`ids` is empty then). Since 0.1.147. */
-  target?: PromptTarget;
+  target?: ActionSelectionTarget;
   /** Rows a query selection covers. */
   count?: number;
   /**
@@ -103,13 +100,10 @@ function resolveLevel(
   return "rows";
 }
 
-const preferredId = computed(() => state.tableDef.value?.preferredId ?? []);
-const identifierFields = computed(() => identifierFieldsOf(state.tableDef.value));
-
 const resolved = computed(() => {
   const r = resolveBuckets();
   const defaultHref = r.defaultAction
-    ? rowActionHref(state, r.defaultAction, r.ids[0], r.row)
+    ? state.actions.href(r.defaultAction, { ids: r.ids, row: r.row })
     : undefined;
   return {
     ...r,
@@ -123,7 +117,6 @@ function resolveBuckets(): Resolved {
   const explicit = props.level;
   const query = state.querySelection.value;
   const effectiveLevel = resolveLevel(explicit, selectedCount, query !== null);
-  const pid = identifierFields.value;
 
   if (query && effectiveLevel === "rows") {
     // Every row matching the query: no loaded-row union gate (a sample
@@ -138,7 +131,7 @@ function resolveBuckets(): Resolved {
       trailingRowActions: [],
       level: "rows",
       ids: [],
-      target: { ...query.query, exclude: collectIdentifiers(state, query.excluded, pid) },
+      target: selectionTarget(state).target,
       count: selectedCount,
     });
   }
@@ -153,16 +146,14 @@ function resolveBuckets(): Resolved {
     });
   }
   if (effectiveLevel === "row") {
-    // Resolve via `state.getActiveRow()` so the active row is read in the
-    // right index space for the nav mode (see its definition). Hand-rolling
-    // `results[activeIndex - resultsStart]` here was wrong on page ≥2.
-    const source =
-      explicit === "auto" && selectedCount === 1
-        ? state.selectedRows.value[0]
-        : state.getActiveRow();
-    // A scalar selection (`rowValueFn` returning the PK) carries no
-    // `$actions` — resolve it back to the loaded row so the gate applies.
-    const row = state.rowOf(source);
+    // The one selected row (a scalar `rowValueFn` value resolved back to its
+    // loaded row, so the gate applies), else the active row — via
+    // `state.getActiveRow()`, read in the right index space for the nav mode.
+    const fromSelection = explicit === "auto" && selectedCount === 1;
+    const active = fromSelection ? undefined : state.getActiveRow();
+    const { row, ids = [] } = fromSelection
+      ? selectionTarget(state)
+      : { row: active, ids: targetIdentifiers(state, { row: active }) };
     // The same per-row pipeline as the row-actions cell (the row's `$actions`
     // gate + the per-screen policy) — without it, the toolbar would surface
     // row actions the server has just disabled for that row, or ones the
@@ -170,7 +161,7 @@ function resolveBuckets(): Resolved {
     // the trailing menu so e.g. "Suspend selected" stays reachable while the
     // row default renders as the CTA.
     const resolved = resolveRowActions(state, row, {
-      withRows: explicit === "auto" && selectedCount === 1,
+      withRows: fromSelection,
     });
     return collapseSingle({
       defaultAction: resolved.default,
@@ -180,7 +171,7 @@ function resolveBuckets(): Resolved {
         resolved.extra.length > 0 ? [...resolved.others, ...resolved.extra] : resolved.others,
       trailingRowActions: resolved.rows,
       level: "row",
-      ids: collectIdentifiers(state, [source], pid),
+      ids,
       row,
     });
   }
@@ -202,7 +193,7 @@ function resolveBuckets(): Resolved {
     otherActions: filtered.others,
     trailingRowActions: [],
     level: "rows",
-    ids: collectIdentifiers(state, state.selectedRows.value, pid),
+    ids: selectionTarget(state).ids ?? [],
   });
 }
 
@@ -213,29 +204,14 @@ const hasAny = computed(
     resolved.value.trailingRowActions.length > 0,
 );
 
-function promptCtx(): PromptCtx {
-  return {
-    identifiers: resolved.value.ids,
-    preferredId: preferredId.value,
+// What the toolbar's actions target: the resolved ids (or query target) and row.
+const { trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } = createNavigateGestures(
+  state,
+  () => ({
+    ids: resolved.value.ids,
     row: resolved.value.row,
     target: resolved.value.target,
-    count: resolved.value.count,
-  };
-}
-
-async function invokeWith(action: TVueTableActionInfo, event?: MouseEvent | KeyboardEvent) {
-  await triggerAction(state, action, promptCtx(), event);
-}
-
-/** Resolved navigate href for `action` against the toolbar's current ids. */
-function hrefFor(action: TVueTableActionInfo): string | undefined {
-  return rowActionHref(state, action, resolved.value.ids[0], resolved.value.row);
-}
-
-const { onTriggerClick, onTriggerAuxClick, openNewTab } = createNavigateGestures(
-  state,
-  promptCtx,
-  hrefFor,
+  }),
 );
 
 // ── Progress feedback ──────────────────────────────────────────────────────
@@ -308,7 +284,7 @@ watch(running, (next, prev) => {
       :ids="resolved.ids"
       :target="resolved.target"
       :count="resolved.count ?? resolved.ids.length"
-      :invoke="invokeWith"
+      :invoke="trigger"
     >
       <component
         :is="resolved.defaultTrigger.tag"
@@ -354,7 +330,7 @@ watch(running, (next, prev) => {
             :groups="[resolved.otherActions, resolved.trailingRowActions]"
             prefix="as-table-actions"
             :href-for="hrefFor"
-            @select="invokeWith"
+            @select="trigger"
             @newtab="openNewTab"
           >
             <template v-if="$slots['menu-item']" #menu-item="slotProps">

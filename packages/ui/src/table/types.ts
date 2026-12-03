@@ -1,7 +1,7 @@
 import type { TAtscriptAnnotatedType, TSerializedAnnotatedType } from "@atscript/typescript/utils";
 import type { TCrudPermissions, TDbActionInfo } from "@atscript/db-client";
 import type { ValueHelpInfo } from "../value-help/types";
-import type { ValueLabelArrangement } from "../shared/value-label";
+import type { ValueLabel, ValueLabelArrangement } from "../shared/value-label";
 import type { MeasurementInfo } from "../form/measurement";
 
 // ── MetaResponse types (structurally compatible with @atscript/db-client) ────
@@ -176,6 +176,13 @@ export interface TableDef {
   identifierFields?: string[];
   /** Server-managed OCC column name — see `MetaResponse.versionColumn`. */
   versionColumn?: string;
+  /**
+   * The label of the table's own rows: the field its type's `@ui.dict.label`
+   * marks — one the caller can read — with its arrangement (default
+   * `textKey`). `undefined` without one. An action dialog names a row by it
+   * (`Dune (3f2a…)`). Since 0.1.208.
+   */
+  label?: ValueLabel;
   /** Per-op CRUD permissions advertised in `/meta`. Key absent → denied. */
   crud: TCrudPermissions;
   canRemove: boolean;

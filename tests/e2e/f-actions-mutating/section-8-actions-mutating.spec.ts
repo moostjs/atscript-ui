@@ -80,7 +80,7 @@
 //     `{ name: "ActionDisabledError", message, statusCode: 409,
 //        action, id?, ids?, error: "Conflict" }`.
 //   - `Suspend` action with `@InputForm(SuspendUsersInput)` opens the
-//     form dialog, NOT a confirm-then-form sequence. `triggerAction()`
+//     form dialog, NOT a confirm-then-form sequence. `state.actions.trigger()`
 //     short-circuits through the form path when `inputForm` is set —
 //     the action's `promptText` is unreachable for form-bearing
 //     actions.
@@ -391,7 +391,7 @@ test.describe("Section 8 batch F — actions: backend gates / forms", () => {
     page,
   }) => {
     // Resend invite is `intent: 'primary'` and `@InputForm`-bearing.
-    // `triggerAction()` short-circuits to the form-dialog path; the
+    // `state.actions.trigger()` short-circuits to the form-dialog path; the
     // submit button picks up `as-action-form-submit-primary`. Eve
     // (`status: 'invited'`) is the only seeded row where the gate
     // (`status !== 'invited'`) doesn't strip the action.

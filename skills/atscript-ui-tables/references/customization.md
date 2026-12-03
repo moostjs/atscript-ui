@@ -80,7 +80,7 @@ Gotchas:
 - The column's value is not fetched. Render it from data already in the row, or pull the source field in with `:always-selected`.
 - `sortable: 'local'` orders the LOADED page. Give it `sortValue: (row) => …` when the value is computed in the slot; without one it reads `row[key]`, which only works when the key names a field in the payload.
 - The page is re-sorted by the WHOLE sorter list, so a server sorter before the local one keeps its ordering and the local sorter acts as a tiebreak.
-- An in-memory table (`<AsTableRoot :rows>`) sorts the whole dataset in its query function rather than one page, so a display column orders every row — in `<AsWindowTable>` too, since every absolute index the window asks for then arrives already in place (`state.localSortAvailable`, since 0.1.135).
+- An in-memory table (`<AsTableRoot :rows>`) sorts the whole dataset in its query function rather than one page, so a display column orders every row — in `<AsWindowTable>` too, since every absolute index the window asks for then arrives already in place (`state.localSortAvailable`, since 0.1.135). Behind a server fetcher the window withholds it; `state.sortableColumns` (0.1.208) is the one list both the header and the config dialog read.
 - Behind a SERVER fetcher, `<AsWindowTable>` is the one place local sorting is unavailable: rows are cached by absolute index and dropped as the viewport moves, so the affordance is withheld in the header and the config dialog alike. Before 0.1.135 that exclusion caught in-memory window tables too.
 - Exports leave display columns out of `columns: "visible"` unless `formatters[path]` fills them — see [export.md](export.md).
 - An unknown key in a stored preset is ignored, so removing a display column later does not break saved views.
@@ -139,7 +139,7 @@ Every key is dispatched at its mount site as `controls[key] ?? default`, so pass
 const controls = { filterDialog: MyFilterDialog }; // overrides only — don't spread defaults
 ```
 
-`AsActionFormDialog` lives on a dedicated subpath (`@atscript/vue-table/as-action-form-dialog`) — it pulls in the full `@atscript/vue-form` runtime, so the main entry doesn't export it. Assign it to `controls.actionFormDialog` to override or eager-load. Its embedded `<AsForm>` is customized via the separate `formTypes` / `formComponents` props on `<AsTableRoot>` (same shape as vue-form's `:types` / `:components`).
+`AsActionFormDialog` lives on a dedicated subpath (`@atscript/vue-table/as-action-form-dialog`) — it pulls in the full `@atscript/vue-form` runtime, so the main entry doesn't export it. Assign it to `controls.actionFormDialog` to override or eager-load. Its embedded `<AsForm>` is customized via the separate `formTypes` / `formComponents` props on `<AsTableRoot>` (same shape as vue-form's `:types` / `:components`). A replacement renders `state.actionForm` (0.1.208+: the table loads the form — `loading` / `error` / `def` / `data` / `title` / `submitText` / `scope` / `identifierTexts`) and answers `acceptActionForm(input)` / `dismissActionForm()`, then `releaseActionForm()` after its exit.
 
 ## Headless — no header row
 
@@ -154,17 +154,46 @@ const controls = { filterDialog: MyFilterDialog }; // overrides only — don't s
 - No header ⇒ no sort/filter/reorder/resize UI or column menu. Drive sort/filter from a custom toolbar (write `state.sorters` / `state.filters`) or `<AsConfigDialog>`. Display-only, not interactive.
 - **Not** a _renderless_ table: `:headless` still renders `<AsTable>`. Renderless = drop `<AsTable>`, render your own markup from `<AsTableRoot>` state (`alwaysSelected` + default slot) — see [cells.md](cells.md).
 
+## Custom renderer on `<AsTableRoot>` (0.1.208+)
+
+The default slot passes `state` (the whole `ReactiveTableState`) — template-only chrome writes `state.searchTerm.value`, `state.pagination.value`, `state.sorters.value`, `state.columnNames.value`. A renderer component (injecting `useTableContext()`) wires itself with:
+
+```ts
+import { ROW_ACTIONS_PATH, useTableContext, useTableRenderer } from "@atscript/vue-table";
+
+const { state } = useTableContext();
+const columns = useTableRenderer({
+  select: () => "multi", // → state.selectMode; "none" clears the selection
+  rowActionsColumn: () => "last", // adds the __actions column (ROW_ACTIONS_PATH) + asks for $actions
+  rowDelete: () => true, // → state.rowDelete (__remove when canRemove)
+  rowSelectable: () => (row) => !row.locked,
+  // window: true, // a windowed renderer → state.navMode = "window"
+});
+// rows: state.renderedResults (paginated) — the order getActiveRow() reads
+// row click / checkbox: state.toggleRow(row, index, mode)
+// header checkbox: state.selectAllState() + state.toggleAll() — the loaded rows
+// "Select all N matching" offer: state.selectAllOffer → state.selectAllMatching()
+// sort UI: state.sortableColumns
+```
+
+| #   | Rule                                                                                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | Skip `useTableRenderer` and `selectMode` stays `"none"` → select-all-matching is never offered; no `__actions` column → no `?$actions` → per-row action gates do nothing.                                                       |
+| R2  | Toggle by row (`toggleRow`), never `setActive(i)` + `toggleActiveSelection` from a click: a local sort reorders the rendered rows. `index` = the row's position as you render it (absolute in a windowed renderer).             |
+| R3  | A windowed renderer passes `window: true` (→ `state.navMode = "window"`; `sortableColumns` then drops client-owned columns); a paginated one renders `state.renderedResults`, never raw `results` (a local sort reorders them). |
+| R4  | One renderer per state: `useTableRenderer` restores `selectMode` / `rowDelete` / `rowSelectable` / `includeActions` / `navMode` on unmount.                                                                                     |
+
 ## Invariants
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Passing a custom component for `filterDialog` / `configDialog` / `presetDialog` / `actionFormDialog` disables the lazy-mount latch — the override mounts eagerly.                                                                                                                                                                                                                                                           |
-| 2   | Every `TAsTableControls` key is dispatched at its mount site with the built-in as fallback (`controls[key] ?? default`). `presetPicker` is NOT a control key — `<AsPresetPicker>` is a Tier-1 component you mount yourself.                                                                                                                                                                                                 |
-| 3   | The synthesized `__actions` column resolves `controls.rowActions ?? types.__actions ?? AsRowActions`. `createDefaultControls()` does NOT seed `rowActions` — a `types.__actions` entry works on its own; set `controls.rowActions` only to override explicitly (it wins over the `types` entry). Custom cells: `resolveRowActions(state, row)` + `state.actions.invoke` — see [actions-selection.md](actions-selection.md). |
-| 4   | Header chrome is replaced per-column via `#header-<path>` slots, or wholesale via `controls.headerCell` / `controls.columnMenu`. `controls.filterField` / `controls.filterInput` swap the filter-bar chrome rendered by `<AsFilters>` and the filter dialog.                                                                                                                                                                |
-| 5   | A replacement dialog writes the new model arrays (`state.filterFields` / `filters` / `sorters` / `columnNames`); the root watcher reconciles and re-queries. Never call `state.query()` to apply, never run cleanup loops mirroring display state into applied state.                                                                                                                                                       |
-| 6   | `useTableComponent(key, fallback)` reads `controls[key] ?? fallback` from the injected context — the same helper the built-in chrome uses; reuse it in your own custom chrome built on `useTable`.                                                                                                                                                                                                                          |
-| 7   | Replacing a default drops its `as-*` shortcut classes from the bundle automatically. Keep defaults whose chrome fits; compose narrower shortcut groups via `atscript-ui-styles` per-domain exports.                                                                                                                                                                                                                         |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Passing a custom component for `filterDialog` / `configDialog` / `presetDialog` / `actionFormDialog` disables the lazy-mount latch — the override mounts eagerly.                                                                                                                                                                                                                                                                                                                                         |
+| 2   | Every `TAsTableControls` key is dispatched at its mount site with the built-in as fallback (`controls[key] ?? default`). `presetPicker` is NOT a control key — `<AsPresetPicker>` is a Tier-1 component you mount yourself.                                                                                                                                                                                                                                                                               |
+| 3   | The synthesized `__actions` column resolves `controls.rowActions ?? types.__actions ?? AsRowActions`. `createDefaultControls()` does NOT seed `rowActions` — a `types.__actions` entry works on its own; set `controls.rowActions` only to override explicitly (it wins over the `types` entry). Custom cells: `resolveRowActions(state, row)` + `state.actions.trigger(action, { row })` (never `invoke` — it skips confirm / input form / disabled) — see [actions-selection.md](actions-selection.md). |
+| 4   | Header chrome is replaced per-column via `#header-<path>` slots, or wholesale via `controls.headerCell` / `controls.columnMenu`. `controls.filterField` / `controls.filterInput` swap the filter-bar chrome rendered by `<AsFilters>` and the filter dialog.                                                                                                                                                                                                                                              |
+| 5   | A replacement dialog writes the new model arrays (`state.filterFields` / `filters` / `sorters` / `columnNames`); the root watcher reconciles and re-queries. Never call `state.query()` to apply, never run cleanup loops mirroring display state into applied state.                                                                                                                                                                                                                                     |
+| 6   | `useTableComponent(key, fallback)` reads `controls[key] ?? fallback` from the injected context — the same helper the built-in chrome uses; reuse it in your own custom chrome built on `useTable`.                                                                                                                                                                                                                                                                                                        |
+| 7   | Replacing a default drops its `as-*` shortcut classes from the bundle automatically. Keep defaults whose chrome fits; compose narrower shortcut groups via `atscript-ui-styles` per-domain exports.                                                                                                                                                                                                                                                                                                       |
 
 ## Key imports
 

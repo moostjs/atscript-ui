@@ -6,7 +6,6 @@ import {
   clampTopIndex,
   filledFilterCount,
   getCellValue,
-  rowsToPks,
   type SelectionMode,
 } from "@atscript/ui-table";
 import type {
@@ -24,7 +23,6 @@ import { useCellComponents } from "../../composables/use-cell-components";
 import { useRafBatch } from "../../composables/use-raf-batch";
 import { useTableColumnHandlers } from "../../composables/use-table-column-handlers";
 import { useFillColumn } from "../../composables/use-fill-column";
-import { toSelectAllState } from "../../composables/state/create-selection";
 import { ROW_POOL_CELL_STYLE } from "../../utils/row-pool";
 import AsTableColgroup from "./as-table-colgroup.vue";
 import AsTableHeader from "./as-table-header.vue";
@@ -115,13 +113,14 @@ const { resolve: cellResolver, hasAnyCellBindings } = useCellResolver(() => stat
 const columns = computed(() => props.columns ?? state.columns.value);
 const cellComponents = useCellComponents(() => columns.value);
 
-// Drop the sort affordance on a client-owned column when it would not do
-// anything here; `state.localSortAvailable` owns that rule.
-const headerColumns = computed(() =>
-  state.localSortAvailable.value
-    ? columns.value
-    : columns.value.map((c) => (c.local && c.sortable ? { ...c, sortable: false } : c)),
-);
+// Drop the sort affordance on a column the one rule (`state.sortableColumns`)
+// leaves out — a client-owned column, where a local sort would do nothing here.
+const headerColumns = computed(() => {
+  const sortable = new Set(state.sortableColumns.value.map((c) => c.path));
+  return columns.value.map((c) =>
+    c.sortable && !sortable.has(c.path) ? { ...c, sortable: false } : c,
+  );
+});
 
 const hasValue = computed(() => props.select !== "none");
 
@@ -134,30 +133,18 @@ const { fillPath, withFiller, tableStyle } = useFillColumn({
 const hasActiveFilters = computed(() => filledFilterCount(state.filters.value) > 0);
 
 /**
- * Every row of the dataset, in order — or `null` while any is not loaded.
- * The header checkbox exists only when this is known: acting on whatever
- * blocks happen to be cached would pick rows the user never saw, so a
- * partially loaded dataset gets no select-all control at all.
+ * Every row of the dataset is loaded. The header checkbox exists only then
+ * (or under `cachedScope`): acting on whatever blocks happen to be cached
+ * would pick rows the user never saw, so a partially loaded dataset gets no
+ * select-all control at all.
  */
-const allLoadedRows = computed<Row[] | null>(() => {
-  if (props.select !== "multi") return null;
+const allLoaded = computed(() => {
+  if (props.select !== "multi") return false;
   const total = state.totalCount.value;
   const cache = state.windowCache.value;
-  if (total <= 0 || cache.size < total) return null;
-  const rows: Row[] = [];
-  for (let i = 0; i < total; i++) {
-    const row = cache.get(i);
-    if (row === undefined) return null;
-    rows.push(row);
-  }
-  return rows;
-});
-
-// Depends only on the rows and the predicate — never re-runs the predicate on
-// a selection change.
-const eligibleLoadedPks = computed<Set<unknown> | null>(() => {
-  const rows = allLoadedRows.value;
-  return rows ? new Set(rowsToPks(state.selectableRows(rows), state.rowValueFn)) : null;
+  if (total <= 0 || cache.size < total) return false;
+  for (let i = 0; i < total; i++) if (!cache.has(i)) return false;
+  return true;
 });
 
 /**
@@ -170,27 +157,17 @@ const eligibleLoadedPks = computed<Set<unknown> | null>(() => {
 const cachedScope = computed(
   () =>
     props.select === "multi" &&
-    (!!state.querySelection.value ||
-      (allLoadedRows.value === null && state.canSelectAllMatching.value)),
+    (!!state.querySelection.value || (!allLoaded.value && state.canSelectAllMatching.value)),
 );
 
-// Same rule as `<AsTableBase>`: measured against the selectable rows only.
-// O(|selection|) per selection change. In a query selection: "all" while no
-// cached eligible row is excluded, "some" otherwise.
-const selectAllState = computed<SelectAllState | undefined>(() => {
-  if (cachedScope.value) {
-    return toSelectAllState(
-      state.loadedSelectedCount.value,
-      state.loadedEligiblePks.value.length,
-      !!state.querySelection.value,
-    );
-  }
-  const eligible = eligibleLoadedPks.value;
-  if (!eligible) return undefined;
-  let selected = 0;
-  for (const pk of state.selectedRows.value) if (eligible.has(pk)) selected++;
-  return toSelectAllState(selected, eligible.size);
-});
+// The header acts on the cached rows either way (all of them once every row
+// is loaded): `selectAllState()` / `toggleAll()` without rows — the loaded
+// ones, counted once per load (memoised), so a selection change never re-runs
+// the `rowSelectable` predicate over them.
+const hasHeaderControl = computed(() => cachedScope.value || allLoaded.value);
+const selectAllState = computed<SelectAllState | undefined>(() =>
+  hasHeaderControl.value ? state.selectAllState() : undefined,
+);
 
 const cellSlotFlags = computed(() => {
   const out: Record<string, boolean> = {};
@@ -297,14 +274,8 @@ function scheduleTopIndex(next: number) {
   topIndexBatch.schedule(next);
 }
 
-// Window mode: `clampActive` caps by `totalCount` (rows load on demand)
-// instead of `results.length` (which only reflects the materialized island).
-const prevNavMode = state.navMode.value;
-state.navMode.value = "window";
-
 onBeforeUnmount(() => {
   state.viewportRowCount.value = 0;
-  state.navMode.value = prevNavMode;
 });
 
 function onWheel(event: WheelEvent) {
@@ -415,8 +386,8 @@ function onRowClick(row: Row, event: MouseEvent, absIdx: number) {
   // sets the active row; in select mode click toggles.
   // With `selectOn: "control"` only the checkbox toggles.
   if (props.select === "none" || props.selectOn === "control") return;
-  // `toggleActiveSelection` gates on `rowSelectable` itself.
-  state.toggleActiveSelection(props.select);
+  // `toggleRow` gates on `rowSelectable` itself.
+  state.toggleRow(row, absIdx, props.select);
 }
 
 function onRowDblClick(row: Row, event: MouseEvent, absIdx: number) {
@@ -427,19 +398,8 @@ function onRowDblClick(row: Row, event: MouseEvent, absIdx: number) {
   state.requestMainAction(event);
 }
 
-// Only reachable with every row loaded; positions are absolute indexes.
 function onToggleAll() {
-  if (!cachedScope.value) {
-    const rows = allLoadedRows.value;
-    if (rows) state.toggleAll(rows);
-    return;
-  }
-  // Over the cached rows (see `cachedScope`), predicate indexes absolute.
-  const entries = [...state.windowCache.value.entries()];
-  state.toggleAll(
-    entries.map(([, row]) => row),
-    (i) => entries[i]![0],
-  );
+  if (hasHeaderControl.value) state.toggleAll();
 }
 
 const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClearFilters } =

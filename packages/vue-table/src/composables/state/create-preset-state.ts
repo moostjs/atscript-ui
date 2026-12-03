@@ -113,6 +113,10 @@ export interface PresetStateSlice {
   /** Lookup table for stored presets — O(1) by id. */
   presetsById: ComputedRef<Map<string, AsPresetEntryRow>>;
   userConf: ShallowRef<AsPresetEntryRow | null>;
+  /** The favourite preset ids (`userConf.favPresetIds`). Since 0.1.208. */
+  favoriteIds: ComputedRef<ReadonlySet<string>>;
+  /** The preset id pinned as default (`userConf.defaultPresetId`) as stored, or `null`. Since 0.1.208. */
+  defaultId: ComputedRef<string | null>;
   capabilities: Ref<PresetCapabilities | null>;
   systemPresets: ComputedRef<SystemPreset[]>;
   /** Lookup table for system presets — O(1) by id. */
@@ -256,6 +260,8 @@ export function createPresetState(opts: CreatePresetStateOptions): {
     presets,
     presetsById,
     userConf,
+    favoriteIds,
+    defaultId,
     capabilities,
     systemPresets,
     systemPresetsById,
@@ -648,8 +654,7 @@ export function createPresetState(opts: CreatePresetStateOptions): {
   }
 
   function resolveDefaultId(): string {
-    const pinned = (userConf.value?.data as { defaultPresetId?: string } | undefined)
-      ?.defaultPresetId;
+    const pinned = defaultId.value;
     if (!pinned) return STANDARD_PRESET_ID;
     if (isSystemPresetId(pinned)) {
       return systemPresetsById.value.has(pinned) ? pinned : STANDARD_PRESET_ID;
@@ -707,6 +712,8 @@ export function createPresetState(opts: CreatePresetStateOptions): {
     presets,
     presetsById,
     userConf,
+    favoriteIds,
+    defaultId,
     capabilities,
     systemPresets,
     systemPresetsById,
@@ -769,6 +776,8 @@ function createInertHandle(fallbackSystemPresets?: SystemPreset[], t?: UiT): Use
     presets: shallowRef([]),
     presetsById: computed(() => new Map<string, AsPresetEntryRow>()),
     userConf: shallowRef(null),
+    favoriteIds: computed(() => new Set<string>()),
+    defaultId: computed(() => null),
     capabilities: ref(null),
     systemPresets,
     systemPresetsById,

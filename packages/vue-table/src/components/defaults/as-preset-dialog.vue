@@ -53,17 +53,8 @@ const counterText = computed(() =>
   presetLimit.value !== null ? `${ownedCount.value} / ${presetLimit.value}` : `${ownedCount.value}`,
 );
 
-const serverFavIds = computed<Set<string>>(() => {
-  const arr = (state.preset.userConf.value?.data as { favPresetIds?: string[] } | undefined)
-    ?.favPresetIds;
-  return new Set(arr ?? []);
-});
-
-const serverDefaultId = computed<string | null>(
-  () =>
-    (state.preset.userConf.value?.data as { defaultPresetId?: string } | undefined)
-      ?.defaultPresetId ?? null,
-);
+const serverFavIds = state.preset.favoriteIds;
+const serverDefaultId = state.preset.defaultId;
 
 const serverPublicIds = computed<Set<string>>(() => {
   const out = new Set<string>();

@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, Fragment, h, nextTick, ref } from "vue";
 import { defineAnnotatedType } from "@atscript/typescript/utils";
@@ -137,22 +137,23 @@ describe("<AsActionFormDialog> — the action form's own served texts", () => {
         return () => null;
       },
     });
-    const App = defineComponent({
-      setup() {
-        provideAsLocale(() => appLocale.value, translate);
-        return () => h(Fragment, [h(AsActionFormDialog), h(Probe)]);
-      },
+    const Body = defineComponent({
+      setup: () => () => h(Fragment, [h(AsActionFormDialog), h(Probe)]),
     });
-    const { state, wrapper } = mountWithTableContext(App, {
+    // The app's locale is provided above the table, as in an app.
+    const { state, wrapper } = mountWithTableContext(Body, {
       columns: [mockColumn("id")],
       client,
       locale: clientLocale,
+      parentSetup: () => provideAsLocale(() => appLocale.value, translate),
     });
     const open = async () => {
       void state.requestActionInput(reschedule, {
         identifiers: [{ id: "A-1" }],
         preferredId: ["id"],
       });
+      // The table imports its form loader on first use.
+      await vi.dynamicImportSettled();
       await flushPromises();
     };
     return { asked, texts: () => texts, open, wrapper };
