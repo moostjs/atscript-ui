@@ -1,8 +1,9 @@
 import { mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, reactive } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { createFormDef } from "@atscript/ui";
+import { installDynamicResolver } from "@atscript/ui-fns";
 import { AsForm, createDefaultTypes } from "@atscript/vue-form";
 import AsConsentArray from "../components/as-consent-array.vue";
 
@@ -120,6 +121,16 @@ describe("AsConsentArray", () => {
 });
 
 describe("AsConsentArray in a form", () => {
+  beforeAll(() => installDynamicResolver());
+
+  const Consent = defineComponent({
+    inheritAttrs: false,
+    setup:
+      (_, { attrs }) =>
+      () =>
+        h(AsConsentArray, { ...attrs, pendingConsents: sampleConsents }),
+  });
+
   // WHY: a submit ran the form's validator only — an unchecked required consent did not block it.
   it("an unchecked required consent blocks the submit", async () => {
     const consents = defineAnnotatedType("array").of(
@@ -127,13 +138,6 @@ describe("AsConsentArray in a form", () => {
     );
     consents.annotate("ui.form.component" as never, "consent" as never);
     const type = defineAnnotatedType("object").prop("consents", consents.$type).$type;
-    const Consent = defineComponent({
-      inheritAttrs: false,
-      setup:
-        (_, { attrs }) =>
-        () =>
-          h(AsConsentArray, { ...attrs, pendingConsents: sampleConsents }),
-    });
     const formData = reactive({ value: { consents: ["privacy"] } });
     const wrapper = mount(AsForm as any, {
       props: {
@@ -152,5 +156,34 @@ describe("AsConsentArray in a form", () => {
     formData.value.consents = ["privacy", "tos"];
     await nextTick();
     expect(submit()).toMatchObject({ ok: true });
+  });
+
+  // WHY: a consent group hidden by `@ui.form.fn.hidden` (its decision recorded) refused the submit.
+  it("a hidden consent group does not block the submit; shown, it does", async () => {
+    const consents = defineAnnotatedType("array").of(
+      defineAnnotatedType().designType("string").$type,
+    );
+    consents.annotate("ui.form.component" as never, "consent" as never);
+    consents.annotate("ui.form.fn.hidden" as never, "(v, data) => data.decided" as never);
+    const type = defineAnnotatedType("object")
+      .prop("decided", defineAnnotatedType().designType("boolean").$type)
+      .prop("consents", consents.$type).$type;
+    const formData = reactive({ value: { decided: true, consents: [] as string[] } });
+    const wrapper = mount(AsForm as any, {
+      props: {
+        def: createFormDef(type),
+        formData,
+        types: createDefaultTypes(),
+        components: { consent: Consent },
+      },
+    });
+    const submit = () => (wrapper.vm as unknown as { submit: () => unknown }).submit();
+    expect(submit()).toMatchObject({ ok: true });
+    formData.value.decided = false;
+    await nextTick();
+    expect(submit()).toEqual({
+      ok: false,
+      errors: [{ path: "consents", message: "Terms are mandatory" }],
+    });
   });
 });

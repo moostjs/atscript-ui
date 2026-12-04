@@ -33,6 +33,8 @@ import type { AsFormPatchHandle } from "./use-as-form-patch";
 //     `disabled` / `readonly` props) and, through useInheritedLock, by
 //     useAsArray (its default lock), useAsTuple, useAsUnion and
 //     useAsOptionalField.
+//   HIDDEN_KEY -> provided by AsField, consumed by useAsField: a hidden
+//     field's rules never run.
 //   FORM_OPTIONAL_KEY -> useAsData (`optionalMode`, `edit`; useAsValueHelp
 //     reads `edit` there); also read by AsField (it reaches components as
 //     their `optionalMode` / `emptiedValue` props).
@@ -53,6 +55,9 @@ export const LOCK_KEY: InjectionKey<{
   disabled: boolean | ComputedRef<boolean>;
   readonly: boolean | ComputedRef<boolean>;
 }> = Symbol("atui.lock");
+// Whether a field is hidden — its own `@ui.form.hidden` / `@ui.form.fn.hidden`
+// or an enclosing field's — for what AsField renders (since 0.1.210).
+export const HIDDEN_KEY: InjectionKey<boolean | ComputedRef<boolean>> = Symbol("atui.hidden");
 
 // The form's optional mode (`<AsForm optional-mode>`; unset: the app-wide default) and
 // whether it edits a stored record (`FormDef.edit`) — since 0.1.205.

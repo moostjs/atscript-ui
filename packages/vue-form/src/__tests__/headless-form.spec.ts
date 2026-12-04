@@ -1,6 +1,7 @@
 // What a form built without the stock components gets from the headless layer (since 0.1.208):
 // the required marker's one rule, the slot's `action`, the array item props, the one fn-entry
-// builder, the def's component name and the form's optional mode.
+// builder, the def's component name and the form's optional mode; a hidden field's rules never
+// running (since 0.1.210).
 import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { beforeAll, describe, expect, it } from "vitest";
 import { defineComponent, h, markRaw, nextTick } from "vue";
@@ -15,8 +16,10 @@ import {
   type FormUnionFieldDef,
 } from "@atscript/ui";
 import { installDynamicResolver } from "@atscript/ui-fns";
+import type { AsFormExposed } from "../components/types";
 import { createDefaultTypes } from "../composables/create-default-types";
 import { useAsData } from "../composables/use-as-data";
+import { useAsField } from "../composables/use-as-field";
 import { useAsFieldScope } from "../composables/use-as-field-scope";
 import { useAsTypeMap } from "../composables/use-as-type-map";
 import { fieldOf, mountForm, numberProp, objectType, recorder, stringProp } from "./helpers";
@@ -279,5 +282,71 @@ describe("the form's optional mode for a renderer of your own (C7)", () => {
       expect([optionalMode, ours]).toEqual([optionalMode, shown]);
       expect([optionalMode, ours]).toEqual([optionalMode, optionalMode === "business"]);
     }
+  });
+});
+
+const submitOf = (wrapper: { vm: unknown }) => (wrapper.vm as AsFormExposed).submit();
+
+describe("a hidden field's rules never run (0.1.210)", () => {
+  // A control with a rule of its own: it shows the error `useAsField` gives it.
+  const Picky = markRaw(
+    defineComponent({
+      inheritAttrs: false,
+      props: { model: { type: Object, required: true }, path: { type: String, required: true } },
+      setup(props) {
+        const model = props.model as { value: string };
+        const { error } = useAsField<string>({
+          getValue: () => model.value,
+          setValue: (v) => {
+            model.value = v;
+          },
+          rules: [(v) => !!v || "Pick one"],
+          path: () => props.path,
+        });
+        return () => h("i", { class: "picky" }, error.value);
+      },
+    }),
+  );
+  const picky = (meta?: Record<string, unknown>) =>
+    stringProp({ "ui.form.component": "picky", ...meta });
+  const hiddenUntilShown = { "ui.form.fn.hidden": "(v, data) => !data.show" };
+  const show = () => defineAnnotatedType().designType("boolean").$type;
+
+  // WHY: a control's rule under a field hidden by `@ui.form.fn.hidden` refused the submit, unseen.
+  it("a control's rule under a hidden field does not run; shown, it blocks the submit", async () => {
+    const type = objectType({ show: show(), choice: picky(hiddenUntilShown) });
+    const { wrapper, formData } = mountForm(type, {
+      components: { picky: Picky },
+      initialValue: { show: false, choice: "" },
+    });
+    expect(submitOf(wrapper)).toMatchObject({ ok: true });
+    await nextTick(); // live validation is on since the submit
+    expect(wrapper.find(".picky").text()).toBe("");
+    formData.value.show = true;
+    await nextTick();
+    expect(wrapper.find(".picky").text()).toBe("Pick one");
+    expect(submitOf(wrapper)).toEqual({
+      ok: false,
+      errors: [{ path: "choice", message: "Pick one" }],
+    });
+  });
+
+  // WHY: a hidden object did not hide the rule of a control inside it.
+  it("a hidden object hides the rule of a control inside it", async () => {
+    const type = objectType({
+      show: show(),
+      box: objectType({ choice: picky() }, { "meta.label": "Box", ...hiddenUntilShown }),
+    });
+    const { wrapper, formData } = mountForm(type, {
+      components: { picky: Picky },
+      initialValue: { show: false, box: { choice: "" } },
+    });
+    expect(submitOf(wrapper)).toMatchObject({ ok: true });
+    formData.value.show = true;
+    await nextTick();
+    expect(submitOf(wrapper)).toEqual({
+      ok: false,
+      errors: [{ path: "box.choice", message: "Pick one" }],
+    });
   });
 });

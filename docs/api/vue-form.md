@@ -525,6 +525,7 @@ fails; a path keeps its first error. Without `submitValidator` it runs every
 registered field's rules. It returns `true` or the `{ path, message }[]` list.
 _Since 0.1.208_ — before, a `submitValidator` replaced the fields' rules: a
 control's own rule showed its message after a submit but did not block it.
+A hidden field's rules never run (see [`useAsField`](#useasfield-opts); since 0.1.210).
 
 Its `reset()` runs each registered field's `resetValue` (only where one was passed to `useAsField`), then clears the error state; it does not write field values. The form data's reset to a new form's values is `useAsForm`'s `reset()`.
 
@@ -655,7 +656,12 @@ function useAsField<TValue, TFormData, TContext>(
 ```
 
 `rules` run live (per `firstValidation`) and at submit — a failing rule refuses
-it ([`useAsState`](#useasstate-options)'s `submit()`; since 0.1.208).
+it ([`useAsState`](#useasstate-options)'s `submit()`; since 0.1.208). Never while
+the field is hidden — by its own `@ui.form.hidden` / `@ui.form.fn.hidden` or an
+enclosing field's: `<AsField>` tells the controls it renders, so a control of
+your own needs nothing for it; shown again, the rules run again. The form's
+validator still judges a hidden field's value. _Since 0.1.210_ — before, a
+hidden control's rule refused the submit with a message nobody could see.
 
 ### `useAsArray(field, locked?)`
 

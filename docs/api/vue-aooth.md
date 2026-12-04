@@ -78,7 +78,7 @@ interface AsConsentArrayProps extends TAsComponentProps<string[]> {
 - One row per `pendingConsents` entry. The whole shell is hidden when `pendingConsents` is empty or omitted.
 - A required consent renders an asterisk marker on its label. Missing required consents surface their `required` message inline beneath the row (the shell-level error footer is suppressed to avoid duplication).
 - Consent text is parsed for markdown links `[label](url)`. Only `http://`, `https://`, and `mailto:` URLs render as anchors; any other scheme falls back to the verbatim source string so dangerous schemes (e.g. `javascript:`) can't sneak through.
-- Validation runs through `useAsField` — registered alongside the field-state entry `<AsField>` already provides: a submit is refused while a required consent is unchecked (since 0.1.208; see [`useAsState`](/api/vue-form#useasstate-options)), and external errors propagate.
+- Validation runs through `useAsField` — registered alongside the field-state entry `<AsField>` already provides: a submit is refused while a required consent is unchecked (since 0.1.208; see [`useAsState`](/api/vue-form#useasstate-options)), and external errors propagate. Not while the field is hidden, e.g. by `@ui.form.fn.hidden` once the decision is recorded (since 0.1.210; see [`useAsField`](/api/vue-form#useasfield-opts)).
 - The committed array preserves insertion order — checks append, unchecks remove. The display order follows `pendingConsents`.
 
 ### How to wire

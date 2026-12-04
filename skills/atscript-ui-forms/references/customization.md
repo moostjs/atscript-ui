@@ -362,10 +362,14 @@ Notes:
 a descendant of `<AsForm>` — even one that already lives under an
 `<AsField>` parent. Field-state registrations are keyed by symbol, so
 multiple registrations at the same path coexist; every registered rule
-runs at submit. Use this when a component owns a constraint that can't
-be expressed as a single `@ui.form.validate` expression on the schema
-(e.g. an array field whose items each carry their own per-item required
-flag):
+runs at submit — except under a hidden field (`@ui.form.hidden` /
+`@ui.form.fn.hidden`, its own or an enclosing field's): its rules never run,
+live or at submit, and run again once it shows; AsField tells the control,
+nothing to wire (0.1.210+). The form's validator still judges a hidden
+field. Use this
+when a component owns a constraint that can't be expressed as a single
+`@ui.form.validate` expression on the schema (e.g. an array field whose
+items each carry their own per-item required flag):
 
 ```ts
 import { useAsField } from "@atscript/vue-form";

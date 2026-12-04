@@ -54,6 +54,10 @@ version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
 
+When upgrading from 0.1.209 or earlier (to 0.1.210):
+
+- Fixed: since 0.1.208 a rule a control registers through `useAsField` ran while its field was hidden (`@ui.form.hidden` / `@ui.form.fn.hidden`, its own or an enclosing field's) and refused the submit with a message nobody could see: a consent group (`AsConsentArray`) hidden once its decision was recorded blocked the form. A hidden field's rules never run now; the form's validator still judges its value, as before. See [`useAsField`](/api/vue-form#useasfield-opts).
+
 When upgrading from 0.1.208 or earlier (to 0.1.209):
 
 - Changed: the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.213, `@atscript/core` / `@atscript/typescript` (and `unplugin-atscript`) 0.2.35 and `@uniqu/core` 0.4.0 (see [Ecosystem versions](#ecosystem-versions)).

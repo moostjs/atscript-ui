@@ -3,11 +3,19 @@ import {
   inject,
   onUnmounted,
   ref,
+  unref,
   watch,
   type ComputedRef,
+  type MaybeRef,
   type WritableComputedRef,
 } from "vue";
-import { FORM_CONTEXT_KEY, FORM_DATA_KEY, FORM_PATCH_KEY, FORM_STATE_KEY } from "./internal-keys";
+import {
+  FORM_CONTEXT_KEY,
+  FORM_DATA_KEY,
+  FORM_PATCH_KEY,
+  FORM_STATE_KEY,
+  HIDDEN_KEY,
+} from "./internal-keys";
 import type { TFormRule } from "./types";
 import type { TValidatedRegistration } from "./use-as-state";
 import { useAsTexts } from "./use-as-locale";
@@ -16,6 +24,12 @@ import { useAsTexts } from "./use-as-locale";
 export interface UseAsFieldOptions<TValue = any, TFormData = any, TContext = any> {
   getValue: () => TValue;
   setValue: (v: TValue) => void;
+  /**
+   * Run live (per the form's `firstValidation`) and at submit, where a failing
+   * rule refuses it. Never while the field is hidden — its own
+   * `@ui.form.hidden` / `@ui.form.fn.hidden` or an enclosing field's (since
+   * 0.1.210); shown again, they run again.
+   */
   rules?: TFormRule<TValue, TFormData, TContext>[];
   path: () => string;
   /**
@@ -52,25 +66,28 @@ export interface UseAsFieldReturn<TValue = any> {
 export function useAsField<TValue = any, TFormData = any, TContext = any>(
   opts: UseAsFieldOptions<TValue, TFormData, TContext>,
 ): UseAsFieldReturn<TValue> {
-  return fieldState(opts, false);
+  return fieldState(opts, false, inject(HIDDEN_KEY, undefined));
 }
 
 /**
  * `<AsField>`'s field state (internal): its one rule is the form validator's
  * verdict on the field, which a submit running that validator has already —
  * so the submit leaves the rule out ({@link TValidatedRegistration}).
+ * `hidden`: the field's own hidden flag or an enclosing field's.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function useAsValidatedField<TValue = any>(
   opts: UseAsFieldOptions<TValue>,
+  hidden: MaybeRef<boolean>,
 ): UseAsFieldReturn<TValue> {
-  return fieldState(opts, true);
+  return fieldState(opts, true, hidden);
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function fieldState<TValue = any, TFormData = any, TContext = any>(
   opts: UseAsFieldOptions<TValue, TFormData, TContext>,
   validated: boolean,
+  hidden: MaybeRef<boolean> | undefined,
 ): UseAsFieldReturn<TValue> {
   // None outside a form: read with a default, as Vue warns "injection not found" without one.
   const formState = inject(FORM_STATE_KEY, undefined);
@@ -135,7 +152,7 @@ function fieldState<TValue = any, TFormData = any, TContext = any>(
   });
 
   function validate(): string | undefined {
-    if (opts.rules?.length) {
+    if (opts.rules?.length && !unref(hidden)) {
       for (const rule of opts.rules) {
         const result = rule(
           model.value as TValue,

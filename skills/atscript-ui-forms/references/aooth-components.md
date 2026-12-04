@@ -114,7 +114,7 @@ useAsField({
   setValue,
   rules: [consentRule(() => props.pendingConsents)],
   path: () => props.path,
-}); // true | first missing required consent's message — a submit runs it beside the form's validator and is refused while it fails (0.1.208+)
+}); // true | first missing required consent's message — a submit runs it beside the form's validator and is refused while it fails (0.1.208+); never while the field is hidden (0.1.210+)
 ```
 
 ## See also

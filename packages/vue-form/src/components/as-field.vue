@@ -93,6 +93,7 @@ import {
   ERRORS_KEY,
   FORM_NORMALIZED_DATA_KEY,
   FORM_OPTIONAL_KEY,
+  HIDDEN_KEY,
   HIDE_ROOT_TITLE_KEY,
   LEVEL_KEY,
   LOCK_KEY,
@@ -608,6 +609,13 @@ if (isStructured || isUnion) {
   provide(LOCK_KEY, { disabled: shownDisabled, readonly: shownReadonly });
 }
 
+// ── Hidden: its own flag or an enclosing field's (since 0.1.210) ──
+// A hidden field's rules never run, nor those a control registers under it
+// (`useAsField` reads the flag). Provided where its own flag can be set;
+// elsewhere the enclosing field's reaches through.
+const hiddenHere = orFlag(hidden, inject(HIDDEN_KEY, undefined));
+if (hidden !== false) provide(HIDDEN_KEY, hiddenHere);
+
 // ── Required marker (`isFieldRequired`, since 0.1.208) ──────
 // The `*` and `aria-required`: the value the input writes emptied is one the
 // validator refuses — never while the field shows read-only.
@@ -664,12 +672,15 @@ const {
   error: formError,
   onBlur: _onBlur,
   isDirty,
-} = useAsValidatedField({
-  getValue: getModel,
-  setValue: setModel,
-  rules: isDerived ? [] : [formRule],
-  path: () => absolutePath.value,
-});
+} = useAsValidatedField(
+  {
+    getValue: getModel,
+    setValue: setModel,
+    rules: isDerived ? [] : [formRule],
+    path: () => absolutePath.value,
+  },
+  hiddenHere,
+);
 
 // Leaf fields emit 'update' on blur only when value changed since last emit.
 let lastEmittedValue: unknown = model.value;

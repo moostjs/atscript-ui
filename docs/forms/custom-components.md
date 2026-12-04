@@ -204,7 +204,8 @@ const { model, error, onBlur, isDirty } = useAsField<string>({
 
 Returns `{ model, error, onBlur, isDirty }`. The composable registers with the
 parent `<AsForm>` so the field participates in submit-time validation, reset,
-and external-error wiring. A form reset puts the empty-form value into the
+and external-error wiring. Its `rules` never run while the field is hidden
+(since 0.1.210). A form reset puts the empty-form value into the
 form data itself ([What `reset()` does](/forms/validation#what-reset-does)),
 so a field whose value lives in the form data needs nothing for it. Pass
 `resetValue` only when `getValue` / `setValue` reach state outside the form
