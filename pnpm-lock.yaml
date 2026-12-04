@@ -2285,9 +2285,6 @@ packages:
   '@uniqu/core@0.4.2':
     resolution: {integrity: sha512-+rgCZDFbi1G6CNb2BnKd/8/fH41dl9n81ku6qpnc27tKZsLlbGJcFFgQs/akCx4ncsHyQ8BpdS5ueDtS3w3a7A==}
 
-  '@uniqu/url@0.4.1':
-    resolution: {integrity: sha512-ozSTdCp2vEgy1xBDf6vDLDqP339uvCEODYE65Lmb6Nbd9KH768YAf8NmInVt6eTpf7YmDHjEoTvUKpg/I5nGOw==}
-
   '@uniqu/url@0.4.2':
     resolution: {integrity: sha512-fqAFS9HaR8m0IfOzxXjwVE4rql4vNLj9KQ6udO82sIyD5lhXLvg1A8q7ITLPnBlDt44h1o1HkXeOTmrN1w+g5Q==}
 
@@ -4016,7 +4013,7 @@ snapshots:
       '@atscript/db': 0.1.214(@atscript/core@0.2.35(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0))(@atscript/typescript@0.2.35)(@uniqu/core@0.4.2)
       '@atscript/typescript': 0.2.35(@atscript/core@0.2.35(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0))(@atscript/db@0.1.214)(@prostojs/logger@0.4.3)(@prostojs/router@0.3.7)(@wooksjs/event-core@0.8.9)(wooks@0.8.9)
       '@uniqu/core': 0.4.2
-      '@uniqu/url': 0.4.1
+      '@uniqu/url': 0.4.2
 
   '@atscript/db-memory@0.1.214(@atscript/core@0.2.35(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0))(@atscript/db@0.1.214)(@atscript/typescript@0.2.35)(@uniqu/core@0.4.2)':
     dependencies:
@@ -4054,7 +4051,7 @@ snapshots:
       '@atscript/typescript': 0.2.35(@atscript/core@0.2.35(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0))(@atscript/db@0.1.214)(@prostojs/logger@0.4.3)(@prostojs/router@0.3.7)(@wooksjs/event-core@0.8.9)(wooks@0.8.9)
       '@moostjs/event-http': 0.7.14(@prostojs/infact@0.6.1)(@prostojs/logger@0.4.3)(@prostojs/router@0.3.7)(@wooksjs/event-core@0.8.9)(moost@0.7.14)(wooks@0.8.9)
       '@uniqu/core': 0.4.2
-      '@uniqu/url': 0.4.1
+      '@uniqu/url': 0.4.2
       '@wooksjs/event-core': 0.8.9
       '@wooksjs/http-body': 0.8.9(@wooksjs/event-core@0.8.9)(@wooksjs/event-http@0.8.9(@prostojs/logger@0.4.3)(@prostojs/router@0.3.7)(@wooksjs/event-core@0.8.9)(wooks@0.8.9))
       moost: 0.7.14
@@ -5080,10 +5077,6 @@ snapshots:
   '@ungap/structured-clone@1.3.0': {}
 
   '@uniqu/core@0.4.2': {}
-
-  '@uniqu/url@0.4.1':
-    dependencies:
-      '@uniqu/core': 0.4.2
 
   '@uniqu/url@0.4.2':
     dependencies:
