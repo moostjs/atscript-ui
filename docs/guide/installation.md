@@ -28,13 +28,13 @@ pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescrip
 
 ### Ecosystem versions
 
-The packages peer on the ecosystem release they were built against. The ranges published by 0.1.209:
+The packages peer on the ecosystem release they were built against. The ranges published by 0.1.211:
 
 | Peer                                                                                      | Range      |
 | ----------------------------------------------------------------------------------------- | ---------- |
 | `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                        | `^0.2.35`  |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                               | `^0.1.213` |
-| `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.4.0`   |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                               | `^0.1.214` |
+| `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.4.1`   |
 | `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                     | `^0.7.14`  |
 | `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                         | `^0.8.9`   |
 | `vunor` (`@atscript/ui-styles`)                                                           | `^0.5.4`   |
@@ -53,6 +53,21 @@ dependencies, installed and upgraded with the package that needs them:
 version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
+
+When upgrading from 0.1.210 or earlier (to 0.1.211):
+
+- Changed: the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.214 and `@uniqu/core` / `@uniqu/url` 0.4.1 (see [Ecosystem versions](#ecosystem-versions)): aggregate rows that may read no row are typed `| null`.
+- New: text dates get date inputs. A form shows a `string.date` field as a date input (field type `date`) and a `string.isoDate` field as a date-and-time input (`datetime`), as it shows a `number.timestamp`; a table shows such a column as a formatted date (cell type `date` / `datetime`) instead of its raw text. A declared `@ui.form.type`, `@ui.table.type` or `@ui.type` still wins: declare `'text'` to keep a text box — for a `string.date` whose own `@expect.pattern` takes a format other than `YYYY-MM-DD`, for instance. Filters are unchanged (they were already date filters). See [Atscript primitive → field type](/forms/field-types#atscript-primitive-field-type).
+- Fixed: a date picked for a text field commits what the field's stored type takes, whatever the input: the ISO instant for a `string.isoDate` (`2026-12-04T08:30:00.000Z` for 09:30 in UTC+1) — it committed the input's zone-less text (`2026-12-04T09:30`), which `string.isoDate` refuses — and the day (`YYYY-MM-DD`) for a `string.date`, also under a `@ui.form.type` naming another input; a `T | null` of one too (an unset `string.date | null` committed epoch milliseconds). The moment is kept; an offset the stored value had comes back as `Z`. A plain `string` still gets the input's own text. See [`useAsDate`](/api/vue-form#useasdate-options).
+- Fixed: change tracking compared a `decimal` or `long` value by its text. The decimal input pads to the column's scale (`"36.00"`) while a re-read row holds the back end's own text (`"36"`), so a field saved and folded back in with `rebaseOnto` stayed "Changed", and retyping the value it showed marked it changed and put it in the next patch. The form's diff (`buildFormDiff`: the changes, the patch, `isDirty`, the per-field marks) and `buildFormRebase`'s conflict check now compare such values by value, at any depth (nested objects, array rows, a keyed row's `$update`, a `uniqueItems` array's `$insert` / `$remove`); text and every other type stay strict. `deepEqual` takes the type as an optional third argument (`deepEqual(a, b, type?)`). See [Change tracking](/forms/change-tracking) and [`deepEqual`](/api/ui#deepequal-a-b-type).
+- Fixed: an item added to an array of a union keeps the variant the user added. Its new value may not show it — an object whose date or picker starts unset (`{}`, since 0.1.209), a tuple of unset dates — so the row rendered the first variant instead. The same holds for a variant switched to.
+- Fixed: a `T | null` table column (`number.timestamp | null`, `string.date | null`, `number | null`, …) takes its value's cell type (`datetime`, `date`, `number`, …). It got the type `union`, so a nullable timestamp showed raw epoch milliseconds and a nullable date its raw text. A column of a literal union keeps its `enum` / `boolean` type.
+- Changed: a string the form shows as a date or time input starts unset in a new form (`createFormData`), as such a number does since 0.1.209; a required nullable one (`string.date | null`) starts `null`. It started at `""`, which the input shows as no date: a required `string.date` failed as "Invalid date format." instead of `REQUIRED`, and a plain `string` with `@ui.form.type 'date'` passed and was sent empty. Emptied, a required `string.date` / `string.isoDate` holds `null` (was `""`): refused as `REQUIRED` either way. See [`createFormData`](/api/ui#createformdata-type-resolver).
+
+- Changed: an error of a hidden field (`@ui.form.hidden` / `@ui.form.fn.hidden`, its own or an enclosing field's) shows in the form's banner as `<label>: <message>`. The form's validator judges a hidden field as the server does, so a hidden required field left empty still refuses the submit — but its error is no longer invisible. Every source counts: the submit, live validation (the field's own rule now runs while it is hidden; the rules a control registers through `useAsField` still never do, as since 0.1.210), and a server error at the field's path or below it, rendered or not. New: `hiddenErrors` (`TAsHiddenError[]`: `{ path, label, message }`) on `useAsForm()` and in the `<AsForm>` slot props. The `form.error` slot now also renders when only hidden fields err, with `message` `undefined`: a custom banner should read `hiddenErrors` too. The stock banner's `.as-form-error-message` is now a `<div>` holding a `<ul class="as-form-error-list">` (new `@atscript/ui-styles` shortcut). A fresh `errors` object re-arms a dismissed banner. See [Errors of hidden fields](/forms/validation#errors-of-hidden-fields).
+- Fixed: the fields inside a section the server owns — a `@db.writable.update` object on a create form, a `/meta` read-only object, any derived object, array, tuple or union — are `derived` themselves (`FormFieldDef.derived`): never validated, never marked required. Before, after a failed submit they showed live errors on read-only inputs nobody could fix.
+- Fixed: a date or time input at a tuple position starts unset in a new record (`createFormData`): a required `[number.timestamp, number.timestamp]` starts `[undefined, undefined]` (a required `T | null` position starts `null`) and is refused until both are picked. It started `[0, 0]` — 1 January 1970, shown empty, yet valid and sent. The tuple keeps its length; other positions keep their value. See [`createFormData`](/api/ui#createformdata-type-resolver).
+- New: `fieldsAlongPath(def, path, data)` in `@atscript/ui` — the fields along a data path, outermost first.
 
 When upgrading from 0.1.209 or earlier (to 0.1.210):
 

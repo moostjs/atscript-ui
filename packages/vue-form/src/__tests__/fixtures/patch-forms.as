@@ -119,3 +119,16 @@ export interface PatchStockForm {
     @meta.label 'Stock'
     stock: PatchStockLine[]
 }
+
+// ── Decimal stored at a scale (compared by value) ────────────
+
+/// A versioned row with a `decimal` column stored at scale 2: the decimal
+/// input commits "36.00", the store re-reads its own text "36".
+export interface PatchDecimalForm {
+    @meta.label 'Price'
+    @db.column.precision 9, 2
+    price: decimal
+
+    @db.column.version
+    version: number
+}

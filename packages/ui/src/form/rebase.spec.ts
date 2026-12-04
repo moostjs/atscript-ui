@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createFormDef } from "./create-form-def";
+import { buildFormDiff } from "./diff";
 import { buildFormRebase } from "./rebase";
 import {
   RebaseArrayForm,
   RebaseComboForm,
+  RebaseDecimalForm,
   RebaseNestedForm,
   RebaseScalarForm,
 } from "../__tests__/fixtures/form-rebase.as";
@@ -120,6 +122,31 @@ describe("buildFormRebase — same-path conflicts", () => {
 
     expect(r.conflicts).toEqual([]);
     expect(r.reapplied).toEqual([]);
+  });
+
+  // WHY: the versioned save flow — the decimal input commits "36.00", the re-read row holds "36":
+  // one value, so no conflict ('ours' kept "36.00" and the form never read clean).
+  it('a decimal saved as "36.00" and re-read as "36" → NO conflict; clean against the new baseline', () => {
+    const def = createFormDef(RebaseDecimalForm);
+    const baseline = wrap({ price: "35", lines: [{ price: "1" }] });
+    const current = wrap({ price: "36.00", lines: [{ price: "2.00" }] });
+    const upstream = wrap({ price: "36", lines: [{ price: "2" }] });
+
+    const r = buildFormRebase(def, baseline, current, upstream);
+
+    expect(r.conflicts).toEqual([]);
+    expect(r.next.value).toEqual({ price: "36", lines: [{ price: "2" }] });
+    expect(r.reapplied).toEqual([]);
+    expect(buildFormDiff(def, upstream, r.next).isDirty).toBe(false);
+
+    // A different value on both sides is still a conflict.
+    const other = buildFormRebase(
+      def,
+      baseline,
+      wrap({ ...current.value, price: "36.50" }),
+      upstream,
+    );
+    expect(other.conflicts).toEqual(["price"]);
   });
 });
 

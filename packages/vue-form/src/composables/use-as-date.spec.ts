@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import { useAsDate } from "./use-as-date";
+import { TextDateKinds } from "../__tests__/fixtures/date-input-forms.as";
 
 describe("useAsDate — date kind", () => {
   it("inputType is 'date'", () => {
@@ -162,3 +163,44 @@ describe.each(["America/New_York", "Asia/Tokyo"])("useAsDate — date-only value
     expect(display("2026-10-05T23:30:00Z")).toBe(day);
   });
 });
+
+// WHY: the commit format followed the input, not the stored type — a `string.isoDate` under a
+// date input committed `YYYY-MM-DD` and a datetime input's zone-less text, both refused by its
+// pattern; an unset `string.date | null` committed epoch milliseconds into a text field.
+describe.each(["America/New_York", "Asia/Tokyo"])(
+  "useAsDate — text storage commits its stored type's format (since 0.1.211), TZ=%s",
+  (zone) => {
+    beforeAll(() => vi.stubEnv("TZ", zone));
+    afterAll(() => vi.unstubAllEnvs());
+
+    const commit = (field: keyof TextDateKinds, kind: "date" | "datetime", raw: string) => {
+      const prop = TextDateKinds.type.props.get(field)!;
+      const commits: unknown[] = [];
+      useAsDate({
+        modelValue: () => undefined,
+        kind,
+        prop,
+        onCommit: (v) => commits.push(v),
+      }).setFromInput(raw);
+      expect(prop.validator().validate(commits[0], true)).toBe(true);
+      return commits[0];
+    };
+
+    it("a string.isoDate commits an ISO instant under any input, a T | null of one too", () => {
+      expect(commit("dayOfIso", "date", "2026-12-04")).toBe(new Date(2026, 11, 4).toISOString());
+      const at = new Date(2026, 11, 4, 9, 30).toISOString();
+      expect(commit("nullableIso", "datetime", "2026-12-04T09:30")).toBe(at);
+    });
+
+    it("a string.date commits the day under any input, a T | null of one too", () => {
+      // near midnight: the local day, never the UTC one
+      expect(commit("momentOfDay", "datetime", "2026-12-04T00:30")).toBe("2026-12-04");
+      expect(commit("momentOfDay", "datetime", "2026-12-04T23:30")).toBe("2026-12-04");
+      expect(commit("nullableDay", "date", "2026-12-04")).toBe("2026-12-04");
+    });
+
+    it("a plain string keeps the input's own text", () => {
+      expect(commit("plain", "datetime", "2026-12-04T09:30")).toBe("2026-12-04T09:30");
+    });
+  },
+);

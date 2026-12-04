@@ -74,3 +74,12 @@ export interface UnionArrayForm {
     @ui.form.label.singular 'entry'
     log: (LoginEvent | LogoutEvent)[]
 }
+
+/// Arrays of unions whose later variant starts with its dates unset (since 0.1.211).
+export interface DateVariantArrays {
+    @meta.label 'Ranges'
+    ranges: (string | [number.timestamp, number.timestamp])[]
+
+    @meta.label 'Entries'
+    entries: ({ note: string } | { at: number.timestamp })[]
+}

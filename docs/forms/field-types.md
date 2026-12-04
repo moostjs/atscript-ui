@@ -87,6 +87,9 @@ any annotation:
 | `decimal`                  | `decimal`     | the value is text (`"12.50"`); since 0.1.205 a `@meta.default` keeps its text |
 | `long`                     | `text`        | since 0.1.205: the value stays canonical integer text, never a JS number      |
 | `boolean`                  | `checkbox`    | tri-state only for a technical optional boolean                               |
+| `number.timestamp`         | `datetime`    | epoch milliseconds; a new form leaves it unset (since 0.1.209)                |
+| `string.date`              | `date`        | since 0.1.211: a picked day is `YYYY-MM-DD`                                   |
+| `string.isoDate`           | `datetime`    | since 0.1.211: a picked moment is an ISO instant (`…Z`)                       |
 | `Date`                     | `date`        | flip to `datetime` / `time` with `@ui.form.type`                              |
 | `T[]`                      | `array`       | item type recurses                                                            |
 | `('a' \| 'b')[]`           | `multiselect` | array of a literal union — options extracted from the item type               |

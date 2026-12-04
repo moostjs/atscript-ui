@@ -4,7 +4,7 @@ import type {
   FormUnionFieldDef,
   FormUnionVariant,
 } from "@atscript/ui";
-import { getFieldMeta, isUnionField } from "@atscript/ui";
+import { getFieldMeta, isUnionField, markUnionVariant } from "@atscript/ui";
 import { computed, inject, reactive, watch, type ComputedRef } from "vue";
 import { CHANGE_HANDLER_KEY } from "./internal-keys";
 import { useFormContext, useInheritedLock } from "./use-form-context";
@@ -115,7 +115,10 @@ export function useAsArray(
     if (!canAdd.value) return;
     const itemType = isUnion ? unionVariants[variantIndex]?.type : field.itemType;
     if (!itemType) return;
-    ensureArray().push(emptyValueOf(itemType, isUnion));
+    const item = emptyValueOf(itemType, isUnion);
+    // the variant added, which its new value may not show (`markUnionVariant`)
+    if (isUnion) markUnionVariant(item, variantIndex);
+    ensureArray().push(item);
     itemKeys.push(generateKey());
     handleChange("array-add", pathPrefix.value, arrayValue.value);
   }

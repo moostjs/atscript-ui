@@ -108,9 +108,11 @@ export interface CreateFormDefOptions {
  * How the server writes the fields at a place of the def: `"create"` — an
  * insert, which fills a `@db.default*` field it leaves out; `"edit"` — an
  * update, which sets the update-stamped fields; `undefined` — below a tuple or
- * a union of several types, where it does neither.
+ * a union of several types, where it does neither; `"none"` — below a
+ * server-owned (`derived`) field, where the form writes nothing: every field
+ * there is `derived` too (since 0.1.211).
  */
-type TWrite = "create" | "edit" | undefined;
+type TWrite = "create" | "edit" | "none" | undefined;
 
 /**
  * The object defs, and the array / union / tuple field defs, under
@@ -331,7 +333,9 @@ function collectFields(
  * `@db.view.writable` view declares itself (`writableViewReadOnlyFields`, with
  * the leaves of one rendered inline). Root def only: only the root form is
  * written through the endpoint, and `metaFields` keys are root paths. The def
- * gets a copy: a recursive type's field defs may be shared with nested defs.
+ * gets a copy, built again as a server-owned field (every field inside it is
+ * `derived` too) over the one `collectFields` built (its `picker` flag): a
+ * recursive type's field defs may be shared with nested defs.
  */
 function markServerOwned(
   fields: CollectedField[],
@@ -355,7 +359,7 @@ function markServerOwned(
       (metaFields &&
         (servedReadOnly(metaFields, path) || (head !== path && servedReadOnly(metaFields, head))))
     ) {
-      c.field = { ...c.field, derived: true };
+      c.field = { ...c.field, ...createFieldDef(path, c.field.prop, "none") };
     }
   }
 }
@@ -484,8 +488,12 @@ function buildFieldDef(
   const valueHelpInfo = extractValueHelp(prop);
   // A server-computed annotation is valid only on a top-level field, so it
   // alone marks the field — no path bookkeeping. A property the form's write
-  // may not set is just as server-owned.
-  const derived = isServerComputed(prop) || (path !== "" && unwritable(prop, write));
+  // may not set is just as server-owned, and so is every field below one.
+  const derived =
+    write === "none" || isServerComputed(prop) || (path !== "" && unwritable(prop, write));
+  const inner: TWrite = derived ? "none" : write;
+  // Below a tuple or a union of several types the server neither fills nor stamps.
+  const loose: TWrite = derived ? "none" : undefined;
   const base = {
     path,
     prop,
@@ -530,7 +538,7 @@ function buildFieldDef(
       type: "array",
       customType: isTags ? "tags" : isMultiselect ? "multiselect" : customType,
       itemType: arrayType.of,
-      itemField: labelledBy(createFieldDef("", arrayType.of, write), prop),
+      itemField: labelledBy(createFieldDef("", arrayType.of, inner), prop),
       uniqueItems: prop.metadata.has(EXPECT_ARRAY_UNIQUE_ITEMS),
       numericItems: item.kind === "" && item.designType === "number",
     } as FormArrayFieldDef;
@@ -542,7 +550,7 @@ function buildFieldDef(
       ...base,
       type: "object",
       customType,
-      objectDef: buildFormDef(prop, write),
+      objectDef: buildFormDef(prop, inner),
     } as FormObjectFieldDef;
   }
 
@@ -556,7 +564,7 @@ function buildFieldDef(
     // several value types.
     const unionVariants = createUnionVariants(
       prop,
-      soleValueMember(prop) === undefined ? undefined : write,
+      soleValueMember(prop) === undefined ? loose : inner,
     );
     if (unionVariants.length > 1) {
       return { ...base, type: "union", customType, unionVariants } as FormUnionFieldDef;
@@ -589,10 +597,7 @@ function buildFieldDef(
       ...base,
       type: "tuple",
       customType,
-      // The server fills and stamps no field below a tuple.
-      itemFields: tupleType.items.map((item, i) =>
-        unnamed(createFieldDef(String(i), item, undefined)),
-      ),
+      itemFields: tupleType.items.map((item, i) => unnamed(createFieldDef(String(i), item, loose))),
     } as FormTupleFieldDef;
   }
 

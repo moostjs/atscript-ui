@@ -62,6 +62,7 @@ import {
   TagsArrays,
   TextareaObject,
   TimestampObject,
+  TextDateObject,
   TupleRgbPicker,
   TupleTwo,
   TypedNestedObject,
@@ -584,6 +585,17 @@ describe("createFormDef", () => {
       const def = createFormDef(TimestampObject);
 
       expect(def.fields[0]!.type).toBe("datetime");
+    });
+
+    it("string.date → 'date', string.isoDate → 'datetime'; a declared type wins", () => {
+      const def = createFormDef(TextDateObject);
+
+      expect(def.fields.map((f) => [f.path, f.type])).toEqual([
+        ["day", "date"],
+        ["at", "datetime"],
+        ["typed", "text"],
+        ["plain", "text"],
+      ]);
     });
 
     it("decimal design type alone → 'decimal' type", () => {

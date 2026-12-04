@@ -2,8 +2,8 @@
 // change-apply engine (applyFormChanges).
 //
 // Covers: scalars, an optional nested object (default replace — drives the
-// ancestor-clear path when upstream nulls the whole object), a keyed array, and
-// a discriminated union.
+// ancestor-clear path when upstream nulls the whole object), a keyed array, a
+// discriminated union, and a decimal (compared by value).
 
 // ── Scalars ──────────────────────────────────────────────────
 
@@ -62,4 +62,15 @@ export interface RebaseComboForm {
     name: string
 
     profile: RebaseProfile
+}
+
+// ── Decimal (compared by value) ──────────────────────────────
+
+/// A `decimal` column stored at scale 2, at the top level and in array rows:
+/// the decimal input commits "36.00", the re-read row holds the store's "36".
+export interface RebaseDecimalForm {
+    @db.column.precision 9, 2
+    price: decimal
+
+    lines: { price: decimal }[]
 }

@@ -202,7 +202,8 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
       <div class="as-field-input-row"><div class="as-checkbox-row"><span id="as-field-v-2-label" class="as-field-label">no</span><span id="as-field-v-2" class="as-checkbox-value" role="group" aria-labelledby="as-field-v-2-label">No</span><!-- Treat both undefined and null as 'unset' — DB-roundtripped null otherwise renders as "set". -->
           <!--v-if--></div></div>
       <!--v-if--></div></div>
-  <div role="alert" class="as-form-error"><span class="as-form-error-message">Account is suspended</span><button type="button" class="as-form-error-dismiss">Dismiss</button></div><button type="submit" class="as-submit-btn">Submit</button><!-- \`@ui.form.pushDown\` fields render in their own grid below submit. -->
+  <div role="alert" class="as-form-error"><div class="as-form-error-message">Account is suspended
+      <!--v-if--></div><button type="button" class="as-form-error-dismiss">Dismiss</button></div><button type="submit" class="as-submit-btn">Submit</button><!-- \`@ui.form.pushDown\` fields render in their own grid below submit. -->
   <!--v-if-->
   <!--v-if--></form>"
 `;

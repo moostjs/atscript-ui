@@ -33,8 +33,9 @@ import type { AsFormPatchHandle } from "./use-as-form-patch";
 //     `disabled` / `readonly` props) and, through useInheritedLock, by
 //     useAsArray (its default lock), useAsTuple, useAsUnion and
 //     useAsOptionalField.
-//   HIDDEN_KEY -> provided by AsField, consumed by useAsField: a hidden
-//     field's rules never run.
+//   HIDDEN_KEY -> provided by AsField, consumed by useAsField: the rules a
+//     control registers under a hidden field never run (AsField's own rule,
+//     the form validator's verdict, still does: its error goes to the banner).
 //   FORM_OPTIONAL_KEY -> useAsData (`optionalMode`, `edit`; useAsValueHelp
 //     reads `edit` there); also read by AsField (it reaches components as
 //     their `optionalMode` / `emptiedValue` props).

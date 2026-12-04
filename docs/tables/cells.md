@@ -162,7 +162,9 @@ Locale-and-timezone aware. The column type picks the format:
 - `datetime` → adds `{ hour: '2-digit', minute: '2-digit' }`
 - `relative` → how long ago, in the largest unit reached (e.g. `3 hours ago`).
 
-A date-only value (`2026-10-05`) shows the same day in every zone; a
+A `number.timestamp` or `string.isoDate` column is a `datetime` column by
+default and a `string.date` column a `date` one (since 0.1.211; a text
+column before). A date-only value (`2026-10-05`) shows the same day in every zone; a
 value with a time is shown in the cell time zone — see
 [`toDate`](/api/ui#misc-utilities). Null-like values (`null` /
 `undefined` / `""`), an impossible day (`2026-02-30`) and the Unix-epoch

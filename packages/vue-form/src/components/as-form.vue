@@ -180,14 +180,21 @@ const { t } = useAsTexts();
     <slot name="form.after" v-bind="slotProps"></slot>
 
     <slot
-      v-if="form.formError.value"
+      v-if="form.formError.value || form.hiddenErrors.value.length"
       name="form.error"
       v-bind="slotProps"
       :message="form.formError.value"
       :dismiss="form.dismissFormError"
     >
       <div role="alert" class="as-form-error">
-        <span class="as-form-error-message">{{ form.formError.value }}</span>
+        <div class="as-form-error-message">
+          {{ form.formError.value }}
+          <ul v-if="form.hiddenErrors.value.length" class="as-form-error-list">
+            <li v-for="e of form.hiddenErrors.value" :key="e.path">
+              {{ e.label }}: {{ e.message }}
+            </li>
+          </ul>
+        </div>
         <button type="button" class="as-form-error-dismiss" @click="form.dismissFormError">
           {{ t("UI_FORM_DISMISS") }}
         </button>

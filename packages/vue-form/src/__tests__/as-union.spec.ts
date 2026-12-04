@@ -140,6 +140,29 @@ describe("AsUnion", () => {
     expect(wrapper.findAll(".as-variant-trigger").length).toBe(2);
   });
 
+  // WHY: an added item's variant was read off its new value — a tuple of unset dates
+  // (`[undefined, undefined]`) or an object whose only date starts unset (`{}`) matched no
+  // variant, so the row rendered the FIRST variant instead of the one the user added.
+  it("an added item keeps the variant the user added, though its dates start unset", async () => {
+    const { DateVariantArrays } = await import("./fixtures/union-forms.as");
+    const { wrapper, formData } = mountForm(DateVariantArrays);
+    for (const [index, path] of [
+      [0, "ranges"],
+      [1, "entries"],
+    ] as const) {
+      await wrapper.findAll(".as-array-add-btn")[index]!.trigger("click");
+      await nextTick();
+      await wrapper.findAll(".as-dropdown-item")[1]!.trigger("click");
+      await nextTick();
+      expect((formData.value[path] as unknown[]).length).toBe(1);
+    }
+    expect(formData.value.ranges).toStrictEqual([[undefined, undefined]]);
+    expect(formData.value.entries).toStrictEqual([{}]);
+    // two date inputs of the tuple and the object's one: no text input of a first variant
+    expect(wrapper.findAll('input[type="datetime-local"]')).toHaveLength(3);
+    expect(wrapper.findAll('input[type="text"]')).toHaveLength(0);
+  });
+
   it("variant trigger label drops the auto-numbered prefix", async () => {
     const { RequiredObjectUnionForm } = await import("./fixtures/union-forms.as");
     const { wrapper } = mountForm(RequiredObjectUnionForm);

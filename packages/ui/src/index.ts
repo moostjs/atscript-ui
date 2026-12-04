@@ -165,6 +165,9 @@ export {
   createFormValueResolver,
   createFormData,
   detectUnionVariant,
+  // Internal: shared with `@atscript/vue-form`.
+  markUnionVariant,
+  fieldsAlongPath,
 } from "./form/path-utils";
 export type { TFormValueResolver } from "./form/path-utils";
 
@@ -235,7 +238,8 @@ export {
   refText,
 } from "./form/measurement";
 // Internal: shared with `@atscript/vue-form`.
-export { numberAdornment } from "./form/field-type";
+export { dateTypeOfTags, numberAdornment } from "./form/field-type";
+export { soleValueMember } from "./form/db-column";
 export type { Measurement, MeasurementInfo } from "./form/measurement";
 
 // ── Decimal formatting + parsing (framework-agnostic) ───────

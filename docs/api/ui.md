@@ -117,9 +117,10 @@ interface FormFieldDef {
    * `@db.onUpdate.now` / `.inc` field in an edit form (`opts.mode: "edit"`),
    * or a field the form's write may not set — `@db.writable.update` in a
    * create form, `@db.writable.create` in an edit form (since 0.1.209).
-   * `<AsField>` renders it read-only with no required marker; validators
-   * skip it, and `buildFormDiff` leaves it out (never a change, never sent).
-   * Since 0.1.144.
+   * Every field below a derived object, array, tuple or union is derived too
+   * (since 0.1.211). `<AsField>` renders it read-only with no required
+   * marker; validators skip it, and `buildFormDiff` leaves it out (never a
+   * change, never sent). Since 0.1.144.
    */
   derived?: true;
   /**
@@ -280,7 +281,7 @@ An `@db.onUpdate.inc` change counter (`@atscript/db` 0.1.162+) — a top-level i
 
 #### A form per write mode {#a-form-per-write-mode}
 
-A field written in one kind of write only — [`@db.writable.create`](https://db.atscript.dev/api/write-lifecycle) (set by the insert, never changed after) or `@db.writable.update` (never set by the insert, written by updates), `@atscript/db` 0.1.213 — is [`derived`](#formfielddef) in the form whose write may not set it: a `@db.writable.update` field in a create form (the default), a `@db.writable.create` field in an edit form (`mode: "edit"`). An object field with the flag is one read-only section there, never rendered inline: its leaves do not carry the flag. So a required update-only field without a default does not block a create form, and a pick never [fills](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill) it; [`createFormData`](#createformdata-type-resolver) leaves the update-only fields unset. In the other form the field is an ordinary one, though an absent update-only value passes the [validators](#validators). `/meta` serves both annotations, so a served type reads the same; the server drops such a value or, with `unwritable: "reject"`, refuses it with a `FIELD_NOT_WRITABLE` entry at the field — mapped onto the field like any other [server field error](/forms/validation#external-errors). Since 0.1.209.
+A field written in one kind of write only — [`@db.writable.create`](https://db.atscript.dev/api/write-lifecycle) (set by the insert, never changed after) or `@db.writable.update` (never set by the insert, written by updates), `@atscript/db` 0.1.213 — is [`derived`](#formfielddef) in the form whose write may not set it: a `@db.writable.update` field in a create form (the default), a `@db.writable.create` field in an edit form (`mode: "edit"`). An object field with the flag is one read-only section there, never rendered inline: its leaves do not carry the flag. Every field inside such a section — or any derived object, array, tuple or union — is `derived` too, so it is never validated, live or at submit (since 0.1.211; before, a renderer validated those fields live, and after a failed submit they showed errors nobody could fix). So a required update-only field without a default does not block a create form, and a pick never [fills](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill) it; [`createFormData`](#createformdata-type-resolver) leaves the update-only fields unset. In the other form the field is an ordinary one, though an absent update-only value passes the [validators](#validators). `/meta` serves both annotations, so a served type reads the same; the server drops such a value or, with `unwritable: "reject"`, refuses it with a `FIELD_NOT_WRITABLE` entry at the field — mapped onto the field like any other [server field error](/forms/validation#external-errors). Since 0.1.209.
 
 A form built without `mode` is a create form, so a workflow or action input form holds a `@db.writable.update` field read-only and never sends it — when its input type carries the flag: an interface that `extends` a table or an `annotate … as` copy of one (a field reference does not carry it).
 
@@ -311,7 +312,7 @@ Since 0.1.197 a scalar property of an object in `type` that the form renders as 
 
 Since 0.1.206 a property the database fills when an insert leaves it out (`@db.default*`) is left unset the same way — not below a tuple or a union of several types built here, where the database fills none. `createFormData` builds a new record's data whatever the form's mode, so an edit form's `reset()` leaves such a field unset too. See [Fields the database fills](/forms/validation#fields-the-database-fills).
 
-Since 0.1.209 a number property the form renders as a date or time input — `number.timestamp`, or a number with `@ui.form.type` / `@ui.type` `'date'`, `'datetime'` or `'time'` (the field type `createFormDef` gives it) — is left unset the same way, at any depth: its `0` would be the epoch instant, which the input shows as no date. A required `T | null` of one (`number.timestamp | null`) starts `null`, its empty value. A plain number keeps its `0`. `opts.added` marks `type` as a value a form adds — an array item, a tuple position, a union variant switched to — so `type` itself, such a number, starts unset too. `<AsForm>` sets it on every add except where only the value shows what was added, which keeps its `0`: an optional field switched on (the technical mode's placeholder), an optional union's variant, an array's union item (its variant is read off the value). A `@db.writable.update` property is left unset too, whatever its default: an insert never sets it (see [A form per write mode](#a-form-per-write-mode)).
+Since 0.1.209 a number property the form renders as a date or time input — `number.timestamp`, or a number with `@ui.form.type` / `@ui.type` `'date'`, `'datetime'` or `'time'` (the field type `createFormDef` gives it) — is left unset the same way, at any depth: its `0` would be the epoch instant, which the input shows as no date. Since 0.1.211 so is a string the form renders as one — `string.date`, `string.isoDate`, or a string with such a declared type: its `""` is no date either, and a required one would fail its date format rather than as `REQUIRED`. A required `T | null` of one (`number.timestamp | null`, `string.date | null`) starts `null`, its empty value. Since 0.1.211 a date or time input at a position of a tuple built here starts unset too, the position kept — `undefined` (`null` for a `T | null`): a required `[number.timestamp, number.timestamp]` starts `[undefined, undefined]`, refused until both are picked (it started `[0, 0]`, shown empty yet valid); the tuple's other positions keep their value. A plain number keeps its `0`, a plain string its `""`. `opts.added` marks `type` as a value a form adds — an array item, a tuple position, a union variant switched to — so `type` itself, such a number, starts unset too. `<AsForm>` sets it on every add except where only the value shows what was added, which keeps its `0`: an optional field switched on (the technical mode's placeholder), an optional union's variant, an array's union item (its variant is read off the value). A `@db.writable.update` property is left unset too, whatever its default: an insert never sets it (see [A form per write mode](#a-form-per-write-mode)).
 
 ```typescript
 function createFormData<T extends TAtscriptAnnotatedType>(
@@ -924,7 +925,7 @@ Framework-agnostic change tracking — diffs a form's current data against a bas
 
 ### `buildFormDiff(def, baseline, current, opts?)`
 
-Diffs `current` against `baseline` (both the WRAPPED `{ value: domainData }` container) and returns the dirty flag, the per-field change list, and a ready-to-ship `@atscript/db` patch. Revert-aware — a value edited back to its baseline produces no change and no patch entry. A value stored unset (`null` / absent) that `current` holds as `""` is no change either, at any depth; a stored `""` that is now unset is a change, sent as `null` (since 0.1.205). Lifts a top-level `$cas` sibling for optimistic concurrency when the type has a `@db.column.version` field and `opts.cas !== false`. The result holds live references into `baseline` / `current` — snapshot first if you keep editing (see [Change tracking](/forms/change-tracking)).
+Diffs `current` against `baseline` (both the WRAPPED `{ value: domainData }` container) and returns the dirty flag, the per-field change list, and a ready-to-ship `@atscript/db` patch. Revert-aware — a value edited back to its baseline produces no change and no patch entry. A `decimal` or `long` value is compared by value, at any depth (since 0.1.211): `"36.00"` over a stored `"36"` is no change ([`deepEqual`](#deepequal-a-b-type)). A value stored unset (`null` / absent) that `current` holds as `""` is no change either, at any depth; a stored `""` that is now unset is a change, sent as `null` (since 0.1.205). Lifts a top-level `$cas` sibling for optimistic concurrency when the type has a `@db.column.version` field and `opts.cas !== false`. The result holds live references into `baseline` / `current` — snapshot first if you keep editing (see [Change tracking](/forms/change-tracking)).
 
 ```typescript
 function buildFormDiff(
@@ -989,7 +990,7 @@ function isPathDirty(changes: FormFieldChange[], path: string): boolean;
 
 ### `buildFormRebase(def, baseline, current, upstream, opts?, diffOptions?)`
 
-Pure 3-way merge: given the baseline, the live form, and a fresh `upstream` (all WRAPPED `{ value: domainData }` containers), produces the form rewritten as `upstream` + the local diff reapplied on top. Untouched fields adopt upstream, local edits survive, both-sides edits are conflicts resolved by `opts.conflict`. No input is mutated. `diffOptions` are forwarded to BOTH internal `buildFormDiff` passes — keep them identical to your own tracking options so the version-column / `$cas` exclusion matches on both sides. Vue's [`rebaseOnto()`](/api/vue-form#useasformpatch) is the thin reactive wrapper over this. See the [Change tracking](/forms/change-tracking#folding-in-fresh-server-data-rebaseonto) guide.
+Pure 3-way merge: given the baseline, the live form, and a fresh `upstream` (all WRAPPED `{ value: domainData }` containers), produces the form rewritten as `upstream` + the local diff reapplied on top. Untouched fields adopt upstream, local edits survive, both-sides edits are conflicts resolved by `opts.conflict` — unless both sides hold the same value, compared as [`deepEqual`](#deepequal-a-b-type) compares it with the field's type (a local `"36.00"` and an upstream `"36"` in a `decimal` field are no conflict, since 0.1.211). No input is mutated. `diffOptions` are forwarded to BOTH internal `buildFormDiff` passes — keep them identical to your own tracking options so the version-column / `$cas` exclusion matches on both sides. Vue's [`rebaseOnto()`](/api/vue-form#useasformpatch) is the thin reactive wrapper over this. See the [Change tracking](/forms/change-tracking#folding-in-fresh-server-data-rebaseonto) guide.
 
 ```typescript
 function buildFormRebase(
@@ -1041,12 +1042,14 @@ function applyFormChanges(
 ): Record<string, unknown>;
 ```
 
-### `deepEqual(a, b)`
+### `deepEqual(a, b, type?)`
 
 Shared structural comparator behind the diff and the rebase (order-sensitive arrays, `NaN`-equal). Unset is one value: `null`, `undefined` and an absent object prop are equal at any depth (_since 0.1.176_; before, `null` ≠ `undefined` and an `undefined`-valued own prop ≠ an absent one); `""` and `0` are values. Use it for the same equality semantics the change tracker applies — except that the diff also counts `""` over a stored unset value as unchanged ([`buildFormDiff`](#buildformdiff-def-baseline-current-opts), since 0.1.205); `deepEqual` does not.
 
+`type` (_since 0.1.211_) is the annotated type of the two values — a field's `prop`, or `def.type` for a form's whole domain value. With it, a `decimal` or `long` value compares by value: `"36"`, `"36.00"` and `36` are equal, as in [`compareExact`](#numeric-kinds-and-exact-numbers). This holds through `T | null` and at any depth of an object, an array or a tuple; text that is no number compares as text. Every other type, a union of several types, and a call without `type` compare strictly: `"36"` and `"36.00"` in a `string` field differ. The diff and the rebase pass the field's type.
+
 ```typescript
-function deepEqual(a: unknown, b: unknown): boolean;
+function deepEqual(a: unknown, b: unknown, type?: TAtscriptAnnotatedType): boolean;
 ```
 
 ### `deepClone(value, unwrap?)`
@@ -1086,6 +1089,18 @@ Returns the index of the variant matching `value`. Uses a discriminator when ats
 
 ```typescript
 function detectUnionVariant(value: unknown, variants: FormUnionVariant[]): number;
+```
+
+### `fieldsAlongPath(def, path, data)`
+
+The fields `def` renders along `path` — a data path of the form, such as an error's — outermost first, each with its own path (the root field left out): an object's field (dotted for an object rendered inline), an array's item at an index, a tuple's position, and below a union the fields of the variant its value in `data` (the `{ value }` container) holds. It ends where `def` has no field for the rest of the path: the last entry is the field at `path`, or the closest one above it. `@atscript/vue-form` finds the [errors of hidden fields](/forms/validation#errors-of-hidden-fields) with it — whether a field along an error's path is hidden ([`isFieldHidden`](#field-resolver)), and the label to show. Since 0.1.211.
+
+```typescript
+function fieldsAlongPath(
+  def: FormDef,
+  path: string,
+  data: Record<string, unknown>,
+): { field: FormFieldDef; path: string }[];
 ```
 
 ## Value-help

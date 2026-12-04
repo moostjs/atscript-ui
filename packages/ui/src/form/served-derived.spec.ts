@@ -11,7 +11,7 @@ import { deserializeServedType } from "../i18n/model-texts";
 import { createFormDef, type CreateFormDefOptions } from "./create-form-def";
 import { buildFormDiff } from "./diff";
 import { omitDerivedFields } from "./omit-derived";
-import type { FormDef } from "./types";
+import type { FormDef, FormObjectFieldDef } from "./types";
 import { createFieldValidator, getFormValidator } from "./validate";
 
 /**
@@ -198,6 +198,21 @@ describe("served readOnly fields are derived (since 0.1.205)", () => {
       expect(omitDerivedFields(def, after)).toEqual({ title: "Fixed" });
       const create = createFormDef(type, { metaFields });
       expect(getFormValidator(create)({ data: { title: "Fix", ownerAddress: {} } })).toEqual({});
+    });
+
+    // WHY: its fields were not derived themselves: a renderer validated each one live although
+    // the object is never validated.
+    it("every field inside it is derived too", () => {
+      const metaFields = {
+        title: {},
+        "ownerAddress.city": { readOnly: true },
+        "ownerAddress.zip": { readOnly: true },
+      };
+      const owner = createFormDef(type, { metaFields }).fields[1] as FormObjectFieldDef;
+      expect(owner.objectDef.fields.map((f) => [f.path, f.derived])).toEqual([
+        ["city", true],
+        ["zip", true],
+      ]);
     });
 
     it("stays editable when only some leaves are readOnly", () => {

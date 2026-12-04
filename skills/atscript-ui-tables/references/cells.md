@@ -13,20 +13,20 @@ Built-in cells, custom cell dispatch, slot API, locale.
 
 ## Default cell type map
 
-| Cell type   | Default component  | Render                                                                                                                |
-| ----------- | ------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `text`      | `AsTableCellValue` | `state.cellText` (`formatCellText`).                                                                                  |
-| `enum`      | `AsTableCellValue` | Enum label (lookup `column.options`).                                                                                 |
-| `ref`       | `AsTableCellValue` | The key with its text: the dictionary's `@ui.dict.label` (0.1.207+, looked up) or the row's `@ui.valueLabel` sibling. |
-| `boolean`   | `AsTableCellValue` | Option label: `@ui.literalLabel` or `Yes` / `No` (0.1.207+: a boolean reads `Yes` / `No` in ANY column).              |
-| `number`    | `AsCellNumber`     | Locale number with currency (`Intl.NumberFormat`), precision, unit (`12.5 kg`). Right-aligned, tabular-nums.          |
-| `date`      | `AsCellDate`       | Date-only via `Intl.DateTimeFormat`. A date-only value (`string.date`) = same day in any zone (0.1.208+, `toDate`).   |
-| `datetime`  | `AsCellDate`       | Date + time-of-day. Honours timezone from `useCellLocale`.                                                            |
-| `relative`  | `AsCellDate`       | "3 hours ago" (largest unit reached, `Intl.RelativeTimeFormat`).                                                      |
-| `array`     | `AsCellArray`      | Primitive arrays → chips from `state.cellItems` (item words); complex arrays → JSON popover.                          |
-| `object`    | `AsCellJson`       | JSON tree popover.                                                                                                    |
-| `union`     | `AsCellUnion`      | Per-row dispatcher: primitive / array / object branches; switches subtree per row.                                    |
-| `__actions` | `AsRowActions`     | Synthesized row-actions pseudo-column. See [actions-selection.md](actions-selection.md).                              |
+| Cell type   | Default component  | Render                                                                                                                            |
+| ----------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `text`      | `AsTableCellValue` | `state.cellText` (`formatCellText`).                                                                                              |
+| `enum`      | `AsTableCellValue` | Enum label (lookup `column.options`).                                                                                             |
+| `ref`       | `AsTableCellValue` | The key with its text: the dictionary's `@ui.dict.label` (0.1.207+, looked up) or the row's `@ui.valueLabel` sibling.             |
+| `boolean`   | `AsTableCellValue` | Option label: `@ui.literalLabel` or `Yes` / `No` (0.1.207+: a boolean reads `Yes` / `No` in ANY column).                          |
+| `number`    | `AsCellNumber`     | Locale number with currency (`Intl.NumberFormat`), precision, unit (`12.5 kg`). Right-aligned, tabular-nums.                      |
+| `date`      | `AsCellDate`       | Date-only via `Intl.DateTimeFormat`. Default for `string.date` (0.1.211+; was `text`). Same day in any zone (0.1.208+, `toDate`). |
+| `datetime`  | `AsCellDate`       | Date + time-of-day. Default for `number.timestamp`, `string.isoDate` (0.1.211+). Timezone from `useCellLocale`.                   |
+| `relative`  | `AsCellDate`       | "3 hours ago" (largest unit reached, `Intl.RelativeTimeFormat`).                                                                  |
+| `array`     | `AsCellArray`      | Primitive arrays → chips from `state.cellItems` (item words); complex arrays → JSON popover.                                      |
+| `object`    | `AsCellJson`       | JSON tree popover.                                                                                                                |
+| `union`     | `AsCellUnion`      | Per-row dispatcher: primitive / array / object branches; switches subtree per row.                                                |
+| `__actions` | `AsRowActions`     | Synthesized row-actions pseudo-column. See [actions-selection.md](actions-selection.md).                                          |
 
 **One cell text (since 0.1.207).** `AsTableCellValue` (also inlined by `AsTableRow`), `AsCellNumber`, `AsCellDate` (keeps its ISO `title`) and `AsCellUnion`'s primitive branch render `useCellText().cellText(row, column)` = the context's `state.cellText(row, column)` = `formatCellText(column, row, state.textOptions.value)` from `@atscript/ui-table` (`state.textOptions`: `{ locale: cell locale, timeZone: state.timeZone, t, valueText: state.valueText }` — the ONE options source of cells, filter chips, date pills and export; also a root slot prop). `AsCellArray` and `AsCellUnion`'s array branch render one chip per `state.cellItems(row, column)` (`formatCellItems`: each item's words — option labels, `Yes`/`No`, codes with dictionary text; `undefined` unless a non-empty array of strings/numbers/booleans). `useCellText()` returns `{ cellText, cellItems }` (`CellTexts`) — destructure it. Outside a table context (bare `AsTableBase`) it writes the same rule in the cell locale and its zone, without dictionary texts (`@ui.valueLabel` siblings still show). `formatCellValue` is gone (0.1.207) — use `formatCellText(column, row, opts?)` (re-exported by vue-table). The stock cells work without a table context — they just get no dictionary texts; mount them under `AsTableRoot` / `provideTableContext` (in tests too) for dictionary texts.
 

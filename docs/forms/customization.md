@@ -264,7 +264,10 @@ control (a checkbox or radio counts).
 the outcome, `{ ok: true, data }` or `{ ok: false, errors }` (since 0.1.182;
 see [The outcome of `submit()`](/forms/validation#the-outcome-of-submit)).
 A root that renders its own inputs with `useAsField()` and no `<AsField>` can
-leave `types` out (optional since 0.1.182).
+leave `types` out (optional since 0.1.182). A root of your own renders the
+form-level banner too: `form.formError` and `form.hiddenErrors`, the errors of
+hidden fields (since 0.1.211; see
+[Errors of hidden fields](/forms/validation#errors-of-hidden-fields)).
 
 For lower-level access — replacing `<AsField>` itself with your own per-field
 component that calls `useAsField()` — see
@@ -293,6 +296,11 @@ Slot list (each gets the bag, plus the extras noted):
 | `form.submit`  | `text`               | The submit button               |
 | `form.footer`  | —                    | Below the submit row            |
 | `form.loading` | —                    | Contents of the loading overlay |
+
+The `form.error` slot renders while the form has a form-level error
+(`message`, the bag's `formError`) or errors of hidden fields (the bag's
+`hiddenErrors`, since 0.1.211): `message` is `undefined` when only hidden
+fields err. See [Errors of hidden fields](/forms/validation#errors-of-hidden-fields).
 
 ```vue
 <template>

@@ -641,6 +641,11 @@ Resolving `@ui.form.fn.hidden` (like any `fn` annotation) requires the dynamic
 resolver — call `installDynamicResolver()` from `@atscript/ui-fns` once at app
 startup. Without it, only the static `@ui.form.hidden` presence is honored.
 
+A hidden child left out this way loses no error: the form reads the fields
+along an error's path off the def, and its banner lists the errors of hidden
+fields, rendered or not (since 0.1.211; see
+[Errors of hidden fields](/forms/validation#errors-of-hidden-fields)).
+
 ### Reading custom metadata — `useAsFieldScope` {#reading-custom-metadata-useasfieldscope}
 
 `useAsFieldScope()` returns plain (non-reactive) functions for working with a

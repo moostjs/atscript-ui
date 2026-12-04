@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 import type { AsFormExposed } from "../components/types";
 import { fieldOf, mountForm, pickVariant } from "./helpers";
-import { DateAddForm, NewEventForm } from "./fixtures/date-input-forms.as";
+import {
+  DateAddForm,
+  NewEventForm,
+  NewRangeForm,
+  TextDateForm,
+} from "./fixtures/date-input-forms.as";
 
 describe("a required timestamp in a new form (since 0.1.209)", () => {
   // WHY: it started at 0 — 1 January 1970, which the date input shows as empty — and a submit
@@ -50,5 +55,54 @@ describe("a date added to a new form (since 0.1.209)", () => {
     expect(vm.submit()).toMatchObject({ ok: false, errors: [{ path: "dueAt" }] });
     await pickVariant(wrapper, "Null");
     expect(vm.submit()).toEqual({ ok: true, data: { dates: [], dueAt: null } });
+  });
+});
+
+describe("text dates in a form (since 0.1.211)", () => {
+  // WHY: `string.date` / `string.isoDate` rendered as plain text boxes; a declared datetime input
+  // on text committed the zone-less `2026-12-04T09:30`, which `string.isoDate` refuses.
+  it("render date pickers, start unset and refused, and submit a day and an ISO instant", async () => {
+    const { wrapper, formData } = mountForm(TextDateForm);
+    await nextTick();
+    expect(formData.value).toStrictEqual({});
+    const due = fieldOf(wrapper, "Due").find<HTMLInputElement>("input");
+    const reviewed = fieldOf(wrapper, "Reviewed").find<HTMLInputElement>("input");
+    expect(due.attributes("type")).toBe("date");
+    expect(reviewed.attributes("type")).toBe("datetime-local");
+
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    const refused = vm.submit();
+    expect(refused).toMatchObject({ ok: false });
+    expect(refused.ok ? [] : refused.errors.map((e) => e.path).toSorted()).toEqual([
+      "dueOn",
+      "reviewedAt",
+    ]);
+
+    await due.setValue("2026-12-04");
+    await reviewed.setValue("2026-12-04T09:30");
+    const at = new Date(2026, 11, 4, 9, 30).toISOString();
+    expect(vm.submit()).toEqual({ ok: true, data: { dueOn: "2026-12-04", reviewedAt: at } });
+    expect(reviewed.element.value).toBe("2026-12-04T09:30");
+  });
+});
+
+describe("a required pair of dates in a new form (since 0.1.211)", () => {
+  // WHY: its positions started at 0 — 1 January 1970, which the inputs show as empty — and a
+  // submit sent that pair without a date picked.
+  it("shows two empty inputs and refuses a submit until both are picked", async () => {
+    const { wrapper, formData } = mountForm(NewRangeForm);
+    await nextTick();
+    expect(formData.value.period).toStrictEqual([undefined, undefined]);
+    const inputs = wrapper.findAll<HTMLInputElement>("input");
+    expect(inputs).toHaveLength(2);
+    expect(inputs.map((i) => i.element.value)).toEqual(["", ""]);
+
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    expect(vm.submit()).toMatchObject({ ok: false });
+    await inputs[0]!.setValue("2026-12-04T09:30");
+    expect(vm.submit()).toMatchObject({ ok: false });
+    await inputs[1]!.setValue("2026-12-05T09:30");
+    const period = [new Date(2026, 11, 4, 9, 30).getTime(), new Date(2026, 11, 5, 9, 30).getTime()];
+    expect(vm.submit()).toEqual({ ok: true, data: { period } });
   });
 });

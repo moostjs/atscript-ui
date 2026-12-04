@@ -1,5 +1,5 @@
 import type { FormFieldDef, FormUnionFieldDef } from "@atscript/ui";
-import { isUnionField, detectUnionVariant } from "@atscript/ui";
+import { isUnionField, detectUnionVariant, markUnionVariant } from "@atscript/ui";
 import { computed, inject, ref, type ComputedRef, type Ref } from "vue";
 import { CHANGE_HANDLER_KEY, PATH_PREFIX_KEY } from "./internal-keys";
 import type { TAsComponentProps } from "../components/types";
@@ -69,8 +69,9 @@ export function useAsUnion(props: TAsComponentProps): UseAsUnionReturn {
     localUnionIndex.value = newIndex;
     const variant = unionField.value?.unionVariants[newIndex];
     if (variant && props.model) {
-      props.model.value =
-        variantDataStash.get(newIndex) ?? emptyValueOf(variant.type, !!props.optional);
+      const value = variantDataStash.get(newIndex) ?? emptyValueOf(variant.type, !!props.optional);
+      markUnionVariant(value, newIndex);
+      props.model.value = value;
     }
     handleChange("union-switch", unionPath.value, props.model?.value);
   }

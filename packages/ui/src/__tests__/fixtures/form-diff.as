@@ -5,8 +5,9 @@
 // nested objects, 2-level nesting, keyed arrays (@expect.array.key) under the
 // default and the merge patch strategy, composite keyed arrays, primitive
 // arrays, uniqueItems primitive arrays, union + tuple fields, an
-// optimistic-concurrency version column (@db.column.version), and a
-// merge-strategy object in every placement (where the merge strategy applies).
+// optimistic-concurrency version column (@db.column.version), a
+// merge-strategy object in every placement (where the merge strategy applies),
+// and `decimal` / `long` values, compared by value.
 
 // ── Scalars + clear ──────────────────────────────────────────
 
@@ -583,4 +584,49 @@ export interface DissolvedHolderForm {
         label: string
         geo?: Geo
     }
+}
+
+// ── Exact numbers: decimal / long compare by value ───────────
+
+/// A keyed row priced as a `decimal`.
+export interface PricedLine {
+    @expect.array.key
+    sku: string
+
+    qty: number
+
+    price: decimal
+}
+
+/// `decimal` and `long` values in every place the diff compares them — a
+/// field (also `T | null`), an inlined object, unkeyed and keyed rows under
+/// either patch strategy, a `decimal[]` (also a uniqueItems one), a tuple —
+/// next to a plain `string` field (since 0.1.211).
+export interface ExactNumberForm {
+    @db.column.precision 9, 2
+    price: decimal
+
+    count?: long
+
+    discount?: decimal | null
+
+    code: string
+
+    totals: {
+        net: decimal
+    }
+
+    lines: { price: decimal }[]
+
+    items: PricedLine[]
+
+    @db.patch.strategy 'merge'
+    mergedItems: PricedLine[]
+
+    rates: decimal[]
+
+    @expect.array.uniqueItems
+    levels: decimal[]
+
+    range?: [decimal, string]
 }

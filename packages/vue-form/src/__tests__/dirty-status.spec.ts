@@ -2,7 +2,8 @@ import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 import AsFieldShell from "../components/defaults/as-field-shell.vue";
-import { mountForm } from "./helpers";
+import type { AsFormExposed } from "../components/types";
+import { fieldOf, mountForm } from "./helpers";
 
 /**
  * Change-tracking surfaces that live OUTSIDE the leaf `as-default-field` root:
@@ -68,6 +69,46 @@ describe("AsCollapsible — dirty flag reaches structured sections", () => {
     // The edited leaf itself is still marked (unchanged behaviour).
     const cityField = cityInput.element.closest(".as-default-field") as HTMLElement;
     expect(cityField.getAttribute("data-dirty")).toBe("");
+  });
+});
+
+describe("a decimal saved and re-read reads clean (compared by value, since 0.1.211)", () => {
+  // WHY: the versioned save flow — the decimal input commits "36.00", the re-read row holds the
+  // store's "36"; the field kept `data-dirty` and its "Changed" status, and retyping the value it
+  // shows turned it dirty and into the next patch.
+  it("getPatch → update → rebaseOnto(reread) leaves it clean; retyping the shown value keeps it clean", async () => {
+    const { PatchDecimalForm } = await import("./fixtures/patch-forms.as");
+    const { wrapper, formData } = mountForm(PatchDecimalForm, {
+      initialValue: { price: "35", version: 1 },
+      defOptions: { mode: "edit" },
+      trackChanges: true,
+    });
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    await nextTick();
+    const typePrice = async (text: string) => {
+      const integer = fieldOf(wrapper, "Price").find(".as-decimal-integer");
+      await integer.trigger("focus");
+      await integer.setValue(text);
+      await integer.trigger("blur");
+    };
+    const marked = () =>
+      wrapper.find("[data-dirty]").exists() || wrapper.find(".as-field-status").exists();
+
+    await typePrice("36");
+    expect(formData.value.price).toBe("36.00");
+    expect(marked()).toBe(true);
+
+    // Save; the store keeps the value and the re-read row holds its own text.
+    expect(vm.getPatch()).toEqual({ price: "36.00", $cas: { version: 1 } });
+    vm.rebaseOnto({ value: { price: "36", version: 2 } });
+    await nextTick();
+    expect(marked()).toBe(false);
+    expect(vm.isDirty).toBe(false);
+
+    await typePrice("36");
+    expect(formData.value.price).toBe("36.00");
+    expect(marked()).toBe(false);
+    expect(vm.getPatch()).toEqual({});
   });
 });
 

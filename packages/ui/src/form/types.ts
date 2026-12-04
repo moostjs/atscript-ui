@@ -83,9 +83,11 @@ export interface FormFieldDef {
    * column; since 0.1.204) — unless the form writes it itself (a pick's fill
    * target, `@ui.form.fn.value`, `@ui.form.fn.readonly`) — and a field the
    * form's write may not set (`CreateFormDefOptions.mode`: an edit form's
-   * update stamp; `@db.writable.*` since 0.1.209). Rendered read-only, never
-   * required, exempt from form validation, never sent and never a change (the
-   * server drops, overwrites or refuses a written value). Since 0.1.144.
+   * update stamp; `@db.writable.*` since 0.1.209). Every field below a
+   * server-owned object, array, tuple or union is server-owned too (since
+   * 0.1.211). Rendered read-only, never required, exempt from form
+   * validation, never sent and never a change (the server drops, overwrites or
+   * refuses a written value). Since 0.1.144.
    */
   derived?: true;
   /**

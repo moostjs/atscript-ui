@@ -612,7 +612,8 @@ When the form's root interface carries the rule:
   banner and `formError` slot prop as an external `__form` error);
 - `@error` reports it with the path `__form`;
 - field rules still run. Their errors show on their fields, in the same
-  `@error` payload, and never in the banner;
+  `@error` payload — in the banner only for a field that is
+  [hidden](#errors-of-hidden-fields);
 - after the first submit the rule is re-checked as the data changes, so
   the banner clears as soon as the data passes;
 - the banner's dismiss button hides it until the next submit;
@@ -657,6 +658,69 @@ async function onSubmit(data: SignupForm) {
   }
 }
 ```
+
+### Errors of hidden fields
+
+_Since 0.1.211._ The form's validator judges a hidden field — `@ui.form.hidden`,
+`@ui.form.fn.hidden`, its own or an enclosing field's — as the server does: a
+hidden required field left empty refuses the submit. Its error shows in the
+form-level banner, as `<label>: <message>`, since the field itself is not on
+screen:
+
+```atscript
+export interface TenantForm {
+    @meta.label 'Name'
+    name: string
+
+    @meta.label 'Tenant'
+    @meta.required 'Tenant is missing'
+    @ui.form.hidden
+    tenant: string
+}
+```
+
+A submit with `tenant` empty is refused, and the banner reads
+"Tenant: Tenant is missing".
+
+- Every error counts, whatever its source: the submit, live validation
+  after it (a rendered hidden field is judged as its value changes: fix it in
+  code and its line goes, make it invalid again and it is back), and a server
+  error (`:errors`) at the field's path. So does an error at a path below a
+  hidden field, rendered or not — a field of a hidden section, or a server
+  error at a path where no field is (`box.zip` below a hidden `box`).
+- The label is the one the field shows — `@ui.form.fn.label` /
+  `@meta.label`, else its name; an array item or a tuple position without
+  one shows as its array's label numbered (`Dates #2`).
+- A field `@ui.form.fn.hidden` shows again takes its error back: it leaves
+  the banner and shows on the field.
+- It follows the banner: the dismiss button hides it until the next submit;
+  `reset()`, `revert()`, `clearErrors()` and a fresh `:errors` object re-arm
+  it.
+- The form reads the fields along an error's path off the def, so a
+  [container of your own](/forms/custom-components#partitioning-children-useasvisiblefields)
+  that leaves hidden fields out loses none of their errors.
+- The rules a control registers through
+  [`useAsField`](/api/vue-form#useasfield-opts) still never run under a
+  hidden field (since 0.1.210): they belong to a control that is not shown.
+
+A banner of your own reads the list as `hiddenErrors` — `{ path, label,
+message }[]` (`TAsHiddenError`) — from the slot props (the `form.error` slot
+renders while `formError` or `hiddenErrors` has something; `message` is
+`undefined` when only hidden fields err) or from
+[`useAsForm`](/api/vue-form#useasform-options):
+
+```vue
+<AsForm :def="def" :form-data="formData" :types="types">
+  <template #form.error="{ message, hiddenErrors, dismiss }">
+    <MyAlert @close="dismiss">
+      <p v-if="message">{{ message }}</p>
+      <p v-for="e of hiddenErrors" :key="e.path">{{ e.label }}: {{ e.message }}</p>
+    </MyAlert>
+  </template>
+</AsForm>
+```
+
+Before 0.1.211 such an error refused the submit with nothing on screen.
 
 ## Programmatic control
 
@@ -712,10 +776,15 @@ formRef.value?.setErrors({ "address.street": "Unknown address" });
 - a field the database fills ([`@db.default*`](#fields-the-database-fills))
   is unset without a `@meta.default` / `@ui.form.fn.value` default — on an
   edit form too, which a reset turns into a new record's form (since 0.1.206);
-- a number shown as a date or time input — `number.timestamp`, or a number
-  with `@ui.form.type 'date'` / `'datetime'` / `'time'` — is unset without a
-  default, `null` if a required `T | null` (since 0.1.209; see
-  [`createFormData`](/api/ui#createformdata-type-resolver));
+- a number or a string shown as a date or time input — `number.timestamp`,
+  `string.date`, `string.isoDate`, or a number or string with
+  `@ui.form.type 'date'` / `'datetime'` / `'time'` — is unset without a
+  default, `null` if a required `T | null` (since 0.1.209; strings since
+  0.1.211; see
+  [`createFormData`](/api/ui#createformdata-type-resolver)); so is one at a
+  tuple's position, which stays: a required
+  `[number.timestamp, number.timestamp]` is `[undefined, undefined]` (since
+  0.1.211);
 - a `@db.writable.update` field is unset, its default too: an insert never
   sets it (since 0.1.209);
 - optional fields without a default are absent — an optional object or

@@ -55,14 +55,14 @@ Type the template ref with `AsFormExposed<typeof formData>` (`ref<AsFormExposed<
 
 ### Slots
 
-Every slot is spread with the full `useAsForm` **slot-props bag** (`title`, `description`, `data`, `errors`, `formError`, `disabled`, `loading`, `submitText`, `submit`, `action` (0.1.208+), `reset`, `revert`, `clearErrors`, `setErrors`, `dismissError`, `dismissFormError`, `formContext`) — documented once in [customization.md → AsForm slot-props bag](customization.md#asform-slot-props-bag). The per-slot extras below layer on top of it.
+Every slot is spread with the full `useAsForm` **slot-props bag** (`title`, `description`, `data`, `errors`, `formError`, `hiddenErrors` (0.1.211+), `disabled`, `loading`, `submitText`, `submit`, `action` (0.1.208+), `reset`, `revert`, `clearErrors`, `setErrors`, `dismissError`, `dismissFormError`, `formContext`) — documented once in [customization.md → AsForm slot-props bag](customization.md#asform-slot-props-bag). The per-slot extras below layer on top of it.
 
 | Slot           | When                                                                                                                   | Default                                |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | `form.header`  | Above everything inside `<form>`. Use for breadcrumbs / page-level chrome.                                             | empty                                  |
 | `form.before`  | Above `<AsField :field="def.rootField" />`.                                                                            | empty                                  |
 | `form.after`   | Below the root field; above the error banner.                                                                          | empty                                  |
-| `form.error`   | Form-level `__form` banner. Receives `{ message, dismiss }`.                                                           | Built-in `<div role="alert">`.         |
+| `form.error`   | Form-level banner: `formError` + hidden fields' errors (`hiddenErrors`, 0.1.211+). Receives `{ message, dismiss }`.    | Built-in `<div role="alert">`.         |
 | `form.submit`  | Submit button. Receives `{ disabled, text, ... }`. **Empty slot does not suppress fallback** — use `hide-submit` prop. | Built-in `<button>` with `submitText`. |
 | `form.footer`  | Below submit.                                                                                                          | empty                                  |
 | `form.loading` | Inside the loading overlay (when `loading=true`).                                                                      | Spinner icon.                          |
@@ -168,21 +168,23 @@ setByPath(formData, "contacts.0.email", "new@example.com");
 
 ## Atscript primitive → field type
 
-| `.as` shape           | `field.type` | Default component | Notes                                                                                                   |
-| --------------------- | ------------ | ----------------- | ------------------------------------------------------------------------------------------------------- |
-| `string`              | `text`       | `AsInput`         | Set `@ui.form.type 'textarea'` / `'password'` to swap renderer id.                                      |
-| `string.email`        | `text`       | `AsInput`         | `@expect.email` baked in via the atscript primitive.                                                    |
-| `number`              | `number`     | `AsNumber`        | `@db.column.precision` switches to `decimal` if present.                                                |
-| `decimal`             | `decimal`    | `AsDecimal`       | Value is text; a `@meta.default` keeps its text (`"12.50"`, 0.1.205+).                                  |
-| `long`                | `text`       | `AsInput`         | 0.1.205+: plain text input; value stays canonical int64 TEXT (validator-checked) — never `Number()` it. |
-| `boolean`             | `checkbox`   | `AsCheckbox`      | Technical optional → tri-state; read-only: label / `Yes` / `No`.                                        |
-| `number.timestamp`    | `datetime`   | `AsDatetime`      | Epoch ms; a new form leaves it UNSET (0.1.209+, below).                                                 |
-| `Date`                | `date`       | `AsDate`          | Use `@ui.form.type 'datetime'` / `'time'` for finer granularity.                                        |
-| `T[]`                 | `array`      | `AsArray`         | `T` can be primitive, object, union, tuple.                                                             |
-| `[A, B]`              | `tuple`      | `AsTuple`         | Fixed-length positional.                                                                                |
-| `A \| B`              | `union`      | `AsUnion`         | Discriminated by required-prop fingerprint.                                                             |
-| `interface { ... }`   | `object`     | `AsObject`        | Renders flat at root; collapsible when nested.                                                          |
-| FK ref (`@db.rel.FK`) | `ref`        | `AsRef`           | Requires `@db.http.path` on the target type.                                                            |
+| `.as` shape           | `field.type` | Default component | Notes                                                                                                     |
+| --------------------- | ------------ | ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `string`              | `text`       | `AsInput`         | Set `@ui.form.type 'textarea'` / `'password'` to swap renderer id.                                        |
+| `string.email`        | `text`       | `AsInput`         | `@expect.email` baked in via the atscript primitive.                                                      |
+| `number`              | `number`     | `AsNumber`        | `@db.column.precision` switches to `decimal` if present.                                                  |
+| `decimal`             | `decimal`    | `AsDecimal`       | Value is text; a `@meta.default` keeps its text (`"12.50"`, 0.1.205+).                                    |
+| `long`                | `text`       | `AsInput`         | 0.1.205+: plain text input; value stays canonical int64 TEXT (validator-checked) — never `Number()` it.   |
+| `boolean`             | `checkbox`   | `AsCheckbox`      | Technical optional → tri-state; read-only: label / `Yes` / `No`.                                          |
+| `number.timestamp`    | `datetime`   | `AsDatetime`      | Epoch ms; a new form leaves it UNSET (0.1.209+, below).                                                   |
+| `string.date`         | `date`       | `AsDate`          | 0.1.211+ (was `text`): commits `YYYY-MM-DD`; starts UNSET in a new form. `@ui.form.type 'text'` opts out. |
+| `string.isoDate`      | `datetime`   | `AsDatetime`      | 0.1.211+ (was `text`): commits the ISO instant (`toISOString()`, `…Z`); starts UNSET in a new form.       |
+| `Date`                | `date`       | `AsDate`          | Use `@ui.form.type 'datetime'` / `'time'` for finer granularity.                                          |
+| `T[]`                 | `array`      | `AsArray`         | `T` can be primitive, object, union, tuple.                                                               |
+| `[A, B]`              | `tuple`      | `AsTuple`         | Fixed-length positional.                                                                                  |
+| `A \| B`              | `union`      | `AsUnion`         | Discriminated by required-prop fingerprint.                                                               |
+| `interface { ... }`   | `object`     | `AsObject`        | Renders flat at root; collapsible when nested.                                                            |
+| FK ref (`@db.rel.FK`) | `ref`        | `AsRef`           | Requires `@db.http.path` on the target type.                                                              |
 
 A field carrying `@ui.form.type 'X'` forces `:types['X']` to render it (or `:components['Y']` via `@ui.form.component 'Y'`).
 
@@ -233,11 +235,13 @@ export interface SignupForm {
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | On the form's root interface: runs on submit, blocks `@submit`, shows in the form-level banner above submit (`formError` slot prop, same banner as an external `__form` error).               |
 | 2   | `@error` and `getFormValidator()` report it under the key `__form` (not `""`).                                                                                                                |
-| 3   | Field rules still run: their errors stay on their fields, in the same `@error` payload, never in the banner. A failing container rule never hides child errors.                               |
+| 3   | Field rules still run: their errors stay on their fields, in the same `@error` payload — in the banner only for a HIDDEN field (below). A failing container rule never hides child errors.    |
 | 4   | Re-checked live after the first submit, so the banner clears as soon as the data passes. The banner dismiss hides it until the next submit. While failing, it wins over an external `__form`. |
 | 5   | Same interface used as a nested object prop (`signup: SignupForm`): the rule reports at that prop's path (`signup`) on the section (`.as-collapsible-error` + badge), NOT as `__form`.        |
 | 6   | Read the object's fields from `v`, not `data`: `data` is always the whole form's data, so `data.password` is `undefined` once the interface is nested.                                        |
 | 7   | The same applies to `@ui.form.validate` on an object `type`, array or tuple: error at the container's path, children still validated.                                                         |
+
+**Errors of hidden fields (0.1.211+).** The form's validator judges a hidden field (`@ui.form.hidden` / `@ui.form.fn.hidden`, own or enclosing) as the server does — NOT suppressed: a hidden required field left empty refuses the submit, and its error shows in the banner as `<label>: <message>` (the field's own label — `fn.label` / `@meta.label`, else its name; an unlabelled array item / tuple position → its array's label + `#n`, NOT the field's "Item #n"). Every source: submit, live after it (the hidden field's own rule runs; a `useAsField` control's rules under it still never run, 0.1.210+), a server error at the path. A path BELOW a hidden field counts too, rendered or not (read off the def via `fieldsAlongPath`, so a `useAsVisibleFields` container loses none). Shown again (`fn.hidden` flips), the field takes its error back. Same lifecycle as the banner: dismiss → hidden until the next submit; `reset` / `revert` / `clearErrors` / a fresh `:errors` object re-arm. Headless: `hiddenErrors: TAsHiddenError[]` (`{ path, label, message }`) on `useAsForm()` and in the slot bag; the `form.error` slot renders while `formError || hiddenErrors.length`.
 
 ## Optional fields
 
@@ -280,7 +284,7 @@ What a default input writes when the user deletes its whole value (`resolveOptio
 - Text inputs + the plain number input (no prefix/suffix/unit) follow these since 0.1.176 (held `""` before, on optional fields too); the others since 0.1.153.
 - Technical only — held editor (0.1.176): while focus is in the input row the input, its × and the dirty marker stay (window/app switch too); "Not set" after blur. An optional UNION (any mode) keeps its variant the same way; its "Add" shows after blur.
 - Technical only — "Click to edit" starts the field at its `@meta.default`, else `""` (text; date/time over a string), `0` (number; date/time over a number) or `"0"` (decimal, long). Untouched `""` is a value: `@meta.required` still fails.
-- `number.timestamp`, or a `number` typed `@ui.form.type` / `@ui.type` `'date'` / `'datetime'` / `'time'` (its field type decides): a new form (`createFormData` — `createAsFormDef`, `reset()`, an added object row, wf / action input forms) leaves it UNSET (0.1.209+; was `0` = 1 Jan 1970: shown empty, yet valid and sent) → a required one is refused until a date is picked; a required `number.timestamp | null` (or a `number | null` typed date / datetime / time) starts `null`. A plain `number` / `number | null` still starts at `0`. `<AsForm>` adds one unset too (array add, tuple pad, a union switched to its date variant → empty input, refused until a date or Null); where only the value shows what was added it still gets `0`: an optional field switched on (technical "Click to edit"), an optional union's variant, an array's union item (variant read off the value). A custom renderer's add: `createFormData(type, resolver, { added: true })`.
+- `number.timestamp`, or a `number` typed `@ui.form.type` / `@ui.type` `'date'` / `'datetime'` / `'time'` (its field type decides) — and 0.1.211+ a STRING shown as one (`string.date`, `string.isoDate`, a `string` typed date / datetime / time; it started `""` → a required `string.date` failed "Invalid date format." not `REQUIRED`): a new form (`createFormData` — `createAsFormDef`, `reset()`, an added object row, wf / action input forms) leaves it UNSET (0.1.209+; was `0` = 1 Jan 1970: shown empty, yet valid and sent) → a required one is refused until a date is picked; a required `number.timestamp | null` (or a `number | null` typed date / datetime / time) starts `null`. A plain `number` / `number | null` still starts at `0`. `<AsForm>` adds one unset too (array add, tuple pad, a union switched to its date variant → empty input, refused until a date or Null); where only the value shows what was added it still gets `0`: an optional field switched on (technical "Click to edit"), an optional union's variant, an array's union item (variant read off the value). A custom renderer's add: `createFormData(type, resolver, { added: true })`. 0.1.211+: a date input at a TUPLE position starts unset too, the position kept (`[number.timestamp, number.timestamp]` → `[undefined, undefined]`, was `[0, 0]`: shown empty yet valid and sent; a required `T | null` position → `null`; other positions keep their value).
 - Checkbox + `@db.default true` (optional, or required on a create form — rule 7): untouched it shows unchecked, a create omits it → stored `true`. Add `@meta.default true`.
 - Unique-indexed optional text (`@db.index.unique`): a business edit form empties it to `""` → a second emptied row CONFLICTs. Add `@expect.minLength 1` (→ `null`) or `@ui.form.optionalMode 'technical'`.
 

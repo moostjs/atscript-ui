@@ -4,7 +4,8 @@ import { deserializeServedType } from "@atscript/ui";
 import { nextTick } from "vue";
 import type { AsFormExposed } from "../components/types";
 import { createDefaultTypes } from "../composables/create-default-types";
-import { mountForm, numberProp, objectType, recorder, stringProp } from "./helpers";
+import { fieldOf, mountForm, numberProp, objectType, recorder, stringProp } from "./helpers";
+import { WmShipment } from "./fixtures/write-mode-forms.as";
 
 describe("a form per write mode (since 0.1.209)", () => {
   const type = objectType({
@@ -82,4 +83,19 @@ describe.each([
       expect(vm.submit()).toEqual({ ok: true, data: sent });
     },
   );
+});
+
+describe("the fields inside a section the form's write may not set (since 0.1.211)", () => {
+  // WHY: the section was never validated, but the read-only fields inside it were: after a failed
+  // submit each showed a live "required" error nobody could fix.
+  it("show no error after a failed submit; the editable field alone refuses it", async () => {
+    const { wrapper } = mountForm(WmShipment, { initialValue: { title: "", stops: [{}] } });
+    const vm = wrapper.vm as unknown as AsFormExposed;
+    expect(vm.submit()).toMatchObject({ ok: false, errors: [{ path: "title" }] });
+    await nextTick();
+    const erring = (label: string) =>
+      fieldOf(wrapper, label).find(".as-error-slot[role='alert']").exists();
+    expect(["By", "Level", "Stop"].map(erring)).toEqual([false, false, false]);
+    expect(erring("Title")).toBe(true);
+  });
 });

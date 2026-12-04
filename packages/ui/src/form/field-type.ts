@@ -54,10 +54,10 @@ export function numberAdornment(prop: TAtscriptAnnotatedType): "currency" | "oth
  * intersection, …): its declared type; `ref` with a value help; a tag naming a
  * type (`select`, …); `decimal` for money (regardless of the design type) and a
  * native `decimal`; `number` for an adorned number (`numberAdornment`);
- * `datetime` for `number.timestamp` (epoch milliseconds — the cell-side
- * `inferDisplayType` rule too); else `number`, `checkbox` or `text` by design
- * type. A `long` (exact integer text, since 0.1.205) is `text`: the number
- * inputs commit JS numbers, which a 64-bit integer does not fit.
+ * a date type by tag ({@link dateTypeOfTags}); else `number`, `checkbox` or
+ * `text` by design type. A `long` (exact integer text, since 0.1.205) is
+ * `text`: the number inputs commit JS numbers, which a 64-bit integer does not
+ * fit.
  */
 export function scalarFieldType(prop: TAtscriptAnnotatedType, valueHelp: boolean): string {
   const declared = declaredFieldType(prop);
@@ -72,21 +72,38 @@ export function scalarFieldType(prop: TAtscriptAnnotatedType, valueHelp: boolean
   const adornment = numberAdornment(prop);
   if (adornment === "currency" || dt === "decimal") return "decimal";
   if (adornment && dt === "number") return "number";
-  if (tags?.has("timestamp")) return "datetime";
-  return dt === "number" ? "number" : dt === "boolean" ? "checkbox" : "text";
+  return (
+    dateTypeOfTags(tags) ?? (dt === "number" ? "number" : dt === "boolean" ? "checkbox" : "text")
+  );
 }
 
 /**
- * Whether the form renders `prop`, a number — or a `T | null` of one — as a
- * date or time input: its declared type, else the number's
- * {@link scalarFieldType}, is `date`, `datetime` or `time` (`number.timestamp`,
- * or a declared one). Its structural `0` is the epoch instant, which such an
- * input shows as no date. Since 0.1.209.
+ * The date type a scalar's tags name: `datetime` for `number.timestamp` (epoch
+ * milliseconds) and `string.isoDate` (an ISO instant, since 0.1.211), `date`
+ * for `string.date` (a calendar day, since 0.1.211); else `undefined`. The one
+ * rule of a form field's type ({@link scalarFieldType}) and a table cell's.
+ *
+ * @internal Shared with `@atscript/vue-form`.
  */
-export function isNumberDateInput(prop: TAtscriptAnnotatedType): boolean {
+export function dateTypeOfTags(
+  tags: ReadonlySet<string> | undefined,
+): "datetime" | "date" | undefined {
+  if (tags?.has("timestamp") || tags?.has("isoDate")) return "datetime";
+  return tags?.has("date") ? "date" : undefined;
+}
+
+/**
+ * Whether the form renders `prop`, a number or a string — or a `T | null` of
+ * one — as a date or time input: its declared type, else its
+ * {@link scalarFieldType}, is `date`, `datetime` or `time` (`number.timestamp`,
+ * `string.date`, `string.isoDate`, or a declared one). Its structural `0` is
+ * the epoch instant and its `""` no date: such an input shows either as no
+ * date. Since 0.1.209 (numbers), 0.1.211 (strings).
+ */
+export function isDateInput(prop: TAtscriptAnnotatedType): boolean {
   const value = soleValueMember(prop) ?? prop;
   const t = value.type;
-  if (t.kind !== "" || t.designType !== "number") return false;
+  if (t.kind !== "" || (t.designType !== "number" && t.designType !== "string")) return false;
   const type =
     declaredFieldType(prop) ?? scalarFieldType(value, extractValueHelp(value) !== undefined);
   return DATE_INPUT_TYPES.has(type);

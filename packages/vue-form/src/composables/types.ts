@@ -17,6 +17,18 @@ export type TFormRule<TValue, TFormData, TContext> = (
  */
 export type TAsFormError = { path: string; message: string };
 
+/**
+ * An error of a field hidden where it is — by its own `@ui.form.hidden` /
+ * `@ui.form.fn.hidden` or an enclosing field's — which the form's banner lists
+ * as `<label>: <message>` (`hiddenErrors` of `useAsForm` and of the `<AsForm>`
+ * slots). `path` is where the error is; `label` the field's own label
+ * (`@ui.form.fn.label` / `@meta.label`, else its name) — an array item or tuple
+ * position without one is named in context: its array's label, numbered `#n`.
+ *
+ * @since 0.1.211
+ */
+export type TAsHiddenError = { path: string; label: string; message: string };
+
 export interface TFormFieldCallbacks {
   validate: () => boolean | string;
   clearErrors: () => void;

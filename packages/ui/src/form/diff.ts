@@ -1,3 +1,4 @@
+import { compareExact, exactKey } from "@atscript/db/meta";
 import { isNavRelation, mergeStrategyPaths } from "@atscript/db/validator";
 import {
   defineAnnotatedType,
@@ -11,8 +12,10 @@ import {
   EXPECT_ARRAY_KEY,
   EXPECT_ARRAY_UNIQUE_ITEMS,
 } from "../shared/annotation-keys";
+import { isExactNumberText } from "../shared/exact-number";
 import { getFieldMeta } from "../shared/field-resolver";
 import { findVersionColumn } from "./create-form-def";
+import { soleValueMember } from "./db-column";
 import { getByPath, isPlainObject } from "./path-utils";
 import { hasNestedSkippedNavFields, omitSkippedNavFields } from "./skipped-nav";
 import type { FormArrayFieldDef, FormDef, FormFieldDef, FormObjectFieldDef } from "./types";
@@ -246,7 +249,7 @@ function diffLeafRoot(
   const field = def.rootField;
   const before = getByPath(baseline, "");
   const after = getByPath(current, "");
-  if (sameStored(before, after)) return;
+  if (sameStored(before, after, def.type)) return;
   const mergePaths = leafRootMergePaths(def.type);
   if (isArrayField(field)) {
     const arrayPatch = diffArray(field, before, after, mergePaths.has(LEAF_ROOT_KEY));
@@ -271,7 +274,7 @@ function diffScalarField(
 ): void {
   const before = getByPath(baseline, fullPath);
   const after = getByPath(current, fullPath);
-  if (sameStored(before, after)) return;
+  if (sameStored(before, after, field.prop)) return;
 
   changes.push({ path: fullPath, kind: "set", before, after });
   const value = wholeValue(fullPath, before, after, mergePaths) ?? null;
@@ -407,7 +410,7 @@ function diffArrayField(
 ): void {
   const before = getByPath(baseline, fullPath);
   const after = getByPath(current, fullPath);
-  if (sameStored(before, after)) return;
+  if (sameStored(before, after, field.prop)) return;
 
   const value =
     getFieldMeta(field.prop, DB_JSON) !== undefined ||
@@ -454,12 +457,12 @@ function diffArray(
 
   const keyProps = getArrayKeyProps(field.itemType);
   if (keyProps.length > 0) {
-    return diffKeyedArray(beforeArr, afterArr, keyProps, merge);
+    return diffKeyedArray(beforeArr, afterArr, keyProps, merge, field.itemType);
   }
 
   // Primitive uniqueItems → set semantics (by value).
   if (getFieldMeta(field.prop, EXPECT_ARRAY_UNIQUE_ITEMS) !== undefined && isPrimitiveItem(field)) {
-    const setPatch = diffUniqueArray(beforeArr, afterArr);
+    const setPatch = diffUniqueArray(beforeArr, afterArr, field.itemType);
     if (setPatch) return setPatch;
   }
 
@@ -508,6 +511,7 @@ function diffKeyedArray(
   after: unknown[],
   keyProps: string[],
   merge: boolean,
+  itemType: TAtscriptAnnotatedType,
 ): Record<string, unknown> | undefined {
   const beforeByKey = byKey(before, keyProps);
   const afterByKey = byKey(after, keyProps);
@@ -531,8 +535,8 @@ function diffKeyedArray(
       continue;
     }
     if (afterKeys[kept++] !== k) return { $replace: after };
-    if (sameStored(prev, el)) continue;
-    const partial = buildKeyedUpdate(prev, el, keyProps);
+    if (sameStored(prev, el, itemType)) continue;
+    const partial = buildKeyedUpdate(prev, el, keyProps, itemType);
     if (!partial) continue;
     if (incomplete(el)) return { $replace: after };
     $update.push(merge ? partial : definedProps(el));
@@ -548,16 +552,19 @@ function diffKeyedArray(
 /**
  * Builds a `$update` partial: key fields + changed leaves only (a cleared leaf
  * as `null`), or `undefined` when no leaf changed. A leaf is a top-level prop
- * of the element, compared by value: an explicit `undefined`-valued prop
- * equals an absent one, and a changed nested object is sent whole (the db
- * merges an item one level deep).
+ * of the element, compared by value with its type in `itemType` (the item's
+ * object type): an explicit `undefined`-valued prop equals an absent one, and
+ * a changed nested object is sent whole (the db merges an item one level
+ * deep).
  */
 function buildKeyedUpdate(
   prev: Record<string, unknown>,
   next: Record<string, unknown>,
   keyProps: string[],
+  itemType: TAtscriptAnnotatedType,
 ): Record<string, unknown> | undefined {
   const partial = pickKeys(next, keyProps);
+  const props = (itemType.type as TAtscriptTypeObject).props;
 
   let changed = false;
   // Union of own keys across both sides — catches cleared (gone in next) leaves.
@@ -566,7 +573,7 @@ function buildKeyedUpdate(
     if (keyProps.includes(k)) continue;
     const a = prev[k];
     const b = next[k];
-    if (!sameStored(a, b)) {
+    if (!sameStored(a, b, props.get(k))) {
       partial[k] = b === undefined ? null : b;
       changed = true;
     }
@@ -586,10 +593,18 @@ function definedProps(el: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
-/** Primitive uniqueItems set diff. Returns undefined if neither side differs. */
-function diffUniqueArray(before: unknown[], after: unknown[]): Record<string, unknown> | undefined {
-  const beforeSet = new Set(before.map((v) => stableKey(v)));
-  const afterSet = new Set(after.map((v) => stableKey(v)));
+/**
+ * Primitive uniqueItems set diff, by value for `decimal` / `long` items
+ * ({@link exactItemKey}). Returns undefined if neither side differs.
+ */
+function diffUniqueArray(
+  before: unknown[],
+  after: unknown[],
+  itemType: TAtscriptAnnotatedType,
+): Record<string, unknown> | undefined {
+  const keyOfItem = isExactNumberText(itemType) ? exactItemKey : stableKey;
+  const beforeSet = new Set(before.map((v) => keyOfItem(v)));
+  const afterSet = new Set(after.map((v) => keyOfItem(v)));
 
   const $insert: unknown[] = [];
   const $remove: unknown[] = [];
@@ -597,14 +612,14 @@ function diffUniqueArray(before: unknown[], after: unknown[]): Record<string, un
   const seenRemove = new Set<string>();
 
   for (const v of after) {
-    const k = stableKey(v);
+    const k = keyOfItem(v);
     if (!beforeSet.has(k) && !seenInsert.has(k)) {
       $insert.push(v);
       seenInsert.add(k);
     }
   }
   for (const v of before) {
-    const k = stableKey(v);
+    const k = keyOfItem(v);
     if (!afterSet.has(k) && !seenRemove.has(k)) {
       $remove.push(v);
       seenRemove.add(k);
@@ -721,6 +736,12 @@ function stableKey(v: unknown): string {
   return `j:${JSON.stringify(v)}`;
 }
 
+/** A `decimal` / `long` item's {@link stableKey}: its value ({@link exactKey}), when it is a number. */
+function exactItemKey(v: unknown): string {
+  const key = exactKey(v);
+  return key === undefined ? stableKey(v) : `x:${key}`;
+}
+
 /**
  * Structural deep equality (order-sensitive for arrays). `NaN` equals `NaN`
  * (revert-aware for NaN scalars) while `0` / `-0` stay equal (matches DB
@@ -732,11 +753,18 @@ function stableKey(v: unknown): string {
  * unchanged. The patch cannot tell them apart either: it sends a cleared value
  * as `null`.
  *
+ * `type`, the annotated type of `a` and `b`, makes the comparison follow it
+ * (since 0.1.211): a `decimal` or `long` value — also as `T | null`, and at any
+ * depth of an object, array or tuple — is equal by value, so `"36"`, `"36.00"`
+ * and `36` are one value; text that is no number compares as text. Every other
+ * type, a union of several types, and a call without `type` compare strictly:
+ * `"36"` and `"36.00"` in a `string` field differ.
+ *
  * The single comparator shared across the form engine — the diff and conflict
  * detection ({@link buildFormRebase}) — never reimplement equality elsewhere.
  */
-export function deepEqual(a: unknown, b: unknown): boolean {
-  return equal(a, b, false);
+export function deepEqual(a: unknown, b: unknown, type?: TAtscriptAnnotatedType): boolean {
+  return equal(a, b, false, type);
 }
 
 /**
@@ -746,37 +774,46 @@ export function deepEqual(a: unknown, b: unknown): boolean {
  * optional text emptied on an edit form (business mode), a field switched on and
  * left empty. Asymmetric: a stored `""` that is now unset is a change. Since 0.1.205.
  */
-function sameStored(before: unknown, after: unknown): boolean {
-  return equal(before, after, true);
+function sameStored(before: unknown, after: unknown, type?: TAtscriptAnnotatedType): boolean {
+  return equal(before, after, true, type);
 }
 
 /** {@link deepEqual}; with `emptyText`, also `b === ""` over an unset `a` ({@link sameStored}). */
-function equal(a: unknown, b: unknown, emptyText: boolean): boolean {
+function equal(a: unknown, b: unknown, emptyText: boolean, type?: TAtscriptAnnotatedType): boolean {
   if (a === b) return true;
   const aUnset = a === null || a === undefined;
   if (aUnset || b === null || b === undefined) {
     return aUnset && (b === null || b === undefined || (emptyText && b === ""));
   }
+  // The values' own type: a `T | null` holds its one value member.
+  const own = type && (soleValueMember(type) ?? type);
+  // An exact number is its value, not its text: "36" and "36.00" are one.
+  if (isExactNumberText(own) && compareExact(a, b) === 0) return true;
   // NaN: `===` is false but a value reverted to a NaN baseline is unchanged.
   if (typeof a === "number" && typeof b === "number") return Number.isNaN(a) && Number.isNaN(b);
   if (typeof a !== "object" || typeof b !== "object") return false;
 
+  const node = own?.type;
   const aIsArr = Array.isArray(a);
   const bIsArr = Array.isArray(b);
   if (aIsArr !== bIsArr) return false;
   if (aIsArr && bIsArr) {
     if (a.length !== b.length) return false;
+    const of = node?.kind === "array" ? node.of : undefined;
+    const items = node?.kind === "tuple" ? node.items : undefined;
     for (let i = 0; i < a.length; i++) {
-      if (!equal(a[i], b[i], emptyText)) return false;
+      if (!equal(a[i], b[i], emptyText, of ?? items?.[i])) return false;
     }
     return true;
   }
 
+  const props = node?.kind === "object" ? node.props : undefined;
   const ao = a as Record<string, unknown>;
   const bo = b as Record<string, unknown>;
   // An absent prop reads as `undefined`, so it equals one that is unset.
   for (const k of Object.keys(ao)) {
-    if (!equal(ao[k], Object.hasOwn(bo, k) ? bo[k] : undefined, emptyText)) return false;
+    const bk = Object.hasOwn(bo, k) ? bo[k] : undefined;
+    if (!equal(ao[k], bk, emptyText, props?.get(k))) return false;
   }
   for (const k of Object.keys(bo)) {
     if (!Object.hasOwn(ao, k) && !equal(undefined, bo[k], emptyText)) return false;

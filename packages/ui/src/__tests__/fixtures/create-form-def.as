@@ -281,6 +281,15 @@ export interface TimestampObject {
     at: number.timestamp
 }
 
+/// Text dates: string.date → date, string.isoDate → datetime; a declared type wins (since 0.1.211).
+export interface TextDateObject {
+    day: string.date
+    at: string.isoDate
+    @ui.form.type 'text'
+    typed: string.date
+    plain: string
+}
+
 /// decimal design type → decimal type.
 export interface DecimalObject {
     score: decimal

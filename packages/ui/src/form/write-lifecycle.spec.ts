@@ -7,7 +7,7 @@ import { createFormDef } from "./create-form-def";
 import { buildFormDiff } from "./diff";
 import { formPayload } from "./omit-derived";
 import { createFormData } from "./path-utils";
-import type { FormDef } from "./types";
+import type { FormDef, FormObjectFieldDef } from "./types";
 import { createFieldValidator, getFormValidator, isFieldRequired } from "./validate";
 
 const derivedPaths = (def: FormDef) => def.fields.filter((f) => f.derived).map((f) => f.path);
@@ -95,5 +95,18 @@ describe.each(compiledAndServed(WlShipment))(
         expect(getFormValidator(def)({ data: { ...shipment, [locked]: {} } })).toEqual({});
       },
     );
+
+    // WHY: the fields inside the section were not derived themselves: a renderer validated each
+    // one live (and marked it required) although the section is never validated.
+    it.each([
+      ["create", "approval"],
+      ["edit", "shipTo"],
+    ] as const)("%s form: every field inside %s is derived too", (mode, locked) => {
+      const section = createFormDef(type, { mode }).fields.find((f) => f.path === locked)!;
+      const inside = (section as FormObjectFieldDef).objectDef.fields;
+      expect(inside.map((f) => [f.path, f.derived])).toEqual(
+        Object.keys(shipment[locked]).map((path) => [path, true]),
+      );
+    });
   },
 );

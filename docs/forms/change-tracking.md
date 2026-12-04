@@ -20,6 +20,17 @@ and the form gives you two outputs against the data it was first handed:
 Both are revert-aware: a value edited and then edited back to its original
 drops out of the list, and the form reports itself clean again.
 
+A `decimal` or `long` value is compared by value, not by its text (since
+0.1.211): `"36"`, `"36.0"` and `"36.00"` are one number. The decimal input
+pads what it writes to the column's scale (`"36.00"` under
+`@db.column.precision 9, 2`), while a re-read row holds the store's own text,
+such as `"36"` — no change, in a nested object or an array row too. Every
+other field compares its value as it is: in a `string` field `"36"` and
+`"36.00"` differ. Before 0.1.211 the text decided, so a field saved and
+re-read with [`rebaseOnto()`](#folding-in-fresh-server-data-rebaseonto)
+stayed marked as changed, and typing the value it already showed made it a
+change again.
+
 ## Opt in
 
 Change tracking is **off by default** — zero overhead when you don't ask
@@ -500,8 +511,9 @@ sides to _different_ values, and `reapplied` is the surviving local diff
 A field changed on **only one side** never conflicts — a local-only edit
 reapplies, an upstream-only change flows in. A field changed on **both
 sides to the same value** isn't a conflict either (revert-aware — it drops
-out clean). Only a field changed on both sides to a _different_ value is a
-conflict, and `opts.conflict` decides who wins:
+out clean; a `decimal` or `long` by value, so a local `"36.00"` and the
+server's `"36"` are the same). Only a field changed on both sides to a
+_different_ value is a conflict, and `opts.conflict` decides who wins:
 
 - `'ours'` (default) — keep the local edit; the path is still recorded in
   `conflicts` so you can tell the user what diverged.

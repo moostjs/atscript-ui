@@ -24,6 +24,8 @@ import {
   UI_TYPE,
   UI_VALUE_HELP_DISTINCT,
 } from "../shared/annotation-keys";
+import { soleValueMember } from "../form/db-column";
+import { dateTypeOfTags } from "../form/field-type";
 import { extractMeasurement } from "../form/measurement";
 import { parentPrefix } from "../form/path-utils";
 import { valueLabelOf, type ValueLabel, type ValueLabelArrangement } from "../shared/value-label";
@@ -294,21 +296,22 @@ function inferDisplayType(prop: TAtscriptAnnotatedType, literalOpts?: LiteralOpt
   if (kind === "array") return "array";
   if (kind === "object") return "object";
   if (kind === "union") {
-    if (literalOpts === undefined) return "union";
+    if (literalOpts === undefined) {
+      // `T | null`: shown as its value (a nullable date is a date column)
+      const value = soleValueMember(prop);
+      return value ? inferDisplayType(value) : "union";
+    }
     // `boolean | null`: the two values of a boolean, not an enum
     return literalOpts.every((o) => typeof o.value === "boolean") ? "boolean" : "enum";
   }
   if (kind === "") {
     const final = prop.type as TAtscriptTypeFinal;
-    const dt = final.designType;
-    if (dt === "number") {
-      // `number.timestamp` (wire-tagged `timestamp`) epoch-ms primitive →
-      // render as datetime out of the box. Plain numbers stay numeric.
-      return final.tags?.has("timestamp") ? "datetime" : "number";
-    }
-    // exact numbers as text (`decimal`, `long`): a numeric cell that shows the text
-    if (isExactNumberText(prop)) return "number";
-    if (dt === "boolean") return "boolean";
+    // a date by its tags, as the form reads it
+    const dateType = dateTypeOfTags(final.tags);
+    if (dateType) return dateType;
+    // a number, or an exact number as text (`decimal`, `long`; the cell shows the text): numeric
+    if (final.designType === "number" || isExactNumberText(prop)) return "number";
+    if (final.designType === "boolean") return "boolean";
     return "text";
   }
   return "text";

@@ -192,6 +192,7 @@ export type { FormFieldChange, FormDiffOptions, FormRebaseOptions } from "@atscr
 // Composable types (for advanced use)
 export type {
   TAsFormError,
+  TAsHiddenError,
   TFormState,
   TFormDisplayTextOptions,
   TFormRule,

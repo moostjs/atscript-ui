@@ -6,10 +6,23 @@ import {
   PickerlessRefForm,
 } from "../__tests__/fixtures/value-help-fk.as";
 import { Author } from "../__tests__/fixtures/value-help-target.as";
-import { NewEventForm, NullableDateForm } from "../__tests__/fixtures/date-inputs.as";
+import {
+  NewEventForm,
+  NewRangeForm,
+  NewTextDateForm,
+  NullableDateForm,
+} from "../__tests__/fixtures/date-inputs.as";
 import { extractValueHelp } from "../value-help/extract-ref";
 import { createFormDef } from "./create-form-def";
-import { createFormData, detectUnionVariant, joinPath, setByPath } from "./path-utils";
+import { AlongForm } from "../__tests__/fixtures/fields-along.as";
+import {
+  createFormData,
+  detectUnionVariant,
+  markUnionVariant,
+  fieldsAlongPath,
+  joinPath,
+  setByPath,
+} from "./path-utils";
 import { getFormValidator, isFieldRequired } from "./validate";
 import type { FormUnionVariant } from "./types";
 
@@ -70,6 +83,23 @@ describe("setByPath", () => {
 });
 
 describe("detectUnionVariant", () => {
+  // WHY: a value the form built for a chosen variant may not show it — an object whose only
+  // field starts unset (`{}`) matched no variant and was read as the first one.
+  it("reads the variant recorded for a value first (`markUnionVariant`)", () => {
+    const withAt = defineAnnotatedType("object").prop("at", stringProp()).$type;
+    const variants = [variant("text", stringProp()), variant("WithAt", withAt)];
+    const built = {};
+    expect(detectUnionVariant(built, variants)).toBe(0);
+    markUnionVariant(built, 1);
+    expect(detectUnionVariant(built, variants)).toBe(1);
+    // read through a (reactive) proxy too; never one of the value's keys
+    expect(detectUnionVariant(new Proxy(built, {}), variants)).toBe(1);
+    expect([Object.keys(built), JSON.stringify(built)]).toEqual([[], "{}"]);
+    expect(detectUnionVariant({}, variants)).toBe(0);
+    markUnionVariant("text", 1); // a primitive shows its variant itself: not recorded
+    expect(detectUnionVariant("text", variants)).toBe(0);
+  });
+
   it("returns 0 immediately when there is a single variant", () => {
     const variants = [variant("only", stringProp())];
     expect(detectUnionVariant("anything", variants)).toBe(0);
@@ -284,6 +314,26 @@ describe("createFormData — a number shown as a date or time input starts unset
     );
   });
 
+  // WHY: a `string.date` / `string.isoDate` started `""`, which a date input shows as no date —
+  // a required one then failed as "Invalid date format" instead of REQUIRED, and a plain string
+  // declared a date or time input passed and was sent empty.
+  it('leaves a string shown as a date or time input unset (a nullable one null) and refuses it as REQUIRED; a string typed text and a plain one keep `""`', () => {
+    expect(createFormData(NewTextDateForm).value).toStrictEqual({
+      shippedOn: null,
+      code: "",
+      note: "",
+    });
+    const def = createFormDef(NewTextDateForm);
+    const errors = getFormValidator(def)({ data: { ...createFormData(NewTextDateForm).value } });
+    expect(Object.keys(errors).toSorted()).toEqual(["code", "dueOn", "opens", "reviewedAt"]);
+    expect(errors.dueOn).toBe(errors.reviewedAt);
+    expect(errors.dueOn).not.toBe(errors.code);
+    const added = createFormData(NewTextDateForm.type.props.get("dueOn")!, undefined, {
+      added: true,
+    });
+    expect(added.value).toBeUndefined();
+  });
+
   // WHY: a date a form added (an array item, a tuple position, a union variant) started at 0 too.
   it("an added one (`added`) starts unset, its default kept; a plain number and one not added keep their value", () => {
     const { props } = NewEventForm.type;
@@ -292,5 +342,46 @@ describe("createFormData — a number shown as a date or time input starts unset
     expect(createFormData(props.get("remindAt")!, undefined, added).value).toBe(1767225600000);
     expect(createFormData(props.get("seats")!, undefined, added).value).toBe(0);
     expect(createFormData(props.get("startsAt")!).value).toBe(0);
+  });
+});
+
+describe("createFormData — a tuple of date inputs (since 0.1.211)", () => {
+  // WHY: a required `[number.timestamp, number.timestamp]` seeded `[0, 0]` — 1 January 1970,
+  // which the inputs show as empty — yet it passed validation and a new record sent it.
+  it("starts its date positions unset (a nullable one null), keeps its length and its other positions, and is refused until filled", () => {
+    const data = createFormData(NewRangeForm).value;
+    expect(data).toStrictEqual({ period: [undefined, undefined], window: [null, 0] });
+    const errors = getFormValidator(createFormDef(NewRangeForm))({ data: { ...data } });
+    expect(Object.keys(errors)).toEqual(["period.0"]); // a tuple reports its first position
+    // An optional one switched on is built on its own: its positions start unset too.
+    const pause = NewRangeForm.type.props.get("pause")!;
+    expect(createFormData(pause).value).toStrictEqual([undefined, undefined]);
+  });
+});
+
+describe("fieldsAlongPath (since 0.1.211)", () => {
+  // WHY: an error at a field hidden where it is showed nowhere; the form now finds the fields an
+  // error's path runs through off the def, rendered or not, and judges them.
+  it("walks an object rendered inline, an array's item, a tuple's position and the union variant the data holds", () => {
+    const def = createFormDef(AlongForm);
+    const data = { value: { pay: { kind: "cash", note: "" } } };
+    const along = (path: string) =>
+      fieldsAlongPath(def, path, data).map((f) => [f.path, f.field.name]);
+    expect(along("shipping.city")).toEqual([["shipping.city", "city"]]);
+    expect(along("lines.2.sku")).toEqual([
+      ["lines", "lines"],
+      ["lines.2", ""],
+      ["lines.2.sku", "sku"],
+    ]);
+    expect(along("range.1")).toEqual([
+      ["range", "range"],
+      ["range.1", ""],
+    ]);
+    expect(along("pay.note")).toEqual([
+      ["pay", "pay"],
+      ["pay.note", "note"],
+    ]);
+    expect(along("lines.x")).toEqual([["lines", "lines"]]);
+    expect(along("nowhere")).toEqual([]);
   });
 });

@@ -171,7 +171,8 @@ publishedAt?: number.timestamp
 ```
 
 A timestamp field (`number.timestamp`) routes through `datetime` in the default
-types map; pair with `@ui.form.type 'date'` to get a date-only renderer. A new
+types map, as does a `string.isoDate` (a `string.date` routes through `date`;
+since 0.1.211); pair with `@ui.form.type 'date'` to get a date-only renderer. A new
 form leaves it unset (since 0.1.209; see
 [`createFormData`](/api/ui#createformdata-type-resolver)).
 

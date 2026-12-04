@@ -1,17 +1,19 @@
 import type {
   TAtscriptAnnotatedType,
   TAtscriptDataType,
+  TAtscriptTypeComplex,
   TAtscriptTypeObject,
   TUnionDiscriminator,
 } from "@atscript/typescript/utils";
 import { createDataFromAnnotatedType, detectDiscriminator } from "@atscript/typescript/utils";
-import type { FormUnionVariant } from "./types";
+import type { FormDef, FormFieldDef, FormUnionVariant } from "./types";
+import { isArrayField, isObjectField, isTupleField, isUnionField } from "./types";
 import { META_DEFAULT, UI_FORM_FN_VALUE } from "../shared/annotation-keys";
 import { resolveFieldProp } from "../shared/field-resolver";
 import { isExactNumberText } from "../shared/exact-number";
 import { isValueHelpPicker } from "../value-help/extract-ref";
 import { isDbDefaulted, soleValueMember, unwritable } from "./db-column";
-import { isNumberDateInput } from "./field-type";
+import { isDateInput } from "./field-type";
 import { takesEmpty } from "./optional-mode";
 
 // ── Path utilities ──────────────────────────────────────────
@@ -183,8 +185,8 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
   opts?: {
     /**
      * `type` is a value a form adds — an array item, a tuple position, a
-     * union variant switched to: a number it renders as a date or time input
-     * starts unset, as such a property does. Since 0.1.209.
+     * union variant switched to: a number or a string it renders as a date or
+     * time input starts unset, as such a property does. Since 0.1.209.
      */
     added?: boolean;
   },
@@ -193,15 +195,16 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
   // Properties that start empty unless they have a default — unset, or `null`
   // when a required one's type takes it (`T | null`; since 0.1.209): a scalar
   // the form renders as a value-help picker (the structural `0` / `""` is
-  // never a valid key; a union-typed field is no picker) and a number it
-  // renders as a date or time input ({@link isNumberDateInput}). Unset: a
+  // never a valid key; a union-typed field is no picker) and a number or a
+  // string it renders as a date or time input ({@link isDateInput}). Unset: a
   // field a new record leaves to the database (`@db.default*`), as a create
   // form does; not below a tuple or a union of several types, where it fills
-  // none. Only a named property of an object built here — not an array item,
-  // a tuple position or `type` itself (an optional field switched on keeps its
-  // value) — and an `added` date input.
+  // none. Only a named property of an object built here — not an array item
+  // or `type` itself (an optional field switched on keeps its value) — an
+  // `added` date input, and a date input at a position of a tuple built here
+  // (since 0.1.211; unset, the position stays: the tuple keeps its length).
   const startEmpty = new Map<string, { prop: TAtscriptAnnotatedType; empty: null | undefined }>();
-  if (opts?.added && isNumberDateInput(type)) startEmpty.set("", { prop: type, empty: undefined });
+  if (opts?.added && isDateInput(type)) startEmpty.set("", { prop: type, empty: undefined });
   const unset: string[] = [];
   // Paths of the tuples and unions of several types built here.
   const ambiguous: string[] = [];
@@ -226,12 +229,20 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
             continue;
           }
           const leftOut = filled && isDbDefaulted(child);
-          if (leftOut || isValueHelpPicker(child) || isNumberDateInput(child)) {
+          if (leftOut || isValueHelpPicker(child) || isDateInput(child)) {
             const empty = !leftOut && !child.optional && takesEmpty(child, null) ? null : undefined;
             startEmpty.set(childPath, { prop: child, empty });
           }
         }
-      } else if (kind === "tuple" || (kind === "union" && soleValueMember(prop) === undefined)) {
+      } else if (kind === "tuple") {
+        ambiguous.push(path);
+        // A position's path as the walk builds it: `${path}.${i}` (`.0` at the root).
+        (prop.type as TAtscriptTypeComplex).items.forEach((item, i) => {
+          if (!isDateInput(item)) return;
+          const empty = takesEmpty(item, null) ? null : undefined;
+          startEmpty.set(`${path}.${i}`, { prop: item, empty });
+        });
+      } else if (kind === "union" && soleValueMember(prop) === undefined) {
         ambiguous.push(path);
       }
       return undefined;
@@ -245,7 +256,14 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
     value = primitiveInitFallback(type);
   }
   const data = { value: value as TAtscriptDataType<T> };
-  for (const path of unset) deleteByPath(data, path);
+  // Unset: an object's property is removed, a tuple's position holds `undefined`.
+  // The walk's paths below a tuple at the root start with a dot (`.0`).
+  for (const walked of unset) {
+    const path = walked.startsWith(".") ? walked.slice(1) : walked;
+    const parent = getByPath(data, path.slice(0, Math.max(path.lastIndexOf("."), 0)));
+    if (Array.isArray(parent)) setByPath(data, path, undefined);
+    else deleteByPath(data, path);
+  }
   return data;
 }
 
@@ -279,8 +297,34 @@ function getVariantsDiscriminator(variants: FormUnionVariant[]): TUnionDiscrimin
   return cached;
 }
 
+// The variant a form chose for a union value it built ({@link markUnionVariant}):
+// a hidden own property, so it reads through a reactive proxy and stays out of
+// the value's keys (JSON, diff, validation).
+const CHOSEN_VARIANT = Symbol("atscript-ui.chosen-variant");
+
+/**
+ * Records that `value`, an object or array the form built for a union, holds
+ * variant `index` — the variant the user added or switched to. Its shape alone
+ * may not show it: a new value leaves dates and pickers unset (`{}`, a tuple
+ * `[undefined, undefined]`). {@link detectUnionVariant} reads it first, also
+ * through a reactive proxy. A copy of the value (a clone, a stored row) carries
+ * no mark: it is read off its shape again. Since 0.1.211.
+ *
+ * @internal Shared with `@atscript/vue-form`.
+ */
+export function markUnionVariant(value: unknown, index: number): void {
+  if (value !== null && typeof value === "object" && Object.isExtensible(value)) {
+    Object.defineProperty(value, CHOSEN_VARIANT, { value: index, configurable: true });
+  }
+}
+
 export function detectUnionVariant(value: unknown, variants: FormUnionVariant[]): number {
   if (variants.length <= 1) return 0;
+  const chosen =
+    value !== null && typeof value === "object"
+      ? (value as Record<symbol, unknown>)[CHOSEN_VARIANT]
+      : undefined;
+  if (typeof chosen === "number" && chosen < variants.length) return chosen;
 
   const disc = getVariantsDiscriminator(variants);
   if (disc && value !== null && typeof value === "object") {
@@ -304,4 +348,55 @@ export function detectUnionVariant(value: unknown, variants: FormUnionVariant[])
   }
 
   return 0;
+}
+
+// ── Fields along a data path ────────────────────────────────
+
+/**
+ * The fields `def` renders along `path`, a data path of the form, outermost
+ * first, each with its own path (the form's root field left out): an object's
+ * field, an array's item at an index, a tuple's position, and below a union the
+ * fields of the variant its value in `data` (the `{ value }` container) holds.
+ * Ends where `def` has no field for the rest of the path: the last field is the
+ * one at `path`, or the closest above it. Since 0.1.211.
+ */
+export function fieldsAlongPath(
+  def: FormDef,
+  path: string,
+  data: Record<string, unknown>,
+): { field: FormFieldDef; path: string }[] {
+  const along: { field: FormFieldDef; path: string }[] = [];
+  // `rest`: the path below `field`, which sits at `at`.
+  const below = (field: FormFieldDef, at: string, rest: string): void => {
+    if (!rest) return;
+    if (isObjectField(field)) return among(field.objectDef.fields, at, rest);
+    if (isUnionField(field)) {
+      const v = field.unionVariants[detectUnionVariant(getByPath(data, at), field.unionVariants)];
+      if (v?.def) return among(v.def.fields, at, rest);
+      if (v?.itemField) below(v.itemField, at, rest);
+      return;
+    }
+    const dot = rest.indexOf(".");
+    const index = dot < 0 ? rest : rest.slice(0, dot);
+    if (!INDEX_RE.test(index)) return;
+    const item = isArrayField(field)
+      ? field.itemField
+      : isTupleField(field)
+        ? field.itemFields[Number(index)]
+        : undefined;
+    if (!item) return;
+    const itemAt = joinPath(at, index);
+    along.push({ field: item, path: itemAt });
+    below(item, itemAt, dot < 0 ? "" : rest.slice(dot + 1));
+  };
+  // The one of `fields` (paths below `at`; dotted for an object rendered inline) holding `rest`.
+  const among = (fields: FormFieldDef[], at: string, rest: string): void => {
+    const field = fields.find((f) => f.path && (rest === f.path || rest.startsWith(`${f.path}.`)));
+    if (!field) return;
+    const fieldAt = joinPath(at, field.path);
+    along.push({ field, path: fieldAt });
+    below(field, fieldAt, rest.slice(field.path.length + 1));
+  };
+  below(def.rootField, "", path);
+  return along;
 }

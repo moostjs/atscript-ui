@@ -118,6 +118,7 @@ import {
   setByPath,
   createFormValueResolver,
   detectUnionVariant,
+  fieldsAlongPath, // (def, path, data) → the fields along a data path, outermost first (0.1.211+)
   // validation
   getFormValidator,
   createFieldValidator,

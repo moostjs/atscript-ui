@@ -48,6 +48,14 @@ export function dbAnnotationsPlugin(): TAtscriptPlugin {
                 description: "Optimistic-concurrency version column.",
                 nodeType: ["prop"],
               }),
+              precision: new AnnotationSpec({
+                description: "Decimal precision and scale of the stored column.",
+                nodeType: ["prop"],
+                argument: [
+                  { name: "precision", type: "number" },
+                  { name: "scale", type: "number" },
+                ],
+              }),
             },
             rel: {
               from: new AnnotationSpec({
@@ -64,6 +72,17 @@ export function dbAnnotationsPlugin(): TAtscriptPlugin {
                 description: "Controller path of a value-help dictionary.",
                 nodeType: ["interface"],
                 argument: { name: "path", type: "string" },
+              }),
+            },
+            // Fields a create or an update may not set (`write-mode-form.spec.ts`).
+            writable: {
+              create: new AnnotationSpec({
+                description: "Set by a create only.",
+                nodeType: ["prop"],
+              }),
+              update: new AnnotationSpec({
+                description: "Set by an update only.",
+                nodeType: ["prop"],
               }),
             },
             patch: {

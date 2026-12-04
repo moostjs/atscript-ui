@@ -136,11 +136,12 @@ describe("create form: fields the database fills", () => {
     expect(either.unionVariants[0]!.def!.fields[0]!.prop.optional).toBeFalsy();
     const stamps = field(def, "stamps") as FormArrayFieldDef;
     expect(stamps.itemField.prop.optional).toBeFalsy();
-    // and a new form leaves the top-level and inline ones unset, the tuple's value is built
+    // and a new form leaves the top-level and inline ones unset, the tuple's value is built —
+    // its stamp position unset as a date input (since 0.1.211)
     const data = createFormData(StampedRow).value;
     expect(Object.keys(data)).not.toContain("updatedAt");
     expect(data.trace).toEqual({});
-    expect(data.pair).toEqual([0, ""]);
+    expect(data.pair).toStrictEqual([undefined, ""]);
     // the union's stamp is unset as a date input (since 0.1.209); a field the database
     // fills keeps its seed there
     expect(data.either).toEqual({});

@@ -1047,6 +1047,7 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-form",
     "as-form-error",
     "as-form-error-dismiss",
+    "as-form-error-list",
     "as-form-error-message",
     "as-form-grid",
     "as-form-overlay",

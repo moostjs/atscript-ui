@@ -1,7 +1,9 @@
+import type { TAtscriptAnnotatedType, TAtscriptTypeObject } from "@atscript/typescript/utils";
 import type { FormDef } from "./types";
 import { type FormDiffOptions, type FormFieldChange, buildFormDiff, deepEqual } from "./diff";
 import { applyFormChanges } from "./apply";
 import { deepClone } from "./clone";
+import { resolveOriginalProp } from "./create-form-def";
 import { getByPath, setByPath } from "./path-utils";
 
 // ── Public contract ──────────────────────────────────────────
@@ -113,10 +115,11 @@ export function buildFormRebase(
     const uc = upstreamByPath.get(lc.path);
 
     // SAME-PATH: only a CONFLICT when the two sides landed DIFFERENT values.
-    // Identical after-values on both sides are NOT a conflict — `next` already
-    // holds that value from the upstream clone, so nothing to reapply.
+    // Equal after-values on both sides (by the field's type: a `decimal` "36.00"
+    // equals "36") are NOT a conflict — `next` already holds upstream's value
+    // from the clone, so nothing to reapply.
     if (uc !== undefined) {
-      if (deepEqual(lc.after, uc.after)) continue;
+      if (deepEqual(lc.after, uc.after, changeType(def, lc.path))) continue;
       conflicts.push(lc.path);
       if (conflictMode === "ours") reapply(def, next, lc);
       // 'theirs' → leave `next` at upstream's value (already in the clone).
@@ -150,6 +153,13 @@ export function buildFormRebase(
  */
 function reapply(def: FormDef, next: Record<string, unknown>, lc: FormFieldChange): void {
   applyFormChanges(def, next, [{ ...lc, after: deepClone(lc.after) }]);
+}
+
+/** The annotated type of the field a change `path` names (`""`: a single-leaf root form's own). */
+function changeType(def: FormDef, path: string): TAtscriptAnnotatedType | undefined {
+  return path === ""
+    ? def.type
+    : resolveOriginalProp(def.type as TAtscriptAnnotatedType<TAtscriptTypeObject>, path);
 }
 
 /**

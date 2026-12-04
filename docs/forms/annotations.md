@@ -143,7 +143,7 @@ use `@ui.form.fn.description` (see [Dynamic Fields](/forms/dynamic-fields)).
 
 | Annotation                          | Controls                                                                                                              |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `@ui.form.hidden`                   | hide field — phantom-renders, never visible                                                                           |
+| `@ui.form.hidden`                   | hide field — phantom-renders, never visible; its errors show in the form's banner (since 0.1.211)                     |
 | `@ui.form.disabled`                 | disable input                                                                                                         |
 | `@ui.form.autocomplete 'email'`     | sets HTML `autocomplete=` attribute                                                                                   |
 | `@ui.form.optionalMode 'technical'` | how this optional field is offered: `'business'` a plain input, `'technical'` the "Not set" tri-state (since 0.1.205) |

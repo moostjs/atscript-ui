@@ -117,9 +117,12 @@ declare global {
     "db.default.increment": boolean
     "db.onUpdate.now": boolean
     "db.column.version": boolean
+    "db.column.precision": { precision: number, scale: number }
     "db.rel.from": boolean
     "db.rel.to": boolean
     "db.http.path": string
+    "db.writable.create": boolean
+    "db.writable.update": boolean
     "db.patch.strategy": string
   }
   type AtscriptPrimitiveTags = "never" | "string" | "email" | "phone" | "date" | "isoDate" | "uuid" | "url" | "ipv4" | "ipv6" | "ip" | "char" | "required" | "trimmed" | "number" | "positive" | "negative" | "single" | "double" | "int" | "int8" | "int16" | "int32" | "int64" | "uint8" | "byte" | "uint16" | "port" | "uint32" | "uint64" | "timestamp" | "created" | "updated" | "decimal" | "long" | "boolean" | "true" | "false" | "null" | "void" | "undefined" | "unknown" | "phantom" | "ui" | "action" | "paragraph" | "select" | "radio" | "checkbox"

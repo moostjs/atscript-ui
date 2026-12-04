@@ -56,3 +56,39 @@ export interface NullableDateForm {
     @meta.label 'Seats'
     seats: number | null
 }
+
+/// Strings a new form shows as a date or time input, and plain ones (since 0.1.211).
+export interface NewTextDateForm {
+    @meta.label 'Due'
+    dueOn: string.date
+
+    @meta.label 'Reviewed'
+    reviewedAt: string.isoDate
+
+    @meta.label 'Opens'
+    @ui.form.type 'time'
+    opens: string
+
+    @meta.label 'Shipped'
+    shippedOn: string.date | null
+
+    @meta.label 'Code'
+    @ui.form.type 'text'
+    code: string.date
+
+    @meta.label 'Note'
+    note: string
+}
+
+/// Tuples of date inputs in a new record: a required range of timestamps, one
+/// of a nullable day and a count, and an optional range (since 0.1.211).
+export interface NewRangeForm {
+    @meta.label 'Period'
+    period: [number.timestamp, number.timestamp]
+
+    @meta.label 'Window'
+    window: [string.date | null, number]
+
+    @meta.label 'Pause'
+    pause?: [number.timestamp, number.timestamp]
+}

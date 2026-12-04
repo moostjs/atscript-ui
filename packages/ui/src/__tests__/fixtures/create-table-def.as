@@ -287,8 +287,19 @@ export interface ResolverHelpers {
     secret: string
 }
 
+/// Nullable scalars: a column shows its value's type (since 0.1.211).
+export interface NullableColumns {
+    at: number.timestamp | null
+    reviewed: string.isoDate | null
+    due: string.date | null
+    count: number | null
+    note: string | null
+    tagged: 'a' | 'b' | null
+}
+
 /// One prop per storage kind the filter UI cares about. Backs:
 ///   - "valueKind: ..." tests
+
 export interface ValueKinds {
     ts: number.timestamp
     tsCreated: number.timestamp.created

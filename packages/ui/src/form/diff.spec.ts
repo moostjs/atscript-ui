@@ -9,6 +9,7 @@ import {
   DeepNestedForm,
   DissolvedHolderForm,
   EncryptedArrayForm,
+  ExactNumberForm,
   InlineMergeForm,
   InlineNestedForm,
   IntVersionNavForm,
@@ -530,6 +531,96 @@ describe('buildFormDiff — "" over a stored unset value', () => {
   it('deepEqual still tells "" from unset', () => {
     expect(deepEqual(null, "")).toBe(false);
     expect(deepEqual({}, { a: "" })).toBe(false);
+  });
+});
+
+// ── decimal / long compare by value (since 0.1.211) ─────────
+
+describe("buildFormDiff — decimal / long compare by value", () => {
+  const diff = (before: unknown, after: unknown) =>
+    buildFormDiff(createFormDef(ExactNumberForm), wrap(before), wrap(after));
+
+  // WHY: the decimal input pads a commit to the column scale ("36.00") while the store re-reads "36" —
+  // one value, never dirty. Only the declared type compares by value: in a text field they differ.
+  it('a decimal field: "36" → "36.00" is no change; "36" → "36.5" is one; a string "36" → "36.00" is one', () => {
+    const r = diff(
+      { price: "36", discount: "5", totals: { net: "1" }, code: "36" },
+      { price: "36.00", discount: "5.0", totals: { net: "1.00" }, code: "36" },
+    );
+    expect(r.isDirty).toBe(false);
+    expect(r.changes).toEqual([]);
+    expect(r.patch).toEqual({});
+
+    expect(diff({ price: "36" }, { price: "36.5" }).patch).toEqual({ price: "36.5" });
+    expect(diff({ discount: "5" }, { discount: null }).patch).toEqual({ discount: null });
+    expect(diff({ code: "36" }, { code: "36.00" }).patch).toEqual({ code: "36.00" });
+  });
+
+  // WHY: a long held as a JS number (data the app seeds) and the store's text are one value.
+  it('a long field: "7" and 7 are one value; "7" → "8" is a change', () => {
+    expect(diff({ count: "7" }, { count: 7 }).isDirty).toBe(false);
+    expect(diff({ count: "7" }, { count: "8" }).patch).toEqual({ count: "8" });
+  });
+
+  // WHY: a single-leaf root form compares by its own type too.
+  it("a decimal root form: no change by value", () => {
+    const def = createFormDef(prop(ExactNumberForm, "price"));
+    expect(buildFormDiff(def, wrap("36"), wrap("36.00")).isDirty).toBe(false);
+  });
+
+  // WHY: order lines are the common case — a row whose price only changed its text is no change, no $update.
+  it("array rows: a price by value — unkeyed, keyed, and a merge $update without the price", () => {
+    const r = diff(
+      { lines: [{ price: "36" }], items: [{ sku: "A", qty: 1, price: "36" }] },
+      { lines: [{ price: "36.00" }], items: [{ sku: "A", qty: 1, price: "36.00" }] },
+    );
+    expect(r.isDirty).toBe(false);
+    expect(r.patch).toEqual({});
+
+    const edited = diff(
+      {
+        items: [
+          { sku: "A", qty: 1, price: "36" },
+          { sku: "B", qty: 1, price: "5" },
+        ],
+        mergedItems: [{ sku: "A", qty: 1, price: "36" }],
+      },
+      {
+        items: [
+          { sku: "A", qty: 1, price: "36.00" },
+          { sku: "B", qty: 1, price: "6.00" },
+        ],
+        mergedItems: [{ sku: "A", qty: 2, price: "36.00" }],
+      },
+    );
+    expect(edited.patch).toEqual({
+      items: { $update: [{ sku: "B", qty: 1, price: "6.00" }] },
+      mergedItems: { $update: [{ sku: "A", qty: 2 }] },
+    });
+  });
+
+  // WHY: a decimal[] holds values — the same numbers in other text are no change; a uniqueItems set adds by value.
+  it("a decimal[]: no change by value; a uniqueItems one inserts only the new value", () => {
+    expect(diff({ rates: ["36", "5"] }, { rates: ["36.00", "5.0"] }).isDirty).toBe(false);
+    expect(diff({ levels: ["36", "5"] }, { levels: ["36.00", "5", "7"] }).patch).toEqual({
+      levels: { $insert: ["7"] },
+    });
+  });
+
+  // WHY: deepEqual is public — without a type it stays strict; with one it follows the type at every depth.
+  it("deepEqual(a, b, type): by value for decimal / long at any depth, strict without a type or for text", () => {
+    expect(deepEqual("36", "36.00")).toBe(false);
+    expect(deepEqual("36", "36.00", prop(ExactNumberForm, "price"))).toBe(true);
+    expect(deepEqual("36", "36.00", prop(ExactNumberForm, "code"))).toBe(false);
+    expect(deepEqual("5", "5.0", prop(ExactNumberForm, "discount"))).toBe(true);
+    expect(deepEqual("abc", "abc ", prop(ExactNumberForm, "price"))).toBe(false);
+    expect(deepEqual({ price: "36" }, { price: "36.00" }, ExactNumberForm)).toBe(true);
+    expect(deepEqual([{ price: "36" }], [{ price: "36.00" }], prop(ExactNumberForm, "lines"))).toBe(
+      true,
+    );
+    // a tuple by position: the decimal by value, the string as text
+    expect(deepEqual(["1", "a"], ["1.0", "a"], prop(ExactNumberForm, "range"))).toBe(true);
+    expect(deepEqual(["1", "1"], ["1", "1.0"], prop(ExactNumberForm, "range"))).toBe(false);
   });
 });
 

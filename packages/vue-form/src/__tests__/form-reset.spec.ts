@@ -198,7 +198,11 @@ describe("form reset (since 0.1.177)", () => {
     expect(formData.value.count).toBe(0);
     expect(formData.value.active).toBe(false);
     expect(formData.value.status).toBe("draft");
-    expect(ResetForm.validator().validate(formData.value, true)).toBe(true);
+    // A required date input starts unset (since 0.1.211, strings too): the rest passes as reset.
+    expect(formData.value.due).toBeUndefined();
+    expect(ResetForm.validator().validate({ ...formData.value, due: "2026-12-04" }, true)).toBe(
+      true,
+    );
   });
 
   it("clears the errors and touched state of the edited fields", async () => {
@@ -213,10 +217,13 @@ describe("form reset (since 0.1.177)", () => {
     await nextTick();
     expect(errorOf(wrapper, "Count")).toBe("");
 
-    // A later submit validates the reset data — no stale error comes back.
+    // A later submit validates the reset data — no stale error comes back; only the
+    // required date input, unset after a reset (since 0.1.211), is refused.
     vm.submit();
     await nextTick();
-    expect(wrapper.findAll(".as-error-slot").filter((e) => e.text() !== "")).toHaveLength(0);
+    expect(errorOf(wrapper, "Count")).toBe("");
+    expect(wrapper.findAll(".as-error-slot").filter((e) => e.text() !== "")).toHaveLength(1);
+    expect(errorOf(wrapper, "Due")).not.toBe("");
   });
 
   // `reset()` restores the type defaults (docs/forms/validation.md), not the

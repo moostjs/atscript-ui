@@ -103,7 +103,7 @@ container — see the normalized data live, as a submit does
 
 `data` is the model value itself, not the `{ value }` container passed as `formData`, and is typed that way (`TAsFormValue<typeof formData>`; typed correctly since 0.1.164). With `createAsFormDef(Product)`, a `save(product: Product)` handler binds directly: `@submit="save"`. Slots get the container as `data` (`data.value` is the model). Navigation fields the form leaves out (`@db.rel.*` without any `@ui.form.*`) are absent from the `submit` payload.
 
-**Slots**: `form.header`, `form.before`, `form.after`, `form.error`, `form.submit`, `form.footer`, `form.loading`. Every slot receives the unified `slotProps` bag (see [`useAsForm` return](#useasform-options)); `form.error` also gets `message` / `dismiss`, `form.submit` also gets `text`. See [Forms — Slots & the slotProps bag](/forms/customization#slots-the-slotprops-bag).
+**Slots**: `form.header`, `form.before`, `form.after`, `form.error`, `form.submit`, `form.footer`, `form.loading`. Every slot receives the unified `slotProps` bag (see [`useAsForm` return](#useasform-options)); `form.error` also gets `message` / `dismiss`, `form.submit` also gets `text`. `form.error` renders while the form has a form-level error or errors of hidden fields (`hiddenErrors`, since 0.1.211; `message` is then `undefined` when only hidden fields err — see [Errors of hidden fields](/forms/validation#errors-of-hidden-fields)). See [Forms — Slots & the slotProps bag](/forms/customization#slots-the-slotprops-bag).
 
 ### `AsField`
 
@@ -410,6 +410,13 @@ type TAsFormValue<TFormData> = 0 extends 1 & TFormData
 /** One validation error of a submit (`__form` for a failing `@ui.form.validate` on the interface). Since 0.1.182. */
 type TAsFormError = { path: string; message: string };
 
+/**
+ * An error of a field hidden where it is (`@ui.form.hidden` / `@ui.form.fn.hidden`, its own or
+ * an enclosing field's), listed by the form's banner as `<label>: <message>`. `label` is the
+ * field's own label (`@ui.form.fn.label` / `@meta.label`, else its name) — an array item or tuple position without one is named in context: its array's label, numbered `#n`. Since 0.1.211.
+ */
+type TAsHiddenError = { path: string; label: string; message: string };
+
 /** What a submit returns. With `firstValidation: "none"` it is always `ok: true`. Since 0.1.182. */
 type TAsFormSubmitResult<TFormData> =
   | { ok: true; data: TAsFormValue<TFormData> }
@@ -423,6 +430,12 @@ interface UseAsFormReturn<TFormData, TFormContext> {
   data: ComputedRef<TFormData>;
   errors: ComputedRef<Record<string, string | undefined> | undefined>;
   formError: ComputedRef<string | undefined>;
+  /**
+   * The errors of hidden fields — every source, at the field's path or below it, rendered or
+   * not — that the banner lists below `formError`; `[]` while the banner is dismissed. See
+   * [Errors of hidden fields](/forms/validation#errors-of-hidden-fields). Since 0.1.211.
+   */
+  hiddenErrors: ComputedRef<TAsHiddenError[]>;
   internalErrors: Ref<Record<string, string>>;
   /**
    * The form's fields back to a new form's values, errors cleared — see [What `reset()` does](/forms/validation#what-reset-does).
@@ -453,6 +466,7 @@ interface UseAsFormReturn<TFormData, TFormContext> {
     data: TFormData;
     errors: Record<string, string | undefined> | undefined;
     formError: string | undefined;
+    hiddenErrors: TAsHiddenError[]; // since 0.1.211
     disabled: boolean;
     loading: boolean;
     submitText: string;
@@ -525,7 +539,7 @@ fails; a path keeps its first error. Without `submitValidator` it runs every
 registered field's rules. It returns `true` or the `{ path, message }[]` list.
 _Since 0.1.208_ — before, a `submitValidator` replaced the fields' rules: a
 control's own rule showed its message after a submit but did not block it.
-A hidden field's rules never run (see [`useAsField`](#useasfield-opts); since 0.1.210).
+The rules a control registers under a hidden field never run (see [`useAsField`](#useasfield-opts); since 0.1.210).
 
 Its `reset()` runs each registered field's `resetValue` (only where one was passed to `useAsField`), then clears the error state; it does not write field values. The form data's reset to a new form's values is `useAsForm`'s `reset()`.
 
@@ -660,8 +674,11 @@ it ([`useAsState`](#useasstate-options)'s `submit()`; since 0.1.208). Never whil
 the field is hidden — by its own `@ui.form.hidden` / `@ui.form.fn.hidden` or an
 enclosing field's: `<AsField>` tells the controls it renders, so a control of
 your own needs nothing for it; shown again, the rules run again. The form's
-validator still judges a hidden field's value. _Since 0.1.210_ — before, a
-hidden control's rule refused the submit with a message nobody could see.
+validator still judges a hidden field's value, at submit and live, and the
+form's banner lists its errors
+([Errors of hidden fields](/forms/validation#errors-of-hidden-fields); since
+0.1.211). _Since 0.1.210_ — before, a hidden control's rule refused the submit
+with a message nobody could see.
 
 ### `useAsArray(field, locked?)`
 
@@ -838,7 +855,10 @@ hidden semantics: static `@ui.form.hidden` hides unconditionally; dynamic
 `@ui.form.fn.hidden` resolves against the field's live fn scope. Subscribes to
 form data only when some field actually carries a `fn.hidden` key. `fields` is a
 `MaybeRefOrGetter` — pass a getter to stay reactive. `fn.hidden` resolution
-requires `installDynamicResolver()` from `@atscript/ui-fns`.
+requires `installDynamicResolver()` from `@atscript/ui-fns`. A field left out
+this way loses no error: the form's banner lists the errors of hidden fields,
+rendered or not (since 0.1.211; see
+[Errors of hidden fields](/forms/validation#errors-of-hidden-fields)).
 
 ```typescript
 function useAsVisibleFields(
@@ -977,7 +997,7 @@ function useAsFocusFirstAfter(onToggleOptional?: (enabled: boolean) => void): {
 
 ### `useAsDate(options)`
 
-Handles ISO ↔ display conversion for `<AsDate>` / `<AsDatetime>` / `<AsTime>`. A picked date is committed in the field's storage shape: text for a `string`-stored date, epoch-ms otherwise. Pass `prop: field.prop` so an unset `string.date` field gets text too; without `prop`, the value the field holds decides. `prop` is available since 0.1.205.
+Handles ISO ↔ display conversion for `<AsDate>` / `<AsDatetime>` / `<AsTime>`. A picked date is committed in the field's storage shape: text for a `string`-stored date (a `T | null` of one too), in its stored type's format — the ISO instant (`toISOString()`, e.g. `2026-12-04T08:30:00.000Z`) for a `string.isoDate`, `YYYY-MM-DD` for a `string.date`, whatever the input (since 0.1.211; a `string.isoDate` got the input's zone-less `2026-12-04T09:30`, which its pattern refuses), the input's own text for other strings — epoch-ms otherwise. Pass `prop: field.prop` so an unset `string.date` field gets text too; without `prop`, the value the field holds decides. `prop` is available since 0.1.205.
 
 ```typescript
 function useAsDate(options: UseAsDateOptions): UseAsDateReturn;

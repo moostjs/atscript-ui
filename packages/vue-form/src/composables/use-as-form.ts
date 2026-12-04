@@ -15,19 +15,25 @@ import {
   createFormValueResolver,
   deepEqual,
   deleteByPath,
+  fieldsAlongPath,
   getByPath,
   getDeclaredFormAction,
   setByPath,
   getFormValidator,
+  hasFieldMeta,
+  isFieldHidden,
   iteratePathAncestors,
   mergeErrorMaps,
   normalizeLoadedEmpty,
   formPayload,
   omitPaths,
+  resolveFieldProp,
   resolveFormProp,
   META_DESCRIPTION,
   META_LABEL,
   UI_FORM_FN_DESCRIPTION,
+  UI_FORM_FN_HIDDEN,
+  UI_FORM_FN_LABEL,
   UI_FORM_FN_SUBMIT_DISABLED,
   UI_FORM_FN_SUBMIT_TEXT,
   UI_FORM_FN_TITLE,
@@ -35,10 +41,11 @@ import {
   type ClientFactory,
   type FormDef,
   type FormDiffOptions,
+  type FormFieldDef,
   type FormFieldChange,
   type TOptionalMode,
 } from "@atscript/ui";
-import type { TFnScope } from "@atscript/ui-fns";
+import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
 import {
   ACTION_HANDLER_KEY,
   CHANGE_HANDLER_KEY,
@@ -63,10 +70,11 @@ import {
 } from "./use-as-nested-sections-store";
 import { CLIENT_FACTORY_KEY } from "./use-as-value-help";
 import { useAsExternalErrors } from "./use-as-external-errors";
+import { emptyScope } from "./use-as-field-scope";
 import { useAsState } from "./use-as-state";
 import { fieldDisplayText, type UseAsDataReturn } from "./use-as-data";
 import { useAsTexts } from "./use-as-locale";
-import type { TAsFormError, TFormState } from "./types";
+import type { TAsFormError, TAsHiddenError, TFormState } from "./types";
 import type { TAsChangeType, TAsComponentProps, TAsTypeComponents } from "../components/types";
 
 /**
@@ -198,6 +206,15 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    * external `__form` error.
    */
   formError: ComputedRef<string | undefined>;
+  /**
+   * The errors of the fields hidden where they are — by their own
+   * `@ui.form.hidden` / `@ui.form.fn.hidden` or an enclosing field's, rendered
+   * or not — each with the field's label (post banner-dismissal): what the
+   * form's banner lists below {@link formError}. Every source counts — a
+   * submit, live validation, a server error at the path or below the field.
+   * Since 0.1.211.
+   */
+  hiddenErrors: ComputedRef<TAsHiddenError[]>;
   /** Errors discovered by the local validator on the most-recent submit. */
   internalErrors: Ref<Record<string, string>>;
   /**
@@ -256,6 +273,8 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     data: TFormData;
     errors: Record<string, string | undefined> | undefined;
     formError: string | undefined;
+    /** The hidden fields' errors the banner lists (`hiddenErrors`). Since 0.1.211. */
+    hiddenErrors: TAsHiddenError[];
     disabled: boolean;
     loading: boolean;
     submitText: string;
@@ -306,7 +325,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
   invokeAction: (name: string) => void;
   /** Dismiss a single external leaf error. */
   dismissError: (path: string) => void;
-  /** Dismiss the form-level banner. */
+  /** Dismiss the form-level banner (its `formError` and `hiddenErrors`). */
   dismissFormError: () => void;
   /** Form-context getter (mirrors `options.formContext()`). */
   formContext: ComputedRef<TFormContext | undefined>;
@@ -477,19 +496,21 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   const sectionsStore = useAsNestedSectionsStore() ?? provideAsNestedSectionsStore();
 
   // External (post-dismissal) + submit-time + LIVE field errors merged into a
-  // single map. Drives both the descendant-count badges and the auto-open
-  // watcher. For a path with a MOUNTED field, the field's own displayed error
-  // (`liveErrors`) is the truth — the submit-time entry is dropped, so fixing
-  // the value (typed OR programmatic, e.g. a swap of the loaded row)
-  // clears the badge without waiting for another submit. Submit-time entries
-  // survive only for paths no mounted field owns (a not-selected union
-  // variant, an optional-disabled subtree).
+  // single map. Drives the descendant-count badges, the auto-open watcher and
+  // the hidden fields' errors of the banner. For a path with a MOUNTED field,
+  // the field's own displayed error (`liveErrors`) is the truth — the
+  // submit-time entry is dropped, so fixing the value (typed OR programmatic,
+  // e.g. a swap of the loaded row) clears the badge without waiting for
+  // another submit. Submit-time entries survive only for paths no mounted
+  // field owns (a not-selected union variant, an optional-disabled subtree, a
+  // hidden field a renderer leaves out). A path's message is the one its field
+  // shows: a server error over its own.
   const internalErrors = ref<Record<string, string>>({});
   const orphanInternalErrors = computed(() =>
     omitPaths(internalErrors.value, registeredPaths.value),
   );
   const allErrors = computed(() =>
-    mergeErrorMaps(ext.effective.value, orphanInternalErrors.value, liveErrors.value),
+    mergeErrorMaps(orphanInternalErrors.value, liveErrors.value, ext.effective.value),
   );
 
   // Full clear = per-field state (touched/blur/submit/external) AND the
@@ -497,7 +518,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // would keep counting errors no field displays anymore.
   function clearErrors() {
     internalErrors.value = {};
-    rootErrorDismissed.value = false;
+    bannerDismissed.value = false;
     clearFieldErrors();
   }
 
@@ -506,17 +527,21 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // field's path `""`. The root field validates live once the form has been
   // submitted, so its displayed error is the up-to-date form-level rule
   // verdict; it wins over a (possibly stale) external `__form` error. The
-  // banner's dismiss hides both until the next submit — or until
-  // `reset` / `revert` / `clearErrors` re-arm it: a later whole-value replacement
-  // re-touches the root field, so its error can go live without a submit.
+  // banner's dismiss hides both, and the hidden fields' errors, until the next
+  // submit — or until `reset` / `revert` / `clearErrors` or a fresh `errors`
+  // object re-arm it: a later whole-value replacement re-touches the root
+  // field, so its error can go live without a submit.
   // `internalErrors.__form` is intentionally not read here (the banner shows
   // the root field's live error); `__form` is kept for the emitted `error`.
-  const rootErrorDismissed = ref(false);
+  // Dismissed while both hold: `bannerDismissed` (the next submit / reset /
+  // revert / clearErrors clears it) and `ext`'s dismissal (a fresh `errors` clears it).
+  const bannerDismissed = ref(false);
+  const bannerHidden = () => bannerDismissed.value && ext.isFormDismissed.value;
   const formError = computed<string | undefined>(
-    () => (rootErrorDismissed.value ? undefined : liveErrors.value[""]) ?? ext.formError.value,
+    () => (bannerHidden() ? undefined : liveErrors.value[""]) ?? ext.formError.value,
   );
   function dismissFormError() {
-    rootErrorDismissed.value = true;
+    bannerDismissed.value = true;
     ext.dismissForm();
   }
 
@@ -530,7 +555,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // mounted; the caller then clears the fields' state.
   async function writeFields(source: Record<string, unknown>) {
     internalErrors.value = {};
-    rootErrorDismissed.value = false;
+    bannerDismissed.value = false;
     const container = data.value as Record<string, unknown>;
     const errorPaths = Object.keys(ext.effective.value ?? {});
     const before = errorPaths.map((path) => getByPath(container, path));
@@ -659,6 +684,56 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   const title = computed(() => resolveRootProp(UI_FORM_FN_TITLE, META_LABEL));
   const description = computed(() => resolveRootProp(UI_FORM_FN_DESCRIPTION, META_DESCRIPTION));
 
+  // ── Errors of hidden fields (banner, since 0.1.211) ────────
+  // The server raises them too, so a hidden field's errors are not dropped:
+  // each error at a field hidden there — by its own `@ui.form.hidden` /
+  // `@ui.form.fn.hidden` or an enclosing field's, judged as `<AsField>` judges
+  // it — shows in the banner with the field's label. Read off the def, so a
+  // renderer that leaves a hidden field out (`useAsVisibleFields`) loses none.
+  // An unchanged list keeps its identity, so the slot props stay put.
+  const hiddenErrors = computed<TAsHiddenError[]>((prev) => {
+    const list: TAsHiddenError[] = [];
+    if (!bannerHidden()) {
+      for (const [path, message] of Object.entries(allErrors.value)) {
+        const along = fieldsAlongPath(options.def(), path, data.value as Record<string, unknown>);
+        if (along.some((at) => isFieldHidden(at.field.prop, scopeIf(UI_FORM_FN_HIDDEN, at)))) {
+          list.push({ path, label: labelAlong(along, along.length - 1), message });
+        }
+      }
+    }
+    return prev && deepEqual(prev, list) ? prev : list;
+  });
+  // The fn scope of the field at `at.path`, built only when the field has
+  // `fnKey` (presence-gated, as `useAsFieldScope().resolveProp`): a static read
+  // takes the inert `emptyScope` and reads no value, so typing in a field with
+  // an error recomputes nothing here. `withEntry`: with the field's `entry`.
+  function scopeIf(
+    fnKey: string,
+    at: { field: FormFieldDef; path: string },
+    withEntry = false,
+  ): Record<string, unknown> {
+    if (!hasFieldMeta(at.field.prop, fnKey))
+      return emptyScope as unknown as Record<string, unknown>;
+    const base = { ...ctx.value, v: getByPath(data.value as Record<string, unknown>, at.path) };
+    if (!withEntry) return base;
+    const scope = buildFieldEntry(at.field, base as unknown as TFnScope, at.path, {
+      modelT: modelT(),
+    });
+    return scope as unknown as Record<string, unknown>;
+  }
+  // The label `along[i]`'s field shows (`@ui.form.fn.label` / `@meta.label`, else
+  // its name); an array item or a tuple position without one: its array's, numbered.
+  function labelAlong(along: { field: FormFieldDef; path: string }[], i: number): string {
+    const at = along[i]!;
+    const scope = scopeIf(UI_FORM_FN_LABEL, at, true);
+    const label =
+      resolveFieldProp<string>(at.field.prop, UI_FORM_FN_LABEL, META_LABEL, scope, {
+        t: modelT(),
+      }) || at.field.name;
+    if (label || i === 0) return label;
+    return `${labelAlong(along, i - 1)} #${Number(at.path.slice(at.path.lastIndexOf(".") + 1)) + 1}`;
+  }
+
   // The text a field's value shows as — `useAsData().displayText`, siblings read from the data.
   const displayText = fieldDisplayText(formState, (path) =>
     getByPath(data.value as Record<string, unknown>, path),
@@ -674,6 +749,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     data: data.value,
     errors: ext.effective.value,
     formError: formError.value,
+    hiddenErrors: hiddenErrors.value,
     disabled: submitDisabled.value,
     loading: options.loading?.() === true,
     submitText: submitText.value,
@@ -734,7 +810,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
 
   // ── Submit ────────────────────────────────────────────────
   function onSubmit(): TAsFormSubmitResult<TFormData> {
-    rootErrorDismissed.value = false;
+    bannerDismissed.value = false;
     // `@normalize.*` (trim, case) applies to what is validated and submitted,
     // as on the server; the form keeps showing what the user typed.
     const data = formValidator.value.normalize(domainData());
@@ -757,6 +833,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     data,
     errors: ext.effective,
     formError,
+    hiddenErrors,
     internalErrors,
     reset,
     revert,

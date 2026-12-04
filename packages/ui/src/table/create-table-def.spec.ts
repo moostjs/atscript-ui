@@ -394,6 +394,31 @@ describe("createTableDef", () => {
     expect(def.columns.find((c) => c.path === "createdAt")!.type).toBe("datetime");
   });
 
+  it("`string.date` → cell-type 'date', `string.isoDate` → 'datetime' (formatted, not raw text)", async () => {
+    const { ValueKinds } = await import(F);
+    const meta = buildMeta(serializeAnnotatedType(ValueKinds), ["dateStr", "isoStr", "text"]);
+    const def = createTableDef(meta);
+    expect(def.columns.find((c) => c.path === "dateStr")!.type).toBe("date");
+    expect(def.columns.find((c) => c.path === "isoStr")!.type).toBe("datetime");
+    expect(def.columns.find((c) => c.path === "text")!.type).toBe("text");
+  });
+
+  // WHY: a `T | null` column got the cell type "union", so a nullable timestamp showed its raw
+  // epoch milliseconds and a nullable date its raw text, while its filter was a date filter.
+  it("a `T | null` column takes its value's cell type", async () => {
+    const { NullableColumns } = await import(F);
+    const names = ["at", "reviewed", "due", "count", "note", "tagged"];
+    const def = createTableDef(buildMeta(serializeAnnotatedType(NullableColumns), names));
+    expect(names.map((n) => def.columns.find((c) => c.path === n)!.type)).toEqual([
+      "datetime",
+      "datetime",
+      "date",
+      "number",
+      "text",
+      "enum",
+    ]);
+  });
+
   it("plain number (no timestamp tag) stays cell-type 'number'", async () => {
     const { WithCount } = await import(F);
     const meta = buildMeta(serializeAnnotatedType(WithCount), ["count"]);

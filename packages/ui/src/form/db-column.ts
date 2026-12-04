@@ -2,7 +2,11 @@ import { isDefaultedOnInsert, isServerStampedOnUpdate, writableIn } from "@atscr
 import type { TAtscriptAnnotatedType, TAtscriptTypeComplex } from "@atscript/typescript/utils";
 import { isEmptyMember } from "../value-help/extract-literals";
 
-/** The one non-`null` / `undefined` member of a (nested) union, if there is exactly one. */
+/**
+ * The one non-`null` / `undefined` member of a (nested) union, if there is exactly one.
+ *
+ * @internal Shared with `@atscript/vue-form`.
+ */
 export function soleValueMember(prop: TAtscriptAnnotatedType): TAtscriptAnnotatedType | undefined {
   if (prop.type.kind !== "union") return undefined;
   const members = new Set<TAtscriptAnnotatedType>();
@@ -46,11 +50,11 @@ export function isDbDefaulted(prop: TAtscriptAnnotatedType): boolean {
  * on an insert (`"create"`) a `@db.writable.update` one; on an update
  * (`"edit"`) a `@db.writable.create` one or an update-stamped one, read as
  * {@link columnHas} reads it. `undefined` (below a tuple or a union of several
- * types): none.
+ * types) and `"none"` (below a server-owned field): none.
  */
 export function unwritable(
   prop: TAtscriptAnnotatedType,
-  write: "create" | "edit" | undefined,
+  write: "create" | "edit" | "none" | undefined,
 ): boolean {
   if (write === "create") return !writableIn(prop.metadata, "insert");
   return (

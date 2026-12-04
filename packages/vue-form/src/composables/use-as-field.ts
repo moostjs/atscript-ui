@@ -6,7 +6,6 @@ import {
   unref,
   watch,
   type ComputedRef,
-  type MaybeRef,
   type WritableComputedRef,
 } from "vue";
 import {
@@ -66,29 +65,31 @@ export interface UseAsFieldReturn<TValue = any> {
 export function useAsField<TValue = any, TFormData = any, TContext = any>(
   opts: UseAsFieldOptions<TValue, TFormData, TContext>,
 ): UseAsFieldReturn<TValue> {
-  return fieldState(opts, false, inject(HIDDEN_KEY, undefined));
+  return fieldState(opts, false);
 }
 
 /**
  * `<AsField>`'s field state (internal): its one rule is the form validator's
  * verdict on the field, which a submit running that validator has already —
- * so the submit leaves the rule out ({@link TValidatedRegistration}).
- * `hidden`: the field's own hidden flag or an enclosing field's.
+ * so the submit leaves the rule out ({@link TValidatedRegistration}). It runs
+ * while the field is hidden too, as the form validator judges a hidden field:
+ * the form's banner shows its error (since 0.1.211).
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function useAsValidatedField<TValue = any>(
   opts: UseAsFieldOptions<TValue>,
-  hidden: MaybeRef<boolean>,
 ): UseAsFieldReturn<TValue> {
-  return fieldState(opts, true, hidden);
+  return fieldState(opts, true);
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function fieldState<TValue = any, TFormData = any, TContext = any>(
   opts: UseAsFieldOptions<TValue, TFormData, TContext>,
   validated: boolean,
-  hidden: MaybeRef<boolean> | undefined,
 ): UseAsFieldReturn<TValue> {
+  // A control's rules never run under a hidden field (its own flag or an
+  // enclosing field's); `<AsField>`'s own verdict (`validated`) still does.
+  const hidden = validated ? undefined : inject(HIDDEN_KEY, undefined);
   // None outside a form: read with a default, as Vue warns "injection not found" without one.
   const formState = inject(FORM_STATE_KEY, undefined);
   const formData = inject(FORM_DATA_KEY, undefined) as
