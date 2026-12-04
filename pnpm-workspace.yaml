@@ -3,8 +3,8 @@ packages:
   - docs
 
 catalog:
-  "@aooth/arbac": ^0.2.45
-  "@aooth/arbac-moost": ^0.2.45
+  "@aooth/arbac": ^0.2.46
+  "@aooth/arbac-moost": ^0.2.46
   "@atscript/core": ^0.2.35
   "@atscript/db": ^0.1.213
   "@atscript/db-client": ^0.1.213
