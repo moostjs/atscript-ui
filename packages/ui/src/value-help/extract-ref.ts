@@ -3,13 +3,12 @@ import {
   DB_HTTP_PATH,
   DB_REL_FK,
   UI_FORM_COMPONENT,
-  UI_FORM_TYPE,
-  UI_TYPE,
   UI_VALUE_HELP,
   UI_VALUE_HELP_COLUMN,
   UI_VALUE_HELP_FILL,
   UI_VALUE_HELP_LABEL,
 } from "../shared/annotation-keys";
+import { declaredFieldType } from "../shared/field-resolver";
 import { valueHelpFilter } from "./filter-tree";
 import type { ValueHelpInfo } from "./types";
 
@@ -176,10 +175,8 @@ const PICKER_TYPES = new Set(["ref", "select", "radio"]);
 export function isValueHelpPicker(prop: TAtscriptAnnotatedType): boolean {
   if (prop.type.kind !== "" || extractValueHelp(prop) === undefined) return false;
   if (prop.metadata.has(UI_FORM_COMPONENT)) return true;
-  const declared = (prop.metadata.get(UI_FORM_TYPE) ?? prop.metadata.get(UI_TYPE)) as
-    | string
-    | undefined;
-  return declared === undefined || declared === "tags" || PICKER_TYPES.has(declared);
+  const declared = declaredFieldType(prop);
+  return declared === undefined || PICKER_TYPES.has(declared);
 }
 
 /**

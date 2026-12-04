@@ -2184,7 +2184,8 @@ export function useTableContext(): TableContext {
  * external composables that probe for context).
  */
 export function useTableContextOptional(): TableContext | undefined {
-  return inject<TableContext>(TABLE_KEY);
+  // With a default: Vue warns "injection not found" without one.
+  return inject<TableContext | undefined>(TABLE_KEY, undefined);
 }
 
 /**

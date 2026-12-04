@@ -66,6 +66,16 @@ cleared. A technical form empties it to `undefined`: the form accepts it, but
 `getPatch()` sends `null` for a stored value, which the server refuses.
 :::
 
+#### A required field left empty
+
+_Since 0.1.209._ A required field of any input kind left empty — `undefined`,
+or `null` its type refuses (a `T | null` takes `null`) — fails with code
+`REQUIRED`: "Must not be empty", or the field's `@expect.message`, not its
+type error (`"Expected number, got undefined"`). The verdict is the type's own,
+worded as a missing value, so the [required marker](#the-required-marker)
+follows it. A `@meta.required` field keeps its own message. A picker's `""`
+[counts as unpicked](/forms/references#in-a-new-form) on a foreign key.
+
 ### Layer 3: `@ui.form.validate`
 
 Custom JS expression evaluated against `(value, data, context)`. Return
@@ -563,6 +573,11 @@ For arrays / unions / structured fields the dismissal still works —
 any descendant mutation drops the ancestor error from the internal
 map too.
 
+A `@atscript/db` 400 lists one entry per field, with its `path` — a
+`FIELD_NOT_WRITABLE` refusal of a [field the write may not set](/api/ui#a-form-per-write-mode)
+included: map the entries by path (see the
+[canonical example](/forms/canonical-example#server-field-errors-land-on-the-fields)).
+
 If your host maintains its own `serverErrors` map and prunes entries
 as they get resolved, use
 [`omitPaths(errors, paths)`](/api/ui#error-map-utilities) from
@@ -697,6 +712,12 @@ formRef.value?.setErrors({ "address.street": "Unknown address" });
 - a field the database fills ([`@db.default*`](#fields-the-database-fills))
   is unset without a `@meta.default` / `@ui.form.fn.value` default — on an
   edit form too, which a reset turns into a new record's form (since 0.1.206);
+- a number shown as a date or time input — `number.timestamp`, or a number
+  with `@ui.form.type 'date'` / `'datetime'` / `'time'` — is unset without a
+  default, `null` if a required `T | null` (since 0.1.209; see
+  [`createFormData`](/api/ui#createformdata-type-resolver));
+- a `@db.writable.update` field is unset, its default too: an insert never
+  sets it (since 0.1.209);
 - optional fields without a default are absent — an optional object or
   union that was switched on is off again;
 - rows added to an array are gone;

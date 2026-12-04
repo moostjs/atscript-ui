@@ -10,7 +10,9 @@ import { META_DEFAULT, UI_FORM_FN_VALUE } from "../shared/annotation-keys";
 import { resolveFieldProp } from "../shared/field-resolver";
 import { isExactNumberText } from "../shared/exact-number";
 import { isValueHelpPicker } from "../value-help/extract-ref";
-import { isDbDefaulted, soleValueMember } from "./db-column";
+import { isDbDefaulted, soleValueMember, unwritable } from "./db-column";
+import { isNumberDateInput } from "./field-type";
+import { takesEmpty } from "./optional-mode";
 
 // ── Path utilities ──────────────────────────────────────────
 
@@ -178,17 +180,28 @@ function primitiveInitFallback(prop: TAtscriptAnnotatedType): unknown {
 export function createFormData<T extends TAtscriptAnnotatedType>(
   type: T,
   resolver?: TFormValueResolver,
+  opts?: {
+    /**
+     * `type` is a value a form adds — an array item, a tuple position, a
+     * union variant switched to: a number it renders as a date or time input
+     * starts unset, as such a property does. Since 0.1.209.
+     */
+    added?: boolean;
+  },
 ): { value: TAtscriptDataType<T> } {
   const resolve = resolver ?? defaultValueResolver;
-  // Properties that start unset unless they have a default: a scalar the form
-  // renders as a value-help picker (the structural `0` / `""` is never a valid
-  // key; a union-typed field is no picker) and a field the database fills
-  // (`@db.default*`; a new record leaves it to the database, as a create form
-  // does — not below a tuple or a union of several types, where it fills none).
-  // Only a named property of an object built here — not `type` itself (an
-  // optional field switched on keeps its value), an array item or a tuple
-  // position.
-  const startUnset = new Map<string, TAtscriptAnnotatedType>();
+  // Properties that start empty unless they have a default — unset, or `null`
+  // when a required one's type takes it (`T | null`; since 0.1.209): a scalar
+  // the form renders as a value-help picker (the structural `0` / `""` is
+  // never a valid key; a union-typed field is no picker) and a number it
+  // renders as a date or time input ({@link isNumberDateInput}). Unset: a
+  // field a new record leaves to the database (`@db.default*`), as a create
+  // form does; not below a tuple or a union of several types, where it fills
+  // none. Only a named property of an object built here — not an array item,
+  // a tuple position or `type` itself (an optional field switched on keeps its
+  // value) — and an `added` date input.
+  const startEmpty = new Map<string, { prop: TAtscriptAnnotatedType; empty: null | undefined }>();
+  if (opts?.added && isNumberDateInput(type)) startEmpty.set("", { prop: type, empty: undefined });
   const unset: string[] = [];
   // Paths of the tuples and unions of several types built here.
   const ambiguous: string[] = [];
@@ -199,13 +212,23 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
       const resolved = resolve(prop, path);
       if (resolved !== undefined) return resolved;
       const kind = prop.type.kind;
-      if (startUnset.get(path) === prop) {
+      const start = startEmpty.get(path);
+      if (start?.prop === prop) {
+        if (start.empty === null) return null;
         unset.push(path);
       } else if (kind === "object") {
         const filled = filledAt(path);
         for (const [key, child] of (prop.type as TAtscriptTypeObject).props) {
-          if (isValueHelpPicker(child) || (filled && isDbDefaulted(child))) {
-            startUnset.set(joinPath(path, key), child);
+          const childPath = joinPath(path, key);
+          // An insert never sets it (`@db.writable.update`): unset, its default too.
+          if (filled && unwritable(child, "create")) {
+            unset.push(childPath);
+            continue;
+          }
+          const leftOut = filled && isDbDefaulted(child);
+          if (leftOut || isValueHelpPicker(child) || isNumberDateInput(child)) {
+            const empty = !leftOut && !child.optional && takesEmpty(child, null) ? null : undefined;
+            startEmpty.set(childPath, { prop: child, empty });
           }
         }
       } else if (kind === "tuple" || (kind === "union" && soleValueMember(prop) === undefined)) {

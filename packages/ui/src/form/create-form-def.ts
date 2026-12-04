@@ -6,7 +6,7 @@ import type {
 } from "@atscript/typescript/utils";
 import { flattenAnnotatedType } from "@atscript/typescript/utils";
 import { writableViewReadOnlyFields } from "@atscript/db/meta";
-import { isNavRelation, isServerStampedOnUpdate } from "@atscript/db/validator";
+import { isNavRelation } from "@atscript/db/validator";
 import type {
   FormArrayFieldDef,
   FormDef,
@@ -17,7 +17,7 @@ import type {
   FormUnionVariant,
 } from "./types";
 import { isArrayField } from "./types";
-import { getFieldMeta, hasComputedAnnotations } from "../shared/field-resolver";
+import { declaredFieldType, getFieldMeta, hasComputedAnnotations } from "../shared/field-resolver";
 import {
   DB_COLUMN_DERIVED,
   DB_COLUMN_VERSION,
@@ -34,7 +34,6 @@ import {
   UI_FORM_OPTIONS,
   UI_FORM_ORDER,
   UI_FORM_PUSH_DOWN,
-  UI_FORM_TYPE,
   UI_TYPE,
   UI_LITERAL_LABEL,
 } from "../shared/annotation-keys";
@@ -42,13 +41,10 @@ import { isPureLiteralUnion } from "../value-help/extract-literals";
 import { extractValueHelp, isValueHelpPicker } from "../value-help/extract-ref";
 import { isSkippedNavField } from "./skipped-nav";
 import { parentPrefix } from "./path-utils";
-import { numberAdornment } from "./measurement";
-import { columnHas, isDbDefaulted, soleValueMember } from "./db-column";
+import { scalarFieldType } from "./field-type";
+import { isDbDefaulted, soleValueMember, unwritable } from "./db-column";
 import { AS_UI_MESSAGES, type AsUiMessageCode } from "../messages";
 import { isServedType } from "../i18n/model-texts";
-
-/** Known atscript primitive extension tags that map directly to field types. */
-const UI_TAGS = new Set(["action", "paragraph", "select", "radio", "checkbox"]);
 
 /** Options for {@link createFormDef}. */
 export interface CreateFormDefOptions {
@@ -100,6 +96,10 @@ export interface CreateFormDefOptions {
    * `"edit"` also sets `FormDef.edit`: an emptied optional field then holds
    * its empty value (`""`, `null` or `false`; business mode, see
    * `emptiedValue`), so a whole-record update clears it too. Since 0.1.205.
+   *
+   * A field the write may not set (`@atscript/db` ≥ 0.1.213) is `derived` as
+   * well: a `@db.writable.update` field on a `"create"` form, a
+   * `@db.writable.create` field on an `"edit"` form. Since 0.1.209.
    */
   mode?: "create" | "edit";
 }
@@ -153,13 +153,14 @@ function unnamed(field: FormFieldDef): FormFieldDef {
  * A server-computed field — `@db.column.derived`, a computed view column
  * (`@db.compute`) or a host-computed one (`@db.compute.host`) — is marked
  * `derived` straight from its metadata; a served field `/meta` marks
- * `readOnly`, from `opts.metaFields`; an update-stamped field (see
- * `CreateFormDefOptions.mode`), when `opts.mode` is `"edit"`. Over a compiled
- * `@db.view.writable` view type, a field the view declares itself (a join
- * column, a computed field) is `derived` as well — its controller drops it
- * from every write. A `readOnly` or own field the form writes stays an
- * ordinary one (a pick's fill target, a `@ui.form.fn.value` or
- * `@ui.form.fn.readonly` field). Since 0.1.204; `readOnly` since 0.1.205.
+ * `readOnly`, from `opts.metaFields`; a field the form's write may not set
+ * (an edit form's update stamp, `@db.writable.*`), from `opts.mode` (see
+ * `CreateFormDefOptions.mode`). Over a compiled `@db.view.writable` view type,
+ * a field the view declares itself (a join column, a computed field) is
+ * `derived` as well — its controller drops it from every write. A `readOnly`
+ * or own field the form writes stays an ordinary one (a pick's fill target, a
+ * `@ui.form.fn.value` or `@ui.form.fn.readonly` field). Since 0.1.204;
+ * `readOnly` since 0.1.205.
  *
  * A navigation field (`@db.rel.from` / `.to` / `.via` / `.store`) is left out unless it
  * carries a `@ui.form.*` annotation of its own (see {@link isSkippedNavField}).
@@ -284,12 +285,15 @@ function collectFields(
 
     // Namespace objects: skip, children render inline. A recursive object
     // reached again is listed without children (`flattenAnnotatedType` does
-    // not expand it), and an opted-in navigation object is another table's
-    // row, so both render as a nested object field instead.
+    // not expand it), an opted-in navigation object is another table's row,
+    // and an object the form's write may not set is the server's as a whole
+    // (its leaves carry no flag), so each renders as a nested object field
+    // instead.
     if (
       kind === "object" &&
       !isStructuredObject(originalProp) &&
       !isNavRelation(originalProp) &&
+      !unwritable(originalProp, write) &&
       !isUnexpandedObject(path, originalProp, flatMap)
     ) {
       continue;
@@ -471,11 +475,7 @@ function buildFieldDef(
   const kind = prop.type.kind;
   const name = path.slice(path.lastIndexOf(".") + 1);
   const allStatic = !hasComputedAnnotations(prop);
-  const declaredType =
-    (getFieldMeta(prop, UI_FORM_TYPE) as string | undefined) ??
-    (getFieldMeta(prop, UI_TYPE) as string | undefined);
-  // `tags` edits an array; elsewhere it would mount with a scalar.
-  const uiType = declaredType === "tags" && kind !== "array" ? undefined : declaredType;
+  const uiType = declaredFieldType(prop);
   const pushDown = getFieldMeta(prop, UI_FORM_PUSH_DOWN) !== undefined;
   // Resolved ONCE per field and carried on the def (mirrors `ColumnDef` on the
   // table side). The `ref` chain walk used to run twice — here as a boolean
@@ -483,10 +483,9 @@ function buildFieldDef(
   // targetField — so the renderer now reads `field.valueHelpInfo` instead.
   const valueHelpInfo = extractValueHelp(prop);
   // A server-computed annotation is valid only on a top-level field, so it
-  // alone marks the field — no path bookkeeping. An edit form's update stamp
-  // is just as server-owned.
-  const derived =
-    isServerComputed(prop) || (write === "edit" && path !== "" && isUpdateStamped(prop));
+  // alone marks the field — no path bookkeeping. A property the form's write
+  // may not set is just as server-owned.
+  const derived = isServerComputed(prop) || (path !== "" && unwritable(prop, write));
   const base = {
     path,
     prop,
@@ -597,46 +596,11 @@ function buildFieldDef(
     } as FormTupleFieldDef;
   }
 
-  if (valueHelpInfo) {
-    return { ...base, type: uiType ?? "ref" };
-  }
-
-  // Primitive / intersection / fallback
-  const tags = kind === "" ? prop.type.tags : undefined;
-  let uiTag: string | undefined;
-  let isTimestamp = false;
-  if (tags) {
-    for (const t of tags) {
-      if (uiTag === undefined && UI_TAGS.has(t)) uiTag = t;
-      if (t === "timestamp") isTimestamp = true;
-    }
-  }
-  const dt = kind === "" ? prop.type.designType : undefined;
-  // Numeric dispatcher (`numberAdornment`, the key list of `AsField`'s
-  // `hasAdornment` too): money is `decimal` (bank-UX two-input chrome)
-  // regardless of the design type, as is a native `decimal`; a `number` with a
-  // unit, prefix or suffix is `number` (adornment chrome in AsNumber) —
-  // otherwise it falls through to the plain number input below.
-  let numericType: "decimal" | "number" | undefined;
-  if (kind === "") {
-    const adornment = numberAdornment(prop);
-    if (adornment === "currency" || dt === "decimal") numericType = "decimal";
-    else if (adornment && dt === "number") numericType = "number";
-  }
-  // `number.timestamp` (epoch-ms primitive) → render as datetime out of
-  // the box, matching the cell-side `inferDisplayType` rule.
-  const tagType = isTimestamp ? "datetime" : undefined;
-  // A `long` (exact integer text, since 0.1.205) falls through to the text input:
-  // the number inputs commit JS numbers, which a 64-bit integer does not fit.
+  // Primitive / intersection / fallback (a value help: `ref`)
   return {
     ...base,
-    type:
-      uiType ??
-      uiTag ??
-      numericType ??
-      tagType ??
-      (dt === "number" ? "number" : dt === "boolean" ? "checkbox" : "text"),
-    phantom: kind === "" && dt === "phantom",
+    type: scalarFieldType(prop, valueHelpInfo !== undefined),
+    phantom: kind === "" && prop.type.designType === "phantom",
   };
 }
 
@@ -817,11 +781,6 @@ function createVariant(def: TAtscriptAnnotatedType, write: TWrite): FormUnionVar
 export function isServerComputed(prop: TAtscriptAnnotatedType): boolean {
   const meta = prop.metadata;
   return meta.has(DB_COLUMN_DERIVED) || meta.has(DB_COMPUTE) || meta.has(DB_COMPUTE_HOST);
-}
-
-/** An update-stamped field (see `CreateFormDefOptions.mode`), read as {@link columnHas} reads it. */
-function isUpdateStamped(prop: TAtscriptAnnotatedType): boolean {
-  return columnHas(prop, isServerStampedOnUpdate);
 }
 
 function capitalize(s: string): string {

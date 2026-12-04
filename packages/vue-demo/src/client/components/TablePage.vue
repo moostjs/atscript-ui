@@ -161,7 +161,8 @@ async function downloadCsv(apiName: string, ids: unknown[]) {
   // filter by PK. Single-PK tables only — composite-PK demo tables aren't on
   // the CSV path today.
   const filter = ids.length > 0 ? { id: { $in: ids } } : {};
-  const rows = (await client.query({ filter, limit: 5000 })) as Record<string, unknown>[];
+  const controls = { $limit: 5000 };
+  const rows = (await client.query({ filter, controls })) as Record<string, unknown>[];
   const csv = rowsToCsv(rows);
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);

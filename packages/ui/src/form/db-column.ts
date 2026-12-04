@@ -1,4 +1,4 @@
-import { isDefaultedOnInsert } from "@atscript/db/validator";
+import { isDefaultedOnInsert, isServerStampedOnUpdate, writableIn } from "@atscript/db/validator";
 import type { TAtscriptAnnotatedType, TAtscriptTypeComplex } from "@atscript/typescript/utils";
 import { isEmptyMember } from "../value-help/extract-literals";
 
@@ -39,4 +39,22 @@ export function columnHas(
  */
 export function isDbDefaulted(prop: TAtscriptAnnotatedType): boolean {
   return columnHas(prop, isDefaultedOnInsert);
+}
+
+/**
+ * Whether a `write` may not set the field (see `CreateFormDefOptions.mode`):
+ * on an insert (`"create"`) a `@db.writable.update` one; on an update
+ * (`"edit"`) a `@db.writable.create` one or an update-stamped one, read as
+ * {@link columnHas} reads it. `undefined` (below a tuple or a union of several
+ * types): none.
+ */
+export function unwritable(
+  prop: TAtscriptAnnotatedType,
+  write: "create" | "edit" | undefined,
+): boolean {
+  if (write === "create") return !writableIn(prop.metadata, "insert");
+  return (
+    write === "edit" &&
+    (!writableIn(prop.metadata, "update") || columnHas(prop, isServerStampedOnUpdate))
+  );
 }

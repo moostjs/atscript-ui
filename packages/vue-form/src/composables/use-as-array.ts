@@ -115,7 +115,7 @@ export function useAsArray(
     if (!canAdd.value) return;
     const itemType = isUnion ? unionVariants[variantIndex]?.type : field.itemType;
     if (!itemType) return;
-    ensureArray().push(emptyValueOf(itemType));
+    ensureArray().push(emptyValueOf(itemType, isUnion));
     itemKeys.push(generateKey());
     handleChange("array-add", pathPrefix.value, arrayValue.value);
   }

@@ -69,7 +69,8 @@ export function useAsUnion(props: TAsComponentProps): UseAsUnionReturn {
     localUnionIndex.value = newIndex;
     const variant = unionField.value?.unionVariants[newIndex];
     if (variant && props.model) {
-      props.model.value = variantDataStash.get(newIndex) ?? emptyValueOf(variant.type);
+      props.model.value =
+        variantDataStash.get(newIndex) ?? emptyValueOf(variant.type, !!props.optional);
     }
     handleChange("union-switch", unionPath.value, props.model?.value);
   }

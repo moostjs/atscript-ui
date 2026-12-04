@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { nextTick, reactive } from "vue";
+import { markRaw, nextTick, reactive } from "vue";
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import {
   createFormDef,
@@ -110,7 +110,8 @@ async function mountPicker(initial: Row, opts: { searchable?: boolean; readonly?
   const wrapper = mount(
     AsForm as never,
     {
-      props: { def, formData, types: { ...createDefaultTypes(), ref: AsRefPicker } },
+      // `markRaw`: the test mount makes its props deeply reactive, components included.
+      props: { def, formData, types: markRaw({ ...createDefaultTypes(), ref: AsRefPicker }) },
       attachTo: document.body,
     } as never,
   );
@@ -230,6 +231,21 @@ describe("AsRefPicker — the picker dialog of a reference field (since 0.1.190)
     expect(document.querySelector(".as-value-help-dialog-content")).toBeNull();
     expect(document.activeElement).toBe(input.element);
     expect(document.querySelector(".as-ref-content")).toBeNull();
+  });
+
+  // WHY: the dialog's table read the table context without a default — a form outside any
+  // table warned `injection "__as_table" not found` in development.
+  it("a form outside any table opens the dialog without a Vue warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { wrapper } = await mountPicker({});
+      await openDialog(wrapper);
+      expect(document.querySelector(".as-value-help-dialog-content tbody")).not.toBeNull();
+      const vueWarnings = warn.mock.calls.map((c) => String(c[0]));
+      expect(vueWarnings.filter((m) => m.startsWith("[Vue warn]"))).toEqual([]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("a read-only field has no picker button", async () => {

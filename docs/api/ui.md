@@ -113,8 +113,10 @@ interface FormFieldDef {
    * Set for a field the server owns: `@db.column.derived`, `@db.compute` or
    * `@db.compute.host` (read from the type), a field `opts.metaFields` marks
    * `readOnly` that the form never writes (since 0.1.205), a field a compiled
-   * `@db.view.writable` view declares itself (since 0.1.204), or an
-   * `@db.onUpdate.now` / `.inc` field in an edit form (`opts.mode: "edit"`).
+   * `@db.view.writable` view declares itself (since 0.1.204), an
+   * `@db.onUpdate.now` / `.inc` field in an edit form (`opts.mode: "edit"`),
+   * or a field the form's write may not set — `@db.writable.update` in a
+   * create form, `@db.writable.create` in an edit form (since 0.1.209).
    * `<AsField>` renders it read-only with no required marker; validators
    * skip it, and `buildFormDiff` leaves it out (never a change, never sent).
    * Since 0.1.144.
@@ -223,7 +225,7 @@ interface CreateFormDefOptions {
   versionColumn?: string;
   /** `meta.fields` of the `/meta` the type came from: a field it marks `readOnly` (`@atscript/db` 0.1.209) is `derived` unless the form writes it. Since 0.1.147; reads `readOnly` since 0.1.205 (`computed` before). */
   metaFields?: Record<string, { readOnly?: boolean }>;
-  /** `"edit"` — `@db.onUpdate.now` / `.inc` fields are marked `derived`, and `FormDef.edit` is set (an emptied optional field holds its empty value; since 0.1.205). Default `"create"` — a `@db.default*` field is optional (since 0.1.206). Since 0.1.154. */
+  /** `"edit"` — `@db.onUpdate.now` / `.inc` and `@db.writable.create` fields are marked `derived`, and `FormDef.edit` is set (an emptied optional field holds its empty value; since 0.1.205). Default `"create"` — a `@db.default*` field is optional (since 0.1.206), a `@db.writable.update` field `derived` (since 0.1.209). Since 0.1.154. */
   mode?: "create" | "edit";
 }
 ```
@@ -242,7 +244,7 @@ function omitSkippedNavFields<T>(def: FormDef, data: T): T;
 
 ### `omitDerivedFields(def, data)`
 
-Form data (the unwrapped domain value) without the root fields `def` marks [`derived`](#formfielddef) — a field `/meta` marks `readOnly`, a writable view's own field, a computed one, an edit form's update stamp: the fields the server owns and drops from a write. A copy when it removes something (only the objects on a removed path are copied; the rest is shared with `data`), else `data` itself. `AsForm`'s `submit` data (and an action's) applies it; use it when you send form data yourself. Since 0.1.205.
+Form data (the unwrapped domain value) without the root fields `def` marks [`derived`](#formfielddef): the fields the server owns and drops from a write (or refuses). A copy when it removes something (only the objects on a removed path are copied; the rest is shared with `data`), else `data` itself. `AsForm`'s `submit` data (and an action's) applies it; use it when you send form data yourself. Since 0.1.205.
 
 ```typescript
 function omitDerivedFields<T>(def: FormDef, data: T): T;
@@ -276,6 +278,12 @@ An edit form also sets [`FormDef.edit`](#formdef): an optional field the user em
 
 An `@db.onUpdate.inc` change counter (`@atscript/db` 0.1.162+) — a top-level integer the server starts at `0` and increments on every update and replace, ignoring a sent value — gets the same treatment: `derived` in an edit form; editable in a create form, where it may be left empty (the server starts it at `0`). Since `@atscript/ui` 0.1.159.
 
+#### A form per write mode {#a-form-per-write-mode}
+
+A field written in one kind of write only — [`@db.writable.create`](https://db.atscript.dev/api/write-lifecycle) (set by the insert, never changed after) or `@db.writable.update` (never set by the insert, written by updates), `@atscript/db` 0.1.213 — is [`derived`](#formfielddef) in the form whose write may not set it: a `@db.writable.update` field in a create form (the default), a `@db.writable.create` field in an edit form (`mode: "edit"`). An object field with the flag is one read-only section there, never rendered inline: its leaves do not carry the flag. So a required update-only field without a default does not block a create form, and a pick never [fills](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill) it; [`createFormData`](#createformdata-type-resolver) leaves the update-only fields unset. In the other form the field is an ordinary one, though an absent update-only value passes the [validators](#validators). `/meta` serves both annotations, so a served type reads the same; the server drops such a value or, with `unwritable: "reject"`, refuses it with a `FIELD_NOT_WRITABLE` entry at the field — mapped onto the field like any other [server field error](/forms/validation#external-errors). Since 0.1.209.
+
+A form built without `mode` is a create form, so a workflow or action input form holds a `@db.writable.update` field read-only and never sends it — when its input type carries the flag: an interface that `extends` a table or an `annotate … as` copy of one (a field reference does not carry it).
+
 ```ts
 // An edit form
 formDef.value = createFormDef(deserializeServedType(meta.type), {
@@ -295,7 +303,7 @@ Returns the variant list for a union prop — used internally by `createFormDef`
 function buildUnionVariants(type: TAtscriptAnnotatedType): FormUnionVariant[];
 ```
 
-### `createFormData(type, resolver?)`
+### `createFormData(type, resolver?, opts?)` {#createformdata-type-resolver}
 
 Creates the wrapped data container `{ value: domainData }` populated from atscript defaults and `@meta.default`. The optional `resolver` (`TFormValueResolver`) overrides the per-field defaulting strategy.
 
@@ -303,10 +311,13 @@ Since 0.1.197 a scalar property of an object in `type` that the form renders as 
 
 Since 0.1.206 a property the database fills when an insert leaves it out (`@db.default*`) is left unset the same way — not below a tuple or a union of several types built here, where the database fills none. `createFormData` builds a new record's data whatever the form's mode, so an edit form's `reset()` leaves such a field unset too. See [Fields the database fills](/forms/validation#fields-the-database-fills).
 
+Since 0.1.209 a number property the form renders as a date or time input — `number.timestamp`, or a number with `@ui.form.type` / `@ui.type` `'date'`, `'datetime'` or `'time'` (the field type `createFormDef` gives it) — is left unset the same way, at any depth: its `0` would be the epoch instant, which the input shows as no date. A required `T | null` of one (`number.timestamp | null`) starts `null`, its empty value. A plain number keeps its `0`. `opts.added` marks `type` as a value a form adds — an array item, a tuple position, a union variant switched to — so `type` itself, such a number, starts unset too. `<AsForm>` sets it on every add except where only the value shows what was added, which keeps its `0`: an optional field switched on (the technical mode's placeholder), an optional union's variant, an array's union item (its variant is read off the value). A `@db.writable.update` property is left unset too, whatever its default: an insert never sets it (see [A form per write mode](#a-form-per-write-mode)).
+
 ```typescript
 function createFormData<T extends TAtscriptAnnotatedType>(
   type: T,
   resolver?: TFormValueResolver,
+  opts?: { added?: boolean },
 ): { value: TAtscriptDataType<T> };
 ```
 
@@ -809,11 +820,11 @@ Every supported annotation has a stringly-typed constant exported from `@atscrip
 
 ## Validators
 
-Both validators let server-managed db fields through, so a create form built from a `/meta` type isn't blocked on values the server fills in: a `@db.column.derived` field is never validated, and an absent `@db.default*`, `@db.column.version` or `@db.onUpdate.inc` value passes. A `@db.rel.FK` field stays required — the form, not the server, supplies it — unless it carries a `@db.default*` of its own: the database fills it then, so an absent one passes (since 0.1.197). Since 0.1.144.
+Both validators let server-managed db fields through, so a create form built from a `/meta` type isn't blocked on values the server fills in: a `@db.column.derived` field is never validated, and an absent `@db.default*`, `@db.column.version`, `@db.onUpdate.inc` or `@db.writable.update` value passes — the last since 0.1.209: an insert never sets it, so a row never updated lacks it, and requiring it would block every other edit of that row (an emptied one fails). A `@db.rel.FK` field stays required — the form, not the server, supplies it — unless it carries a `@db.default*` of its own: the database fills it then, so an absent one passes (since 0.1.197). Since 0.1.144.
 
-Both validators report a required field the form renders as a value-help picker ([`FormFieldDef.picker`](#formfielddef)), left unpicked — absent, `null`, or `""` for a foreign key — with code `REQUIRED`: "Must not be empty", or the field's `@expect.message`, instead of the type error. A `@meta.required` field keeps its own message, a `@ui.valueHelp` binding on a plain string column and a foreign key whose own `@meta.default` is `''` (since 0.1.199) take `""`, an absent field with a `@db.default*` of its own passes (an emptied one does not on an edit form; a create form empties it to unset, since 0.1.206), and a union-typed reference, an array item, a tuple position and a field typed as anything but `ref` / `select` / `radio` validate as before. `getFormValidator` finds the pickers in the type; pass `createFieldValidator` the field's `picker`. Since 0.1.198.
+Both validators report a required value left empty with code `REQUIRED`, `""` included on a value-help picker ([`FormFieldDef.picker`](#formfielddef)) over a foreign key — see [A required field left empty](/forms/validation#a-required-field-left-empty) and [References — in a new form](/forms/references#in-a-new-form). Since 0.1.209; for a picker since 0.1.198. An absent field with a `@db.default*` of its own passes (an emptied one does not on an edit form; a create form empties it to unset, since 0.1.206). `getFormValidator` finds the pickers in the type; pass `createFieldValidator` the field's `picker`.
 
-`getFormValidator` also never validates any other field its def marks [`derived`](#formfielddef) — a computed view column, an edit form's `@db.onUpdate.now` / `.inc` field — and neither does `<AsField>`. `createFieldValidator` sees only the prop's annotations. Since 0.1.154.
+`getFormValidator` also never validates any other field its def marks [`derived`](#formfielddef), and neither does `<AsField>`. `createFieldValidator` sees only the prop's annotations. Since 0.1.154.
 
 ### `getFormValidator(def, opts?)`
 

@@ -27,7 +27,7 @@ import { isForeignKey, isValueHelpPicker } from "../value-help/extract-ref";
 import { isSkippedNavField } from "./skipped-nav";
 import { validatorErrorsToMap } from "./error-utils";
 import { isServerComputed, resolveOriginalProp } from "./create-form-def";
-import { emptiedValue, type TOptionalMode } from "./optional-mode";
+import { emptiedValue, takesEmpty, type TOptionalMode } from "./optional-mode";
 import type { FormDef, FormFieldDef } from "./types";
 import { isArrayField, isObjectField, isTupleField, isUnionField } from "./types";
 import { getUiTexts, type UiT } from "../i18n/ui-texts";
@@ -118,34 +118,29 @@ const serverManagedPlugin: TValidatorPlugin = (ctx, def, value) => {
 };
 
 /**
- * A required value-help picker left unpicked — absent, `null` (its ×), or `""`
- * for a string foreign key (never a key, unless its own `@meta.default` is
- * `''`: its "none"; a `@ui.valueHelp` binding on a plain string column takes
- * `""`, as the server does) — fails with code `REQUIRED`
- * and its `@expect.message`, else the code's text ("Must not be empty"), as
+ * A required value left empty fails with code `REQUIRED` and its
+ * `@expect.message`, else the code's text ("Must not be empty"), as
  * `@meta.required` reports a missing value (a number field may not carry
- * `@meta.required`). A `@meta.required` field keeps the validator's own rule
- * (its message).
+ * `@meta.required`). Empty is `undefined`, or `null` its type refuses (a
+ * `T | null` takes it) — the type's own verdict, worded as missing — and `""`
+ * on a value-help picker with a string foreign key ({@link isKeyText}; a
+ * `@ui.valueHelp` binding on a plain string column takes `""`, as the server
+ * does). A `@meta.required` field keeps the validator's own rule (its message).
  *
- * Only for `pickers`: the props of the fields the form renders as a picker
- * ({@link collectPickerProps}, or the per-field validator's own `picker`
- * prop) — not an array item, a tuple position or a union branch, which keep
- * the validation they had.
+ * `""` counts for `pickers` only: the props of the fields the form renders as
+ * a picker ({@link collectPickerProps}, or the per-field validator's own
+ * `picker` prop) — not an array item, a tuple position or a union branch.
  *
  * Listed last, as the validator checks `@meta.required` after its plugins: an
- * absent FK the database fills passes first ({@link serverManagedPlugin}), and
- * a field's own `@ui.form.validate` words its error.
+ * absent value the server fills passes first ({@link serverManagedPlugin}),
+ * and a field's own `@ui.form.validate` words its error.
  */
-function missingPickPlugin(pickers: ReadonlySet<TAtscriptAnnotatedType>): TValidatorPlugin {
+function missingValuePlugin(pickers: ReadonlySet<TAtscriptAnnotatedType>): TValidatorPlugin {
   return (ctx, def, value) => {
     if (value !== undefined && value !== null && value !== "") return undefined;
-    if (!pickers.has(def) || def.optional || def.metadata.has(META_REQUIRED)) return undefined;
-    if (value === "") {
-      const stringKey = (def.type as TAtscriptTypeFinal).designType === "string";
-      if (!stringKey || def.metadata.get(META_DEFAULT) === "" || !isForeignKey(def)) {
-        return undefined;
-      }
-    }
+    if (def.optional || def.metadata.has(META_REQUIRED)) return undefined;
+    const missing = value === "" ? pickers.has(def) && isKeyText(def) : !takesEmpty(def, value);
+    if (!missing) return undefined;
     const custom = def.metadata.get(EXPECT_MESSAGE);
     ctx.error(custom || VALIDATOR_MESSAGES.REQUIRED, undefined, undefined, {
       code: "REQUIRED",
@@ -153,6 +148,15 @@ function missingPickPlugin(pickers: ReadonlySet<TAtscriptAnnotatedType>): TValid
     });
     return false;
   };
+}
+
+/** A string foreign key, whose `""` is no key — unless its own `@meta.default` is `''`. */
+function isKeyText(def: TAtscriptAnnotatedType): boolean {
+  return (
+    (def.type as TAtscriptTypeFinal).designType === "string" &&
+    def.metadata.get(META_DEFAULT) !== "" &&
+    isForeignKey(def)
+  );
 }
 
 /** A view of `def` without its `@db.rel.FK` marker — `def` itself when it has none. */
@@ -164,14 +168,13 @@ function withoutFk(def: TAtscriptAnnotatedType): TAtscriptAnnotatedType {
 }
 
 /**
- * The props of the fields `createFormDef` marked `derived`, at any depth — a
- * served field `/meta` marks `readOnly` (`metaFields`) that the form never
- * writes, a writable view's own field, or an edit form's
- * update-stamped field (see `CreateFormDefOptions.mode`) carries no annotation
- * the plugin above could read. The validator matches by prop, so a prop that is also used where
- * it is not derived (an interface's stamp below a union of several types, too)
- * stays validated. A recursive type's def graph is cyclic: each field def is
- * visited once.
+ * The props of the fields `createFormDef` marked
+ * {@link FormFieldDef.derived | derived}, at any depth: most causes —
+ * `metaFields`, a writable view's own field, the form's mode — leave no
+ * annotation the plugin above could read. The validator matches by prop, so a
+ * prop that is also used where it is not derived (an interface's stamp below a
+ * union of several types, too) stays validated. A recursive type's def graph
+ * is cyclic: each field def is visited once.
  *
  * Each field's prop is read from `def.type`, the type the validator walks,
  * along the field's path — not from the field def: a def a Vue form holds
@@ -274,7 +277,9 @@ export function getDefaultValidatorPlugins(): TValidatorPlugin[] {
  *
  * Validator is created once and reused on every call.
  * ATScript's @expect.* validation runs automatically; server-managed db
- * fields (every `derived` field, absent `@db.default*` / version) pass.
+ * fields (every `derived` field, absent `@db.default*` / version) pass. A
+ * required value left empty fails with code `REQUIRED` (every field since
+ * 0.1.209; see {@link missingValuePlugin}).
  * For custom `ui.fn.*` validators, install ui-fns and pass its plugin via `opts.plugins`.
  *
  * It validates the data as given: apply `@normalize.*` first with its
@@ -296,7 +301,7 @@ export function getFormValidator(def: FormDef, opts?: Partial<TValidatorOptions>
       serverManagedPlugin,
       ...defaultValidatorPlugins,
       ...(opts?.plugins ?? []),
-      ...(pickers.size > 0 ? [missingPickPlugin(pickers)] : []),
+      missingValuePlugin(pickers),
     ],
   };
   const validator = new Validator(def.type, options);
@@ -335,8 +340,9 @@ export interface TFieldValidatorOptions {
   served?: () => boolean;
   /**
    * The prop is a field the form renders as a value-help picker
-   * ({@link FormFieldDef.picker}): left unpicked, a required one fails with
-   * code `REQUIRED`, as the form validator reports it. Since 0.1.198.
+   * ({@link FormFieldDef.picker}): a required string foreign key left `""`
+   * fails with code `REQUIRED` too, as the form validator reports it. Since
+   * 0.1.198.
    */
   picker?: boolean;
 }
@@ -362,14 +368,15 @@ export function isContainerKind(kind: string): boolean {
 
 /**
  * The plugins a field's own value is judged with: the server-managed rules,
- * `rules`, then a value-help picker left unpicked (`picker`).
+ * `rules`, then a value left empty ({@link missingValuePlugin}; `picker`: the
+ * prop is a value-help picker's).
  */
 function fieldPlugins(
   prop: TAtscriptAnnotatedType,
   picker: boolean | undefined,
   rules: TValidatorPlugin[],
 ): TValidatorPlugin[] {
-  return [serverManagedPlugin, ...rules, ...(picker ? [missingPickPlugin(new Set([prop]))] : [])];
+  return [serverManagedPlugin, ...rules, missingValuePlugin(new Set(picker ? [prop] : []))];
 }
 
 /**
@@ -380,7 +387,8 @@ function fieldPlugins(
  * worded in the language of `externalCtx.t` (else `opts.t`, else the active
  * UI texts) — looked up by the error's code, see {@link TFormValidatorCallOptions.t}.
  * The value is judged with the prop's `@normalize.*` applied, as a submit
- * judges it (the value itself is not changed).
+ * judges it (the value itself is not changed). A required value left empty
+ * fails with code `REQUIRED`, as the form validator reports it (since 0.1.209).
  * With `rootOnly`, an object / array / tuple prop is validated at its root
  * only (descendants are not walked — their errors would be discarded anyway).
  * `externalCtx.path` is where the value sits in the form data — the path a
@@ -406,9 +414,10 @@ export function createFieldValidator(
   return (value, externalCtx) => {
     if (!cached) {
       options = {
-        plugins: rootOfContainer
-          ? [skipDescendantsPlugin, serverManagedPlugin, ...defaultValidatorPlugins]
-          : fieldPlugins(prop, opts?.picker, defaultValidatorPlugins),
+        plugins: [
+          ...(rootOfContainer ? [skipDescendantsPlugin] : []),
+          ...fieldPlugins(prop, opts?.picker, defaultValidatorPlugins),
+        ],
       };
       cached = new Validator(prop, options);
     }

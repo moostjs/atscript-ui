@@ -72,9 +72,14 @@ function fieldState<TValue = any, TFormData = any, TContext = any>(
   opts: UseAsFieldOptions<TValue, TFormData, TContext>,
   validated: boolean,
 ): UseAsFieldReturn<TValue> {
-  const formState = inject(FORM_STATE_KEY);
-  const formData = inject(FORM_DATA_KEY) as ComputedRef<TFormData | undefined> | undefined;
-  const formContext = inject(FORM_CONTEXT_KEY) as ComputedRef<TContext | undefined> | undefined;
+  // None outside a form: read with a default, as Vue warns "injection not found" without one.
+  const formState = inject(FORM_STATE_KEY, undefined);
+  const formData = inject(FORM_DATA_KEY, undefined) as
+    | ComputedRef<TFormData | undefined>
+    | undefined;
+  const formContext = inject(FORM_CONTEXT_KEY, undefined) as
+    | ComputedRef<TContext | undefined>
+    | undefined;
   // OPTIONAL inject — absent when `track-changes` is off. Must NOT use
   // `useAsFormPatch()` here (it THROWS when tracking is disabled); a plain
   // `inject(..., undefined)` keeps OFF a silent, zero-cost "never dirty".

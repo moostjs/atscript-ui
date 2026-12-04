@@ -180,7 +180,7 @@ export interface TableDef {
    * The label of the table's own rows: the field its type's `@ui.dict.label`
    * marks — one the caller can read — with its arrangement (default
    * `textKey`). `undefined` without one. An action dialog names a row by it
-   * (`Dune (3f2a…)`). Since 0.1.208.
+   * (`Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)`). Since 0.1.208.
    */
   label?: ValueLabel;
   /** Per-op CRUD permissions advertised in `/meta`. Key absent → denied. */

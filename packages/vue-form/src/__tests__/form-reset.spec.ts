@@ -19,7 +19,7 @@ import {
   serializeAnnotatedType,
   type TAtscriptAnnotatedType,
 } from "@atscript/typescript/utils";
-import { mountForm, objectType, stringProp } from "./helpers";
+import { mountForm, objectType, pickVariant, stringProp } from "./helpers";
 
 // Since 0.1.177 a form reset gives the form the data it has when first
 // prepared empty — `createFormData`, the preparation `createAsFormDef` seeds a
@@ -62,18 +62,6 @@ function fieldOf(wrapper: Wrapper, label: string) {
 function errorOf(wrapper: Wrapper, label: string): string {
   const slot = fieldOf(wrapper, label).find(".as-error-slot");
   return slot.exists() ? slot.text() : "";
-}
-
-/** Switch the form's union to the variant labelled `label` through its picker. */
-async function pickVariant(
-  wrapper: { find: Wrapper["find"]; findAll: Wrapper["findAll"] },
-  label: string,
-) {
-  await wrapper.find(".as-variant-trigger").trigger("click");
-  await nextTick();
-  const item = wrapper.findAll(".as-dropdown-item").find((b) => b.text().includes(label));
-  await item!.trigger("click");
-  await nextTick();
 }
 
 /** A stored `ResetForm` row: every field filled, none at its new-form value. */

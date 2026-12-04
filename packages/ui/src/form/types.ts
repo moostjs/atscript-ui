@@ -69,22 +69,23 @@ export interface FormFieldDef {
   /**
    * A property of an object (at any depth: a nested object, an object row of
    * an array) that the form renders as a value-help picker. A new form leaves
-   * it unset, and a required one left unpicked fails with code `REQUIRED`
-   * (pass it to `createFieldValidator` as `picker`). An array item, a tuple
-   * position and a union-typed field are none. Since 0.1.198.
+   * it unset; a required one left unpicked fails with code `REQUIRED`, `""`
+   * included for a string foreign key (pass it to `createFieldValidator` as
+   * `picker`). An array item, a tuple position and a union-typed field are
+   * none. Since 0.1.198.
    */
   picker?: true;
   /**
    * Server-owned field: a server-computed one read from the type metadata
    * (`@db.column.derived`, `@db.compute`, `@db.compute.host`), a served field
    * `/meta` marks `readOnly` (`CreateFormDefOptions.metaFields`; since 0.1.205),
-   * a field a compiled `@db.view.writable` view declares itself (a join column;
-   * since 0.1.204) or, in an edit form, an update-stamped one (see
-   * `CreateFormDefOptions.mode`) — unless the form writes it itself (a pick's
-   * fill target, `@ui.form.fn.value`, `@ui.form.fn.readonly`). Rendered
-   * read-only, never required, exempt from form validation, never sent and
-   * never a change (the server drops or overwrites a written value anyway).
-   * Since 0.1.144.
+   * or a field a compiled `@db.view.writable` view declares itself (a join
+   * column; since 0.1.204) — unless the form writes it itself (a pick's fill
+   * target, `@ui.form.fn.value`, `@ui.form.fn.readonly`) — and a field the
+   * form's write may not set (`CreateFormDefOptions.mode`: an edit form's
+   * update stamp; `@db.writable.*` since 0.1.209). Rendered read-only, never
+   * required, exempt from form validation, never sent and never a change (the
+   * server drops, overwrites or refuses a written value). Since 0.1.144.
    */
   derived?: true;
   /**

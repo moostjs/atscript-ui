@@ -476,10 +476,13 @@ export interface Product {
   shows: an editable field never reads it, and the filter dialog's draft chips
   show only the texts already known — typing sends no lookup.
 - **The dictionary's own table** (since 0.1.208): an action names each row
-  it runs on by the label — `Dune (3f2a…)` instead of the key — in its
-  dialog's chips and a confirm's `$1`, when the row is loaded and its text
-  is not empty (the key otherwise). The table always fetches the label
-  field, hidden column or not. A custom dialog reads the same text from
+  it runs on by its key with the label, arranged as every other display
+  arranges them — `Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)` under the
+  default `textKey`, the full key — in its dialog's chips and a confirm's
+  `$1`, when the row is loaded and its text is not empty (the key alone
+  otherwise). For the label alone, declare `@ui.dict.label 'text'` on the
+  label field. The table always fetches the label field, hidden column or
+  not. A custom dialog reads the same text from
   `state.identifierText(id)` (and [`state.actionForm`](/api/vue-table#action-form)'s
   `identifierTexts`).
 - **The value stays the code.** Sorting, filtering and search use the code;

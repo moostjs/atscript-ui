@@ -1492,7 +1492,7 @@ interface ActionFormState {
    * The targeted rows as the dialog names them, in `request.identifiers` order:
    * the key (`preferredId`'s values), arranged with the label the table's rows
    * declare (`@ui.dict.label`, `TableDef.label`) when the loaded row holds a
-   * text — `Dune (3f2a…)`; the key alone otherwise.
+   * text — `Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)`; the key alone otherwise.
    */
   identifierTexts: string[];
   loading: boolean;

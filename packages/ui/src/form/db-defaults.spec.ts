@@ -141,7 +141,13 @@ describe("create form: fields the database fills", () => {
     expect(Object.keys(data)).not.toContain("updatedAt");
     expect(data.trace).toEqual({});
     expect(data.pair).toEqual([0, ""]);
-    expect(data.either).toEqual({ updatedAt: 0 });
+    // the union's stamp is unset as a date input (since 0.1.209); a field the database
+    // fills keeps its seed there
+    expect(data.either).toEqual({});
+    const coded = defineAnnotatedType("object").prop("code", propOf(DbdTicket, "code")).$type;
+    const union = defineAnnotatedType("union").item(coded).item(propOf(StampedRow, "name"));
+    const row = defineAnnotatedType("object").prop("either", union.$type).$type;
+    expect(createFormData(row).value).toEqual({ either: { code: "" } });
   });
 });
 

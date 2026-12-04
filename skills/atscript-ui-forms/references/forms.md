@@ -176,6 +176,7 @@ setByPath(formData, "contacts.0.email", "new@example.com");
 | `decimal`             | `decimal`    | `AsDecimal`       | Value is text; a `@meta.default` keeps its text (`"12.50"`, 0.1.205+).                                  |
 | `long`                | `text`       | `AsInput`         | 0.1.205+: plain text input; value stays canonical int64 TEXT (validator-checked) — never `Number()` it. |
 | `boolean`             | `checkbox`   | `AsCheckbox`      | Technical optional → tri-state; read-only: label / `Yes` / `No`.                                        |
+| `number.timestamp`    | `datetime`   | `AsDatetime`      | Epoch ms; a new form leaves it UNSET (0.1.209+, below).                                                 |
 | `Date`                | `date`       | `AsDate`          | Use `@ui.form.type 'datetime'` / `'time'` for finer granularity.                                        |
 | `T[]`                 | `array`      | `AsArray`         | `T` can be primitive, object, union, tuple.                                                             |
 | `[A, B]`              | `tuple`      | `AsTuple`         | Fixed-length positional.                                                                                |
@@ -196,6 +197,8 @@ Three layers, run in order on submit. Live (pre-submit) validation runs only the
 | `@ui.form.validate '(...)'` | Custom validator strings (requires ui-fns)   | Same as above. Receives `TFnScope` with `v`/`data`/`context`/`entry`.                                                                           |
 
 Optional + `@meta.required` (`name?: string`): atscript ≥ 0.1.103 rejects `null` there, and `""` fails it — see [Optional fields](#optional-fields) for what an emptied input holds.
+
+**A required field left empty (0.1.209+):** `undefined`, or `null` its type refuses (`T | null` takes it) → code `REQUIRED` ("Must not be empty" / its `@expect.message`) for EVERY input kind, form and live validator alike (only a picker did, 0.1.198+; others reported the type error — "Expected number, got undefined", code `TYPE` / `UNION` / … — a translator keyed on those gets `REQUIRED` now). Same verdict, so the `*` is unchanged; `@meta.required` keeps its own message.
 
 `@expect.*` rules live in the atscript skill — see `expect.md` there for the catalog.
 
@@ -277,6 +280,7 @@ What a default input writes when the user deletes its whole value (`resolveOptio
 - Text inputs + the plain number input (no prefix/suffix/unit) follow these since 0.1.176 (held `""` before, on optional fields too); the others since 0.1.153.
 - Technical only — held editor (0.1.176): while focus is in the input row the input, its × and the dirty marker stay (window/app switch too); "Not set" after blur. An optional UNION (any mode) keeps its variant the same way; its "Add" shows after blur.
 - Technical only — "Click to edit" starts the field at its `@meta.default`, else `""` (text; date/time over a string), `0` (number; date/time over a number) or `"0"` (decimal, long). Untouched `""` is a value: `@meta.required` still fails.
+- `number.timestamp`, or a `number` typed `@ui.form.type` / `@ui.type` `'date'` / `'datetime'` / `'time'` (its field type decides): a new form (`createFormData` — `createAsFormDef`, `reset()`, an added object row, wf / action input forms) leaves it UNSET (0.1.209+; was `0` = 1 Jan 1970: shown empty, yet valid and sent) → a required one is refused until a date is picked; a required `number.timestamp | null` (or a `number | null` typed date / datetime / time) starts `null`. A plain `number` / `number | null` still starts at `0`. `<AsForm>` adds one unset too (array add, tuple pad, a union switched to its date variant → empty input, refused until a date or Null); where only the value shows what was added it still gets `0`: an optional field switched on (technical "Click to edit"), an optional union's variant, an array's union item (variant read off the value). A custom renderer's add: `createFormData(type, resolver, { added: true })`.
 - Checkbox + `@db.default true` (optional, or required on a create form — rule 7): untouched it shows unchecked, a create omits it → stored `true`. Add `@meta.default true`.
 - Unique-indexed optional text (`@db.index.unique`): a business edit form empties it to `""` → a second emptied row CONFLICTs. Add `@expect.minLength 1` (→ `null`) or `@ui.form.optionalMode 'technical'`.
 

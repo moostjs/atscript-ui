@@ -5,12 +5,6 @@ import {
   DB_COLUMN_PRECISION,
   DB_UNIT,
   DB_UNIT_REF,
-  UI_FORM_PREFIX,
-  UI_FORM_PREFIX_ICON,
-  UI_FORM_PREFIX_REF,
-  UI_FORM_SUFFIX,
-  UI_FORM_SUFFIX_ICON,
-  UI_FORM_SUFFIX_REF,
 } from "../shared/annotation-keys";
 import { getFieldMeta } from "../shared/field-resolver";
 import { getCurrencyDecimals } from "./decimal-format";
@@ -51,34 +45,6 @@ export function extractMeasurement(prop: TAtscriptAnnotatedType): MeasurementInf
     unitRefField: getFieldMeta(prop, DB_UNIT_REF) as string | undefined,
     precisionScale: precisionMeta?.scale,
   };
-}
-
-const CURRENCY_KEYS = [DB_AMOUNT_CURRENCY, DB_AMOUNT_CURRENCY_REF];
-const ADORNMENT_KEYS = [
-  DB_UNIT,
-  DB_UNIT_REF,
-  UI_FORM_PREFIX,
-  UI_FORM_PREFIX_REF,
-  UI_FORM_PREFIX_ICON,
-  UI_FORM_SUFFIX,
-  UI_FORM_SUFFIX_REF,
-  UI_FORM_SUFFIX_ICON,
-];
-const hasAny = (prop: TAtscriptAnnotatedType, keys: readonly string[]) =>
-  keys.some((key) => getFieldMeta(prop, key) !== undefined);
-
-/**
- * What adorns a number field: `"currency"` — `@db.amount.currency` or its
- * `.ref`; `"other"` — a unit (`@db.unit` or its `.ref`), a `@ui.form.prefix` or
- * `@ui.form.suffix` (text, `.ref` or icon); else `undefined`. The one key list
- * behind a form field's type (money is `decimal`, an adorned `number` is
- * `number`) and `AsField`'s `hasAdornment`.
- *
- * @internal Shared with `@atscript/vue-form`.
- */
-export function numberAdornment(prop: TAtscriptAnnotatedType): "currency" | "other" | undefined {
-  if (hasAny(prop, CURRENCY_KEYS)) return "currency";
-  return hasAny(prop, ADORNMENT_KEYS) ? "other" : undefined;
 }
 
 /** A measured number's currency, unit and scale, as {@link resolveMeasurement} reads them. */

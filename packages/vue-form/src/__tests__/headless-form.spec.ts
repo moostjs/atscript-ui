@@ -19,24 +19,9 @@ import { createDefaultTypes } from "../composables/create-default-types";
 import { useAsData } from "../composables/use-as-data";
 import { useAsFieldScope } from "../composables/use-as-field-scope";
 import { useAsTypeMap } from "../composables/use-as-type-map";
-import { fieldOf, mountForm, numberProp, objectType, stringProp } from "./helpers";
+import { fieldOf, mountForm, numberProp, objectType, recorder, stringProp } from "./helpers";
 
 beforeAll(() => installDynamicResolver());
-
-/** A control that renders nothing and records the props AsField hands it, by field name. */
-function recorder(seen: Record<string, Record<string, unknown>>) {
-  return markRaw(
-    defineComponent({
-      inheritAttrs: false,
-      setup(_, { attrs }) {
-        return () => {
-          seen[attrs.name as string] = { ...attrs };
-          return h("i");
-        };
-      },
-    }),
-  );
-}
 
 describe("the required marker follows the validator (R1)", () => {
   // WHY: the marker showed `@meta.required` alone — a required number, which refuses its

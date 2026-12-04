@@ -73,6 +73,8 @@ declare global {
     "db.default.store": boolean
     "db.onUpdate.now": boolean
     "db.onUpdate.inc": boolean
+    "db.writable.create": boolean
+    "db.writable.update": boolean
     "db.json": boolean
     "db.ignore": boolean
     "db.encrypted": boolean

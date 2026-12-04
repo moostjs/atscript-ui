@@ -79,7 +79,9 @@ const formDef = createFormDef(deserializeServedType(meta.type), {
 
 `mode: "edit"` makes `@db.onUpdate.now` / `.inc` fields (e.g.
 `number.timestamp.updated`) read-only and keeps them out of the update: the
-server sets them on every update and ignores a sent value. It also makes an
+server sets them on every update and ignores a sent value. So it does a
+`@db.writable.create` field, which an update never writes (see
+[A form per write mode](/api/ui#a-form-per-write-mode)). It also makes an
 optional field the user empties hold its empty value (`""`, `null` or
 `false`; the default business mode) instead of `undefined`, so a whole-record
 update clears it too — see [Emptied inputs](/forms/validation#emptied-inputs)

@@ -232,9 +232,10 @@ export {
   extractMeasurement,
   resolveMeasurement,
   // Internal: shared with `@atscript/vue-form`.
-  numberAdornment,
   refText,
 } from "./form/measurement";
+// Internal: shared with `@atscript/vue-form`.
+export { numberAdornment } from "./form/field-type";
 export type { Measurement, MeasurementInfo } from "./form/measurement";
 
 // ── Decimal formatting + parsing (framework-agnostic) ───────

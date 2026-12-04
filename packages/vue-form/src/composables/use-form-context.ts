@@ -76,13 +76,16 @@ export function useFormContext<TFormData = any, TFormContext = any>(componentNam
   // ── Empty-form value ───────────────────────────────────────
   // The value the empty-form preparation (`createFormData`) gives `type`:
   // annotation defaults included, `@ui.form.fn.value` read against the
-  // form's current data and context.
-  function emptyValueOf(type: TAtscriptAnnotatedType): unknown {
+  // form's current data and context; an added date input starts unset
+  // (`added`). `needsValue`: only the value shows what was added — an
+  // optional field switched on, an optional union's variant, an array's
+  // union item (its variant is read off the value) — so a date keeps its `0`.
+  function emptyValueOf(type: TAtscriptAnnotatedType, needsValue = false): unknown {
     const resolver = createFormValueResolver(
       rootFormData().value as Record<string, unknown>,
       formContext.value,
     );
-    return createFormData(type, resolver).value;
+    return createFormData(type, resolver, { added: !needsValue }).value;
   }
 
   // ── Scope builder ───────────────────────────────────────────

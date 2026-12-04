@@ -53,14 +53,23 @@ export function resolveOptionalMode(field: FormFieldDef, formMode?: TOptionalMod
 /** Field types the default text control renders: an emptied one holds `""`. */
 const TEXT = new Set(["text", "textarea", "password"]);
 
-const takesEmptyTextCache = new WeakMap<TAtscriptAnnotatedType, boolean>();
+const takesEmptyCache = new WeakMap<TAtscriptAnnotatedType, Map<unknown, boolean>>();
 
-/** Whether `""` is a valid value of `prop` (no pattern, e-mail, minimum length, `@meta.required`). */
-function takesEmptyText(prop: TAtscriptAnnotatedType): boolean {
-  let takes = takesEmptyTextCache.get(prop);
+/**
+ * Whether an empty value — `""`, `null` or `undefined` — is a valid value of
+ * `prop` by its own type: `""` of text without a pattern, e-mail, minimum
+ * length or `@meta.required`; `null` of a `T | null`; `undefined` of an
+ * optional prop. Cached per prop.
+ *
+ * @internal Shared within `@atscript/ui`.
+ */
+export function takesEmpty(prop: TAtscriptAnnotatedType, value: "" | null | undefined): boolean {
+  let byValue = takesEmptyCache.get(prop);
+  if (!byValue) takesEmptyCache.set(prop, (byValue = new Map()));
+  let takes = byValue.get(value);
   if (takes === undefined) {
-    takes = prop.validator().validate("", true);
-    takesEmptyTextCache.set(prop, takes);
+    takes = prop.validator().validate(value, true);
+    byValue.set(value, takes);
   }
   return takes;
 }
@@ -101,7 +110,7 @@ export function emptiedValue(
   if (prop.optional && unset) return undefined;
   // A checkbox is unchecked, never emptied.
   if (dt === "boolean") return false;
-  if (prop.optional) return text && takesEmptyText(prop) ? "" : null;
+  if (prop.optional) return text && takesEmpty(prop, "") ? "" : null;
   if (key) return dt === "string" ? "" : null;
   return text ? "" : null;
 }

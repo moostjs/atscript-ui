@@ -10,6 +10,8 @@ import {
   UI_FORM_FN_HIDDEN,
   UI_FORM_FN_READONLY,
   UI_FORM_HIDDEN,
+  UI_FORM_TYPE,
+  UI_TYPE,
 } from "./annotation-keys";
 
 // ── Resolve options ──────────────────────────────────────────
@@ -203,6 +205,15 @@ export function getFieldMeta<K extends keyof AtscriptMetadata>(
 export function getFieldMeta(prop: TAtscriptAnnotatedType, key: string): unknown;
 export function getFieldMeta(prop: TAtscriptAnnotatedType, key: string): unknown {
   return prop.metadata.get(key as keyof AtscriptMetadata);
+}
+
+/** The `@ui.form.type` (else `@ui.type`) of a field; `tags` edits an array only. */
+export function declaredFieldType(prop: TAtscriptAnnotatedType): string | undefined {
+  const declared =
+    (getFieldMeta(prop, UI_FORM_TYPE) as string | undefined) ??
+    (getFieldMeta(prop, UI_TYPE) as string | undefined);
+  // Elsewhere it would mount with a scalar.
+  return declared === "tags" && prop.type.kind !== "array" ? undefined : declared;
 }
 
 /** Checks whether a metadata key is present on an ATScript prop. */

@@ -467,4 +467,18 @@ describe("useAsField", () => {
     await nextTick();
     expect(reg.callbacks.getError!()).toBeUndefined();
   });
+
+  // WHY: it read the form's keys without a default — outside a form Vue warned
+  // `injection "Symbol(…)" not found` for each in development.
+  it("outside a form: no Vue warning", () => {
+    const warnHandler = vi.fn();
+    const Standalone = defineComponent({
+      setup() {
+        useAsField({ getValue: () => "", setValue: () => {}, path: () => "field" });
+        return () => null;
+      },
+    });
+    mount(Standalone, { global: { config: { warnHandler } } });
+    expect(warnHandler).not.toHaveBeenCalled();
+  });
 });

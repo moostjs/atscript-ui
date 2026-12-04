@@ -152,8 +152,9 @@ For read-only, use `@meta.readonly` — it is the single source of truth
 that both forms and other surfaces read. For the dynamic counterpart
 use `@ui.form.fn.readonly`. It is a display flag: the field is still validated
 (`@meta.required` included) and sent when it changes. A field the server owns
-— derived, computed, a writable view's own field — is read-only through its
-`@db.*` annotation or `/meta`'s `readOnly` instead, and is never sent; see
+— derived, computed, a writable view's own field, a field the form's write may
+not set (`@db.writable.*`) — is read-only through its `@db.*` annotation or
+`/meta`'s `readOnly` instead, and is never sent; see
 [`createFormDef`](/api/ui#createformdef-type-opts) for that rule and for a
 `@meta.readonly` field the server fills.
 
@@ -184,7 +185,10 @@ annotation — see [`createFormDef`](/api/ui#createformdef-type-opts). Since 0.1
 So is an `@db.onUpdate.now` field (`number.timestamp.updated`) in a form
 built with `createFormDef(type, { mode: "edit" })`: the server sets it on
 every update. Since 0.1.154. So is an `@db.onUpdate.inc` field — see
-[`createFormDef`](/api/ui#createformdef-type-opts).
+[`createFormDef`](/api/ui#createformdef-type-opts). So is a
+`@db.writable.update` field in a create form and a `@db.writable.create` one in
+an edit form — see [A form per write mode](/api/ui#a-form-per-write-mode).
+Since 0.1.209.
 
 ### Layout
 

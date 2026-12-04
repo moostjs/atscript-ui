@@ -14,10 +14,9 @@ export function formPayload<T>(def: FormDef, value: T): T {
 
 /**
  * Form data `value` (the unwrapped domain data of `def`'s type) without the
- * fields the server owns — the root fields `createFormDef` marked `derived`: a
- * served field `/meta` marks `readOnly`, a writable view's own field, a
- * computed one, an edit form's update stamp. A create or update payload never
- * carries them (the server would drop the keys); a field the form writes
+ * fields the server owns — the root fields `createFormDef` marked `derived`
+ * (see `FormFieldDef.derived`). A create or update payload never carries them
+ * (the server would drop the keys, or refuse them); a field the form writes
  * itself (a pick's fill target) is no `derived` field and stays. Root fields
  * only, a dotted leaf of an object rendered inline included: `readOnly` fields
  * are top-level. A copy when it removes something (only the objects on a

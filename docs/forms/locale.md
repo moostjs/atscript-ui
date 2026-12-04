@@ -171,7 +171,9 @@ publishedAt?: number.timestamp
 ```
 
 A timestamp field (`number.timestamp`) routes through `datetime` in the default
-types map; pair with `@ui.form.type 'date'` to get a date-only renderer.
+types map; pair with `@ui.form.type 'date'` to get a date-only renderer. A new
+form leaves it unset (since 0.1.209; see
+[`createFormData`](/api/ui#createformdata-type-resolver)).
 
 The timezone is **not** owned by `provideAsLocale` — only the language. For
 table cells, `provideCellLocale` carries both `language` and `timezone`. Form

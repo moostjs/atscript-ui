@@ -1,4 +1,4 @@
-import { defineAnnotatedType } from "@atscript/typescript/utils";
+import { defineAnnotatedType, type TAtscriptTypeArray } from "@atscript/typescript/utils";
 import { describe, expect, it } from "vitest";
 import {
   NewBookForm,
@@ -6,8 +6,11 @@ import {
   PickerlessRefForm,
 } from "../__tests__/fixtures/value-help-fk.as";
 import { Author } from "../__tests__/fixtures/value-help-target.as";
+import { NewEventForm, NullableDateForm } from "../__tests__/fixtures/date-inputs.as";
 import { extractValueHelp } from "../value-help/extract-ref";
+import { createFormDef } from "./create-form-def";
 import { createFormData, detectUnionVariant, joinPath, setByPath } from "./path-utils";
+import { getFormValidator, isFieldRequired } from "./validate";
 import type { FormUnionVariant } from "./types";
 
 describe("joinPath", () => {
@@ -242,5 +245,52 @@ describe("createFormData — value-help fields start unset (since 0.1.197)", () 
     expect(extractValueHelp(fk)).toBeDefined();
     const form = defineAnnotatedType("object").prop("authorId", fk).$type;
     expect(createFormData(form).value).toStrictEqual({ authorId: 0 });
+  });
+});
+
+describe("createFormData — a number shown as a date or time input starts unset (since 0.1.209)", () => {
+  // WHY: its structural `0` is 1 January 1970, which the date input shows as no date — yet a
+  // required one passed validation and a submit sent it.
+  it("leaves number.timestamp and a number declared date / time unset, nested and in an added row; a default, a number typed another input and a plain number keep their value", () => {
+    expect(createFormData(NewEventForm).value).toStrictEqual({
+      remindAt: 1767225600000,
+      sequence: 0,
+      seats: 0,
+      slot: { count: 0 },
+      sessions: [],
+    });
+    const row = (NewEventForm.type.props.get("sessions")!.type as TAtscriptTypeArray).of;
+    expect(createFormData(row).value).toStrictEqual({});
+  });
+
+  // WHY: unset, a required one is refused and marked, so a new form is not sent without a date.
+  it("a required one left unset is refused and marked", () => {
+    const def = createFormDef(NewEventForm);
+    const errors = getFormValidator(def)({ data: { ...createFormData(NewEventForm).value } });
+    expect(Object.keys(errors).toSorted()).toEqual(["day", "opens", "slot.at", "startsAt"]);
+    expect(isFieldRequired(def.fields.find((f) => f.path === "startsAt")!)).toBe(true);
+  });
+
+  // WHY: a `number.timestamp | null` started at 0 too — and a submit sent 1 January 1970.
+  it("a nullable one starts null; optional, database-filled and plain nullable numbers do not", () => {
+    expect(createFormData(NullableDateForm).value).toStrictEqual({
+      startsAt: null,
+      day: null,
+      seats: 0,
+    });
+    const def = createFormDef(NullableDateForm);
+    expect(getFormValidator(def)({ data: { ...createFormData(NullableDateForm).value } })).toEqual(
+      {},
+    );
+  });
+
+  // WHY: a date a form added (an array item, a tuple position, a union variant) started at 0 too.
+  it("an added one (`added`) starts unset, its default kept; a plain number and one not added keep their value", () => {
+    const { props } = NewEventForm.type;
+    const added = { added: true };
+    expect(createFormData(props.get("startsAt")!, undefined, added).value).toBeUndefined();
+    expect(createFormData(props.get("remindAt")!, undefined, added).value).toBe(1767225600000);
+    expect(createFormData(props.get("seats")!, undefined, added).value).toBe(0);
+    expect(createFormData(props.get("startsAt")!).value).toBe(0);
   });
 });

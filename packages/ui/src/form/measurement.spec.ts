@@ -8,7 +8,8 @@ import {
   DB_UNIT,
   DB_UNIT_REF,
 } from "../shared/annotation-keys";
-import { extractMeasurement, numberAdornment, resolveMeasurement } from "./measurement";
+import { numberAdornment } from "./field-type";
+import { extractMeasurement, resolveMeasurement } from "./measurement";
 
 describe("extractMeasurement", () => {
   it("returns an empty record when no annotations are present", () => {

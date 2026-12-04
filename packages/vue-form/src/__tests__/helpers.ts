@@ -7,7 +7,7 @@ import {
   type TOptionalMode,
 } from "@atscript/ui";
 import { mount, type DOMWrapper, type VueWrapper } from "@vue/test-utils";
-import { reactive, type VNode } from "vue";
+import { defineComponent, h, markRaw, nextTick, reactive, type VNode } from "vue";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
 
@@ -136,6 +136,21 @@ export function mountFormWithProbe(
   return mountForm(type, { ...opts, slot });
 }
 
+/** A control that renders nothing and records the props AsField hands it, by field name. */
+export function recorder(seen: Record<string, Record<string, unknown>>) {
+  return markRaw(
+    defineComponent({
+      inheritAttrs: false,
+      setup(_, { attrs }) {
+        return () => {
+          seen[attrs.name as string] = { ...attrs };
+          return h("i");
+        };
+      },
+    }),
+  );
+}
+
 // ── DOM lookups ─────────────────────────────────────────────
 
 /** The field (`.as-default-field`) whose label reads `label` — a required `*` aside. */
@@ -155,4 +170,13 @@ export function sectionOf(wrapper: VueWrapper, title: string): DOMWrapper<Elemen
     .find((d) => d.find(".as-collapsible-title, .as-collapsible-title-nested").text() === title);
   if (!section) throw new Error(`no section titled ${title}`);
   return section;
+}
+
+/** Switch the union `wrapper` shows to the variant labelled `label` through its picker. */
+export async function pickVariant(wrapper: Pick<VueWrapper, "find" | "findAll">, label: string) {
+  await wrapper.find(".as-variant-trigger").trigger("click");
+  await nextTick();
+  const item = wrapper.findAll(".as-dropdown-item").find((b) => b.text().includes(label));
+  await item!.trigger("click");
+  await nextTick();
 }

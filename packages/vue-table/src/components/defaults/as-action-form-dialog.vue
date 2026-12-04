@@ -39,8 +39,9 @@ const MEASURE_CAP = 50;
 
 const formId = `as-action-form-${useId()}`;
 
-// The targeted rows as the table names them (a labelled row: `Dune (3f2a…)`):
-// the first `MEASURE_CAP` to measure, and `total` for "+N more".
+// The targeted rows as the table names them (a labelled row:
+// `Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)`): the first `MEASURE_CAP` to
+// measure, and `total` for "+N more".
 const chips = computed(() => {
   const texts = form.value?.identifierTexts ?? [];
   const all = texts.length > MEASURE_CAP ? texts.slice(0, MEASURE_CAP) : texts;

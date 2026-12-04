@@ -428,7 +428,8 @@ export interface ActionFormState {
    * The targeted rows as the dialog names them, in `request.identifiers`
    * order: the key (`preferredId`'s values), shown with the label the table's
    * rows declare (`@ui.dict.label`, `TableDef.label`, arranged) when the
-   * loaded row holds one — `Dune (3f2a…)`. Since 0.1.208.
+   * loaded row holds one — `Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)`.
+   * Since 0.1.208.
    */
   identifierTexts: string[];
   /** `true` while the form loads. */
@@ -1229,8 +1230,8 @@ export interface ReactiveTableState extends TableStateMethods {
    * The text an action names a targeted row by — the action dialog's chips
    * and a prompt's `$1`: the key (`formatIdentifier` over `preferredId`),
    * arranged with the label the table's rows declare (`TableDef.label`,
-   * `@ui.dict.label`) when the loaded row holds a text — `Dune (3f2a…)`.
-   * Since 0.1.208.
+   * `@ui.dict.label`) when the loaded row holds a text —
+   * `Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)`. Since 0.1.208.
    */
   identifierText: (id: Record<string, unknown>) => string;
   /**

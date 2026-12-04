@@ -17,6 +17,7 @@ import {
 } from "../__tests__/fixtures/value-help-fk.as";
 import { CountedRow, StampedRow } from "../__tests__/fixtures/update-stamps.as";
 import { OptionalScalars } from "../__tests__/fixtures/optional-mode.as";
+import { RequiredMarker } from "../__tests__/fixtures/required-marker.as";
 import { createFormDef } from "./create-form-def";
 import { createFormData } from "./path-utils";
 import type { FormArrayFieldDef, FormObjectFieldDef } from "./types";
@@ -89,6 +90,31 @@ describe("server-managed db fields", () => {
   });
 });
 
+describe("a required field left empty fails with code REQUIRED (since 0.1.209)", () => {
+  // WHY: only a picker did — a number, a date, a selection, a decimal … reported its type error
+  // ("Expected number, got undefined"), which a translator keyed on `REQUIRED` never worded.
+  it("every input kind, left undefined or holding a null its type refuses; live errors agree", () => {
+    const def = createFormDef(RequiredMarker);
+    const validate = getFormValidator(def, { errorLimit: 100 });
+    const t = ((id: string) => (id === "REQUIRED" ? "Pflichtfeld" : id)) as UiT;
+    const nulls = Object.fromEntries(def.fields.map((f) => [f.path, null]));
+    const kinds = ["title", "email", "pages", "price", "seq", "due", "at", "status", "active"];
+    const structures = ["tags", "tag", "pair", "either"];
+    for (const data of [{}, nulls]) {
+      const errors = validate({ data, t });
+      for (const path of [...kinds, ...structures]) {
+        expect([path, errors[path]]).toEqual([path, "Pflichtfeld"]);
+      }
+    }
+    // `@meta.required note: string | null` takes null
+    expect(validate({ data: nulls, t }).remark).toBeUndefined();
+    for (const path of kinds) {
+      const prop = def.fields.find((f) => f.path === path)!.prop;
+      expect([path, createFieldValidator(prop, { t })(undefined)]).toEqual([path, "Pflichtfeld"]);
+    }
+  });
+});
+
 describe("a required value-help picker left unpicked (since 0.1.198)", () => {
   // The form's missing value, not a wrong type: code `REQUIRED`, as `@meta.required`
   // reports it — which a number field may not carry.
@@ -138,9 +164,12 @@ describe("a required value-help picker left unpicked (since 0.1.198)", () => {
     });
   });
 
-  it("a plain required number input keeps its type error", () => {
+  // WHY: one rule since 0.1.209 — any required value left empty is missing, not a wrong type
+  // ("Expected number, got undefined"): code `REQUIRED`, as a picker's.
+  it("a plain required number left empty fails the same, with code REQUIRED", () => {
     const { pages: _p, ...noPages } = filled;
-    expect(validate({ data: noPages })).toEqual({ pages: "Expected number, got undefined" });
+    expect(validate({ data: noPages })).toEqual({ pages: "Must not be empty" });
+    expect(validate({ data: { ...filled, pages: null } })).toEqual({ pages: "Must not be empty" });
   });
 
   it("the per-field validator (live errors) agrees, given the field's `picker`", () => {
@@ -152,10 +181,10 @@ describe("a required value-help picker left unpicked (since 0.1.198)", () => {
     expect(field("authorId")(null)).toBe("Must not be empty");
     expect(field("reviewerId")(undefined)).toBe("Pick a reviewer");
     expect(field("errorCode")("")).toBe("Must not be empty");
-    expect(field("pages")(undefined)).toBe("Expected number, got undefined");
-    // Without it the prop is validated as before.
-    const authorId = def.flatMap.get("authorId")!;
-    expect(createFieldValidator(authorId)(undefined)).toBe("Expected number, got undefined");
+    expect(field("pages")(undefined)).toBe("Must not be empty");
+    // Without it an unpicked `""` key passes as text; a missing value is missing all the same.
+    expect(createFieldValidator(def.flatMap.get("errorCode")!)("")).toBe(true);
+    expect(createFieldValidator(def.flatMap.get("authorId")!)(undefined)).toBe("Must not be empty");
   });
 
   it("only for the fields the form renders as a picker: others pass on their seed as before", () => {
@@ -399,6 +428,7 @@ describe("createFieldValidator rootOnly", () => {
     for (const i of items) h.item(i);
     return h.$type;
   };
+  const nullType = () => defineAnnotatedType().designType("null").$type;
   const tuple = (...items: TAtscriptAnnotatedType[]) => {
     const h = defineAnnotatedType("tuple");
     for (const i of items) h.item(i);
@@ -424,7 +454,6 @@ describe("createFieldValidator rootOnly", () => {
         { x: "ok", nested: { a: "1", b: "2" }, list: [{ a: "1", b: "2" }] },
         { x: "", nested: { a: "", b: "" }, list: [{ a: "", b: 1 }] },
         "not an object",
-        null,
         [],
       ],
     ],
@@ -474,6 +503,19 @@ describe("createFieldValidator rootOnly", () => {
       for (const value of values) expect(fast(value)).toEqual(ref(value));
     });
   }
+
+  // WHY: a required container left empty is missing, as the form validator reports it at the
+  // same path (since 0.1.209) — the live error said "Expected object".
+  it("an empty required container root fails with code REQUIRED", () => {
+    for (const prop of [obj({ a: required }), arr(str()), tuple(required)]) {
+      const fast = createFieldValidator(prop, { rootOnly: true });
+      expect([fast(null), fast(undefined)]).toEqual(["Must not be empty", "Must not be empty"]);
+    }
+    const nullable = createFieldValidator(union(obj({ a: required }), nullType()), {
+      rootOnly: true,
+    });
+    expect(nullable(null)).toBe(true);
+  });
 
   it("a container-level custom validator still runs at the root", () => {
     const prop = obj({ a: required });

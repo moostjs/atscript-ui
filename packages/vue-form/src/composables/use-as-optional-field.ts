@@ -32,7 +32,7 @@ export function useAsOptionalField(field: FormFieldDef): UseAsOptionalFieldRetur
   function toggle(on: boolean) {
     if (locked.value) return;
     const path = buildPath(field.path);
-    setByPath(path, on ? emptyValueOf(field.prop) : undefined);
+    setByPath(path, on ? emptyValueOf(field.prop, true) : undefined);
     handleChange("update", path, getByPath(path));
   }
 
