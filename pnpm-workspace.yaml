@@ -23,8 +23,8 @@ catalog:
   "@tanstack/vue-virtual": ^3.13.26
   "@tsdown/css": ^0.21.4
   "@types/node": ^24
-  "@uniqu/core": ^0.4.1
-  "@uniqu/url": ^0.4.1
+  "@uniqu/core": ^0.4.2
+  "@uniqu/url": ^0.4.2
   "@unocss/cli": ^66.7.0
   "@unocss/preset-icons": ^66.7.0
   "@unocss/reset": ^66.7.0
