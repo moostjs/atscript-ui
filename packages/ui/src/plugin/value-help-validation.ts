@@ -1131,7 +1131,8 @@ export function validateValueLabel(token: Token, args: Token[], doc: AtscriptDoc
   // VL3: on a bound field, a pick changes the code — a text no pick fills goes stale
   if (field && name !== undefined && name !== field.id) {
     const binding = bindingOf(field, doc);
-    const filled = (field.annotations ?? []).some(
+    // as at runtime: a mutating block's fills replace the field's own
+    const filled = (doc.fieldAnnotations(field) ?? []).some(
       (a) => a.name === "ui.valueHelp.fill" && a.args[0]?.text === name,
     );
     // a @meta.readonly field is never picked, so its text cannot go stale

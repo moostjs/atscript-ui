@@ -275,9 +275,10 @@ to the code went stale. A `@db.column.derived` target is still never written.
 
 A target the server computes — `@db.column.derived`, or a view's `@db.compute`
 / `@db.compute.host` field (since 0.1.203) — is never written: the compiler
-warns, and the form drops that fill. A fill target stays a value the form sends
-even when `/meta` marks it `readOnly` (a writable view's join column, say; the
-server drops the key) — see
+warns, and the form drops that fill. The compiler also warns when a mutating
+`annotate` block gives the target one of these (since 0.1.213). A fill target
+stays a value the form sends even when `/meta` marks it `readOnly` (a writable
+view's join column, say; the server drops the key) — see
 [`createFormDef`](/api/ui#createformdef-type-opts).
 
 ### Clearing filled fields
@@ -587,7 +588,12 @@ The arrangements are those of [`@ui.dict.label`](#a-code-with-its-text-ui-dict-l
   text would go stale after a pick. A `@meta.readonly` text, one the server
   computes, is filled too (since 0.1.191), so the label shows the picked text
   at once. A `@meta.readonly` field is never picked, so it gets no warning
-  (since 0.1.212).
+  (since 0.1.212). Since 0.1.213 the check also counts the `@meta.readonly`
+  that a mutating `annotate` block gives the field. For a `@ui.valueLabel`
+  written on the field itself, it also counts the fills a block gives it, and a
+  block's fills replace the field's own, as they do at runtime. A
+  `@ui.valueLabel` written inside an `annotate` block sees the field's own fills
+  and that block's.
 - The text field is a sibling in the declaring interface, so the annotation is
   not passed through references.
 

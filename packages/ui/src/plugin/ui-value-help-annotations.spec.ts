@@ -1422,6 +1422,46 @@ export interface LineRow {
     expect(w).toContain("'countryName' is @db.compute.host — a pick never writes it");
   });
 
+  it("FL5: a server-computed marker a mutating annotate block gives warns too", async () => {
+    // WHY: a block's marker is in the sibling's runtime metadata, so the form drops the fill.
+    const m = await msgs(`
+@db.table 'fl5_block_lines'
+export interface BlockLine {
+    @meta.id
+    id: number
+    countryCode: string
+    rankId: number
+    qty: number
+    price: number
+}
+@db.view 'fl5_block_line_rows'
+@db.view.for BlockLine
+export interface BlockLineRow {
+    @meta.id
+    id: BlockLine.id
+    @ui.valueHelp Country, 'code'
+    @ui.valueHelp.fill 'countryName', 'name'
+    countryCode: BlockLine.countryCode
+    @ui.valueHelp Rank, 'id'
+    @ui.valueHelp.fill 'total', 'level'
+    rankId: BlockLine.rankId
+    qty: BlockLine.qty
+    price: BlockLine.price
+    total: number
+    countryName?: string
+}
+annotate BlockLineRow {
+    @db.compute \`qty * price\`
+    total
+    @db.compute.host 'countryCode'
+    countryName
+}`);
+    const w = m.filter((x) => x.startsWith("W")).join("\n");
+    expect(w).toContain("'total' is @db.compute — a pick never writes it");
+    expect(w).toContain("'countryName' is @db.compute.host — a pick never writes it");
+    expect(errorsOf(m)).toEqual([]);
+  });
+
   it("refused on a field of an inline structure and in an `as` copy", async () => {
     const m = (
       await msgs(`
@@ -1944,6 +1984,51 @@ annotate Office {
     expect(m).toContain("does not fill 'headcount'");
     expect(m).not.toContain("'cityName':");
     expect(m).not.toContain("does not fill 'townName'");
+  });
+
+  it("VL3: a field a mutating annotate block makes @meta.readonly does not warn", async () => {
+    // WHY: a block's @meta.readonly is in the field's runtime metadata: the field is never picked.
+    const m = await msgs(`
+export interface Office {
+    @ui.valueHelp City, 'code'
+    @ui.valueLabel 'cityName'
+    city?: string
+    cityName?: string
+}
+annotate Office {
+    @meta.readonly
+    city
+}`);
+    expect(m.filter((x) => x.includes("goes stale"))).toEqual([]);
+    expect(errorsOf(m)).toEqual([]);
+  });
+
+  it("VL3: a mutating annotate block's fills count and replace the field's own", async () => {
+    // WHY: at runtime a block's fills replace the field's own: the block fill writes cityName,
+    // and townName loses the fill that wrote it.
+    const w = (
+      await msgs(`
+export interface Office {
+    @ui.valueHelp City, 'code'
+    @ui.valueLabel 'cityName'
+    city?: string
+    cityName?: string
+    @ui.valueHelp City, 'code'
+    @ui.valueHelp.fill 'townName', 'name'
+    @ui.valueLabel 'townName'
+    town?: string
+    townName?: string
+    townCountry?: string
+}
+annotate Office {
+    @ui.valueHelp.fill 'cityName', 'name'
+    city
+    @ui.valueHelp.fill 'townCountry', 'country'
+    town
+}`)
+    ).filter((x) => x.includes("goes stale"));
+    expect(w).toHaveLength(1);
+    expect(w[0]).toContain("does not fill 'townName'");
   });
 });
 

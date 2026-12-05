@@ -28,15 +28,15 @@ pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescrip
 
 ### Ecosystem versions
 
-The packages peer on the ecosystem release they were built against. The ranges published by 0.1.212:
+The packages peer on the ecosystem release they were built against. The ranges published by 0.1.213:
 
 | Peer                                                                                      | Range      |
 | ----------------------------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                        | `^0.2.36`  |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                               | `^0.1.215` |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                        | `^0.2.37`  |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                               | `^0.1.216` |
 | `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.4.2`   |
-| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                     | `^0.7.15`  |
-| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                         | `^0.8.10`  |
+| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                     | `^0.7.16`  |
+| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                         | `^0.8.11`  |
 | `vunor` (`@atscript/ui-styles`)                                                           | `^0.5.4`   |
 
 The packages whose classes and types pass between your app and atscript-ui
@@ -53,6 +53,11 @@ dependencies, installed and upgraded with the package that needs them:
 version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
+
+When upgrading from 0.1.212 or earlier (to 0.1.213):
+
+- Changed: the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.216, `@atscript/core` / `@atscript/typescript` (and `unplugin-atscript`) 0.2.37, and the server packages `moost` / `@moostjs/*` 0.7.16 and `@wooksjs/*` 0.8.11 (see [Ecosystem versions](#ecosystem-versions)).
+- Fixed: two value-help warnings now count what a mutating `annotate` block gives a field, as the runtime does. The warning that a `@ui.valueLabel` text goes stale after a pick sees a block's `@meta.readonly` (no warning). For a `@ui.valueLabel` written on the field itself, it also sees a block's `@ui.valueHelp.fill` (the text is filled), and a block's fills replace the field's own, so a text that only the replaced fills wrote now warns. A fill target that a block makes `@db.compute`, `@db.compute.host` or `@db.column.derived` now gets the warning that a pick never writes it. See [Keep the text current](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel) and [A pick fills other fields](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill).
 
 When upgrading from 0.1.211 or earlier (to 0.1.212):
 
