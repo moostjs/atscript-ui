@@ -1879,7 +1879,7 @@ export interface Office {
     );
   });
 
-  it("VL3: a bound field whose text no pick fills warns; a fill or no binding does not", async () => {
+  it("VL3: a bound field whose text no pick fills warns; a fill, no binding or @meta.readonly does not", async () => {
     const m = await msgs(`
 export interface Office {
     @ui.valueHelp City, 'code'
@@ -1898,7 +1898,13 @@ export interface Office {
     @ui.valueLabel 'zoneName'
     zone?: string
     zoneName?: string
+    @meta.readonly
+    @ui.valueHelp City, 'code'
+    @ui.valueLabel 'stationName'
+    station?: string
+    stationName?: string
 }`);
+    // WHY: a @meta.readonly field is never picked, so its unfilled text can't go stale: no VL3.
     // (City's `code` alone is no key: the bindings also warn that values may repeat)
     const w = m.filter((x) => x.startsWith("W") && x.includes("goes stale"));
     expect(w).toHaveLength(2);

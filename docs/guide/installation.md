@@ -28,15 +28,15 @@ pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescrip
 
 ### Ecosystem versions
 
-The packages peer on the ecosystem release they were built against. The ranges published by 0.1.211:
+The packages peer on the ecosystem release they were built against. The ranges published by 0.1.212:
 
 | Peer                                                                                      | Range      |
 | ----------------------------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                        | `^0.2.35`  |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                               | `^0.1.214` |
-| `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.4.1`   |
-| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                     | `^0.7.14`  |
-| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                         | `^0.8.9`   |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                        | `^0.2.36`  |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                               | `^0.1.215` |
+| `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.4.2`   |
+| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                     | `^0.7.15`  |
+| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                         | `^0.8.10`  |
 | `vunor` (`@atscript/ui-styles`)                                                           | `^0.5.4`   |
 
 The packages whose classes and types pass between your app and atscript-ui
@@ -53,6 +53,11 @@ dependencies, installed and upgraded with the package that needs them:
 version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
+
+When upgrading from 0.1.211 or earlier (to 0.1.212):
+
+- Changed: the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.215, `@atscript/core` / `@atscript/typescript` (and `unplugin-atscript`) 0.2.36, and the server packages `moost` / `@moostjs/*` 0.7.15 and `@wooksjs/*` 0.8.10 (see [Ecosystem versions](#ecosystem-versions)). Those releases are faster; nothing in their API changed.
+- Fixed: a `@meta.readonly` field with a value help and a `@ui.valueLabel` no longer gets the warning that its text goes stale after a pick: such a field is never picked. See [Keep the text current](/forms/references).
 
 When upgrading from 0.1.210 or earlier (to 0.1.211):
 

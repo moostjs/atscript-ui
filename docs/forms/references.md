@@ -586,7 +586,8 @@ The arrangements are those of [`@ui.dict.label`](#a-code-with-its-text-ui-dict-l
   (`@ui.valueHelp.fill`): the compiler warns when no fill writes it, since the
   text would go stale after a pick. A `@meta.readonly` text, one the server
   computes, is filled too (since 0.1.191), so the label shows the picked text
-  at once.
+  at once. A `@meta.readonly` field is never picked, so it gets no warning
+  (since 0.1.212).
 - The text field is a sibling in the declaring interface, so the annotation is
   not passed through references.
 

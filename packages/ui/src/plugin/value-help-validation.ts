@@ -1134,7 +1134,8 @@ export function validateValueLabel(token: Token, args: Token[], doc: AtscriptDoc
     const filled = (field.annotations ?? []).some(
       (a) => a.name === "ui.valueHelp.fill" && a.args[0]?.text === name,
     );
-    if (binding && !filled) {
+    // a @meta.readonly field is never picked, so its text cannot go stale
+    if (binding && !filled && !effectiveAnnotationNames(field, doc).has("meta.readonly")) {
       errors.push({
         message: `a pick of this field's value help does not fill '${name}' — the text goes stale after a pick (add @ui.valueHelp.fill '${name}', '<a field of ${binding.name}>')`,
         severity: WARNING,
