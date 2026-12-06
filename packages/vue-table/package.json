@@ -1,6 +1,6 @@
 {
   "name": "@atscript/vue-table",
-  "version": "0.1.215",
+  "version": "0.1.216",
   "description": "Type-driven table components for Atscript with Vue 3",
   "keywords": [
     "atscript",
