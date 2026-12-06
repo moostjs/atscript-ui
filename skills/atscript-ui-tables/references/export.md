@@ -1,6 +1,6 @@
 # export
 
-Exporting the table's data with `useTableExport`. Since 0.1.134.
+Exporting the table's data with `useTableExport`.
 
 ## Contents
 
@@ -36,7 +36,7 @@ Call it from any component INSIDE `<AsTableRoot>`; outside, pass the context: `u
 
 The query comes from `state.buildQuery()` and runs through `state.fetchPage()` — the same seams the on-screen fetch uses, so a custom `:query-fn` is honoured. Three differences from a page fetch:
 
-1. `$select` is the export's column list, and client-owned [display columns](customization.md#display-only-columns-displaycolumns-since-01134) are stripped from it.
+1. `$select` is the export's column list, and client-owned [display columns](customization.md#display-only-columns-displaycolumns) are stripped from it.
 2. `$sort` gets the table's `primaryKeys` appended as a tiebreaker (`withStableOrder`) — without it, rows tying on every user sorter can swap between requests and paging skips or duplicates.
 3. `$actions` is never requested.
 
@@ -66,13 +66,13 @@ function downloadExport(result: ExportResult): boolean; // false when there is n
 | `formatCell` | —              | Global formatter; `undefined` falls through to the default.                                |
 | `formatters` | —              | Per-column formatters keyed by path; win over `formatCell`.                                |
 
-A client-owned [display column](customization.md#display-only-columns-displaycolumns-since-01134) is left out of `columns: "visible"` — no server field backs it — unless `formatters[path]` fills it. An explicit `columns` list always exports it.
+A client-owned [display column](customization.md#display-only-columns-displaycolumns) is left out of `columns: "visible"` — no server field backs it — unless `formatters[path]` fills it. An explicit `columns` list always exports it.
 
 Every result carries `columns` (labels), `columnPaths`, `rowCount` and `total`; `format: "csv"` adds `csv` + `filename`, `format: "rows"` adds `rows`.
 
 ## Cell values
 
-Defaults use the same column metadata the cells read: union/enum keys → option **labels**, a boolean → `Yes` / `No` in ANY column (0.1.207+; before only in boolean columns), `Date` → ISO 8601, arrays → their items' words joined with `", "` (dictionary texts included, 0.1.207+), other objects JSON, numbers/strings stay scalars, `null`/`undefined` → empty field. A code exports with its text like its cell: `resolveExportValue(column, row, state.textOptions.value)` (signature since 0.1.207: the cells' `CellTextOptions` — `t` words booleans in the app's UI texts, `valueText` the codes; was `(value, column?, row?)`) — the words of `displayValue`: option labels, `Yes`/`No`, a code with its `@ui.valueLabel` sibling's text, else its dictionary's (`valueText`), arranged like the cell; arrays and objects through `formatCellText` (no locale); numbers / strings without a text stay typed; `Date` → ISO. A `@ui.valueLabel` sibling: `buildQuery({ columnPaths })` takes `selectWith` from the exported columns (0.1.190+), so the text comes along. A dictionary label (0.1.207+): `useTableExport` wraps `fetchPage` so each page awaits `state.loadValueTexts(columns, page.data)` (one `$in` lookup per dictionary per page) before `mapRow`. A custom export does the same.
+Defaults use the same column metadata the cells read: union/enum keys → option **labels**, a boolean → `Yes` / `No` in ANY column, `Date` → ISO 8601, arrays → their items' words joined with `", "` (dictionary texts included), other objects JSON, numbers/strings stay scalars, `null`/`undefined` → empty field. A code exports with its text like its cell: `resolveExportValue(column, row, state.textOptions.value)` (the cells' `CellTextOptions` — `t` words booleans in the app's UI texts, `valueText` the codes) — the words of `displayValue`: option labels, `Yes`/`No`, a code with its `@ui.valueLabel` sibling's text, else its dictionary's (`valueText`), arranged like the cell; arrays and objects through `formatCellText` (no locale); numbers / strings without a text stay typed; `Date` → ISO. A `@ui.valueLabel` sibling: `buildQuery({ columnPaths })` takes `selectWith` from the exported columns, so the text comes along. A dictionary label: `useTableExport` wraps `fetchPage` so each page awaits `state.loadValueTexts(columns, page.data)` (one `$in` lookup per dictionary per page) before `mapRow`. A custom export does the same.
 
 ```ts
 await exportRows({
@@ -85,7 +85,7 @@ await exportRows({
 
 ## Formula escaping
 
-A STRING cell starting with `=`, `+`, `-`, `@`, TAB or CR is executed as a formula by spreadsheet apps. By default each gets a leading `'`. Negative numeric text (`"-12.50"`, a `decimal` / `long` value) is no formula and stays as it is (0.1.205+). Turn it off only for parser-consumed files: `csv: { escapeFormulas: false }`. Numbers and booleans are never touched, so `-5` stays numeric; a formatter that returns the string `"-5"` is user content again and gets the apostrophe.
+A STRING cell starting with `=`, `+`, `-`, `@`, TAB or CR is executed as a formula by spreadsheet apps. By default each gets a leading `'`. Negative numeric text (`"-12.50"`, a `decimal` / `long` value) is no formula and stays as it is. Turn it off only for parser-consumed files: `csv: { escapeFormulas: false }`. Numbers and booleans are never touched, so `-5` stays numeric; a formatter that returns the string `"-5"` is user content again and gets the apostrophe.
 
 ## Cancelling
 
@@ -102,7 +102,7 @@ The signal is checked before and after every request, so a cancel lands between 
 
 Usable without Vue: `toCsv` / `csvCell` (RFC 4180 writer, `\r\n` rows, optional BOM), `collectExportRows` / `withStableOrder` / `ExportAbortError` (the pager — pass `mapRow` to project each row as it arrives instead of collecting raw rows), `resolveExportValue` (value resolver), `DEFAULT_EXPORT_PAGE_SIZE`.
 
-Server-side CSV: import the writer from `@atscript/ui-table/csv` (0.1.164+) — `toCsv`, `csvCell`, `CsvOptions`, `ExportScalar`, nothing else. It has no imports, so a Node server writing CSV doesn't load the table engine; formula escaping is on by default, as in the browser export.
+Server-side CSV: import the writer from `@atscript/ui-table/csv` — `toCsv`, `csvCell`, `CsvOptions`, `ExportScalar`, nothing else. It has no imports, so a Node server writing CSV doesn't load the table engine; formula escaping is on by default, as in the browser export.
 
 ```ts
 import { toCsv } from "@atscript/ui-table/csv";

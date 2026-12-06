@@ -76,17 +76,17 @@ type FieldFilters = Record<string, FilterCondition[]>;
 function isFilled(cond: FilterCondition): boolean;
 function hasSecondValue(type: FilterConditionType): boolean; // `true` only for `"bw"`
 function isSimpleEq(cond: FilterCondition): boolean;
-/** The values picked in `conditions` (each filled `eq`), as `column`'s typed option values. Since 0.1.208. */
+/** The values picked in `conditions` (each filled `eq`), as `column`'s typed option values. */
 function pickedValues(
   column: Pick<ColumnDef, "options">,
   conditions: readonly FilterCondition[] | undefined,
 ): unknown[];
-/** One `eq` condition per picked value — what `pickedValues` reads back. Since 0.1.208. */
+/** One `eq` condition per picked value — what `pickedValues` reads back. */
 function pickedConditions(values: readonly unknown[]): FilterCondition[];
-/** `kind` (since 0.1.148): on `"date"` / `"datetime"` the comparisons read on / not on / before / on or before / after / on or after / between. */
+/** `kind`: on `"date"` / `"datetime"` the comparisons read on / not on / before / on or before / after / on or after / between. */
 function conditionLabel(type: FilterConditionType, kind?: ColumnFilterType, t?: UiT): string;
 function filledFilterCount(filters: FieldFilters): number;
-function compactFieldFilters(filters: FieldFilters): FieldFilters; // since 0.1.142
+function compactFieldFilters(filters: FieldFilters): FieldFilters;
 function filterTokenLabel(
   path: string,
   conditions: FilterCondition[],
@@ -97,19 +97,19 @@ function filterTokenLabel(
 const NULL_OPS: ReadonlySet<FilterConditionType>; // { "null", "notNull" }
 ```
 
-`isFilled` returns true when the condition has at least one operand bound (or uses a `NULL_OPS` operator). `pickedValues` reads what a value picker shows picked — the inline filter field and the filter dialog's value help both read it: a string saved before the pickers wrote typed values (an old URL or preset: `"true"`, `"2"`) reads as the value of the option whose key it is (`true`, `2`). `pickedConditions` writes the picks back, one `eq` condition each; a picker keeps the field's other conditions — those `isSimpleEq` rejects — next to them. `filledFilterCount` is used by toolbar badges. `compactFieldFilters` drops the fields with no filled condition — the shape table state holds (`state.setFieldFilter` and preset apply both write it) — returning the input itself when nothing goes. `filterTokenLabel` summarises a field's filled conditions into a chip-friendly token.
+`isFilled` returns true when the condition has at least one operand bound (or uses a `NULL_OPS` operator). `pickedValues` reads what a value picker shows picked — the inline filter field and the filter dialog's value help both read it: a string value (from a URL or a preset: `"true"`, `"2"`) reads as the value of the option whose key it is (`true`, `2`). `pickedConditions` writes the picks back, one `eq` condition each; a picker keeps the field's other conditions — those `isSimpleEq` rejects — next to them. `filledFilterCount` is used by toolbar badges. `compactFieldFilters` drops the fields with no filled condition — the shape table state holds (`state.setFieldFilter` and preset apply both write it) — returning the input itself when nothing goes. `filterTokenLabel` summarises a field's filled conditions into a chip-friendly token.
 
 Every function here that words something for people (`conditionLabel`, `filterTokenLabel`, `formatFilterExpr`, `formatColumnCondition` / `formatColumnValue` via `opts.t`, `temporalShortcuts`, `resolveSystemPresets`) reads UI texts (`UI_FILTER_*`, `UI_DATE_*` in `AS_UI_MESSAGES`) through an optional `t` (`UiT` from `@atscript/ui`) — the active UI locale's when omitted. The Vue components pass the app's own (`useAsLocale().t`). See [Language & Translations](/guide/i18n).
 
 ### Conditions per type
 
 ```typescript
-/** `"datetime"` since 0.1.148 — a date filter on a column that stores instants. Same conditions as `"date"`. */
+/** `"datetime"` — a date filter on a column that stores instants. Same conditions as `"date"`. */
 type ColumnFilterType = "text" | "number" | "boolean" | "date" | "datetime" | "enum" | "ref";
 
 /**
- * Drops `"null"` / `"notNull"` when `nullable === false`, and (since 0.1.148)
- * the pattern conditions when `valueKind` is set and is not `"string"`.
+ * Drops `"null"` / `"notNull"` when `nullable === false`, and the pattern
+ * conditions when `valueKind` is set and is not `"string"`.
  */
 function conditionsForType(
   type: ColumnFilterType,
@@ -117,10 +117,9 @@ function conditionsForType(
   valueKind?: ColumnValueKind,
 ): readonly FilterConditionType[];
 
-/** Map a `ColumnDef.type` string to its filter-type bucket (`"datetime"` maps to `"datetime"` since 0.1.148). */
+/** Map a `ColumnDef.type` string to its filter-type bucket (`"datetime"` maps to `"datetime"`). */
 function columnFilterType(columnType: string): ColumnFilterType;
 
-/** Adds `valueKind` since 0.1.148. */
 type FilterableColumn = Pick<
   ColumnDef,
   "type" | "nullable" | "filterable" | "filterOps" | "valueKind"
@@ -133,20 +132,19 @@ type FilterableColumn = Pick<
  * `"number"` when shown as a number — an opt-out to raw ms), `isoDate` →
  * `"datetime"` (`"date"` when shown as a date), `date` → `"date"`; a text kind
  * over a numeric / boolean `valueKind` becomes `"number"` / `"boolean"`;
- * `"enum"` and `"ref"` keep their kind. Since 0.1.148.
+ * `"enum"` and `"ref"` keep their kind.
  */
 function columnFilterKind(column: Pick<FilterableColumn, "type" | "valueKind">): ColumnFilterType;
 
 /**
- * The conditions a column offers; `[]` when it takes no filter. Since 0.1.139.
- * Since 0.1.148 follows `columnFilterKind`, drops `contains` / `starts` /
- * `ends` / `regex` (`$regex`, string fields only) when `valueKind` is set and
- * is not `"string"`, and offers only what the server's reported `filterOps`
- * accept when it reports them.
+ * The conditions a column offers; `[]` when it takes no filter. Follows
+ * `columnFilterKind`, drops `contains` / `starts` / `ends` / `regex` (`$regex`,
+ * string fields only) when `valueKind` is set and is not `"string"`, and offers
+ * only what the server's reported `filterOps` accept when it reports them.
  */
 function columnFilterConditions(column: FilterableColumn): readonly FilterConditionType[];
 
-/** `columnFilterConditions(column).length > 0`. Since 0.1.139. */
+/** `columnFilterConditions(column).length > 0`. */
 function isColumnFilterable(column: FilterableColumn): boolean;
 ```
 
@@ -160,10 +158,10 @@ Tools for parsing and formatting filter values typed by the user.
 /**
  * Parses operator shorthand (`>100`, `*foo*`, `lo...hi`, `<empty>`,
  * `!<empty>`, `/regex/`). Values are coerced per `columnType`: `number`
- * columns get numbers, and (since 0.1.133) `boolean` columns understand the
- * `true` / `false` vocabulary case-insensitively, so the condition carries a
- * real boolean and round-trips through the URL as one. Since 0.1.148 any other
- * text on a boolean column is not a filter (`undefined`, so nothing is sent).
+ * columns get numbers, and `boolean` columns understand the `true` / `false`
+ * vocabulary case-insensitively, so the condition carries a real boolean and
+ * round-trips through the URL as one. Any other text on a boolean column is
+ * not a filter (`undefined`, so nothing is sent).
  */
 function parseFilterInput(
   raw: string,
@@ -173,14 +171,13 @@ function parseFilterInput(
 
 /**
  * `parseFilterInput` for a column: type from `columnFilterKind(column)`,
- * accepted operators from `columnFilterConditions(column)`. Since 0.1.139.
- * Since 0.1.148 the values are checked against the column's `valueKind`:
+ * accepted operators from `columnFilterConditions(column)`. The values are
+ * checked against the column's `valueKind`:
  * date / date-time columns take the [temporal grammar](/tables/filtering#date-and-time-filters)
  * (default operator `eq`; a non-date value returns `undefined`), an `integer`
  * column rejects fractions, a `decimal` keeps its typed text as a string,
- * a `long` (since 0.1.205) takes integer text and keeps it as a string,
- * a boolean column accepts `true` / `false` only. Since 0.1.165, on a column
- * with `options` (a literal union or a boolean) an option's exact label or key
+ * a `long` takes integer text and keeps it as a string, a boolean column
+ * accepts `true` / `false` only. On a column with `options` (a literal union or a boolean) an option's exact label or key
  * (case-insensitive) is its typed value: `Active` → `eq true`.
  */
 function parseColumnFilterInput(raw: string, column: FilterableColumn): FilterCondition | undefined;
@@ -194,7 +191,7 @@ function defaultCondition(columnType: ColumnFilterType): FilterConditionType;
 /**
  * Default operator for a column's filter input: `defaultCondition(type)` when
  * the column offers it, else the first condition it offers (`"null"` on an
- * existence-only column). Since 0.1.139.
+ * existence-only column).
  */
 function columnDefaultCondition(column: FilterableColumn): FilterConditionType;
 
@@ -210,7 +207,7 @@ See [Filtering](/tables/filtering).
 
 ```typescript
 /**
- * `opts.encode` (since 0.1.148) is consulted per condition before the default
+ * `opts.encode` is consulted per condition before the default
  * conversion — an `undefined` result falls through to it. `ne` and `notNull`
  * results stay in the AND-ed exclusion group.
  */
@@ -221,9 +218,9 @@ function filtersToUniqueryFilter(
 
 function uniqueryFilterToFieldFilters(
   expr: FilterExpr | undefined,
-  /** Pieces naming another field (alone or mixed with known ones, since 0.1.141) are ignored silently. */
+  /** Pieces naming another field (alone or mixed with known ones) are ignored silently. */
   knownFields?: Iterable<string>,
-  /** Each AND-ed piece that was left out. Omitted → a dev-mode `console.warn` per piece. Since 0.1.139. */
+  /** Each AND-ed piece that was left out. Omitted → a dev-mode `console.warn` per piece. */
   onUnsupportedFilter?: (issue: UnsupportedFilter) => void,
 ): FieldFilters;
 
@@ -233,11 +230,10 @@ interface UnsupportedFilter {
   expr: FilterExpr;
   /** Field paths it references (a relational predicate: the relation name only). */
   fields: string[];
-  /** Reason `"syntax"` only: the URL segment as written (`expr` is `{}`). Since 0.1.147. */
+  /** Reason `"syntax"` only: the URL segment as written (`expr` is `{}`). */
   raw?: string;
 }
 
-/** `"relation"` and `"syntax"` since 0.1.147. */
 type UnsupportedFilterReason =
   | "cross-field"
   | "operator"
@@ -246,7 +242,7 @@ type UnsupportedFilterReason =
   | "relation"
   | "syntax";
 
-/** Since 0.1.140. Split into exact field filters, carried residual conditions and reports. Never throws, never warns. */
+/** Split into exact field filters, carried residual conditions and reports. Never throws, never warns. */
 function decomposeUniqueryFilter(
   expr: FilterExpr | undefined,
   opts?: DecomposeUniqueryFilterOptions,
@@ -255,7 +251,7 @@ function decomposeUniqueryFilter(
 interface DecomposeUniqueryFilterOptions {
   /** A piece naming another field — alone or mixed with known ones — goes to `unknown`, never carried or `unsupported`. */
   knownFields?: Iterable<string>;
-  /** Keep left-out pieces whose fields are all known as `residual`. Default `false` (the 0.1.139 split). */
+  /** Keep left-out pieces whose fields are all known as `residual` instead of reporting them in `unsupported`. Default `false`. */
   carry?: boolean;
 }
 
@@ -265,11 +261,10 @@ interface DecomposedUniqueryFilter {
   residual: FilterExpr[];
   /** Pieces left out and lost (not carried) — the result is broader by exactly these. */
   unsupported: UnsupportedFilter[];
-  /** Since 0.1.141. Whole pieces left out because they name a field outside `knownFields`. `[]` without `knownFields`. Up to 0.1.140 a mixed piece went to `unsupported`. */
+  /** Whole pieces left out because they name a field outside `knownFields` (a mixed piece included). `[]` without `knownFields`. */
   unknown: UnknownFilter[];
 }
 
-/** Since 0.1.141. */
 interface UnknownFilter {
   /** The left-out sub-expression, as it appeared in the input. */
   expr: FilterExpr;
@@ -277,25 +272,25 @@ interface UnknownFilter {
   fields: string[];
 }
 
-/** Since 0.1.140. Canonical identity of a filter expression (its `@uniqu/url` spelling) — equal keys select the same rows. */
+/** Canonical identity of a filter expression (its `@uniqu/url` spelling) — equal keys select the same rows. */
 function filterExprKey(expr: FilterExpr): string;
 
-/** Since 0.1.140. Human-readable rendering, worded like the filter chips. `labelOf` maps a path to a display label. */
+/** Human-readable rendering, worded like the filter chips. `labelOf` maps a path to a display label. */
 function formatFilterExpr(
   expr: FilterExpr,
   labelOf?: (path: string) => string | undefined,
-  /** Wording for a value on a field (e.g. an epoch number on a timestamp column as a date); `undefined` keeps the plain rendering. Since 0.1.148. */
+  /** Wording for a value on a field (e.g. an epoch number on a timestamp column as a date); `undefined` keeps the plain rendering. */
   formatValue?: (path: string, value: unknown) => string | undefined,
   /** Reads the wording's UI texts; the active UI locale's by default. */
   t?: UiT,
 ): string;
 ```
 
-The decoder is exact for everything `filtersToUniqueryFilter` produces, maps `$in` / `$nin` / same-field `$or` / invertible `$not` exactly, and leaves out whole — and reports — every AND-ed piece field filters cannot express, so the result never selects fewer rows than the input and never silently more. Up to 0.1.138 such pieces were dropped or reshaped without a report. `$not: { $not: p }` reads as `p` (since 0.1.140). `decomposeUniqueryFilter(expr, { carry: true })` keeps those pieces as residual conditions instead — with `carry`, a field with two positive groups keeps neither as a field filter, so an encode/decode round trip is a fixed point. See [Converting a Uniquery filter back](/tables/filtering#converting-a-uniquery-filter-back) and [Custom filter conditions](/tables/filtering#custom-filter-conditions).
+The decoder is exact for everything `filtersToUniqueryFilter` produces, maps `$in` / `$nin` / same-field `$or` / invertible `$not` exactly, and leaves out whole — and reports — every AND-ed piece field filters cannot express, so the result never selects fewer rows than the input and never silently more. `$not: { $not: p }` reads as `p`. `decomposeUniqueryFilter(expr, { carry: true })` keeps those pieces as residual conditions instead — with `carry`, a field with two positive groups keeps neither as a field filter, so an encode/decode round trip is a fixed point. See [Converting a Uniquery filter back](/tables/filtering#converting-a-uniquery-filter-back) and [Custom filter conditions](/tables/filtering#custom-filter-conditions).
 
 ## Date and time filters
 
-Since 0.1.148. The filter model keeps date conditions in calendar terms (`2026-10-05`, `today-6`, `month`); these functions resolve and encode them in the viewer's time zone when a query is built. The concepts — values, operators, time zone, shortcuts, URLs — are in [Date and time filters](/tables/filtering#date-and-time-filters).
+The filter model keeps date conditions in calendar terms (`2026-10-05`, `today-6`, `month`); these functions resolve and encode them in the viewer's time zone when a query is built. The concepts — values, operators, time zone, shortcuts, URLs — are in [Date and time filters](/tables/filtering#date-and-time-filters).
 
 ```typescript
 interface TemporalOptions {
@@ -327,9 +322,9 @@ type ConditionEncoder = (
  * numeric columns), ISO strings (`isoDate`) or `YYYY-MM-DD` (`date`; a plain
  * `string` column keeps a time of day rather than cutting it). Boolean columns:
  * `"true"` / `"false"` → boolean. Number / integer columns: numeric text →
- * number. Decimal columns: numbers → strings. Long columns (since 0.1.205):
- * a whole number → its text; integer text stays text. Fields without a `valueKind`
- * (display columns, older servers): untouched. An unresolvable string is sent
+ * number. Decimal columns: numbers → strings. Long columns: a whole number →
+ * its text; integer text stays text. Fields without a `valueKind` (such as
+ * display columns): untouched. An unresolvable string is sent
  * as typed so the server refuses it; an epoch number against an epoch column
  * keeps its plain comparison. Pass the result as `encode` / `encodeCondition`.
  */
@@ -415,9 +410,8 @@ function fromWireSnapshot(wire: PresetSnapshotWire): PresetSnapshot;
 
 Bidirectional bridge between the application shape (sets, ordered arrays, etc.) and the JSON wire shape. Entries-arrays are sorted by `field` so consumers (server-side aspect derivation, dirty detection, equality checks) see a stable order.
 
-**Empty aspects round-trip as empty (since 0.1.133).** `columnWidths` and
-`filterOps` used to be dropped when they serialized to zero entries, which
-silently turned an owned aspect into an absent one. An owned-but-empty aspect
+**Empty aspects round-trip as empty.** `columnWidths` and `filterOps` that
+serialize to zero entries are kept, not dropped. An owned-but-empty aspect
 CLEARS that state on apply — a saved view with no filters owns `filterOps` and
 clears them — while an absent aspect leaves the state alone. The two are never
 collapsed into each other in either direction.
@@ -527,7 +521,7 @@ interface SystemPresetInput {
 
 function resolveSystemPresets(
   inputs?: SystemPresetInput[],
-  t?: UiT, // since 0.1.165 — words the default "Standard" label (UI_PRESET_STANDARD)
+  t?: UiT, // words the default "Standard" label (UI_PRESET_STANDARD)
 ): SystemPreset[];
 ```
 
@@ -546,11 +540,11 @@ function canonicalPresetSnapshot(
 
 `stableStringify` produces deterministic JSON (sorted keys) so a snapshot's hash is stable across reorders. `isDirtyAgainst` returns true when at least one aspect `active` claims differs in `current` (pass the full `captureSnapshot()` output as `current`).
 
-`canonicalPresetSnapshot` (since 0.1.142) spells a stored snapshot the way `captureSnapshot()` spells table state, so the two compare equal; `defaultWidths` maps column path → default width (the `d` of each `ColumnWidthsMap` entry). Returns the input itself when nothing changes. Rules: [What counts as a change](/tables/presets#what-counts-as-a-change).
+`canonicalPresetSnapshot` spells a stored snapshot the way `captureSnapshot()` spells table state, so the two compare equal; `defaultWidths` maps column path → default width (the `d` of each `ColumnWidthsMap` entry). Returns the input itself when nothing changes. Rules: [What counts as a change](/tables/presets#what-counts-as-a-change).
 
 ## Hidden-field pruning
 
-Since 0.1.141. Pure helpers that drop the parts of a snapshot or of residual conditions that name fields the table cannot use — the rules `@atscript/vue-table` applies to presets, drafts and URLs. See [Fields Hidden by Role](/tables/hidden-fields).
+Pure helpers that drop the parts of a snapshot or of residual conditions that name fields the table cannot use — the rules `@atscript/vue-table` applies to presets, drafts and URLs. See [Fields Hidden by Role](/tables/hidden-fields).
 
 ```typescript
 interface KnownFields {
@@ -636,7 +630,7 @@ interface PresetsClientConfig {
   /** Builds a `Client` for the given URL. Defaults to `getDefaultClientFactory()`. */
   clientFactory?: ClientFactory;
   /**
-   * Since 0.1.168: the UI locale to ask in — a string, or a getter read per request.
+   * The UI locale to ask in — a string, or a getter read per request.
    * The factory is asked for `{ locale }` (one client per locale) and the
    * capabilities request sends `Accept-Language`, so errors and preflight
    * messages come back translated. A pre-built `client` is used as given.
@@ -698,7 +692,7 @@ class PresetsClient {
 
 ### Presets session cache
 
-_Since 0.1.153._ Browser-only, identity-bound cache of preset rows, capabilities and the presets db `Client`, keyed by `(url, app, tableKey)`. Behaviour and guarantees: [Presets — Session cache](/tables/presets#session-cache).
+Browser-only, identity-bound cache of preset rows, capabilities and the presets db `Client`, keyed by `(url, app, tableKey)`. Behaviour and guarantees: [Presets — Session cache](/tables/presets#session-cache).
 
 ```typescript
 function setPresetsCacheMaxAge(ms: number): void; // default 30000; 0 = always revalidate on mount; < 0 = off
@@ -706,7 +700,7 @@ function invalidatePresetsCache(): void; // also runs on every `resetMetaCache()
 function isPresetsCacheActive(): boolean; // browser && identity bound && max age >= 0
 ```
 
-Building blocks for framework adapters (`usePresets` in `@atscript/vue-table` is built on them): `presetsCacheKey(url, app, tableKey)`, `cachedPresetRows(key)`, `cachedPresetCapabilities(key)`, `loadPresetRows(key, fetchRows, { force?, origin? })`, `loadPresetCapabilities(key, fetchCaps, origin?)`, `subscribePresetsCache(key, listener)`, `publishPresetsWrite(key)`, `sharedPresetsClient(url, factory?, locale?)` (one client per URL, factory and UI locale — `locale` since 0.1.168; returns a `ClientLike` since 0.1.190), and the `PresetRows` / `PresetsCacheListener` types.
+Building blocks for framework adapters (`usePresets` in `@atscript/vue-table` is built on them): `presetsCacheKey(url, app, tableKey)`, `cachedPresetRows(key)`, `cachedPresetCapabilities(key)`, `loadPresetRows(key, fetchRows, { force?, origin? })`, `loadPresetCapabilities(key, fetchCaps, origin?)`, `subscribePresetsCache(key, listener)`, `publishPresetsWrite(key)`, `sharedPresetsClient(url, factory?, locale?)` (one client per URL, factory and UI locale; returns a `ClientLike`), and the `PresetRows` / `PresetsCacheListener` types.
 
 ### `PresetsHttpError` / `isUnavailableError`
 
@@ -716,7 +710,7 @@ class PresetsHttpError extends Error {
   constructor(status: number, message: string);
 }
 
-function isUnavailableError(err: unknown): boolean; // true for HTTP 401/403/404 on `ClientError` or `PresetsHttpError` (404 = presets controller not mounted). `isAuthError` is a deprecated alias (since 0.1.133).
+function isUnavailableError(err: unknown): boolean; // true for HTTP 401/403/404 on `ClientError` or `PresetsHttpError` (404 = presets controller not mounted). `isAuthError` is a deprecated alias.
 ```
 
 ### `AppPrefsClient`
@@ -731,7 +725,7 @@ interface AppPrefsClientConfig {
   client?: ClientLike;
   clientFactory?: ClientFactory;
   /**
-   * Since 0.1.168: the UI locale to ask in, like `PresetsClientConfig.locale`.
+   * The UI locale to ask in, like `PresetsClientConfig.locale`.
    * App prefs outlive any view: pass a getter to follow the app's locale.
    */
   locale?: PresetsLocale;
@@ -778,9 +772,9 @@ interface BuildTableQueryOptions {
   ignoreSorters?: boolean;
   /** User-configured field filters. */
   filters: FieldFilters;
-  /** Column-aware value encoder for `filters` (see `createColumnValueEncoder`) — dates become epoch / ISO / date bounds, boolean text a boolean. Also applied to `residualFilters` (comparison by comparison, including the elements of `$in` / `$nin`), never to `forceFilters`. Since 0.1.148. */
+  /** Column-aware value encoder for `filters` (see `createColumnValueEncoder`) — dates become epoch / ISO / date bounds, boolean text a boolean. Also applied to `residualFilters` (comparison by comparison, including the elements of `$in` / `$nin`), never to `forceFilters`. */
   encodeCondition?: ConditionEncoder;
-  /** Residual filter conditions, AND'd after `filters`. Since 0.1.140. */
+  /** Residual filter conditions, AND'd after `filters`. */
   residualFilters?: FilterExpr[];
   /** Always-applied Uniquery filter (AND'd with user filters). */
   forceFilters?: FilterExpr;
@@ -803,7 +797,7 @@ Used by `buildTableQuery` to combine force + user controls; safe to call directl
 function mergeSorters(force: SortControl[], user: SortControl[]): SortControl[];
 ```
 
-`mergeFilters` lives in `@atscript/ui` since 0.1.208 and is re-exported here — see [@atscript/ui — Misc utilities](/api/ui#misc-utilities).
+`mergeFilters` lives in `@atscript/ui` and is re-exported here — see [@atscript/ui — Misc utilities](/api/ui#misc-utilities).
 
 ## URL query bridge
 
@@ -812,7 +806,7 @@ Two-way bridge between table state and URL query strings. Per-aspect gates (`fil
 ```typescript
 interface UrlQueryStateLike {
   filters: FieldFilters;
-  /** Residual filter conditions; only those whose fields the filter gate all owns are written. Since 0.1.140. */
+  /** Residual filter conditions; only those whose fields the filter gate all owns are written. */
   residualFilters?: FilterExpr[];
   sorters: SortControl[];
   /** 1-based page number; `1` is the default and is omitted from the URL. */
@@ -825,21 +819,21 @@ interface UrlQueryStateLike {
   ignoreSorters?: boolean;
 }
 
-/** `"$snapshot"` — the control that marks a URL as a complete filter + sorter snapshot. Read by presence, whatever its value. Since 0.1.139. */
+/** `"$snapshot"` — the control that marks a URL as a complete filter + sorter snapshot. Read by presence, whatever its value. */
 const URL_SNAPSHOT_KEY: "$snapshot";
 
 interface UrlQueryStateSnapshot {
   filters: FieldFilters;
   sorters: SortControl[];
-  /** `true` when the URL carried `$snapshot`; omitted otherwise (and when `sync.snapshot` is `false`). Since 0.1.139. */
+  /** `true` when the URL carried `$snapshot`; omitted otherwise (and when `sync.snapshot` is `false`). */
   snapshot?: true;
-  /** Filter pieces left out of `filters` because field filters cannot express them (see `uniqueryFilterToFieldFilters`) and, since 0.1.147, every URL segment that does not parse (reason `"syntax"`, the segment in `raw` — the other segments still apply); omitted when none. The parser never warns — the caller decides. Since 0.1.139. */
+  /** Filter pieces left out of `filters` because field filters cannot express them (see `uniqueryFilterToFieldFilters`) and every URL segment that does not parse (reason `"syntax"`, the segment in `raw` — the other segments still apply); omitted when none. The parser never warns — the caller decides. */
   unsupported?: UnsupportedFilter[];
-  /** Filter pieces field filters cannot express, carried as residual conditions (canonical order); omitted when none or `sync.residual` is `false`. `unsupported` then lists only the pieces left out and lost. Since 0.1.140. */
+  /** Filter pieces field filters cannot express, carried as residual conditions (canonical order); omitted when none or `sync.residual` is `false`. `unsupported` then lists only the pieces left out and lost. */
   residual?: FilterExpr[];
-  /** Filter pieces left out because they name a field outside `knownFields` and `localFields` (a mixed piece included), with those paths. A bare `field=value` is not listed — it reads the same as a host-page flag. Omitted when none. Since 0.1.141; up to 0.1.140 a mixed piece was in `unsupported`. */
+  /** Filter pieces left out because they name a field outside `knownFields` and `localFields` (a mixed piece included), with those paths. A bare `field=value` is not listed — it reads the same as a host-page flag. Omitted when none. */
   unknown?: UnknownFilter[];
-  /** `$sort` entries left out because their field is outside `knownFields` and `localFields`. Omitted when none. Since 0.1.141. */
+  /** `$sort` entries left out because their field is outside `knownFields` and `localFields`. Omitted when none. */
   unknownSorters?: SortControl[];
   /** Raw `$skip` offset when present (no page math — recipients divide by their own `itemsPerPage`). */
   skip?: number;
@@ -857,9 +851,9 @@ interface UrlQuerySync {
   search?: boolean;
   /** Round-trip pagination (`$skip`). Default `true`. */
   pagination?: boolean;
-  /** Write `$snapshot` on every URL and honour it on read. Default `true`; `false` = neither. Since 0.1.139. */
+  /** Write `$snapshot` on every URL and honour it on read. Default `true`; `false` = neither. */
   snapshot?: boolean;
-  /** Carry filter pieces field filters cannot hold as residual conditions (write + decode). Default `true`; `false` = the 0.1.139 behaviour, byte for byte. Inert when `filters` is off. Since 0.1.140. */
+  /** Carry filter pieces field filters cannot hold as residual conditions (write + decode). Default `true`; `false` = neither — such pieces are not written, and on read they are left out and reported in `unsupported`. Inert when `filters` is off. */
   residual?: boolean;
 }
 
@@ -875,7 +869,7 @@ interface UrlQueryDefaults {
 interface UrlQueryParseOptions {
   /** Field paths the table knows about. Conditions and sorters on fields outside this set are dropped and listed in `unknown` / `unknownSorters`. */
   knownFields?: Iterable<string>;
-  /** Client-owned column paths: never restored, not unknown. Their sorters are ignored; a piece correlating one with a known field is `unsupported` (`"cross-field"`). Since 0.1.141. */
+  /** Client-owned column paths: never restored, not unknown. Their sorters are ignored; a piece correlating one with a known field is `unsupported` (`"cross-field"`). */
   localFields?: Iterable<string>;
   /** Per-aspect sync gates — must match the encoder's config. */
   sync?: UrlQuerySync;
@@ -889,7 +883,7 @@ function resolveAspectGate(value: boolean | string[] | undefined): AspectGate;
 /**
  * Returns the URL query string (no leading `?`), ending in `$snapshot` unless
  * `sync.snapshot` is `false` or neither filters nor sorters sync. The default
- * view is `"$snapshot"` (`""` with the marker off; `""` always up to 0.1.138).
+ * view is `"$snapshot"` (`""` with the marker off).
  */
 function stateToUrlQueryString(state: UrlQueryStateLike, defaults: UrlQueryDefaults): string;
 
@@ -905,7 +899,7 @@ function gateOwns(gate: AspectGate, path: string): boolean;
 
 ### `gateOwns`
 
-Since 0.1.137. The companion to `resolveAspectGate`, and the single place the
+The companion to `resolveAspectGate`, and the single place the
 tri-state is decided: `"all"` owns every path, an allowlist owns exactly its
 members, `"none"` owns nothing.
 
@@ -924,13 +918,13 @@ needs it for the same reason.
 function urlQueryConsumesKey(key: string): boolean;
 ```
 
-Since 0.1.133. `true` for the keys `urlQueryStringToState` would read: the `$sort` / `$search` / `$relevance` / `$skip` / `$snapshot` (since 0.1.139) controls and operator-bearing filter keys (`total>100`; since 0.1.140 also groups and lists — keys containing `(`, `)`, `^`, `{`, `}`). `useTableUrlQuery` treats exactly these (plus keys it wrote itself) as table-owned; everything else in the query is host-owned and preserved.
+`true` for the keys `urlQueryStringToState` would read: the `$sort` / `$search` / `$relevance` / `$skip` / `$snapshot` controls and operator-bearing filter keys (`total>100`; also groups and lists — keys containing `(`, `)`, `^`, `{`, `}`). `useTableUrlQuery` treats exactly these (plus keys it wrote itself) as table-owned; everything else in the query is host-owned and preserved.
 
 See [URL State](/tables/url-state).
 
 ### URL query records
 
-Since 0.1.148. Pure helpers between the table's query string and a router's query record (`{ [key]: string | null | (string | null)[] }`) — reusable from any framework, for links and custom bridges. `useTableUrlQuery` is built on them.
+Pure helpers between the table's query string and a router's query record (`{ [key]: string | null | (string | null)[] }`) — reusable from any framework, for links and custom bridges. `useTableUrlQuery` is built on them.
 
 ```typescript
 type UrlQueryRecord = Record<string, string | null | (string | null)[]>;
@@ -969,7 +963,7 @@ function togglePk(
   selection: readonly unknown[],
   pk: unknown,
   mode: SelectionMode,
-  /** Compare by identity instead of reference (e.g. a query selection's excluded rows). Since 0.1.147. */
+  /** Compare by identity instead of reference (e.g. a query selection's excluded rows). */
   keyOf?: (value: unknown) => unknown,
 ): unknown[];
 function trimSelection(set: unknown[], pks: Iterable<unknown>): unknown[];
@@ -981,7 +975,7 @@ function rowsToPks(
 
 `togglePk` returns a new array — never mutates. `trimSelection` drops any selected pk not present in `pks` (used when the row set narrows).
 
-Query selection helpers (since 0.1.147 — the framework-agnostic half of [Select All Matching Rows](/tables/select-all-matching)):
+Query selection helpers (the framework-agnostic half of [Select All Matching Rows](/tables/select-all-matching)):
 
 ```typescript
 interface SelectionQuery {
@@ -1009,7 +1003,7 @@ interface TableStateData {
   columnWidths: ColumnWidthsMap;
   filterFields: string[];
   filters: FieldFilters;
-  /** AND-ed conditions field filters cannot hold. Since 0.1.140. */
+  /** AND-ed conditions field filters cannot hold. */
   residualFilters: FilterExpr[];
   sorters: SortControl[];
   searchTerm: string;
@@ -1026,7 +1020,7 @@ interface TableStateMethods {
   setColumnNames(names: string[]): void;
   setColumnWidths(widths: ColumnWidthsMap): void;
   setFilters(filters: FieldFilters, fields?: string[]): void;
-  /** Since 0.1.140. `resetFilters()` clears these too. */
+  /** `resetFilters()` clears these too. */
   setResidualFilters(exprs: FilterExpr[]): void;
   removeResidualFilter(index: number): void;
   setSorters(sorters: SortControl[]): void;
@@ -1110,7 +1104,7 @@ function reconcileColumnWidthDefaults(
 
 ## Display columns
 
-Client-owned columns an app adds on top of the server's `/meta` columns. Since 0.1.134 — see [Display-only columns](/tables/customization#display-only-columns).
+Client-owned columns an app adds on top of the server's `/meta` columns. See [Display-only columns](/tables/customization#display-only-columns).
 
 ```typescript
 interface DisplayColumnDef {
@@ -1136,13 +1130,13 @@ interface DisplayColumnDef {
 function mergeDisplayColumns(base: ColumnDef[], display: readonly DisplayColumnDef[]): ColumnDef[];
 ```
 
-`ColumnDef` gained one optional flag for these: `local` — never in `$select`, server sort or filters. A `local` column with `sortable: true` is ordered in memory.
+`ColumnDef` carries one optional flag for these: `local` — never in `$select`, server sort or filters. A `local` column with `sortable: true` is ordered in memory.
 
 ## Export
 
-Framework-agnostic halves of [`useTableExport`](/api/vue-table#usetableexport-ctx) — usable without Vue. Since 0.1.134; full guide: [Export](/tables/export).
+Framework-agnostic halves of [`useTableExport`](/api/vue-table#usetableexport-ctx) — usable without Vue. Full guide: [Export](/tables/export).
 
-The CSV writer (`toCsv`, `csvCell`, `CsvOptions`, `ExportScalar`) is also exported from `@atscript/ui-table/csv` (since 0.1.164), which imports nothing — for a server that writes CSV without loading the table engine. See [Writing CSV on the server](/tables/export#writing-csv-on-the-server).
+The CSV writer (`toCsv`, `csvCell`, `CsvOptions`, `ExportScalar`) is also exported from `@atscript/ui-table/csv`, which imports nothing — for a server that writes CSV without loading the table engine. See [Writing CSV on the server](/tables/export#writing-csv-on-the-server).
 
 ```typescript
 type ExportScalar = string | number | boolean | null;
@@ -1150,7 +1144,7 @@ type ExportScalar = string | number | boolean | null;
 interface CsvOptions {
   /** Prepend a UTF-8 BOM (Excel needs it to detect UTF-8). Default `false`. */
   bom?: boolean;
-  /** Prefix `=` / `+` / `-` / `@` / TAB / CR STRING cells with `'`. Numbers stay numeric, and so does negative numeric text (`"-12.50"`; since 0.1.205). Default `true`. */
+  /** Prefix `=` / `+` / `-` / `@` / TAB / CR STRING cells with `'`. Numbers stay numeric, and so does negative numeric text (`"-12.50"`). Default `true`. */
   escapeFormulas?: boolean;
   /** Default `","`. */
   delimiter?: string;
@@ -1214,7 +1208,6 @@ function collectExportRows<T = Record<string, unknown>>(opts: {
  * value: other numbers and strings untouched, `Date` → ISO 8601,
  * `null` / `undefined` → `null`. `opts` are the cells' options — pass a
  * table's `state.textOptions`, so the file reads like the screen.
- * Since 0.1.207 it takes `(column, row, opts?)`; before, `(value, column?, row?)`.
  */
 function resolveExportValue(
   column: ColumnDef,
@@ -1225,7 +1218,7 @@ function resolveExportValue(
 
 ## Cell text
 
-_Since 0.1.207._ The text a table cell shows — the stock cells, a table's
+The text a table cell shows — the stock cells, a table's
 `state.cellText` / `state.cellItems` and the export's words all come from it.
 The value's words are [`displayValue`](/api/ui#displayvalue-holder-value-opts-codeof-value)'s
 — an option's label, `Yes` / `No` for a boolean in any column, a code with its
@@ -1283,8 +1276,8 @@ interface CellTexts {
 function getCellValue(row: Record<string, unknown>, path: string): unknown;
 /**
  * A cell value as a `Date` (`toDate` from `@atscript/ui`); `undefined` when empty,
- * invalid or the epoch instant (`0`). Since 0.1.208 a date-only value (`2026-10-05`)
- * is midnight UTC of its day: format it in UTC, or read `toDate` for `dateOnly`.
+ * invalid or the epoch instant (`0`). A date-only value (`2026-10-05`) is
+ * midnight UTC of its day: format it in UTC, or read `toDate` for `dateOnly`.
  */
 function cellDate(value: unknown): Date | undefined;
 ```
@@ -1292,7 +1285,7 @@ function cellDate(value: unknown): Date | undefined;
 ## Utilities
 
 ```typescript
-/** Sort rows in memory: numeric when both sides are numbers, locale-aware otherwise; the `exactFields` (`decimal` / `long` columns, text values) by value (since 0.1.205). Returns a NEW array, or the input when there is nothing to sort. Since 0.1.134. */
+/** Sort rows in memory: numeric when both sides are numbers, locale-aware otherwise; the `exactFields` (`decimal` / `long` columns, text values) by value. Returns a NEW array, or the input when there is nothing to sort. */
 function sortRowsLocally<T extends Record<string, unknown>>(
   rows: T[],
   sorters: readonly SortControl[],
@@ -1300,7 +1293,7 @@ function sortRowsLocally<T extends Record<string, unknown>>(
   exactFields?: ReadonlySet<string>,
 ): T[];
 
-/** The text a cell compares and matches by — `""` for objects, so `[object Object]` never drives an ordering. Since 0.1.134. */
+/** The text a cell compares and matches by — `""` for objects, so `[object Object]` never drives an ordering. */
 function cellAsString(value: unknown): string;
 
 function debounce<T extends (...args: any[]) => unknown>(fn: T, ms: number): T & { cancel(): void };
@@ -1309,7 +1302,7 @@ function sameColumnSet(a: readonly string[], b: readonly string[]): boolean;
 function setsEqual<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean;
 function sortersEqual(a: readonly SortControl[], b: readonly SortControl[]): boolean;
 
-/** `true` outside a production build (`process.env.NODE_ENV !== "production"`, replaced by bundlers) — the gate for dev-only warnings. Since 0.1.139; re-exported from `@atscript/ui` since 0.1.208. */
+/** `true` outside a production build (`process.env.NODE_ENV !== "production"`, replaced by bundlers) — the gate for dev-only warnings. Re-exported from `@atscript/ui`. */
 const DEV: boolean;
 
 type ColumnReorderPosition = "before" | "after";

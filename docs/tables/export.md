@@ -10,8 +10,6 @@ visible column order all come along. It pages through every matching
 row (not just the page on screen) and hands back either a CSV string or
 plain scalar arrays.
 
-Since 0.1.134.
-
 ## Quick start
 
 ```vue
@@ -43,8 +41,7 @@ runs it through `state.fetchPage()`, so a custom `:query-fn` is honoured
 too. Two things are different from a normal page fetch:
 
 - **`$select`** is the export's column list, not the table's — with the
-  `selectWith` fields of those columns (since 0.1.190; before, of the visible
-  ones).
+  `selectWith` fields of those columns.
   Client-owned [display columns](/tables/customization#display-only-columns)
   are stripped: they have no server field behind them.
 - **`$sort`** gets the table's primary key(s) appended as a tiebreaker.
@@ -109,21 +106,21 @@ exports.
 Values come out of the same column metadata the cells read:
 
 - union / enum and boolean columns export the option's **label**, not its key
-  (a boolean reads `Yes` / `No` unless `@ui.literalLabel` names its values —
-  since 0.1.165); since 0.1.207 a boolean exports as `Yes` / `No` in any
-  column, a hand-built one without `options` too, worded in the app's UI
-  texts as the cells are (the table's `state.textOptions`);
+  (a boolean reads `Yes` / `No` unless `@ui.literalLabel` names its values); a
+  boolean exports as `Yes` / `No` in any column, a hand-built one without
+  `options` too, worded in the app's UI texts as the cells are (the table's
+  `state.textOptions`);
 - a code exports with its text, as the cell shows it: a dictionary's label
   ([`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label),
-  `Laptops (2)`, since 0.1.207 — each page's texts are read, in one request per
-  dictionary, before its rows are written), or the row's
+  `Laptops (2)` — each page's texts are read, in one request per dictionary,
+  before its rows are written), or the row's
   [`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
-  text (`Berlin (BER)`, since 0.1.190 — fetched with the column, also when an
-  explicit `columns` list leaves it out);
+  text (`Berlin (BER)` — fetched with the column, also when an explicit
+  `columns` list leaves it out);
 - `Date` values export as ISO 8601 (re-importable, unlike a
   locale-formatted date);
 - arrays join their items' words with `", "` — option labels, `Yes` / `No`,
-  codes with their dictionary text (since 0.1.207); other objects become JSON;
+  codes with their dictionary text; other objects become JSON;
 - numbers and strings stay scalars, so a spreadsheet keeps them numeric;
 - `null` / `undefined` become an empty field.
 
@@ -145,7 +142,7 @@ A CSV cell that starts with `=`, `+`, `-`, `@`, TAB or CR is executed as
 a formula by spreadsheet apps — which is how a exported row of user
 content turns into an attack on whoever opens the file. By default every
 such cell gets a leading `'` so it stays text — except a negative number
-written as text (`"-12.50"`, a `decimal` or `long` value; since 0.1.205),
+written as text (`"-12.50"`, a `decimal` or `long` value),
 which is no formula. Turn it off only when the
 file is consumed by a parser rather than a spreadsheet:
 
@@ -197,8 +194,8 @@ usable without Vue: `toCsv` / `csvCell` (RFC 4180 writer),
 
 ## Writing CSV on the server
 
-The CSV writer is also published on its own as `@atscript/ui-table/csv`
-(since 0.1.164). It imports nothing, so a server that writes a CSV file
+The CSV writer is also published on its own as `@atscript/ui-table/csv`.
+It imports nothing, so a server that writes a CSV file
 loads only the writer, not the table engine and its dependencies. It applies
 the same quoting and [formula escaping](#formula-escaping) as the browser
 export:
@@ -213,10 +210,10 @@ const csv = toCsv(
 );
 ```
 
-## Custom actions still work
+## Server-side exports
 
 An export that must run **server-side** (a big report, a signed URL) is
-still best modelled as a `processor: 'custom'` table action matched by
+best modelled as a `processor: 'custom'` table action matched by
 name in `@action` — see
 [Actions & Selection](/tables/actions#the-action-emit). Use the native
 hook when the data the user sees is the data they want.

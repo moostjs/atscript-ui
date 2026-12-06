@@ -62,7 +62,7 @@ flow() {}
 
 `new Moost({ globalPrefix: "api" })` prepends the prefix to every `@Workflow("auth/login")` registration → the live wfid becomes `api/auth/login`. The `allow:` whitelist in `handleAsOutletRequest({ allow })` and the client's `name` prop on `<AsWfForm>` must match the prefixed id.
 
-`allow` fails closed (wooks 0.8 / moost 0.7): an entry must equal the registered flow id (pattern for a parametric flow; leading slashes ignored), `allow: []` admits nothing, and it is checked on resume too. Refusal → thrown `HttpError` `403` `WF_FORBIDDEN`, token not consumed. Put `resolveSchemaId: (wfid, opts) => wfApp.resolveSchemaId(wfid, { eventContext: opts?.eventContext as never })` in the hand-built `deps` — without it the trigger warns once and compares the id as sent.
+`allow` fails closed: an entry must equal the registered flow id (pattern for a parametric flow; leading slashes ignored), `allow: []` admits nothing, and it is checked on resume too. Refusal → thrown `HttpError` `403` `WF_FORBIDDEN`, token not consumed. Put `resolveSchemaId: (wfid, opts) => wfApp.resolveSchemaId(wfid, { eventContext: opts?.eventContext as never })` in the hand-built `deps` — without it the trigger warns once and compares the id as sent.
 
 ### Branching semantics
 
@@ -173,7 +173,7 @@ action-vs-input policy matrix before the handler body runs.
 
 ### What happens on each request
 
-`@WfInput()` reads the param's atscript type and the incoming action, then validates: plain submits run the full validator; actions declared via `@wf.action.withData` get deep-partial validation; actions declared via `@ui.form.action` skip the input entirely (the parameter resolves to `undefined` when `pass: true`); unknown actions throw a re-pause with a `__form` error. On any validation fail, the engine catches the thrown `StepRetriableError` and re-renders the form with `errors`. Validator errors map exactly like the client's `getFormValidator`: keyed by dotted path, first error per path wins, a root-level (empty-path) error → `__form` (0.1.158+; before, it was keyed `""` and never shown). Build the same map from your own `Validator` with `validatorErrorsToMap` (`@atscript/ui`).
+`@WfInput()` reads the param's atscript type and the incoming action, then validates: plain submits run the full validator; actions declared via `@wf.action.withData` get deep-partial validation; actions declared via `@ui.form.action` skip the input entirely (the parameter resolves to `undefined` when `pass: true`); unknown actions throw a re-pause with a `__form` error. On any validation fail, the engine catches the thrown `StepRetriableError` and re-renders the form with `errors`. Validator errors map exactly like the client's `getFormValidator`: keyed by dotted path, first error per path wins, a root-level (empty-path) error → `__form`. Build the same map from your own `Validator` with `validatorErrorsToMap` (`@atscript/ui`).
 
 ### Decorator usage
 
@@ -385,11 +385,11 @@ the result.
 
 `serializeFormSchema(type, opts?)` produces the wire-safe form payload `<AsWfForm>` decodes — `@wf.context.pass` is stripped, FK targets ship as shallow refs. Cached per type identity. Used internally by `requireInput()`; expose only if you build a custom outlet.
 
-**Translation (since 0.1.165).** With moost's `setTranslator` and a request locale, the schema is served translated with `$i18n`, one cached object per (type, locale); without a translator, unchanged. Since 0.1.170 a schema with anything translated always carries `$i18n` (even `{}`) — the client's mark not to translate it again; upgrade `@atscript/moost-wf` and the client together. Validation errors (by code), `requireInput` `errors`/`formMessage`, and `finishWf`/`abortWf` texts (`message.text`, button labels, `skipButton.label`; never the abort `reason`, a machine slug) are translated too — pass source texts. Opt out of schema translation per form with `{ translate: false }` on `serializeFormSchema` / `useAtscriptWf` / `@WfInput` / `@WfAction`. Importing `@atscript/moost-wf` registers `VALIDATOR_MESSAGES` + `AS_UI_MESSAGES` (public: served in every `$i18n`). Full rules: atscript-ui skill, `references/i18n.md` (server side).
+**Translation.** With moost's `setTranslator` and a request locale, the schema is served translated with `$i18n`, one cached object per (type, locale); without a translator, unchanged. A schema with anything translated always carries `$i18n` (even `{}`) — the client's mark not to translate it again. Validation errors (by code), `requireInput` `errors`/`formMessage`, and `finishWf`/`abortWf` texts (`message.text`, button labels, `skipButton.label`; never the abort `reason`, a machine slug) are translated too — pass source texts. Opt out of schema translation per form with `{ translate: false }` on `serializeFormSchema` / `useAtscriptWf` / `@WfInput` / `@WfAction`. Importing `@atscript/moost-wf` registers `VALIDATOR_MESSAGES` + `AS_UI_MESSAGES` (public: served in every `$i18n`). Full rules: atscript-ui skill, `references/i18n.md` (server side).
 
 ## getFormActions(type)
 
-`getFormActions(type)` returns `{ actions, actionsWithData }`, the two action sets declared on the type via `@ui.form.action` and `@wf.action.withData` — one action per field; a field with both (same id, `@ui.form.action` only adds the link label) is in `actionsWithData` only (0.1.203+; before, in `actions`, so `@WfInput` refused its data). Used internally to classify the incoming action; expose only if you build a custom dispatcher.
+`getFormActions(type)` returns `{ actions, actionsWithData }`, the two action sets declared on the type via `@ui.form.action` and `@wf.action.withData` — one action per field; a field with both (same id, `@ui.form.action` only adds the link label) is in `actionsWithData` only. Used internally to classify the incoming action; expose only if you build a custom dispatcher.
 
 ## Error handling
 

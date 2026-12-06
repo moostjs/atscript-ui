@@ -114,7 +114,7 @@ You don't have to memorize the cascade. Set `palette.colors.primary` and inspect
 
 ### Tinted surfaces
 
-Dialogs, menus, the table header and input fills paint `layer-*` and `surface-*`, and vunor derives those from the scope's colour through `palette.layerPalette`, not straight from `palette.colors`. The layers keep a fifth of the colour's saturation by default (`layerPalette.desaturate: 0.2`), and before vunor 0.5.0 the ends of the ramp lose all of it (`layerPalette.saturate: { dark: -0.2, light: -0.2 }`): dark-mode `layer-0`, under every dialog and menu, is neutral grey whatever the palette. To tint the surfaces, give `neutral` / `grey` your hue and let the layers keep more of it:
+Dialogs, menus, the table header and input fills paint `layer-*` and `surface-*`, and vunor derives those from the scope's colour through `palette.layerPalette`, not straight from `palette.colors`. The layers keep a fifth of the colour's saturation by default (`layerPalette.desaturate: 0.2`). To tint the surfaces, give `neutral` / `grey` your hue and let the layers keep more of it:
 
 ```typescript
 presets: asPresetVunor({
@@ -141,7 +141,7 @@ If you set `baseRadius: "0"`, every container goes sharp. If you set `baseRadius
 
 ## Tap targets on touch screens
 
-atscript-ui's inputs, buttons, menu items and table controls take their size from vunor's fingertip steps (`fingertip.xs` / `s` / `m`, the [defaults above](#baked-in-defaults)). With vunor 0.5.0 or later each step is a runtime variable on `:root` that defaults to that size, so one rule in your CSS raises them to 44 px on a touch screen and leaves a mouse layout as it is:
+atscript-ui's inputs, buttons, menu items and table controls take their size from vunor's fingertip steps (`fingertip.xs` / `s` / `m`, the [defaults above](#baked-in-defaults)). Each step is a runtime variable on `:root` that defaults to that size, so one rule in your CSS raises them to 44 px on a touch screen and leaves a mouse layout as it is:
 
 ```css
 @media (pointer: coarse) {
@@ -161,12 +161,12 @@ What follows the variables:
 
 - **Grows to the size:** dialog and toolbar buttons, form inputs, selects, the decimal / number / adornment shells, the multi-select and reference anchors, filter fields and their chip ×, dialog × buttons, row-action buttons, column and action menu items, the preset menu's items, the options of a reference or multi-select list and of a union-variant menu, the table-settings tabs, the filter dropdown's footer buttons, the filter dialog's "Add condition" and quick-date buttons, and multi-select chips.
 - **Grows within its header row** (a field's label row, a section's heading): an array's Clear button and the union variant picker. The row grows with them, so they never cover the input below.
-- **Keeps its look, gets a hit area of the size:** the table's row and header checkboxes, the column header button, a reference field's × and a field's remove / unset × (the unset × of a technical optional field; since 0.1.203). A transparent `::after` (the `as-hit-area` shortcut) takes the taps around the control, centred on it. A table row is at least the `xs` step tall, so the cell does not clip that area, and a reference input's text stops before the ×'s area. A field's remove / unset × in its label row or a checkbox field's row has the field above only a row gap away: there its area rises at most `1em` above it, so that field's input keeps its taps, and ends about `0.5em` under it, where the field's next row starts (since 0.1.204). The input row (`as-field-input-row`) also stacks above that area, so a tap on the input's edge reaches the input.
+- **Keeps its look, gets a hit area of the size:** the table's row and header checkboxes, the column header button, a reference field's × and a field's remove / unset × (the unset × of a technical optional field). A transparent `::after` (the `as-hit-area` shortcut) takes the taps around the control, centred on it. A table row is at least the `xs` step tall, so the cell does not clip that area, and a reference input's text stops before the ×'s area. A field's remove / unset × in its label row or a checkbox field's row has the field above only a row gap away: there its area rises at most `1em` above it, so that field's input keeps its taps, and ends about `0.5em` under it, where the field's next row starts. The input row (`as-field-input-row`) also stacks above that area, so a tap on the input's edge reaches the input.
 - **Coarse pointer only:** the decimal half of a decimal field (at least the `xs` step wide), a multi-select chip's × and the multi-select's clear × (the `xs` step square), and the bare text links — a field's action link and the filter dialog's "Clear all" (at least the `xs` step tall). On a fine pointer they are smaller than the step, and a hit area would reach over a neighbour.
 
 Gotchas:
 
-- With vunor 0.4.x the steps are fixed sizes and only `--v-fingertip` responds to CSS. The `fingertip` preset option changes the sizes everywhere, on every pointer.
+- The `fingertip` preset option changes the sizes everywhere, on every pointer.
 - Set the variables, not per-shortcut `[@media(pointer:coarse)]:` overrides — one rule covers the controls added in later releases too.
 - The row height of `<AsWindowTable>` (`row-height`, 32 px by default) and of a virtual `<AsTable>` (`virtual-row-height`) is set on the row and wins over that minimum: on a touch screen pass 44 or more, or a checkbox's hit area is cut to the row.
 

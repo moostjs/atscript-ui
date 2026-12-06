@@ -35,6 +35,11 @@ The seeded entries:
 | `union`                          | `AsCellUnion`      |
 | `__actions` (synthesised pseudo) | `AsRowActions`     |
 
+A `T | null` column takes the type of its value: `number.timestamp | null`
+is a `datetime` column, `string.date | null` a `date` one, `number | null`
+a `number` one. A union of literals is an `enum` column (`boolean | null` a
+`boolean` one); only a union of several types is a `union` column.
+
 Every built-in cell is also importable individually via its kebab
 subpath (e.g. `import AsCellDate from "@atscript/vue-table/as-cell-date"`)
 when you'd rather hand-pick entries than spread the full default map.
@@ -102,14 +107,13 @@ path. Per-cell class / style / attribute annotations are applied by
 the resolver before the cell mounts — your cell doesn't read them.
 
 The text cells — `AsTableCellValue`, `AsCellNumber`, `AsCellDate` and the
-primitive branch of `AsCellUnion` — all write one text (since 0.1.207): the
+primitive branch of `AsCellUnion` — all write one text: the
 table's `state.cellText(row, column)`, built on `formatCellText` from
 `@atscript/ui-table`. A custom cell gets the same text from
 [`useCellText()`](/tables/custom-cells#the-stock-text-usecelltext). It covers:
 
 - option labels of a union or boolean column (`@ui.literalLabel`), and
-  `Yes` / `No` for a boolean in any column (since 0.1.207; before, only in a
-  boolean column);
+  `Yes` / `No` for a boolean in any column;
 - a code with its text — a dictionary's label
   ([`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label),
   read by key, the code alone until it arrives) or the row's
@@ -137,22 +141,20 @@ Locale-formatted, right-aligned, tabular-nums: the number in its currency
 and unit (`@db.unit` / `.ref`, written after it: `12.5 kg`) — resolved by
 [`resolveMeasurement`](/api/ui#misc-utilities), a form field's rule too.
 
-These annotations reach the table in the `/meta` type. `@atscript/moost-db`
-serves them from 0.1.192; with an older server the controller has to keep
-them in its `getSerializeOptions()` override.
+These annotations reach the table in the `/meta` type.
 
 Shares `formatDecimalForDisplay` with `<AsNumber>` so form input and
 table cell render identically.
 
 A `decimal` or `long` column renders here too (`type: 'number'`). Its value
 arrives as text and is shown from that text, never through a JS number — in
-this cell and in `AsTableCellValue` (since 0.1.205): no digit is rounded (a
+this cell and in `AsTableCellValue`: no digit is rounded (a
 long above 2^53, a decimal past 15 significant digits), and without
 `@db.column.precision` a decimal keeps the fraction digits it is served with
 (`"12.50"` from PostgreSQL or MySQL shows two). A currency amount too:
 `Intl.NumberFormat` formats it from its text, never rounded to the
 currency's digits (`"12.505"` USD shows `$12.505`, `"1234.50"` JPY
-`¥1,234.50`).
+`¥1,234.50`). A local sort orders such a column by value, not by its text.
 
 ### `AsCellDate`
 
@@ -163,13 +165,13 @@ Locale-and-timezone aware. The column type picks the format:
 - `relative` → how long ago, in the largest unit reached (e.g. `3 hours ago`).
 
 A `number.timestamp` or `string.isoDate` column is a `datetime` column by
-default and a `string.date` column a `date` one (since 0.1.211; a text
-column before). A date-only value (`2026-10-05`) shows the same day in every zone; a
-value with a time is shown in the cell time zone — see
+default and a `string.date` column a `date` one. A date-only value
+(`2026-10-05`) shows the same day in every zone; a value with a time is
+shown in the cell time zone — see
 [`toDate`](/api/ui#misc-utilities). Null-like values (`null` /
 `undefined` / `""`), an impossible day (`2026-02-30`) and the Unix-epoch
 sentinel (the instant `0`) render as blank cells; the calendar date
-`1970-01-01` shows (since 0.1.208).
+`1970-01-01` shows.
 
 The cell always stamps `title` with the absolute ISO string so e2e
 tests can assert the canonical timestamp regardless of locale.
@@ -189,7 +191,7 @@ a JSON tree. Used for free-form `@db.json` columns.
 ### `AsCellUnion`
 
 Dispatches by runtime shape — primitive → text, object → JSON
-popover, array of primitives → chips (option labels too, since 0.1.207, as in
+popover, array of primitives → chips (option labels too, as in
 `AsCellArray`), array of objects → JSON popover. Useful for tagged-union columns where each variant renders
 differently per row.
 
@@ -256,12 +258,12 @@ fields (e.g. a project-wide `currency` cell). One-off cells belong in
 ## Interactive controls inside a cell
 
 A `<button>`, link, form control or `role="button"`-style widget
-inside a cell keeps Enter and Space for itself — table nav no longer
-consumes them, so a keyboard user can operate the control without the
+inside a cell keeps Enter and Space for itself — table nav does not
+consume them, so a keyboard user can operate the control without the
 row activating underneath. Recognised as interactive: `button`,
 `a[href]`, `input`, `select`, `textarea`, `summary`,
 `[contenteditable]`, and `role` in `button` / `link` / `checkbox` /
-`menuitem` / `switch` / `tab` / `option`. Since 0.1.133.
+`menuitem` / `switch` / `tab` / `option`.
 
 To opt a control back OUT — i.e. let Enter fall through to the row's
 default action even though focus is on the control — add

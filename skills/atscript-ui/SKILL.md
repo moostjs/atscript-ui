@@ -86,16 +86,16 @@ CRUD permissions.
 
 ## Invariants
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | **`@ui.type` / `@ui.form.type` / `@ui.table.type` are reserved for built-in renderer ids.** Closed list registered by the `@atscript/ui` plugin: `text`, `password`, `number`, `decimal`, `select`, `textarea`, `checkbox`, `radio`, `multiselect`, `date`, `datetime`, `time`, `paragraph`, `action`. Structured renderer kinds (`array`, `object`, `union`, `tuple`) are exposed by FormDef as `field.type`, never as a `@ui.*.type` argument. `multiselect` is form-only and auto-dispatches on `(literal \| union)[]` and primitive-item arrays carrying `@ui.form.options` / `@ui.form.fn.options` (value model `T[]`). Custom renderers always go via `@ui.form.component` / `@ui.table.component`, which look up in the consumer's `:components` map (not `:types`).                                                                                                                                                                                                                                        |
-| 2   | **`@ui.fn.*` requires `installDynamicResolver()` from `@atscript/ui-fns`.** Call once at app startup before constructing any FormDef / TableDef. Without it, dynamic annotations silently behave as undefined. Compiled function strings run via `new Function` in the host's full scope — only safe for compile-time-validated schemas you control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| 3   | **Form data is wrapped:** `formData = { value: domainData }`. Path helpers `getByPath` / `setByPath` from `@atscript/ui` handle the unwrap. Structured field paths join with `.` (e.g. `address.street`); array indices are numeric segments (`contacts.0.email`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| 4   | **`FieldResolver` is global and singleton.** `setResolver()` replaces the current resolver app-wide; the dynamic resolver from `ui-fns` replaces the static one. Call before any `createFormDef` / `createTableDef`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| 5   | **Value-help is lazy.** `extractValueHelp(prop)` returns `ValueHelpInfo \| undefined` synchronously (since 0.1.134 it follows reference chains to the first `@db.rel.FK` link, so projected view fields keep their dictionary; since 0.1.148 a `@ui.valueHelp` binding is read first and beats the FK, and carries a static `filter` / `pinned` fields; since 0.1.190 also `hostFilter` (form-only host references), `fill` and `columns`); the actual options/rows fetch happens later via `resolveValueHelp(url)` and is cached per URL across the app. Use `resetValueHelpCache()` to force a re-fetch. Since 0.1.207 every reader (pickers, dictionary dropdowns, texts of codes) goes through `valueHelpSource(info, { texts, clientFactory })`; a value's words come from ONE rule, `displayValue` — never hand-roll option-label / Yes-No / code-with-text logic.                                                                                                                                           |
-| 6   | **`flatMap` excludes phantom types.** FormDef / TableDef builders use `flattenAnnotatedType({ excludePhantomTypes: true })`. Phantom fields (e.g. action buttons) appear in the type tree but not in the field/column array unless they carry `@ui.form.action`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| 7   | **Validator plugins run in registration order.** `setDefaultValidatorPlugins([...])` replaces the list; `getFormValidator(def)` reads it at construction time. First plugin returning `false` short-circuits; `undefined` falls through to the next.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| 8   | **OCC version columns are auto-hidden.** Tables annotated with `@db.column.version` expose `meta.versionColumn`. Pass it to `createFormDef(type, { mode: "edit", versionColumn })` so the version field doesn't render as an input (`mode: "edit"` also makes `@db.onUpdate.now` / `.inc` fields, such as `number.timestamp.updated`, read-only and never sent, and — 0.1.205+, `FormDef.edit` — makes an emptied optional field hold `""` / `null` so a whole-record update clears it: build every edit form with it); the value stays in form data and rides the wire payload for the server's `$cas` lift. `createTableDef` propagates it to `TableDef.versionColumn` and skips the column from `def.columns`; `resolveValueHelp` skips it from `primaryKeys` / `filterableFields` / `sortableFields` / `attrFields`. On write, catch `VersionMismatchError` from `@atscript/db-client` to surface 409 conflicts. See `atscript-db` skill (OCC reference) and the `atscript-ui-forms` skill's OCC edit pattern. |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **`@ui.type` / `@ui.form.type` / `@ui.table.type` are reserved for built-in renderer ids.** Closed list registered by the `@atscript/ui` plugin: `text`, `password`, `number`, `decimal`, `select`, `textarea`, `checkbox`, `radio`, `multiselect`, `date`, `datetime`, `time`, `paragraph`, `action`. Structured renderer kinds (`array`, `object`, `union`, `tuple`) are exposed by FormDef as `field.type`, never as a `@ui.*.type` argument. `multiselect` is form-only and auto-dispatches on `(literal \| union)[]` and primitive-item arrays carrying `@ui.form.options` / `@ui.form.fn.options` (value model `T[]`). Custom renderers always go via `@ui.form.component` / `@ui.table.component`, which look up in the consumer's `:components` map (not `:types`).                                                                                                                                                                                                                            |
+| 2   | **`@ui.fn.*` requires `installDynamicResolver()` from `@atscript/ui-fns`.** Call once at app startup before constructing any FormDef / TableDef. Without it, dynamic annotations silently behave as undefined. Compiled function strings run via `new Function` in the host's full scope — only safe for compile-time-validated schemas you control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 3   | **Form data is wrapped:** `formData = { value: domainData }`. Path helpers `getByPath` / `setByPath` from `@atscript/ui` handle the unwrap. Structured field paths join with `.` (e.g. `address.street`); array indices are numeric segments (`contacts.0.email`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 4   | **`FieldResolver` is global and singleton.** `setResolver()` replaces the current resolver app-wide; the dynamic resolver from `ui-fns` replaces the static one. Call before any `createFormDef` / `createTableDef`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 5   | **Value-help is lazy.** `extractValueHelp(prop)` returns `ValueHelpInfo \| undefined` synchronously (it follows reference chains to the first `@db.rel.FK` link, so projected view fields keep their dictionary; a `@ui.valueHelp` binding is read first and beats the FK, and carries a static `filter` / `pinned` fields, `hostFilter` (form-only host references), `fill` and `columns`); the actual options/rows fetch happens later via `resolveValueHelp(url)` and is cached per URL across the app. Use `resetValueHelpCache()` to force a re-fetch. Every reader (pickers, dictionary dropdowns, texts of codes) goes through `valueHelpSource(info, { texts, clientFactory })`; a value's words come from ONE rule, `displayValue` — never hand-roll option-label / Yes-No / code-with-text logic.                                                                                                                                                                                            |
+| 6   | **`flatMap` excludes phantom types.** FormDef / TableDef builders use `flattenAnnotatedType({ excludePhantomTypes: true })`. Phantom fields (e.g. action buttons) appear in the type tree but not in the field/column array unless they carry `@ui.form.action`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 7   | **Validator plugins run in registration order.** `setDefaultValidatorPlugins([...])` replaces the list; `getFormValidator(def)` reads it at construction time. First plugin returning `false` short-circuits; `undefined` falls through to the next.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 8   | **OCC version columns are auto-hidden.** Tables annotated with `@db.column.version` expose `meta.versionColumn`. Pass it to `createFormDef(type, { mode: "edit", versionColumn })` so the version field doesn't render as an input (`mode: "edit"` also makes `@db.onUpdate.now` / `.inc` fields, such as `number.timestamp.updated`, read-only and never sent, and (`FormDef.edit`) makes an emptied optional field hold `""` / `null` so a whole-record update clears it: build every edit form with it); the value stays in form data and rides the wire payload for the server's `$cas` lift. `createTableDef` propagates it to `TableDef.versionColumn` and skips the column from `def.columns`; `resolveValueHelp` skips it from `primaryKeys` / `filterableFields` / `sortableFields` / `attrFields`. On write, catch `VersionMismatchError` from `@atscript/db-client` to surface 409 conflicts. See `atscript-db` skill (OCC reference) and the `atscript-ui-forms` skill's OCC edit pattern. |
 
 ## Key imports
 
@@ -111,28 +111,28 @@ import {
   FieldResolver,
   resolveFieldProp,
   resolveFormProp,
-  isFieldHidden, // + isFieldDisabled(prop, scope), isFieldReadonly(field, scope) (0.1.208+): a field's own flags
-  getDeclaredFormAction, // (def, id) → { id, withData } | undefined (0.1.208+); the list: getDeclaredFormActions(def)
+  isFieldHidden, // + isFieldDisabled(prop, scope), isFieldReadonly(field, scope): a field's own flags
+  getDeclaredFormAction, // (def, id) → { id, withData } | undefined; the list: getDeclaredFormActions(def)
   // path helpers
   getByPath,
   setByPath,
   createFormValueResolver,
   detectUnionVariant,
-  fieldsAlongPath, // (def, path, data) → the fields along a data path, outermost first (0.1.211+)
+  fieldsAlongPath, // (def, path, data) → the fields along a data path, outermost first
   // validation
   getFormValidator,
   createFieldValidator,
   setDefaultValidatorPlugins,
   getDefaultValidatorPlugins,
-  isContainerKind, // object / array / tuple kind (0.1.158+)
-  // optional fields: business (plain input, default) / technical ("Not set" tri-state) — 0.1.205+
+  isContainerKind, // object / array / tuple kind
+  // optional fields: business (plain input, default) / technical ("Not set" tri-state)
   setDefaultOptionalMode, // app-wide, once at startup
   resolveOptionalMode, // field annotation ▸ form mode ▸ app default
   emptiedValue, // what an emptied input writes (+ type TOptionalMode)
-  isFieldRequired, // the required marker: emptied value refused by the validator; a required array `[]`, a union by its `variant` (0.1.208+)
+  isFieldRequired, // the required marker: emptied value refused by the validator; a required array `[]`, a union by its `variant`
   // error maps
-  validatorErrorsToMap, // validator errors → Record<path, message>; root error → "__form", first per path wins (0.1.158+)
-  FORM_ERROR_KEY, // "__form" (0.1.158+)
+  validatorErrorsToMap, // validator errors → Record<path, message>; root error → "__form", first per path wins
+  FORM_ERROR_KEY, // "__form"
   mergeErrorMaps,
   omitPaths,
   // value-help
@@ -142,7 +142,7 @@ import {
   resolveValueHelp,
   resetValueHelpCache,
   setValueHelpCacheTtl,
-  invalidateValueHelpCache, // data changed: searches dropped, texts STALE (shown until re-read once), labels kept (0.1.207+)
+  invalidateValueHelpCache, // data changed: searches dropped, texts STALE (shown until re-read once), labels kept
   // grid layout helpers
   parseColSpan,
   parseRowSpan,
@@ -152,9 +152,9 @@ import {
   enforceScale,
   formatDecimalForDisplay,
   parseDecimalInput,
-  // measured numbers: currency / unit / scale, the one rule of form fields + table cells (0.1.208+)
+  // measured numbers: currency / unit / scale, the one rule of form fields + table cells
   resolveMeasurement,
-  // a stored date value → { date, dateOnly } (form date inputs + table date cells, 0.1.208+);
+  // a stored date value → { date, dateOnly } (form date inputs + table date cells);
   // dateOnly (no time part: string.date shapes) = same day in every zone → format it in UTC;
   // undefined for an impossible day (2026-13-01) and the epoch instant 0 (an unset timestamp)
   toDate,
@@ -180,22 +180,22 @@ import {
   asArray,
   optKey,
   optLabel,
-  optionValue, // typed value an option writes (`true`, `3`); form options since 0.1.165
-  optionLabel, // a union column's or (0.1.207+) a form field's options
+  optionValue, // typed value an option writes (`true`, `3`); also form options
+  optionLabel, // a union column's or a form field's options
   arrangeText, // code + text + arrangement → string
-  valueHelpText, // a bound code's dictionary text, batched + cached per binding scope; { peek: true } = known only, no lookup (0.1.207+)
+  valueHelpText, // a bound code's dictionary text, batched + cached per binding scope; { peek: true } = known only, no lookup
   loadValueHelpTexts,
   onValueHelpTexts, // listener(binding?): the binding whose texts arrived; none when the cache is dropped (invalidate / reset)
-  displayValue, // the words a value shows as: option label → Yes/No → code + text (0.1.207+)
-  codeOf, // "is this a code": non-empty string / finite number (0.1.207+)
-  valueHelpSource, // a binding's dictionary: resolve / search / pages (0.1.207+)
-  valueHelpColumns, // the fields a picker table lists (0.1.207+)
-  valueHelpRowText, // a dictionary row's { label, descr } (0.1.207+)
-  valueHelpDropdown, // a dictionary dropdown's options from a read of CAP + 1 rows; undefined past the cap (0.1.207+)
-  listsDictionary, // does a field / column list its dictionary as options (0.1.207+)
-  mergeFilters, // the one AND of every filter the UI sends; nested $and flattened (here since 0.1.208)
-  resolveComponent, // the one component order of form fields, union variants, table cells (0.1.208+)
-  DEV, // dev-build gate for warnings, e.g. a named component missing from the map (here since 0.1.208)
+  displayValue, // the words a value shows as: option label → Yes/No → code + text
+  codeOf, // "is this a code": non-empty string / finite number
+  valueHelpSource, // a binding's dictionary: resolve / search / pages
+  valueHelpColumns, // the fields a picker table lists
+  valueHelpRowText, // a dictionary row's { label, descr }
+  valueHelpDropdown, // a dictionary dropdown's options from a read of CAP + 1 rows; undefined past the cap
+  listsDictionary, // does a field / column list its dictionary as options
+  mergeFilters, // the one AND of every filter the UI sends; nested $and flattened
+  resolveComponent, // the one component order of form fields, union variants, table cells
+  DEV, // dev-build gate for warnings, e.g. a named component missing from the map
 } from "@atscript/ui";
 
 // Atscript build plugin (in atscript.config.ts) — default exports
@@ -215,20 +215,20 @@ import {
   FieldFilters,
   FilterConditionType,
   filtersToUniqueryFilter,
-  uniqueryFilterToFieldFilters, // lossy pieces → 3rd arg onUnsupportedFilter / dev warn (0.1.139+)
+  uniqueryFilterToFieldFilters, // lossy pieces → 3rd arg onUnsupportedFilter / dev warn
   conditionsForType,
   columnFilterType,
-  columnFilterKind, // filter kind from valueKind first (0.1.148+)
-  columnFilterConditions, // per-column ops incl. existence-only columns (0.1.139+)
+  columnFilterKind, // filter kind from valueKind first
+  columnFilterConditions, // per-column ops incl. existence-only columns
   isColumnFilterable,
   parseFilterInput,
-  parseColumnFilterInput, // per column: honours existence-only columns (0.1.139+)
+  parseColumnFilterInput, // per column: honours existence-only columns
   formatFilterCondition,
   defaultCondition,
-  columnDefaultCondition, // per column (0.1.139+)
-  temporalShortcuts, // relative date shortcuts (0.1.148+); dateShortcuts is deprecated
-  createColumnValueEncoder, // typed / temporal filter values per column (0.1.148+)
-  stateToUrlQueryRecord, // router `{ query }` for links (0.1.148+)
+  columnDefaultCondition, // per column
+  temporalShortcuts, // relative date shortcuts; dateShortcuts is deprecated
+  createColumnValueEncoder, // typed / temporal filter values per column
+  stateToUrlQueryRecord, // router `{ query }` for links
   // preset model
   PresetSnapshot,
   PresetSnapshotWire,
@@ -248,7 +248,7 @@ import {
   stateToUrlQueryString,
   urlQueryStringToState,
   resolveAspectGate,
-  URL_SNAPSHOT_KEY, // "$snapshot" (0.1.139+)
+  URL_SNAPSHOT_KEY, // "$snapshot"
   // selection
   togglePk,
   trimSelection,
@@ -291,7 +291,7 @@ import { Client } from "@atscript/db-client";
 setDefaultClientFactory(
   (url, options) =>
     new Client(url, {
-      ...options, // library-requested `metaKey` / `metaStore` (0.1.153), `locale` (0.1.165) — always spread it
+      ...options, // library-requested `metaKey` / `metaStore`, `locale` — always spread it
       fetch: (input, init) => fetch(input, { ...init, credentials: "include" }),
       // headers, base URL rewriting, retry, etc.
     }),
@@ -300,11 +300,11 @@ setDefaultClientFactory(
 
 Per-component overrides exist where it matters (`<AsTableRoot :client-factory>`, `<AsForm>` value-help passes its own factory through `useAsValueHelp`).
 
-A factory that caches clients keeps one per URL **and** `options.locale` (a client answers in its own locale, 0.1.165).
+A factory that caches clients keeps one per URL **and** `options.locale` (a client answers in its own locale).
 
-`/meta` is projected per user and cached per URL and UI locale in the browser. Call `setMetaCacheIdentity(key)` from `@atscript/ui` (key = user id + role, `null` when signed out) after login, logout and every reload of the current user (since 0.1.151) — a new key resets the cache, each cached `Client`'s memoized `/meta`, the db-client meta stores (0.1.153) and the table-presets cache (which is only ON once an identity is bound, 0.1.153). Server rendering never caches (factory gets `metaStore: false`); on the server, never reuse one `Client` across requests. Since 0.1.154 the cache keeps the 100 most recently used entries (one per URL and locale) — `setMetaCacheMaxEntries(n)` to change (`Infinity` = no limit); `useTable` / form value-help hold their entry while mounted; code that keeps using a `getMetaEntry` result outside those calls `const release = retainMetaEntry(entry)` and `release()` when done.
+`/meta` is projected per user and cached per URL and UI locale in the browser. Call `setMetaCacheIdentity(key)` from `@atscript/ui` (key = user id + role, `null` when signed out) after login, logout and every reload of the current user — a new key resets the cache, each cached `Client`'s memoized `/meta`, the db-client meta stores and the table-presets cache (which is only ON once an identity is bound). Server rendering never caches (factory gets `metaStore: false`); on the server, never reuse one `Client` across requests. The cache keeps the 100 most recently used entries (one per URL and locale) — `setMetaCacheMaxEntries(n)` to change (`Infinity` = no limit); `useTable` / form value-help hold their entry while mounted; code that keeps using a `getMetaEntry` result outside those calls `const release = retainMetaEntry(entry)` and `release()` when done.
 
-Parametric mounts (`/api/db/ticket-issue/:key`, 0.1.153): pass the route template as `metaKey` (`<AsTableRoot meta-key="/api/db/ticket-issue/:key">`, `useTable(url, { metaKey })`, `getMetaEntry(url, factory, { metaKey })`) — a new key then costs a `304` instead of the full `/meta`. Same-ETag `/meta` bodies share the deserialized type + `TableDef` (`getMetaTableDef(entry)`). Needs `@atscript/db-client` ≥ 0.1.153 and a factory that spreads its options.
+Parametric mounts (`/api/db/ticket-issue/:key`): pass the route template as `metaKey` (`<AsTableRoot meta-key="/api/db/ticket-issue/:key">`, `useTable(url, { metaKey })`, `getMetaEntry(url, factory, { metaKey })`) — a new key then costs a `304` instead of the full `/meta`. Same-ETag `/meta` bodies share the deserialized type + `TableDef` (`getMetaTableDef(entry)`). Needs a factory that spreads its options.
 
 ### Style consequence
 

@@ -163,7 +163,7 @@ Don't wrap an in-memory array in a fake client — use
 
 When the data is already in hand — a fixture, a dev playground, a small
 list fetched by the page itself — give `<AsTableRoot>` the rows and the
-columns instead of a `:url`. Since 0.1.134.
+columns instead of a `:url`.
 
 ```vue
 <script setup lang="ts">
@@ -252,7 +252,7 @@ remove:
 ```
 
 All three scope props — `forceFilters`, `forceSorters` and
-`alwaysSelected` — are **live** since 0.1.148: bind them to a computed and a
+`alwaysSelected` — are **live**: bind them to a computed and a
 change re-queries the mounted table (page 1 for a filter, the same page for
 sorters and `$select`), comparing structurally, so no `:key` is needed. Combine
 with `:block-query` to hold the first fetch until the scope is known. See
@@ -262,15 +262,15 @@ with `:block-query` to hold the first fetch until the scope is known. See
 `mergeSorters`:
 
 - **`mergeFilters(force, user, ...more)`** — combines with `$and` at the top
-  level (variadic since 0.1.140; residual conditions ride along). If `force` exists, every user condition AND-s with it. Both
+  level (any number of expressions, so residual conditions ride along). If `force` exists, every user condition AND-s with it. Both
   are `FilterExpr`s from `@uniqu/core`.
 - **`mergeSorters(force, user)`** — prepends `force` first. If a field
   appears in both lists, the force entry wins; the matching user entry
   is dropped from the merged result.
 
 Both are exported from `@atscript/ui-table` for direct use in
-non-AsTableRoot contexts (`mergeFilters` lives in `@atscript/ui` since
-0.1.208, which also exports it).
+non-AsTableRoot contexts (`mergeFilters` is defined in `@atscript/ui`,
+which exports it too).
 
 ## Holding queries back
 
@@ -283,12 +283,10 @@ parent record not yet loaded):
 <AsTableRoot :url="url" :block-query="!tenantId" />
 ```
 
-Since 0.1.133 the prop is read reactively: while it is `true` the
-table stays idle and empty, and the moment it flips back to `false`
-the held-back query runs — exactly once, with the state as it stands
-then. Flipping it back to `true` stops everything again. Before
-0.1.133 the value was captured at mount, so a table mounted while
-blocked never fetched at all.
+The prop is read reactively: while it is `true` the table stays idle
+and empty, and the moment it flips back to `false` the held-back query
+runs — exactly once, with the state as it stands then. Flipping it back
+to `true` stops everything again.
 
 ## Cache and reuse
 
@@ -303,8 +301,8 @@ stale entry — for instance after a schema reload during development.
 `setMetaCacheIdentity(key)` from `@atscript/ui` after login, logout and
 every reload of the current user. A table loads no metadata during a server
 render (it renders loading; the browser loads `/meta` after hydration), and
-server rendering never caches. The cache keeps the 100 most recently used URLs (`setMetaCacheMaxEntries`,
-since 0.1.154); a mounted table's entry is never dropped. See the
+server rendering never caches. The cache keeps the 100 most recently used URLs (`setMetaCacheMaxEntries`);
+a mounted table's entry is never dropped. See the
 [meta cache reference](/api/ui#meta-cache).
 
 ## Next steps

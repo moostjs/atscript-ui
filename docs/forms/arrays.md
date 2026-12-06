@@ -223,7 +223,7 @@ A disabled or read-only array — its own flag or an enclosing object's,
 array's, tuple's or union's — is locked without passing anything: `canAdd`
 and `canRemove` are `false`, and `addItem`, `removeItem` and `clear` do
 nothing. Pass a `ComputedRef<boolean>` as the second argument to lock it by
-your own rule instead. Since 0.1.203.
+your own rule instead.
 
 ## Phantom helpers
 

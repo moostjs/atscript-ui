@@ -34,7 +34,7 @@ with their type's default value — non-optional tuples are guaranteed
 to be the correct length before the user sees them. A disabled or
 read-only tuple (or one inside a disabled / read-only field) is left as
 it is: a lock never writes data. It is filled when the lock lifts — a
-`@ui.form.fn.disabled` / `fn.readonly` that turns false (since 0.1.208).
+`@ui.form.fn.disabled` / `fn.readonly` that turns false.
 
 Optional tuples (`coords?: [number, number]`) skip the auto-pad until
 the user toggles them on; clear() then resets them to `undefined`.

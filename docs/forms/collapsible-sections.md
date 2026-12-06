@@ -102,7 +102,7 @@ The fields you'll set most:
 | `arrayIndex`      | Appends a `#N` suffix to the title.                                                                                       |
 | `optional`        | When `true` and not enabled, the `empty` slot renders instead of the section.                                             |
 | `optionalEnabled` | Gates the `empty` slot — the placeholder shows when `optional && !optionalEnabled`.                                       |
-| `isDirty`         | _Since 0.1.133._ Paints `data-dirty=""` on the section root **and** its heading, driving the change-tracking accent.      |
+| `isDirty`         | Paints `data-dirty=""` on the section root **and** its heading, driving the change-tracking accent.                       |
 
 `level` drives both the visual variant and the heading tag:
 
@@ -132,7 +132,7 @@ Every header slot renders **inside `<summary>`**.
 
 ## Marking a changed section
 
-_Since 0.1.133._ `AsObject` / `AsArray` / `AsTuple` forward the `isDirty` prop
+`AsObject` / `AsArray` / `AsTuple` forward the `isDirty` prop
 they receive from `AsField` straight into `AsCollapsible`. A custom container
 renderer should do the same:
 

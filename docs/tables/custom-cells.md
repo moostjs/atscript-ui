@@ -66,7 +66,7 @@ doesn't need to read them; a custom renderer binds them itself.
 
 ### The stock text: `useCellText()`
 
-_Since 0.1.207._ To show what the built-in cells show — option labels, a code
+To show what the built-in cells show — option labels, a code
 with its [dictionary label](/forms/references#a-code-with-its-text-ui-dict-label),
 money, units and dates in the cell locale — inside your own markup, take the
 text from `useCellText()` instead of formatting the value yourself:

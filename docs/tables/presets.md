@@ -46,11 +46,11 @@ Present-but-empty is not the same as absent. `filterOps: {}` says
 "this preset owns the filters and there are none" — applying it
 clears whatever was filtered. Omitting the key entirely leaves the
 current filters alone. Both directions of the wire conversion
-preserve that distinction since 0.1.133, so a saved unfiltered view
+preserve that distinction, so a saved unfiltered view
 really does clear the filters it was saved without.
 
 [Custom filter conditions](/tables/filtering#custom-filter-conditions)
-(`state.residualFilters`, since 0.1.140) are not an aspect — a preset
+(`state.residualFilters`) are not an aspect — a preset
 cannot store them, and **Save** / **Save as…** leave them out (the
 Save-as popover says so while one is active). A preset that owns
 `filterOps` defines the whole filter population, so applying it — or
@@ -65,7 +65,7 @@ row. See [Fields Hidden by Role](/tables/hidden-fields#presets).
 ### What counts as a change
 
 The picker's unsaved marker (`state.preset.isDirty`) compares the table
-against the active preset's claimed aspects. Since 0.1.142
+against the active preset's claimed aspects.
 `state.preset.activeSnapshot` is canonical — spelled the way the table
 holds state — so spelling out a default is not a change:
 
@@ -92,7 +92,7 @@ one resets columns, displayed filters, filter conditions, sorters and
 page size to the preset's values or the factory defaults. When your
 system presets are filter-only views ("Open", "Closed", "Mine"), that
 is too much — switching between them throws away the user's column
-layout. Narrow it with `systemAspects` (since 0.1.133):
+layout. Narrow it with `systemAspects`:
 
 ```vue
 <AsTableRoot
@@ -201,7 +201,7 @@ automatically when the live snapshot matches the active preset's
 claimed aspects (so the URL bar stays clean once you're "done"
 editing).
 
-Pass `draftScope` (since 0.1.133) with the signed-in user's id
+Pass `draftScope` with the signed-in user's id
 whenever drafts are on — the draft key includes it, so a shared
 browser never restores the previous user's draft. Changing it at
 runtime moves reads and writes to the new key without touching the
@@ -243,7 +243,7 @@ zero-cost opt-in.
 ## Date shortcuts
 
 The filter dialog's date inputs render quick-pick buttons from
-`temporalShortcuts()` (since 0.1.148): **Today**, **Yesterday**,
+`temporalShortcuts()`: **Today**, **Yesterday**,
 **Last 7 days**, **Last 30 days**, **This week**, **Last week**,
 **This month**, **Last month**, **This year**. Their conditions carry
 **relative** tokens (`today-6` … `today`), so a preset or a shared link
@@ -263,8 +263,7 @@ for (const sc of temporalShortcuts()) {
 `dateShortcuts()` — a fixed list of absolute `[start, end]` ISO date
 pairs (**Last 7 Days**, **Month to Date**, …) — is deprecated: absolute
 dates go stale inside a saved preset and ignore the table's time zone.
-It stays exported and unchanged, and will be removed in a future
-breaking release.
+It remains exported until a future breaking release removes it.
 
 ## End-to-end wiring
 
@@ -299,7 +298,7 @@ drafts private to the signed-in user.
 
 ### Session cache
 
-_Since 0.1.153._ Once the app binds the signed-in viewer with
+Once the app binds the signed-in viewer with
 [`setMetaCacheIdentity()`](/api/ui#meta-cache), preset loads go
 through a browser session cache keyed by `(presets url, app, tableKey)`:
 
@@ -322,7 +321,7 @@ through a browser session cache keyed by `(presets url, app, tableKey)`:
   first write validates against one `_presets/meta`, not one per mount.
 - **Failures are never cached** — a failed or denied load is retried
   on the next mount.
-- **Bounded** (_since 0.1.154_). The cache keeps the 100 most recently
+- **Bounded.** The cache keeps the 100 most recently
   used scopes; a scope a mounted table uses is never dropped. A table
   whose scope was dropped loads its presets again on its next mount.
 
@@ -330,7 +329,7 @@ Identity scoping:
 
 | Situation                                                     | Behaviour                                               |
 | ------------------------------------------------------------- | ------------------------------------------------------- |
-| App never calls `setMetaCacheIdentity()`                      | No cache — every mount loads, as before 0.1.153         |
+| App never calls `setMetaCacheIdentity()`                      | No cache — every mount loads                            |
 | Server rendering (no `window`)                                | No cache                                                |
 | `setMetaCacheIdentity()` with a new key                       | Cache dropped (with the meta cache, `resetMetaCache()`) |
 | Rows owned by a user other than the one the capabilities name | Cache dropped, mounted tables reload                    |
@@ -357,7 +356,7 @@ last failure is what remains.
 The built-in picker keeps its Save-as popover open and shows the
 message, and the manage dialog keeps the failed edits staged, stays
 open and closes only once every write has succeeded. Custom UI must
-handle the rejection — nothing is swallowed since 0.1.133.
+handle the rejection — nothing is swallowed.
 
 ## Next steps
 

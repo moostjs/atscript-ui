@@ -104,7 +104,7 @@ async function load(): Promise<void> {
     const row = await props.client.one({ id: props.id });
     // Fill the SAME container, whenever you like — before or after the form
     // mounts. Replacing `.value` on a CLEAN form re-baselines the change
-    // tracker onto the loaded row (since 0.1.134), so the form is not born
+    // tracker onto the loaded row, so the form is not born
     // dirty against the defaults `createAsFormDef` seeded.
     if (row) formData.value = row;
   } finally {
@@ -252,7 +252,7 @@ data. See [Hello World](/forms/hello-world#how-the-three-pieces-line-up).
 ### Fill the container whenever you like
 
 The example mounts `<AsForm>` immediately and assigns the row into `formData`
-when the fetch resolves — no `v-if` gate. Since 0.1.134 replacing the
+when the fetch resolves — no `v-if` gate. Replacing the
 container's `.value` on a **clean** form re-baselines the change tracker onto
 the new value, so the form is not born dirty against the defaults
 `createAsFormDef` seeded, and the first `getPatch()` is a real diff rather than

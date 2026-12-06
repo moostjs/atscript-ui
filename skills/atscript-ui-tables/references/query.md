@@ -9,8 +9,7 @@ Query wiring, state contract, mutators.
 - [Meta endpoint](#meta-endpoint)
 - [ReactiveTableState](#reactivetablestate)
 - [Mutators are pure](#mutators-are-pure)
-- [Path C — local rows](#path-c-local-rows-since-01134)
-- [Path C — local rows](#path-c-local-rows-since-01134)
+- [Path C — local rows](#path-c--local-rows)
 - [Static mode](#static-mode-custom-roots)
 
 ## Two wiring paths
@@ -26,7 +25,7 @@ Query wiring, state contract, mutators.
 - `entry.meta` — `MetaResponse` (`/meta` endpoint)
 - `entry.type` — atscript runtime type
 - `entry.tableDef` — composed `TableDef` (promise)
-- `entry.client` — the `@atscript/db-client` client, typed `ClientLike` (0.1.190+)
+- `entry.client` — the `@atscript/db-client` client, typed `ClientLike`
 
 Internal dispatch when `queryFn` is absent:
 
@@ -55,7 +54,7 @@ const qf: QueryFn = async (query, page, size) => {
 };
 ```
 
-`url=` is still required even with `queryFn` — it drives the `/meta` fetch that builds the `TableDef`. To bypass `/meta` entirely, pass `:rows` + `:columns` (see [Path C — local rows](#path-c-local-rows-since-01134)).
+`url=` is still required even with `queryFn` — it drives the `/meta` fetch that builds the `TableDef`. To bypass `/meta` entirely, pass `:rows` + `:columns` (see [Path C — local rows](#path-c--local-rows)).
 
 ## queryFn signature in detail
 
@@ -112,7 +111,7 @@ Pure function, no framework dependencies. Returns a `Uniquery` ready for `client
 
 Use these for tenancy filters, soft-delete gates, role-derived defaults — the user-facing `state.filters` / `state.sorters` stay independent and can be saved / shared without leaking the force layer.
 
-**Live since 0.1.148.** `forceFilters`, `forceSorters` and `alwaysSelected` accept a value, a ref or a getter (`MaybeRefOrGetter`; `<AsTableRoot>` passes getters), and a change re-queries the mounted table:
+**Live.** `forceFilters`, `forceSorters` and `alwaysSelected` accept a value, a ref or a getter (`MaybeRefOrGetter`; `<AsTableRoot>` passes getters), and a change re-queries the mounted table:
 
 | Prop             | A change sends…                                                                                                                                                             |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -122,7 +121,7 @@ Use these for tenancy filters, soft-delete gates, role-derived defaults — the 
 
 Values compare structurally: an equal new object (an inline literal re-created per render) is no change, while an in-place edit of a `reactive` filter is picked up. Changes in the same tick (several of these props, or one plus a URL change) send one query. While `blockQuery` is on a change sends nothing; the unblock replay carries the **current** scope. `state.forceFilters` / `state.forceSorters` (`ComputedRef`) expose the live scope. Wiring props (`url`, `queryFn`, `preset`, …) are setup-only and warn in dev when changed. Full rules: [tables/filtering](https://ui.atscript.dev/tables/filtering#forced-scope-is-live).
 
-Force filters and sorters are **never pruned** of fields the caller cannot read (0.1.141+ prunes presets, drafts and URLs — [hidden-fields.md](hidden-fields.md)). Name only fields every role reads, or the query 400s for the narrower roles.
+Force filters and sorters are **never pruned** of fields the caller cannot read (presets, drafts and URLs are pruned — [hidden-fields.md](hidden-fields.md)). Name only fields every role reads, or the query 400s for the narrower roles.
 
 ## blockQuery
 
@@ -130,7 +129,7 @@ Use it to hold the first fetch until a live `forceFilters` scope is known (a rou
 
 `<AsTableRoot :block-query>` / `useTable(url, { blockQuery })` short-circuits every fetch trigger: the bootstrap query, `query()`, `queryNext()` and `loadRange()`.
 
-Reactive since 0.1.133 — the component prop is passed as a getter, and `useTable` accepts `boolean | (() => boolean)`. A table mounted while blocked stays empty and runs its first query the moment the flag clears (exactly once, coalesced); re-blocking stops everything again, and state changed while blocked is replayed on the next unblock. Before 0.1.133 the value was captured once at setup, so a table mounted with `blockQuery: true` never fetched.
+Reactive — the component prop is passed as a getter, and `useTable` accepts `boolean | (() => boolean)`. A table mounted while blocked stays empty and runs its first query the moment the flag clears (exactly once, coalesced); re-blocking stops everything again, and state changed while blocked is replayed on the next unblock.
 
 ## Meta endpoint
 
@@ -147,16 +146,16 @@ interface MetaResponse {
   crud: TCrudPermissions; // per-op booleans from @atscript/db-client
   actions: TDbActionInfo[]; // flat array on the wire; the table groups it client-side by level
   relations: RelationInfo[];
-  fields: Record<string, FieldMeta>; // FieldMeta = { sortable, filterable, filterOps?, writeOnly?, readOnly? (0.1.205+, db 0.1.209), derived?, computed?, hostComputed?, groupable? }
+  fields: Record<string, FieldMeta>; // FieldMeta = { sortable, filterable, filterOps?, writeOnly?, readOnly?, derived?, computed?, hostComputed?, groupable? }
   type: TSerializedAnnotatedType;
 }
 ```
 
 `versionColumn?: string` is present on tables annotated with `@db.column.version`. `createTableDef` skips the column from `def.columns` so it never appears in column-picker / filter / sort dialogs. Custom `queryFn` implementations just need to preserve the field in the returned `MetaResponse`. The forms side reads it via `createFormDef(type, { versionColumn })` — see the `atscript-ui-forms` skill's OCC edit pattern.
 
-Meta is fetched **once** per URL and cached (browser only — server rendering never caches, so viewers never share `/meta`). A table asks no `/meta` during a server render (renders loading; the browser loads it after hydration; its context `client` still exists). Remount of `<AsTableRoot>` with the same URL reuses the cache. `/meta` is projected per user: call `setMetaCacheIdentity(key)` from `@atscript/ui` (key = user id + role, `null` when signed out) after login, logout and every current-user reload — a new key resets the cache, including each cached `Client`'s memoized `/meta` (needs `@atscript/db-client` ≥ 0.1.151). Without it an SPA role switch without reload keeps the previous user's columns/actions. Use `clearTableCache()` from `@atscript/vue-table` (alias of `resetMetaCache` in `@atscript/ui`) to flush during HMR / tests. Never mutate the resolved `meta` object. Since 0.1.154 the cache is an LRU of 100 URLs (`setMetaCacheMaxEntries(n)` from `@atscript/ui`; `Infinity` = unbounded); mounted tables / form value-helps hold their entry until unmount, so it is never dropped while in use.
+Meta is fetched **once** per URL and cached (browser only — server rendering never caches, so viewers never share `/meta`). A table asks no `/meta` during a server render (renders loading; the browser loads it after hydration; its context `client` still exists). Remount of `<AsTableRoot>` with the same URL reuses the cache. `/meta` is projected per user: call `setMetaCacheIdentity(key)` from `@atscript/ui` (key = user id + role, `null` when signed out) after login, logout and every current-user reload — a new key resets the cache, including each cached `Client`'s memoized `/meta`. Without it an SPA role switch without reload keeps the previous user's columns/actions. Use `clearTableCache()` from `@atscript/vue-table` (alias of `resetMetaCache` in `@atscript/ui`) to flush during HMR / tests. Never mutate the resolved `meta` object. The cache is an LRU of 100 URLs (`setMetaCacheMaxEntries(n)` from `@atscript/ui`; `Infinity` = unbounded); mounted tables / form value-helps hold their entry until unmount, so it is never dropped while in use.
 
-Parametric controller (`/api/db/ticket-issue/:key`, since 0.1.153): set `meta-key="/api/db/ticket-issue/:key"` (setup-only prop; `useTable(url, { metaKey })`). Each new key revalidates the stored `/meta` (`If-None-Match` → `304`) and reuses the deserialized type + `TableDef` (shared per ETag). Requires `@atscript/db-client` ≥ 0.1.153 and a `ClientFactory` that spreads its 2nd argument into `new Client(url, { ...options, … })`. Don't use it when an app meta overlay depends on the route param.
+Parametric controller (`/api/db/ticket-issue/:key`): set `meta-key="/api/db/ticket-issue/:key"` (setup-only prop; `useTable(url, { metaKey })`). Each new key revalidates the stored `/meta` (`If-None-Match` → `304`) and reuses the deserialized type + `TableDef` (shared per ETag). Requires a `ClientFactory` that spreads its 2nd argument into `new Client(url, { ...options, … })`. Don't use it when an app meta overlay depends on the route param.
 
 ## ReactiveTableState
 
@@ -192,8 +191,8 @@ The public state surface exposed via the default slot, `useTableContext().state`
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `query(opts?)`                                                   | User-initiated refresh through the shared scheduler. Pass `{ silent: true }` for timer-driven live refresh — see [Silent live refresh](#silent-live-refresh). |
 | `queryImmediate(opts?)`                                          | Awaitable refresh (fires now, cancels the coalesced query, resolves after the response/error is processed). Also accepts `{ silent: true }`.                  |
-| `resetFilters()`                                                 | Set `state.filters = {}` and `state.residualFilters = []` (0.1.140+). Watcher re-fetches.                                                                     |
-| `setResidualFilters(exprs)` / `removeResidualFilter(i)`          | 0.1.140+. Replace / remove AND-ed conditions the field model can't hold — see [filtering.md](filtering.md#residual-filter-conditions).                        |
+| `resetFilters()`                                                 | Set `state.filters = {}` and `state.residualFilters = []`. Watcher re-fetches.                                                                                |
+| `setResidualFilters(exprs)` / `removeResidualFilter(i)`          | Replace / remove AND-ed conditions the field model can't hold — see [filtering.md](filtering.md#residual-filter-conditions).                                  |
 | `setFieldFilter(path, conditions)`                               | Replace conditions for one field; empty array removes the entry.                                                                                              |
 | `removeFieldFilter(path)`                                        | Remove conditions key entirely.                                                                                                                               |
 | `addFilterField(path)` / `removeFilterField(path)`               | Mutate display list `filterFields`. Independent of `filters`.                                                                                                 |
@@ -204,7 +203,7 @@ The public state surface exposed via the default slot, `useTableContext().state`
 | `applyUrlQuery(urlString, opts?)`                                | Hydrate from a URL (echo-guarded). `$snapshot` replaces, else overlays the boot baseline; `opts.mode` overrides. [More](state-persistence.md).                |
 | `prompt(message, opts?)`                                         | Open the in-app confirm dialog. Resolves `boolean`.                                                                                                           |
 | `requestActionInput(action, ctx)`                                | Open action-form dialog. Resolves with form payload or `null`.                                                                                                |
-| `actions.trigger(action, opts?)`                                 | 0.1.208+. A user's click — see [actions-selection.md](actions-selection.md) T1–T4.                                                                            |
+| `actions.trigger(action, opts?)`                                 | A user's click — see [actions-selection.md](actions-selection.md) T1–T4.                                                                                      |
 | `actions.invoke(action, pk?, opts?)`                             | Raw run — asks nothing. See [actions-selection.md](actions-selection.md).                                                                                     |
 | `preset.*`                                                       | See [state-persistence.md](state-persistence.md).                                                                                                             |
 | `dataAt(absIndex)` / `loadingAt(absIndex)` / `errorAt(absIndex)` | Window-mode row accessors. Use these from a custom virtual renderer; the built-in `<AsWindowTable>` calls them internally.                                    |
@@ -237,7 +236,7 @@ When you build a custom filter dialog, columns dialog, or toolbar, just write th
 
 Public independence guarantee: `filterFields` (display) and `filters` (applied) are independent. Hiding a chip never clears its conditions; clearing conditions never hides the chip. The same rule applies to any future display/applied pair on columns or sorters. Hydration flows (preset apply, URL replay) take advantage of this: they can populate `filters` without forcing the user to open the chip first.
 
-## Path C — local rows (since 0.1.134)
+## Path C — local rows
 
 Rows already in hand? Give `<AsTableRoot>` `:rows` + `:columns` instead of a `:url`. No client is constructed, no `/meta` request is made, no entry lands in the URL-keyed metadata cache.
 
@@ -256,7 +255,7 @@ Rows already in hand? Give `<AsTableRoot>` `:rows` + `:columns` instead of a `:u
 
 Cells, keyboard nav, header/cell slots, selection, the config dialog and pagination all work unchanged; sort / search / paging run in memory.
 
-Inert in local mode, each warning once on the console: `:preset`, `v-model:url-query`, `:query-fn`, and `:url` itself (ignored when `:rows` is present). There are no server actions either — use [`:row-actions` `extra`](actions-selection.md#per-screen-row-action-policy-rowactions-since-01134) for app-owned row actions.
+Inert in local mode, each warning once on the console: `:preset`, `v-model:url-query`, `:query-fn`, and `:url` itself (ignored when `:rows` is present). There are no server actions either — use [`:row-actions` `extra`](actions-selection.md#per-screen-row-action-policy-rowactions) for app-owned row actions.
 
 ## Static mode (custom roots)
 
@@ -275,4 +274,4 @@ const { state } = createStaticTableState({
 provideTableContext({ state, client: {} as Client, controls: {} });
 ```
 
-`provideTableContext` / `useTableContext` + the `TableContext` type are exported (since 0.1.134) precisely so a custom root can do this. Since 0.1.207 `provideTableContext` takes no `clientFactory`; since 0.1.208 `TableContext` has none — read `state.clientFactory`, and pass the factory to `createStaticTableState` / `createTableState` (`{ clientFactory }`). Cannot host server actions (no `client`); `client.pages` is replaced with an in-memory filter+sort.
+`provideTableContext` / `useTableContext` + the `TableContext` type are exported precisely so a custom root can do this. `provideTableContext` takes no `clientFactory` and `TableContext` has none — read `state.clientFactory`, and pass the factory to `createStaticTableState` / `createTableState` (`{ clientFactory }`). Cannot host server actions (no `client`); `client.pages` is replaced with an in-memory filter+sort.

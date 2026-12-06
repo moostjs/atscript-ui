@@ -49,7 +49,7 @@ Annotated breakdown of the props you'll touch most:
 | `formAction`                | For phantom action fields — `{ id, label }`                                                           |
 | `options`                   | Resolved options for select/radio/checkbox                                                            |
 | `valueHelp`                 | Value-help descriptor (`ValueHelpInfo`): FK or `@ui.valueHelp` binding                                |
-| `displayText`               | `() => string` — the value as read-only text (since 0.1.207, see below)                               |
+| `displayText`               | `() => string` — the value as read-only text (see below)                                              |
 | `singularLabel`             | From `@ui.form.label.singular` — used by arrays                                                       |
 | `prefix` / `suffix`         | Resolved adornment text                                                                               |
 | `prefixIcon` / `suffixIcon` | Resolved adornment icon class                                                                         |
@@ -130,26 +130,22 @@ Notes:
   it is `undefined`, `""` or `null` depending on the field, its
   [optional mode](/forms/validation#optional-fields) and whether the form
   creates or edits a record — see
-  [Emptied inputs](/forms/validation#emptied-inputs). Since 0.1.205; before,
-  an optional field committed `undefined`.
+  [Emptied inputs](/forms/validation#emptied-inputs).
 - Show an unset control of your own only when
   `props.optionalMode === "technical"`. There the shell keeps your control on
   screen while focus is inside it and shows the "Not set" placeholder once
-  focus leaves (since 0.1.176).
+  focus leaves.
 - The default slot sits in a flex **row**. A single root element there fills
   the row and may shrink below its content width (`flex: 1; min-width: 0`), so
   a custom control is as wide as a built-in input. Render several roots side
   by side (e.g. a control plus an icon button) and you size them yourself:
-  give the control `flex-1 min-w-0` and the extras `shrink-0`. Before 0.1.164
-  a lone root shrank to its content width.
-- To keep a root at its content width (a segmented switch, a toggle), put a
-  flex utility on it: `class="flex-none"`. With the UnoCSS preset, a flex
-  utility on the direct child of the row (a root element, or a bare `<input>` /
-  `<select>` / `<textarea>`) wins over the row's fill since 0.1.182; before,
-  only an important utility (`!flex-none`) did. A min-width utility only sets
-  how far the control may shrink. With the
-  [pre-built CSS](/styling/prebuilt-css), the outcome depends on the order in
-  which your own CSS loads.
+  give the control `flex-1 min-w-0` and the extras `shrink-0`.
+- To keep a root at its content width (a segmented switch, a toggle), put a flex
+  utility on it: `class="flex-none"`. With the UnoCSS preset, a flex utility on
+  the direct child of the row (a root element, or a bare `<input>` / `<select>`
+  / `<textarea>`) wins over the row's fill. A min-width utility only sets how
+  far the control may shrink. With the [pre-built CSS](/styling/prebuilt-css),
+  the outcome depends on the order in which your own CSS loads.
 
 ## Bare root — skipping `AsFieldShell` {#bare-root-skipping-asfieldshell}
 
@@ -204,16 +200,15 @@ const { model, error, onBlur, isDirty } = useAsField<string>({
 
 Returns `{ model, error, onBlur, isDirty }`. The composable registers with the
 parent `<AsForm>` so the field participates in submit-time validation, reset,
-and external-error wiring. Its `rules` never run while the field is hidden
-(since 0.1.210). A form reset puts the empty-form value into the
-form data itself ([What `reset()` does](/forms/validation#what-reset-does)),
-so a field whose value lives in the form data needs nothing for it. Pass
-`resetValue` only when `getValue` / `setValue` reach state outside the form
-data: it is written after the form's own reset (never on a
-[`revert()`](/forms/change-tracking#discard-changes-revert)). Since 0.1.177 — before, a
-field without `resetValue` was reset to `""`. `isDirty` is a reactive per-field
-"changed-since-baseline" flag — `false` unless the form has `track-changes` on —
-so a custom field can mark itself visually; see
+and external-error wiring. Its `rules` never run while the field is hidden. A
+form reset puts the empty-form value into the form data itself
+([What `reset()` does](/forms/validation#what-reset-does)), so a field whose
+value lives in the form data needs nothing for it. Pass `resetValue` only when
+`getValue` / `setValue` reach state outside the form data: it is written after
+the form's own reset (never on a
+[`revert()`](/forms/change-tracking#discard-changes-revert)). `isDirty` is a
+reactive per-field "changed-since-baseline" flag — `false` unless the form has
+`track-changes` on — so a custom field can mark itself visually; see
 [Change tracking — per-field dirty](/forms/change-tracking#marking-changed-fields-per-field-dirty).
 See [`useAsField`](/api/vue-form#useasfield-opts) for the full options shape.
 
@@ -257,14 +252,13 @@ doesn't have is neither rendered nor validated. Outside a form the writers
 do nothing.
 
 **A value as text.** A control `AsField` renders gets
-[`displayText()`](/api/vue-form#tascomponentprops-v) (since 0.1.207; it
-replaces the `valueLabel` prop): its value as a read-only field shows it —
-its own option's label, `Yes` / `No`, a code with its text
-(its [`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
+[`displayText()`](/api/vue-form#tascomponentprops-v): its value as a read-only
+field shows it — its own option's label, `Yes` / `No`, a code with its text (its
+[`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
 sibling's, else the
 [dictionary's](/forms/references#a-code-with-its-text-ui-dict-label), the code
-alone until it arrives), else the value as text. Call it where the text shows
-— in read-only mode, or while the input is not focused: the dictionary is read
+alone until it arrives), else the value as text. Call it where the text shows —
+in read-only mode, or while the input is not focused: the dictionary is read
 only then.
 
 ```vue
@@ -283,7 +277,7 @@ const text = displayText(props.field!, code); // `Berlin (BER)`, `BER` until the
 ```
 
 **The form's optional mode.** A field you render without `AsField` reads the
-form's `optionalMode` and `edit` from `useAsData()` (since 0.1.208) — what
+form's `optionalMode` and `edit` from `useAsData()` — what
 [`resolveOptionalMode`](/api/ui#resolveoptionalmode-field-formmode),
 [`emptiedValue`](/api/ui#emptiedvalue-field-opts) and
 [`isFieldRequired`](/api/ui#isfieldrequired-field-opts) take, so it empties and
@@ -643,7 +637,7 @@ startup. Without it, only the static `@ui.form.hidden` presence is honored.
 
 A hidden child left out this way loses no error: the form reads the fields
 along an error's path off the def, and its banner lists the errors of hidden
-fields, rendered or not (since 0.1.211; see
+fields, rendered or not (see
 [Errors of hidden fields](/forms/validation#errors-of-hidden-fields)).
 
 ### Reading custom metadata — `useAsFieldScope` {#reading-custom-metadata-useasfieldscope}
@@ -665,8 +659,7 @@ const { absolutePath, scopeFor, resolveProp } = useAsFieldScope();
   field `entry` on top (display-style fns take the entry-carrying scope,
   constraint fns take the bare one — mirrors AsField's dual-scope pattern).
   It is the `entry` `<AsField>` builds, one builder
-  ([`buildFieldEntry`](/api/ui-fns#buildfieldentry-field-basescope-path-opts);
-  since 0.1.208).
+  ([`buildFieldEntry`](/api/ui-fns#buildfieldentry-field-basescope-path-opts)).
 - **`resolveProp<T>(field, fnKey?, staticKey?, opts?)`** — resolve a custom
   annotation pair, presence-gated like AsField: neither key present →
   `undefined` without touching reactive state; only the static key present →

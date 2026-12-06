@@ -84,22 +84,20 @@ server sets them on every update and ignores a sent value. So it does a
 [A form per write mode](/api/ui#a-form-per-write-mode)). It also makes an
 optional field the user empties hold its empty value (`""`, `null` or
 `false`; the default business mode) instead of `undefined`, so a whole-record
-update clears it too — see [Emptied inputs](/forms/validation#emptied-inputs)
-(since 0.1.205). A
-`@db.column.derived`, `@db.compute` or `@db.compute.host` field needs no
+update clears it too — see [Emptied inputs](/forms/validation#emptied-inputs).
+A `@db.column.derived`, `@db.compute` or `@db.compute.host` field needs no
 option — it renders read-only and is never sent. `metaFields` does the same
 for every field `/meta` marks `readOnly` that the form never writes, such as a
 [writable view](https://db.atscript.dev/http/writable-views)'s join columns:
-read-only, never required, never validated, never sent (since 0.1.205, with
-`@atscript/db` 0.1.209). A `@meta.readonly` of your own model stays a value
-the form validates and sends. See
+read-only, never required, never validated, never sent. A `@meta.readonly`
+of your own model stays a value the form validates and sends. See
 [`createFormDef`](/api/ui#createformdef-type-opts).
-`deserializeServedType` (_since 0.1.170_) deserializes like
+`deserializeServedType` deserializes like
 `deserializeAnnotatedType` and also marks a `/meta` type the server already
 translated, so the form does not translate it a second time — see
 [Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
 
-`AsForm` iterates `def.fields[]` and the version prop is no longer there,
+`AsForm` iterates `def.fields[]` and the version prop is not among them,
 so no input is painted. But the version value still lives on the loaded
 row (`formData.value.version`), so when the user hits submit the PATCH
 body still carries it — exactly what the server needs to lift into

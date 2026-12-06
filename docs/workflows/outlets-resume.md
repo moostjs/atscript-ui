@@ -232,10 +232,9 @@ carries the raised privilege: an invite token can then finish the
 acceptance and sign in, and an encapsulated token may never expire. A URL
 ends up in the history, the address bar and anything the user copies.
 
-`persistToken: "session"` (since 0.1.187) keeps the run in this tab's
-`sessionStorage` instead. It survives a reload and never enters the
-history. Turn it on, and remove the link from the address when
-`@link-used` fires:
+`persistToken: "session"` keeps the run in this tab's `sessionStorage`
+instead. It survives a reload and never enters the history. Turn it on,
+and remove the link from the address when `@link-used` fires:
 
 ```vue
 <script setup lang="ts">

@@ -106,7 +106,7 @@ Used for root-interface `@ui.form.fn.title`, `@ui.form.fn.description`,
 function compileTableFn<R = unknown>(fnStr: string): (scope: TTableFnScope) => R;
 ```
 
-Per-cell wrapping for `@ui.table.fn.*` (since 0.1.165):
+Per-cell wrapping for `@ui.table.fn.*`:
 
 ```javascript
 return (<fnStr>)(row, ctx, t)
@@ -155,18 +155,16 @@ function buildFieldEntry(
 
 /** The field's own flags when the caller resolved them already; else resolved in `baseScope`. */
 type TBuildFieldEntryOpts = Partial<Pick<TFieldEvaluated, "disabled" | "hidden" | "readonly">> & {
-  /** Since 0.1.170: translates the model's option labels of `entry.options` (`useAsModelTexts()()`). */
+  /** Translates the model's option labels of `entry.options` (`useAsModelTexts()()`). */
   modelT?: UserTextT;
 };
 ```
 
-- `path` is the field's path in the form data — `entry.field`; its last segment is `entry.name`. `entry.type` and `entry.component` are the field def's (`FormFieldDef.type`, `.component`), `entry.optional` its prop's.
+- `path` is the field's path in the form data — `entry.field` (`rows.0.qty` for a field of an array row); its last segment is `entry.name`. `entry.type` and `entry.component` are the field def's (`FormFieldDef.type`, `.component`), `entry.optional` its prop's.
 - `disabled`, `hidden` and `readonly` are the field's own state in `baseScope` — [`isFieldDisabled`, `isFieldHidden`, `isFieldReadonly`](/api/ui#standalone-helpers) (a server-owned field is read-only) — unless `opts` gives them: always booleans.
-- `options` are resolved in the full scope `{ ...baseScope, entry }`, so an options fn reads the entry too. `opts.modelT` (_since 0.1.170_) translates the static option labels (`@ui.form.options`, `@ui.literalLabel`) of a type compiled into the client, with the source text as the key; omit it for a served type, which arrives translated. The default boolean labels are worded with `baseScope.t`. See [Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
+- `options` are resolved in the full scope `{ ...baseScope, entry }`, so an options fn reads the entry too. `opts.modelT` translates the static option labels (`@ui.form.options`, `@ui.literalLabel`) of a type compiled into the client, with the source text as the key; omit it for a served type, which arrives translated. The default boolean labels are worded with `baseScope.t`. See [Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
 
 The validator plugin judges a node as the field a form of its type renders (`createFormDef(node).rootField`), at its path in the form data (`TValidatorContext.path` joined with the walk's path), so a rule gets the same `entry` live and at submit.
-
-_Changed in 0.1.208:_ it took the prop (`buildFieldEntry(prop, baseScope, path, opts?)`) and `opts` could set `name`, `type`, `component` and `optional`; without them `type` was `@ui.form.type` / `@ui.type` or `"text"` — a number field's rule got `"text"` — and the flags could be `undefined`. A live `@ui.form.validate` rule got `field: ""`; an `@ui.form.fn.*` fn of a field in an array row got the path inside the row (`qty`, not `rows.0.qty`).
 
 ## Types
 
@@ -186,7 +184,7 @@ interface TFnScope<V = unknown, D = Record<string, unknown>, C = Record<string, 
   entry?: TFieldEvaluated;
   /** Action name when the fn is evaluated during action dispatch. */
   action?: string;
-  /** `t(text, params?)` — the text in the app's language (since 0.1.165). */
+  /** `t(text, params?)` — the text in the app's language. */
   t?: UiT;
 }
 ```
@@ -245,8 +243,8 @@ interface TValidatorContext {
   /** The rules' `t`; a string result is reported through it. Default: the active UI texts. */
   t?: UiT;
   /**
-   * Since 0.1.208: where the validated value sits in the form data — a field validated on its
-   * own is walked from `""`, so its rules' `entry.field` starts here. Default `""`.
+   * Where the validated value sits in the form data — a field validated on its own is walked
+   * from `""`, so its rules' `entry.field` starts here. Default `""`.
    */
   path?: string;
 }

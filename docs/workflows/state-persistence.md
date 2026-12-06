@@ -80,14 +80,9 @@ re-selects the strategy that persisted the state automatically — no
 need to inspect token shape. Each strategy keeps its own independent
 storage; names must match `/^[A-Za-z0-9_-]+$/`.
 
-::: tip Version note
-The named registry landed in `@wooksjs/event-wf` 0.7.16
-(`@moostjs/event-wf` 0.6.20) and **replaced** the old
-`state: (wfid) => WfStateStrategy` callback form, which was removed.
 A step can also escalate at runtime with `swapStrategy('name')` (it
 applies to the next pause). See the Moost docs for the full registry
 contract.
-:::
 
 ## Wiring `AsWfStore`
 
@@ -211,16 +206,18 @@ new HandleStateStrategy({ store: wfStore, hashHandles: { secret: process.env.WF_
 ```
 
 - **Off by default.** Turn it on for every `HandleStateStrategy` backed by
-  `AsWfStore` (`@prostojs/wf` 0.3+).
-- **Upgrading.** Rows written before you turned it on keep their raw handle
-  as their key. With the default handle generator those handles still resume:
-  the first resume reads the raw key once and moves the row to the hashed key
-  (or consumes it if the flow finishes); the handle doesn't change. With a
-  custom `generateHandle` the fallback is off unless you pass
+  `AsWfStore`.
+- **Rows stored before hashing.** Rows written before you turned it on keep
+  their raw handle as their key. With the default handle generator those
+  handles still resume: the first resume reads the raw key once and moves the
+  row to the hashed key (or consumes it if the flow finishes); the handle
+  doesn't change. With a custom `generateHandle` the fallback is off unless
+  you pass
   `hashHandles: { legacyHandle: (token) => /* exactly the shape you issued */ }`
-  (`rawFallback: true` without `legacyHandle` throws). The fallback exists in
-  `@prostojs/wf` 0.3.x only: a raw-key handle that never expires stops resuming
-  with 0.4, so give flows a TTL.
+  (`rawFallback: true` without `legacyHandle` throws). The fallback is
+  deprecated (`rawFallback` and `legacyHandle` with it) and a later
+  `@prostojs/wf` release removes it: a raw-key handle that never expires then
+  stops resuming, so give flows a TTL.
 - **Revoking a link.** Call `consume(handle)` on the strategy that issued it:
   it deletes the row under its hashed key, and under the raw key while the
   raw-key fallback is on. The handle is the part of the `wfs` token after the
@@ -233,10 +230,10 @@ new HandleStateStrategy({ store: wfStore, hashHandles: { secret: process.env.WF_
   ```
 
   Without the strategy instance (a separate process, a database job), the key
-  is `hashWfHandle(handle, secret?)` from `@moostjs/event-wf` (≥ 0.7.4), with
-  the same `secret` as `hashHandles` — and delete the raw handle too: a row
-  not resumed since hashing was turned on still sits there, and the link
-  would still resume:
+  is `hashWfHandle(handle, secret?)` from `@moostjs/event-wf`, with the same
+  `secret` as `hashHandles` — and delete the raw handle too: a row not resumed
+  since hashing was turned on still sits there, and the link would still
+  resume:
 
   ```ts
   import { hashWfHandle } from "@moostjs/event-wf";
@@ -368,8 +365,8 @@ app.addInitHook(() => {
 });
 ```
 
-`app` is your `Moost` instance; `addDisposeHook` (moost 0.7+) stops the
-timer on `app.dispose()`, so tests and graceful shutdowns don't leak it.
+`app` is your `Moost` instance; `addDisposeHook` stops the timer on
+`app.dispose()`, so tests and graceful shutdowns don't leak it.
 
 ## Race-safe consume: `getAndDelete`
 

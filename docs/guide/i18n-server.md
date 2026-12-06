@@ -64,9 +64,7 @@ The form schema carries `$i18n`, merged by `<AsWfForm>` into the app's texts:
 Only entries that differ from English are sent. `$i18n` is also what marks a
 schema as translated by the server: it is present whenever the server translated
 the schema, even as an empty `{}`, and the client then does not translate the
-schema's texts a second time. An older server (`@atscript/moost-wf` before
-0.1.170; `@atscript/moost-db` before 0.1.175 for `/meta` and action forms) can
-omit an empty `$i18n`: upgrade server and client together.
+schema's texts a second time.
 
 ## Registered templates are public
 
@@ -77,7 +75,7 @@ internal messages.
 
 ## Tables without workflows
 
-`@atscript/moost-db` (_since 0.1.170_) serves `/meta` and action forms in the
+`@atscript/moost-db` serves `/meta` and action forms in the
 request's language with their own `$i18n`, which tables, value help and
 action forms merge into the app's texts
 ([Tables, value help and action forms](/guide/i18n#tables-value-help-and-action-forms)).
@@ -108,9 +106,6 @@ hold. Error messages and finish texts are still translated per request.
   machine value and is never translated: put the user-facing text in `message`.
 - **Don't** translate texts yourself before passing them to `finishWf` or
   `requireInput`: pass the source text, the server translates it.
-- **Do** recompile your `.as` forms with this `@atscript/ui` version before you
-  turn a translator on: forms compiled by an older plugin carry options without
-  explicit values, whose value would then follow the translated label.
 - Labels derived from field names (no `@meta.label`) are not translated —
   give translatable fields a `@meta.label`.
 

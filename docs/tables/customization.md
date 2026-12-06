@@ -61,14 +61,14 @@ Pick the smallest layer that does the job.
 A `#header-<colPath>` slot also renders for the synthesised
 `__actions` column, whose default header is deliberately blank — pass
 the slot when that gutter needs a label. The column stays locked
-(no drag-reorder, no resize) either way. Since 0.1.133.
+(no drag-reorder, no resize) either way.
 
 ## Row hooks
 
 Three optional props on `<AsTable>` and `<AsWindowTable>` decorate or
 gate the row element, without a slot. Each receives
 `(row, { index, selected })` — in windowed mode `index` is the
-absolute row index. Since 0.1.133.
+absolute row index.
 
 | Prop              | Returns                                         | Effect                                                                         |
 | ----------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -111,7 +111,7 @@ enforce it identically.
 
 Columns come from `/meta`. When a screen needs a column the server has
 no field for — a derived value, a count, a link, a widget — declare it
-with `:display-columns` on `<AsTableRoot>`. Since 0.1.134.
+with `:display-columns` on `<AsTableRoot>`.
 
 ```vue
 <AsTableRoot
@@ -186,17 +186,16 @@ sorting is unavailable: it caches rows by absolute index and drops them
 as the viewport moves, so there is no page to re-order and the ordering
 would shift under the user as they scrolled. The sort affordance for a
 display column is withheld there, in the header and in the config dialog
-alike. One rule decides it for both — `state.sortableColumns` (since
-0.1.208; it applies `state.localSortAvailable`), which a custom sort
-control reads too. Since 0.1.135 the exclusion is scoped to the server
-case; before it, in-memory window tables were caught by it too.
+alike. One rule decides it for both — `state.sortableColumns` (it
+applies `state.localSortAvailable`), which a custom sort control reads
+too.
 
 An unknown key in a stored preset is ignored, so removing a display
 column later doesn't break saved views.
 
 ## Host-computed columns
 
-_Since 0.1.203, with `@atscript/db` 0.1.205._ A value the server computes
+A value the server computes
 after the read — an owner's name from another service, an unread count — is a
 `@db.compute.host` field of a view that extends the table. The controller
 bound to the view fills it in `computeHost(rows, ctx)`; see

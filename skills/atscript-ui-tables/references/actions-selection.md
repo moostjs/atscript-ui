@@ -11,8 +11,8 @@ Row / table / rows actions, selection model, recipes.
 - [state.actions API](#stateactions-api)
 - [Action result processing](#action-result-processing)
 - [Selection model](#selection-model)
-- [Per-screen row-action policy](#per-screen-row-action-policy-rowactions-since-01134)
-- [Row actions on a view (delegated, since 0.1.147)](#row-actions-on-a-view-delegated-since-01147)
+- [Per-screen row-action policy](#per-screen-row-action-policy-rowactions)
+- [Row actions on a view (delegated)](#row-actions-on-a-view-delegated)
 - [Recipes](#recipes)
 
 Query selection ("Select all N matching", run on every row of a query): [select-all-matching.md](select-all-matching.md).
@@ -104,15 +104,15 @@ Href computed via `navigateHrefFor(action, id, preferredId)` (from `@atscript/ui
 
 Resolves its actions with `resolveRowActions(state, row)` — the row's server-evaluated `$actions: string[]` + `$disabledReasons` (populated when `state.includeActions=true` → `controls.$actions=true` on the query) and the `:row-actions` policy in one pass. (`state.actions.cellRow` is the ungated, policy-free server list.)
 
-| Row verdict                          | Rendered                                                                                          |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| name in `$actions`                   | enabled                                                                                           |
-| name in `$disabledReasons` (0.1.144) | shown disabled: copy with `disabledReason`, see [Disabled with a reason](#disabled-with-a-reason) |
-| neither                              | hidden                                                                                            |
+| Row verdict                | Rendered                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| name in `$actions`         | enabled                                                                                           |
+| name in `$disabledReasons` | shown disabled: copy with `disabledReason`, see [Disabled with a reason](#disabled-with-a-reason) |
+| neither                    | hidden                                                                                            |
 
 **Every server-declared action is gated regardless of processor** (`backend`, `navigate`, `custom`). The sole exemption is the client-synthesised `__remove` — its name never appears in `$actions`, so its visibility is governed by `tableDef.canRemove` (the server still authorises the delete at invoke).
 
-Opt in to the synthesized column via `<AsTable :row-actions-column="'first' | 'last' | 'merge-select'">` — `<AsWindowTable>` takes the same prop (since 0.1.138). The column is locked: no header dropdown, no resize, no drag-reorder, never in `state.columnNames`. It renders when the row menu has anything to show — a row-level action, a rows-level one (they join every row's menu) or a `:row-actions` `extra` action; ≤ 0.1.146 only row-level actions counted, so a rows-only table got no column.
+Opt in to the synthesized column via `<AsTable :row-actions-column="'first' | 'last' | 'merge-select'">` — `<AsWindowTable>` takes the same prop. The column is locked: no header dropdown, no resize, no drag-reorder, never in `state.columnNames`. It renders when the row menu has anything to show — a row-level action, a rows-level one (they join every row's menu) or a `:row-actions` `extra` action.
 
 Override the cell renderer via `controls.rowActions`.
 
@@ -133,7 +133,7 @@ Renders nothing when no actions are visible. Single-action collapse: a sole non-
 
 The default CTA renders as an `<a href>` anchor when it's a linkable navigate action (same conditions as `<AsRowActions>`); confirmable navigate CTA stays a `<button>`. Menu items follow the same anchor/button split. See [Action result processing](#action-result-processing).
 
-**Per-row `$actions` gate.** The `row` surface (1 selected) resolves the active/selected row through `resolveRowActions`, same as `<AsRowActions>`. The `rows` surface (≥2 selected) gates against the **union** of the LOADED selected rows' `$actions` (`state.selectedRowObjects`) — a bulk action is enabled when **at least one** of them allows it; the server re-checks every row at invoke (`onDisabledRows: 'skip'` → runs on the qualifying rows; default `'reject'` → 409 with per-row reasons as an error result). Scalar selections (`rowValueFn` → PK) resolve through `state.rowOf` (since 0.1.144; before, the toolbar skipped gating for them). A selected value whose row is not loaded has no client verdict: it never enables an action by itself; a selection with NO loaded row → no gating (server decides). `__remove` is the sole exemption. No `$actions` on any row → no gating (legacy / opt-out).
+**Per-row `$actions` gate.** The `row` surface (1 selected) resolves the active/selected row through `resolveRowActions`, same as `<AsRowActions>`. The `rows` surface (≥2 selected) gates against the **union** of the LOADED selected rows' `$actions` (`state.selectedRowObjects`) — a bulk action is enabled when **at least one** of them allows it; the server re-checks every row at invoke (`onDisabledRows: 'skip'` → runs on the qualifying rows; default `'reject'` → 409 with per-row reasons as an error result). Scalar selections (`rowValueFn` → PK) resolve through `state.rowOf`. A selected value whose row is not loaded has no client verdict: it never enables an action by itself; a selection with NO loaded row → no gating (server decides). `__remove` is the sole exemption. No `$actions` on any row → no gating (opt-out).
 
 Slots:
 
@@ -145,7 +145,7 @@ Slots:
 
 ### Disabled with a reason
 
-Server `disabled` predicate returns a string → row gets `$disabledReasons: { name: reason }` (`@atscript/db` 0.1.141+) → action SHOWN disabled instead of hidden. Since 0.1.144.
+Server `disabled` predicate returns a string → row gets `$disabledReasons: { name: reason }` → action SHOWN disabled instead of hidden.
 
 | #   | Rule                                                                                                                                                                                                                                                                                                                                           |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -182,7 +182,7 @@ On submit, the dialog calls `state.acceptActionForm(input)`, the promise resolve
 
 Cross-link atscript-db skill for the action envelope shape and server-side processing.
 
-**`state.actionForm`** (0.1.208+, `ComputedRef<ActionFormState | null>`) — the table loads the form of the request on show: `{ request, identifierTexts, loading, error, def, data, title, submitText, scope }`. A superseded request's late form never shows. `identifierTexts` = the targeted rows as chips: `formatIdentifier(id, preferredId)`, arranged with `TableDef.label` (the table type's own `@ui.dict.label`) when the LOADED row holds a non-empty text → `Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)` under the default `textKey` (arrangements: `atscript-ui` `annotations.md` `@ui.dict.label`); the key otherwise. `<AsActionFormDialog>` only renders it; a replacement does the same (render `def`/`data` with `<AsForm>`, answer `acceptActionForm(input)` / `dismissActionForm()`, call `releaseActionForm()` after its exit). `createTableState({ locale })` (the client's) gates merging the form's served texts.
+**`state.actionForm`** (`ComputedRef<ActionFormState | null>`) — the table loads the form of the request on show: `{ request, identifierTexts, loading, error, def, data, title, submitText, scope }`. A superseded request's late form never shows. `identifierTexts` = the targeted rows as chips: `formatIdentifier(id, preferredId)`, arranged with `TableDef.label` (the table type's own `@ui.dict.label`) when the LOADED row holds a non-empty text → `Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)` under the default `textKey` (arrangements: `atscript-ui` `annotations.md` `@ui.dict.label`); the key otherwise. `<AsActionFormDialog>` only renders it; a replacement does the same (render `def`/`data` with `<AsForm>`, answer `acceptActionForm(input)` / `dismissActionForm()`, call `releaseActionForm()` after its exit). `createTableState({ locale })` (the client's) gates merging the form's served texts.
 
 Override via `controls.actionFormDialog` — assigning eager-mounts (skips the dynamic import). Subpath import for that path:
 
@@ -196,22 +196,22 @@ Form-type and form-component dispatch maps for the dialog interior come from `<A
 
 `state.actions: TableActionsState`:
 
-| Field            | Type                                    | Notes                                                                                                                                    |
-| ---------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `table`          | `TVueTableActionInfo[]`                 | Every table-level action.                                                                                                                |
-| `row`            | `TVueTableActionInfo[]`                 | Every row-level action; includes synthesized `__remove` when opted in.                                                                   |
-| `rows`           | `TVueTableActionInfo[]`                 | Every rows-level (bulk) action.                                                                                                          |
-| `default.table`  | `TVueTableActionInfo \| undefined`      | The declared default at that level.                                                                                                      |
-| `default.row`    | `TVueTableActionInfo \| undefined`      | Never the synthesized `__remove`.                                                                                                        |
-| `default.rows`   | `TVueTableActionInfo \| undefined`      |                                                                                                                                          |
-| `others.<level>` | `TVueTableActionInfo[]`                 | The per-level list with the declared default removed.                                                                                    |
-| `cellRow`        | `TVueTableActionInfo[]`                 | `[default?, ...others.row, ...rows]` — not gated; see `resolveRowActions`.                                                               |
-| `invoke`         | see below                               | Raw dispatcher — no confirm, no input form, no disabled check.                                                                           |
-| `trigger`        | `(action, opts?)`                       | 0.1.208+. The user-click run — T1–T4 below. Resolves `ActionResult \| undefined`.                                                        |
-| `href`           | `(action, { row?, ids? }?)`             | 0.1.208+. The action's link (navigate w/o input form, or `extra[].href(row)`), via `resolveHref`; `undefined` otherwise / when disabled. |
-| `countTarget`    | `(action, target, event?)`              | 0.1.147+. Query-target dry-run count — see select-all-matching.md.                                                                       |
-| `invoking`       | `ShallowRef<Set<string>>`               | Action names with in-flight invokes.                                                                                                     |
-| `lastResult`     | `ShallowRef<Map<string, ActionResult>>` | Latest result per action name.                                                                                                           |
+| Field            | Type                                    | Notes                                                                                                                          |
+| ---------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `table`          | `TVueTableActionInfo[]`                 | Every table-level action.                                                                                                      |
+| `row`            | `TVueTableActionInfo[]`                 | Every row-level action; includes synthesized `__remove` when opted in.                                                         |
+| `rows`           | `TVueTableActionInfo[]`                 | Every rows-level (bulk) action.                                                                                                |
+| `default.table`  | `TVueTableActionInfo \| undefined`      | The declared default at that level.                                                                                            |
+| `default.row`    | `TVueTableActionInfo \| undefined`      | Never the synthesized `__remove`.                                                                                              |
+| `default.rows`   | `TVueTableActionInfo \| undefined`      |                                                                                                                                |
+| `others.<level>` | `TVueTableActionInfo[]`                 | The per-level list with the declared default removed.                                                                          |
+| `cellRow`        | `TVueTableActionInfo[]`                 | `[default?, ...others.row, ...rows]` — not gated; see `resolveRowActions`.                                                     |
+| `invoke`         | see below                               | Raw dispatcher — no confirm, no input form, no disabled check.                                                                 |
+| `trigger`        | `(action, opts?)`                       | The user-click run — T1–T4 below. Resolves `ActionResult \| undefined`.                                                        |
+| `href`           | `(action, { row?, ids? }?)`             | The action's link (navigate w/o input form, or `extra[].href(row)`), via `resolveHref`; `undefined` otherwise / when disabled. |
+| `countTarget`    | `(action, target, event?)`              | Query-target dry-run count — see select-all-matching.md.                                                                       |
+| `invoking`       | `ShallowRef<Set<string>>`               | Action names with in-flight invokes.                                                                                           |
+| `lastResult`     | `ShallowRef<Map<string, ActionResult>>` | Latest result per action name.                                                                                                 |
 
 Invoke signature:
 
@@ -224,7 +224,7 @@ state.actions.invoke(
     event?: KeyboardEvent | MouseEvent;
     input?: unknown;
     row?: Record<string, unknown>;
-    target?: ActionQueryTarget; // 0.1.147+: run on a query (pk = undefined) — select-all-matching.md
+    target?: ActionQueryTarget; // run on a query (pk = undefined) — select-all-matching.md
     expectCount?: number;
     confirmTargetChange?: (matched: number) => Promise<boolean>;
   },
@@ -239,7 +239,7 @@ Per invariant on level: `pk = pkForLevel(action.level, identifiers)`:
 | `'row'`        | `identifiers[0]` (single id object) |
 | `'rows'`       | full identifier array               |
 
-**Custom triggers → `state.actions.trigger(action, opts)`** (0.1.208+) — the one sequence `<AsRowActions>`, `<AsTableActions>` and Enter / dblclick run:
+**Custom triggers → `state.actions.trigger(action, opts)`** — the one sequence `<AsRowActions>`, `<AsTableActions>` and Enter / dblclick run:
 
 | #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -299,25 +299,25 @@ Invariants:
 
 ## Selection model
 
-| Field / fn                              | Source                                                                                                                                                                                                                                                                                                    |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `state.selectedRows`                    | `ShallowRef<unknown[]>` — PKs derived via `rowValueFn(row)`.                                                                                                                                                                                                                                              |
-| `state.selectedCount`                   | `ComputedRef<number>`.                                                                                                                                                                                                                                                                                    |
-| `state.isPkSelected(pk)`                | Quick membership check.                                                                                                                                                                                                                                                                                   |
-| `state.selectAll(rows)`                 | ADD the eligible rows' PKs (0.1.142+; replaced the selection before). Everything else stays.                                                                                                                                                                                                              |
-| `state.deselectAll(rows)`               | 0.1.142+. Remove the eligible rows' PKs; everything else (and ineligible picks) stays.                                                                                                                                                                                                                    |
-| `state.toggleAll(rows)`                 | 0.1.142+. The header's action over `rows`: deselect when every eligible one is selected, else select.                                                                                                                                                                                                     |
-| `state.selectAllState(rows?, indexOf?)` | 0.1.208+. The header tri-state over the SAME rows/`indexOf` as `toggleAll(rows?, indexOf?)` (eligible only; never `"none"` in a query selection). No rows → the loaded rows (window cache by absolute index / `renderedResults`), memoised. `<AsTable>` passes its rendered rows, `<AsWindowTable>` none. |
-| `state.toggleRow(row, index, mode)`     | 0.1.208+. A click on a row / its checkbox: toggles THAT row (gated; `excluded` in a query selection). Not `setActive(i)` + `toggleActiveSelection` — under a local sort the loaded row at `i` is another row.                                                                                             |
-| `state.clearSelection()`                | 0.1.142+. The real clear — every PK, loaded or not, eligible or not.                                                                                                                                                                                                                                      |
-| `state.getActiveRow()`                  | Active-row resolver — nav-mode-aware (see invariant below). Returns `undefined` when `activeIndex < 0`. Signature: API ref `ReactiveTableState`.                                                                                                                                                          |
-| `state.rowValueFn(row)`                 | Default extracts `preferredId` field(s); consumer can override via `<AsTableRoot :row-value-fn>`.                                                                                                                                                                                                         |
-| `state.rowOf(value)`                    | 0.1.144+. Loaded row behind a selection value (object → itself, scalar → lookup); `undefined` if not loaded.                                                                                                                                                                                              |
-| `state.selectedRowObjects`              | 0.1.144+. `ComputedRef` — the selection's LOADED rows, in order (unloaded values left out).                                                                                                                                                                                                               |
-| `state.rowByValue`                      | 0.1.144+. `ComputedRef<ReadonlyMap>` of loaded rows by `rowValueFn` value; rebuilt once per fetch, lazily.                                                                                                                                                                                                |
-| `togglePk(sel, pk, mode)`               | `@atscript/ui-table` helper. `"none"` no-op; `"single"` replaces; `"multi"` toggles.                                                                                                                                                                                                                      |
-| `trimSelection(sel, presentPks)`        | Drops PKs not in the result set. Identity-stable on no-op.                                                                                                                                                                                                                                                |
-| `rowsToPks(rows, rowValueFn)`           | Map a row array → PK array.                                                                                                                                                                                                                                                                               |
+| Field / fn                              | Source                                                                                                                                                                                                                                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `state.selectedRows`                    | `ShallowRef<unknown[]>` — PKs derived via `rowValueFn(row)`.                                                                                                                                                                                                                                    |
+| `state.selectedCount`                   | `ComputedRef<number>`.                                                                                                                                                                                                                                                                          |
+| `state.isPkSelected(pk)`                | Quick membership check.                                                                                                                                                                                                                                                                         |
+| `state.selectAll(rows)`                 | ADD the eligible rows' PKs. Everything else stays.                                                                                                                                                                                                                                              |
+| `state.deselectAll(rows)`               | Remove the eligible rows' PKs; everything else (and ineligible picks) stays.                                                                                                                                                                                                                    |
+| `state.toggleAll(rows)`                 | The header's action over `rows`: deselect when every eligible one is selected, else select.                                                                                                                                                                                                     |
+| `state.selectAllState(rows?, indexOf?)` | The header tri-state over the SAME rows/`indexOf` as `toggleAll(rows?, indexOf?)` (eligible only; never `"none"` in a query selection). No rows → the loaded rows (window cache by absolute index / `renderedResults`), memoised. `<AsTable>` passes its rendered rows, `<AsWindowTable>` none. |
+| `state.toggleRow(row, index, mode)`     | A click on a row / its checkbox: toggles THAT row (gated; `excluded` in a query selection). Not `setActive(i)` + `toggleActiveSelection` — under a local sort the loaded row at `i` is another row.                                                                                             |
+| `state.clearSelection()`                | The real clear — every PK, loaded or not, eligible or not.                                                                                                                                                                                                                                      |
+| `state.getActiveRow()`                  | Active-row resolver — nav-mode-aware (see invariant below). Returns `undefined` when `activeIndex < 0`. Signature: API ref `ReactiveTableState`.                                                                                                                                                |
+| `state.rowValueFn(row)`                 | Default extracts `preferredId` field(s); consumer can override via `<AsTableRoot :row-value-fn>`.                                                                                                                                                                                               |
+| `state.rowOf(value)`                    | Loaded row behind a selection value (object → itself, scalar → lookup); `undefined` if not loaded.                                                                                                                                                                                              |
+| `state.selectedRowObjects`              | `ComputedRef` — the selection's LOADED rows, in order (unloaded values left out).                                                                                                                                                                                                               |
+| `state.rowByValue`                      | `ComputedRef<ReadonlyMap>` of loaded rows by `rowValueFn` value; rebuilt once per fetch, lazily.                                                                                                                                                                                                |
+| `togglePk(sel, pk, mode)`               | `@atscript/ui-table` helper. `"none"` no-op; `"single"` replaces; `"multi"` toggles.                                                                                                                                                                                                            |
+| `trimSelection(sel, presentPks)`        | Drops PKs not in the result set. Identity-stable on no-op.                                                                                                                                                                                                                                      |
+| `rowsToPks(rows, rowValueFn)`           | Map a row array → PK array.                                                                                                                                                                                                                                                                     |
 
 Invariants:
 
@@ -333,7 +333,7 @@ Selection persistence policy on every results-replacement (`<AsTableRoot :select
 | `"clear"`   | Drop everything.                                                                                                 |
 | `"persist"` | Never write to `selectedRows`; full consumer ownership.                                                          |
 
-### Per-row selectability (`:row-selectable`, since 0.1.133)
+### Per-row selectability (`:row-selectable`)
 
 `<AsTable :row-selectable="(row, { index, selected }) => boolean | string | undefined">`. `false` or a string blocks selection; the string is the disabled reason; `true` / `undefined` allow it. Works on `<AsWindowTable>` too — the rule lives in the selection model (`state.rowSelectable`, pushed by the renderer like `:row-delete`), not in either renderer.
 
@@ -345,16 +345,16 @@ Gated paths: row click, Space/Enter toggle, header select-all, and the select-al
 | The tri-state header compares the selection against ELIGIBLE rendered rows only.                                                                        |
 | The header select-all control is `role="checkbox"` + `aria-label="Select all rows"` and activates on Space / Enter as well as click.                    |
 
-### Header scope (0.1.142+)
+### Header scope
 
 | #   | Rule                                                                                                                                                                                                                                     |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | H1  | `<AsTable>` header acts on LOADED rows only: select = union with the selection, deselect = remove only loaded eligible PKs. Picks on other pages (`selectionPersistence: 'persist'`) survive both.                                       |
-| H2  | Header state `none`/`some`/`all` is measured against eligible LOADED rows — off-page picks alone read `none`. Before 0.1.142 they read `some` and a click CLEARED everything.                                                            |
+| H2  | Header state `none`/`some`/`all` is measured against eligible LOADED rows — off-page picks alone read `none`.                                                                                                                            |
 | H3  | `<AsWindowTable>` renders the header checkbox ONLY once every row of the dataset is loaded (then = H1 over all rows). Partial dataset → no control; `#header-__select` gets `state: undefined` + `selectedCount` for a host count/clear. |
-| H4  | Need "clear everything" → `state.clearSelection()`. "Select all N matching" (unloaded rows) is NOT supported.                                                                                                                            |
+| H4  | Need "clear everything" → `state.clearSelection()`. Every matching row, loaded or not → `select-all-matching` ([select-all-matching.md](select-all-matching.md)).                                                                        |
 
-### `select-on` + `__select` slots (0.1.142+)
+### `select-on` + `__select` slots
 
 `<AsTable select="multi" select-on="control">` (also `<AsWindowTable>`): only the checkbox toggles; a row click just moves the active row and still emits `row-click`. Default `"row"` = click anywhere toggles. Space / Enter on the active row toggle in both. A checkbox click in `control` mode emits no `row-click` and no dblclick main-action.
 
@@ -384,15 +384,15 @@ Rendered contract on a standalone `<AsTable>`:
 | selection cell (ineligible) | `aria-disabled="true"`, `title="<reason>"`, `aria-label="Select row, <reason>"`, `.as-table-checkbox-disabled` |
 | `<tr>` (ineligible)         | `data-selectable="false"`                                                                                      |
 
-Both `<AsTable>` and `<AsWindowTable>` accept the row hooks (since 0.1.133) — the rule lives in the selection model (`state.rowSelectable`, `isRowSelectable`, `selectAll`), pushed in by whichever renderer is mounted, so neither renderer re-implements it. See [customization.md](customization.md#row-hooks-since-01133).
+Both `<AsTable>` and `<AsWindowTable>` accept the row hooks — the rule lives in the selection model (`state.rowSelectable`, `isRowSelectable`, `selectAll`), pushed in by whichever renderer is mounted, so neither renderer re-implements it. See [customization.md](customization.md#row-hooks).
 
-### Running-action feedback (since 0.1.133)
+### Running-action feedback
 
 `<AsTableActions>` marks an in-flight trigger `aria-busy="true"` and suffixes its ACCESSIBLE name with `", running"` (visible label unchanged). It also renders one `role="status" aria-live="polite"` sr-only region OUTSIDE the default slot, announcing `"<label> running"` → `"<label> finished"` / `"<label> failed"`. A custom `#default` slot keeps the announcements; per-item states inside `<AsRowActions>` menus are not covered.
 
 Window-mode scroll extensions don't reconcile selection — only fresh top-level fetches (query, invalidate, pagination jump) re-evaluate `selectedRows` against the new results. Switching `select` from `"multi"` to `"none"` clears the current selection.
 
-## Per-screen row-action policy (`:rowActions`, since 0.1.134)
+## Per-screen row-action policy (`:rowActions`)
 
 `<AsTableRoot :row-actions="config">` narrows / relabels the server's row-action set for one screen and appends app-owned actions. Pushed into `state.rowActions` like `:row-delete` and compiled once into `state.rowActionsPolicy`, which EVERY row-action surface reads: `<AsRowActions>` (including a standalone one inside the table) and the `<AsTableActions level="row">` selection toolbar. They cannot show different sets.
 
@@ -434,7 +434,7 @@ Order of application: the per-row `$actions` gate runs FIRST, then the policy. S
 
 `<AsRowActions :actions="[...]">` renders an explicit list, bypassing both the server set and the policy — for a standalone cell that must show something hand-picked.
 
-## Row actions on a view (delegated, since 0.1.147)
+## Row actions on a view (delegated)
 
 A view controller with `@DbActionsFrom(() => SourceController)` (moost-db) lists the source table's row/rows actions in its `/meta` and `$actions`. Nothing to wire in the UI.
 
@@ -472,7 +472,7 @@ async deleteSelected(@DbActionIDs() ids: { id: string }[]) {
 
 The user selects rows (multi mode), clicks "Delete selected", confirms. `<AsTableActions>` calls `state.actions.invoke(deleteAction, identifiers[])`. Server validates and deletes; refetch fires.
 
-### CSV export — native hook (preferred, since 0.1.134)
+### CSV export — native hook (preferred)
 
 ```ts
 import { useTableExport, downloadExport } from "@atscript/vue-table";
@@ -485,7 +485,7 @@ Reuses the table's live query, visible column order and cell-value resolution, a
 
 ### CSV export — custom processor (server-side exports)
 
-Still the right shape when the file must be produced by the backend (signed URL, heavy report job).
+The right shape when the file must be produced by the backend (signed URL, heavy report job).
 
 ```ts
 @TableController(ordersTable)

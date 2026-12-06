@@ -119,7 +119,7 @@ table synthesises a `__remove` row action with a confirm prompt.
 
 `state.selectedCount` is a computed for badge counts.
 To act on every row matching the filter, not only the loaded ones, see
-[Select All Matching Rows](/tables/select-all-matching) (since 0.1.147).
+[Select All Matching Rows](/tables/select-all-matching).
 `state.isPkSelected(pk)` is the O(1) "is this row selected"
 predicate used internally by the checkbox cell.
 
@@ -132,7 +132,7 @@ keyboard toggle.
 `:row-selectable` decides, per row, whether it may be selected at
 all. Return `false`, or a string — the string becomes the disabled
 reason, surfaced on the control as `title` and inside its accessible
-name. Since 0.1.133.
+name.
 
 ```vue
 <AsTable
@@ -158,7 +158,7 @@ The header's select-all control is a `role="checkbox"` too, with
 
 ### What the header checkbox acts on
 
-Since 0.1.142 the header checkbox acts on the **loaded** rows only —
+The header checkbox acts on the **loaded** rows only —
 the rows the table is showing — and never touches the rest of the
 selection:
 
@@ -183,16 +183,14 @@ never saw. Render your own count and clear action there through the
 `state.selectAll(rows)` / `state.deselectAll(rows)` are the same
 operations for your own controls: they add or remove the eligible
 rows' keys and leave every other key alone; `state.toggleAll(rows)` is
-the header's click over `rows`. Before 0.1.142
-`selectAll` replaced the selection and the header's deselect cleared
-it entirely.
+the header's click over `rows`.
 
 ### Row click vs. checkbox
 
 By default a click anywhere on a row toggles it. With
 `select-on="control"` only the row's checkbox toggles; a row click just
 moves the active row (and still emits `row-click`), which suits rows
-the user clicks to inspect. Since 0.1.142.
+the user clicks to inspect.
 
 ```vue
 <AsTable select="multi" select-on="control" />
@@ -207,7 +205,7 @@ trigger the double-click main action.
 
 The selection column is addressed like a pseudo-column named
 `__select` (as `__actions` is for row actions), on both `<AsTable>`
-and `<AsWindowTable>`. Since 0.1.142.
+and `<AsWindowTable>`.
 
 ```vue
 <AsTable select="multi" select-on="control">
@@ -253,13 +251,13 @@ The toolbar also renders one screen-reader-only polite live region
 that announces `"<label> running"` on start and
 `"<label> finished"` / `"<label> failed"` on settle — it lives
 outside the default slot, so a custom toolbar keeps the
-announcements. Since 0.1.133.
+announcements.
 
 ## Custom action triggers
 
 A custom action button — your own row-actions cell, toolbar or menu —
 runs an action with `state.actions.trigger(action, opts)`: the sequence
-every stock surface runs. Since 0.1.208.
+every stock surface runs.
 
 ```ts
 import { useTableContext } from "@atscript/vue-table";
@@ -444,7 +442,7 @@ Confirmable navigate actions (those with a confirm prompt) stay
 navigation. On them a middle-click / cmd+click runs the **same
 confirmation**, then on accept opens the target in a new tab via
 `window.open(href, "_blank", "noopener,noreferrer")` — still no invoke,
-no emit. A plain left click confirms then invokes, exactly as before.
+no emit. A plain left click confirms, then invokes.
 
 ### DOs and DON'Ts
 
@@ -524,7 +522,7 @@ and their `ActionResult` on the invoke path is `{ ok: true, kind: 'navigate' }`.
 The row-actions cell shows every row / rows action the server declared
 for the table. One screen often wants fewer of them, different wording,
 or an action the server has no idea about. That is the `:row-actions`
-prop on `<AsTableRoot>`. Since 0.1.134.
+prop on `<AsTableRoot>`.
 
 ```vue
 <AsTableRoot
@@ -612,9 +610,7 @@ active row exactly like the row-actions cell resolves it: the row's
 hid or disabled (with or without a reason), or that the policy excludes
 or leaves out of `include`; `overrides` apply (an overridden
 `promptText` asks first). A registered `@main-action` listener still
-receives every request — your handler decides. Since 0.1.144; earlier
-releases fired the declared default regardless and let the server
-reject it with a 409.
+receives every request — your handler decides.
 
 The selection state is reactive end-to-end: a `multi → none`
 transition auto-clears `selectedRows`; the actions column
@@ -628,11 +624,10 @@ renderer. The `<AsTable :row-actions-column="...">` prop (or
 `<AsWindowTable>`'s equivalent) flips it on — and renders the column —
 when the row menu has anything to show: a row-level action, a
 rows-level one (they join every row's menu), or an app-owned
-[`extra` action](#selecting-and-extending-row-actions). Up to 0.1.146
-only row-level actions counted, so a table whose actions were all
-rows-level got no column. When on, `buildTableQuery` requests
-per-row `$actions: string[]` from the server — the names of the
-actions the server evaluated as **enabled** for that row.
+[`extra` action](#selecting-and-extending-row-actions). When on,
+`buildTableQuery` requests per-row `$actions: string[]` from the
+server — the names of the actions the server evaluated as **enabled**
+for that row.
 
 The table gates its action chrome against that list:
 
@@ -652,8 +647,6 @@ The table gates its action chrome against that list:
   page, scrolled out of the window cache) has no verdict on the client:
   it never enables an action by itself, and a selection with no loaded
   row at all is not gated — the server's invoke-time check decides.
-  Since 0.1.144; earlier the toolbar skipped gating for scalar
-  selections.
 
 Every server-declared action is gated this way **regardless of its
 processor** (`backend`, `navigate`, `custom`). The one exemption is the
@@ -666,11 +659,9 @@ in the payload) skip gating entirely and render every declared action.
 ### Disabled with a reason
 
 When a server `disabled` predicate returns a **string** instead of
-`true`, the row carries it in `$disabledReasons` (needs `@atscript/db`
-0.1.141+; see the server's
+`true`, the row carries it in `$disabledReasons` (see the server's
 [disabled reasons](https://db.atscript.dev/http/actions#disabled-reasons)).
 The table then **shows** the action disabled instead of hiding it.
-Since 0.1.144.
 
 ```ts
 @DbAction<Order, ["status"]>("ship", {
@@ -684,7 +675,7 @@ Since 0.1.144.
 | --------------------------- | ------------------------------- |
 | name in `$actions`          | enabled                         |
 | name in `$disabledReasons`  | shown disabled, with the reason |
-| in neither (`true` verdict) | hidden (unchanged)              |
+| in neither (`true` verdict) | hidden                          |
 
 How a disabled action looks and behaves:
 
@@ -729,7 +720,7 @@ A view controller that declares `@DbActionsFrom(() => SourceController)`
 lists its source table's row actions in its own `/meta` and `$actions`.
 The table needs nothing extra: the row menu, the toolbar, disabled
 reasons, input forms and confirmations work as for the table's own
-actions. Since 0.1.147.
+actions.
 
 What happens under the hood, and what it means for your screen:
 

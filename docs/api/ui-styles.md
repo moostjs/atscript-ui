@@ -36,7 +36,7 @@ interface AsPresetVunorOptions extends AsBaseUnoConfigOptions {
   /** Replace built-in `i-as-<name>` icons with custom SVG strings. Unknown keys ignored. */
   iconOverrides?: Record<string, string>;
   /**
-   * Register the baked `i-as-*` icon collection. Default `true` (since 0.1.133).
+   * Register the baked `i-as-*` icon collection. Default `true`.
    *
    * Set to `false` when the config already runs its OWN `presetIcons()`
    * instance — two instances fight over the `i-` prefix and the second one
@@ -52,7 +52,7 @@ interface AsPresetVunorOptions extends AsBaseUnoConfigOptions {
 
 function asPresetVunor(options?: AsPresetVunorOptions): Preset[];
 
-/** Baked-in vunor theme atscript-ui has shipped since day one. Exported so
+/** The baked-in vunor theme atscript-ui ships with. Exported so
  *  consumers can read or extend it (e.g. spread + tweak one field). */
 const defaultAsVunorOptions: AsVunorPresetOptions;
 ```
@@ -194,10 +194,10 @@ defineShortcuts({
 const defaultAsIconAliases: Record<string, string>;
 ```
 
-The semantic-name → icon-source map the baked collection is generated from
-(since 0.1.133). Exported so a consumer running their own `presetIcons()` can
-feed the same aliases to `createIconsLoader`, keeping every `i-as-*` class in
-our shortcuts resolvable.
+The semantic-name → icon-source map the baked collection is generated from.
+Exported so a consumer running their own `presetIcons()` can feed the same
+aliases to `createIconsLoader`, keeping every `i-as-*` class in our shortcuts
+resolvable.
 
 ### `createIconsLoader(options?)`
 
@@ -233,10 +233,6 @@ type IconsLoaderLogger = Pick<Console, "info" | "warn" | "error">;
 function createIconsLoader(options?: IconsLoaderOptions): CustomIconLoader;
 ```
 
-Since 0.1.164 the loader is quiet unless an icon fails to load (it used to
-print every icon it loaded), and the default `processLocalSvg` drops a pinned
-root `width` / `height`.
-
 Pair it with `asPresetVunor({ icons: false })` so only one `presetIcons()`
 instance owns the `i-` prefix:
 
@@ -257,7 +253,7 @@ export default defineConfig({
 });
 ```
 
-With `icons: false` the `iconOverrides` option no longer applies either —
+With `icons: false` the `iconOverrides` option does not apply either —
 merge your overrides yourself (`{ ...bakedIcons, ...myOverrides }`), or point
 the `as` collection straight at `bakedIcons` (`as: (name) => bakedIcons[name]`)
 when you want the baked SVGs without the loader's network/disk access.

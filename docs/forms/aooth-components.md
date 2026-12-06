@@ -63,7 +63,7 @@ interface AsConsentArrayProps extends TAsComponentProps<string[]> {
   the legal block only when the backend has pending consents".
 - Required misses surface their `required` string under the row; the shell
   footer is suppressed to avoid duplicate messaging. A submit is refused while
-  a required consent is unchecked (since 0.1.208).
+  a required consent is unchecked.
 - Only `http://`, `https://`, and `mailto:` link schemes render as anchors —
   anything else falls back to verbatim text.
 
@@ -75,8 +75,7 @@ consents: string[]
 
 The full server-driven flow lives in the API reference at
 [@atscript/vue-aooth](/api/vue-aooth#component-asconsentarray). A consent
-control of your own validates with the same rule, `consentRule` (since
-0.1.208) — see [Rules for a component of your own](/api/vue-aooth#rules-for-a-component-of-your-own).
+control of your own validates with the same rule, `consentRule` — see [Rules for a component of your own](/api/vue-aooth#rules-for-a-component-of-your-own).
 
 ## AsPasswordRules
 
@@ -101,7 +100,7 @@ interface AsPasswordRulesProps extends TAsComponentProps {
   cache the framework uses for `@ui.form.fn.*`. Two policies with the same
   rule body share one compiled instance. A rule is called as
   `(password, data, context, entry, t)`; its `t` is the app's
-  ([`provideAsLocale`](/guide/i18n)) since 0.1.165.
+  ([`provideAsLocale`](/guide/i18n)).
 - Empty password ⇒ every row reads as unpassed, even if a no-op rule would
   technically return true.
 - Throwing rules are treated as unpassed and logged once per distinct source.
@@ -116,7 +115,7 @@ passwordHints: string
 
 See [@atscript/vue-aooth](/api/vue-aooth#component-aspasswordrules) for the
 full reference and a worked example. A readout of your own evaluates the
-policies with `evaluatePasswordPolicies` (since 0.1.208) — see
+policies with `evaluatePasswordPolicies` — see
 [Rules for a component of your own](/api/vue-aooth#rules-for-a-component-of-your-own).
 
 ## AsQrCode

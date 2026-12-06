@@ -29,32 +29,32 @@ Sets up `useTable()` once, provides the context, and renders the table chrome. M
 interface AsTableRootProps {
   /** Required unless `rows` is given (local mode). */
   url?: string;
-  /** Local mode: render this array instead of fetching. Reactive — replacing it re-queries locally. Since 0.1.134. See [Local rows](/tables/query-function#path-c-local-rows). */
+  /** Local mode: render this array instead of fetching. Reactive — replacing it re-queries locally. See [Local rows](/tables/query-function#path-c-local-rows). */
   rows?: Record<string, unknown>[];
-  /** Local mode: the columns to render, read once at setup. Since 0.1.134. */
+  /** Local mode: the columns to render, read once at setup. */
   columns?: ColumnDef[];
-  /** Local mode: field paths the search term matches (substring, case-insensitive). Since 0.1.134. */
+  /** Local mode: field paths the search term matches (substring, case-insensitive). */
   searchPaths?: string[];
-  /** Local mode: sort in memory from the active sorters. Default `true`. Since 0.1.134. */
+  /** Local mode: sort in memory from the active sorters. Default `true`. */
   localSort?: boolean;
-  /** Client-owned columns merged into the server's column list — never in `$select`, server sort or filters. Since 0.1.134. See [Display-only columns](/tables/customization#display-only-columns). */
+  /** Client-owned columns merged into the server's column list — never in `$select`, server sort or filters. See [Display-only columns](/tables/customization#display-only-columns). */
   displayColumns?: DisplayColumnDef[];
-  /** Per-screen row-action policy: `include` / `exclude` / `overrides` / `extra`. The server's per-row `$actions` gate still wins. Since 0.1.134. See [Selecting and extending row actions](/tables/actions#selecting-and-extending-row-actions). */
+  /** Per-screen row-action policy: `include` / `exclude` / `overrides` / `extra`. The server's per-row `$actions` gate still wins. See [Selecting and extending row actions](/tables/actions#selecting-and-extending-row-actions). */
   rowActions?: RowActionsConfig;
   limit?: number;
   rowValueFn?: (row: Record<string, unknown>) => unknown;
   selectionPersistence?: "clear" | "trim" | "persist";
-  /** Offer "Select all N matching" — a query selection of every row matching the filter / search. Default `false`. Since 0.1.147. See [Select All Matching Rows](/tables/select-all-matching). */
+  /** Offer "Select all N matching" — a query selection of every row matching the filter / search. Default `false`. See [Select All Matching Rows](/tables/select-all-matching). */
   selectAllMatching?: boolean;
-  /** Always-applied filter, AND-ed with the user's. Live since 0.1.148: a changed value re-queries on page 1 (structural compare, user state kept). */
+  /** Always-applied filter, AND-ed with the user's. Live: a changed value re-queries on page 1 (structural compare, user state kept). */
   forceFilters?: FilterExpr;
-  /** Always-applied sorters. Live since 0.1.148 (keeps the page). */
+  /** Always-applied sorters. Live (keeps the page). */
   forceSorters?: SortControl[];
-  /** IANA zone dates are read in — "today", which instant a day filter means. Default: the cell locale's, else the browser's — in every table, a local-mode `:rows` table too since 0.1.207. Also re-provided to the subtree as the cell locale's zone. Since 0.1.148. */
+  /** IANA zone dates are read in — "today", which instant a day filter means. Default: the cell locale's, else the browser's — in every table, a local-mode `:rows` table too. Also re-provided to the subtree as the cell locale's zone. */
   timeZone?: string;
   /** Opt in to suppressing user sorters while a search is active, to preserve relevance ranking. Default `false`. Also a `v-model`. See [Sorting](/tables/sorting#search-relevance-sort-suppression). */
   ignoreSortersWhenSearched?: boolean;
-  /** Leaf paths always added to `$select`, regardless of visible columns — for renderless cell renderers. Live since 0.1.148. */
+  /** Leaf paths always added to `$select`, regardless of visible columns — for renderless cell renderers. Live. */
   alwaysSelected?: string[];
   queryFn?: (
     query: Uniquery,
@@ -65,7 +65,7 @@ interface AsTableRootProps {
   /**
    * Suppress every query trigger (`query` / `queryNext` / `loadRange`). The
    * prop stays a plain boolean, but `AsTableRoot` forwards it to `useTable`
-   * as a getter, so it is reactive (since 0.1.133): a table mounted while
+   * as a getter, so it is reactive: a table mounted while
    * blocked starts fetching the moment the flag clears, and an
    * already-queried table replays one query for whatever state changed while
    * it was blocked.
@@ -74,7 +74,7 @@ interface AsTableRootProps {
   blockSize?: number;
   dragReleaseDebounceMs?: number;
   clientFactory?: ClientFactory;
-  /** `/meta` revalidation key (default: the URL). The route template of a parametric mount, e.g. `"/api/db/ticket-issue/:key"`. Setup-only. Since 0.1.153 — see [Parametric mounts](/api/ui#parametric-mounts-metakey). */
+  /** `/meta` revalidation key (default: the URL). The route template of a parametric mount, e.g. `"/api/db/ticket-issue/:key"`. Setup-only. See [Parametric mounts](/api/ui#parametric-mounts-metakey). */
   metaKey?: string;
   controls?: TAsTableControls;
   types?: TAsCellTypeComponents;
@@ -89,15 +89,15 @@ interface AsTableRootProps {
 }
 ```
 
-**v-models**: `urlQuery` (string), `filterFields` (string[]), `columnNames` (string[]), `columnWidths` (ColumnWidthsMap), `sorters` (SortControl[]), `selectedRows` (unknown[]), `ignoreSortersWhenSearched` (boolean), `querySelection` (`QuerySelection | null`, since 0.1.147).
+**v-models**: `urlQuery` (string), `filterFields` (string[]), `columnNames` (string[]), `columnWidths` (ColumnWidthsMap), `sorters` (SortControl[]), `selectedRows` (unknown[]), `ignoreSortersWhenSearched` (boolean), `querySelection` (`QuerySelection | null`).
 
-**Emits**: `action(action, ids, result, event?)`, `main-action(row, absIndex, event)`, `unsupported-filter(issue: UnsupportedFilter)` (since 0.1.139 — once per piece of a restored URL's filter that field filters cannot express and that was left out; unbound → a dev-mode `console.warn`. Since 0.1.140 a piece on server-backed columns is kept as a residual condition instead and not reported — the event means "dropped"; `urlQuerySync: { residual: false }` restores 0.1.139. See [Links the filter model cannot hold](/tables/url-state#links-the-filter-model-cannot-hold)), `fields-dropped(report: DroppedFieldsReport)` (since 0.1.141 — once per apply of a preset (the local draft included) or a restored URL that named fields the caller cannot use, only when something was dropped; state written straight to the model is left out of the query without a report; unbound → a dev-mode `console.warn`. A URL piece mixing such a field with usable ones is reported here, no longer as `unsupported-filter`. See [Fields Hidden by Role](/tables/hidden-fields)), `selection-reset(event: SelectionResetEvent)` (since 0.1.147 — the table dropped a query selection because the filter, search or index changed: `{ reason: "scope" }`).
+**Emits**: `action(action, ids, result, event?)`, `main-action(row, absIndex, event)`, `unsupported-filter(issue: UnsupportedFilter)` (once per piece of a restored URL's filter that field filters cannot express and that was left out; unbound → a dev-mode `console.warn`. A piece on server-backed columns is kept as a residual condition instead and not reported — the event means "dropped"; with `urlQuerySync: { residual: false }` nothing is carried, so every such piece is reported. See [Links the filter model cannot hold](/tables/url-state#links-the-filter-model-cannot-hold)), `fields-dropped(report: DroppedFieldsReport)` (once per apply of a preset (the local draft included) or a restored URL that named fields the caller cannot use, only when something was dropped; state written straight to the model is left out of the query without a report; unbound → a dev-mode `console.warn`. A URL piece mixing such a field with usable ones is reported here, not as `unsupported-filter`. See [Fields Hidden by Role](/tables/hidden-fields)), `selection-reset(event: SelectionResetEvent)` (the table dropped a query selection because the filter, search or index changed: `{ reason: "scope" }`).
 
 `forceFilters` / `forceSorters` are never pruned of hidden fields — keep them to fields every role reads.
 
-**Live vs setup-only props (since 0.1.148).** `forceFilters`, `forceSorters` and `alwaysSelected` are live; the props that wire the table up (`url`, `queryFn`, `clientFactory`, `metaKey`, `preset`, `urlQuerySync`, `displayColumns`, `limit`, …) are read once and warn in development when changed after mount. See [Forced scope is live](/tables/filtering#forced-scope-is-live).
+**Live vs setup-only props.** `forceFilters`, `forceSorters` and `alwaysSelected` are live; the props that wire the table up (`url`, `queryFn`, `clientFactory`, `metaKey`, `preset`, `urlQuerySync`, `displayColumns`, `limit`, …) are read once and warn in development when changed after mount. See [Forced scope is live](/tables/filtering#forced-scope-is-live).
 
-**Slot props** (default slot, bound from `state`): `state` (since 0.1.208 — the `ReactiveTableState` itself, so template-only chrome writes the models: `state.searchTerm.value`, `state.pagination.value`, `state.sorters.value`, `state.columnNames.value`, and calls `state.actions.trigger`), `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columnNames`, `columnWidths`, `columns`, `filterFields`, `filters`, `residualFilters`, `sorters`, `results`, `querying`, `queryingNext`, `totalCount`, `loadedCount`, `pagination`, `queryError`, `mustRefresh`, `searchTerm`, `selectedRows`, `selectedCount`, `selection`, `canSelectAllMatching`, `selectAllMatching`, `clearSelection` (these four since 0.1.147), `navBridge`, `query`, `queryNext`, `resetFilters`, `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`, `setFieldFilter`, `removeFieldFilter`, `setResidualFilters`, `removeResidualFilter`, `addFilterField`, `removeFilterField`, `actions`, `prompt` (`residualFilters` and its two mutators since 0.1.140), `valueText`, `loadValueTexts`, `textOptions`, `cellText`, `cellItems` (since 0.1.207 — see [value texts](#value-texts); a custom table built in the slot shows the same text the stock cells do).
+**Slot props** (default slot, bound from `state`): `state` (the `ReactiveTableState` itself, so template-only chrome writes the models: `state.searchTerm.value`, `state.pagination.value`, `state.sorters.value`, `state.columnNames.value`, and calls `state.actions.trigger`), `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columnNames`, `columnWidths`, `columns`, `filterFields`, `filters`, `residualFilters`, `sorters`, `results`, `querying`, `queryingNext`, `totalCount`, `loadedCount`, `pagination`, `queryError`, `mustRefresh`, `searchTerm`, `selectedRows`, `selectedCount`, `selection`, `canSelectAllMatching`, `selectAllMatching`, `clearSelection`, `navBridge`, `query`, `queryNext`, `resetFilters`, `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`, `setFieldFilter`, `removeFieldFilter`, `setResidualFilters`, `removeResidualFilter`, `addFilterField`, `removeFilterField`, `actions`, `prompt`, `valueText`, `loadValueTexts`, `textOptions`, `cellText`, `cellItems` (see [value texts](#value-texts); a custom table built in the slot shows the same text the stock cells do).
 
 **Expose** (template ref): `{ state, navBridge }` — `state` is the table's `ReactiveTableState` (the same object [`useTable`](#usetable-url-opts) returns and the slot props are bound from), `navBridge` the [`TableNavBridge`](#usetablenavbridge) for driving the row highlight from your own input. Use it from outside the default slot:
 
@@ -133,7 +133,7 @@ interface AsTableProps {
   headless?: boolean;
   /** Selection mode: "none" | "single" | "multi". */
   select?: SelectionMode;
-  /** See `SelectOn`. Since 0.1.142. */
+  /** See `SelectOn`. */
   selectOn?: SelectOn;
   /** Row-delete opt-in. */
   rowDelete?: boolean | RowDeleteOpt;
@@ -145,7 +145,7 @@ interface AsTableProps {
    */
   rowActionsColumn?: "first" | "last" | "merge-select" | false;
   /**
-   * Per-row selectability (since 0.1.133). Return `false` — or a string,
+   * Per-row selectability. Return `false` — or a string,
    * surfaced as the disabled reason on the row's selection control — to make
    * a row not selectable. Enforced on every path: row click, Space/Enter
    * toggle, and the header select-all, which also stops counting ineligible
@@ -154,12 +154,12 @@ interface AsTableProps {
    */
   rowSelectable?: RowSelectableHook;
   /**
-   * Extra classes for the row element (since 0.1.133) — string, array, or
+   * Extra classes for the row element — string, array, or
    * `{ class: boolean }` map, merged with the framework's own row classes.
    */
   rowClass?: RowClassHook;
   /**
-   * Extra attributes for the row element (since 0.1.133). The framework's own
+   * Extra attributes for the row element. The framework's own
    * `id`, `role`, `aria-*`, `data-*`, `class` and `style` always win, so a
    * hook can decorate a row but never rewrite its accessibility contract.
    */
@@ -171,14 +171,13 @@ The three hooks are typed under [Row hooks](#row-hooks). `AsWindowTable` accepts
 
 **Emits**: `row-click(row, event)`, `row-dblclick(row, event)`, `main-action(row, absIndex, event)`.
 
-**Slots**: `cell-<path>` / `header-<path>` per column, plus the selection pseudo-column `__select` (since 0.1.142):
+**Slots**: `cell-<path>` / `header-<path>` per column, plus the selection pseudo-column `__select`:
 
 ```typescript
 "header-__select": (props: {
   state: SelectAllState | undefined;
   toggle: () => void;
   selectedCount: number;
-  /** Since 0.1.147. */
   mode: "ids" | "query";
   canSelectAllMatching: boolean;
   selectAllMatching: () => void;
@@ -193,7 +192,7 @@ The three hooks are typed under [Row hooks](#row-hooks). `AsWindowTable` accepts
 }) => unknown;
 ```
 
-Since 0.1.147 both renderers also take a `selection-banner` slot — it replaces the content of the "Select all N matching" banner (rendered only while the banner shows):
+Both renderers also take a `selection-banner` slot — it replaces the content of the "Select all N matching" banner (rendered only while the banner shows):
 
 ```typescript
 "selection-banner": (props: {
@@ -221,15 +220,15 @@ interface AsFiltersProps {
   /** Explicit field list; defaults to the displayed `state.filterFields`. */
   filterFields?: string[];
   /**
-   * Hard cap on how many filter fields render inline (since 0.1.133).
+   * Hard cap on how many filter fields render inline.
    * Deterministic and count-based — the component never measures the toolbar,
    * so width-driven responsiveness stays with the host (feed a shorter
    * `filterFields` list, or a smaller `maxVisible`). Omitted (the default)
-   * renders every field inline, exactly as before.
+   * renders every field inline.
    */
   maxVisible?: number;
   /**
-   * What happens to the fields past `maxVisible` (since 0.1.133). Ignored
+   * What happens to the fields past `maxVisible`. Ignored
    * when `maxVisible` is omitted.
    *
    * - `'popover'` (the default whenever `maxVisible` is set) — they move into
@@ -242,24 +241,24 @@ interface AsFiltersProps {
    */
   overflow?: "popover" | "none";
   /**
-   * Render `state.residualFilters` as "Custom filter" chips after the fields
-   * (since 0.1.140). Default `true`; always inline, never in the overflow
-   * popover. `false` when the host places `<AsResidualFilter>` itself.
+   * Render `state.residualFilters` as "Custom filter" chips after the fields.
+   * Default `true`; always inline, never in the overflow popover. `false` when
+   * the host places `<AsResidualFilter>` itself.
    */
   residual?: boolean;
 }
 ```
 
-Since 0.1.142 — behaviour in [Controlling the popover](/tables/filtering#controlling-the-popover):
+The overflow popover — behaviour in [Controlling the popover](/tables/filtering#controlling-the-popover):
 
 - **v-model**: `overflowOpen` (boolean).
 - **Emits**: `overflow-open-auto-focus(event: Event)`, `overflow-close-auto-focus(event: Event)`.
 - **Slots**: `#overflow-trigger="{ activeCount: number, open: boolean }"`, `#overflow="{ columns: ColumnDef[], close: () => void }"`.
 
-`$attrs` are still forwarded to every filter field: the component sets
+`$attrs` are forwarded to every filter field: the component sets
 `inheritAttrs: false` and renders a multi-root fragment (no wrapper element),
 so the fields (and the overflow trigger beside them) stay direct children of
-the host's filter row and no existing layout changed.
+the host's filter row.
 
 ### `AsTableActions`
 
@@ -296,13 +295,13 @@ import {
 ```
 
 The text cells write the table's [`state.cellText`](#value-texts), the
-array and union cells their chips from `state.cellItems` (since 0.1.207). A
+array and union cells their chips from `state.cellItems`. A
 custom cell takes the same texts from `useCellText()`:
 
 ```typescript
 /**
  * Inside a table, the state's `cellText` / `cellItems`; outside one (a bare `AsTableBase`),
- * the same rule in the cell locale and its zone, without dictionary texts. Call in setup. Since 0.1.207.
+ * the same rule in the cell locale and its zone, without dictionary texts. Call in setup.
  */
 function useCellText(): CellTexts;
 
@@ -343,7 +342,7 @@ import AsActionFormDialog from "@atscript/vue-table/as-action-form-dialog";
 
 ### `AsValueHelpDialog`
 
-_Since 0.1.190._ A form field's picker dialog: the binding's dictionary as a
+A form field's picker dialog: the binding's dictionary as a
 table — its `@ui.valueHelp.column` columns, else the dictionary's key, label
 and description — in the field's scope, with search, filters, sorting and
 paging. Enter or a double-click picks a row: `pick` hands it over and the
@@ -376,7 +375,7 @@ Its classes are `as-value-help-dialog-*` (the table inside keeps
 
 ### `AsRefPicker`
 
-_Since 0.1.190._ The reference field with a picker dialog: vue-form's `AsRef`
+The reference field with a picker dialog: vue-form's `AsRef`
 plus a button after the input and a **See all** entry under its list. Both
 open `AsValueHelpDialog` with the typed text as its search; a row picked
 there goes through the field's `selectItem`. Closing the dialog gives the
@@ -397,17 +396,17 @@ Guide: [A picker dialog](/forms/references#a-picker-dialog-asrefpicker).
 
 ### `AsFilterField`
 
-Single column's filter row inside the filter dialog or active-filters bar. Since 0.1.168 it is rebuilt when the app's UI locale changes, so its value pickers (dictionary, distinct values) ask in the new locale, through the table's `clientFactory`.
+Single column's filter row inside the filter dialog or active-filters bar. It is rebuilt when the app's UI locale changes, so its value pickers (dictionary, distinct values) ask in the new locale, through the table's `clientFactory`.
 
 ### `AsResidualFilter`
 
-Since 0.1.140. One [custom filter condition](/tables/filtering#custom-filter-conditions) as a chip: label, the condition in words (`formatFilterExpr` with column labels), and a remove button. Props: `expr: FilterExpr`, `index: number` (its position in `state.residualFilters`). Rendered by `<AsFilters>`; override via `controls.residualFilter`. Subpath: `@atscript/vue-table/as-residual-filter`.
+One [custom filter condition](/tables/filtering#custom-filter-conditions) as a chip: label, the condition in words (`formatFilterExpr` with column labels), and a remove button. Props: `expr: FilterExpr`, `index: number` (its position in `state.residualFilters`). Rendered by `<AsFilters>`; override via `controls.residualFilter`. Subpath: `@atscript/vue-table/as-residual-filter`.
 
 ### `AsFilterInput`
 
 Input control for one condition — switches between text / number / date / date-time / boolean / ref based on the column's filter kind. Props: `column: ColumnDef`, `condition: FilterCondition`, `filterType: ColumnFilterType`; emits `update:condition`.
 
-`filterType` may be `"datetime"` (since 0.1.148 — a timestamp or ISO date-time column, see [Date and time filters](/tables/filtering#date-and-time-filters)). A custom `controls.filterInput` with an exhaustive `switch` must handle it; falling through to a text input keeps working, because the query encoder accepts typed day, minute and ISO strings. The default input renders a number box that stays empty (never `0`) when cleared, a native date input — plus a clock toggle (`as-filter-input-time-toggle`, `aria-label="Pick a time"`) on date-time columns that switches to `datetime-local` — and a pill (`as-filter-input-token`) for a relative or epoch value.
+`filterType` may be `"datetime"` (a timestamp or ISO date-time column, see [Date and time filters](/tables/filtering#date-and-time-filters)). A custom `controls.filterInput` with an exhaustive `switch` must handle it; falling through to a text input also works, because the query encoder accepts typed day, minute and ISO strings. The default input renders a number box that stays empty (never `0`) when cleared, a native date input — plus a clock toggle (`as-filter-input-time-toggle`, `aria-label="Pick a time"`) on date-time columns that switches to `datetime-local` — and a pill (`as-filter-input-token`) for a relative or epoch value.
 
 ## Tier 2 — Headers & rows {#tier-2-headers-rows}
 
@@ -429,6 +428,8 @@ Per-row actions cell — single button or `…` dropdown. Actions the row disabl
 
 Main entry point. Resolves table metadata, builds the `TableDef`, wires presets/drafts/selection, and returns the reactive state. During a server render it loads no metadata (the state stays `loadingMetadata`, its context `client` is built without asking `/meta`); the browser loads it after hydration.
 
+The state reads the app's UI texts and locale from the component that creates it, so call `provideAsLocale` in a component above it — not in the component that calls `useTable` / `createTableState` itself. `<AsTableRoot>` is a component of its own, so it can sit in the template of the component that provides the locale.
+
 ```typescript
 function useTable(url: string, opts?: UseTableOptions): ReactiveTableState;
 ```
@@ -445,13 +446,13 @@ interface UseTableOptions {
   columnWidths?: Ref<ColumnWidthsMap>;
   sorters?: Ref<SortControl[]>;
   selectedRows?: Ref<unknown[]>;
-  /** Live since 0.1.148: a ref or getter; a change re-queries on page 1 (structural compare). Plain values still work. */
+  /** Live: a ref or getter; a change re-queries on page 1 (structural compare). A plain value works too. */
   forceFilters?: MaybeRefOrGetter<FilterExpr | undefined>;
-  /** Live since 0.1.148; a change re-queries and keeps the page. */
+  /** Live; a change re-queries and keeps the page. */
   forceSorters?: MaybeRefOrGetter<SortControl[] | undefined>;
-  /** IANA zone dates are read in (date filters, "today"). Default: the cell locale's zone, else the browser's. Since 0.1.148. */
+  /** IANA zone dates are read in (date filters, "today"). Default: the cell locale's zone, else the browser's. */
   timeZone?: MaybeRefOrGetter<string | undefined>;
-  /** First day of the week for `week` filters, `1` Monday … `7` Sunday. Default: from the cell locale's language, else Monday. Since 0.1.148. */
+  /** First day of the week for `week` filters, `1` Monday … `7` Sunday. Default: from the cell locale's language, else Monday. */
   weekStart?: MaybeRefOrGetter<number | undefined>;
   /** Suppress user sorters while searching (preserve relevance). `boolean` = configured default; `Ref<boolean>` = external model whose initial value is the default. Default `false`. */
   ignoreSortersWhenSearched?: boolean | Ref<boolean>;
@@ -459,12 +460,12 @@ interface UseTableOptions {
   alwaysSelected?: MaybeRefOrGetter<string[] | undefined>;
   queryFn?: QueryFn;
   queryOnMount?: boolean;
-  /** When true, all triggers (query/queryNext/loadRange) early-return. Pass a getter (or a ref) to keep it reactive — the held-back query runs once when it flips back to `false` (since 0.1.133). */
+  /** When true, all triggers (query/queryNext/loadRange) early-return. Pass a getter (or a ref) to keep it reactive — the held-back query runs once when it flips back to `false`. */
   blockQuery?: boolean | (() => boolean);
   blockSize?: number;
   dragReleaseDebounceMs?: number;
   clientFactory?: ClientFactory;
-  /** `/meta` revalidation key (default: the URL). The route template of a parametric mount, e.g. `"/api/db/ticket-issue/:key"`. Setup-only. Since 0.1.153 — see [Parametric mounts](/api/ui#parametric-mounts-metakey). */
+  /** `/meta` revalidation key (default: the URL). The route template of a parametric mount, e.g. `"/api/db/ticket-issue/:key"`. Setup-only. See [Parametric mounts](/api/ui#parametric-mounts-metakey). */
   metaKey?: string;
   controls?: TAsTableControls;
   types?: TAsCellTypeComponents;
@@ -477,9 +478,9 @@ interface UseTableOptions {
   urlQueryReady?: Ref<boolean>;
   onUrlQueryChange?: (urlString: string) => void;
   urlQuerySync?: UrlQuerySync;
-  /** Each left-out piece of a restored URL's filter (since 0.1.140: only those not carried as residual conditions). Omitted → dev-mode `console.warn`. Since 0.1.139. */
+  /** Each left-out piece of a restored URL's filter (only those not carried as residual conditions). Omitted → dev-mode `console.warn`. */
   onUnsupportedFilter?: (issue: UnsupportedFilter) => void;
-  /** What an apply left out because it names fields the caller cannot use. Omitted → dev-mode `console.warn`. Since 0.1.141. */
+  /** What an apply left out because it names fields the caller cannot use. Omitted → dev-mode `console.warn`. */
   onFieldsDropped?: (report: DroppedFieldsReport) => void;
   preset?: PresetConfig;
 }
@@ -498,8 +499,8 @@ Inject the context provided by `AsTableRoot` (or `provideTableContext`).
 ```typescript
 interface TableContext {
   state: ReactiveTableState;
-  client: ClientLike; // `Client` before 0.1.190
-  locale?: string; // since 0.1.165 — the UI locale `client` asks in; what it serves belongs to it
+  client: ClientLike;
+  locale?: string; // the UI locale `client` asks in; what it serves belongs to it
   controls: TAsTableControls;
   types?: TAsCellTypeComponents;
   components?: Record<string, Component>;
@@ -513,7 +514,7 @@ function useTableContextOptional(): TableContext | undefined;
 
 ### `createTableState(opts)`
 
-Lower-level factory used by `useTable`. Returns `{ state, internals }`. Reach for this when building a custom root (e.g. a multi-table dashboard).
+Lower-level factory used by `useTable`. Returns `{ state, internals }`. Reach for this when building a custom root (e.g. a multi-table dashboard). Like `useTable`, it reads the app's UI texts and locale where it is called: `provideAsLocale` belongs in a component above it.
 
 ```typescript
 function createTableState(opts: CreateTableStateOptions): {
@@ -522,11 +523,11 @@ function createTableState(opts: CreateTableStateOptions): {
 };
 ```
 
-`opts.locale` (since 0.1.208) — the UI locale `opts.client` asks the server
+`opts.locale` — the UI locale `opts.client` asks the server
 in (`useTable` passes its own; pass the context's `locale` too). An action
 form's served texts are merged into the app's while the app shows it.
 
-`opts.clientFactory` (since 0.1.207) — the factory the dictionaries' clients
+`opts.clientFactory` — the factory the dictionaries' clients
 are built with, `state.clientFactory`: [`valueText`](#value-texts) reads the
 codes' texts through it, and the filter pickers build theirs with it
 (default: the app-wide one). Call it in a component's `setup`: the state takes
@@ -544,34 +545,33 @@ function createStaticTableState(opts: CreateStaticTableStateOptions): {
 };
 
 interface CreateStaticTableStateOptions {
-  /** The rows. A getter or ref keeps it reactive — each local fetch re-reads it. Since 0.1.134. */
+  /** The rows. A getter or ref keeps it reactive — each local fetch re-reads it. */
   rows: MaybeRefOrGetter<Record<string, unknown>[]>;
   columns: ColumnDef[];
   searchPaths?: string[];
   selection?: TableSelectionOptions;
   limit?: number;
-  /** Sort in memory from the active sorters. Default `true`. Since 0.1.134. */
+  /** Sort in memory from the active sorters. Default `true`. */
   localSort?: boolean;
-  /** Client-owned columns merged into `columns`. Since 0.1.134. */
+  /** Client-owned columns merged into `columns`. */
   displayColumns?: readonly DisplayColumnDef[];
-  /** External refs from `defineModel`. Since 0.1.134. */
+  /** External refs from `defineModel`. */
   model?: TableModelRefs;
   queryOnMount?: boolean;
   actions?: TableActionsOptions;
-  /** The factory `valueText` reads the codes' dictionary texts with. Since 0.1.207. */
+  /** The factory `valueText` reads the codes' dictionary texts with. */
   clientFactory?: ClientFactory;
-  /** The zone dates are shown and filtered in. Default: the cell locale's. Since 0.1.207. */
+  /** The zone dates are shown and filtered in. Default: the cell locale's. */
   timeZone?: MaybeRefOrGetter<string | undefined>;
 }
 ```
 
-Since 0.1.207 a static table takes its zone and week start from the cell
-locale like any other — before, its date chips and date inputs used the
-browser's zone while its cells used the cell locale's.
+A static table takes its zone and week start from the cell locale like any
+other: its cells, date chips and date inputs use the same zone.
 
 ### `provideTableContext(ctx)`
 
-Provide a `TableContext` to the subtree. Exported since 0.1.134 so a custom root can build any state — including `createStaticTableState` — and hand it to `<AsTable>` / `<AsWindowTable>`. Advanced: `<AsTableRoot>` already covers both the fetching and the local case. The texts and the pickers read through the state's factory, `state.clientFactory` — pass yours to `createTableState` / `createStaticTableState`.
+Provide a `TableContext` to the subtree. Exported so a custom root can build any state — including `createStaticTableState` — and hand it to `<AsTable>` / `<AsWindowTable>`. Advanced: `<AsTableRoot>` already covers both the fetching and the local case. The texts and the pickers read through the state's factory, `state.clientFactory` — pass yours to `createTableState` / `createStaticTableState`.
 
 ```typescript
 function provideTableContext(ctx: TableContext): void;
@@ -591,7 +591,7 @@ function useTableSelection(state: ReactiveTableState, opts?: { mode?: SelectionP
 
 ### `useTableRenderer(opts)`
 
-_Since 0.1.208._ Wires a custom renderer inside `<AsTableRoot>` the way `<AsTable>` and `<AsWindowTable>` are wired: pushes the selection mode into `state.selectMode` ("Select all N matching" needs it; a switch to `"none"` clears the selection, leaving `"multi"` ends a query selection), the row delete into `state.rowDelete` and the selectability hook into `state.rowSelectable`, and adds the synthesised row-actions column — asking for each row's `$actions` (`state.includeActions`) while it is shown. Returns the columns to render.
+Wires a custom renderer inside `<AsTableRoot>` the way `<AsTable>` and `<AsWindowTable>` are wired: pushes the selection mode into `state.selectMode` ("Select all N matching" needs it; a switch to `"none"` clears the selection, leaving `"multi"` ends a query selection), the row delete into `state.rowDelete` and the selectability hook into `state.rowSelectable`, and adds the synthesised row-actions column — asking for each row's `$actions` (`state.includeActions`) while it is shown. Returns the columns to render.
 
 **One renderer per state**: on unmount it gives back what it set (`selectMode`, `rowDelete`, `rowSelectable`, `includeActions`, `navMode`), so a renderer swapped for another starts clean.
 
@@ -658,7 +658,7 @@ interface TableNavBridge {
 
 The editing model of one column's filter: a cancel-safe draft of
 `state.filters[column.path]`. The stock filter dialog and its conditions tab
-edit it (since 0.1.208); a custom filter dialog uses the same one.
+edit it; a custom filter dialog uses the same one.
 
 ```typescript
 function useTableFilter(
@@ -698,7 +698,7 @@ above the table ([Installation](/guide/installation)).
 
 ### `useValueHelpTable(info, opts?)`
 
-_Since 0.1.208._ The picker table over a binding's dictionary — the one the
+The picker table over a binding's dictionary — the one the
 stock filter field's dropdown, the filter dialog's value-help tab and a form
 field's picker dialog list — for a custom filter or picker. Call it in `setup`,
 inside the table whose column it serves.
@@ -750,7 +750,7 @@ const onType = (text: string) => dictionary.search(text); // debounce it
 
 ### `useDistinctPicker(column, opts?)`
 
-_Since 0.1.208._ A dropdown over a column's distinct values
+A dropdown over a column's distinct values
 (`@ui.valueHelp.distinct`) — the stock filter field's — for a custom filter.
 Call it in `setup`, inside the table whose column it serves.
 
@@ -784,7 +784,7 @@ const onSearch = (text: string) => picker.search(text);
 
 ### `useConditionFormat(state, opts?)`
 
-_Since 0.1.208._ The words of filter chips, as the stock filter field and
+The words of filter chips, as the stock filter field and
 filter dialog write them, with the table's text options
 (`state.textOptions`): `Last 7 days`, `on Oct 5, 2026` on date columns, the
 operator symbols elsewhere, and a code with its text as the cells show it
@@ -824,11 +824,10 @@ function useTableActions(): TableActionsState;
 
 ### `useTableUrlQuery(route, router, opts?)`
 
-Bridge `<AsTableRoot v-model:url-query>` to a router. Since 0.1.148 it takes **structural** route and router types — `TableUrlQueryRoute` (`{ query }`) and `TableUrlQueryRouter` (`{ replace(to), push?(to) }`) — so `@atscript/vue-table` imports nothing from `vue-router`: `useRoute()` / `useRouter()` type-check as they are, with or without typed-route augmentation, and a plain fake works in tests.
+Bridge `<AsTableRoot v-model:url-query>` to a router. It takes **structural** route and router types — `TableUrlQueryRoute` (`{ query }`) and `TableUrlQueryRouter` (`{ replace(to), push?(to) }`) — so `@atscript/vue-table` imports nothing from `vue-router`: `useRoute()` / `useRouter()` type-check as they are, with or without typed-route augmentation, and a plain fake works in tests.
 
-**Scope (since 0.1.133): the bridge owns only the keys it serializes.** It used
-to replace `route.query` wholesale; now every write merges into the current
-query. A key is table-owned iff the URL parser consumes it
+**Scope: the bridge owns only the keys it serializes.** Every write merges
+into the current query. A key is table-owned iff the URL parser consumes it
 (`urlQueryConsumesKey(key)` from `@atscript/ui-table`: the `$sort` / `$search` /
 `$relevance` / `$skip` controls and operator-bearing filter keys) or the bridge
 wrote it before; owned keys are replaced or removed, every other key is left
@@ -855,7 +854,7 @@ interface UseTableUrlQueryOptions {
   /** `"replace"` (default) or `"push"`. */
   mode?: "replace" | "push";
   /**
-   * Namespace for this table's query keys (since 0.1.133). With
+   * Namespace for this table's query keys. With
    * `prefix: "t1"` every key the bridge writes becomes `t1.<key>`
    * (`t1.$skip`, `t1.status`, `t1.total>100`), and only keys under that
    * prefix are read back or removed — keys with no prefix, or another
@@ -864,7 +863,7 @@ interface UseTableUrlQueryOptions {
   prefix?: string;
   /**
    * Host keys (wire form) the table never reads, writes or removes, even when
-   * a column has the same name — a list or a predicate. Since 0.1.148.
+   * a column has the same name — a list or a predicate.
    */
   preserveKeys?: readonly string[] | ((key: string) => boolean);
 }
@@ -876,7 +875,7 @@ function useTableUrlQuery(
 ): WritableComputedRef<string>;
 ```
 
-**`preserveKeys`** (since 0.1.148) keeps a host key that is also a column path out of the table's filters. See [A host key that is also a column](/tables/url-state#a-host-key-that-is-also-a-column).
+**`preserveKeys`** keeps a host key that is also a column path out of the table's filters. See [A host key that is also a column](/tables/url-state#a-host-key-that-is-also-a-column).
 
 ```vue
 <script setup>
@@ -898,7 +897,7 @@ For links, use `stateToUrlQueryRecord` from `@atscript/ui-table` ([API](/api/ui-
 
 ### `useTableExport(ctx?)`
 
-Export the table's data as it is queried right now — same filters, sorters, search and visible column order, paged over every matching row. Since 0.1.134. Full guide: [Export](/tables/export).
+Export the table's data as it is queried right now — same filters, sorters, search and visible column order, paged over every matching row. Full guide: [Export](/tables/export).
 
 ```typescript
 function useTableExport(ctx?: TableContext): {
@@ -955,11 +954,11 @@ type ExportResult =
     };
 ```
 
-The query is built by `state.buildQuery()` and run through `state.fetchPage()`, so a custom `:query-fn` is honoured. The primary key(s) are appended to `$sort` as a tiebreaker so paging can neither skip nor duplicate rows; `$actions` is never requested; client-owned display columns are stripped from `$select`. Since 0.1.207 each page's dictionary texts are loaded (`state.loadValueTexts`) before its rows are written, so a code exports with its text.
+The query is built by `state.buildQuery()` and run through `state.fetchPage()`, so a custom `:query-fn` is honoured. The primary key(s) are appended to `$sort` as a tiebreaker so paging can neither skip nor duplicate rows; `$actions` is never requested; client-owned display columns are stripped from `$select`. Each page's dictionary texts are loaded (`state.loadValueTexts`) before its rows are written, so a code exports with its text.
 
 ### `downloadExport(result)`
 
-Hand a finished CSV export to the browser as a file download. Returns `false` without doing anything when there is no DOM (SSR / worker), so it is safe to call unguarded. Throws on a `format: "rows"` result. Since 0.1.134.
+Hand a finished CSV export to the browser as a file download. Returns `false` without doing anything when there is no DOM (SSR / worker), so it is safe to call unguarded. Throws on a `format: "rows"` result.
 
 ```typescript
 function downloadExport(result: ExportResult): boolean;
@@ -978,7 +977,7 @@ function useTableComponent<K extends keyof TAsTableControls>(
 
 ### `resolveCellComponent(column, ctx?)`
 
-_Since 0.1.208._ The component that renders `column`'s cells in the table of
+The component that renders `column`'s cells in the table of
 `ctx` (`useTableContext()`), as the stock renderers resolve it: the order of
 [`resolveComponent`](/api/ui#misc-utilities), `AsTableCellValue` when it
 finds none; the row-actions column (`ROW_ACTIONS_TYPE`) takes
@@ -1008,7 +1007,7 @@ function useCellLocale(): {
 };
 ```
 
-Since 0.1.148 the cell locale's `timezone` is also the zone the table's **date filters** read ("today", which instant a day means), so cells, filter inputs, chips and queries agree — since 0.1.207 in every table, a local-mode `<AsTableRoot :rows>` too. `<AsTableRoot :time-zone>` overrides it for the table and re-provides it to the subtree.
+The cell locale's `timezone` is also the zone the table's **date filters** read ("today", which instant a day means), so cells, filter inputs, chips and queries agree — in every table, a local-mode `<AsTableRoot :rows>` too. `<AsTableRoot :time-zone>` overrides it for the table and re-provides it to the subtree.
 
 ## Composables — presets {#composables-presets}
 
@@ -1032,18 +1031,18 @@ interface UsePresetsReturn {
   presets: ShallowRef<AsPresetEntryRow[]>;
   presetsById: ComputedRef<Map<string, AsPresetEntryRow>>;
   userConf: ShallowRef<AsPresetEntryRow | null>;
-  /** `userConf.favPresetIds` (since 0.1.208). */
+  /** `userConf.favPresetIds`. */
   favoriteIds: ComputedRef<ReadonlySet<string>>;
-  /** `userConf.defaultPresetId` as stored, or `null` (since 0.1.208). */
+  /** `userConf.defaultPresetId` as stored, or `null`. */
   defaultId: ComputedRef<string | null>;
   capabilities: Ref<PresetCapabilities | null>;
   systemPresets: ComputedRef<SystemPreset[]>;
   systemPresetsById: ComputedRef<Map<string, SystemPreset>>;
   /** False when the initial load returned 401/403/404 — UI hides itself. */
   available: ComputedRef<boolean>;
-  /** Preset rows loading. Capabilities never hold it (since 0.1.153); a load served from the session cache never sets it. */
+  /** Preset rows loading. Capabilities never hold it; a load served from the session cache never sets it. */
   loading: Ref<boolean>;
-  /** Last failure. Since 0.1.133 the mutators write here as well as rethrowing. */
+  /** Load failure from `reload()`, or `null`. Mutators rethrow instead — see `state.preset.lastError`. */
   error: Ref<unknown>;
   currentUser: ComputedRef<string | null>;
   activePresetId: Ref<string | null>;
@@ -1066,20 +1065,20 @@ interface UsePresetsReturn {
 }
 ```
 
-Once the app calls `setMetaCacheIdentity()`, loads and writes go through the [presets session cache](/tables/presets#session-cache) (since 0.1.153): a re-mount applies cached rows synchronously, and a write refreshes every other mounted `usePresets` on the same `(url, app, tableKey)`, in this tab and others.
+Once the app calls `setMetaCacheIdentity()`, loads and writes go through the [presets session cache](/tables/presets#session-cache): a re-mount applies cached rows synchronously, and a write refreshes every other mounted `usePresets` on the same `(url, app, tableKey)`, in this tab and others.
 
-Since 0.1.168 the presets client asks in the app's UI locale (`useAsTexts().locale()` at setup, like the table): its error and preflight messages come back in that language.
+The presets client asks in the app's UI locale (`useAsTexts().locale()` at setup, like the table): its error and preflight messages come back in that language.
 
 Every mutator rethrows on failure; `error` here is the **load** channel only.
-Mutation failures are recorded on the wired `state.preset.lastError`
-(since 0.1.133), so a UI that only needs to render the failure can watch that
-ref instead of wrapping each call.
+Mutation failures are recorded on the wired `state.preset.lastError`, so a
+UI that only needs to render the failure can watch that ref instead of
+wrapping each call.
 
 `apply` is not on `usePresets` — it lives on the wired `state.preset` surface (`PresetSurface`) and accepts a system id (`sys:*`), a stored row id, or a raw `PresetSnapshot`. Bypassing it and writing the underlying model arrays directly works too — the root watcher reacts either way.
 
 ### `useAppPrefs(options)`
 
-Manages the `appConf` row (app-wide user prefs: appearance, density, locale). Calls with the same `(app, url)` share a single underlying instance — duplicate widgets make one `/query?type=appConf` request total. Cross-tab sync rides BroadcastChannel; in-window sync rides a `useEventBus`. Since 0.1.168 each request asks in its app's UI locale of the moment — the `provideAsLocale` of the first caller below one (else `setUiLocale`'s) — so error and preflight messages come back translated.
+Manages the `appConf` row (app-wide user prefs: appearance, density, locale). Calls with the same `(app, url)` share a single underlying instance — duplicate widgets make one `/query?type=appConf` request total. Cross-tab sync rides BroadcastChannel; in-window sync rides a `useEventBus`. Each request asks in its app's UI locale of the moment — the `provideAsLocale` of the first caller below one (else `setUiLocale`'s) — so error and preflight messages come back translated.
 
 ```typescript
 interface UseAppPrefsOptions {
@@ -1120,11 +1119,11 @@ interface UseLocalDraftOptions {
   enabled: Ref<boolean> | boolean;
   availableAspects: readonly PresetAspect[];
   /**
-   * Identity the draft is keyed under (since 0.1.133) — pass the signed-in
-   * user's id so a shared browser never restores the previous user's draft.
+   * Identity the draft is keyed under — pass the signed-in user's id so a
+   * shared browser never restores the previous user's draft.
    * Reactive: when it changes, reads and writes move to the new key and the
    * old scope's draft is neither read nor overwritten. Omitted (or
-   * `undefined`) keeps the pre-0.1.133 unscoped key.
+   * `undefined`) uses an unscoped key.
    */
   scope?: MaybeRefOrGetter<string | undefined>;
   debounceMs?: number;
@@ -1166,7 +1165,7 @@ function injectPresetsApp(override?: string): string;
 
 ### `createDefaultControls()`
 
-Returns a fresh `TAsTableControls` map pre-filled with the eight always-on Tier-2 defaults: `headerCell`, `columnMenu`, `filterInput`, `filterDialog`, `filterField`, `residualFilter` (since 0.1.140), `configDialog`, `confirmDialog`. The other six slots are intentionally **not** seeded: `rowActions` already falls back to the `types` map's `__actions` entry and then the built-in `AsRowActions` (set `controls.rowActions` only to override explicitly — it wins over the `types` entry); `fieldsSelector`, `sortersConfig`, and `filterValueHelp` default to internal (unexported) components resolved at their mount sites; `presetDialog` is lazy-mounted on first open; and `actionFormDialog` is lazy-loaded so it only pulls in `@atscript/vue-form` when an `@InputForm` action is detected.
+Returns a fresh `TAsTableControls` map pre-filled with the eight always-on Tier-2 defaults: `headerCell`, `columnMenu`, `filterInput`, `filterDialog`, `filterField`, `residualFilter`, `configDialog`, `confirmDialog`. The other six slots are intentionally **not** seeded: `rowActions` already falls back to the `types` map's `__actions` entry and then the built-in `AsRowActions` (set `controls.rowActions` only to override explicitly — it wins over the `types` entry); `fieldsSelector`, `sortersConfig`, and `filterValueHelp` default to internal (unexported) components resolved at their mount sites; `presetDialog` is lazy-mounted on first open; and `actionFormDialog` is lazy-loaded so it only pulls in `@atscript/vue-form` when an `@InputForm` action is detected.
 
 You rarely need this helper for `:controls` — every dispatch site falls back to its built-in internally, and passing defaults wholesale statically bundles (and eager-mounts) the lazy dialogs. Pass only the entries you replace:
 
@@ -1201,7 +1200,7 @@ interface TAsTableControls {
   filterDialog?: Component;
   filterField?: Component;
   filterValueHelp?: Component;
-  /** One residual-condition chip in `<AsFilters>` (props `expr`, `index`). Since 0.1.140. */
+  /** One residual-condition chip in `<AsFilters>` (props `expr`, `index`). */
   residualFilter?: Component;
   configDialog?: Component;
   fieldsSelector?: Component;
@@ -1236,34 +1235,34 @@ The full reactive state object (the `ReactiveTableState` type exported by `@atsc
 
 - **Metadata**: `tableDef`, `loadingMetadata`, `metadataError`.
 - **Columns**: `columns`, `allColumns`, `columnNames`, `columnWidths`.
-- **Forced scope** (since 0.1.148): `forceFilters` (`ComputedRef<FilterExpr | undefined>`) and `forceSorters` (`ComputedRef<SortControl[]>`) — the live app-authored scope, for chrome such as a "scoped to …" badge — and `timeZone` (`ComputedRef<string | undefined>`; `undefined` = the browser's) — the zone dates are read in: the `timeZone` option, else the cell locale's (in every table since 0.1.207). Cells, chips and date inputs all read it.
-- **Filters / sorters / search**: `filters`, `filterFields`, `residualFilters` (`ShallowRef<FilterExpr[]>`, since 0.1.140 — AND-ed conditions field filters cannot hold; `setResidualFilters(exprs)`, `removeResidualFilter(index)`, cleared by `resetFilters()`; see [Custom filter conditions](/tables/filtering#custom-filter-conditions)), `sorters`, `searchTerm`, `ignoreSortersWhenSearched` (`Ref<boolean>` — suppress user sorters while searching; see [Sorting](/tables/sorting#search-relevance-sort-suppression)).
-- **Results**: `results`, `renderedResults` (since 0.1.208 — `results` in the order a paginated renderer shows them, `applyLocalSort` applied; `getActiveRow()` reads it), `windowCache`, `windowLoading`, `topIndex`, `viewportRowCount`, `totalCount`, `loadedCount`, `resultsStart`.
+- **Forced scope**: `forceFilters` (`ComputedRef<FilterExpr | undefined>`) and `forceSorters` (`ComputedRef<SortControl[]>`) — the live app-authored scope, for chrome such as a "scoped to …" badge — and `timeZone` (`ComputedRef<string | undefined>`; `undefined` = the browser's) — the zone dates are read in: the `timeZone` option, else the cell locale's (in every table). Cells, chips and date inputs all read it.
+- **Filters / sorters / search**: `filters`, `filterFields`, `residualFilters` (`ShallowRef<FilterExpr[]>` — AND-ed conditions field filters cannot hold; `setResidualFilters(exprs)`, `removeResidualFilter(index)`, cleared by `resetFilters()`; see [Custom filter conditions](/tables/filtering#custom-filter-conditions)), `sorters`, `searchTerm`, `ignoreSortersWhenSearched` (`Ref<boolean>` — suppress user sorters while searching; see [Sorting](/tables/sorting#search-relevance-sort-suppression)).
+- **Results**: `results`, `renderedResults` (`results` in the order a paginated renderer shows them, `applyLocalSort` applied; `getActiveRow()` reads it), `windowCache`, `windowLoading`, `topIndex`, `viewportRowCount`, `totalCount`, `loadedCount`, `resultsStart`.
 - **Pagination**: `pagination`.
-- **Selection**: `selectedRows`, `selectedCount`, `rowValueFn`, `isPkSelected`; since 0.1.133 `rowSelectable` (renderer-pushed hook ref), `isRowSelectable(row, index)`, `selectableRows(rows)`, `selectableCount(rows)`, `selectAll(rows, indexOf?)` — pre-selected ineligible pks survive select-all and the header tri-state counts eligible rows only; since 0.1.142 `deselectAll(rows)`, `toggleAll(rows)` (the header's action) and `clearSelection()`; since 0.1.208 `selectAllState(rows?, indexOf?)` (the header's `"none" | "some" | "all"` over the rows `toggleAll` acts on, with the same `indexOf`: eligible rows only, never `"none"` in a query selection; both default to the loaded rows — the window cache by absolute index in window mode, else `renderedResults` — counted once per load, `loadedEligiblePks` / `loadedSelectedCount`) and `toggleRow(row, index, mode)` (a click on a row or its checkbox: toggles that row — no-op in `"none"` and on an ineligible row, edits `excluded` in a query selection); since 0.1.144 `rowByValue` (loaded rows keyed by `rowValueFn` value — lazy, rebuilt once per fetch), `rowOf(value)` (the loaded row behind a selection value: an object is itself, a scalar is looked up; `undefined` when not loaded) and `selectedRowObjects` (the loaded rows of the selection, in order — unloaded values left out). Semantics: [Selection](/tables/actions#what-the-header-checkbox-acts-on).
-- **Query selection** (since 0.1.147): `querySelection` (`Ref<QuerySelection | null>` — "every row matching the query" minus `excluded`; while set `selectedRows` is empty, `isPkSelected` is "not excluded", `selectedCount` is `total − excluded.length` and `selectedRowObjects` lists the loaded non-excluded rows), `selection` (`ComputedRef<TableSelection>` — one value for both modes), `canSelectAllMatching`, `selectAllOffer` (since 0.1.208 — offer it now: `canSelectAllMatching`, no query selection, every loaded eligible row picked; the stock banner shows its offer exactly then), `selectAllMatching()`, `allowSelectAllMatching` (`Ref<boolean>`, pushed by `<AsTableRoot :select-all-matching>`), `selectMode` (`Ref<SelectionMode>`, pushed by the renderers), `loadedEligiblePks` (keys of the loaded rows `rowSelectable` admits). `clearSelection()` ends a query selection too. Semantics: [Select All Matching Rows](/tables/select-all-matching).
+- **Selection**: `selectedRows`, `selectedCount`, `rowValueFn`, `isPkSelected`, `rowSelectable` (renderer-pushed hook ref), `isRowSelectable(row, index)`, `selectableRows(rows)`, `selectableCount(rows)`, `selectAll(rows, indexOf?)` — pre-selected ineligible pks survive select-all and the header tri-state counts eligible rows only; `deselectAll(rows)`, `toggleAll(rows)` (the header's action) and `clearSelection()`; `selectAllState(rows?, indexOf?)` (the header's `"none" | "some" | "all"` over the rows `toggleAll` acts on, with the same `indexOf`: eligible rows only, never `"none"` in a query selection; both default to the loaded rows — the window cache by absolute index in window mode, else `renderedResults` — counted once per load, `loadedEligiblePks` / `loadedSelectedCount`) and `toggleRow(row, index, mode)` (a click on a row or its checkbox: toggles that row — no-op in `"none"` and on an ineligible row, edits `excluded` in a query selection); `rowByValue` (loaded rows keyed by `rowValueFn` value — lazy, rebuilt once per fetch), `rowOf(value)` (the loaded row behind a selection value: an object is itself, a scalar is looked up; `undefined` when not loaded) and `selectedRowObjects` (the loaded rows of the selection, in order — unloaded values left out). Semantics: [Selection](/tables/actions#what-the-header-checkbox-acts-on).
+- **Query selection**: `querySelection` (`Ref<QuerySelection | null>` — "every row matching the query" minus `excluded`; while set `selectedRows` is empty, `isPkSelected` is "not excluded", `selectedCount` is `total − excluded.length` and `selectedRowObjects` lists the loaded non-excluded rows), `selection` (`ComputedRef<TableSelection>` — one value for both modes), `canSelectAllMatching`, `selectAllOffer` (offer it now: `canSelectAllMatching`, no query selection, every loaded eligible row picked; the stock banner shows its offer exactly then), `selectAllMatching()`, `allowSelectAllMatching` (`Ref<boolean>`, pushed by `<AsTableRoot :select-all-matching>`), `selectMode` (`Ref<SelectionMode>`, pushed by the renderers), `loadedEligiblePks` (keys of the loaded rows `rowSelectable` admits). `clearSelection()` ends a query selection too. Semantics: [Select All Matching Rows](/tables/select-all-matching).
 - **Active row / nav**: `activeIndex`, `navMode`, `navViewportRowCount`, `hasMainActionListener`, `rowId`, `getActiveRow`, `setActive`, `clearActive`, `toggleActiveSelection`, `requestMainAction`, `handleNavKey`, `registerMainActionListener`.
 
-  `getActiveRow(): Record<string, unknown> | undefined` resolves the currently-active row — nav-mode-aware: page-relative into `renderedResults` (the order shown, since 0.1.208; `results` before, so a local sort resolved the wrong row) for paginated `<AsTable>`, absolute via `windowCache` for `<AsWindowTable>`. Returns `undefined` when no row is active (`activeIndex < 0`). It is the single resolver shared by selection, the `@main-action` emit, and the `level="row"` toolbar.
+  `getActiveRow(): Record<string, unknown> | undefined` resolves the currently-active row — nav-mode-aware: page-relative into `renderedResults` (the order shown, a local sort applied) for paginated `<AsTable>`, absolute via `windowCache` for `<AsWindowTable>`. Returns `undefined` when no row is active (`activeIndex < 0`). It is the single resolver shared by selection, the `@main-action` emit, and the `level="row"` toolbar.
 
-- **Value texts** (since 0.1.207): `valueText`, `loadValueTexts`, `textOptions`, `cellText`, `cellItems`, and `clientFactory` (the factory the dictionaries are read through) — see [value texts](#value-texts).
-- **Cell bindings** (since 0.1.208): `cellBindings(row, column, index)` — a cell's `@ui.table.classes` / `styles` / `attr`, see [Cell bindings](#cell-bindings).
-- **Value pickers** (since 0.1.208): `valuePickers` — which picker a column's filter offers, the dictionaries the server declined, the distinct values' pager and the bound-select column, see [Value pickers](#value-pickers).
+- **Value texts**: `valueText`, `loadValueTexts`, `textOptions`, `cellText`, `cellItems`, and `clientFactory` (the factory the dictionaries are read through) — see [value texts](#value-texts).
+- **Cell bindings**: `cellBindings(row, column, index)` — a cell's `@ui.table.classes` / `styles` / `attr`, see [Cell bindings](#cell-bindings).
+- **Value pickers**: `valuePickers` — which picker a column's filter offers, the dictionaries the server declined, the distinct values' pager and the bound-select column, see [Value pickers](#value-pickers).
 - **Errors**: `queryError`, `lastError`, `mustRefresh`.
-- **Dialog exit retention** (since 0.1.133): `confirmDisplay` / `actionFormDisplay` keep the last non-null request while the dialog animates out; `releaseConfirm()` / `releaseActionForm()` clear them (bound to the content's `after-leave`) and are no-ops when a new request was raised meanwhile.
+- **Dialog exit retention**: `confirmDisplay` / `actionFormDisplay` keep the last non-null request while the dialog animates out; `releaseConfirm()` / `releaseActionForm()` clear them (bound to the content's `after-leave`) and are no-ops when a new request was raised meanwhile.
 - **Querying flags**: `querying`, `queryingNext`.
 - **Actions namespace**: `actions: TableActionsState`.
-- **Prompt / action-form**: `confirmRequest`, `prompt`, `acceptPrompt`, `dismissPrompt`, `actionFormRequest`, `requestActionInput`, `acceptActionForm`, `dismissActionForm`, and `actionForm` (since 0.1.208 — the loaded form on show, see [Action form](#action-form)), `identifierText(id)` (since 0.1.208 — how an action names a targeted row: the key over `preferredId`, arranged with the label the table's rows declare, `TableDef.label`, when the loaded row holds a text — the dialog's chips and a prompt's `$1`).
+- **Prompt / action-form**: `confirmRequest`, `prompt`, `acceptPrompt`, `dismissPrompt`, `actionFormRequest`, `requestActionInput`, `acceptActionForm`, `dismissActionForm`, and `actionForm` (the loaded form on show, see [Action form](#action-form)), `identifierText(id)` (how an action names a targeted row: the key over `preferredId`, arranged with the label the table's rows declare, `TableDef.label`, when the loaded row holds a text — the dialog's chips and a prompt's `$1`).
 - **Presets namespace**: `preset: PresetSurface` — see [`PresetSurface`](#presetsurface).
-- **Row-action policy** (since 0.1.134): `rowActions: Ref<RowActionsConfig | undefined>` — renderer-pushed by `<AsTableRoot :row-actions>` — and `rowActionsPolicy`, the compiled view of it. Both `<AsRowActions>` and `<AsTableActions>` read the compiled policy, so the row cell and the selection toolbar always agree.
-- **Query surface** (since 0.1.134): `buildQuery(opts?)` returns the `Uniquery` the table's own fetch would send right now (`{ columnPaths?, includeActions? }` overrides; since 0.1.190 the `selectWith` fields are those of the `columnPaths` columns, not of the visible ones); `fetchPage(query, page, size)` runs one page through the configured `queryFn` / client. These are the two seams `useTableExport` builds on.
-- **Local sorting** (since 0.1.134): `localColumnPaths` (paths of the client-owned columns) and `applyLocalSort(rows)` — `<AsTable>` runs the loaded page through it, sorting by the FULL sorter list so the server's ordering survives and a local sorter lands at its real priority. Inert without [display columns](/tables/customization#display-only-columns), in window mode, and for an in-memory table (its query function sorts the dataset itself, which is also what lets a window-mode in-memory table keep the affordance). `localSortAvailable` (since 0.1.135) tells whether a local sorter does anything; `sortableColumns` (since 0.1.208) is the one sortable-column rule built on it — the `sortable` columns minus client-owned ones while a local sort does nothing — that the header and the config dialog both read.
-- **URL bridge**: `applyUrlQuery(urlString, opts?)`. The URL decides what happens to filters and sorters it omits, within the `urlQuerySync` gates: a URL carrying `$snapshot` (every URL the table writes) clears them; any other URL resets them to the table's boot baseline (the owned filters and sorters it had before the first URL was applied — preset, persisted draft, props) and lays its own on top. `opts.mode` (`"merge"` / `"replace"`) overrides the marker. `<AsTableRoot>` calls it on every pass without a mode. Since 0.1.140 filter pieces the field model cannot hold are restored as `residualFilters`, and a marker-less URL owns every path it mentions (inside such a condition too). Since 0.1.139; 0.1.137–0.1.138 merged onto the current state on the first pass and replaced on every later one — see [Hydration and restoration](/tables/url-state#hydration-and-restoration).
+- **Row-action policy**: `rowActions: Ref<RowActionsConfig | undefined>` — renderer-pushed by `<AsTableRoot :row-actions>` — and `rowActionsPolicy`, the compiled view of it. Both `<AsRowActions>` and `<AsTableActions>` read the compiled policy, so the row cell and the selection toolbar always agree.
+- **Query surface**: `buildQuery(opts?)` returns the `Uniquery` the table's own fetch would send right now (`{ columnPaths?, includeActions? }` overrides; the `selectWith` fields are those of the `columnPaths` columns, not of the visible ones); `fetchPage(query, page, size)` runs one page through the configured `queryFn` / client. These are the two seams `useTableExport` builds on.
+- **Local sorting**: `localColumnPaths` (paths of the client-owned columns) and `applyLocalSort(rows)` — `<AsTable>` runs the loaded page through it, sorting by the FULL sorter list so the server's ordering survives and a local sorter lands at its real priority. Inert without [display columns](/tables/customization#display-only-columns), in window mode, and for an in-memory table (its query function sorts the dataset itself, which is also what lets a window-mode in-memory table keep the affordance). `localSortAvailable` tells whether a local sorter does anything; `sortableColumns` is the one sortable-column rule built on it — the `sortable` columns minus client-owned ones while a local sort does nothing — that the header and the config dialog both read.
+- **URL bridge**: `applyUrlQuery(urlString, opts?)`. The URL decides what happens to filters and sorters it omits, within the `urlQuerySync` gates: a URL carrying `$snapshot` (every URL the table writes) clears them; any other URL resets them to the table's boot baseline (the owned filters and sorters it had before the first URL was applied — preset, persisted draft, props) and lays its own on top. `opts.mode` (`"merge"` / `"replace"`) overrides the marker. `<AsTableRoot>` calls it on every pass without a mode. Filter pieces the field model cannot hold are restored as `residualFilters`, and a marker-less URL owns every path it mentions (inside such a condition too). See [Hydration and restoration](/tables/url-state#hydration-and-restoration).
 - **Query methods**: `query(opts?: { silent?: boolean })` (microtask-coalesced refresh; `{ silent: true }` runs the current query with no `querying` flip and leaves rows as-is on failure — for timer-driven live refresh), `queryImmediate(opts?: { silent?: boolean })` (awaitable form, same `silent` semantics), `queryNext()`, `loadRange()`, `invalidate()`. Every query keeps prior rows until the response settles, then swaps `results` + `totalCount` atomically (keep-rows-until-settle contract).
 
 ### Value texts
 
-_Since 0.1.207._ The text a code shows with, and the text of a cell — the one
+The text a code shows with, and the text of a cell — the one
 flow behind the stock cells, the filter chips and the export, on the state
 (`useTableContext().state`) and on [`AsTableRoot`'s slot](#astableroot):
 
@@ -1324,7 +1323,7 @@ A custom export awaits `loadValueTexts` for each page before reading
 
 ### Cell bindings
 
-_Since 0.1.208._ The attributes of a cell, for a custom renderer — what the
+The attributes of a cell, for a custom renderer — what the
 stock renderers bind on every `<td>`:
 
 ```typescript
@@ -1348,7 +1347,7 @@ The annotations: [Cells — styling](/tables/cells).
 
 ### Value pickers
 
-_Since 0.1.208._ What a filter needs to offer a column's value picker — the
+What a filter needs to offer a column's value picker — the
 stock filter field and filter dialog read it, and so does a custom filter
 (`useTableContext().state.valuePickers`):
 
@@ -1425,7 +1424,7 @@ interface TableActionsState {
     opts?: InvokeOpts,
   ) => Promise<ActionResult>;
   /**
-   * Since 0.1.208. Runs the action the way the stock surfaces do — see
+   * Runs the action the way the stock surfaces do — see
    * [Custom action triggers](/tables/actions#custom-action-triggers).
    * Without `row` / `ids` / `target`, a row or rows action acts on the
    * current selection. `undefined` when nothing ran.
@@ -1435,7 +1434,7 @@ interface TableActionsState {
     opts?: ActionTriggerOpts,
   ) => Promise<ActionResult | undefined>;
   /**
-   * Since 0.1.208. The action's link for `opts.row` / `opts.ids[0]` (default:
+   * The action's link for `opts.row` / `opts.ids[0]` (default:
    * the selection), mapped through `resolveHref` — a navigate action without
    * an input form, or a client-only action's `href(row)`; `undefined`
    * otherwise (and when disabled).
@@ -1447,7 +1446,7 @@ interface TableActionsState {
   /**
    * Dry-run count of a query-targeted run (`client.countActionTarget`).
    * `undefined` when it failed — settled as the action's error result
-   * (`lastResult` + `@action`). Since 0.1.147.
+   * (`lastResult` + `@action`).
    */
   countTarget: (
     action: TVueTableActionInfo,
@@ -1461,7 +1460,7 @@ interface TableActionsState {
 
 ### `ActionTriggerOpts` / `ActionSelectionTarget`
 
-_Since 0.1.208._ What `state.actions.trigger` and `href` act on. Without `row`, `ids` or `target`, a row or rows action acts on the current selection — a query selection's `target`, else the selected rows' `ids` (and the `row` when one is selected); a table action on the table. See [Custom action triggers](/tables/actions#custom-action-triggers).
+What `state.actions.trigger` and `href` act on. Without `row`, `ids` or `target`, a row or rows action acts on the current selection — a query selection's `target`, else the selected rows' `ids` (and the `row` when one is selected); a table action on the table. See [Custom action triggers](/tables/actions#custom-action-triggers).
 
 ```typescript
 interface ActionTriggerOpts {
@@ -1483,7 +1482,7 @@ type ActionSelectionTarget = SelectionQuery & { exclude: Record<string, unknown>
 
 ### Action form
 
-_Since 0.1.208._ `state.actionForm: ComputedRef<ActionFormState | null>` — the input form of the request on show (`actionFormDisplay`, kept while the dialog leaves), loaded by the table as the request is raised. A request superseded while its form loads never shows it; `null` while no form is on show.
+`state.actionForm: ComputedRef<ActionFormState | null>` — the input form of the request on show (`actionFormDisplay`, kept while the dialog leaves), loaded by the table as the request is raised. A request superseded while its form loads never shows it; `null` while no form is on show.
 
 ```typescript
 interface ActionFormState {
@@ -1556,7 +1555,7 @@ type ActionResult =
       kind: "backend";
       data: unknown;
       message?: string;
-      /** A query-targeted run (since 0.1.147): rows matched + the handler's summary, if it returned one. */
+      /** A query-targeted run: rows matched + the handler's summary, if it returned one. */
       target?: { matched: number; summary?: TDbActionTargetSummary };
     }
   | { ok: true; kind: "navigate" }
@@ -1567,7 +1566,7 @@ type ActionResult =
 
 ### `RowActionsConfig` / `LocalRowAction`
 
-Per-screen row-action policy. Since 0.1.134 — see [Selecting and extending row actions](/tables/actions#selecting-and-extending-row-actions).
+Per-screen row-action policy. See [Selecting and extending row actions](/tables/actions#selecting-and-extending-row-actions).
 
 ```typescript
 interface RowActionsConfig {
@@ -1594,12 +1593,12 @@ interface LocalRowAction {
   href?: (row: Record<string, unknown>) => string;
   /** Awaited locally, then settled as an `@action` emit with `kind: 'custom'`. */
   onInvoke?: (row: Record<string, unknown>, pk?: Record<string, unknown>) => void | Promise<void>;
-  /** Per-row gate: `false` hides, a non-empty string disables with that reason (since 0.1.144). */
+  /** Per-row gate: `false` hides, a non-empty string disables with that reason. */
   enabled?: (row: Record<string, unknown>) => boolean | string;
 }
 ```
 
-The server's per-row `$actions` gate runs **before** this policy, so `include` can only narrow what a row was already allowed and `overrides` never re-enable a gated action. `include` does not apply to `extra` — being listed there is the opt-in; `include: []` therefore hides every server action and keeps the extras. The policy applies wherever row actions resolve: the row-actions cell, the `level="row"` selection toolbar and (since 0.1.144) the Enter / double-click main action — all through [`resolveRowActions`](#utilities).
+The server's per-row `$actions` gate runs **before** this policy, so `include` can only narrow what a row was already allowed and `overrides` never re-enable a gated action. `include` does not apply to `extra` — being listed there is the opt-in; `include: []` therefore hides every server action and keeps the extras. The policy applies wherever row actions resolve: the row-actions cell, the `level="row"` selection toolbar and the Enter / double-click main action — all through [`resolveRowActions`](#utilities).
 
 ### `ColumnMenuConfig`
 
@@ -1616,7 +1615,7 @@ interface ColumnMenuConfig {
 ### Row hooks
 
 Exported types behind `<AsTable>`'s `rowSelectable` / `rowClass` / `rowAttrs`
-props. All new in 0.1.133.
+props.
 
 ```typescript
 /** Context handed to every per-row hook. */
@@ -1656,14 +1655,14 @@ interface RowSelectableVerdict {
   reason?: string;
 }
 
-/** Header select-all tri-state, over the rows the header acts on. Exported since 0.1.142. */
+/** Header select-all tri-state, over the rows the header acts on. */
 type SelectAllState = "none" | "some" | "all";
 
 /**
  * What toggles a row's selection by pointer (`:select-on`): `"row"` — a click
  * anywhere on the row (default); `"control"` — only the row's checkbox, a
  * row click just moves the active row. Space / Enter behave the same in
- * both. Since 0.1.142.
+ * both.
  */
 type SelectOn = "row" | "control";
 ```
@@ -1689,7 +1688,7 @@ interface PresetConfig {
   /** App-declared aspect set. Default `['columns','filters','filterOps','sorters']`. */
   aspects?: PresetAspect[];
   /**
-   * Aspects a SYSTEM preset owns (since 0.1.133). Intersected with `aspects`;
+   * Aspects a SYSTEM preset owns. Intersected with `aspects`;
    * defaults to all of them. Narrow it to e.g. `['filterOps']` when system
    * presets are filter-only views that must not reset the user's columns,
    * displayed filters, sorters or page size.
@@ -1698,10 +1697,9 @@ interface PresetConfig {
   /** Opt-in localStorage overlay for in-flight tweaks. Default `false`. */
   persistDrafts?: boolean;
   /**
-   * Identity the draft is stored under (since 0.1.133) — pass the signed-in
-   * user's id whenever `persistDrafts` is on, so a shared browser never
-   * restores the previous user's draft. Reactive. Omitted keeps the
-   * pre-0.1.133 unscoped key.
+   * Identity the draft is stored under — pass the signed-in user's id
+   * whenever `persistDrafts` is on, so a shared browser never restores the
+   * previous user's draft. Reactive. Omitted uses an unscoped key.
    */
   draftScope?: MaybeRefOrGetter<string | undefined>;
 }
@@ -1712,17 +1710,17 @@ interface PresetConfig {
 The preset namespace on `state.preset`. Always present; inert (`available` is `false`, mutators throw) when `preset` was not configured. Read-only refs for picker UI; mutators are pure batched writes and never call `query()` — the root watchers refetch.
 
 - **Rows**: `presets`, `presetsById`, `userConf`, `capabilities`, `systemPresets`, `systemPresetsById`.
-- **Favourites and default** (since 0.1.208): `favoriteIds` (`ComputedRef<ReadonlySet<string>>`, `userConf.favPresetIds`) and `defaultId` (`ComputedRef<string | null>`, `userConf.defaultPresetId` as stored — possibly stale; `resolveDefaultId()` falls back from one). The stock picker and manage dialog read them; a custom picker reads the same.
-- **Aspects**: `availableAspects` (app-declared; static), and `systemAspects` (since 0.1.133) — the subset a SYSTEM preset owns, equal to `availableAspects` unless `preset.systemAspects` narrowed it. It drives apply/reset, the dirty baseline, the picker/dialog badges, and the Save-As defaults for system presets.
-- **Status**: `available` (false when `preset` is absent, the initial load returned 401/403/404, or any other error — the picker / dialog hide themselves), `ready` (`true` once the default preset is applied at bootstrap, or always without the feature; the URL bridge waits for it), `isOwned(id)` (the current user owns the stored preset; `false` for system ids) — both in the type since 0.1.208 —, `activeId`, `activeSnapshot` (since 0.1.141 pruned of fields the caller cannot use, so such a preset is not dirty; the stored row is untouched), `isDirty`, `canSaveActive`, `currentUser`, `dialogOpen`.
-- **Dropped fields** (since 0.1.141): `droppedFields: ComputedRef<DroppedFieldsReport | null>` — what the active preset names that the caller cannot use, computed from the stored preset (always `source: "preset"`); `null` when nothing is dropped. `<AsPresetPicker>` shows a quiet note while it is set. `saveActive` appends those entries back after the visible ones; `saveAs` stores only what the caller can see. See [Fields Hidden by Role](/tables/hidden-fields#presets).
-- **Mutation status** (since 0.1.133): `lastError: Ref<Error | null>` — the error thrown by the most recent outermost mutator, cleared when the next outermost mutator starts (a `batch()` is one frame: the last failure inside it wins); mutators still rethrow, so a caller can handle a single call and this ref is for UI that only renders the failure.
-- **Aspect ownership** (since 0.1.133): `ownedAspects(id: string | null): PresetAspect[]` — `systemAspects` for a system id, the stored row's own `aspects` for a saved preset, `availableAspects` otherwise. Apply, dirty baseline, badges and Save-as defaults all use it.
+- **Favourites and default**: `favoriteIds` (`ComputedRef<ReadonlySet<string>>`, `userConf.favPresetIds`) and `defaultId` (`ComputedRef<string | null>`, `userConf.defaultPresetId` as stored — possibly stale; `resolveDefaultId()` falls back from one). The stock picker and manage dialog read them; a custom picker reads the same.
+- **Aspects**: `availableAspects` (app-declared; static), and `systemAspects` — the subset a SYSTEM preset owns, equal to `availableAspects` unless `preset.systemAspects` narrowed it. It drives apply/reset, the dirty baseline, the picker/dialog badges, and the Save-As defaults for system presets.
+- **Status**: `available` (false when `preset` is absent, the initial load returned 401/403/404, or any other error — the picker / dialog hide themselves), `ready` (`true` once the default preset is applied at bootstrap, or always without the feature; the URL bridge waits for it), `isOwned(id)` (the current user owns the stored preset; `false` for system ids), `activeId`, `activeSnapshot` (pruned of fields the caller cannot use, so such a preset is not dirty; the stored row is untouched), `isDirty`, `canSaveActive`, `currentUser`, `dialogOpen`.
+- **Dropped fields**: `droppedFields: ComputedRef<DroppedFieldsReport | null>` — what the active preset names that the caller cannot use, computed from the stored preset (always `source: "preset"`); `null` when nothing is dropped. `<AsPresetPicker>` shows a quiet note while it is set. `saveActive` appends those entries back after the visible ones; `saveAs` stores only what the caller can see. See [Fields Hidden by Role](/tables/hidden-fields#presets).
+- **Mutation status**: `lastError: Ref<Error | null>` — the error thrown by the most recent outermost mutator, cleared when the next outermost mutator starts (a `batch()` is one frame: the last failure inside it wins); mutators still rethrow, so a caller can handle a single call and this ref is for UI that only renders the failure.
+- **Aspect ownership**: `ownedAspects(id: string | null): PresetAspect[]` — `systemAspects` for a system id, the stored row's own `aspects` for a saved preset, `availableAspects` otherwise. Apply, dirty baseline, badges and Save-as defaults all use it.
 - **Methods**: `captureSnapshot`, `apply`, `resetActive`, `clearLocalDraft`, `resolveDefaultId`, `saveActive`, `saveAs`, `rename`, `remove`, `togglePublic`, `setDefault`, `toggleFav`, `setFavorites`, `batch`.
 
 ### `DroppedFieldsReport`
 
-Since 0.1.141. The `@fields-dropped` / `onFieldsDropped` payload. Extends `DroppedFields` from [`@atscript/ui-table`](/api/ui-table#hidden-field-pruning) (`fields`, `columns`, `filterFields`, `filters`, `residual`, `sorters`).
+The `@fields-dropped` / `onFieldsDropped` payload. Extends `DroppedFields` from [`@atscript/ui-table`](/api/ui-table#hidden-field-pruning) (`fields`, `columns`, `filterFields`, `filters`, `residual`, `sorters`).
 
 ```typescript
 interface DroppedFieldsReport extends DroppedFields {
@@ -1748,7 +1746,7 @@ interface InvokeOpts {
   event?: KeyboardEvent | MouseEvent;
   input?: unknown;
   row?: Record<string, unknown>;
-  /** Since 0.1.147: run a `'rows'` action on every row matching this query (`pk` = `undefined`). */
+  /** Run a `'rows'` action on every row matching this query (`pk` = `undefined`). */
   target?: ActionQueryTarget;
   /** With `target`: the confirmed count — a different one answers 409 `TARGET_CHANGED`. */
   expectCount?: number;
@@ -1756,10 +1754,10 @@ interface InvokeOpts {
   confirmTargetChange?: (matched: number) => Promise<boolean>;
 }
 
-/** Since 0.1.147. The filter / search / index of a query + identifiers to leave out. */
+/** The filter / search / index of a query + identifiers to leave out. */
 type ActionQueryTarget = Pick<TDbQueryTarget, "filter" | "search" | "index" | "exclude" | "maxRows">;
 
-/** Since 0.1.147 — `state.querySelection`. */
+/** `state.querySelection`. */
 interface QuerySelection {
   query: SelectionQuery; // { filter?, search?, index? }
   signature: string; // selectionSignature(query)
@@ -1767,12 +1765,12 @@ interface QuerySelection {
   total: number; // rows the query matched (refreshed on same-scope refetches)
 }
 
-/** Since 0.1.147 — `state.selection`. */
+/** `state.selection`. */
 type TableSelection =
   | { mode: "ids"; ids: unknown[]; count: number }
   | { mode: "query"; query: SelectionQuery; excluded: unknown[]; total: number; count: number };
 
-/** Since 0.1.147 — `@selection-reset`. */
+/** `@selection-reset`. */
 interface SelectionResetEvent {
   reason: "scope";
 }
@@ -1782,7 +1780,7 @@ interface NavKeyOptions {
   mode?: SelectionMode;
 }
 
-Since 0.1.133 Enter and Space are always left to native handling when the
+Enter and Space are always left to native handling when the
 event target (or an ancestor inside the cell) is interactive — `button`,
 `a[href]`, form controls, `summary`, `[contenteditable]`, or a widget `role` —
 and the row is not activated. An interactive element hands the keys back to
@@ -1801,14 +1799,14 @@ type QueryErrorKind = "initial" | "query" | "queryNext" | "loadRange";
 
 type TVueTableActionInfo = Omit<TDbActionInfo, "processor"> & {
   processor: TDbActionProcessor | "__remove";
-  /** Set on the gated copy a surface renders when the row disabled it with a reason. Since 0.1.144. */
+  /** Set on the gated copy a surface renders when the row disabled it with a reason. */
   disabledReason?: string;
 };
 ```
 
 ### Re-exports from `@atscript/ui-table`
 
-`ConfigTab`, `UrlQuerySync`, `SelectionQuery` (since 0.1.147), `AppConfData`, `AsPresetEntryRow`, `PresetAspect`, `PresetCapabilities`, `PresetData`, `PresetSnapshot`, `PresetSnapshotWire`, `SystemPreset`, `SystemPresetInput`, `UserConfData`, `PRESET_ASPECTS`, `STANDARD_PRESET_ID`, `SYSTEM_PRESET_PREFIX`, `isSystemPresetId`, `resolveSystemPresets`. See [@atscript/ui-table](/api/ui-table) for definitions.
+`ConfigTab`, `UrlQuerySync`, `SelectionQuery`, `AppConfData`, `AsPresetEntryRow`, `PresetAspect`, `PresetCapabilities`, `PresetData`, `PresetSnapshot`, `PresetSnapshotWire`, `SystemPreset`, `SystemPresetInput`, `UserConfData`, `PRESET_ASPECTS`, `STANDARD_PRESET_ID`, `SYSTEM_PRESET_PREFIX`, `isSystemPresetId`, `resolveSystemPresets`. See [@atscript/ui-table](/api/ui-table) for definitions.
 
 ### Re-exports from `@atscript/ui`
 
@@ -1818,7 +1816,7 @@ type TVueTableActionInfo = Omit<TDbActionInfo, "processor"> & {
 
 ```typescript
 function getColumnWidth(column: ColumnDef, widths: ColumnWidthsMap): string;
-// re-exported from `@atscript/ui-table` — see its API: getCellValue, formatCellText (since 0.1.207)
+// re-exported from `@atscript/ui-table` — see its API: getCellValue, formatCellText
 function getCellValue(row: Record<string, unknown>, path: string): unknown;
 function formatCellText(
   column: ColumnDef,
@@ -1829,20 +1827,20 @@ function extractIdentifier(
   source: unknown, // a row, or a scalar rowValueFn value
   fields: readonly string[],
 ): Record<string, unknown> | undefined;
-function identifierFieldsOf(def: TableDef | null | undefined): readonly string[]; // since 0.1.147
+function identifierFieldsOf(def: TableDef | null | undefined): readonly string[];
 function actionIdentifiers(
   action: Pick<TVueTableActionInfo, "idMap">,
   ids: Record<string, unknown>[],
   preferredId: readonly string[],
-): Record<string, unknown>[]; // since 0.1.147
-function queryTargetGate(count: number, t?: UiT): (a: TVueTableActionInfo) => boolean | string; // since 0.1.147
-const QUERY_TARGET_UNSUPPORTED_REASON: string; // since 0.1.147 — the English text of UI_ACTION_QUERY_UNSUPPORTED
+): Record<string, unknown>[];
+function queryTargetGate(count: number, t?: UiT): (a: TVueTableActionInfo) => boolean | string;
+const QUERY_TARGET_UNSUPPORTED_REASON: string; // the English text of UI_ACTION_QUERY_UNSUPPORTED
 function resolveRowActions(
   state: ReactiveTableState,
   row: Record<string, unknown> | undefined,
   opts?: { withRows?: boolean },
 ): ResolvedRowActions;
-// since 0.1.208 — the toolbar's bulk gate: an action is enabled when ≥1 of the LOADED
+// the toolbar's bulk gate: an action is enabled when ≥1 of the LOADED
 // selected rows (`state.selectedRowObjects`) allows it, disabled with their reasons, else hidden
 function applyRowsGate(buckets: ActionBuckets, rows: readonly unknown[]): ActionBuckets;
 interface ActionBuckets {
@@ -1850,7 +1848,7 @@ interface ActionBuckets {
   others: TVueTableActionInfo[];
   rows: TVueTableActionInfo[];
 }
-const ROW_ACTIONS_PATH: "__actions"; // since 0.1.208 — the synthesised row-actions column's path…
+const ROW_ACTIONS_PATH: "__actions"; // the synthesised row-actions column's path…
 const ROW_ACTIONS_TYPE: "__actions"; // …and cell type (see useTableRenderer)
 
 interface ResolvedRowActions {
@@ -1861,11 +1859,11 @@ interface ResolvedRowActions {
 }
 ```
 
-`extractIdentifier` builds the identifier object sent with action invocations and URL `$1` substitution. Per `@atscript/db-client` invariant #11 the server rejects bare scalars — even single-field PK tables send `{ id: '...' }`. Since 0.1.147 the built-in surfaces extract `identifierFieldsOf(tableDef)` — `preferredId` plus the columns a delegated action's `idMap` reads (dot paths keep their dotted key) — and `actionIdentifiers` narrows them per action: a delegated action keeps exactly its `idMap` paths (the client maps them to the owner's id), any other action exactly `preferredId`. See [Row actions on a view](/tables/actions#row-actions-on-a-view).
+`extractIdentifier` builds the identifier object sent with action invocations and URL `$1` substitution. Per `@atscript/db-client` invariant #11 the server rejects bare scalars — even single-field PK tables send `{ id: '...' }`. The built-in surfaces extract `identifierFieldsOf(tableDef)` — `preferredId` plus the columns a delegated action's `idMap` reads (dot paths keep their dotted key) — and `actionIdentifiers` narrows them per action: a delegated action keeps exactly its `idMap` paths (the client maps them to the owner's id), any other action exactly `preferredId`. See [Row actions on a view](/tables/actions#row-actions-on-a-view).
 
 `queryTargetGate(count)` is the toolbar's gate in a query selection: an action is enabled iff its `queryTarget.maxRows` covers `count`, else kept disabled with "At most N rows" (`UI_ACTION_AT_MOST`) or the `UI_ACTION_QUERY_UNSUPPORTED` text — `QUERY_TARGET_UNSUPPORTED_REASON` in English; pass `useAsLocale().t` to word them in the app's locale. Use it in a custom toolbar. See [Select All Matching Rows](/tables/select-all-matching#running-actions-on-it).
 
-`resolveRowActions` is the per-row pipeline every built-in surface uses (the row-actions cell, the `level="row"` toolbar, the main-action fallback), exported for a custom row-actions cell: the row's `$actions` / `$disabledReasons` gate and the `:row-actions` policy in one pass, plus the policy's `extra` actions. Hidden and excluded actions drop out; ones disabled with a reason come back as copies carrying `disabledReason` (render them disabled; `state.actions.invoke` does not check it). Untouched arrays keep their source reference. Since 0.1.144. See [Disabled with a reason](/tables/actions#disabled-with-a-reason).
+`resolveRowActions` is the per-row pipeline every built-in surface uses (the row-actions cell, the `level="row"` toolbar, the main-action fallback), exported for a custom row-actions cell: the row's `$actions` / `$disabledReasons` gate and the `:row-actions` policy in one pass, plus the policy's `extra` actions. Hidden and excluded actions drop out; ones disabled with a reason come back as copies carrying `disabledReason` (render them disabled; `state.actions.invoke` does not check it). Untouched arrays keep their source reference. See [Disabled with a reason](/tables/actions#disabled-with-a-reason).
 
 ## Cross-links
 

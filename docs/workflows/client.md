@@ -54,7 +54,7 @@ interface AsWfFormProps {
   wfidName?: string;
   /** Pre-existing token to resume from (e.g. Vue Router param). */
   initialToken?: string;
-  /** "session": keep the run's token in this tab's sessionStorage across reloads (since 0.1.187). */
+  /** "session": keep the run's token in this tab's sessionStorage across reloads. */
   persistToken?: "session";
   /** sessionStorage key for persistToken. Default `wf:<page>:<name>` (route with params filled in). */
   persistTokenKey?: string;
@@ -135,14 +135,14 @@ defineEmits<{
   internally and don't trigger this event.
 - **`@loading`** — fires on every transition into / out of the
   loading state. Use for skeleton UI or button-disable.
-- **`@token`** (since 0.1.187) — the token the next request sends
-  changed: a new `wfs` in an answer, or `undefined` once the run is
-  over. It doesn't fire for the start token, and never with cookie
-  transport. It is the low-level API under `persistToken`.
-- **`@link-used`** (since 0.1.187) — the link token is no longer needed:
-  the server has answered it and the run is held elsewhere (the saved
-  entry with `persistToken`, or the cookie). Remove it from the URL with
-  your router. It binds the `onLinkUsed` prop, so `useWfForm()` takes the
+- **`@token`** — the token the next request sends changed: a new
+  `wfs` in an answer, or `undefined` once the run is over. It doesn't
+  fire for the start token, and never with cookie transport. It is the
+  low-level API under `persistToken`.
+- **`@link-used`** — the link token is no longer needed: the server
+  has answered it and the run is held elsewhere (the saved entry with
+  `persistToken`, or the cookie). Remove it from the URL with your
+  router. It binds the `onLinkUsed` prop, so `useWfForm()` takes the
   same callback.
   See
   [Keeping the current token across reloads](/workflows/outlets-resume#keeping-the-current-token-across-reloads)
@@ -156,7 +156,7 @@ composable's state for total layout control:
 ```vue
 <AsWfForm path="/api/wf" name="hello" :types="types">
   <template #default="{ form, state, actions }">
-    <!-- form: { def, formData, formContext, errors, key } (errors, key: since 0.1.208)
+    <!-- form: { def, formData, formContext, errors, key }
          actions: { start, submit, retry, action, supportsAction } -->
     <pre>{{ form }}</pre>
     <button :disabled="state.loading" @click="actions.retry">Retry</button>
@@ -326,10 +326,8 @@ a token:
 - **Otherwise the run's current token.** Mid-run, `start()` resumes the
   current pause, and `input` reaches the paused step as its `formData`.
 - **Nothing once the run is over** (finished, or paused out of band), so
-  `start()` begins a new run. Before 0.1.187 it resent the link or the
-  finished run's token. With cookie transport the browser still sends the
-  run's cookie until the server clears it, which `@wooksjs/event-wf` does
-  from 0.8.6.
+  `start()` begins a new run. With cookie transport the browser still
+  sends the run's cookie until the server clears it.
 
 A rolled-your-own shell. Note that the placeholder text below is just
 illustrative — `<AsWfForm>` renders an `as-form-overlay` spinner on a
@@ -428,7 +426,7 @@ So calling `wf.action('resend')` while a slow `wf.submit(...)` is
 mid-flight cancels the submit and dispatches the action. The user
 never sees a "delayed" response from the old request.
 
-The exception is cookie transport (since 0.1.187). There, a `start()`, or
+The exception is cookie transport. There, a `start()`, or
 a `retry()` of a start, waits for the request in flight to settle and then
 goes with the state it left. A start sends `{ wfid }` with the cookie, and
 a cookie whose state the in-flight request has just consumed reads as no

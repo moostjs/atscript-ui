@@ -49,8 +49,6 @@ Four aspects round-trip:
 Every URL the table writes ends in the `$snapshot` marker, so the
 default view (page 1, no filters, no sorters, no search) is `?$snapshot`
 — see [Snapshot URLs and deep links](#snapshot-urls-and-deep-links).
-Up to 0.1.138 there was no marker and the default view emitted an empty
-string.
 
 Tables that opt into
 [search-relevance suppression](/tables/sorting#search-relevance-sort-suppression)
@@ -88,8 +86,8 @@ interface UrlQuerySync {
   sorters?: boolean | string[]; // allowlist of field paths
   search?: boolean; // $search
   pagination?: boolean; // $skip + $limit
-  snapshot?: boolean; // the $snapshot marker (since 0.1.139)
-  residual?: boolean; // custom filter conditions (since 0.1.140)
+  snapshot?: boolean; // the $snapshot marker
+  residual?: boolean; // custom filter conditions
 }
 ```
 
@@ -141,8 +139,7 @@ Both behaviours:
 A marker-less URL owns every field path it mentions — in a field filter
 or inside a [custom filter condition](/tables/filtering#custom-filter-conditions):
 the baseline's filters and custom conditions on those paths give way,
-the rest of the baseline stays (since 0.1.140; field filters always
-worked this way).
+the rest of the baseline stays.
 
 `opts.mode` overrides the marker for a programmatic caller: `"replace"`
 clears like a snapshot URL, `"merge"` resets to the baseline like a
@@ -155,15 +152,9 @@ of the state they came from. `useTableUrlQuery` writes the table's
 keys as one block in the table's order, so its own URL reads back the
 way it was written.
 
-History of this behaviour: up to 0.1.136 every pass merged onto the
-current state and an empty query was skipped, so Back could not undo
-a filter. 0.1.137–0.1.138 merged on the first pass and replaced on
-every later one, so Back to a marker-less deep link lost the preset's
-criteria. Since 0.1.139 the marker decides, on every pass.
-
 ## Snapshot URLs and deep links
 
-Since 0.1.139 a URL says which of two things it is:
+A URL says which of two things it is:
 
 | URL                      | Written by                     | Filters/sorters the URL omits            |
 | ------------------------ | ------------------------------ | ---------------------------------------- |
@@ -217,7 +208,7 @@ The key is exported as `URL_SNAPSHOT_KEY` from `@atscript/ui-table`.
 
 A URL can carry filters the table's per-field model cannot express — a
 cross-field OR, a second range AND-ed onto the same field, a negated
-range. Since 0.1.140 the table keeps them as
+range. The table keeps them as
 [custom filter conditions](/tables/filtering#custom-filter-conditions):
 the rows are exactly the ones the link describes, a "Custom filter" chip
 in `<AsFilters>` shows the condition in words, and the user can remove
@@ -239,22 +230,18 @@ is then _broader_ than the link):
 
 - a piece that correlates a server-backed column with a client-owned
   (`local`) one — unreachable server-side;
-- everything, when `:url-query-sync="{ residual: false }"` — the 0.1.139
-  behaviour: nothing is carried, nothing extra is written;
+- everything, when `:url-query-sync="{ residual: false }"`: nothing is
+  carried, nothing extra is written;
 - a segment that does not parse (`?status=open&priority>>2`) — reason
   `"syntax"`, the segment in `issue.raw`; the rest of the link still
   applies. Segments split at top-level `&`, so an unbalanced group
   (`!(a=1&b=2`) is left out up to the end of the link, never cut into
-  pieces that would select fewer rows. Since 0.1.147 — before, one bad
-  segment silently dropped the whole link — and older `@uniqu/url`
-  releases rejected hand-written values such as `status=in-progress`,
-  which now parse.
+  pieces that would select fewer rows. Hand-written values such as
+  `status=in-progress` parse as they are.
 
 A piece that names a field the caller cannot read (hidden from their role,
-or gone from the schema) is dropped too, but reported as
-`@fields-dropped`. See [Fields Hidden by Role](/tables/hidden-fields#urls).
-Up to 0.1.140 a piece mixing such a field with known ones went to
-`@unsupported-filter`.
+or gone from the schema), alone or next to known fields, is dropped too, but
+reported as `@fields-dropped`. See [Fields Hidden by Role](/tables/hidden-fields#urls).
 
 Listen for the lossy pieces to tell the user:
 
@@ -275,8 +262,8 @@ the pieces and sorters on unknown fields as `unknown` / `unknownSorters`. `$in` 
 conditions. The decoding rules are on
 [Filtering](/tables/filtering#converting-a-uniquery-filter-back).
 
-In 0.1.139 every such piece was left out and reported; `@unsupported-filter`
-now fires only for pieces that are actually dropped.
+Carried conditions are not reported: `@unsupported-filter` fires only for
+pieces that are actually dropped.
 
 ## End-to-end wiring
 
@@ -324,7 +311,7 @@ A few things to note:
 
 ## Host-owned query keys
 
-Since 0.1.133 the bridge owns **only what the table reads back**: a
+The bridge owns **only what the table reads back**: a
 key is the table's iff the URL parser would consume it, or the bridge
 has written it before. Read and write therefore agree in both
 directions. Every write merges into the current `route.query`: the
@@ -336,8 +323,8 @@ place.
 Consumed, and therefore the table's to remove: the `$`-controls the
 parser actually reads (`$sort`, `$search`, `$relevance`, `$skip`,
 `$snapshot`) and
-operator-bearing filter keys (`total>100`, and since 0.1.140 groups and
-lists: `(a=1^b=2)`, `status{a,b}`) — so a deep link's sort, range filter
+operator-bearing filter keys (`total>100`, groups and lists:
+`(a=1^b=2)`, `status{a,b}`) — so a deep link's sort, range filter
 or custom condition still clears when the user clears it. A group with an
 `&` inside stays one key. A `$`-key the
 parser ignores (`$limit`, or anything of your own) stays with the

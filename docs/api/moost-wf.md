@@ -131,12 +131,12 @@ function useAtscriptWf<T extends TAtscriptTypeDef>(
 
 Validator instances are cached per `(type, opts)` pair.
 
-With moost's translator (since 0.1.165) everything it serves is in the
-request's language: the form schema, validation errors (by their code,
-before the error map is built) and the `errors` / `formMessage` you pass to
-`requireInput` (by their text). See [Translations on the server](/guide/i18n-server).
+With moost's translator everything it serves is in the request's language:
+the form schema, validation errors (by their code, before the error map is
+built) and the `errors` / `formMessage` you pass to `requireInput` (by their
+text). See [Translations on the server](/guide/i18n-server).
 
-Validation errors are keyed by dotted field path, the same map the client-side form validator builds: the first error per path wins, and a root-level error (empty path, e.g. the input is not an object) is keyed `__form` so it shows in the form banner (since 0.1.158; earlier it was keyed `""` and never displayed). Build the same map from your own `Validator` with [`validatorErrorsToMap`](/api/ui#error-map-utilities) from `@atscript/ui`.
+Validation errors are keyed by dotted field path, the same map the client-side form validator builds: the first error per path wins, and a root-level error (empty path, e.g. the input is not an object) is keyed `__form` so it shows in the form banner. Build the same map from your own `Validator` with [`validatorErrorsToMap`](/api/ui#error-map-utilities) from `@atscript/ui`.
 
 ```typescript
 import { useAtscriptWf } from "@atscript/moost-wf";
@@ -174,12 +174,12 @@ interface SerializeFormSchemaOpts {
 ```
 
 With a translator registered (moost's `setTranslator`) and a locale picked for
-the request, the schema's texts are translated and it carries `$i18n` (since
-0.1.165): one object per type and locale, so it is the same object for every
-request in that language. Without a translator the output is the untranslated
-schema, unchanged. _Since 0.1.170_ a schema in which anything was translated
-always carries `$i18n`, even an empty `{}`: it is how the client knows not to
-translate the texts again. See [Translations on the server](/guide/i18n-server).
+the request, the schema's texts are translated and it carries `$i18n`: one
+object per type and locale, so it is the same object for every request in that
+language. Without a translator the output is the untranslated schema,
+unchanged. A schema in which anything was translated always carries `$i18n`,
+even an empty `{}`: it is how the client knows not to translate the texts
+again. See [Translations on the server](/guide/i18n-server).
 
 ### `extractPassContext(type, wfContext)`
 
@@ -205,7 +205,7 @@ interface TFormActions {
 function getFormActions(type: TAtscriptAnnotatedType): TFormActions;
 ```
 
-Reads `@ui.form.action` and `@wf.action.withData`, one action per field: a field carrying both (the same id — its link label comes from `@ui.form.action`) is listed under `actionsWithData` only (since 0.1.203). Results are cached per type identity.
+Reads `@ui.form.action` and `@wf.action.withData`, one action per field: a field carrying both (the same id — its link label comes from `@ui.form.action`) is listed under `actionsWithData` only. Results are cached per type identity.
 
 ## Outlet helpers
 
@@ -262,9 +262,9 @@ function abortWf(reason: string, opts?: FinishWfOpts): void;
 ```
 
 With moost's translator both send `message.text`, button labels and
-`skipButton.label` in the request's language (each text is its own id; since
-0.1.165). The abort `reason` (a machine value), `data` and the workflow state
-are never translated.
+`skipButton.label` in the request's language (each text is its own id). The
+abort `reason` (a machine value), `data` and the workflow state are never
+translated.
 
 ### `isWfFinished(value)`
 

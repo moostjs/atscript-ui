@@ -8,7 +8,7 @@ A selection normally lists row keys, so it can only hold rows the table has
 loaded. "Select all N matching" (the Gmail pattern) selects **every row that
 matches the current filter and search** — 40 000 of them if need be — and
 runs a bulk action on that set server-side, without loading a single extra
-row. Since 0.1.147.
+row.
 
 ```vue
 <AsTableRoot url="/api/db/tables/tasks" select-all-matching>
@@ -155,7 +155,7 @@ For that, a window table that can offer it shows the header checkbox while
 partly loaded too, acting on the **cached** rows (normally it appears only
 once every row is loaded — see
 [What the header checkbox acts on](/tables/actions#what-the-header-checkbox-acts-on));
-tables without the opt-in keep the old rule.
+tables without the opt-in keep that rule.
 
 Exclusions are remembered by row identity (`preferredId`, plus any
 delegated `idMap` columns), not by object reference, so a row unticked

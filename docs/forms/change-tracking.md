@@ -20,16 +20,15 @@ and the form gives you two outputs against the data it was first handed:
 Both are revert-aware: a value edited and then edited back to its original
 drops out of the list, and the form reports itself clean again.
 
-A `decimal` or `long` value is compared by value, not by its text (since
-0.1.211): `"36"`, `"36.0"` and `"36.00"` are one number. The decimal input
+A `decimal` or `long` value is compared by value, not by its text: `"36"`,
+`"36.0"` and `"36.00"` are one number. The decimal input
 pads what it writes to the column's scale (`"36.00"` under
 `@db.column.precision 9, 2`), while a re-read row holds the store's own text,
 such as `"36"` — no change, in a nested object or an array row too. Every
 other field compares its value as it is: in a `string` field `"36"` and
-`"36.00"` differ. Before 0.1.211 the text decided, so a field saved and
-re-read with [`rebaseOnto()`](#folding-in-fresh-server-data-rebaseonto)
-stayed marked as changed, and typing the value it already showed made it a
-change again.
+`"36.00"` differ. So a `decimal` or `long` field saved and re-read with
+[`rebaseOnto()`](#folding-in-fresh-server-data-rebaseonto) is not marked as
+changed, and typing the value it already shows is no change.
 
 ## Opt in
 
@@ -70,8 +69,8 @@ successful save with [`rebase()`](#after-a-successful-save-rebase).
 
 `createAsFormDef()` seeds the container with the type's defaults right away,
 so a fetch-then-fill page assigns the loaded row into a container that already
-holds data. Since 0.1.134 replacing the container's `value` **while the form
-is clean** re-captures the baseline onto the new value. You can mount
+holds data. Replacing the container's `value` **while the form is clean**
+re-captures the baseline onto the new value. You can mount
 `<AsForm>` immediately and fill it whenever the request resolves — no `v-if`
 gate, and the form is not born dirty against the defaults.
 
@@ -83,7 +82,7 @@ discard the edits, or
 [`rebaseOnto()`](#folding-in-fresh-server-data-rebaseonto) to keep them on top
 of the new row.
 
-Since 0.1.177 a swap that lands a different union variant — a fresh copy
+A swap that lands a different union variant — a fresh copy
 of the loaded row assigned after the user switched a union, a loaded row whose
 variant differs from the seeded default — remounts the fields, so the
 variant picker shows the variant of the new data. The variant is read from
@@ -221,16 +220,16 @@ defineShortcuts({
 });
 ```
 
-With vunor 0.5.2, `""` drops the built-in classes under the key — and under
-every key nested below it, so `"[&:is([data-dirty])]:": ""` drops both the
-`scope-primary` tint and the rail — and `replaceShortcut("…")` puts yours in
-their place. A plain string is appended after the built-in classes instead, and
-wins only where it outranks them in the CSS — see
+`""` drops the built-in classes under the key — and under every key nested below
+it, so `"[&:is([data-dirty])]:": ""` drops both the `scope-primary` tint and the
+rail — and `replaceShortcut("…")` puts yours in their place. A plain string is
+appended after the built-in classes instead, and wins only where it outranks
+them in the CSS — see
 [the key mechanic](/styling/shortcuts#the-key-mechanic-append-clear-or-replace).
 
 ### Sections light up too
 
-_Since 0.1.133._ `AsObject`, `AsArray` and `AsTuple` forward their dirty flag into
+`AsObject`, `AsArray` and `AsTuple` forward their dirty flag into
 `AsCollapsible`, which paints `data-dirty=""` on **two** nodes: the section root
 (`as-collapsible-section` / `as-collapsible-island`) and its heading
 (`as-collapsible-title` / `as-collapsible-title-nested`). Nothing else inside
@@ -251,7 +250,7 @@ Pass `:is-dirty` yourself if you render `AsCollapsible` directly — see
 
 ### Announcing it to screen readers
 
-_Since 0.1.133._ The rail is a purely visual cue, so `AsFieldShell` also renders a visually
+The rail is a purely visual cue, so `AsFieldShell` also renders a visually
 hidden status node while the field is dirty:
 
 ```html
@@ -404,12 +403,12 @@ that fails loudly at development time.
 
 A parent that owns `<AsForm>` via a template ref gets the tracking surface
 on the instance, alongside the form's own controls. Type the ref with
-`AsFormExposed<typeof formData>` (since 0.1.182):
+`AsFormExposed<typeof formData>`:
 
 ```ts
 asForm.value.submit(); // validate + @submit / @error → { ok: true, data } | { ok: false, errors }
 asForm.value.reset(); // fields back to a new form's values (also re-baselines)
-asForm.value.revert(); // fields back to the baseline — discards unsaved edits (since 0.1.196)
+asForm.value.revert(); // fields back to the baseline — discards unsaved edits
 asForm.value.isDirty; // boolean
 asForm.value.changes; // readonly FormFieldChange[]
 asForm.value.getPatch(opts?); // @atscript/db patch
@@ -443,7 +442,7 @@ unsaved edits away instead, call [`revert()`](#discard-changes-revert).
 
 ## Discard changes — `revert()` {#discard-changes-revert}
 
-_Since 0.1.196._ `revert()` throws the user's unsaved edits away: the form's
+`revert()` throws the user's unsaved edits away: the form's
 fields go back to the baseline — the loaded row, or the data the last
 `rebase()` or `rebaseOnto()` made the baseline. Like `reset()`, it is in every
 slot's props, on the template ref and on the `useAsForm()` return.
@@ -581,13 +580,12 @@ prompt).
 
 Opt out for a specific call with `getPatch({ cas: false })`.
 
-_Since 0.1.190_ (`@atscript/db` 0.1.196+): on a store that issues its own
-row version — for example an HTTP entity tag — the version field is a
-string with `@db.column.version.token` as well, and `$cas` carries the
-baseline token: `{ note: "…", $cas: { etag: 'W/"a1"' } }`. A patch that
-changes only a navigation field the form renders (relation data, no column
-of the row itself) carries no `$cas` on such a field: the server refuses
-that combination. Integer versions are unchanged.
+On a store that issues its own row version — for example an HTTP entity tag —
+the version field is a string with `@db.column.version.token` as well, and
+`$cas` carries the baseline token: `{ note: "…", $cas: { etag: 'W/"a1"' } }`. A
+patch that changes only a navigation field the form renders (relation data, no
+column of the row itself) carries no `$cas` on such a field: the server refuses
+that combination. Integer versions work as above.
 
 ::: tip See also
 For the full OCC story — version-column schema sync, catching the
@@ -631,16 +629,6 @@ below the first repeat of a recursive type. A `'merge'` object inside an
 object sent whole (a replaced parent, a `T | null` field) still keeps what
 the patch leaves out, so a field cleared there goes out as `null`.
 
-Since 0.1.178; it needs `@atscript/db` 0.1.184 or later installed next to
-the form. Before, the diff sent part of an object in places the server
-validates it in full, and the patch was rejected: a `@db.encrypted` field
-given `'merge'` through `annotate`, a recursive merge type below its first
-repeat, and a labelled object inside an inlined object without `merge`. A
-field cleared in a `'merge'` object inside an object sent whole kept its
-stored value. An older server accepts the patches of a 0.1.178 form too —
-they only hold more complete objects — but keeps a field cleared below the
-first repeat of a recursive merge type.
-
 ### Arrays — keyed diff, with fallbacks
 
 For a **keyed** array (items carry a key), the diff is fine-grained:
@@ -654,17 +642,17 @@ would name (an updated, removed or inserted one) lacks any of its key values
 (`null` / missing). With several `@expect.array.key` fields one missing value
 is enough — e.g. a stored row whose `warehouse` column is NULL, edited or
 removed: under `$replace` the db validates the whole array and reports the
-missing field on its own path (since 0.1.176 — before, the row went into the
-key operators, which the db refuses: `PATCH_KEY_REQUIRED`). A stored row with
-an incomplete key that the user leaves alone does not stop other rows' edits
-from being key operators, and a row the user adds holds `""` keys until
-filled in — present values, so it stays `$insert`. A row appended at the end
+missing field on its own path. A stored row with an incomplete key that the user
+leaves alone does not stop other rows' edits from being key operators, and a row
+the user adds holds `""` keys until filled in — present values, so it stays
+`$insert`. A row appended at the end
 stays `$insert`.
 Unkeyed / primitive arrays always `$replace` (a `uniqueItems` primitive
 array may use by-value `$insert`/`$remove` instead).
 
 A `$update` item follows the array field's patch strategy — the same rule
-as nested objects:
+as nested objects (see
+[array patch operators](https://db.atscript.dev/api/update-patch)):
 
 - **Default (replace)** — `@atscript/db` replaces the matched item with the
   `$update` item, so the patch carries the **whole current item**: edit one
@@ -687,38 +675,22 @@ Under the default strategy a cleared field travels as the form holds it
 turned off with the optional toggle, or emptied on a create form or in the
 technical mode — it is `undefined` and left out of the item; emptied on a
 required field, or on an optional one in a business edit form, it holds
-`""` or `null`, sent as is. Before 0.1.176 an emptied text input held
-`""` on optional fields too, and was sent as `""`.
+`""` or `null`, sent as is.
 
-Unset is one value to the diff (since 0.1.176): `null`, `undefined` and a
-missing field are equal at any depth, so a row field loaded as `null` that
-the form now holds as `undefined` changes nothing — in keyed and unkeyed
-arrays alike (before 0.1.176 the row went out as a `$update`, an unkeyed
-array was re-sent whole as `$replace`). `""` is a value, not unset — but a
-field stored unset that now holds `""` is no change either, at any depth
-(since 0.1.205): an optional text emptied on a business edit form, or typed
-into and emptied again. A stored `""` that the form now holds unset is a
-change, sent as `null`.
-
-Since 0.1.175 — earlier versions always sent the key plus the changed
-fields, which the db rejects under the default strategy when the item has
-other required fields (400 `PATCH_FIELD_REQUIRED`), or applies by dropping
-the item's unchanged optional fields; and some reorders were sent as
-operators that stored a different order. Whole items need
-**`@atscript/db` 0.1.180 or later on the server**: earlier versions merged
-`$update` items on the SQL and in-memory adapters, so a field left out of
-the item was not cleared. An array whose items hold a display-only
-(`phantom`) field, such as a paragraph or an action, needs 0.1.181: before
-it the db asked for that field in every `$update` item. See
-[array patch operators](https://db.atscript.dev/api/update-patch).
+Unset is one value to the diff: `null`, `undefined` and a missing field are
+equal at any depth, so a row field loaded as `null` that the form now holds
+as `undefined` changes nothing — in keyed and unkeyed arrays alike. `""` is
+a value, not unset — but a field stored unset that now holds `""` is no
+change either, at any depth: an optional text emptied on a business edit
+form, or typed into and emptied again. A stored `""` that the form now holds
+unset is a change, sent as `null`.
 
 A `@db.json` or `@db.encrypted` field is stored as one value, which takes no
 array operations, so a changed `@db.json` or `@db.encrypted` array is sent
 **whole** as a plain array (`null` when cleared) — and an array inside a
 `@db.json` object is sent with the whole object. An array inside an inlined
 object without `merge` is sent with its whole sub-object, like any other leaf
-there. Since 0.1.164 for `@db.json` and 0.1.179 for `@db.encrypted` (earlier
-versions sent operations the db rejected).
+there.
 
 A form type that declares a field **by reference** to a table's field
 (`synonyms: Product.synonyms`) must restate `@db.json`, `@db.encrypted` and

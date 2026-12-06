@@ -144,7 +144,7 @@ when resolved from a unit annotation.
 `AsDecimal` reads both — outgoing values are padded to `scale`, and the input
 shows and edits at the currency's digits capped at `scale`
 ([`resolveMeasurement`](/api/ui#misc-utilities), the table cells' rule too).
-A stored digit is never cut on display or edit (since 0.1.208): a value
+A stored digit is never cut on display or edit: a value
 holding more digits shows and edits with them, up to `scale` — or all of them
 without `@db.column.precision` — so `0.1234` in a `USD` field stays `0.1234`; a
 new value pads to the currency's `2`. A switch to a currency with fewer digits
@@ -171,9 +171,9 @@ publishedAt?: number.timestamp
 ```
 
 A timestamp field (`number.timestamp`) routes through `datetime` in the default
-types map, as does a `string.isoDate` (a `string.date` routes through `date`;
-since 0.1.211); pair with `@ui.form.type 'date'` to get a date-only renderer. A new
-form leaves it unset (since 0.1.209; see
+types map, as does a `string.isoDate` (a `string.date` routes through
+`date`); pair with `@ui.form.type 'date'` to get a date-only renderer. A new
+form leaves it unset (see
 [`createFormData`](/api/ui#createformdata-type-resolver)).
 
 The timezone is **not** owned by `provideAsLocale` — only the language. For

@@ -13,26 +13,26 @@ Built-in cells, custom cell dispatch, slot API, locale.
 
 ## Default cell type map
 
-| Cell type   | Default component  | Render                                                                                                                            |
-| ----------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `text`      | `AsTableCellValue` | `state.cellText` (`formatCellText`).                                                                                              |
-| `enum`      | `AsTableCellValue` | Enum label (lookup `column.options`).                                                                                             |
-| `ref`       | `AsTableCellValue` | The key with its text: the dictionary's `@ui.dict.label` (0.1.207+, looked up) or the row's `@ui.valueLabel` sibling.             |
-| `boolean`   | `AsTableCellValue` | Option label: `@ui.literalLabel` or `Yes` / `No` (0.1.207+: a boolean reads `Yes` / `No` in ANY column).                          |
-| `number`    | `AsCellNumber`     | Locale number with currency (`Intl.NumberFormat`), precision, unit (`12.5 kg`). Right-aligned, tabular-nums.                      |
-| `date`      | `AsCellDate`       | Date-only via `Intl.DateTimeFormat`. Default for `string.date` (0.1.211+; was `text`). Same day in any zone (0.1.208+, `toDate`). |
-| `datetime`  | `AsCellDate`       | Date + time-of-day. Default for `number.timestamp`, `string.isoDate` (0.1.211+). Timezone from `useCellLocale`.                   |
-| `relative`  | `AsCellDate`       | "3 hours ago" (largest unit reached, `Intl.RelativeTimeFormat`).                                                                  |
-| `array`     | `AsCellArray`      | Primitive arrays → chips from `state.cellItems` (item words); complex arrays → JSON popover.                                      |
-| `object`    | `AsCellJson`       | JSON tree popover.                                                                                                                |
-| `union`     | `AsCellUnion`      | Per-row dispatcher: primitive / array / object branches; switches subtree per row.                                                |
-| `__actions` | `AsRowActions`     | Synthesized row-actions pseudo-column. See [actions-selection.md](actions-selection.md).                                          |
+| Cell type   | Default component  | Render                                                                                                       |
+| ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `text`      | `AsTableCellValue` | `state.cellText` (`formatCellText`).                                                                         |
+| `enum`      | `AsTableCellValue` | Enum label (lookup `column.options`).                                                                        |
+| `ref`       | `AsTableCellValue` | The key with its text: the dictionary's `@ui.dict.label` (looked up) or the row's `@ui.valueLabel` sibling.  |
+| `boolean`   | `AsTableCellValue` | Option label: `@ui.literalLabel` or `Yes` / `No` (a boolean reads `Yes` / `No` in ANY column).               |
+| `number`    | `AsCellNumber`     | Locale number with currency (`Intl.NumberFormat`), precision, unit (`12.5 kg`). Right-aligned, tabular-nums. |
+| `date`      | `AsCellDate`       | Date-only via `Intl.DateTimeFormat`. Default for `string.date`. Same day in any zone (`toDate`).             |
+| `datetime`  | `AsCellDate`       | Date + time-of-day. Default for `number.timestamp`, `string.isoDate`. Timezone from `useCellLocale`.         |
+| `relative`  | `AsCellDate`       | "3 hours ago" (largest unit reached, `Intl.RelativeTimeFormat`).                                             |
+| `array`     | `AsCellArray`      | Primitive arrays → chips from `state.cellItems` (item words); complex arrays → JSON popover.                 |
+| `object`    | `AsCellJson`       | JSON tree popover.                                                                                           |
+| `union`     | `AsCellUnion`      | Per-row dispatcher: primitive / array / object branches; switches subtree per row.                           |
+| `__actions` | `AsRowActions`     | Synthesized row-actions pseudo-column. See [actions-selection.md](actions-selection.md).                     |
 
-**One cell text (since 0.1.207).** `AsTableCellValue` (also inlined by `AsTableRow`), `AsCellNumber`, `AsCellDate` (keeps its ISO `title`) and `AsCellUnion`'s primitive branch render `useCellText().cellText(row, column)` = the context's `state.cellText(row, column)` = `formatCellText(column, row, state.textOptions.value)` from `@atscript/ui-table` (`state.textOptions`: `{ locale: cell locale, timeZone: state.timeZone, t, valueText: state.valueText }` — the ONE options source of cells, filter chips, date pills and export; also a root slot prop). `AsCellArray` and `AsCellUnion`'s array branch render one chip per `state.cellItems(row, column)` (`formatCellItems`: each item's words — option labels, `Yes`/`No`, codes with dictionary text; `undefined` unless a non-empty array of strings/numbers/booleans). `useCellText()` returns `{ cellText, cellItems }` (`CellTexts`) — destructure it. Outside a table context (bare `AsTableBase`) it writes the same rule in the cell locale and its zone, without dictionary texts (`@ui.valueLabel` siblings still show). `formatCellValue` is gone (0.1.207) — use `formatCellText(column, row, opts?)` (re-exported by vue-table). The stock cells work without a table context — they just get no dictionary texts; mount them under `AsTableRoot` / `provideTableContext` (in tests too) for dictionary texts.
+**One cell text.** `AsTableCellValue` (also inlined by `AsTableRow`), `AsCellNumber`, `AsCellDate` (keeps its ISO `title`) and `AsCellUnion`'s primitive branch render `useCellText().cellText(row, column)` = the context's `state.cellText(row, column)` = `formatCellText(column, row, state.textOptions.value)` from `@atscript/ui-table` (`state.textOptions`: `{ locale: cell locale, timeZone: state.timeZone, t, valueText: state.valueText }` — the ONE options source of cells, filter chips, date pills and export; also a root slot prop). `AsCellArray` and `AsCellUnion`'s array branch render one chip per `state.cellItems(row, column)` (`formatCellItems`: each item's words — option labels, `Yes`/`No`, codes with dictionary text; `undefined` unless a non-empty array of strings/numbers/booleans). `useCellText()` returns `{ cellText, cellItems }` (`CellTexts`) — destructure it. Outside a table context (bare `AsTableBase`) it writes the same rule in the cell locale and its zone, without dictionary texts (`@ui.valueLabel` siblings still show). `formatCellText(column, row, opts?)` is re-exported by vue-table. The stock cells work without a table context — they just get no dictionary texts; mount them under `AsTableRoot` / `provideTableContext` (in tests too) for dictionary texts.
 
-**Time zone (0.1.207+).** `state.timeZone` = the `timeZone` option, else the cell locale's zone — in EVERY table, a local-mode `<AsTableRoot :rows>` too (before, its chips / date inputs used the browser zone). `weekStart` likewise defaults from the cell locale's language. Cells, chips and date inputs all read `state.timeZone`; `<AsTableRoot>` re-provides the cell locale to its subtree with the table's zone.
+**Time zone.** `state.timeZone` = the `timeZone` option, else the cell locale's zone — in EVERY table, a local-mode `<AsTableRoot :rows>` too. `weekStart` likewise defaults from the cell locale's language. Cells, chips and date inputs all read `state.timeZone`; `<AsTableRoot>` re-provides the cell locale to its subtree with the table's zone.
 
-**Code with its text.** `formatCellText` = core `displayValue` (option label → `Yes`/`No` → code with text) with the number/date text as the code's written form: the text is `ColumnDef.valueLabel`'s row text (`@ui.valueLabel` — `createTableDef` sets `{ path, arrangement }`, the sibling's full path, and appends it to `selectWith`; wins even when empty), else `opts.valueText(column, value)`. `state.valueText(column, value)` → `ValueText | undefined`: with `column.valueHelpInfo`, the dictionary label (`@ui.valueHelp.label`, else `@ui.dict.label`) via `valueHelpText` — one batched `$in` lookup per dictionary per tick, cached; the state preloads each landed page / window range (`loadValueTexts`, one request per labelled column per range — never per scroll step); `undefined` while loading / none → the code alone. `state.valueText(column, value, { peek: true })` reads only known texts (the filter dialog's draft chips — no lookup per keystroke). Reactive (renders re-run on arrival or cache drop). A custom cell: `useCellText()`, or `valueText` + `displayValue` / `arrangeText` from `@atscript/ui`. Failure / caching rules: [atscript-ui-forms actions-refs.md](../../atscript-ui-forms/references/actions-refs.md#code-with-its-text--dictionary-label-since-01207--uivaluelabel-since-01190).
+**Code with its text.** `formatCellText` = core `displayValue` (option label → `Yes`/`No` → code with text) with the number/date text as the code's written form: the text is `ColumnDef.valueLabel`'s row text (`@ui.valueLabel` — `createTableDef` sets `{ path, arrangement }`, the sibling's full path, and appends it to `selectWith`; wins even when empty), else `opts.valueText(column, value)`. `state.valueText(column, value)` → `ValueText | undefined`: with `column.valueHelpInfo`, the dictionary label (`@ui.valueHelp.label`, else `@ui.dict.label`) via `valueHelpText` — one batched `$in` lookup per dictionary per tick, cached; the state preloads each landed page / window range (`loadValueTexts`, one request per labelled column per range — never per scroll step); `undefined` while loading / none → the code alone. `state.valueText(column, value, { peek: true })` reads only known texts (the filter dialog's draft chips — no lookup per keystroke). Reactive (renders re-run on arrival or cache drop). A custom cell: `useCellText()`, or `valueText` + `displayValue` / `arrangeText` from `@atscript/ui`. Failure / caching rules: [atscript-ui-forms actions-refs.md](../../atscript-ui-forms/references/actions-refs.md#code-with-its-text--dictionary-label--uivaluelabel).
 
 ## Resolution order
 
@@ -40,7 +40,7 @@ Built-in cells, custom cell dispatch, slot API, locale.
 2. `column.type` → `ctx.types[type]`
 3. Fallback → `AsTableCellValue`
 
-The same order as form fields — `resolveComponent(entry, maps)` in `@atscript/ui` (0.1.208+). A custom table resolves a column's component with `resolveCellComponent(column, useTableContext())` from `@atscript/vue-table` (the `__actions` column included).
+The same order as form fields — `resolveComponent(entry, maps)` in `@atscript/ui`. A custom table resolves a column's component with `resolveCellComponent(column, useTableContext())` from `@atscript/vue-table` (the `__actions` column included).
 
 ```atscript
 @db.table 'orders'
@@ -84,9 +84,9 @@ Locale-aware decimal formatter. Reads:
 | Unit (fixed / per-row)  | `@db.unit 'kg'` / `@db.unit.ref 'unit'`   | `unitCode` / `unitRefField` |
 | Precision scale         | `@db.column.precision 2`                  | `precisionScale`            |
 
-Unit: the number in the cell locale, a space, the unit code as declared (`12.5 kg`) — never `Intl.NumberFormat`'s `style: "unit"` (a unit is a free code). Money: CLDR currency fraction digits, capped at `precisionScale` (0.1.208+: a `USD` column of scale `0` shows `$12`); a value with more digits keeps them — never rounded (0.1.205+). A `.ref` (currency / unit) is read next to the amount: `price.currency` for a `price.amount` column (0.1.208+; it read the row's top level before), and fetched with the column even when its own column is hidden (`createTableDef` appends it to `selectWith`, 0.1.208+). Same rule as a form field: `resolveMeasurement` (`@atscript/ui`). Non-finite raw values render the source string so malformed decimals stay visible. Internally delegates to `formatDecimalForDisplay` from `@atscript/ui`.
+Unit: the number in the cell locale, a space, the unit code as declared (`12.5 kg`) — never `Intl.NumberFormat`'s `style: "unit"` (a unit is a free code). Money: CLDR currency fraction digits, capped at `precisionScale` (a `USD` column of scale `0` shows `$12`); a value with more digits keeps them — never rounded. A `.ref` (currency / unit) is read next to the amount: `price.currency` for a `price.amount` column, and fetched with the column even when its own column is hidden (`createTableDef` appends it to `selectWith`). Same rule as a form field: `resolveMeasurement` (`@atscript/ui`). Non-finite raw values render the source string so malformed decimals stay visible. Internally delegates to `formatDecimalForDisplay` from `@atscript/ui`.
 
-`decimal` and `long` columns (`type: 'number'`) arrive as TEXT and display from that text, never through a JS number (0.1.205+, here and in `AsTableCellValue`): no rounding (long > 2^53, decimal > 15 significant digits); without `@db.column.precision` a decimal keeps the served fraction digits (`"12.50"` from PostgreSQL / MySQL). A currency amount too (`"12.505"` USD → `$12.505`). A custom cell must not `Number()` them either.
+`decimal` and `long` columns (`type: 'number'`) arrive as TEXT and display from that text, never through a JS number (here and in `AsTableCellValue`): no rounding (long > 2^53, decimal > 15 significant digits); without `@db.column.precision` a decimal keeps the served fraction digits (`"12.50"` from PostgreSQL / MySQL). A currency amount too (`"12.505"` USD → `$12.505`). A local sort orders them by value, not by text. A custom cell must not `Number()` them either.
 
 ### AsCellDate
 
@@ -98,14 +98,14 @@ Three sub-modes based on `column.type`:
 
 Reads the zone from `state.timeZone` (the `timeZone` option, else `useCellLocale().timezone`; omitted → browser default). `title` attribute always carries the canonical ISO string for e2e tests.
 
-Renders blank for null-like values (`null` / `undefined` / `""` / unparseable) **and** for the Unix epoch sentinel — an instant at exactly `0` (the number, a `Date`, an ISO text). A backend that stores "no date" as epoch 0 gets an empty cell, not `Jan 01, 1970`; a form date input blanks it too (0.1.208+, `toDate`'s rule). The calendar date `"1970-01-01"` is a real day and shows (0.1.208+; it was blank). `cellDate(value)` (`@atscript/ui-table`) is the `Date`: a date-only value is midnight UTC of its day (0.1.208+) — format it in UTC, or read `toDate(value).dateOnly`.
+Renders blank for null-like values (`null` / `undefined` / `""` / unparseable) **and** for the Unix epoch sentinel — an instant at exactly `0` (the number, a `Date`, an ISO text). A backend that stores "no date" as epoch 0 gets an empty cell, not `Jan 01, 1970`; a form date input blanks it too (`toDate`'s rule). The calendar date `"1970-01-01"` is a real day and shows. `cellDate(value)` (`@atscript/ui-table`) is the `Date`: a date-only value is midnight UTC of its day — format it in UTC, or read `toDate(value).dateOnly`.
 
 ### AsCellArray
 
 Branches on element type:
 
 - Empty array → empty cell.
-- All primitive elements → chip list `<span class="as-cell-chips">`, one chip per `state.cellItems(row, column)` text (0.1.207+: option labels, `Yes`/`No`, dictionary texts).
+- All primitive elements → chip list `<span class="as-cell-chips">`, one chip per `state.cellItems(row, column)` text (option labels, `Yes`/`No`, dictionary texts).
 - Any complex element → `<AsCellJsonPopover>` with `[N]` count.
 
 ### AsCellJson
@@ -114,7 +114,7 @@ Object → JSON tree popover via `<AsCellJsonPopover>`. Non-object values render
 
 ### AsCellUnion
 
-Per-row dispatcher: inspects `getCellValue(row, column.path)`, picks one of `array-chips` / `array-json` / `array-empty` / `object` / `primitive`, and renders the matching sub-component. Its array chips are `state.cellItems` (option labels since 0.1.207, like `AsCellArray`). Use for fields whose `.as` type is a union of disparate shapes.
+Per-row dispatcher: inspects `getCellValue(row, column.path)`, picks one of `array-chips` / `array-json` / `array-empty` / `object` / `primitive`, and renders the matching sub-component. Its array chips are `state.cellItems` (option labels, like `AsCellArray`). Use for fields whose `.as` type is a union of disparate shapes.
 
 ### AsRowActions
 
@@ -244,11 +244,11 @@ For numeric cells, write `cellText(row, column)` so currency / precision / unit 
 
 Slot scope-name uses the column path verbatim (dots included): `<template #cell-address.city="...">`. Slots win over the cell-component dispatch for matched columns.
 
-An explicit `#header-<colPath>` slot also renders for a fixed (synthesised) column such as `__actions`; only its default header stays blank. Since 0.1.133.
+An explicit `#header-<colPath>` slot also renders for a fixed (synthesised) column such as `__actions`; only its default header stays blank.
 
-Client-owned [display columns](customization.md#display-only-columns-displaycolumns-since-01134) dispatch through the same three rules. Nothing on the server backs them, so `getCellValue(row, path)` is usually `undefined` and the default `AsTableCellValue` renders an empty cell — always give them a `#cell-<key>` slot, a `component`, or a `type`.
+Client-owned [display columns](customization.md#display-only-columns-displaycolumns) dispatch through the same three rules. Nothing on the server backs them, so `getCellValue(row, path)` is usually `undefined` and the default `AsTableCellValue` renders an empty cell — always give them a `#cell-<key>` slot, a `component`, or a `type`.
 
-### Interactive controls inside a cell (since 0.1.133)
+### Interactive controls inside a cell
 
 Table keyboard nav leaves Enter and Space to an interactive element under the event target: `button`, `a[href]`, `input`, `select`, `textarea`, `summary`, `[contenteditable]` (not `="false"`), or `role` in `button` / `link` / `checkbox` / `menuitem` / `switch` / `tab` / `option`. No `preventDefault`, no row activation, no selection toggle. The walk stops at the `td` / `th` / `tr` / `tbody` boundary.
 
@@ -262,19 +262,19 @@ Opt a control back OUT with `data-as-nav-keys` — Enter then reaches the row's 
 </template>
 ```
 
-Mechanism: `handleNavKey()` always applies the guard — there is no opt-out flag. The walk runs from `event.target` up to `event.currentTarget` (the element the handler is bound on), so `useTableNavBridge` on an external search input is immune by construction: its handler sits ON the input, target and boundary are the same element, and the walk never starts. Enter in the search box still fires the main action. Since 0.1.133.
+Mechanism: `handleNavKey()` always applies the guard — there is no opt-out flag. The walk runs from `event.target` up to `event.currentTarget` (the element the handler is bound on), so `useTableNavBridge` on an external search input is immune by construction: its handler sits ON the input, target and boundary are the same element, and the walk never starts. Enter in the search box still fires the main action.
 
 ## Per-cell styling annotations
 
 Static annotations (resolved once per column, cached):
 
-| Annotation                       | Effect                                                                                                                                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ui.table.classes "name"`       | Add CSS class. Repeatable.                                                                                                                                                                |
-| `@ui.table.styles "color: red"`  | Inline style.                                                                                                                                                                             |
-| `@ui.table.attr "title", "hint"` | HTML attribute. Repeatable; key/value pairs.                                                                                                                                              |
-| `@ui.table.width "8em"`          | Default column width (rendered if not user-resized).                                                                                                                                      |
-| `@ui.table.fill`                 | Column takes the spare width of a wide table (no filler column); its width is its minimum, the table scrolls sideways rather than squeeze columns. First visible one wins. Since 0.1.201. |
+| Annotation                       | Effect                                                                                                                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ui.table.classes "name"`       | Add CSS class. Repeatable.                                                                                                                                                 |
+| `@ui.table.styles "color: red"`  | Inline style.                                                                                                                                                              |
+| `@ui.table.attr "title", "hint"` | HTML attribute. Repeatable; key/value pairs.                                                                                                                               |
+| `@ui.table.width "8em"`          | Default column width (rendered if not user-resized).                                                                                                                       |
+| `@ui.table.fill`                 | Column takes the spare width of a wide table (no filler column); its width is its minimum, the table scrolls sideways rather than squeeze columns. First visible one wins. |
 
 Without `@ui.table.width`, `computeDefaultColumnWidth` derives the default from the type (`@expect.maxLength` for text, the longest option label for booleans and enums), widened to fit the header label (label length × 8px + 48px), clamped to 64–320px.
 
@@ -300,7 +300,7 @@ Function expressions run with this scope (`state.cellBindings` builds it; `t` = 
 }
 ```
 
-Available variables: `row.<field>` (current row), `ctx.searchTerm`, `ctx.filters`, `ctx.sorters`, `ctx.rowIndex`, `t`. A custom renderer binds them with `v-bind="state.cellBindings(row, column, index)"` (0.1.208+; `index` = `ctx.rowIndex`) — a frozen empty object for a column with none. Static-only columns reuse a cached object.
+Available variables: `row.<field>` (current row), `ctx.searchTerm`, `ctx.filters`, `ctx.sorters`, `ctx.rowIndex`, `t`. A custom renderer binds them with `v-bind="state.cellBindings(row, column, index)"` (`index` = `ctx.rowIndex`) — a frozen empty object for a column with none. Static-only columns reuse a cached object.
 
 ```atscript
 @db.table 'orders'

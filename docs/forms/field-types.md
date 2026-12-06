@@ -80,24 +80,28 @@ extractor treats the call as "all defaults".
 `createFormDef` maps atscript primitive types onto these keys without
 any annotation:
 
-| `.as` type                 | → field type  | Notes                                                                         |
-| -------------------------- | ------------- | ----------------------------------------------------------------------------- |
-| `string`                   | `text`        | also `string.email`, `string.url`, `string.uuid`, …                           |
-| `number`                   | `number`      | use `@db.column.precision` for decimal placement                              |
-| `decimal`                  | `decimal`     | the value is text (`"12.50"`); since 0.1.205 a `@meta.default` keeps its text |
-| `long`                     | `text`        | since 0.1.205: the value stays canonical integer text, never a JS number      |
-| `boolean`                  | `checkbox`    | tri-state only for a technical optional boolean                               |
-| `number.timestamp`         | `datetime`    | epoch milliseconds; a new form leaves it unset (since 0.1.209)                |
-| `string.date`              | `date`        | since 0.1.211: a picked day is `YYYY-MM-DD`                                   |
-| `string.isoDate`           | `datetime`    | since 0.1.211: a picked moment is an ISO instant (`…Z`)                       |
-| `Date`                     | `date`        | flip to `datetime` / `time` with `@ui.form.type`                              |
-| `T[]`                      | `array`       | item type recurses                                                            |
-| `('a' \| 'b')[]`           | `multiselect` | array of a literal union — options extracted from the item type               |
-| `T[]` + `@ui.form.options` | `multiselect` | primitive-item array with an option list — `T` is `string` or `number`        |
-| `[A, B]`                   | `tuple`       | fixed-length positional                                                       |
-| `A \| B \| C`              | `union`       | discriminated union by required-prop fingerprint                              |
-| `{ … }`                    | `object`      | nested structure — renders via AsObject                                       |
-| `RefToTable`               | `ref`         | only when `@db.rel.FK` + `@db.http.path` are present                          |
+| `.as` type                 | → field type  | Notes                                                                  |
+| -------------------------- | ------------- | ---------------------------------------------------------------------- |
+| `string`                   | `text`        | also `string.email`, `string.url`, `string.uuid`, …                    |
+| `number`                   | `number`      | use `@db.column.precision` for decimal placement                       |
+| `decimal`                  | `decimal`     | the value is text (`"12.50"`); a `@meta.default` keeps its text        |
+| `long`                     | `text`        | the value stays canonical integer text, never a JS number              |
+| `boolean`                  | `checkbox`    | tri-state only for a technical optional boolean                        |
+| `number.timestamp`         | `datetime`    | epoch milliseconds; a new form leaves it unset                         |
+| `string.date`              | `date`        | a picked day is `YYYY-MM-DD`                                           |
+| `string.isoDate`           | `datetime`    | a picked moment is an ISO instant (`…Z`)                               |
+| `Date`                     | `date`        | flip to `datetime` / `time` with `@ui.form.type`                       |
+| `T[]`                      | `array`       | item type recurses                                                     |
+| `('a' \| 'b')[]`           | `multiselect` | array of a literal union — options extracted from the item type        |
+| `T[]` + `@ui.form.options` | `multiselect` | primitive-item array with an option list — `T` is `string` or `number` |
+| `[A, B]`                   | `tuple`       | fixed-length positional                                                |
+| `A \| B \| C`              | `union`       | discriminated union by required-prop fingerprint                       |
+| `{ … }`                    | `object`      | nested structure — renders via AsObject                                |
+| `RefToTable`               | `ref`         | only when `@db.rel.FK` + `@db.http.path` are present                   |
+
+A picked day is committed as `YYYY-MM-DD`. A `string.date` whose own
+`@expect.pattern` takes another format declares `@ui.form.type 'text'` (or
+`@ui.type 'text'`, which a table honours too) to keep a text box.
 
 `string.email` carries the `email` format constraint through to the
 atscript validator; the rendered control is still a `text` input. Use
@@ -167,7 +171,7 @@ For **custom** renderers — anything outside the built-in id list — use
 `@ui.form.type 'tags'` on a `string[]` (or `number[]`) lets the user type
 the values — synonyms, keywords, e-mail lists. A `multiselect` with no
 options to pick from (no `@ui.form.options`, no `@ui.form.fn.options`, no
-literal-union items) gets the same renderer. Since 0.1.164.
+literal-union items) gets the same renderer.
 
 ```atscript
 @ui.form.type 'tags'

@@ -25,12 +25,8 @@ normalized (`@normalize.*` applied) and without the navigation fields the form
 leaves out — but **not validated**: an action is not a submit, so it fires
 whatever the user has typed so far
 ([Normalized before validation](/forms/validation#normalized-before-validation)).
-The form itself keeps what the user typed.
-
-::: warning BREAKING
-Since 0.1.168 `action` and `unsupported-action` carry this normalized data;
-before, they carried the raw form value.
-:::
+The form itself keeps what the user typed. `unsupported-action` carries the
+same normalized data.
 
 ```vue
 <script setup lang="ts">
@@ -60,7 +56,7 @@ see [`AsForm`](/api/vue-form#asform) emits.
 
 ## Fire an action from the host
 
-_Since 0.1.168._ A template ref to `<AsForm>` exposes `action(name)`: it fires
+A template ref to `<AsForm>` exposes `action(name)`: it fires
 a form action as its button would — `action` (or `unsupported-action` for an
 id the form doesn't declare) is emitted with the same normalized data.
 

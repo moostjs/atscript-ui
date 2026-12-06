@@ -74,6 +74,11 @@ against the current data shape. The first variant whose required props
 all appear in the data wins. If the data is `null`/`undefined`,
 detection returns index 0 (the first variant).
 
+An item the user adds to an array of a union, and a variant the user
+switches to, keep that variant even while the value does not show it yet —
+an object whose fields start unset, a tuple of unset dates. Detection by
+required props applies to the data the form receives.
+
 This is what "fingerprinting" means in the schema comment — variants
 need a distinct required-prop set to be unambiguously detectable.
 Avoid sibling variants that share their required-prop fingerprint.
@@ -181,7 +186,7 @@ function pick(index: number) {
 </template>
 ```
 
-`variantLabel` (_since 0.1.170_) renders a variant's label in the app's
+`variantLabel` renders a variant's label in the app's
 language: a generated name ("1. String") through `t`, a declared `@meta.label`
 through the model-text translator. `v.label` alone is the English or source
 text — see [Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
@@ -244,7 +249,7 @@ plain input.
 Emptying the input of a primitive variant (`reference?: string | number`)
 unsets the union too — the [emptied-input rule](/forms/validation#emptied-inputs).
 The variant stays while its input has focus, so the user can type on; the
-"Add" placeholder shows once focus leaves (since 0.1.176).
+"Add" placeholder shows once focus leaves.
 
 ## Union-item arrays
 

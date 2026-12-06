@@ -66,13 +66,13 @@ interface AsWfFormProps {
    */
   initialToken?: string;
   /**
-   * Since 0.1.187. `"session"`: keep the run's token in this tab's
-   * `sessionStorage` (`{ link, token }`), so a reload resumes the run while the
-   * token stays out of the URL. Saved wins over no link / the same link; a
-   * different link starts from itself; removed when the run is over, and on a
-   * `410` of a run that did not start from a link; storage errors leave the run
-   * in memory and the link in the URL. Cookie transport: stores nothing, only the
-   * link is dropped. Off by default; read at setup.
+   * `"session"`: keep the run's token in this tab's `sessionStorage`
+   * (`{ link, token }`), so a reload resumes the run while the token stays out
+   * of the URL. Saved wins over no link / the same link; a different link
+   * starts from itself; removed when the run is over, and on a `410` of a run
+   * that did not start from a link; storage errors leave the run in memory and
+   * the link in the URL. Cookie transport: stores nothing, only the link is
+   * dropped. Off by default; read at setup.
    */
   persistToken?: "session";
   /**
@@ -125,30 +125,30 @@ interface AsWfFormProps {
   // Fired by the default AsWfFinish screen — see Finish Screens.
   dismiss:  () => void;
   action:   (action: WfActionRequest) => void;
-  // Since 0.1.187: the token the next request sends changed (`undefined`: none left).
+  // The token the next request sends changed (`undefined`: none left).
   // Never fires with cookie transport. Rules under useWfForm's `token`.
   token:    (token: string | undefined) => void;
 }
 ```
 
-`@link-used` (since 0.1.187) is not an emit but the `onLinkUsed` prop above, so the
-same callback reaches `useWfForm`.
+`@link-used` is not an emit but the `onLinkUsed` prop above, so the same
+callback reaches `useWfForm`.
 
 ### Slots
 
-| Slot           | Scope                      | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| -------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| default        | `{ form, state, actions }` | Wraps everything below — opt into a fully custom shell. `form` = `{ def, formData, formContext, errors, key }` (`errors`: the server's field errors, `key`: bind as `:key` on your `<AsForm>`, a new schema remounts it; both since 0.1.208), `state` = `{ loading, error, finished, response }`, `actions` = `{ start, submit, retry, action, supportsAction }` — `submit(data)` sends the form value (`form.formData.value`, not the `{ value }` container), `action(name, data?)` fires a workflow action (without `data` a `withData` one sends the step's data, normalized — from a custom body too, since 0.1.208), `supportsAction(name)` gates it against the current step (see [Exposed instance methods](#exposed-instance-methods)). |
-| `wf.loading`   | —                          | First-load placeholder (only fires before the first FormDef arrives).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `wf.error`     | `{ error, retry }`         | Transport / 4xx error. Renders both before a form loads AND as a banner above a mounted form.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `wf.finished`  | `{ response, payload }`    | Terminal state. `payload` is the typed `WfFinished` envelope. See [Finish Screens](/workflows/finish-screens) for the `wf.finish.*` sub-slots.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `form.header`  | AsForm `slotProps` bag     | Form chrome above the fields.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `form.before`  | AsForm `slotProps` bag     | Above the field tree.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `form.after`   | AsForm `slotProps` bag     | Below the field tree.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `form.error`   | bag + `message`, `dismiss` | AsForm's own form-level error banner (distinct from the transport-level `wf.error`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `form.submit`  | bag + `text`               | Replace the submit button.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `form.footer`  | AsForm `slotProps` bag     | Below the submit row.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `form.loading` | AsForm `slotProps` bag     | Contents of the loading overlay.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Slot           | Scope                      | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| default        | `{ form, state, actions }` | Wraps everything below — opt into a fully custom shell. `form` = `{ def, formData, formContext, errors, key }` (`errors`: the server's field errors, `key`: bind as `:key` on your `<AsForm>`, a new schema remounts it), `state` = `{ loading, error, finished, response }`, `actions` = `{ start, submit, retry, action, supportsAction }` — `submit(data)` sends the form value (`form.formData.value`, not the `{ value }` container), `action(name, data?)` fires a workflow action (without `data` a `withData` one sends the step's data, normalized — from a custom body too), `supportsAction(name)` gates it against the current step (see [Exposed instance methods](#exposed-instance-methods)). |
+| `wf.loading`   | —                          | First-load placeholder (only fires before the first FormDef arrives).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `wf.error`     | `{ error, retry }`         | Transport / 4xx error. Renders both before a form loads AND as a banner above a mounted form.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `wf.finished`  | `{ response, payload }`    | Terminal state. `payload` is the typed `WfFinished` envelope. See [Finish Screens](/workflows/finish-screens) for the `wf.finish.*` sub-slots.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `form.header`  | AsForm `slotProps` bag     | Form chrome above the fields.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `form.before`  | AsForm `slotProps` bag     | Above the field tree.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `form.after`   | AsForm `slotProps` bag     | Below the field tree.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `form.error`   | bag + `message`, `dismiss` | AsForm's own form-level error banner (distinct from the transport-level `wf.error`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `form.submit`  | bag + `text`               | Replace the submit button.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `form.footer`  | AsForm `slotProps` bag     | Below the submit row.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `form.loading` | AsForm `slotProps` bag     | Contents of the loading overlay.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 The `form.*` slots are forwarded verbatim to the inner `<AsForm>`, so each
 carries that component's unified `slotProps` bag — documented once in
@@ -162,7 +162,7 @@ page. For the narrative on every slot (with defaults and examples), see
 Reach these via a component `ref` (`const form = ref<InstanceType<typeof AsWfForm>>()`). The same two are mirrored in the `default` slot bag's `actions`. Lets a host fire a workflow action it renders itself — e.g. a dialog's own _Cancel_ button — without dropping `<AsWfForm>` for the headless [`useWfForm`](#composable-usewfform). See [Calling actions from the client](/workflows/actions#calling-actions-from-the-client) for the pattern.
 
 ```typescript
-/** Fire the named workflow action. Auto-classifies: a `@wf.action.withData` action sends `data`, or without it the current form payload (since 0.1.168; normalized, as a submit sends it); a plain `@ui.form.action` action sends none. */
+/** Fire the named workflow action. Auto-classifies: a `@wf.action.withData` action sends `data`, or without it the current form payload (normalized, as a submit sends it); a plain `@ui.form.action` action sends none. */
 action(name: string, data?: unknown): void;
 /** `true` only when the current step's form declares that action id (`@ui.form.action` id ∪ `@wf.action.withData` value). Gate the host affordance on this — firing an undeclared action is rejected server-side. */
 supportsAction(name: string): boolean;
@@ -215,7 +215,7 @@ interface UseWfFormOptions {
   fetch?: typeof fetch;
   autoStart?: boolean;
   initialToken?: string;
-  persistToken?: "session"; // since 0.1.187 — see the AsWfForm prop
+  persistToken?: "session"; // see the AsWfForm prop
   persistTokenKey?: string;
   onLinkUsed?: () => void;
 }
@@ -240,9 +240,9 @@ interface UseWfFormReturn {
   response: ShallowRef<unknown>;
   error: ShallowRef<unknown>;
   /**
-   * Since 0.1.187. The state token the next request sends: the start token
-   * (`initialToken`, or the URL's with `tokenTransport: "query"`), then each
-   * answer's `wfs`, refused answers included. `undefined` once the run is over
+   * The state token the next request sends: the start token (`initialToken`,
+   * or the URL's with `tokenTransport: "query"`), then each answer's `wfs`,
+   * refused answers included. `undefined` once the run is over
    * for this client: a finish, or an outlet pause whose answer carries no `wfs`.
    * Always `undefined` with cookie transport.
    */
@@ -257,12 +257,12 @@ interface UseWfFormReturn {
   /** Dispatch an action that ships partial form data. */
   actionWithData: (name: string, data: unknown) => Promise<void>;
   /**
-   * Since 0.1.208. Whether the current step's form declares the action
-   * (`@ui.form.action` id or `@wf.action.withData` value) — `false` with no form.
+   * Whether the current step's form declares the action (`@ui.form.action` id
+   * or `@wf.action.withData` value) — `false` with no form.
    */
   supportsAction: (name: string) => boolean;
   /**
-   * Since 0.1.208. Fire a declared action the way `<AsWfForm>` does: a
+   * Fire a declared action the way `<AsWfForm>` does: a
    * `@wf.action.withData` one sends `data` (the form's, as `<AsForm>`'s
    * `action` event carries it) — without `data`, what `<AsForm>`'s own button
    * sends: the step's `formData`, normalized as a submit sends it; any other
@@ -281,7 +281,7 @@ interface UseWfFormReturn {
 - **AbortController** is created per request and cancelled when a newer request starts or the component unmounts — no race conditions during quick action chains.
 - **`initialToken`** takes precedence over `tokenTransport: "query"` auto-detection so Router-level params win over query strings.
 - **`token`** starts as the start token, so watching it (or `@token`) reports only the changes the run makes: `undefined` after a finish or an out-of-band pause, the handed-over token after an in-band pause that carries a `wfs`. See [Keeping the current token across reloads](/workflows/outlets-resume#keeping-the-current-token-across-reloads) for the full table.
-- **`start()`** (since 0.1.187) sends the start token until a request carrying it is answered, or after `initialToken` changes value; otherwise the current token. Mid-run it resumes the current pause; once the run is over it begins a new run. With cookie transport the browser still sends the run's cookie until the server clears it (`@wooksjs/event-wf` 0.8.6). See [What `start()` sends](/workflows/client#what-start-sends).
+- **`start()`** sends the start token until a request carrying it is answered, or after `initialToken` changes value; otherwise the current token. Mid-run it resumes the current pause; once the run is over it begins a new run. With cookie transport the browser still sends the run's cookie until the server clears it. See [What `start()` sends](/workflows/client#what-start-sends).
 
 ### Custom-shell example
 
@@ -324,15 +324,15 @@ When a request returns a non-2xx response, `error.value` (and the `error` event)
 interface WfFormError {
   message: string; // resolved as below
   status?: number; // HTTP status; absent for a network error
-  code?: string; // the body's `code`, when it is a string (since 0.1.164)
-  body?: unknown; // the parsed JSON body, when there is one (since 0.1.164)
+  code?: string; // the body's `code`, when it is a string
+  body?: unknown; // the parsed JSON body, when there is one
 }
 ```
 
 Branch on `code` (and read `body.params`) for a step's own refusals instead of matching the message text. A `200` answer carrying `{ error }` becomes the same shape: a string is the `message`; an object keeps its `message` / `status` / `code` and is the `body`. The message is resolved from the response body in this priority order:
 
 1. `body.message` — the human-readable application intent. This is what `HttpError(status, message)` ships as `body.message` across the Wooks/Moost stack.
-2. `body.error` — fallback when `message` is absent. Servers before wooks 0.8 / moost 0.7 sent workflow-trigger refusals as `{ error: "Invalid or expired workflow state" }`; since then they are `HttpError` bodies with the text in `message` and a `code` (`WF_EXPIRED`, `WF_FORBIDDEN`, …), so clause 1 picks them up.
+2. `body.error` — fallback when `message` is absent. Workflow-trigger refusals are `HttpError` bodies with the text in `message` and a `code` (`WF_EXPIRED`, `WF_FORBIDDEN`, …), so clause 1 picks them up.
 3. A friendly message keyed off the HTTP status code — used when the body is missing, empty, or has neither field. Examples:
    - `401` → "You need to sign in to continue."
    - `403` → "You don't have permission to do that."

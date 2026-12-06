@@ -102,9 +102,6 @@ section, never inlined into the parent's fields. Opting in means the form
 the patch, and the db performs a nested write to the related table — make
 sure that is what the form is for, and that the server allows it.
 
-Since 0.1.164 — earlier versions crashed with "Maximum call stack size
-exceeded" on recursive types and rendered every navigation field.
-
 ## The canonical example
 
 A `NestedForm.as` schema that builds a two-level company profile.

@@ -141,12 +141,12 @@ use `@ui.form.fn.description` (see [Dynamic Fields](/forms/dynamic-fields)).
 
 ### Behaviour
 
-| Annotation                          | Controls                                                                                                              |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `@ui.form.hidden`                   | hide field — phantom-renders, never visible; its errors show in the form's banner (since 0.1.211)                     |
-| `@ui.form.disabled`                 | disable input                                                                                                         |
-| `@ui.form.autocomplete 'email'`     | sets HTML `autocomplete=` attribute                                                                                   |
-| `@ui.form.optionalMode 'technical'` | how this optional field is offered: `'business'` a plain input, `'technical'` the "Not set" tri-state (since 0.1.205) |
+| Annotation                          | Controls                                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `@ui.form.hidden`                   | hide field — phantom-renders, never visible; its errors show in the form's banner                     |
+| `@ui.form.disabled`                 | disable input                                                                                         |
+| `@ui.form.autocomplete 'email'`     | sets HTML `autocomplete=` attribute                                                                   |
+| `@ui.form.optionalMode 'technical'` | how this optional field is offered: `'business'` a plain input, `'technical'` the "Not set" tri-state |
 
 For read-only, use `@meta.readonly` — it is the single source of truth
 that both forms and other surfaces read. For the dynamic counterpart
@@ -163,8 +163,8 @@ scalar field (`name?: T`), in either direction; it is a compile error on a
 required field and on an optional object, array, tuple or union. See
 [Optional fields](/forms/validation#optional-fields).
 
-A disabled or read-only field shows no unset or remove × (since 0.1.203).
-Since 0.1.203 its value cannot change through the form at all:
+A disabled or read-only field shows no unset or remove ×. Its value cannot
+change through the form at all:
 
 - an unset optional field shows an inert "Not set" placeholder (technical
   mode — a business one shows its empty input, locked) and a disabled
@@ -175,20 +175,19 @@ Since 0.1.203 its value cannot change through the form at all:
   or Clear (a nested `<AsForm>` that a custom component renders starts
   unlocked);
 - a read-only select renders as a read-only text input showing the option's
-  label (a native `<select>` ignores `readonly`) — since 0.1.207 the field's
+  label (a native `<select>` ignores `readonly`) — the field's
   `displayText()`: its own option's label, else a code with its dictionary
   text; a read-only radio group disables every option but the checked one.
 
 The value can still be set programmatically.
 A `@db.column.derived` field is read-only without any `@ui.*`
-annotation — see [`createFormDef`](/api/ui#createformdef-type-opts). Since 0.1.144.
+annotation — see [`createFormDef`](/api/ui#createformdef-type-opts).
 So is an `@db.onUpdate.now` field (`number.timestamp.updated`) in a form
 built with `createFormDef(type, { mode: "edit" })`: the server sets it on
-every update. Since 0.1.154. So is an `@db.onUpdate.inc` field — see
+every update. So is an `@db.onUpdate.inc` field — see
 [`createFormDef`](/api/ui#createformdef-type-opts). So is a
 `@db.writable.update` field in a create form and a `@db.writable.create` one in
 an edit form — see [A form per write mode](/api/ui#a-form-per-write-mode).
-Since 0.1.209.
 
 ### Layout
 
@@ -375,9 +374,9 @@ up. Full coverage at [db.atscript.dev](https://db.atscript.dev).
 When both are present the field renders an `AsRef` picker by default
 (searchable, paged, server-driven). See [References](/forms/references).
 
-`@ui.valueHelp` (since 0.1.148) binds a field to a dictionary without a foreign
+`@ui.valueHelp` binds a field to a dictionary without a foreign
 key — see [References](/forms/references#binding-without-a-foreign-key-ui-valuehelp).
-Since 0.1.190 its filter can name fields of the form
+Its filter can name fields of the form
 (`country = Customer.country` — [values of the form narrow the picker](/forms/references#values-of-the-form-narrow-the-picker)),
 `@ui.valueHelp.fill 'local', 'targetField'` makes a pick fill other fields
 ([fills](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill)),
@@ -386,14 +385,14 @@ Since 0.1.190 its filter can name fields of the form
 `@ui.form.type 'select'` on a bound field lists the dictionary's values
 ([dropdown](/forms/references#a-dropdown-from-a-dictionary)).
 A bound field whose dictionary declares `@ui.dict.label` (or whose binding
-names one with `@ui.valueHelp.label`, since 0.1.207) shows its code with the
+names one with `@ui.valueHelp.label`) shows its code with the
 dictionary row's text in read-only fields and in the reference field while it
 is not focused — see [A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
-`@ui.valueLabel 'field', 'arrangement'?` (since 0.1.190) does the same with the
+`@ui.valueLabel 'field', 'arrangement'?` does the same with the
 text of a sibling field — see [A code with a text of the row](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel).
 `@ui.literalLabel` labels the literals of a union field's select / radio options
 without restating them in `@ui.form.options` — see
-[Union labels](/tables/filtering#union-labels). On a `boolean` (since 0.1.165)
+[Union labels](/tables/filtering#union-labels). On a `boolean`
 it names `'true'` / `'false'`: the field stays a checkbox, and a read-only one
 shows the label instead (`Yes` / `No` when unlabelled) — see
 [Boolean labels](/tables/filtering#boolean-labels).
@@ -408,7 +407,7 @@ A few patterns you'll see again and again:
   `REQUIRED` when emptied, as the server would, and only there it shows the
   `*` (see [The required marker](/forms/validation#the-required-marker)).
 - **Optional fields** — `name?: T` renders as a plain input (business
-  mode, since 0.1.205) or with the "Not set" tri-state (technical) — see
+  mode) or with the "Not set" tri-state (technical) — see
   [Optional fields](/forms/validation#optional-fields).
 - **Phantom fields** — fields with no input element (paragraphs,
   actions) read `@meta.default` (or `@ui.form.fn.value` dynamically) as

@@ -23,7 +23,7 @@ const props = defineProps<TAsComponentProps>();
 const arr = useAsArray(props.field as FormArrayFieldDef);
 ```
 
-Locked by default (0.1.203+) when the array is disabled OR read-only — its own flag or an enclosing object / array / tuple / union's (before, read-only arrays could still add / remove / clear). Locked: `canAdd` / `canRemove` are `false` and `addItem` / `removeItem` / `clear` do nothing. Optional 2nd argument `locked: ComputedRef<boolean>` overrides the inherited state.
+Locked by default when the array is disabled OR read-only — its own flag or an enclosing object / array / tuple / union's. Locked: `canAdd` / `canRemove` are `false` and `addItem` / `removeItem` / `clear` do nothing. Optional 2nd argument `locked: ComputedRef<boolean>` overrides the inherited state.
 
 | Return                       | Type                             | Notes                                                                                                                        |
 | ---------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -32,7 +32,7 @@ Locked by default (0.1.203+) when the array is disabled OR read-only — its own
 | `getItemField(index, name?)` | `(index, name?) => FormFieldDef` | Cloned item field with `path: String(index)`. Caches by index; invalidated on splice ≥ index.                                |
 | `addItem(variantIndex?)`     | `(variantIndex = 0) => void`     | Appends a new item created via `createFormData`. For union-item arrays, picks variant by index.                              |
 | `removeItem(index)`          | `(index) => void`                | Splices at `index`. Respects `canRemove`.                                                                                    |
-| `clear()`                    | `() => void`                     | Optional array → set `undefined`; required array → `length = 0`. No-op while locked (0.1.203+).                              |
+| `clear()`                    | `() => void`                     | Optional array → set `undefined`; required array → `length = 0`. No-op while locked.                                         |
 | `canAdd`                     | `ComputedRef<boolean>`           | `false` when disabled OR `length >= @expect.maxLength`.                                                                      |
 | `canRemove`                  | `ComputedRef<boolean>`           | `false` when disabled OR `length <= @expect.minLength`.                                                                      |
 | `isOptional`                 | `boolean`                        | Captured from `field.prop.optional` at setup.                                                                                |
@@ -139,9 +139,7 @@ It makes no difference whether the object is written inline (`address: { … }`)
 
 Placement keys are the exception: `@ui.form.order` and `@ui.form.grid.*` position a field among its siblings, and a namespace has no position of its own — its children carry their own. `@db.*`, `@expect.*` and the rest of `@meta.*` are not triggers either, since a DB-flattened struct carries exactly those.
 
-0.1.135 replaced a two-key allow-list (label/component) with this rule. Before it every other key was read off a prop that never became a field: a `@meta.description` vanished, a `@ui.form.type` component never mounted, `@ui.form.pushDown` never pushed down, and a `@ui.form.hidden` struct rendered every one of its children.
-
-Under `<AsForm track-changes>` (0.1.133+) `AsObject` / `AsArray` / `AsTuple` also forward their `isDirty` prop into `AsCollapsible`, which paints `data-dirty=""` on the section root and its heading only — see [collapsible-sections.md](collapsible-sections.md) and [form-change-tracking.md](form-change-tracking.md).
+Under `<AsForm track-changes>` `AsObject` / `AsArray` / `AsTuple` also forward their `isDirty` prop into `AsCollapsible`, which paints `data-dirty=""` on the section root and its heading only — see [collapsible-sections.md](collapsible-sections.md) and [form-change-tracking.md](form-change-tracking.md).
 
 The nesting level is provided downward by AsField via `LEVEL_KEY` — incremented for every nested structured field or union. Read it in a custom container renderer with `useAsLevel(): ComputedRef<number>` (`-1` outside any structured field; root struct = `0`); bump it for a mounted-children subtree with `provideAsNestedLevel(levels = 1)`. Full container-renderer kit in [customization.md](customization.md#container-renderers-custom-section-shells).
 
@@ -163,7 +161,7 @@ const street = getValueAt("address.street"); // absolute path
 
 `useAsPath()` returns the current dotted prefix. `useAsData()` reads any value in the form by absolute path (`getValueAt`) or relative to the current prefix (`siblingValue`). Inside an array item, `siblingValue` walks up to the same item — the natural shape for "this field depends on its row's sibling".
 
-Writes (0.1.164+): `setSibling(name, v)` (relative to the prefix) and `setValueAt(path, v)` (absolute; creates missing parents) — e.g. a picker filling the fields next to it. A write is a committed edit: change tracking records it, the written field clears its error and re-validates, and `AsForm` emits `change("update", path, value)`. Missing containers are created (index segment → array). Never write via provide/inject or by mutating `rootData` yourself; outside a form the writers are no-ops.
+Writes: `setSibling(name, v)` (relative to the prefix) and `setValueAt(path, v)` (absolute; creates missing parents) — e.g. a picker filling the fields next to it. A write is a committed edit: change tracking records it, the written field clears its error and re-validates, and `AsForm` emits `change("update", path, value)`. Missing containers are created (index segment → array). Never write via provide/inject or by mutating `rootData` yourself; outside a form the writers are no-ops.
 
 ## provideAsNestedSectionsStore / useAsNestedSectionsStore
 
@@ -227,11 +225,11 @@ const u = useAsUnion(props);
 // u.hasMultipleVariants     ComputedRef<boolean>          (false if only one variant)
 // u.localUnionIndex         Ref<number>                   (current selected variant index)
 // u.innerField              ComputedRef<FormFieldDef | undefined>   (synthesized child field)
-// u.changeVariant(i)        switch to variant i; rewrites model.value to fresh instance (no-op while locked, 0.1.208+)
+// u.changeVariant(i)        switch to variant i; rewrites model.value to fresh instance (no-op while locked)
 // u.optionalEnabled         ComputedRef<boolean>          (model !== null && !== undefined)
 ```
 
-Variant labels (0.1.170): render `variantLabel(v, t, modelT())` (`@atscript/vue-form`; `t` = `useAsLocale().t`, `modelT = useAsModelTexts()`), never raw `v.label` — that is the English generated name (`labelCode`) or the untranslated `@meta.label` (`labelText`) of a local type.
+Variant labels: render `variantLabel(v, t, modelT())` (`@atscript/vue-form`; `t` = `useAsLocale().t`, `modelT = useAsModelTexts()`), never raw `v.label` — that is the English generated name (`labelCode`) or the untranslated `@meta.label` (`labelText`) of a local type.
 
 `innerField` is the synthesized FormFieldDef for the active variant — pass to `<AsField :field="u.innerField.value" />` to dispatch through normal AsField wiring (e.g. AsObject for a struct-variant, AsField for an itemField-variant).
 
@@ -280,7 +278,7 @@ const t = useAsTuple(props.field as FormTupleFieldDef);
 // t.fillMissing()     pad with createFormData defaults if length < itemFields.length
 ```
 
-`fillMissing()` runs `onMounted` automatically when the tuple is not optional. Skip it for optional tuples — the user clicks "Add" to populate. A locked tuple (disabled / read-only, own or inherited — the lock `useAsArray` reads) is never filled or cleared: `fillMissing` / `clear` are no-ops (0.1.208+); a required one is filled when its lock lifts.
+`fillMissing()` runs `onMounted` automatically when the tuple is not optional. Skip it for optional tuples — the user clicks "Add" to populate. A locked tuple (disabled / read-only, own or inherited — the lock `useAsArray` reads) is never filled or cleared: `fillMissing` / `clear` are no-ops; a required one is filled when its lock lifts.
 
 Tuple positions take no annotations of their own — annotate the tuple prop as a whole (`@meta.label`, `@meta.description`, `@ui.form.validate` for range / cross-position rules). Each position renders with its type name as the base label (`number` → `Number` after capitalization) plus a 1-based `#N` suffix: `Number #1`, `Number #2`. Need named slots (latitude / longitude)? Use an object, or a custom renderer via `@ui.form.component`.
 

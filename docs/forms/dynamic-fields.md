@@ -57,7 +57,7 @@ A server that translates (moost's `setTranslator`, see
 [Translations on the server](/guide/i18n-server)) collects the string literals
 of every text-producing function — `fn.label`, `fn.description`, `fn.hint`,
 `fn.placeholder`, `fn.title`, `fn.submit.text`, `fn.options`, `fn.attr`,
-`fn.value` (_since 0.1.166_), `@ui.form.validate` — and serves the
+`fn.value`, `@ui.form.validate` — and serves the
 translations it has with the form. On the client:
 
 - a **result** that is exactly one of those texts is shown translated — labels,

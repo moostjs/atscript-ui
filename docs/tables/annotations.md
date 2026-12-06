@@ -62,7 +62,7 @@ Without `@ui.table.width`, a column's default width follows its type (`@expect.m
 
 ### Filling a wide table
 
-_Since 0.1.201._ A table wider than its columns shows the spare width as an
+A table wider than its columns shows the spare width as an
 empty column after the last one. Mark one column `@ui.table.fill` to give it
 that width instead:
 
@@ -83,7 +83,7 @@ description: string
   width_ returns it to the default.
 - Every column's width must be a CSS length (`240px`, `12em`, `28ch`), not a
   keyword such as `auto` or `fit-content` or a bare `0` — with one of those
-  the table is no longer kept at least as wide as its columns.
+  the table is not kept at least as wide as its columns.
 - When several visible columns carry it, the first one in display order
   fills; hide or move it and the next takes over. With none visible, the
   filler column is back.
@@ -125,13 +125,13 @@ short, side-effect free, and never let untrusted content flow into the
 When a table column is a foreign-key reference (`@db.rel.FK`) or a
 `@ui.valueHelp` binding, and the referenced interface declares its label
 with `@ui.dict.label`, the table shows the ID together with that label
-(`Laptops (2)`) — read from the referenced table by key (since 0.1.207).
+(`Laptops (2)`) — read from the referenced table by key.
 The referenced interface declares which fields play which role with the
 `@ui.dict.*` family:
 
 | Annotation            | Node                | Purpose                                                                                                           |
 | --------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `@ui.dict.label`      | `prop`              | The label of every code bound to the dictionary, and the pickers' row text. Optional arrangement (since 0.1.207). |
+| `@ui.dict.label`      | `prop`              | The label of every code bound to the dictionary, and the pickers' row text. Optional arrangement.                 |
 | `@ui.dict.descr`      | `prop`              | Secondary description in the value-help picker.                                                                   |
 | `@ui.dict.attr`       | `prop`              | Additional attribute column in table-mode value-help. Repeatable.                                                 |
 | `@ui.dict.filterable` | `prop`              | Filterable in the picker UI (surfaced via `meta.fields[name].filterable`).                                        |
@@ -169,27 +169,26 @@ parsed by moost-db's `AsValueHelpController` and emitted into the
 
 ## `@ui.valueHelp`, `@ui.valueHelp.distinct`, `@ui.literalLabel`
 
-_Since 0.1.148._ Declared by the `@atscript/ui` plugin, so the compiler and the
+Declared by the `@atscript/ui` plugin, so the compiler and the
 editor check them. All three apply to `prop` and `type`.
 
 - `@ui.valueHelp` — binds the field to a dictionary
   without a foreign key: [References](/forms/references#binding-without-a-foreign-key-ui-valuehelp).
-  Host references in its filter (`country = Customer.country`, since 0.1.190)
-  apply in forms only.
-- `@ui.valueHelp.column` (since 0.1.190, `prop` only) — the columns of the
-  binding's filter dialog and (since 0.1.207) its inline filter dropdown, in
-  order:
+  Host references in its filter (`country = Customer.country`) apply in forms
+  only.
+- `@ui.valueHelp.column` (`prop` only) — the columns of the binding's filter
+  dialog and its inline filter dropdown, in order:
   [Dialog columns](/forms/references#dialog-columns-ui-valuehelp-column).
-  `@ui.valueHelp.fill` (same release) applies in forms only.
-- `@ui.valueHelp.label 'field', 'arrangement'?` (since 0.1.207, `prop` only) —
+  `@ui.valueHelp.fill` applies in forms only.
+- `@ui.valueHelp.label 'field', 'arrangement'?` (`prop` only) —
   the binding's label instead of the dictionary's `@ui.dict.label`:
   [Another field as the label](/forms/references#another-field-as-the-label-ui-valuehelp-label).
 - `@ui.valueHelp.distinct` — offers the column's own stored values in the table
   filters: [Distinct values](/tables/filtering#distinct-values).
-- `@ui.literalLabel` — labels one literal of a union, or (since 0.1.165) one
-  value of a boolean: [Union labels](/tables/filtering#union-labels),
+- `@ui.literalLabel` — labels one literal of a union, or one value of a
+  boolean: [Union labels](/tables/filtering#union-labels),
   [Boolean labels](/tables/filtering#boolean-labels).
-- `@ui.valueLabel 'field', 'arrangement'?` (since 0.1.190, `prop` only) — the
+- `@ui.valueLabel 'field', 'arrangement'?` (`prop` only) — the
   column's value is a code shown with the text of a sibling field
   (`Berlin (BER)`; `'keyText'` `BER (Berlin)`, `'text'` `Berlin`) in cells and
   export, where it wins over a dictionary label. The text field is fetched with

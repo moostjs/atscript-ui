@@ -57,8 +57,8 @@ the validator's format-specific message.
 empty". It shows the [required marker](#the-required-marker) only on a
 business edit form, where emptying it fails.
 
-Since atscript 0.1.103 such a field rejects `null` (it may only be
-omitted), and `""` fails `@meta.required` too. Emptied on a create form it is
+Such a field rejects `null` (it may only be omitted), and `""` fails
+`@meta.required` too. Emptied on a create form it is
 left out (`undefined`) and passes. Emptied on an
 [edit form](#emptied-inputs) in the business mode it fails with `REQUIRED` —
 what the server answers too: once stored, the value can be changed but not
@@ -68,8 +68,8 @@ cleared. A technical form empties it to `undefined`: the form accepts it, but
 
 #### A required field left empty
 
-_Since 0.1.209._ A required field of any input kind left empty — `undefined`,
-or `null` its type refuses (a `T | null` takes `null`) — fails with code
+A required field of any input kind left empty — `undefined`, or `null` its
+type refuses (a `T | null` takes `null`) — fails with code
 `REQUIRED`: "Must not be empty", or the field's `@expect.message`, not its
 type error (`"Expected number, got undefined"`). The verdict is the type's own,
 worded as a missing value, so the [required marker](#the-required-marker)
@@ -119,7 +119,7 @@ form-level banner instead of under one of the fields.
 
 ## Normalized before validation
 
-_Since 0.1.165._ `@normalize.trim`, `@normalize.lowercase` and
+`@normalize.trim`, `@normalize.lowercase` and
 `@normalize.uppercase` (atscript core) apply on submit the way they apply on
 the server: `<AsForm>` normalizes the data, validates the result and emits
 **the normalized data** with `@submit`. A field validates its value
@@ -136,20 +136,14 @@ Typing `"  Ann "` submits `{ login: "ann" }`; typing `" ab "` fails
 `minLength 3` (two characters once trimmed) — the same answer the server would
 give.
 
-::: warning BREAKING
-Since 0.1.165 live and submit validation judge the **normalized** value of
-fields with `@normalize.*`: a value that only met a length rule thanks to
-surrounding spaces now fails in the browser, as it always did on the server.
-:::
-
 - **The form keeps what the user typed.** The normalized value is what is
   validated and emitted; the inputs don't change under the user's cursor. To
   show the stored value after saving, load it back into `formData` (e.g. from
   the server's answer).
-- **Actions carry the same data** (since 0.1.168): `@action` /
+- **Actions carry the same data**: `@action` /
   `@unsupported-action` emit the normalized data a submit would send (not
   validated), and so does a workflow's `@wf.action.withData` action.
-- **Rules see it live too** (since 0.1.168): a `@ui.form.validate` rule reads
+- **Rules see it live too**: a `@ui.form.validate` rule reads
   its siblings (`data`) normalized while the user types, and a container's
   rule judges its normalized value — the same view a submit validates.
 - **Change tracking** (`getPatch()` / `changes`) compares what the form shows;
@@ -161,25 +155,24 @@ surrounding spaces now fails in the browser, as it always did on the server.
 
 ## Optional fields
 
-_Since 0.1.205._ An optional scalar field (`name?: T` — text, textarea,
-password, number, decimal, long, date / time, select, reference, checkbox) renders
-as a plain input, like a required one: no unset ×, no "Not set" placeholder,
-no click to edit. This is the **business** mode, the default. Left untouched
-the field stays unset, so a create form leaves it out and column defaults
-apply. What the input holds once the user empties it is in
-[Emptied inputs](#emptied-inputs).
+An optional scalar field (`name?: T` — text, textarea, password, number,
+decimal, long, date / time, select, reference, checkbox) renders as a plain
+input, like a required one: no unset ×, no "Not set" placeholder, no click to
+edit. This is the **business** mode, the default. Left untouched the field stays
+unset, so a create form leaves it out and column defaults apply. What the input
+holds once the user empties it is in [Emptied inputs](#emptied-inputs).
 
-The **technical** mode is the tri-state of earlier versions: the field shows
-"Not set" until the user switches it on, and an unset × while it holds a
-value — for forms where "no value" and "empty value" mean different things.
+The **technical** mode is a tri-state: the field shows "Not set" until the user
+switches it on, and an unset × while it holds a value — for forms where "no
+value" and "empty value" mean different things.
 
 Optional objects, arrays (multiselect and tags included), tuples and unions
-keep their own controls in both modes — "Add …", "Not set" and remove, as
-before. `T | null` is a union: declare `T?` for a plain input.
+keep their own controls in both modes — "Add …", "Not set" and remove.
+`T | null` is a union: declare `T?` for a plain input.
 
 ### Fields the database fills
 
-_Since 0.1.206._ On a create form, a field the database fills when an insert
+On a create form, a field the database fills when an insert
 leaves it out is an optional field, declared optional or not — the fields
 `@atscript/db` makes optional on insert: every `@db.default*`
 (`@db.default <value>`, `@db.default.uuid`, `.increment`, `.now`, `.store`).
@@ -207,7 +200,7 @@ priority: 'low' | 'normal' | 'high'
   (a select gets its empty option), the tri-state in the technical mode.
 - Compiled types and served `/meta` types alike: `/meta` serves the
   `@db.default*` annotations.
-- An **edit form** (`mode: "edit"`) is unchanged: the field holds the stored
+- An **edit form** (`mode: "edit"`) is not affected: the field holds the stored
   row's value and is as required as its type says.
 - Where the database fills it: at any depth (embedded objects, object rows of
   an array, `T | null`), but not below a tuple or a union of several types,
@@ -216,11 +209,6 @@ priority: 'low' | 'normal' | 'high'
 A select starts on its empty option and a checkbox unchecked, while the
 database stores its default. To show the default, give the field a
 `@meta.default` as well: the form then starts with it and sends it.
-
-Before 0.1.206 such a field started with its type's value — `""` for a
-hidden `string.uuid` key, which failed "Invalid UUID format" and blocked the
-submit without a visible error; `0` for an auto-increment key or a
-`@db.default.now` timestamp; a select's first option — and the form sent it.
 
 ### Choosing the mode
 
@@ -304,10 +292,8 @@ change — to `""` or `null` on a business edit form, sent as `null` from a
 technical one. A field stored unset — absent or `null` — that now holds `""`
 is no change, at any depth (nested objects and array rows too), in both modes:
 typed into and emptied again, or switched on and left empty. `null`,
-`undefined` and absent are one value to the diff (since 0.1.176 — before, a
-stored `null` counted as changed); the `""` rule is new in 0.1.205. The
-reverse is a change: a field stored as `""` (earlier versions saved emptied
-text inputs that way) that the form now holds unset is sent as `null`.
+`undefined` and absent are one value to the diff. The reverse is a change: a
+field stored as `""` that the form now holds unset is sent as `null`.
 
 **Loaded `""`:** a stored or prefilled `""` on an optional field whose type
 refuses it — an e-mail, a pattern, a number, a date, a selection, a key —
@@ -317,8 +303,8 @@ and each one swapped in), before change tracking takes its baseline: such a
 `""` becomes the field's emptied value — `null` on a business edit form, the
 key removed on a create form or in the technical mode. The field is no edit,
 `getPatch()` leaves it out, and a whole-record update sends `null`. Plain
-text that accepts `""` keeps it. Since 0.1.205; a form renderer of your own
-calls [`normalizeLoadedEmpty`](/api/ui#normalizeloadedempty-def-value-opts).
+text that accepts `""` keeps it. A form renderer of your own calls
+[`normalizeLoadedEmpty`](/api/ui#normalizeloadedempty-def-value-opts).
 
 - **Checkbox.** A checkbox is clicked, not emptied. In the business mode an
   unset optional checkbox shows unchecked — never indeterminate — and a click
@@ -328,15 +314,9 @@ calls [`normalizeLoadedEmpty`](/api/ui#normalizeloadedempty-def-value-opts).
   required one. Offer a choice the user may take back as a select, or give the
   field `@ui.form.optionalMode 'technical'`.
 - **Decimal.** The decimal input with integer and fraction halves counts as
-  emptied once both halves show empty (since 0.1.205; before, it committed
-  zero).
+  emptied once both halves show empty.
 - **Long.** A `long` field renders a text input, but its value is never
-  `""`: emptied, it holds `null` where a text field would hold `""` (since
-  0.1.205).
-- _Since 0.1.176_ the text inputs and a number input without prefix, suffix
-  or unit (the native number input) follow these rules: before, they held
-  `""` — on optional fields too, where the validator then ran every rule
-  against it. The other inputs follow them since 0.1.153.
+  `""`: emptied, it holds `null` where a text field would hold `""`.
 - A custom input component writes the model itself: write `props.emptiedValue`
   when it is emptied — see
   [Custom Components](/forms/custom-components#the-contract).
@@ -356,7 +336,7 @@ calls [`normalizeLoadedEmpty`](/api/ui#normalizeloadedempty-def-value-opts).
 
 ### The required marker
 
-_Since 0.1.208._ A field shows as required — the `*` after its label and
+A field shows as required — the `*` after its label and
 `aria-required` on its input — when the value the field is left with once the
 user empties it (the table above) is one the validator refuses. One rule,
 [`isFieldRequired`](/api/ui#isfieldrequired-field-opts), for `<AsField>` and
@@ -392,11 +372,6 @@ gets:
 - Only the type's rules count — its kind, `@expect.*` and `@meta.required`;
   a `@ui.form.validate` rule is not asked, as it may read other fields.
 
-Before 0.1.208 a required field showed the marker for `@meta.required` alone —
-a required number, date or selection showed none. An optional `@meta.required`
-field showed no `*` but had `aria-required="true"`; now it has neither on a
-create or technical form, and both on a business edit form.
-
 ### Technical mode: the tri-state
 
 In the technical mode an emptied input stays in place while focus is in it, so
@@ -404,7 +379,7 @@ the user can keep typing — also through a window or app switch. The clear
 button and the "modified" marker stay too. Once focus leaves, the field shows
 its "Not set" placeholder, as after the clear button. An optional union (in
 either mode) keeps its variant the same way and shows its "Add" button once
-focus leaves. The input staying in place while focused is new in 0.1.176.
+focus leaves.
 
 **Click to edit** starts a field with its `@meta.default`, else with `""`
 (text inputs, and date / time inputs over a string), `0` (number inputs, and
@@ -413,7 +388,7 @@ untouched at `""` is a value: `@meta.required` still reports it.
 
 ## Messages in the user's language
 
-_Since 0.1.165._ Messages are reported in the app's language
+Messages are reported in the app's language
 ([`provideAsLocale`](/guide/i18n)), looked up by the validator's code: see
 [Validation messages in the browser](/guide/i18n#validation-messages-in-the-browser).
 
@@ -511,7 +486,7 @@ keystroke. Until the user types, validation is silent.
 
 ### The outcome of `submit()`
 
-_Since 0.1.182._ `submit()` (on an `<AsForm>` [template ref](#programmatic-control),
+`submit()` (on an `<AsForm>` [template ref](#programmatic-control),
 in the slot props, and `onSubmit()` from `useAsForm`) also returns the
 outcome, next to the event it emits:
 
@@ -589,7 +564,7 @@ dismissed by editing.
 ## Form-level errors
 
 Put `@ui.form.validate` on the interface itself to get a form-level
-rule (_since 0.1.158_). The function receives the same `(value, data, context, entry)`
+rule. The function receives the same `(value, data, context, entry)`
 arguments as a field rule, with `value` set to the whole object. On the
 form's root interface `value` and `data` are the same object.
 
@@ -661,7 +636,7 @@ async function onSubmit(data: SignupForm) {
 
 ### Errors of hidden fields
 
-_Since 0.1.211._ The form's validator judges a hidden field — `@ui.form.hidden`,
+The form's validator judges a hidden field — `@ui.form.hidden`,
 `@ui.form.fn.hidden`, its own or an enclosing field's — as the server does: a
 hidden required field left empty refuses the submit. Its error shows in the
 form-level banner, as `<label>: <message>`, since the field itself is not on
@@ -701,7 +676,7 @@ A submit with `tenant` empty is refused, and the banner reads
   that leaves hidden fields out loses none of their errors.
 - The rules a control registers through
   [`useAsField`](/api/vue-form#useasfield-opts) still never run under a
-  hidden field (since 0.1.210): they belong to a control that is not shown.
+  hidden field: they belong to a control that is not shown.
 
 A banner of your own reads the list as `hiddenErrors` — `{ path, label,
 message }[]` (`TAsHiddenError`) — from the slot props (the `form.error` slot
@@ -719,8 +694,6 @@ renders while `formError` or `hiddenErrors` has something; `message` is
   </template>
 </AsForm>
 ```
-
-Before 0.1.211 such an error refused the submit with nothing on screen.
 
 ## Programmatic control
 
@@ -741,7 +714,7 @@ The slots on `<AsForm>` expose imperative helpers:
   ([details below](#what-reset-does)).
 - `revert()` — with [change tracking](/forms/change-tracking) on, returns the
   fields to the baseline (the loaded data) and clears their errors as `reset()` does: a "Discard changes" button
-  ([details](/forms/change-tracking#discard-changes-revert), since 0.1.196).
+  ([details](/forms/change-tracking#discard-changes-revert)).
 - `clearErrors()` — clears all error state without touching values:
   per-field (touched / blur / submit / external) plus the form-level
   submit map that feeds descendant error-count badges.
@@ -751,7 +724,7 @@ The slots on `<AsForm>` expose imperative helpers:
 `clearErrors` and `setErrors` are also exposed on the `<AsForm>`
 template ref (alongside `submit`, `reset`, `revert`, and the change-tracking
 surface), so a host shell can drive them without slot plumbing. `<AsForm>`
-is a generic component, so type the ref with `AsFormExposed` (since 0.1.182):
+is a generic component, so type the ref with `AsFormExposed`:
 
 ```ts
 import type { AsFormExposed } from "@atscript/vue-form";
@@ -771,22 +744,19 @@ formRef.value?.setErrors({ "address.street": "Unknown address" });
   array — or its `@meta.default` / `@ui.form.fn.value` default, on optional
   fields too;
 - a scalar [reference](/forms/references#in-a-new-form) field the form
-  renders as a picker is unset without a default, required or not (since
-  0.1.197);
+  renders as a picker is unset without a default, required or not;
 - a field the database fills ([`@db.default*`](#fields-the-database-fills))
   is unset without a `@meta.default` / `@ui.form.fn.value` default — on an
-  edit form too, which a reset turns into a new record's form (since 0.1.206);
+  edit form too, which a reset turns into a new record's form;
 - a number or a string shown as a date or time input — `number.timestamp`,
   `string.date`, `string.isoDate`, or a number or string with
   `@ui.form.type 'date'` / `'datetime'` / `'time'` — is unset without a
-  default, `null` if a required `T | null` (since 0.1.209; strings since
-  0.1.211; see
+  default, `null` if a required `T | null` (see
   [`createFormData`](/api/ui#createformdata-type-resolver)); so is one at a
   tuple's position, which stays: a required
-  `[number.timestamp, number.timestamp]` is `[undefined, undefined]` (since
-  0.1.211);
+  `[number.timestamp, number.timestamp]` is `[undefined, undefined]`;
 - a `@db.writable.update` field is unset, its default too: an insert never
-  sets it (since 0.1.209);
+  sets it;
 - optional fields without a default are absent — an optional object or
   union that was switched on is off again;
 - rows added to an array are gone;
@@ -803,11 +773,11 @@ does not render stays as it is: an edit form's `@db.column.version` column
 rows, and any other key of the data. A field of a form opened on a stored
 record resets to the new-form value too, not back to the record. To throw
 away unsaved edits instead, call
-[`revert()`](/forms/change-tracking#discard-changes-revert) (since 0.1.196). With [change tracking](/forms/change-tracking) on, the
+[`revert()`](/forms/change-tracking#discard-changes-revert). With [change tracking](/forms/change-tracking) on, the
 reset state is the new baseline: the form is clean and `getPatch()`
 returns `{}`.
 
-Since 0.1.178 a reset keeps keyboard focus in the form. When the focused
+A reset keeps keyboard focus in the form. When the focused
 element is removed or disabled by the reset — an input in the fields when a
 keyboard shortcut resets the form, a button of a custom field, or a Reset
 button bound `:disabled="!isDirty"` that the now clean form disables — focus
@@ -817,13 +787,6 @@ group, too), a select or a textarea. Buttons, and disabled, hidden or
 `tabindex="-1"` controls, are skipped. Focus anywhere else — on a Reset button
 in a `form.footer` slot that stays enabled, outside the form, or nowhere —
 stays where it is.
-
-::: warning Changed in 0.1.177
-Before 0.1.177 `reset()` wrote `""` into every non-optional field that was
-not an object or array — a number, boolean, literal-union or timestamp field
-then held a string and failed validation. Annotation defaults were not
-reapplied, and rows added to an array could reappear half-filled.
-:::
 
 ## Action-vs-submit
 

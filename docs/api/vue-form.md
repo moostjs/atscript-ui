@@ -38,7 +38,7 @@ interface AsFormProps {
   errors?: Record<string, string | undefined>;
   firstValidation?: "on-change" | "touched-on-blur" | "on-blur" | "on-submit";
   hideRootTitle?: boolean;
-  /** How optional scalar fields are offered: `"business"` (plain input) or `"technical"` ("Not set" tri-state). Unset: the app-wide default ([`setDefaultOptionalMode`](/api/ui#optional-fields), else `"business"`). A field's `@ui.form.optionalMode` wins. Read when the fields mount. See [Optional fields](/forms/validation#optional-fields). Since 0.1.205. */
+  /** How optional scalar fields are offered: `"business"` (plain input) or `"technical"` ("Not set" tri-state). Unset: the app-wide default ([`setDefaultOptionalMode`](/api/ui#optional-fields), else `"business"`). A field's `@ui.form.optionalMode` wins. Read when the fields mount. See [Optional fields](/forms/validation#optional-fields). */
   optionalMode?: TOptionalMode;
   hideSubmit?: boolean;
   loading?: boolean;
@@ -48,9 +48,9 @@ interface AsFormProps {
 }
 ```
 
-**Expose** (template ref): alongside the form's own controls, the instance carries error control — `clearErrors()`, `setErrors(errors)` (see [External errors](/forms/validation#external-errors)) — `action(name)` (fires a form action as its button would — emits `action` / `unsupported-action` with the normalized data; since 0.1.168) and the change-tracking surface — `submit()`, `reset()` ([what it does](/forms/validation#what-reset-does)), `revert()` (discards unsaved edits — [details](/forms/change-tracking#discard-changes-revert); since 0.1.196), `isDirty`, `changes`, `getPatch(opts?)`, `getChanges()`, `rebase()`, `rebaseOnto(upstream, opts?)`. When `track-changes` is off these are safe no-ops (`isDirty` is `false`, `getPatch()` returns `{}`, `rebaseOnto()` returns an empty result, `revert()` does nothing). See [Change tracking — parent template ref](/forms/change-tracking#parent-template-ref-the-defineexpose-surface).
+**Expose** (template ref): alongside the form's own controls, the instance carries error control — `clearErrors()`, `setErrors(errors)` (see [External errors](/forms/validation#external-errors)) — `action(name)` (fires a form action as its button would — emits `action` / `unsupported-action` with the normalized data) and the change-tracking surface — `submit()`, `reset()` ([what it does](/forms/validation#what-reset-does)), `revert()` (discards unsaved edits — [details](/forms/change-tracking#discard-changes-revert)), `isDirty`, `changes`, `getPatch(opts?)`, `getChanges()`, `rebase()`, `rebaseOnto(upstream, opts?)`. When `track-changes` is off these are safe no-ops (`isDirty` is `false`, `getPatch()` returns `{}`, `rebaseOnto()` returns an empty result, `revert()` does nothing). See [Change tracking — parent template ref](/forms/change-tracking#parent-template-ref-the-defineexpose-surface).
 
-Since 0.1.182 `submit()` returns the outcome next to the event it emits — `{ ok: true, data }` or `{ ok: false, errors }` (`TAsFormSubmitResult`, see [The outcome of `submit()`](/forms/validation#the-outcome-of-submit)) — and the exposed surface is exported as `AsFormExposed<TFormData>`. `<AsForm>` is a generic component, so `InstanceType<typeof AsForm>` does not compile; type the ref with the interface:
+`submit()` returns the outcome next to the event it emits — `{ ok: true, data }` or `{ ok: false, errors }` (`TAsFormSubmitResult`, see [The outcome of `submit()`](/forms/validation#the-outcome-of-submit)) — and the exposed surface is exported as `AsFormExposed<TFormData>`. `<AsForm>` is a generic component, so `InstanceType<typeof AsForm>` does not compile; type the ref with the interface:
 
 ```ts
 import { ref } from "vue";
@@ -65,7 +65,7 @@ interface AsFormExposed<TFormData = any> {
   submit: () => TAsFormSubmitResult<TFormData>;
   action: (name: string) => void;
   reset: () => Promise<void>;
-  revert: () => Promise<void>; // since 0.1.196
+  revert: () => Promise<void>;
   clearErrors: () => void;
   setErrors: (errors: Record<string, string>) => void;
   readonly isDirty: boolean;
@@ -80,30 +80,25 @@ interface AsFormExposed<TFormData = any> {
 
 **Emits**:
 
-- `submit(data)` — validation passed, data ready to ship. Since 0.1.165 `data` has the type's `@normalize.*` applied (trimmed, case-folded) — what was validated; the form itself keeps what the user typed ([Normalized before validation](/forms/validation#normalized-before-validation)).
-- `error(errors)` — validation failed; payload is `{ path, message }[]` (`TAsFormError[]`, exported since 0.1.182).
+- `submit(data)` — validation passed, data ready to ship. `data` has the type's `@normalize.*` applied (trimmed, case-folded) — what was validated; the form itself keeps what the user typed ([Normalized before validation](/forms/validation#normalized-before-validation)).
+- `error(errors)` — validation failed; payload is `{ path, message }[]` (`TAsFormError[]`).
 - `action(name, data)` — phantom `<AsAction>` button dispatched. `data` is what a submit would send — normalized, without the navigation fields the form leaves out — but not validated (an action is not a submit).
 - `unsupportedAction(name, data)` — action name not declared on the form's type; same `data`.
 - `change(type, path, value, data)` — granular per-field change; `type` is `TAsChangeType`.
 
-::: warning BREAKING
-Since 0.1.165 `submit` emits the **normalized** data (`@normalize.trim` /
-`.lowercase` / `.uppercase` applied), not the form's raw value. A handler that
-reads the typed value from `formData` instead of the emitted `data` still
-gets the raw one.
-:::
-
-::: warning BREAKING
-Since 0.1.168 `action` / `unsupported-action` emit the same **normalized**
-data as `submit`, without the navigation fields the form leaves out (before:
-the raw form value), and `@ui.form.validate` rules — on a field or a
-container — see the normalized data live, as a submit does
+::: info Normalized data
+`submit` emits the **normalized** data (`@normalize.trim` / `.lowercase` /
+`.uppercase` applied), not the form's raw value. A handler that reads the typed
+value from `formData` instead of the emitted `data` gets the raw one.
+`action` / `unsupported-action` emit the same normalized data, without the
+navigation fields the form leaves out, and `@ui.form.validate` rules — on a
+field or a container — see the normalized data live, as a submit does
 ([Normalized before validation](/forms/validation#normalized-before-validation)).
 :::
 
-`data` is the model value itself, not the `{ value }` container passed as `formData`, and is typed that way (`TAsFormValue<typeof formData>`; typed correctly since 0.1.164). With `createAsFormDef(Product)`, a `save(product: Product)` handler binds directly: `@submit="save"`. Slots get the container as `data` (`data.value` is the model). Navigation fields the form leaves out (`@db.rel.*` without any `@ui.form.*`) are absent from the `submit` payload.
+`data` is the model value itself, not the `{ value }` container passed as `formData`, and is typed that way (`TAsFormValue<typeof formData>`). With `createAsFormDef(Product)`, a `save(product: Product)` handler binds directly: `@submit="save"`. Slots get the container as `data` (`data.value` is the model). Navigation fields the form leaves out (`@db.rel.*` without any `@ui.form.*`) are absent from the `submit` payload.
 
-**Slots**: `form.header`, `form.before`, `form.after`, `form.error`, `form.submit`, `form.footer`, `form.loading`. Every slot receives the unified `slotProps` bag (see [`useAsForm` return](#useasform-options)); `form.error` also gets `message` / `dismiss`, `form.submit` also gets `text`. `form.error` renders while the form has a form-level error or errors of hidden fields (`hiddenErrors`, since 0.1.211; `message` is then `undefined` when only hidden fields err — see [Errors of hidden fields](/forms/validation#errors-of-hidden-fields)). See [Forms — Slots & the slotProps bag](/forms/customization#slots-the-slotprops-bag).
+**Slots**: `form.header`, `form.before`, `form.after`, `form.error`, `form.submit`, `form.footer`, `form.loading`. Every slot receives the unified `slotProps` bag (see [`useAsForm` return](#useasform-options)); `form.error` also gets `message` / `dismiss`, `form.submit` also gets `text`. `form.error` renders while the form has a form-level error or errors of hidden fields (`hiddenErrors`; `message` is then `undefined` when only hidden fields err — see [Errors of hidden fields](/forms/validation#errors-of-hidden-fields)). See [Forms — Slots & the slotProps bag](/forms/customization#slots-the-slotprops-bag).
 
 ### `AsField`
 
@@ -180,11 +175,11 @@ interface AsCollapsibleProps {
   /** Appends a `#N` suffix to the title. */
   arrayIndex?: number;
   /**
-   * Whether the wrapped section changed since the change-tracking baseline
-   * (since 0.1.133). `AsObject` / `AsArray` / `AsTuple` forward their own
-   * `isDirty`. Paints `data-dirty=""` on the root element and on the heading
-   * ONLY — never on descendants — so a dirty section does not make every
-   * field label inside it look modified.
+   * Whether the wrapped section changed since the change-tracking baseline.
+   * `AsObject` / `AsArray` / `AsTuple` forward their own `isDirty`. Paints
+   * `data-dirty=""` on the root element and on the heading ONLY — never on
+   * descendants — so a dirty section does not make every field label inside
+   * it look modified.
    */
   isDirty?: boolean;
 }
@@ -234,10 +229,9 @@ All defaults accept the full `TAsComponentProps` contract — see [Component pro
 
 ### `AsRef` slots
 
-_Since 0.1.190._ Two slots let another picker sit beside the combobox and
-commit through the field's one pick path — `AsRefPicker` of
-`@atscript/vue-table` fills them with a button and a "See all" entry that open
-its picker dialog.
+Two slots let another picker sit beside the combobox and commit through the
+field's one pick path — `AsRefPicker` of `@atscript/vue-table` fills them with
+a button and a "See all" entry that open its picker dialog.
 
 | Slot       | Where                 |
 | ---------- | --------------------- |
@@ -263,9 +257,9 @@ interface TAsRefSlotProps {
 }
 ```
 
-A read-only `AsRef` opens no list (since 0.1.190). With a text for its code —
-the dictionary's label ([`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label),
-since 0.1.207) or a [`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
+A read-only `AsRef` opens no list. With a text for its code —
+the dictionary's label ([`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label))
+or a [`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel)
 sibling — the input shows the code with its text while the field is not focused.
 
 ### `AsFieldShell` slots
@@ -276,25 +270,26 @@ status layout while replacing one part of it.
 
 The shell takes the props of the field it wraps (`TAsComponentProps`, so a
 custom control can pass its own with `v-bind="$props"`). Mounted on its own, it
-needs neither `displayText` (optional on the shell since 0.1.214, as the shell
-never reads it) nor `statusId` (it falls back to `` `${inputId}-status` ``).
+needs neither `displayText` (optional on the shell, as the shell never reads
+it) nor `statusId` (it falls back to `` `${inputId}-status` ``).
+`hideOptionalClear` drops the shell's unset × from the label row (the
+technical mode's) for a control that unsets the field itself: `AsRef` sets it
+while its picker shows, because the input's own × clears the value.
 
-| Slot          | Slot props                                                | Renders                                                                                                                                                 |
-| ------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| default       | `{ inputId, errorId, descId }`                            | The control itself, inside the input row (a lone root fills the row; with the UnoCSS preset, `flex-none` on it keeps its content width, since 0.1.182). |
-| `header`      | `{ inputId, descId, optionalEnabled, isDirty, statusId }` | Replaces the default `<label>` in the header row.                                                                                                       |
-| `after-input` | `{ descId }`                                              | Extra content directly below the input row (e.g. a description node).                                                                                   |
-| `status`      | `{ isDirty, error, hint, statusId, inputId }`             | The whole footer error / hint / status area.                                                                                                            |
+| Slot          | Slot props                                                | Renders                                                                                                                                  |
+| ------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| default       | `{ inputId, errorId, descId }`                            | The control itself, inside the input row (a lone root fills the row; with the UnoCSS preset, `flex-none` on it keeps its content width). |
+| `header`      | `{ inputId, descId, optionalEnabled, isDirty, statusId }` | Replaces the default `<label>` in the header row.                                                                                        |
+| `after-input` | `{ descId }`                                              | Extra content directly below the input row (e.g. a description node).                                                                    |
+| `status`      | `{ isDirty, error, hint, statusId, inputId }`             | The whole footer error / hint / status area.                                                                                             |
 
 `optionalEnabled` on `header` is `true` while the field shows its control —
 always, except for an unset optional field in the technical mode, which shows
-its "Not set" placeholder (since 0.1.205; before, `false` for any field
-holding no value). The shell reads `optionalMode` for its optional chrome: given
-`optional` without `optionalMode`, it renders the business chrome (no unset ×,
-no placeholder).
+its "Not set" placeholder. The shell reads `optionalMode` for its optional
+chrome: given `optional` without `optionalMode`, it renders the business chrome
+(no unset ×, no placeholder).
 
-`isDirty` and `statusId` on `header` are new in 0.1.133, as is the `status`
-slot. The default `status` content renders the error/hint node (`errorId`,
+The default `status` content renders the error/hint node (`errorId`,
 `role="alert"` when it is an error) plus a visually hidden "Modified" node
 carrying `statusId`, rendered only while the field is dirty. Overriding
 `status` replaces that markup wholesale — put `statusId` on your own node, or
@@ -318,11 +313,11 @@ const types = createDefaultTypes();
 types.text = MyCustomTextInput; // swap one entry
 ```
 
-Set the app-wide [optional mode](/forms/validation#optional-fields) next to it, once at startup: `setDefaultOptionalMode("technical")` (re-exported from `@atscript/ui`, see [`setDefaultOptionalMode`](/api/ui#optional-fields)). Since 0.1.205.
+Set the app-wide [optional mode](/forms/validation#optional-fields) next to it, once at startup: `setDefaultOptionalMode("technical")` (re-exported from `@atscript/ui`, see [`setDefaultOptionalMode`](/api/ui#optional-fields)).
 
 ### `createAsFormDef(type, context?, opts?)`
 
-Builds a `FormDef` from an `.as` annotated type and a fresh reactive `formData` container with `@meta.default` values applied. When `context` is provided and `@atscript/ui-fns` is installed, `@ui.form.fn.value` annotations evaluate against it during default-value resolution. `opts` is passed to [`createFormDef`](/api/ui#createformdef-type-opts) (`mode`, `versionColumn`, `metaFields`; since 0.1.164).
+Builds a `FormDef` from an `.as` annotated type and a fresh reactive `formData` container with `@meta.default` values applied. When `context` is provided and `@atscript/ui-fns` is installed, `@ui.form.fn.value` annotations evaluate against it during default-value resolution. `opts` is passed to [`createFormDef`](/api/ui#createformdef-type-opts) (`mode`, `versionColumn`, `metaFields`).
 
 ```typescript
 function createAsFormDef<T extends TAtscriptAnnotatedType>(
@@ -382,12 +377,12 @@ interface UseAsFormOptions<TFormData, TFormContext> {
   formContext?: () => TFormContext | undefined;
   firstValidation?: () => TFormState["firstValidation"] | undefined;
   components?: () => Record<string, Component<TAsComponentProps>> | undefined;
-  /** Optional since 0.1.182: a form root that renders its own inputs (no `<AsField>`) can leave it out. */
+  /** Optional: a form root that renders its own inputs (no `<AsField>`) can leave it out. */
   types?: () => TAsTypeComponents | undefined;
   errors?: () => Record<string, string | undefined> | undefined;
   clientFactory?: () => ClientFactory | undefined;
   hideRootTitle?: () => boolean | undefined;
-  /** `<AsForm optional-mode>`: `"business"` or `"technical"`; unset → the app-wide default. Read when the fields mount. Since 0.1.205. */
+  /** `<AsForm optional-mode>`: `"business"` or `"technical"`; unset → the app-wide default. Read when the fields mount. */
   optionalMode?: () => TOptionalMode | undefined;
   /** Busy flag — locks the form and disables submit while a round-trip is in flight (used by `AsWfForm`). */
   loading?: () => boolean | undefined;
@@ -412,17 +407,17 @@ type TAsFormValue<TFormData> = 0 extends 1 & TFormData
     ? V
     : unknown;
 
-/** One validation error of a submit (`__form` for a failing `@ui.form.validate` on the interface). Since 0.1.182. */
+/** One validation error of a submit (`__form` for a failing `@ui.form.validate` on the interface). */
 type TAsFormError = { path: string; message: string };
 
 /**
  * An error of a field hidden where it is (`@ui.form.hidden` / `@ui.form.fn.hidden`, its own or
  * an enclosing field's), listed by the form's banner as `<label>: <message>`. `label` is the
- * field's own label (`@ui.form.fn.label` / `@meta.label`, else its name) — an array item or tuple position without one is named in context: its array's label, numbered `#n`. Since 0.1.211.
+ * field's own label (`@ui.form.fn.label` / `@meta.label`, else its name) — an array item or tuple position without one is named in context: its array's label, numbered `#n`.
  */
 type TAsHiddenError = { path: string; label: string; message: string };
 
-/** What a submit returns. With `firstValidation: "none"` it is always `ok: true`. Since 0.1.182. */
+/** What a submit returns. With `firstValidation: "none"` it is always `ok: true`. */
 type TAsFormSubmitResult<TFormData> =
   | { ok: true; data: TAsFormValue<TFormData> }
   | { ok: false; errors: TAsFormError[] };
@@ -438,25 +433,25 @@ interface UseAsFormReturn<TFormData, TFormContext> {
   /**
    * The errors of hidden fields — every source, at the field's path or below it, rendered or
    * not — that the banner lists below `formError`; `[]` while the banner is dismissed. See
-   * [Errors of hidden fields](/forms/validation#errors-of-hidden-fields). Since 0.1.211.
+   * [Errors of hidden fields](/forms/validation#errors-of-hidden-fields).
    */
   hiddenErrors: ComputedRef<TAsHiddenError[]>;
   internalErrors: Ref<Record<string, string>>;
   /**
    * The form's fields back to a new form's values, errors cleared — see [What `reset()` does](/forms/validation#what-reset-does).
    * Leaves focus where it is; `<AsForm>`'s own reset also moves focus to the first field control
-   * when the reset removed or disabled the focused element (since 0.1.178).
+   * when the reset removed or disabled the focused element.
    */
   reset: () => Promise<void>;
   /**
    * Discard unsaved edits: the form's fields back to the change-tracking baseline, errors
    * cleared — see [Discard changes](/forms/change-tracking#discard-changes-revert). Does nothing
-   * without `trackChanges`. Focus as for `reset()`. Since 0.1.196.
+   * without `trackChanges`. Focus as for `reset()`.
    */
   revert: () => Promise<void>;
   clearErrors: () => void;
   setErrors: (errors: Record<string, string>) => void;
-  /** Validate and submit: emits `submit` / `error` and returns the outcome (since 0.1.182). */
+  /** Validate and submit: emits `submit` / `error` and returns the outcome. */
   onSubmit: () => TAsFormSubmitResult<TFormData>;
   submitText: ComputedRef<string>;
   submitDisabled: ComputedRef<boolean>;
@@ -471,7 +466,7 @@ interface UseAsFormReturn<TFormData, TFormContext> {
     data: TFormData;
     errors: Record<string, string | undefined> | undefined;
     formError: string | undefined;
-    hiddenErrors: TAsHiddenError[]; // since 0.1.211
+    hiddenErrors: TAsHiddenError[];
     disabled: boolean;
     loading: boolean;
     submitText: string;
@@ -479,11 +474,11 @@ interface UseAsFormReturn<TFormData, TFormContext> {
     /**
      * Fire a declared form action as its button does: emits `action` (or
      * `unsupported-action`) with the data a submit would send — normalized,
-     * not validated. Since 0.1.208.
+     * not validated.
      */
     action: (name: string) => void;
     reset: () => Promise<void>;
-    revert: () => Promise<void>; // since 0.1.196
+    revert: () => Promise<void>;
     clearErrors: () => void;
     setErrors: (errors: Record<string, string>) => void;
     dismissError: (path: string) => void;
@@ -497,7 +492,7 @@ interface UseAsFormReturn<TFormData, TFormContext> {
     isDirtyPath: (path: string) => boolean;
     /**
      * The text a field's value shows as — `useAsData().displayText(field, value, options?)`:
-     * the field's `@ui.valueLabel` sibling read from the form's data. Since 0.1.207.
+     * the field's `@ui.valueLabel` sibling read from the form's data.
      */
     displayText: UseAsDataReturn["displayText"];
   }>;
@@ -509,7 +504,7 @@ interface UseAsFormReturn<TFormData, TFormContext> {
   /**
    * Bind as `:key` on the root `<AsField>` of a custom form root (and on the
    * grid of `@ui.form.pushDown` fields, if it renders one). Bumped by
-   * every `reset()` (since 0.1.177) and `revert()` (since 0.1.196), and — with `trackChanges` — by a
+   * every `reset()` and `revert()`, and — with `trackChanges` — by a
    * `rebaseOnto()` or a swap of `formData.value` that lands a different union
    * variant, so the fields mount afresh.
    */
@@ -527,12 +522,12 @@ function useAsState<TFormData, TFormContext>(options: {
   formContext: ComputedRef<TFormContext | undefined>;
   firstValidation: ComputedRef<TFormState["firstValidation"] | undefined>;
   submitValidator?: TFormSubmitValidator; // () => Record<path, message>, empty = passed
-  /** The factory `formState.displayText` reads dictionary texts with. Default: the nearest `<AsForm :client-factory>`'s, else the app-wide one. Since 0.1.207. */
+  /** The factory `formState.displayText` reads dictionary texts with. Default: the nearest `<AsForm :client-factory>`'s, else the app-wide one. */
   clientFactory?: ClientFactory;
 }): UseAsStateReturn;
 ```
 
-The `formState` it provides carries `displayText` (since 0.1.207) — see
+The `formState` it provides carries `displayText` — see
 [`TFormState`](#tformstate-tformrule-tformfieldcallbacks-tformfieldregistration).
 Without `clientFactory` it reads dictionaries with the factory the form's
 pickers use — the nearest `<AsForm :client-factory>`'s — else the app-wide one.
@@ -542,15 +537,9 @@ fields `<AsField>` renders — then the rules of every other registered field (a
 control's own [`useAsField`](#useasfield-opts) rules), and refuses when any
 fails; a path keeps its first error. Without `submitValidator` it runs every
 registered field's rules. It returns `true` or the `{ path, message }[]` list.
-_Since 0.1.208_ — before, a `submitValidator` replaced the fields' rules: a
-control's own rule showed its message after a submit but did not block it.
-The rules a control registers under a hidden field never run (see [`useAsField`](#useasfield-opts); since 0.1.210).
+The rules a control registers under a hidden field never run (see [`useAsField`](#useasfield-opts)).
 
-Its `reset()` runs each registered field's `resetValue` (only where one was passed to `useAsField`), then clears the error state; it does not write field values. The form data's reset to a new form's values is `useAsForm`'s `reset()`.
-
-::: warning Changed in 0.1.177
-Before 0.1.177 `useAsState().reset()` wrote `""` into every registered field without a `resetValue`. A custom root built on `useAsState` alone now resets its data itself.
-:::
+Its `reset()` runs each registered field's `resetValue` (only where one was passed to `useAsField`), then clears the error state; it does not write field values. The form data's reset to a new form's values is `useAsForm`'s `reset()`; a custom root built on `useAsState` alone resets its data itself.
 
 ### `useAsExternalErrors(options)`
 
@@ -617,7 +606,7 @@ interface AsFormPatchHandle {
 }
 ```
 
-**Baseline lifecycle.** The baseline is captured as soon as the wrapped container holds real data, and re-captured automatically whenever the container's `value` is replaced by identity **while the form is clean** (since 0.1.134). That is the fetch-then-fill assignment `formData.value = row` on a form seeded with `createAsFormDef()` defaults: the form mounts straight away, no `v-if` gate, and it is not born dirty against those defaults. A swap on a **dirty** form keeps the old baseline — dropping unsaved edits is never implicit — so move it yourself with `rebase()` (discard the edits) or `rebaseOnto()` (keep them on top of the new row). See [Change tracking — filling the container after mount](/forms/change-tracking#filling-the-container-after-mount).
+**Baseline lifecycle.** The baseline is captured as soon as the wrapped container holds real data, and re-captured automatically whenever the container's `value` is replaced by identity **while the form is clean**. That is the fetch-then-fill assignment `formData.value = row` on a form seeded with `createAsFormDef()` defaults: the form mounts straight away, no `v-if` gate, and it is not born dirty against those defaults. A swap on a **dirty** form keeps the old baseline — dropping unsaved edits is never implicit — so move it yourself with `rebase()` (discard the edits) or `rebaseOnto()` (keep them on top of the new row). See [Change tracking — filling the container after mount](/forms/change-tracking#filling-the-container-after-mount).
 
 ### `RebaseOntoResult`
 
@@ -648,10 +637,9 @@ interface UseAsFieldOptions<TValue, TFormData, TContext> {
   path: () => string;
   /**
    * Written on form reset, after the form has reset its fields to a new form's
-   * values, by fields of the reset form only (since 0.1.177; before, a field
-   * without it was reset to `''`); never by `revert()`. Leave it out when the value lives in the
-   * form data; pass it (`undefined` included) when `getValue` / `setValue`
-   * reach state outside the form data.
+   * values, by fields of the reset form only; never by `revert()`. Leave it out
+   * when the value lives in the form data; pass it (`undefined` included) when
+   * `getValue` / `setValue` reach state outside the form data.
    */
   resetValue?: TValue;
 }
@@ -675,19 +663,16 @@ function useAsField<TValue, TFormData, TContext>(
 ```
 
 `rules` run live (per `firstValidation`) and at submit — a failing rule refuses
-it ([`useAsState`](#useasstate-options)'s `submit()`; since 0.1.208). Never while
-the field is hidden — by its own `@ui.form.hidden` / `@ui.form.fn.hidden` or an
-enclosing field's: `<AsField>` tells the controls it renders, so a control of
-your own needs nothing for it; shown again, the rules run again. The form's
-validator still judges a hidden field's value, at submit and live, and the
-form's banner lists its errors
-([Errors of hidden fields](/forms/validation#errors-of-hidden-fields); since
-0.1.211). _Since 0.1.210_ — before, a hidden control's rule refused the submit
-with a message nobody could see.
+it ([`useAsState`](#useasstate-options)'s `submit()`). Never while the field is
+hidden — by its own `@ui.form.hidden` / `@ui.form.fn.hidden` or an enclosing
+field's: `<AsField>` tells the controls it renders, so a control of your own
+needs nothing for it; shown again, the rules run again. The form's validator
+still judges a hidden field's value, at submit and live, and the form's banner
+lists its errors ([Errors of hidden fields](/forms/validation#errors-of-hidden-fields)).
 
 ### `useAsArray(field, locked?)`
 
-Powers `AsArray`. Manages stable item keys, add/remove respecting `@expect.minLength` / `@expect.maxLength`, and union-item variant resolution. A locked array — disabled or read-only, by its own flag or an enclosing object's, array's, tuple's or union's — has `canAdd` / `canRemove` `false`, and `addItem` / `removeItem` / `clear` do nothing (`clear` since 0.1.203). Since 0.1.203 the lock comes from the form by default; `locked` overrides it.
+Powers `AsArray`. Manages stable item keys, add/remove respecting `@expect.minLength` / `@expect.maxLength`, and union-item variant resolution. A locked array — disabled or read-only, by its own flag or an enclosing object's, array's, tuple's or union's — has `canAdd` / `canRemove` `false`, and `addItem` / `removeItem` / `clear` do nothing. The lock comes from the form by default; `locked` overrides it.
 
 ```typescript
 function useAsArray(field: FormArrayFieldDef, locked?: ComputedRef<boolean>): UseAsArrayReturn;
@@ -710,7 +695,7 @@ interface UseAsArrayReturn {
 
 ### `useAsTuple(field)`
 
-Powers `AsTuple`. Fixed-length positional fields; auto-fills missing positions on mount unless the tuple is optional. A locked tuple — disabled or read-only, by its own flag or an enclosing field's, the lock `useAsArray` reads — is neither filled (on mount either) nor cleared: `fillMissing` / `clear` do nothing; a required one is filled when its lock lifts (since 0.1.208).
+Powers `AsTuple`. Fixed-length positional fields; auto-fills missing positions on mount unless the tuple is optional. A locked tuple — disabled or read-only, by its own flag or an enclosing field's, the lock `useAsArray` reads — is neither filled (on mount either) nor cleared: `fillMissing` / `clear` do nothing; a required one is filled when its lock lifts.
 
 ```typescript
 function useAsTuple(field: FormTupleFieldDef): UseAsTupleReturn;
@@ -727,7 +712,7 @@ interface UseAsTupleReturn {
 
 ### `useAsUnion(props)`
 
-Powers `AsUnion`. Owns the locally-selected variant index and stashes per-variant data so toggling back restores prior input. Pass the component's resolved `TAsComponentProps` (`AsUnion` reads `props.field` + `props.model`). A locked union — disabled or read-only, its own or an enclosing field's — keeps its variant: `changeVariant` does nothing (since 0.1.208).
+Powers `AsUnion`. Owns the locally-selected variant index and stashes per-variant data so toggling back restores prior input. Pass the component's resolved `TAsComponentProps` (`AsUnion` reads `props.field` + `props.model`). A locked union — disabled or read-only, its own or an enclosing field's — keeps its variant: `changeVariant` does nothing.
 
 ```typescript
 function useAsUnion(props: TAsComponentProps): UseAsUnionReturn;
@@ -782,15 +767,6 @@ any depth. `AsIterator`'s [`levels` prop](#asiterator) is sugar over this.
 function provideAsNestedLevel(levels?: number): void; // default 1
 ```
 
-::: warning BREAKING
-`provideAsNestedLevel` changed from **absolute** to **relative** semantics. It
-now reads the injected parent level and provides `parent + levels`, where
-`levels` defaults to `1`. A previous call site that hardcoded
-`provideAsNestedLevel(1)` for a root-level container keeps identical behavior at
-root **and** becomes correct when the container is nested (where the old
-absolute value was wrong).
-:::
-
 ### `useAsFieldScope()`
 
 Child-field scope building + annotation resolution for a container renderer,
@@ -808,7 +784,7 @@ interface UseAsFieldScopeReturn {
   absolutePath: (field: FormFieldDef) => string;
   /**
    * Fn scope `{ v, data, context }` with `v` at the child's absolute path; `withEntry` layers
-   * the evaluated field `entry` on top — the one `<AsField>` builds (since 0.1.208).
+   * the evaluated field `entry` on top — the one `<AsField>` builds.
    */
   scopeFor: (field: FormFieldDef, opts?: { withEntry?: boolean }) => TFnScope;
   /**
@@ -838,7 +814,7 @@ Enable / clear an optional structured child — the same behavior `AsField` wire
 onto its optional toggle, usable from your own chrome. Inside a disabled or
 read-only structured field (an enclosing object's, array's, tuple's or union's
 lock, the one `useAsArray` reads) `toggle` does nothing, and so does the
-`onToggleOptional` prop `AsField` hands a control (since 0.1.208).
+`onToggleOptional` prop `AsField` hands a control.
 
 ```typescript
 interface UseAsOptionalFieldReturn {
@@ -862,7 +838,7 @@ form data only when some field actually carries a `fn.hidden` key. `fields` is a
 `MaybeRefOrGetter` — pass a getter to stay reactive. `fn.hidden` resolution
 requires `installDynamicResolver()` from `@atscript/ui-fns`. A field left out
 this way loses no error: the form's banner lists the errors of hidden fields,
-rendered or not (since 0.1.211; see
+rendered or not (see
 [Errors of hidden fields](/forms/validation#errors-of-hidden-fields)).
 
 ```typescript
@@ -885,11 +861,11 @@ interface UseAsValueHelpOptions {
   model: { value: unknown };
   /** Called after a selection commits so AsField can run blur-time validation. */
   onBlur: () => void;
-  /** Whether the list is open: a changed host value searches again at once while it is, else on the next open. Left out: at once. Since 0.1.190. */
+  /** Whether the list is open: a changed host value searches again at once while it is, else on the next open. Left out: at once. */
   open?: Ref<boolean>;
-  /** Rows per search. Default 20. Since 0.1.190. */
+  /** Rows per search. Default 20. */
   limit?: number;
-  /** While `true` (a read-only field) no rows are asked; with `open`, the first open searches. Since 0.1.190. */
+  /** While `true` (a read-only field) no rows are asked; with `open`, the first open searches. */
   readonly?: () => boolean;
 }
 
@@ -900,17 +876,17 @@ interface UseAsValueHelpReturn {
   results: ShallowRef<Record<string, unknown>[]>;
   searching: Ref<boolean>;
   kickoff: () => Promise<void>;
-  /** The one pick path: commits `item[info.targetField]`, writes the binding's fills (since 0.1.190) and calls `onBlur`. */
+  /** The one pick path: commits `item[info.targetField]`, writes the binding's fills and calls `onBlur`. */
   selectItem: (item: Record<string, unknown>) => void;
   /**
-   * Set the model to `value` (`undefined` — unset — when omitted) and empty the search text. `value` since 0.1.177.
-   * Since 0.1.190 it also clears (to `undefined`) each field the last pick filled while it still holds what the
-   * pick wrote — never one the binding reads as a host value.
+   * Set the model to `value` (`undefined` — unset — when omitted) and empty the search text. It also clears
+   * (to `null` on an edit form, else `undefined`) each field the last pick filled while it still holds what the pick wrote — never one the
+   * binding reads as a host value.
    */
   clear: (value?: unknown) => void;
-  /** Commit `value` without a row (no fills); what the last pick filled is cleared as by `clear`. Since 0.1.190. */
+  /** Commit `value` without a row (no fills); what the last pick filled is cleared as by `clear`. */
   commitValue: (value: unknown) => void;
-  /** The binding's scope with the form's host values (`valueHelpScope`). Since 0.1.190. */
+  /** The binding's scope with the form's host values (`valueHelpScope`). */
   scope: ComputedRef<ValueHelpScope>;
 }
 
@@ -927,11 +903,6 @@ A dropdown over the dictionary (`@ui.form.type 'select'` on a bound field)
 searches with `limit: VALUE_HELP_OPTIONS_CAP + 1` and lists `results` with
 [`valueHelpDropdown`](/api/ui#valuehelpdropdown-rows-resolved-info-listsdictionary-holder);
 `undefined` means the list is too long and the field keeps its picker.
-
-::: warning Changed in 0.1.207
-`labelIsFkValue` is removed from the return. Compare `resolved.value.labelField`
-with `info.targetField` if you need it.
-:::
 
 ### `useAsDropdown(containerRef)`
 
@@ -1002,7 +973,7 @@ function useAsFocusFirstAfter(onToggleOptional?: (enabled: boolean) => void): {
 
 ### `useAsDate(options)`
 
-Handles ISO ↔ display conversion for `<AsDate>` / `<AsDatetime>` / `<AsTime>`. A picked date is committed in the field's storage shape: text for a `string`-stored date (a `T | null` of one too), in its stored type's format — the ISO instant (`toISOString()`, e.g. `2026-12-04T08:30:00.000Z`) for a `string.isoDate`, `YYYY-MM-DD` for a `string.date`, whatever the input (since 0.1.211; a `string.isoDate` got the input's zone-less `2026-12-04T09:30`, which its pattern refuses), the input's own text for other strings — epoch-ms otherwise. Pass `prop: field.prop` so an unset `string.date` field gets text too; without `prop`, the value the field holds decides. `prop` is available since 0.1.205.
+Handles ISO ↔ display conversion for `<AsDate>` / `<AsDatetime>` / `<AsTime>`. A picked date is committed in the field's storage shape: text for a `string`-stored date (a `T | null` of one too), in its stored type's format — the ISO instant (`toISOString()`, e.g. `2026-12-04T08:30:00.000Z`) for a `string.isoDate`, `YYYY-MM-DD` for a `string.date`, whatever the input, the input's own text for other strings — epoch-ms otherwise. Pass `prop: field.prop` so an unset `string.date` field gets text too; without `prop`, the value the field holds decides.
 
 ```typescript
 function useAsDate(options: UseAsDateOptions): UseAsDateReturn;
@@ -1018,7 +989,7 @@ function useAsNumber(options: UseAsNumberOptions): UseAsNumberReturn;
 
 ### `useAsDecimal(options)`
 
-Decimal-string input model — enforces `precisionScale`, currency formatting, locale separators. Stores as string, never bounces through float. Shows and edits at `scale` widened to the digits the stored value holds, up to `storageScale` when one is set — a stored digit is never cut on display or edit (since 0.1.208). A `scale` that shrinks while the model stays (a switch to a currency with fewer digits) re-rounds the model to it; a model arriving with the new `scale` in one update (a load) is kept.
+Decimal-string input model — enforces `precisionScale`, currency formatting, locale separators. Stores as string, never bounces through float. Shows and edits at `scale` widened to the digits the stored value holds, up to `storageScale` when one is set — a stored digit is never cut on display or edit. A `scale` that shrinks while the model stays (a switch to a currency with fewer digits) re-rounds the model to it; a model arriving with the new `scale` in one update (a load) is kept.
 
 ```typescript
 function useAsDecimal(options: UseAsDecimalOptions): UseAsDecimalReturn;
@@ -1036,7 +1007,7 @@ function useAsDualInput(options: UseAsDualInputOptions): UseAsDualInputReturn;
 
 ### `useAsLocale()` / `provideAsLocale(getter)`
 
-Provide / inject the app's BCP-47 locale: it drives the date and decimal composables and the language of the built-in texts of every `@atscript/vue-*` component. The getter shape lets reactive sources flow through without an extra `computed()` at the call site. `translate` (optional) words the built-in texts first — lookup order in [Language & Translations](/guide/i18n#provideaslocale-getter-translate). One per app — SSR-safe. Since 0.1.165 the app's tables, value help and action forms ask `/meta` in this locale and merge the texts it serves, and client-side validation messages are worded in it ([Tables, value help and action forms](/guide/i18n#tables-value-help-and-action-forms)).
+Provide / inject the app's BCP-47 locale: it drives the date and decimal composables and the language of the built-in texts of every `@atscript/vue-*` component. The getter shape lets reactive sources flow through without an extra `computed()` at the call site. `translate` (optional) words the built-in texts first — lookup order in [Language & Translations](/guide/i18n#provideaslocale-getter-translate). One per app — SSR-safe. The app's tables, value help and action forms ask `/meta` in this locale and merge the texts it serves, and client-side validation messages are worded in it ([Tables, value help and action forms](/guide/i18n#tables-value-help-and-action-forms)).
 
 ```typescript
 function provideAsLocale(getter: () => string | undefined, translate?: UiTranslate): void;
@@ -1044,7 +1015,7 @@ function provideAsLocale(getter: () => string | undefined, translate?: UiTransla
 interface UseAsLocaleReturn {
   /** Resolved locale; `undefined` when no provider is mounted. */
   locale: ComputedRef<string | undefined>;
-  /** A built-in UI text in the app's locale: `t("UI_CANCEL")`, `t("UI_FORM_ADD", { item })`. Since 0.1.165. */
+  /** A built-in UI text in the app's locale: `t("UI_CANCEL")`, `t("UI_FORM_ADD", { item })`. */
   t: UiT;
 }
 
@@ -1055,8 +1026,8 @@ Both are also exported from `@atscript/vue-form/locale`, a subpath that does not
 
 ### `useValueHelpTexts(clientFactory?)`
 
-_Since 0.1.207._ The dictionary texts of codes for a Vue root of your own — a
-form's and a table's state wire it already. `text(field, value)` is
+The dictionary texts of codes for a Vue root of your own — a form's and a
+table's state wire it already. `text(field, value)` is
 [`valueHelpText`](/api/ui#value-help-texts) for a field or column bound by
 `valueHelpInfo` (`undefined` for an unbound one), in the app's UI locale
 through `clientFactory`, re-run by a render or computed when texts arrive or
@@ -1078,7 +1049,7 @@ function useValueHelpTexts(clientFactory?: ClientFactory): {
 
 ### `useAsModelTexts()`
 
-_Since 0.1.170._ The translator for the model's own texts (labels, hints, option labels, …) of the form the caller renders in: the app's `t` — the source text is the key, as on the server — or `undefined` when the form's schema was served translated. A getter: call it where the text is read, so a locale switch re-renders. Pass the result to `userText` / `fieldText` from `@atscript/ui`; outside a form it returns the app's `t`.
+The translator for the model's own texts (labels, hints, option labels, …) of the form the caller renders in: the app's `t` — the source text is the key, as on the server — or `undefined` when the form's schema was served translated. A getter: call it where the text is read, so a locale switch re-renders. Pass the result to `userText` / `fieldText` from `@atscript/ui`; outside a form it returns the app's `t`.
 
 ```typescript
 function useAsModelTexts(): () => UserTextT | undefined;
@@ -1096,7 +1067,7 @@ const modelT = useAsModelTexts();
 
 ### `variantLabel(variant, t, text?)`
 
-_Since 0.1.170._ A union variant's label in the app's language, for a custom union component: a generated type name (`labelCode`, "1. String") is worded with `t` (`useAsLocale().t`), a declared `@meta.label` (`labelText`) is translated with `text` (`useAsModelTexts()()`).
+A union variant's label in the app's language, for a custom union component: a generated type name (`labelCode`, "1. String") is worded with `t` (`useAsLocale().t`), a declared `@meta.label` (`labelText`) is translated with `text` (`useAsModelTexts()()`).
 
 ```typescript
 function variantLabel(variant: FormUnionVariant, t: UiT, text?: UserTextT): string;
@@ -1104,7 +1075,7 @@ function variantLabel(variant: FormUnionVariant, t: UiT, text?: UserTextT): stri
 
 ### `getAsServedTexts(ssrContext)` / `provideAsServedTexts(app, served)`
 
-Server rendering: hand the texts the server served during the render (`/meta` `$i18n`, merged into the request's `provideAsLocale` texts) to the browser app, so it hydrates with the same words instead of English until its own requests return. Since 0.1.168. Recipe: [Server rendering](/guide/i18n#server-rendering).
+Server rendering: hand the texts the server served during the render (`/meta` `$i18n`, merged into the request's `provideAsLocale` texts) to the browser app, so it hydrates with the same words instead of English until its own requests return. Recipe: [Server rendering](/guide/i18n#server-rendering).
 
 ```typescript
 /** Texts per locale (`""` = no locale) — plain JSON. */
@@ -1121,7 +1092,7 @@ Only an app's own texts (`provideAsLocale`) are collected, never the process-wid
 
 ### `useAsPath()` / `useAsTypeMap()` / `useAsData()`
 
-Context wrappers. Useful in deeply nested custom components that need the current field path, the form's `:types` map, or reactive access to form data — including writing other fields (`setSibling` / `setValueAt`, since 0.1.164).
+Context wrappers. Useful in deeply nested custom components that need the current field path, the form's `:types` map, or reactive access to form data — including writing other fields (`setSibling` / `setValueAt`).
 
 ```typescript
 function useAsPath(): UseAsPathReturn; // { path: ComputedRef<string> }
@@ -1141,7 +1112,7 @@ interface UseAsDataReturn {
   /**
    * The text `value` of `field` shows as, as a read-only field shows it (`TFormState.displayText`), with the
    * field's `@ui.valueLabel` sibling read next to it and `options` — the field's own. `""` outside a form.
-   * Reactive. Since 0.1.207.
+   * Reactive.
    */
   displayText: (
     field: Pick<FormFieldDef, "path" | "prop" | "valueHelpInfo">,
@@ -1150,10 +1121,10 @@ interface UseAsDataReturn {
   ) => string;
   /**
    * The form's optional mode (`<AsForm optional-mode>`; `undefined`: the app-wide default) —
-   * `undefined` outside a form. Since 0.1.208.
+   * `undefined` outside a form.
    */
   optionalMode: ComputedRef<TOptionalMode | undefined>;
-  /** Whether the form edits a stored record (`FormDef.edit`) — `false` outside a form. Since 0.1.208. */
+  /** Whether the form edits a stored record (`FormDef.edit`) — `false` outside a form. */
   edit: ComputedRef<boolean>;
 }
 
@@ -1265,21 +1236,20 @@ interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   /**
    * Set whenever `optional` is true (`"technical"` for an object, array,
    * tuple or union field). `"business"`: show no unset control and no "Not
-   * set" placeholder; `"technical"`: the tri-state. Since 0.1.205.
+   * set" placeholder; `"technical"`: the tri-state.
    */
   optionalMode?: TOptionalMode;
   /**
    * The value to write when the user empties the input: `undefined` (a
    * technical field, or any optional field on a create form), the field's
    * empty value on a business edit form (`""`, `null` or `false`), `""` (text,
-   * a string key), `false` (a boolean) or `null` on a required field. Since 0.1.205.
+   * a string key), `false` (a boolean) or `null` on a required field.
    */
   emptiedValue?: unknown;
   /**
    * Show the field as required (`*`, `aria-required`): `isFieldRequired` — the
    * value the field is left with once emptied is one the validator refuses (a
    * union's variant: by the union's rules), and the field is not read-only.
-   * Since 0.1.208 (before: `@meta.required`).
    */
   required?: boolean;
   readonly?: boolean;
@@ -1304,7 +1274,6 @@ interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
    * sibling's, else its dictionary row's, the code alone until it arrives — else the value as text;
    * `""` for none. Call it where the text shows (a read-only field, the reference field while not
    * focused): the dictionary is read only then, never while the field is edited. Reactive.
-   * Since 0.1.207; it replaces `valueLabel`.
    */
   displayText: () => string;
   singularLabel?: string;
@@ -1313,16 +1282,15 @@ interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   descId: string;
   /**
    * Stable id for the field's screen-reader-only "modified" status node —
-   * the one `AsFieldShell`'s `status` slot renders (since 0.1.133). Always
-   * populated by `AsField`; optional in the type so standalone
-   * `AsFieldShell` mounts against the pre-0.1.133 prop set still type-check
-   * (the shell falls back to `` `${inputId}-status` ``).
+   * the one `AsFieldShell`'s `status` slot renders. Always populated by
+   * `AsField`; optional in the type so a standalone `AsFieldShell` mount can
+   * leave it out (the shell falls back to `` `${inputId}-status` ``).
    */
   statusId?: string;
   /**
    * Pre-resolved `aria-describedby`: `errorId` when an error or hint is
    * present, else `descId`; `statusId` is appended space-separated while the
-   * field is dirty (since 0.1.133), so AT reads "modified" together with the
+   * field is dirty, so AT reads "modified" together with the
    * error or description. `undefined` when there is nothing to point at.
    */
   ariaDescribedBy?: string;
@@ -1333,11 +1301,6 @@ interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   hasAdornment?: boolean;
 }
 ```
-
-::: warning Changed in 0.1.207
-`displayText()` replaces the `valueLabel` prop (since 0.1.190). A custom
-control that wrote `props.valueLabel ?? value` now writes `props.displayText()`.
-:::
 
 ### `TAsComponentEmits<V>`
 
@@ -1355,7 +1318,7 @@ type TAsChangeType = "update" | "array-add" | "array-remove" | "union-switch";
 
 ### `TAsTypeComponents`
 
-The built-in type keys (all optional) plus an open index signature. A map needs entries only for the types its forms use — see [a narrow type map](/forms/field-types#a-narrow-type-map). Keys optional since 0.1.164.
+The built-in type keys (all optional) plus an open index signature. A map needs entries only for the types its forms use — see [a narrow type map](/forms/field-types#a-narrow-type-map).
 
 ```typescript
 type TAsTypeComponents = {
@@ -1416,7 +1379,7 @@ interface TAsCollapsibleSlots {
 
 ### `TFormState` / `TFormRule` / `TFormFieldCallbacks` / `TFormFieldRegistration`
 
-Internal-ish but exported for advanced wrappers building their own field renderer. Since 0.1.207 `TFormState` carries `displayText(field, value, opts?)`: the text a value of `field` shows as where a field shows it as text — [`displayValue`](/api/ui#displayvalue-holder-value-opts-codeof-value) with the field's own options and its `@ui.valueLabel` sibling's text (`opts`) and, on a field bound to a dictionary (`field.valueHelpInfo`), the dictionary row's text read through the form's client factory; else the value as text, `""` for none. Reactive. `useAsData().displayText` — also the `slotProps` bag's — reads the sibling for you; `AsField`'s `displayText` prop hands its result on. A hand-built `TFormState` (a test double) needs one.
+Internal-ish but exported for advanced wrappers building their own field renderer. `TFormState` carries `displayText(field, value, opts?)`: the text a value of `field` shows as where a field shows it as text — [`displayValue`](/api/ui#displayvalue-holder-value-opts-codeof-value) with the field's own options and its `@ui.valueLabel` sibling's text (`opts`) and, on a field bound to a dictionary (`field.valueHelpInfo`), the dictionary row's text read through the form's client factory; else the value as text, `""` for none. Reactive. `useAsData().displayText` — also the `slotProps` bag's — reads the sibling for you; `AsField`'s `displayText` prop hands its result on. A hand-built `TFormState` (a test double) needs one.
 
 ```typescript
 interface TFormState {
@@ -1425,10 +1388,10 @@ interface TFormState {
     field: { valueHelpInfo?: ValueHelpInfo },
     value: unknown,
     opts?: TFormDisplayTextOptions,
-  ) => string; // since 0.1.207
+  ) => string;
 }
 
-/** What `TFormState.displayText` reads besides the field and the value. Since 0.1.207. */
+/** What `TFormState.displayText` reads besides the field and the value. */
 interface TFormDisplayTextOptions {
   /** The field's own options (`@ui.form.options`, `@ui.form.fn.options`, a literal union's) — not the dictionary rows a dropdown lists. */
   options?: readonly TFormEntryOptions[];
@@ -1455,11 +1418,11 @@ Return type of [`useAsFormPatch()`](#useasformpatch) — the change-tracking sur
 
 `setDefaultClientFactory`, `getDefaultClientFactory`, `resetDefaultClientFactory`, `ClientFactory`, `TypedClientFactory` — see [@atscript/ui — Client factory](/api/ui#client-factory).
 
-`setDefaultOptionalMode`, `getDefaultOptionalMode`, `resolveOptionalMode`, `emptiedValue`, `TOptionalMode` — the optional-field mode helpers — and `UI_FORM_OPTIONAL_MODE`, the `@ui.form.optionalMode` key (since 0.1.205); `isFieldRequired`, the required marker's rule (since 0.1.208); see [@atscript/ui — Optional fields](/api/ui#optional-fields).
+`setDefaultOptionalMode`, `getDefaultOptionalMode`, `resolveOptionalMode`, `emptiedValue`, `TOptionalMode` — the optional-field mode helpers — and `UI_FORM_OPTIONAL_MODE`, the `@ui.form.optionalMode` key; `isFieldRequired`, the required marker's rule; see [@atscript/ui — Optional fields](/api/ui#optional-fields).
 
 `FormFieldChange`, `FormDiffOptions`, `FormRebaseOptions` — change-tracking value shapes, re-exported so `useAsFormPatch()` consumers can type holding variables, `getPatch` options, and `rebaseOnto` options without reaching into the transitive `@atscript/ui` dep. See [@atscript/ui — Form diff engine](/api/ui#form-diff-engine).
 
-`joinPath`, `hasFieldMeta`, `isFieldHidden`, `isFieldDisabled`, `isFieldReadonly` (the last two since 0.1.208) — framework-agnostic path/metadata helpers re-exported so container-renderer code can join dotted paths and check a field's own hidden / disabled / read-only state alongside the container composables without a second import. See [@atscript/ui — Path utilities](/api/ui#path-utilities) and [Field resolver](/api/ui#field-resolver).
+`joinPath`, `hasFieldMeta`, `isFieldHidden`, `isFieldDisabled`, `isFieldReadonly` — framework-agnostic path/metadata helpers re-exported so container-renderer code can join dotted paths and check a field's own hidden / disabled / read-only state alongside the container composables without a second import. See [@atscript/ui — Path utilities](/api/ui#path-utilities) and [Field resolver](/api/ui#field-resolver).
 
 ## Cross-links
 

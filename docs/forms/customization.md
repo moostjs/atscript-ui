@@ -106,7 +106,7 @@ const components = {
 in one order — [`resolveComponent`](/api/ui#misc-utilities):
 `@ui.form.component 'name'` in `components`, else `@ui.form.type 'name'` (a
 built-in id) or the structural type (`'text'`, `'number'`, …) in `types`. The
-name is on the field's def (`FormFieldDef.component`, since 0.1.208): a renderer
+name is on the field's def (`FormFieldDef.component`): a renderer
 of your own calls `resolveComponent(field, { components, types })`.
 
 :::tip Convention
@@ -177,24 +177,21 @@ What you get for free by wrapping with `AsFieldShell`:
 | `after-input` | `descId`                                                      | Extra chrome directly under the control      |
 | `status`      | `isDirty`, `error`, `hint`, `statusId`, `inputId`             | The footer's error/hint + dirty announcement |
 
-`isDirty` / `statusId` on `header`, and the `status` slot itself, are new in
-0.1.133. The default `status` content is the error/hint block plus a visually
-hidden "Modified" node — see
+The default `status` content is the error/hint block plus a visually hidden
+"Modified" node — see
 [Change tracking](/forms/change-tracking#announcing-it-to-screen-readers) for
 the override recipe.
 
 `optionalEnabled` on `header` is `true` while the field shows your control:
 always, except for an unset optional field in the
 [technical mode](/forms/validation#optional-fields), which shows its "Not
-set" placeholder instead (since 0.1.205; before, it was `false` for any
-field holding no value).
+set" placeholder instead.
 
 A technical optional field the user just emptied keeps your control on screen
 while focus is inside the `default` slot's row; meanwhile `optionalEnabled`
 on `header` stays `true` and `isDirty` on `header` / `status` does not turn
 off. The "Not set" placeholder shows once focus leaves — see
-[Technical mode](/forms/validation#technical-mode-the-tri-state) (since
-0.1.176).
+[Technical mode](/forms/validation#technical-mode-the-tri-state).
 
 `ColorSwatch.vue`, `StarRating.vue`, `TagInput.vue`,
 `NumberStepper.vue`, and `GrowingTextarea.vue` are typical working
@@ -245,14 +242,14 @@ const title = computed(() => getFieldMeta(props.def.type, META_LABEL) as string 
 header label you can also render `<AsField :field="def.rootField" />`
 and let `AsForm`'s default chrome resolve the title for you.
 
-Since 0.1.177 bind `form.remountKey` into the fields' `key`, as above.
+Bind `form.remountKey` into the fields' `key`, as above.
 `reset()` and `revert()` bump it so the fields mount afresh (with change tracking on, so
 does a data swap that lands another union variant). Without it, a union
 keeps showing the variant it had before the reset while its data holds
 another one, and a picker keeps its typed search.
 
-The remount also removes whatever element had focus inside the fields. Since
-0.1.178 `<AsForm>` then moves focus to the first field control (see
+The remount also removes whatever element had focus inside the fields.
+`<AsForm>` then moves focus to the first field control (see
 [What `reset()` does](/forms/validation#what-reset-does)); `form.reset()`
 and `form.revert()` leave focus alone, because your root owns the DOM. To do the same,
 note `document.activeElement` before `await form.reset()` and, if it was
@@ -261,12 +258,12 @@ is disabled (a Reset button bound to `isDirty`), focus your first field's
 control (a checkbox or radio counts).
 
 `form.onSubmit()` emits `submit` / `error` through `emits` and also returns
-the outcome, `{ ok: true, data }` or `{ ok: false, errors }` (since 0.1.182;
-see [The outcome of `submit()`](/forms/validation#the-outcome-of-submit)).
+the outcome, `{ ok: true, data }` or `{ ok: false, errors }` (see
+[The outcome of `submit()`](/forms/validation#the-outcome-of-submit)).
 A root that renders its own inputs with `useAsField()` and no `<AsField>` can
-leave `types` out (optional since 0.1.182). A root of your own renders the
+leave `types` out. A root of your own renders the
 form-level banner too: `form.formError` and `form.hiddenErrors`, the errors of
-hidden fields (since 0.1.211; see
+hidden fields (see
 [Errors of hidden fields](/forms/validation#errors-of-hidden-fields)).
 
 For lower-level access — replacing `<AsField>` itself with your own per-field
@@ -281,7 +278,7 @@ loading overlay. Every one receives the **same unified `slotProps` bag**, so you
 can read form state from any slot without prop drilling.
 
 The bag — the form's title and description, its data and errors, `submit`,
-`action(name)` (fire a declared form action; since 0.1.208), `reset` /
+`action(name)` (fire a declared form action), `reset` /
 `revert`, the error controls, the change-tracking surface, `displayText` — is
 typed in the [`useAsForm` return](/api/vue-form#useasform-options).
 
@@ -299,7 +296,7 @@ Slot list (each gets the bag, plus the extras noted):
 
 The `form.error` slot renders while the form has a form-level error
 (`message`, the bag's `formError`) or errors of hidden fields (the bag's
-`hiddenErrors`, since 0.1.211): `message` is `undefined` when only hidden
+`hiddenErrors`): `message` is `undefined` when only hidden
 fields err. See [Errors of hidden fields](/forms/validation#errors-of-hidden-fields).
 
 ```vue

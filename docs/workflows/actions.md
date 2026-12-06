@@ -205,7 +205,7 @@ wf.action("resend");
 // Action with data — current form data, validated deep-partial server-side.
 wf.actionWithData("saveDraft", currentFormData);
 
-// Either, routed as the current step declares it (since 0.1.208); without data,
+// Either, routed as the current step declares it; without data,
 // a withData action sends the step's formData, normalized.
 if (wf.supportsAction("saveDraft")) wf.dispatchAction("saveDraft");
 ```
@@ -253,15 +253,9 @@ const form = ref<InstanceType<typeof AsWfForm>>();
 ```
 
 `action(name, data?)` auto-classifies: a `@wf.action.withData` action
-ships the current form payload, a plain `@ui.form.action` action ships
-none — the host never needs to know which kind it is.
-
-::: warning BREAKING
-Since 0.1.168 a `@wf.action.withData` action ships the **normalized** form
-data (`@normalize.*` applied, as a submit sends it) — before, the raw form
-value. Fired from the host without `data`, it ships the form's current
-payload (before: none).
-:::
+ships the current form payload, **normalized** (`@normalize.*` applied, as a
+submit sends it); a plain `@ui.form.action` action ships none — the host
+never needs to know which kind it is.
 
 **Gate on `supportsAction(name)`, always.** It is `true` only when the
 **current** step's form declares that action id; reused challenge steps

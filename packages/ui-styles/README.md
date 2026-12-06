@@ -54,7 +54,7 @@ the collection for `createIconsLoader({ aliases: defaultAsIconAliases, iconsDir:
 
 `icons: false` skips ONLY the baked-icons preset entry — shortcuts, the
 component extractor, the keyframes presets and the form-grid variant/safelist
-are untouched. (Since 0.1.133.)
+are untouched.
 
 ## Why this package exists
 
@@ -154,7 +154,7 @@ pnpm extract-classes && vp pack && pnpm build-css
 
 ## Iterating on shortcuts
 
-After Phase 6, the playground and demo configs no longer source-scan `vue-{form,table,wf}/src/**`. Editing a shortcut and seeing it reflected in the playground requires `@atscript/ui-styles` to be in watch mode:
+The playground and demo configs do not source-scan `vue-{form,table,wf}/src/**`. Editing a shortcut and seeing it reflected in the playground requires `@atscript/ui-styles` to be in watch mode:
 
 ```bash
 # terminal 1

@@ -151,9 +151,9 @@ visible range and calls `state.loadRange(skip, limit)`:
 - When a query lands — the first one, and each one after a filter, sort
   or search change — the table loads the rest of its viewport and the
   read-ahead rows below it right away, without waiting for a scroll, so a
-  viewport taller than one block shows no leftover skeleton rows (since
-  0.1.201). Each block is requested once per query this way; a block that
-  failed is asked for again on the next scroll or re-query.
+  viewport taller than one block shows no leftover skeleton rows. Each
+  block is requested once per query this way; a block that failed is
+  asked for again on the next scroll or re-query.
 
 `state.results` and `state.windowCache` share row references — when a
 forward / backward scroll reveals contiguous already-loaded rows, the
@@ -162,19 +162,18 @@ state merges them into `results` so existing UI bindings stay stable.
 ### Touch
 
 On a touch screen a drag on the rows keeps the direction it starts in: up
-or down moves the rows, sideways scrolls a table wider than its container
-(since 0.1.201 — before, only a drag on the header scrolled sideways). A
+or down moves the rows, sideways scrolls a table wider than its container. A
 dominantly sideways trackpad gesture scrolls sideways the same way.
 
 ### Filling the box
 
 A box rarely holds a whole number of rows. The rows run to its bottom edge:
-under the last whole row the table renders one more, cut off by the box
-(since 0.1.203 — before, that band stayed empty). The scrollbar, PageDown and
-keyboard navigation count whole rows only. A click on the cut-off row acts on
-it where it is — the rows stay put, so a double-click hits that row; the arrow
-keys onto it move the table one row so it shows whole. Its checkbox is no Tab
-stop. At the end of the data the last row is whole and there is no extra row.
+under the last whole row the table renders one more, cut off by the box.
+The scrollbar, PageDown and keyboard navigation count whole rows only. A
+click on the cut-off row acts on it where it is — the rows stay put, so a
+double-click hits that row; the arrow keys onto it move the table one row so
+it shows whole. Its checkbox is no Tab stop. At the end of the data the last
+row is whole and there is no extra row.
 A box sized from its rows (`:rows`, or `:min-rows` / `:max-rows` when they set
 its height) leaves no band and gets no extra row.
 

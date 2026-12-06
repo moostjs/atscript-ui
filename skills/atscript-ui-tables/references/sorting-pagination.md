@@ -164,15 +164,15 @@ Same prop shape as `<AsTable>` plus window controls:
 | `minRows` / `maxRows` | —                       | Bounds on the auto-sized row count.                                                       |
 | `enterAction`         | `"main-action"`         | `"main-action" \| "toggle-select" \| "passthrough"` — what Enter does for the active row. |
 
-Plus the shared props above (`select`, `rowDelete`, `rowActionsColumn` (since 0.1.138), `columnMenu`, `reorderable`, `resizable`, `columnMinWidth`).
+Plus the shared props above (`select`, `rowDelete`, `rowActionsColumn`, `columnMenu`, `reorderable`, `resizable`, `columnMinWidth`).
 
 Pagination is replaced by **block-aligned fetching**: the table fetches fixed-size blocks (default 100 rows) as the viewport scrolls into them and caches them keyed by absolute index. You don't drive this directly — `<AsWindowTable>` reads rows via `state.dataAt(absIndex)` / `state.loadingAt(absIndex)` / `state.errorAt(absIndex)` (see [query.md](query.md)). Tune the fetch behavior via the props below.
 
-When a query lands (the first one, and each after a filter / sort / search change) the table loads the rest of its viewport and the read-ahead rows below it without waiting for a scroll — a viewport taller than `blockSize` has no leftover skeleton rows (since 0.1.201; before, rows past the first block stayed skeletons until a scroll). Each block is requested once per query this way; a failed block is asked for again on the next scroll or re-query.
+When a query lands (the first one, and each after a filter / sort / search change) the table loads the rest of its viewport and the read-ahead rows below it without waiting for a scroll — a viewport taller than `blockSize` has no leftover skeleton rows. Each block is requested once per query this way; a failed block is asked for again on the next scroll or re-query.
 
-The box rarely holds a whole number of rows: under the last whole row the table renders one more, cut off by the box, so the rows reach its bottom edge (since 0.1.203; before, an empty band up to one row tall). `viewportRowCount` (scrollbar range, PageDown, keyboard nav, fetch plan) counts whole rows only. A click on the cut-off row acts on it in place (the rows stay put, so a double-click hits that row); the arrow keys onto it move the window one row; its checkbox has `tabindex="-1"` (other controls in its cells stay Tab stops); at the end of the data there is none. A box sized from its rows (`rows`, or `minRows` / `maxRows` setting its height) has no band and no extra row.
+The box rarely holds a whole number of rows: under the last whole row the table renders one more, cut off by the box, so the rows reach its bottom edge. `viewportRowCount` (scrollbar range, PageDown, keyboard nav, fetch plan) counts whole rows only. A click on the cut-off row acts on it in place (the rows stay put, so a double-click hits that row); the arrow keys onto it move the window one row; its checkbox has `tabindex="-1"` (other controls in its cells stay Tab stops); at the end of the data there is none. A box sized from its rows (`rows`, or `minRows` / `maxRows` setting its height) has no band and no extra row.
 
-Touch (since 0.1.201): a drag on the rows keeps the direction it starts in — up/down moves the rows, sideways scrolls a table wider than its container (before, only the header scrolled sideways). A dominantly sideways trackpad gesture scrolls sideways too.
+Touch: a drag on the rows keeps the direction it starts in — up/down moves the rows, sideways scrolls a table wider than its container. A dominantly sideways trackpad gesture scrolls sideways too.
 
 Tunables for `<AsTableRoot>` in window-mode tables:
 

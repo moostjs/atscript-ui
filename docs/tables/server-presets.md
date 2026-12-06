@@ -216,9 +216,8 @@ The controller transparently stamps:
   write.
 - `createdAt` / `updatedAt` with the insert time.
 - `updatedAt` with the update time on every update — set by the db
-  (`number.timestamp.updated`, since 0.1.154 with `@atscript/db`
-  ≥ 0.1.156), so writes your own code makes through the table set it
-  too. The column keeps its type and default; no schema change.
+  (`number.timestamp.updated`), so writes your own code makes through
+  the table set it too.
 
 The client doesn't need to know any of this — it sends a clean
 `PresetSnapshotWire`, the controller fills the rest.
@@ -268,17 +267,17 @@ const presets = usePresets({
 await presets.savePresetAs("Q4 Open", snapshot, { public: true });
 ```
 
-`systemAspects` (since 0.1.133) declares which aspects the built-in
+`systemAspects` declares which aspects the built-in
 `systemPresets` own — here, filter conditions only, so switching
 between "Open" and "Closed" leaves the user's columns, displayed
 filters, sorters and page size in place. Omit it and a system preset
-owns every available aspect, as before. See
+owns every available aspect. See
 [Presets](/tables/presets#what-a-system-preset-owns).
 
-If the controller is not mounted on the server the endpoints answer 404. Since 0.1.133 that is treated exactly like 401/403: `available`
-goes false, the picker hides itself, no error is surfaced and nothing
-is retried — so a build that ships the table but not the presets
-controller degrades quietly.
+If the controller is not mounted on the server the endpoints answer 404. That is treated exactly like 401/403: `available` goes false, the
+picker hides itself, no error is surfaced and nothing is retried — so
+a build that ships the table but not the presets controller degrades
+quietly.
 
 Every mutator (`savePresetAs`, `renamePreset`, `deletePreset`,
 `togglePublic`, `setDefault`, `setFavorites`) rejects on failure and

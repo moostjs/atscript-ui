@@ -40,7 +40,7 @@ abstract class AsPresetsController<
   protected getUserLabel(user: string): Promise<string | undefined>;
 
   @Get("capabilities")
-  getCapabilities(query: AsCapabilitiesQuery): Promise<PresetCapabilities>; // route: GET capabilities (renamed from `capabilities` in 0.1.133 — the base controller owns that property now)
+  getCapabilities(query: AsCapabilitiesQuery): Promise<PresetCapabilities>; // route: GET capabilities (not named `capabilities` — the base controller owns that property)
 }
 ```
 
@@ -143,7 +143,7 @@ export interface AsPresetEntry {
 }
 ```
 
-`updatedAt` is `number.timestamp.updated` since 0.1.154 (requires `@atscript/db` ≥ 0.1.156): the controller stamps it on insert, and the db sets it on every update — including writes your own code makes through the table (`updateOne`, `replaceOne`, …), which earlier left it unchanged. A sent value is ignored. The column keeps its type and default on every adapter (it already had `@db.default.now`), so the first schema sync changes nothing for this field.
+`updatedAt` is `number.timestamp.updated`: the controller stamps it on insert, and the db sets it on every update — including writes your own code makes through the table (`updateOne`, `replaceOne`, …). A sent value is ignored.
 
 ### Polymorphic `data` shape
 

@@ -22,11 +22,11 @@ Override layers for table rendering, coarse → fine. Pick the smallest one that
 
 Slot name uses the column path verbatim, dots included: `<template #cell-address.city="...">`. Slots win over the cell-component dispatch for matched columns.
 
-An explicit `#header-<colPath>` slot ALSO renders for a fixed (synthesised) column such as `__actions` — only that column's DEFAULT header stays blank, and it remains non-draggable / non-resizable. Since 0.1.133.
+An explicit `#header-<colPath>` slot ALSO renders for a fixed (synthesised) column such as `__actions` — only that column's DEFAULT header stays blank, and it remains non-draggable / non-resizable.
 
-## Row hooks (since 0.1.133)
+## Row hooks
 
-`<AsTable>` and `<AsWindowTable>` (both, since 0.1.133 — not `<AsTable>`-only). Each hook receives `(row, { index, selected })`; `index` is the absolute row index in windowed mode. `selected` is a lazy getter, so a predicate that ignores it is not re-run on selection changes.
+Props on both `<AsTable>` and `<AsWindowTable>`. Each hook receives `(row, { index, selected })`; `index` is the absolute row index in windowed mode. `selected` is a lazy getter, so a predicate that ignores it is not re-run on selection changes.
 
 | Prop              | Returns                                         | Effect                                                             |
 | ----------------- | ----------------------------------------------- | ------------------------------------------------------------------ |
@@ -43,11 +43,11 @@ An explicit `#header-<colPath>` slot ALSO renders for a fixed (synthesised) colu
 />
 ```
 
-Precedence: framework `id` / `role` / `aria-*` / `data-*` / `class` / `style` always win over `:row-attrs`. Types: `RowSelectableHook`, `RowClassHook`, `RowAttrsHook`, `RowHookContext`, exported from `@atscript/vue-table`. Selection semantics: [actions-selection.md](actions-selection.md#per-row-selectability-row-selectable-since-01133).
+Precedence: framework `id` / `role` / `aria-*` / `data-*` / `class` / `style` always win over `:row-attrs`. Types: `RowSelectableHook`, `RowClassHook`, `RowAttrsHook`, `RowHookContext`, exported from `@atscript/vue-table`. Selection semantics: [actions-selection.md](actions-selection.md#per-row-selectability-row-selectable).
 
 `<AsTableRoot>`'s default `v-slot` exposes the full table-state surface for page chrome (toolbar, pagination, filter bar): `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columnNames`, `columnWidths`, `columns`, `filterFields`, `filters`, `residualFilters`, `sorters`, `results`, `querying`, `queryingNext`, `totalCount`, `loadedCount`, `pagination`, `queryError`, `mustRefresh`, `searchTerm`, `selectedRows`, `selectedCount`, `navBridge`, `query`, `queryNext`, `resetFilters`, `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`, `setFieldFilter`, `removeFieldFilter`, `setResidualFilters`, `removeResidualFilter`, `addFilterField`, `removeFilterField`, `actions`, `prompt`.
 
-## Display-only columns (`:displayColumns`, since 0.1.134)
+## Display-only columns (`:displayColumns`)
 
 Client-owned columns on top of the server's `/meta` columns — a derived value, a count, a link, a widget. They are real columns for visibility, reordering, the config dialog (badged `client`) and presets, and are NEVER sent to the server: excluded from `$select`, from server sorting and from filters.
 
@@ -80,22 +80,22 @@ Gotchas:
 - The column's value is not fetched. Render it from data already in the row, or pull the source field in with `:always-selected`.
 - `sortable: 'local'` orders the LOADED page. Give it `sortValue: (row) => …` when the value is computed in the slot; without one it reads `row[key]`, which only works when the key names a field in the payload.
 - The page is re-sorted by the WHOLE sorter list, so a server sorter before the local one keeps its ordering and the local sorter acts as a tiebreak.
-- An in-memory table (`<AsTableRoot :rows>`) sorts the whole dataset in its query function rather than one page, so a display column orders every row — in `<AsWindowTable>` too, since every absolute index the window asks for then arrives already in place (`state.localSortAvailable`, since 0.1.135). Behind a server fetcher the window withholds it; `state.sortableColumns` (0.1.208) is the one list both the header and the config dialog read.
-- Behind a SERVER fetcher, `<AsWindowTable>` is the one place local sorting is unavailable: rows are cached by absolute index and dropped as the viewport moves, so the affordance is withheld in the header and the config dialog alike. Before 0.1.135 that exclusion caught in-memory window tables too.
+- An in-memory table (`<AsTableRoot :rows>`) sorts the whole dataset in its query function rather than one page, so a display column orders every row — in `<AsWindowTable>` too, since every absolute index the window asks for then arrives already in place (`state.localSortAvailable`). Behind a server fetcher the window withholds it; `state.sortableColumns` is the one list both the header and the config dialog read.
+- Behind a SERVER fetcher, `<AsWindowTable>` is the one place local sorting is unavailable: rows are cached by absolute index and dropped as the viewport moves, so the affordance is withheld in the header and the config dialog alike.
 - Exports leave display columns out of `columns: "visible"` unless `formatters[path]` fills them — see [export.md](export.md).
 - An unknown key in a stored preset is ignored, so removing a display column later does not break saved views.
-- Pure helper in `@atscript/ui-table`: `mergeDisplayColumns`; `ColumnDef` gained `local` (a `local` column with `sortable: true` is ordered in memory).
+- Pure helper in `@atscript/ui-table`: `mergeDisplayColumns`; `ColumnDef.local` marks a client-owned column (a `local` column with `sortable: true` is ordered in memory).
 
-## Host-computed columns (since 0.1.203)
+## Host-computed columns
 
-A value the server computes after the read is a `@db.compute.host` field of a view that extends the table (`@atscript/db` 0.1.205); the view's controller fills it in `computeHost(rows, ctx)` — model and hook: `atscript-db` skill. Point the table at the view's route; nothing to configure client-side.
+A value the server computes after the read is a `@db.compute.host` field of a view that extends the table; the view's controller fills it in `computeHost(rows, ctx)` — model and hook: `atscript-db` skill. Point the table at the view's route; nothing to configure client-side.
 
 | #   | Rule                                                                                                                                                                                                                                                                                                                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | `/meta` serves the field in `type` (`db.compute.host: [inputs]`) and in `fields` as `{ sortable: false, filterable: false, hostComputed: true }` → `createTableDef` builds a normal column (label, `@ui.table.*`, display type, in `$select` / `selectWith` / `alwaysSelected` / CSV export) with no sort or filter affordance. |
 | 2   | A filter / sort on it answers 400 `FIELD_HOST_COMPUTED` — never add it to `forceFilters` / `forceSorters` / presets.                                                                                                                                                                                                            |
 | 3   | While one of its inputs is hidden from the caller the server leaves it out of `/meta` → no column.                                                                                                                                                                                                                              |
-| 4   | `@DbDecorations`, `/meta.decorations`, `FieldMeta.decoration` are REMOVED (`@atscript/db` 0.1.205) — migrate per the `atscript-db` skill ("Migrating from `@DbDecorations`"). Type: `FieldMeta.hostComputed?`.                                                                                                                  |
+| 4   | Type: `FieldMeta.hostComputed?: boolean`.                                                                                                                                                                                                                                                                                       |
 | 5   | Server owns the value → host-computed field; only this screen knows it → `:displayColumns` (not fetched).                                                                                                                                                                                                                       |
 
 ## Cell maps — `:types` and `:components`
@@ -118,28 +118,28 @@ Resolution per column (cached once per column, reused per row): named `@ui.table
 
 Every key is dispatched at its mount site as `controls[key] ?? default`, so pass **only the entries you replace** — spreading `createDefaultControls()` is redundant and statically bundles + eager-mounts the lazy dialogs (invariant 1):
 
-| Key                | Default                                | Mounts                                                                            |
-| ------------------ | -------------------------------------- | --------------------------------------------------------------------------------- |
-| `headerCell`       | `AsTableHeaderCell`                    | Inner-of-`<th>` content per column                                                |
-| `columnMenu`       | `AsColumnMenu`                         | Header dropdown (mounted by the default `headerCell`)                             |
-| `rowActions`       | `types.__actions`, then `AsRowActions` | Synthesized `__actions` cell (see invariant 3)                                    |
-| `filterField`      | `AsFilterField`                        | One field per active filter in `<AsFilters>`                                      |
-| `residualFilter`   | `AsResidualFilter`                     | 0.1.140+. One "Custom filter" chip per residual condition (props `expr`, `index`) |
-| `filterInput`      | `AsFilterInput`                        | Condition value input (filter dialog conditions tab)                              |
-| `filterValueHelp`  | internal, unexported                   | Value-help tab inside the filter dialog                                           |
-| `fieldsSelector`   | internal, unexported                   | Columns / Filters lists inside the config dialog                                  |
-| `sortersConfig`    | internal, unexported                   | Sorters list inside the config dialog                                             |
-| `filterDialog`     | `AsFilterDialog`                       | Per-column filter dialog (lazy: first open)                                       |
-| `configDialog`     | `AsConfigDialog`                       | Three-tab settings dialog (lazy: first open)                                      |
-| `confirmDialog`    | `AsConfirmDialog`                      | `state.prompt()` dialog (always mounted)                                          |
-| `presetDialog`     | `AsPresetDialog`                       | Preset manage dialog (lazy: first open; requires presets enabled)                 |
-| `actionFormDialog` | lazy-loaded import                     | `@InputForm` action dialog (lazy: first input-form action)                        |
+| Key                | Default                                | Mounts                                                                  |
+| ------------------ | -------------------------------------- | ----------------------------------------------------------------------- |
+| `headerCell`       | `AsTableHeaderCell`                    | Inner-of-`<th>` content per column                                      |
+| `columnMenu`       | `AsColumnMenu`                         | Header dropdown (mounted by the default `headerCell`)                   |
+| `rowActions`       | `types.__actions`, then `AsRowActions` | Synthesized `__actions` cell (see invariant 3)                          |
+| `filterField`      | `AsFilterField`                        | One field per active filter in `<AsFilters>`                            |
+| `residualFilter`   | `AsResidualFilter`                     | One "Custom filter" chip per residual condition (props `expr`, `index`) |
+| `filterInput`      | `AsFilterInput`                        | Condition value input (filter dialog conditions tab)                    |
+| `filterValueHelp`  | internal, unexported                   | Value-help tab inside the filter dialog                                 |
+| `fieldsSelector`   | internal, unexported                   | Columns / Filters lists inside the config dialog                        |
+| `sortersConfig`    | internal, unexported                   | Sorters list inside the config dialog                                   |
+| `filterDialog`     | `AsFilterDialog`                       | Per-column filter dialog (lazy: first open)                             |
+| `configDialog`     | `AsConfigDialog`                       | Three-tab settings dialog (lazy: first open)                            |
+| `confirmDialog`    | `AsConfirmDialog`                      | `state.prompt()` dialog (always mounted)                                |
+| `presetDialog`     | `AsPresetDialog`                       | Preset manage dialog (lazy: first open; requires presets enabled)       |
+| `actionFormDialog` | lazy-loaded import                     | `@InputForm` action dialog (lazy: first input-form action)              |
 
 ```ts
 const controls = { filterDialog: MyFilterDialog }; // overrides only — don't spread defaults
 ```
 
-`AsActionFormDialog` lives on a dedicated subpath (`@atscript/vue-table/as-action-form-dialog`) — it pulls in the full `@atscript/vue-form` runtime, so the main entry doesn't export it. Assign it to `controls.actionFormDialog` to override or eager-load. Its embedded `<AsForm>` is customized via the separate `formTypes` / `formComponents` props on `<AsTableRoot>` (same shape as vue-form's `:types` / `:components`). A replacement renders `state.actionForm` (0.1.208+: the table loads the form — `loading` / `error` / `def` / `data` / `title` / `submitText` / `scope` / `identifierTexts`) and answers `acceptActionForm(input)` / `dismissActionForm()`, then `releaseActionForm()` after its exit.
+`AsActionFormDialog` lives on a dedicated subpath (`@atscript/vue-table/as-action-form-dialog`) — it pulls in the full `@atscript/vue-form` runtime, so the main entry doesn't export it. Assign it to `controls.actionFormDialog` to override or eager-load. Its embedded `<AsForm>` is customized via the separate `formTypes` / `formComponents` props on `<AsTableRoot>` (same shape as vue-form's `:types` / `:components`). A replacement renders `state.actionForm` (the table loads the form — `loading` / `error` / `def` / `data` / `title` / `submitText` / `scope` / `identifierTexts`) and answers `acceptActionForm(input)` / `dismissActionForm()`, then `releaseActionForm()` after its exit.
 
 ## Headless — no header row
 
@@ -154,7 +154,7 @@ const controls = { filterDialog: MyFilterDialog }; // overrides only — don't s
 - No header ⇒ no sort/filter/reorder/resize UI or column menu. Drive sort/filter from a custom toolbar (write `state.sorters` / `state.filters`) or `<AsConfigDialog>`. Display-only, not interactive.
 - **Not** a _renderless_ table: `:headless` still renders `<AsTable>`. Renderless = drop `<AsTable>`, render your own markup from `<AsTableRoot>` state (`alwaysSelected` + default slot) — see [cells.md](cells.md).
 
-## Custom renderer on `<AsTableRoot>` (0.1.208+)
+## Custom renderer on `<AsTableRoot>`
 
 The default slot passes `state` (the whole `ReactiveTableState`) — template-only chrome writes `state.searchTerm.value`, `state.pagination.value`, `state.sorters.value`, `state.columnNames.value`. A renderer component (injecting `useTableContext()`) wires itself with:
 
@@ -174,8 +174,8 @@ const columns = useTableRenderer({
 // header checkbox: state.selectAllState() + state.toggleAll() — the loaded rows
 // "Select all N matching" offer: state.selectAllOffer → state.selectAllMatching()
 // sort UI: state.sortableColumns
-// <td v-bind="state.cellBindings(row, col, i)">  — @ui.table.classes / styles / attr / fn.* (0.1.208+)
-// <component :is="resolveCellComponent(col, ctx)">  — the stock cell order, __actions included (0.1.208+)
+// <td v-bind="state.cellBindings(row, col, i)">  — @ui.table.classes / styles / attr / fn.*
+// <component :is="resolveCellComponent(col, ctx)">  — the stock cell order, __actions included
 ```
 
 | #   | Rule                                                                                                                                                                                                                            |
@@ -213,7 +213,7 @@ import {
   createDefaultControls,
   useTableContext,
   useTableComponent,
-  resolveCellComponent, // a custom table's cell component (0.1.208+)
+  resolveCellComponent, // a custom table's cell component
   getCellValue,
 } from "@atscript/vue-table";
 import AsActionFormDialog from "@atscript/vue-table/as-action-form-dialog";

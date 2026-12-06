@@ -8,7 +8,7 @@ When the server hides fields from a role, a table built for a wider role
 can still hand that role a view that names them: an admin's public
 preset, a link someone shared, a bookmark kept across a role change, a
 local draft. The server rejects any query that names a field it does not
-expose to the caller. _Since 0.1.141_ the table never sends one: it drops
+expose to the caller. The table never sends one: it drops
 the parts it cannot use, keeps the rest, and tells you what it dropped.
 
 ```vue
@@ -38,9 +38,6 @@ fields become columns:
   so `@ui.table.selectWith` / `alwaysSelected` cannot pull it in either.
 - A top-level field that is in `/meta.type` but missing from
   `/meta.fields` is not a column.
-
-Up to 0.1.140 both still became columns, so the Standard view of a
-write-but-not-read role failed with a 400 with no preset involved.
 
 Everything below prunes against the column list the table built:
 
@@ -111,8 +108,7 @@ table state can send an unusable field, whoever wrote it.
   table definition it reads the same as a flag of the host page.
 - A URL piece that mixes a usable field with an unusable one is reported
   here, not as [`@unsupported-filter`](/tables/url-state#links-the-filter-model-cannot-hold).
-  That event keeps its meaning: a piece the filter model cannot express.
-  (Up to 0.1.140 such a mixed piece went to `@unsupported-filter`.)
+  That event is for a piece the filter model cannot express.
 
 ## The report
 

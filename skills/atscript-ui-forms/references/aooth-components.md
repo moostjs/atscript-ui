@@ -24,7 +24,7 @@
 Custom props are fed via `@ui.form.fn.attr`, typically reading from `formContext`:
 
 - `AsConsentArray` → `pendingConsents: { id, text, required? }[]` (empty/missing ⇒ whole field hidden).
-- `AsPasswordRules` → `policies: { rule, description?, errorMessage? }[]` + `password` (live sibling value). `rule` strings compile through `@atscript/ui-fns`' `compileFieldFn` (shared FNPool); called as `(password, data, ctx, entry, t)` — `t` is the app's (`provideAsLocale`, 0.1.165).
+- `AsPasswordRules` → `policies: { rule, description?, errorMessage? }[]` + `password` (live sibling value). `rule` strings compile through `@atscript/ui-fns`' `compileFieldFn` (shared FNPool); called as `(password, data, ctx, entry, t)` — `t` is the app's (`provideAsLocale`).
 - `AsQrCode` → `size?` (default 192), `errorCorrection?` (`L|M|Q|H`, default `M`), `manualSecret?` (default true).
 - `AsCopy` → `copyLabel?` / `copiedLabel?` (default: UI texts `UI_AOOTH_COPY` / `UI_AOOTH_COPIED`, "Copy" / "Copied" in English).
 - `AsSsoProviders` → `providers: { id, text, icon?, secondary? }[]`. `text` verbatim (no prefix); `icon` applied as-is (safelist it); default→main stack, `secondary:true`→chip below the divider; empty/missing ⇒ field hidden.
@@ -106,7 +106,7 @@ import {
 } from "@atscript/vue-aooth";
 // per-component subpaths exist too: @atscript/vue-aooth/as-qr-code, @atscript/vue-aooth/as-sso-providers, …
 
-// 0.1.208+: the rules of AsPasswordRules / AsConsentArray, for a replacement component
+// the rules of AsPasswordRules / AsConsentArray, for a replacement component
 import { consentRule, evaluatePasswordPolicies } from "@atscript/vue-aooth";
 evaluatePasswordPolicies(props.policies, props.password, useAsTexts().t); // → { description, passed }[] (AsPasswordPolicyResult); empty password meets none; a throwing rule is unmet, warned once
 useAsField({
@@ -114,7 +114,7 @@ useAsField({
   setValue,
   rules: [consentRule(() => props.pendingConsents)],
   path: () => props.path,
-}); // true | first missing required consent's message — a submit runs it beside the form's validator and is refused while it fails (0.1.208+); never while the field is hidden (0.1.210+)
+}); // true | first missing required consent's message — a submit runs it beside the form's validator and is refused while it fails; never while the field is hidden
 ```
 
 ## See also

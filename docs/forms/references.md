@@ -56,18 +56,17 @@ export interface IssueView {
 }
 ```
 
-_Since 0.1.134_ the UI follows such chains: `extractValueHelp(prop)` walks
+The UI follows such chains: `extractValueHelp(prop)` walks
 `prop.ref` → the referenced field → its own `ref` until it finds a link that
 carries `@db.rel.FK` **and** whose target declares `@db.http.path`, so the
 picker targets the dictionary (`ErrorCode`) rather than losing its value help.
 The walk is depth-bounded and cycle-safe; a chain that never reaches an FK link
 simply yields no value help.
 
-The server does the same on its side: since `@atscript/db` 0.1.128 `/meta` and
-`/meta/form/:name` serialize such a view field with `ref` pointing at the
-**terminal** field and `db.rel.FK: true` lifted onto the field. So a form built
-from a compiled `.as` type and one built from `/meta` resolve to the same
-dictionary.
+The server does the same on its side: `/meta` and `/meta/form/:name`
+serialize such a view field with `ref` pointing at the **terminal** field and
+`db.rel.FK: true` lifted onto the field. So a form built from a compiled `.as`
+type and one built from `/meta` resolve to the same dictionary.
 
 ## How the picker resolves the target
 
@@ -77,16 +76,16 @@ that:
 1. Fetches the target type's `@db.http.path` metadata once and caches it.
 2. Queries the target with `$select` scoped to PK + label + (optional) descr —
    plus the committed field, the binding's [columns](#dialog-columns-ui-valuehelp-column)
-   and [fill targets](#a-pick-fills-other-fields-ui-valuehelp-fill) (_since
-   0.1.190_: one select rule for every value-help read, `valueHelpSelect`).
+   and [fill targets](#a-pick-fills-other-fields-ui-valuehelp-fill) (one
+   select rule for every value-help read, `valueHelpSelect`).
 3. On search, sends `$search` to a `@db.index.fulltext` target, or builds an
    `$or` regex filter for non-searchable targets, plus an exact-PK match —
-   typed by the fields' kinds (_since 0.1.205_: no regex on a numeric field,
-   a `decimal` / `long` key matched by its text).
+   typed by the fields' kinds (regex only on text, date and whole-number
+   fields, a `decimal` / `long` key matched by its text).
 4. Honours `$limit` (default 20).
-5. Shares identical searches on the same client (_since 0.1.151_): pickers
-   mounting together send one request, and a result is reused for 5 s. Tune
-   with `setValueHelpCacheTtl(ms)`; after writing a dictionary outside
+5. Shares identical searches on the same client: pickers mounting together
+   send one request, and a result is reused for 5 s. Tune with
+   `setValueHelpCacheTtl(ms)`; after writing a dictionary outside
    `<AsTable>` actions, call `invalidateValueHelpCache()` so pickers refetch at
    once. See the [API reference](/api/ui#setvaluehelpcachettl-ms-invalidatevaluehelpcache-client).
 
@@ -95,7 +94,7 @@ The client is created lazily and shared by every ref field in the form — pass
 
 ## Binding without a foreign key: `@ui.valueHelp`
 
-_Since 0.1.148._ A foreign key is a real constraint, and it needs a unique target
+A foreign key is a real constraint, and it needs a unique target
 column. A dictionary keyed by `(attribute, value)` has none, and a view field
 cannot point its `@db.rel.FK` at a second table without changing its column
 source. `@ui.valueHelp` binds a field to a dictionary for the picker alone:
@@ -148,6 +147,8 @@ export interface TicketOverview {
   and the filter. On `@ui.literalLabel` it completes the union's literals (`'true'` /
   `'false'` on a boolean) for the value and jumps from the value to the literal
   it names.
+- `@ui.valueHelp` on a navigation field (`@db.rel.from` / `.to` / `.via` /
+  `.store`) is a compile error: bind the foreign-key field instead.
 
 A custom picker that builds its own query passes `info.filter` and selects
 `info.targetField` — see the [API reference](/api/ui#valuehelpinfo). In a form,
@@ -158,7 +159,7 @@ targets as well.
 
 ## Values of the form narrow the picker
 
-_Since 0.1.190._ A condition `targetField = Host.field` in the binding's filter
+A condition `targetField = Host.field` in the binding's filter
 names a field of the form: `Host` is the interface that declares the bound
 field (in an `annotate Host { … }` block, the annotated interface). The picker
 filters the dictionary by that field's current value.
@@ -215,7 +216,7 @@ hide it.
 
 ## A pick fills other fields: `@ui.valueHelp.fill`
 
-_Since 0.1.190._ `@ui.valueHelp.fill 'local', 'targetField'` writes the picked
+`@ui.valueHelp.fill 'local', 'targetField'` writes the picked
 row's `targetField` into the sibling field `local`. Repeat it per field.
 
 ```atscript
@@ -235,21 +236,20 @@ export interface Customer {
   it, the field validates, and `<AsForm>` emits `change`. A value the field
   already holds is not written again.
 - Fills apply to the field's **own** binding — its `@ui.valueHelp`, else its
-  `@db.rel.FK` help; a fill in an `annotate` block that declares a binding
-  takes the block's. Where the fill is written with no binding, the one a
-  mutating `annotate` block gives the field counts as its own (since
-  0.1.214). A binding the field only gets through its type or a chain
-  reference takes no fills (the names are siblings of the declaring
-  interface), and fills are not passed through references. `extends` keeps
-  them.
+  `@db.rel.FK` help; a fill in an `annotate` block that declares a binding takes
+  the block's. Where the fill is written with no binding, the one a mutating
+  `annotate` block gives the field counts as its own. A binding the field only
+  gets through its type or a chain reference takes no fills (the names are
+  siblings of the declaring interface), and fills are not passed through
+  references. `extends` keeps them.
 - A fill whose field the form does not have (a view without it, a field the
   served type leaves out), or holds as derived or a navigation, is skipped:
   no key is written. The compiler warns for the last two.
-- A read-only field is written (since 0.1.191). This is the usual text next
-  to a code: a `customerName` the server computes next to `customerId` shows
-  the picked row's name. The user still cannot edit it. The form's patch
-  sends it like any value the app sets, and a backend that computes the
-  field ignores or drops it.
+- A read-only field is written, and the compiler does not warn about it. This is
+  the usual text next to a code: a `customerName` the server computes next to
+  `customerId` shows the picked row's name. The user still cannot edit it. The
+  form's patch sends it like any value the app sets, and a backend that computes
+  the field ignores or drops it.
 - A filled field that has fills of its own does not pick again: fills do not
   cascade.
 - A field can be both a host value and a fill target (`country` above): an
@@ -257,8 +257,8 @@ export interface Customer {
 - In the combobox and the picker dialog, the fills come from the row the user
   picked, also where the committed value repeats (a city keyed by `country` +
   `id`: two countries may have the same `id`). Picking another row with the
-  value the field already holds is a pick too, and writes that row's fields
-  (since 0.1.191). A dropdown lists values, not rows: a value several rows
+  value the field already holds is a pick too, and writes that row's fields.
+  A dropdown lists values, not rows: a value several rows
   hold is committed without fills (see
   [A dropdown from a dictionary](#a-dropdown-from-a-dictionary)).
 
@@ -268,23 +268,17 @@ dictionary, and that their types match. An `annotate` entry that replaces the
 field's own binding re-checks the fills and columns written with it against
 the new dictionary. A fill or column of a field bound only by a block is
 checked where it is written, against that block's dictionary, and reported
-once (since 0.1.214). Fills are refused on a field of an inline structure and
+once. Fills are refused on a field of an inline structure and
 in an `annotate … as` copy. The editor completes `local` with the host's
 fields and `targetField` with the dictionary's. It looks the dictionary up by
 name in the file the annotation is written in, while the compiler resolves it
 where the binding is written: for a binding a block in another file gives,
 import the dictionary in the annotation's file too to get completion.
 
-::: warning Changed in 0.1.191
-A pick writes a `@meta.readonly` fill target, and the compiler no longer
-warns about one. Before 0.1.191 the pick skipped it, so a read-only text next
-to the code went stale. A `@db.column.derived` target is still never written.
-:::
-
 A target the server computes — `@db.column.derived`, or a view's `@db.compute`
-/ `@db.compute.host` field (since 0.1.203) — is never written: the compiler
+/ `@db.compute.host` field — is never written: the compiler
 warns, and the form drops that fill. The compiler also warns when a mutating
-`annotate` block gives the target one of these (since 0.1.213). A fill target
+`annotate` block gives the target one of these. A fill target
 stays a value the form sends even when `/meta` marks it `readOnly` (a writable
 view's join column, say; the server drops the key) — see
 [`createFormDef`](/api/ui#createformdef-type-opts).
@@ -296,15 +290,15 @@ also clears the fields this field's **last pick** filled — each only while it
 still holds what that pick wrote, and never one the binding reads as a host
 value. Clearing writes `null` on an edit form (built with `mode: "edit"`), so
 a whole-record update clears those fields too, and `undefined` on a create
-form (since 0.1.205; before, always `undefined`). A field the user changed
+form. A field the user changed
 since keeps its value; resets, loaded records and other fields' fills clear
 nothing.
 
 ## Dialog columns: `@ui.valueHelp.column`
 
-_Since 0.1.190._ `@ui.valueHelp.column 'field'` (repeat per column) sets the
+`@ui.valueHelp.column 'field'` (repeat per column) sets the
 columns of the binding's picker tables — the table's filter dialog, its
-inline filter dropdown (since 0.1.207) and the form's
+inline filter dropdown and the form's
 [picker dialog](#a-picker-dialog-asrefpicker) — to exactly these dictionary
 fields, in this order, instead of the dictionary's key / label / description
 view. The form's combobox and dropdown keep key, label and description; the combobox also shows the key members listed as columns
@@ -326,7 +320,7 @@ caller) is left out of the dialog.
 
 ### Columns tell rows apart
 
-_Since 0.1.191._ When the committed field is one member of a composite key,
+When the committed field is one member of a composite key,
 the compiler warns that values may repeat in the picker unless the other
 members are pinned. A member listed as a column of the binding counts too:
 the picker shows it, so the user can tell the rows apart. The picker dialog
@@ -356,19 +350,11 @@ a [host field a fill writes back](#values-of-the-form-narrow-the-picker).
 The check reads the field as the runtime does: a column, a write-back fill or
 a `@ui.form.type` / `@ui.type` that a mutating `annotate` block or the
 field's type gives it counts, and a binding a later block replaces or resets
-gets no warning (since 0.1.214).
-
-::: warning Changed in 0.1.191
-A composite-key member listed as a `@ui.valueHelp.column` no longer draws the
-"values may repeat" warning, and the combobox shows its value next to each
-row's key. Before 0.1.191 only a literal pin or a host field a fill writes
-back from the picked row satisfied the rule, and the combobox showed the
-committed value alone.
-:::
+gets no warning.
 
 ## A dropdown from a dictionary
 
-_Since 0.1.190._ `@ui.form.type 'select'` (or `'radio'`, or `@ui.type`) on a
+`@ui.form.type 'select'` (or `'radio'`, or `@ui.type`) on a
 bound field with no options of its own lists the dictionary's values instead
 of a search picker: one read in the binding's scope (host values included),
 with the usual select. Each option shows the label (the key when it has none)
@@ -396,14 +382,14 @@ color?: string
   text stays next to the new value.
 - A field with options of its own (a literal union, `@ui.form.options`) lists
   those, with its placeholder, not the dictionary.
-- Read-only, it shows the value as a table cell does (since 0.1.207): the
+- Read-only, it shows the value as a table cell does: the
   code with the dictionary's [label](#a-code-with-its-text-ui-dict-label),
   `Berlin (BER)` — the code alone without one — not the option text
   `Berlin — Capital`.
 
 Without Vue, [`listsDictionary`](/api/ui#valuehelpdropdown-rows-resolved-info-listsdictionary-holder)
 tells whether a field lists its dictionary, and `valueHelpDropdown` lists the
-options a read of it brings (since 0.1.207).
+options a read of it brings.
 
 In the table's filter bar, a dictionary column with `@ui.type 'select'` picks
 from a checklist of the dictionary's values instead of the dictionary table —
@@ -414,7 +400,7 @@ distinct-value filters, [Distinct values](/tables/filtering#distinct-values).
 
 ## A picker dialog: `AsRefPicker`
 
-_Since 0.1.190._ For a dictionary too large to browse in a list, register
+For a dictionary too large to browse in a list, register
 `AsRefPicker` from `@atscript/vue-table` for the `ref` type. It is the
 reference field plus a button after the input and a **See all** entry under
 its list; both open `AsValueHelpDialog`, the dictionary as a table.
@@ -451,7 +437,7 @@ see the [vue-table API](/api/vue-table#asvaluehelpdialog).
 
 ## A code with its text: `@ui.dict.label`
 
-_Since 0.1.207._ A field bound to a dictionary — an FK (`@db.rel.FK`) or a
+A field bound to a dictionary — an FK (`@db.rel.FK`) or a
 [`@ui.valueHelp`](#binding-without-a-foreign-key-ui-valuehelp) binding — shows
 its code together with the text of the dictionary row, when the dictionary
 declares its label with `@ui.dict.label`. Nothing is needed on the field and
@@ -489,7 +475,7 @@ export interface Product {
   The pickers show the label as each row's text. A text is read only where it
   shows: an editable field never reads it, and the filter dialog's draft chips
   show only the texts already known — typing sends no lookup.
-- **The dictionary's own table** (since 0.1.208): an action names each row
+- **The dictionary's own table**: an action names each row
   it runs on by its key with the label, arranged as every other display
   arranges them — `Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)` under the
   default `textKey`, the full key — in its dialog's chips and a confirm's
@@ -539,7 +525,7 @@ export interface Product {
     a batched lookup could find.
 - **Request size.** A lookup asks for at most 50 codes and bounds its answer
   with `$limit` — twice its codes, at most 100 rows — whatever the service's
-  default page size (since 0.1.208). For a key that is not unique, an
+  default page size. For a key that is not unique, an
   ambiguous code is told within that bound.
 - A field's own [`@ui.valueLabel`](#a-code-with-a-text-of-the-row-ui-valuelabel)
   wins where its row is at hand (cells, export, form fields).
@@ -559,7 +545,7 @@ assigneeId?: User.id
 ```
 
 The compiler checks that the field has a binding of its own (`@ui.valueHelp`
-or `@db.rel.FK`; since 0.1.214 also one a mutating `annotate` block gives it)
+or `@db.rel.FK`, or one a mutating `annotate` block gives it)
 and that the label is a string field of its dictionary; the editor completes
 the dictionary's fields and jumps to them. Like
 `@ui.valueHelp.column`, it is passed through references.
@@ -574,7 +560,7 @@ Vue, [`displayValue`](/api/ui#displayvalue-holder-value-opts-codeof-value) with
 
 ## A code with a text of the row: `@ui.valueLabel`
 
-_Since 0.1.190._ `@ui.valueLabel 'field'` shows the field's value — a code —
+`@ui.valueLabel 'field'` shows the field's value — a code —
 together with its text, read from a string field of the same interface.
 
 ```atscript
@@ -600,16 +586,15 @@ The arrangements are those of [`@ui.dict.label`](#a-code-with-its-text-ui-dict-l
 - **Keep the text current.** On a bound field, let the pick fill the text
   (`@ui.valueHelp.fill`): the compiler warns when no fill writes it, since the
   text would go stale after a pick. A `@meta.readonly` text, one the server
-  computes, is filled too (since 0.1.191), so the label shows the picked text
-  at once. A `@meta.readonly` field is never picked, so it gets no warning
-  (since 0.1.212). Since 0.1.213 the check also counts the `@meta.readonly`
-  that a mutating `annotate` block gives the field. Since 0.1.214, wherever
-  the `@ui.valueLabel` is written, the check reads the binding and the fills
-  every mutating `annotate` block gives the field, as the runtime does: a
-  block's fills replace the field's own and an earlier block's. A
-  `@ui.valueLabel` written in a block on a field the interface inherits, or
-  in an `annotate … as` copy, sees only the field's own fills and that
-  block's.
+  computes, is filled too, so the label shows the picked text at once. A
+  `@meta.readonly` field is never picked, so it gets no warning; the check
+  also counts the `@meta.readonly` that a mutating `annotate` block gives the
+  field. Wherever the `@ui.valueLabel` is written, the check reads the binding
+  and the fills every mutating `annotate` block gives the field, as the
+  runtime does: a block's fills replace the field's own and an earlier
+  block's. A `@ui.valueLabel` written in a block on a field the interface
+  inherits, or in an `annotate … as` copy, sees only the field's own fills
+  and that block's.
 - The text field is a sibling in the declaring interface, so the annotation is
   not passed through references.
 
@@ -700,7 +685,7 @@ setDefaultClientFactory(
 
 Per-form `clientFactory` props override the default. Both fall back to the
 built-in `new Client(url, options)` factory when unset. Spread the second
-argument into the `Client` options (since 0.1.153): it carries the
+argument into the `Client` options: it carries the
 library's `metaKey` / `metaStore` requests — see
 [Client factory](/api/ui#client-factory).
 
@@ -720,18 +705,20 @@ The default `AsRef` component is a Reka-ui Combobox with:
   pick [filled](#clearing-filled-fields).
 - One pick path: a pick commits the value, writes the binding's fills and
   validates the field (`selectItem`) — with the row picked, never one looked
-  up by its value. The list marks the row picked (`data-state="checked"`),
-  not every row that holds its value (since 0.1.191).
-- A read-only reference field opens no list (since 0.1.190).
-- Loading and empty-state slots; since 0.1.190 a `trailing` slot after the
-  input and a `list-end` slot under the list (`AsRefPicker` fills them).
+  up by its value. The field is marked touched at once and the form emits
+  `change` for it; it does not wait for blur. The list marks the row picked
+  (`data-state="checked"`), not every row that holds its value.
+- A read-only reference field opens no list.
+- Loading and empty-state slots, a `trailing` slot after the input and a
+  `list-end` slot under the list (`AsRefPicker` fills them). The root
+  (`as-ref-root`) is a flex row: the input, then what `trailing` adds.
 
 For deeper customisation (column layout, filters, mini-tables) swap the `ref`
 entry in the types map — see [Customization](/forms/customization).
 
 ### In a new form
 
-Since 0.1.197 a scalar reference field the form renders as a picker — a scalar
+A scalar reference field the form renders as a picker — a scalar
 `@db.rel.FK` field, a [reference chain](#reference-chains) to one, a
 [`@ui.valueHelp` binding](#binding-without-a-foreign-key-ui-valuehelp) (also
 as a [dropdown from a dictionary](#a-dropdown-from-a-dictionary), or through a
@@ -743,12 +730,12 @@ objects, and in an object row added to an array. A `@meta.default` or
 `@ui.form.fn.value` default still applies.
 
 An unset required reference fails validation on submit, so the form is not
-sent until a reference is picked. Since 0.1.198 it fails as required, whatever
+sent until a reference is picked. It fails as required, whatever
 its key type — absent, or emptied by its × to `null`, or to `""` for a foreign
 key (a `@db.rel.FK` field or a chain to one). A `@ui.valueHelp` binding on a
 plain string column takes `""`, as the server does, so a row saved with `""`
-stays editable. A foreign key whose own `@meta.default` is `''` takes `""` too
-(since 0.1.199): `""` is then its "none", a value it may keep — an action input
+stays editable. A foreign key whose own `@meta.default` is `''` takes `""` too:
+`""` is then its "none", a value it may keep — an action input
 that copies from nothing, say. Only a static `@meta.default ''` counts (a
 `@ui.form.fn.value` that yields `''` does not), and `""` must still pass the
 key's own rules (an `@expect.pattern` or `@expect.minLength` on the referenced
@@ -770,12 +757,11 @@ A reference with a `@db.default*` of its own — a `@db.rel.FK` field or a
 `@ui.valueHelp` binding — is the exception on a create form: it is an
 [optional field](/forms/validation#fields-the-database-fills) there, sent
 without a value unless the user picks one, and the database fills it. The ×
-leaves it unset again (since 0.1.206; before, the emptied value failed as
-above). On an edit form it stays required: the database fills defaults only on
-insert.
+leaves it unset again. On an edit form it stays required: the database fills
+defaults only on insert.
 
 These keep the value a plain field of their type gets (`0` for a number,
-`""` for a string), and the form accepts it as before:
+`""` for a string), and the form accepts it:
 
 - an optional reference in the [technical mode](/forms/validation#optional-fields),
   switched on through its "Not set" placeholder;
@@ -788,40 +774,24 @@ These keep the value a plain field of their type gets (`0` for a number,
   custom type name: a plain field for both rules. A component named with
   `@ui.form.component` keeps it a picker, whatever its type.
 
-::: warning Changed in 0.1.197
-Before 0.1.197 a new form gave a required reference the value a plain field
-of its type gets — `0` for a number key, `""` for a string key. The picker
-looked empty, but a submit without a pick sent that `0` or `""`, a key no row
-has.
-:::
-
-::: warning Changed in 0.1.198
-Before 0.1.198 an unpicked reference without `@meta.required` failed with the
-type error instead ("Expected number, got undefined"), and a foreign key the ×
-emptied to `""` passed, so the form sent an empty key. In 0.1.197 a reference
-typed as another input (`@ui.type 'text'`) started unset too; it gets the plain
-field's `0` / `""` again.
-:::
-
 ### Clearing a reference
 
 The × empties the field as emptying an input does
 ([Emptied inputs](/forms/validation#emptied-inputs)):
 
-- **Optional reference** — on an edit form (built with `mode: "edit"`) in
-  the business mode, the default: `null`, so a whole-record update clears it
-  too (`""` is no key, a string key included). On a create form, and in the
-  [technical mode](/forms/validation#optional-fields): unset (`undefined`),
-  so a create leaves it out. Since 0.1.205; before, always `undefined`.
-  In the business mode the field keeps showing its empty picker and has no
-  other ×. In the technical mode the input stays while focus is in it; once
-  focus leaves, the field shows its "Not set" placeholder. It is the field's
-  only unset × there (since 0.1.203): the label row shows one only while the
-  target loads and when the field falls back to a plain input because its
-  target cannot be reached. A disabled or read-only field shows no ×.
-  With [change tracking](/forms/change-tracking), clearing a stored value is
-  a change (the patch sends `null`), and clearing a value the stored row
-  never had leaves the form clean.
+- **Optional reference** — on an edit form (built with `mode: "edit"`) in the
+  business mode, the default: `null`, so a whole-record update clears it too
+  (`""` is no key, a string key included). On a create form, and in the
+  [technical mode](/forms/validation#optional-fields): unset (`undefined`), so a
+  create leaves it out. In the business mode the field keeps showing its empty
+  picker and has no other ×. In the technical mode the input stays while focus
+  is in it; once focus leaves, the field shows its "Not set" placeholder. It is
+  the field's only unset × there: the label row shows one only while the target
+  loads and when the field falls back to a plain input because its target cannot
+  be reached. A disabled or read-only field shows no ×. With
+  [change tracking](/forms/change-tracking), clearing a stored value is a change
+  (the patch sends `null`), and clearing a value the stored row never had leaves
+  the form clean.
 - **Required reference** — `""` for a string key, `null` for any other key
   (a number id, say). Never its `@meta.default`: the field stays empty. It
   shows the [required error](#in-a-new-form) by the field's usual
@@ -831,21 +801,6 @@ The × empties the field as emptying an input does
   string column takes it.
   On an edit form this holds for a reference with a `@db.default*` too; on a
   create form such a reference is optional (above).
-
-::: warning Changed in 0.1.177
-Before 0.1.177 the × only emptied the search text; the selected reference
-stayed in the form data.
-:::
-
-::: warning Changed in 0.1.190
-A pick now validates the field and marks it touched at once (the form emits
-`change` for it), not on the next blur. Before 0.1.190 the combobox wrote the
-value straight into the model and the field validated when focus left.
-
-The picker's root (`as-ref-root`) is a flex row — the input, then what the
-`trailing` slot adds — instead of a block; a style override that set
-`display` on it, or on `as-ref-anchor`, may need a look.
-:::
 
 ## Cross-references
 

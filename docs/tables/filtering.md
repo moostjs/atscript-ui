@@ -102,23 +102,23 @@ the server's `/meta` (see [Annotations Reference](/tables/annotations)):
 | `filterable: false`, `filterOps: ["$exists"]` | only _is empty_ / _is not empty_                   |
 | `filterable: false`, no `filterOps`           | nothing — the column is not in any filter UI       |
 
-An adapter may accept fewer operators on a field than its type takes;
-`@atscript/moost-db` 0.1.196+ then lists them in `filterOps` on a
-filterable field too (the second row), and a condition is offered only when
-the list holds every operator it sends — `bw` needs `$gte` and `$lte`, a
-date's `eq` the period bounds `$gte` and `$lt`, a value picker `$eq`.
+An adapter may accept fewer operators on a field than its type takes; the
+server then lists them in `filterOps` on a filterable field too (the second
+row), and a condition is offered only when the list holds every operator it
+sends — `bw` needs `$gte` and `$lte`, a date's `eq` the period bounds `$gte`
+and `$lt`, a value picker `$eq`.
 
 The third row is a column whose value cannot be compared but whose
 presence can — typically a JSON-stored object or array on a relational
-database (`@atscript/moost-db` 0.1.132+ reports it). Since 0.1.139 the
-column menu, config dialog, filter dialog and filter bar offer it with
-exactly those two conditions; up to 0.1.138 it was hidden from
-filtering. As everywhere, `null` / `notNull` are dropped for a
-non-nullable column, which leaves such a column with nothing to offer.
+database. The column menu, config dialog, filter dialog and filter bar
+offer it with exactly those two conditions. As everywhere, `null` /
+`notNull` are dropped for a non-nullable column (a column is nullable when
+it is optional or typed `T | null`), which leaves such a column with
+nothing to offer.
 
 ### Storage kind (`valueKind`)
 
-_Since 0.1.148._ A column also carries `valueKind` — the scalar storage kind
+A column also carries `valueKind` — the scalar storage kind
 `createTableDef` derives from its atscript type, which is what the server's
 filter guard checks. The filter UI follows it, so a column never offers a
 filter the server would refuse:
@@ -131,17 +131,17 @@ filter the server would refuse:
 | `number.int`, `@expect.int`, `@db.default.increment`…    | `integer`   | `number` (whole numbers only)                                          |
 | `number`                                                 | `number`    | `number`                                                               |
 | `decimal`                                                | `decimal`   | `number`                                                               |
-| `long` (since 0.1.205)                                   | `long`      | `number`, typed as integer text within the 64-bit range (a text input) |
+| `long`                                                   | `long`      | `number`, typed as integer text within the 64-bit range (a text input) |
 | `boolean`                                                | `boolean`   | `boolean` (`true` / `false`, or a [label](#boolean-labels))            |
 | `string`                                                 | `string`    | `text`                                                                 |
 | a union of literals of one kind (`1 \| 2`, `'a' \| 'b'`) | that kind   | `enum`, with typed option values                                       |
-| arrays, objects, JSON, mixed unions                      | none        | as before, no value coercion                                           |
+| arrays, objects, JSON, mixed unions                      | none        | follows the column type, no value coercion                             |
 
-A column whose `valueKind` is anything but `string` no longer offers the
+A column whose `valueKind` is anything but `string` does not offer the
 pattern conditions (`contains`, `starts`, `ends`, `regex`) — they compile to
-`$regex`, which the server only accepts on a string field. That removes them
-from a numeric `ref` or `enum` column too. `@ui.table.type` and `@ui.type`
-still choose how a cell renders; they change the filter kind only where noted
+`$regex`, which the server only accepts on a string field. That rules them
+out on a numeric `ref` or `enum` column too. `@ui.table.type` and `@ui.type`
+choose how a cell renders; they change the filter kind only where noted
 below (`number` on a timestamp column opts out to raw milliseconds).
 
 Building your own filter UI? Read the same answer the built-ins read:
@@ -173,7 +173,7 @@ const typed = parseColumnFilterInput("!<empty>", column); // { type: "notNull", 
 
 ## Date and time filters
 
-_Since 0.1.148._ Timestamp (`number.timestamp`, epoch milliseconds),
+Timestamp (`number.timestamp`, epoch milliseconds),
 `string.isoDate` and `string.date` columns get a **date filter** (`date` or
 `datetime` kind): the same conditions as a number (`on`, `not on`, `before`,
 `on or before`, `after`, `on or after`, `between`, plus _is empty_ / _is not
@@ -191,14 +191,14 @@ meaning that.
 A date condition value is one of these, and each denotes a **period**
 `[start, end)`:
 
-| Value        | Example                                                                    | Period                                                   |
-| ------------ | -------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Day          | `2026-10-05`                                                               | that day in the table's time zone                        |
-| Minute       | `2026-10-05T14:30`                                                         | that minute                                              |
-| Month        | `2026-10`                                                                  | that month                                               |
-| Relative     | `today`, `today-6`, `week`, `week-1`, `month`, `month-1`, `year`, `year-1` | the current (minus N) day, week, month or year           |
-| ISO instant  | `2026-10-05T12:00:00Z`, `…+02:00`                                          | that exact instant (1 ms)                                |
-| Epoch number | `1759622400000`                                                            | that instant (1 ms) — app-built links and old deep links |
+| Value        | Example                                                                    | Period                                         |
+| ------------ | -------------------------------------------------------------------------- | ---------------------------------------------- |
+| Day          | `2026-10-05`                                                               | that day in the table's time zone              |
+| Minute       | `2026-10-05T14:30`                                                         | that minute                                    |
+| Month        | `2026-10`                                                                  | that month                                     |
+| Relative     | `today`, `today-6`, `week`, `week-1`, `month`, `month-1`, `year`, `year-1` | the current (minus N) day, week, month or year |
+| ISO instant  | `2026-10-05T12:00:00Z`, `…+02:00`                                          | that exact instant (1 ms)                      |
+| Epoch number | `1759622400000`                                                            | that instant (1 ms) — e.g. app-built links     |
 
 How a condition compares against its period `[s, e)` (for `between`, from the
 first value's start to the second value's end):
@@ -255,13 +255,19 @@ skips take the later valid instant, repeated ones the earlier; days that are
   same, plus a clock button that switches the input (or both inputs of a
   _between_) to `datetime-local`; the precision follows the value's shape, so
   it survives a reload. No picker library is added — an app that wants one
-  overrides `controls.filterInput`.
+  overrides `controls.filterInput`, whose
+  [`filterType`](/api/vue-table#asfilterinput) is `"date"` or `"datetime"` on
+  these columns. A replacement that falls back to a text input for them still
+  filters correctly, because the encoder reads typed day, minute and ISO
+  strings.
 - A relative token or an epoch number shows as a **pill** worded like its chip
   ("yesterday", "Oct 5, 2026, 14:30"). Click the pill to edit it as a day (or
   minute); `×` empties it.
 - The conditions panel's **Quick** row writes relative conditions —
   `temporalShortcuts()`: Today, Yesterday, Last 7 days (`bw today-6…today`),
   Last 30 days, This week, Last week, This month, Last month, This year.
+  `dateShortcuts()`, which writes absolute dates, is deprecated in favour of
+  `temporalShortcuts()`.
 - Chips word a condition for the column: an exact shortcut shows its name
   ("Last 7 days"), anything else an operator and a date in the table's zone and
   locale ("on Oct 5, 2026", "Oct 1 – Oct 5, 2026", "after Oct 5, 2026, 14:30").
@@ -272,7 +278,9 @@ skips take the later valid instant, repeated ones the earlier; days that are
 
 The URL carries the raw model — `createdAt>='today-6'&createdAt<=today`,
 `createdAt='2026-10-05'` — and a saved preset stores it too. A shared "Last 7
-days" link therefore means the recipient's last 7 days, in their time zone.
+days" link therefore means the recipient's last 7 days, in their time zone. A
+`YYYY-MM-DD` value on a timestamp column reads as that day, and an epoch number
+keeps its exact instant.
 There is deliberately no "freeze to absolute dates" option: a user who wants
 fixed dates picks an absolute range.
 
@@ -297,48 +305,6 @@ the same whatever its source.
 
 A string the encoder cannot read (a hand-edited URL) is sent unchanged, so the
 server answers a clear 400.
-
-### Upgrading to 0.1.148
-
-- `number.timestamp` columns now get a date-time filter. Before, they got a
-  text filter the server refused. **Remove** any table client that marks
-  timestamps non-filterable in `/meta` as a workaround.
-- `string.date` and `string.isoDate` columns move from the text filter to a
-  date filter, so `contains` and `regex` are no longer offered on them. This
-  is a fix — a lexical `contains` on dates is rarely what users want, and the
-  encoded ranges are exact for ISO / UTC storage. `@ui.table.type`, `@ui.type`
-  and cell rendering are unchanged.
-- Columns with non-string storage (numeric `enum` and `ref` included) no
-  longer offer the pattern conditions.
-- `ColumnFilterType` gains `"datetime"`. A custom `controls.filterInput` with
-  an exhaustive `switch` must handle it; falling through to a text input still
-  works, because the encoder accepts typed day, minute and ISO strings.
-- Clearing a number filter input no longer applies `= 0`; a boolean column
-  rejects text other than `true` / `false`.
-- `dateShortcuts()` (absolute dates) is deprecated in favour of
-  `temporalShortcuts()` (relative conditions).
-- Presets and URLs saved with `YYYY-MM-DD` values on a timestamp column now
-  work (they used to fail); epoch-number links keep their exact meaning.
-- A decimal filter value is now always a numeric string (`total>'100'` in the
-  URL), where it used to be a number below 15 digits.
-- `forceFilters` / `forceSorters` / `alwaysSelected` are live, so the `:key`
-  that remounted a scoped table is no longer needed.
-- `useTableUrlQuery` no longer inlines `vue-router` types (about 1,400 lines in
-  the published typings), so the cast an app's own router needed can go.
-- New, all additive: [`@ui.valueHelp`](/forms/references#binding-without-a-foreign-key-ui-valuehelp),
-  [`@ui.valueHelp.distinct`](#distinct-values) and
-  [`@ui.literalLabel`](#union-labels); `FieldMeta.groupable`, and
-  `FieldMeta.decoration` / `MetaResponse.decorations` for the server's declared
-  display-only fields (removed in 0.1.203 with `@DbDecorations`; see
-  [Host-computed columns](/tables/customization#host-computed-columns)).
-  They need `@atscript/db` 0.1.148 on the server and `@atscript/core` 0.1.100 for
-  the new annotations; an older server simply offers no distinct picker.
-- A custom picker that builds its own query passes `ValueHelpInfo.filter` and
-  selects `info.targetField`; `ValueHelpClient.search` takes `filter` and
-  `valueField`, and now matches the value field exactly instead of
-  `primaryKeys[0]` — see the [API reference](/api/ui#valuehelpinfo).
-- A custom cell for a union column shows the option label, not the raw literal:
-  see [Union labels](#union-labels).
 
 ## Display state vs applied state
 
@@ -383,7 +349,7 @@ when you place `<AsResidualFilter>` yourself.
 
 #### Overflow — capping the row
 
-_Since 0.1.133._ A wide table can list more filter fields than a toolbar row can
+A wide table can list more filter fields than a toolbar row can
 hold. `:max-visible` caps how many render inline and moves the rest into a
 popover behind a **More filters** trigger:
 
@@ -416,7 +382,7 @@ Styling hooks: `as-filters-overflow-trigger`, `as-filters-overflow-badge`,
 
 ##### Controlling the popover
 
-_Since 0.1.142._ The popover keeps its own open state unless you bind it:
+The popover keeps its own open state unless you bind it:
 
 | API                                         | What it does                                                                                                                                                                  |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -466,11 +432,10 @@ The Tier-2 default for a single inline filter chip / input. Reads
 
 Typed values are coerced to the column's type: number columns get
 numbers, and boolean columns understand `true` / `false`
-(case-insensitive) — since 0.1.133 they produce real booleans, so a
-boolean filter round-trips through the URL and matches. Since 0.1.165 a
-boolean column offers the Yes / No (or labelled) picker, like a literal
-union, and typed text may name an option by its label — see
-[Boolean labels](#boolean-labels).
+(case-insensitive) and produce real booleans, so a boolean filter
+round-trips through the URL and matches. A boolean column offers the
+Yes / No (or labelled) picker, like a literal union, and typed text may
+name an option by its label — see [Boolean labels](#boolean-labels).
 
 ### `<AsFilterDialog>` — per-column condition builder
 
@@ -513,8 +478,8 @@ A dictionary picker (1, 2) lists the target's rows by their label (the
 binding's `@ui.valueHelp.label`, else `@ui.dict.label`) and searches the
 target's controller. The result is a plain `eq` (or `OR` of `eq`s) on the
 column; the picker is purely a UI affordance. With a declared label the filter
-chips show the picked codes with their text (`Laptops (2)`, since 0.1.207),
-arranged as in the cells, while the query filters by the code — see
+chips show the picked codes with their text (`Laptops (2)`), arranged as in
+the cells, while the query filters by the code — see
 [A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
 The filter dialog's chips of conditions still being edited show only the texts
 already known (a value picked from its list, a code the table shows): typing a
@@ -533,32 +498,36 @@ searches the distinct values with
 The binding's static `filter` is applied to every picker query, and fields it
 pins with `=` are hidden from the picker's columns and filter inputs — see
 [`@ui.valueHelp`](/forms/references#binding-without-a-foreign-key-ui-valuehelp).
-Conditions that name a field of the form (`country = Customer.country`, since
-0.1.190) apply in forms only: in the filter bar the picker shows the list
-without them. `@ui.valueHelp.column` (since 0.1.190) sets the columns of the
-filter dialog and, since 0.1.207, of the inline dropdown too — exactly those
-dictionary fields, in order; without it both list the dictionary's fields
-(key, label, description, `@ui.dict.attr`) minus the fields the binding pins. The dropdown fetches only
-the columns it shows. Every read selects the committed field, the columns and
-the fill targets. The rows the pickers read also fill the texts of the codes
-(since 0.1.207), so a picked code shows its text without another request.
+Conditions that name a field of the form (`country = Customer.country`)
+apply in forms only: in the filter bar the picker shows the list without
+them. `@ui.valueHelp.column` sets the columns of the filter dialog and of
+the inline dropdown — exactly those dictionary fields, in order; without it
+both list the dictionary's fields (key, label, description, `@ui.dict.attr`)
+minus the fields the binding pins. The dropdown fetches only the columns it
+shows. Every read selects the committed field, the columns and the fill
+targets. The rows the pickers read also fill the texts of the codes, so a
+picked code shows its text without another request. A custom picker that
+builds its own query passes the binding's `ValueHelpInfo.filter` and selects
+`info.targetField`; `ValueHelpClient.search` takes them as `filter` and
+`valueField` and matches the value field exactly — see the
+[API reference](/api/ui#valuehelpclient).
 
-A dictionary column with `@ui.type 'select'` (since 0.1.190) picks from a
-checklist of the dictionary's values, like a literal union, once they load;
-with more than 200 values it keeps the dictionary picker. Since 0.1.207 the
-chips of its inline field word the values as the cells do (`Berlin (BER)`),
-not with the checklist's text (`Berlin — Capital`).
+A dictionary column with `@ui.type 'select'` picks from a checklist of the
+dictionary's values, like a literal union, once they load; with more than
+200 values it keeps the dictionary picker. The chips of its inline field
+word the values as the cells do (`Berlin (BER)`), not with the checklist's
+text (`Berlin — Capital`).
 A column whose code shows with a text of its row
-([`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel),
-since 0.1.190) still filters and sorts on the code; its filter chips have no
-row and show the dictionary's label, if the binding declares one, else the code.
+([`@ui.valueLabel`](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel))
+filters and sorts on the code; its filter chips have no row and show the
+dictionary's label, if the binding declares one, else the code.
 If the dictionary answers 4xx — the caller cannot read it — that table's column
 falls back to a free-text filter instead of an empty picker, until the table
 reloads.
 
 #### Distinct values
 
-_Since 0.1.148._ `@ui.valueHelp.distinct` offers values already stored — a city,
+`@ui.valueHelp.distinct` offers values already stored — a city,
 a brand — read from the table's own controller:
 
 ```atscript
@@ -569,9 +538,9 @@ export interface Customer {
 }
 ```
 
-- **Offered only when** `/meta.fields[path]` is `filterable` **and** `groupable`
-  (`@atscript/moost-db` 0.1.148+), the column carries the annotation, and it has
-  no dictionary binding, FK help or literal options. On a table that declares
+- **Offered only when** `/meta.fields[path]` is `filterable` **and** `groupable`,
+  the column carries the annotation, and it has no dictionary binding, FK help
+  or literal options. On a table that declares
   `@db.column.dimension` / `@db.column.measure` fields, only dimensions group, so
   declare the column a dimension.
 - Values are distinct, with the null group dropped (use the `is empty`
@@ -593,7 +562,7 @@ export interface Customer {
 
 #### Union labels
 
-_Since 0.1.148._ A literal union lists its raw literals unless labelled:
+A literal union lists its raw literals unless labelled:
 
 ```atscript
 @ui.literalLabel 'open', 'Open'
@@ -615,7 +584,10 @@ The labels reach every consumer of the column's `options`: the dropdown and
 dialog, the default cell, the filter chips (an `eq` / `ne` chip reads the label),
 form selects and radios, and CSV export. The filter value on the wire stays the
 literal. Unlabelled literals keep their raw text. A custom cell component reads
-the label with `optionLabel(column, value)` from `@atscript/ui`.
+the label with `optionLabel(column, value)` from `@atscript/ui`. A union with a
+`null` member (`'a' | 'b' | null`) gets the same options and takes
+`@ui.literalLabel`; the column is nullable, so it also offers _is empty_ /
+_is not empty_.
 
 An array of a union (`tags: Tag[]`) takes the labels too: the array prop's own
 `@ui.literalLabel` is added to the element type's labels (per literal, the array prop's label wins), and form selects and table cells and chips show them. On a SQL adapter the array is JSON storage (existence-only), so its filter bar input is the empty / not-empty one, not the value picker; where the adapter reports the column filterable (Mongo, memory), the picker emits `$in` / `eq`, which match by element containment.
@@ -624,7 +596,7 @@ argument, hovering that value shows the literal, and go-to-definition on it jump
 
 #### Boolean labels
 
-_Since 0.1.165._ A `boolean` column is a two-value option list: `true` / `false`,
+A `boolean` column is a two-value option list: `true` / `false`,
 labelled **Yes** / **No** unless `@ui.literalLabel` names them (`'true'` /
 `'false'` are the only values the compiler accepts on a boolean):
 
@@ -634,12 +606,14 @@ labelled **Yes** / **No** unless `@ui.literalLabel` names them (`'true'` /
 active: boolean
 ```
 
-The labels reach the same consumers as a union's: the default cell (which used
-to show a check mark), the filter chips, CSV export, the inline picker and its
-dialog, and the condition editor's boolean select. The filter value stays a
-real boolean. An optional (`active?: boolean`) or nullable
-(`active: boolean | null`) column also offers _is empty_ / _is not empty_, like
-any nullable column. A `boolean[]` takes the labels per element.
+The labels reach the same consumers as a union's: the default cell, the filter
+chips, CSV export, the inline picker and its dialog, and the condition editor's
+boolean select. To show or export something else (a check mark, raw `true` /
+`false`), pass a `formatters` entry to the export or a custom cell via
+`@ui.table.component`. The filter value stays a real boolean. An optional
+(`active?: boolean`) or nullable (`active: boolean | null`) column also
+offers _is empty_ / _is not empty_, like any nullable column. A `boolean[]`
+takes the labels per element.
 
 Typed filter text names an option by its label or key (an exact match first,
 then case-insensitively):
@@ -655,22 +629,8 @@ or `Yes` / `No`) instead of a checkbox, without the optional clear button. The
 labels of `active: boolean | null` and `flags: boolean[]` reach the checkbox of
 the variant / each item. `@ui.form.type 'select'` or `'radio'` on a boolean
 offers the labels and writes a real `true` / `false`. A `true | false` literal
-union reads Yes / No too.
-
-Coming from 0.1.164:
-
-- Boolean cells read `Yes` / `No` instead of a check mark, and CSV export
-  writes the label instead of `true` / `false`. To keep the old output, pass a
-  `formatters` entry to the export or a custom cell via `@ui.table.component`.
-- The boolean filter bar input is a picker instead of free text.
-- A column typed `T | null` is nullable (it offers _is empty_ / _is not
-  empty_), like an optional one.
-- A literal union with a `null` member (`'a' | 'b' | null`) gets its options
-  (picker, labels) instead of none, and `@ui.literalLabel` is accepted on it.
-- Typed text that is exactly an option's label or key filters by `eq` instead
-  of `contains`.
-- Form selects, radios and multiselects over a number literal union write
-  numbers (`3`), not strings (`"3"`).
+union reads Yes / No too. Likewise, form selects, radios and multiselects over
+a number literal union write numbers (`3`), not strings (`"3"`).
 
 ## Programmatic filters
 
@@ -702,7 +662,7 @@ chip visible in `<AsFilters>`, call `addFilterField('status')`.
 
 ### Forced scope is live
 
-_Since 0.1.148._ `:force-filters`, `:force-sorters` and `:always-selected`
+`:force-filters`, `:force-sorters` and `:always-selected`
 are **live**: pass a computed (or any changing value) and the mounted table
 follows it — no `:key`, no remount.
 
@@ -766,7 +726,7 @@ empty input rows remain visible, ready for the next keystroke.
 
 ## Custom filter conditions
 
-_Since 0.1.140._ Some filters have no per-field shape: "fast-lane tickets
+Some filters have no per-field shape: "fast-lane tickets
 opened in the last 100 minutes, or slow-lane ones in the last 50" is a
 cross-field OR that no set of field chips can hold. The table keeps such
 conditions as **residual filters** — AND-ed Uniquery expressions applied
@@ -808,10 +768,10 @@ hold restores its extra pieces here automatically — see
 
 A residual condition may filter by related rows on a relation the server
 marks filterable (`tableDef.relations[].filterable`, `@db.rel.filterable`
-on the server, `@atscript/moost-db` 0.1.147+) —
+on the server) —
 `{ ticket: { $some: { status: "open" } } }`; the chip words it
 `Ticket has some (status equals open)` (`has none` for `$none`). The
-table offers no UI to author one. Since 0.1.147.
+table offers no UI to author one.
 
 They behave like the field filters: every change refetches (page 1),
 writes the URL and shows in exports (`buildQuery`). `<AsFilters>` shows
@@ -840,7 +800,7 @@ equal 100) or (…)` — with a remove button; swap the chip through the
 
 ### Encoding values for the server
 
-_Since 0.1.148._ `filtersToUniqueryFilter(filters, { encode })` and
+`filtersToUniqueryFilter(filters, { encode })` and
 `buildTableQuery({ …, encodeCondition })` take a `ConditionEncoder` — a
 function `(field, condition, now?) => FilterExpr | undefined` consulted before the
 default conversion (`undefined` means "no opinion"; `now` is the query's one
@@ -919,7 +879,7 @@ reported** — never approximated (to keep those pieces instead, see
 | `"relation"`    | `{ ticket: { $some: { status: "open" } } }`       |
 | `"syntax"`      | URL segment `priority>>2` (URL decoding only)     |
 
-A relational predicate (`$some` / `$none`, since 0.1.147) filters by
+A relational predicate (`$some` / `$none`) filters by
 related rows, which no field chip expresses; `fields` names the relation
 only. `"syntax"` comes from [URL decoding](/tables/url-state#links-the-filter-model-cannot-hold):
 the segment is in `issue.raw` and `expr` is `{}`.
@@ -938,22 +898,20 @@ const filters = uniqueryFilterToFieldFilters(expr, knownFields, (issue) =>
 Without a handler each piece is reported with a `console.warn` in
 development builds. Pieces that name a field outside `knownFields` are
 ignored silently (they are not this table's), including a piece that
-mixes a known field with an unknown one (reported up to 0.1.140).
+mixes a known field with an unknown one.
 `urlQueryStringToState` never warns — it returns the
 pieces as `unsupported` on its result — and `<AsTableRoot>` surfaces
 them as the `@unsupported-filter` event (`useTable({ onUnsupportedFilter })`
 without the component) — see
 [URL State](/tables/url-state#links-the-filter-model-cannot-hold).
-Up to 0.1.138 these pieces were dropped or reshaped without a report
-(a cross-field OR became an AND, `$in` vanished).
 
 ### Keeping what the model cannot hold
 
-_Since 0.1.140._ `decomposeUniqueryFilter(expr, { knownFields, carry: true })`
+`decomposeUniqueryFilter(expr, { knownFields, carry: true })`
 returns `{ filters, residual, unsupported, unknown }`: the exact field
 filters, the pieces they cannot hold as
 [custom filter conditions](#custom-filter-conditions), the pieces that are
-still left out because the model cannot express them, and (since 0.1.141)
+still left out because the model cannot express them, and
 the pieces left out because they name a field outside `knownFields`,
 alone or mixed with known ones (each `{ expr, fields }`, `fields` being
 the unknown paths). `filters` AND `residual` selects exactly
@@ -974,8 +932,9 @@ state.setResidualFilters(residual);
 
 With `carry`, a field with two positive groups (`total > 1 AND total < 5`)
 keeps **neither** as a field filter — both become residual conditions,
-so no chip shows half of the range. Without `carry` the result is the
-0.1.139 split, which `uniqueryFilterToFieldFilters` still returns.
+so no chip shows half of the range. Without `carry` the first group stays a
+field filter and the others are reported as `unsupported` — the split
+`uniqueryFilterToFieldFilters` returns.
 
 ## Next steps
 

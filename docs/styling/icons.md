@@ -78,7 +78,7 @@ export default defineConfig({
 
 ## Running a single `presetIcons` instance
 
-_Since 0.1.133._ The example above is fine because the two presets never share a collection. If your own `presetIcons()` is already configured the way you want it — a custom `cdn`, `customizations`, `extraProperties`, a `unit` other than `em` — you can switch ours off with `icons: false` and register the `as` collection on yours instead:
+The example above is fine because the two presets never share a collection. If your own `presetIcons()` is already configured the way you want it — a custom `cdn`, `customizations`, `extraProperties`, a `unit` other than `em` — you can switch ours off with `icons: false` and register the `as` collection on yours instead:
 
 ```typescript
 import { defineConfig } from "unocss";
@@ -101,7 +101,7 @@ export default defineConfig({
 });
 ```
 
-`icons: false` skips **only** the baked-icons preset entry. Shortcuts, the component extractor, the keyframes presets and the form-grid variant/safelist are untouched, so nothing else about the preset changes. Note that `iconOverrides` no longer applies either — merge your overrides into the map yourself (`{ ...bakedIcons, ...myOverrides }`).
+`icons: false` skips **only** the baked-icons preset entry. Shortcuts, the component extractor, the keyframes presets and the form-grid variant/safelist are untouched, so nothing else about the preset changes. Note that `iconOverrides` does not apply either — merge your overrides into the map yourself (`{ ...bakedIcons, ...myOverrides }`).
 
 To resolve the `as` aliases from Iconify (or your own `.icons/*.svg`) at build time rather than from the baked map, use `createIconsLoader` — the same Node-only loader we bake with:
 

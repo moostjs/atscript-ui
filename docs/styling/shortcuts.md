@@ -134,7 +134,7 @@ The import paths are the same as everywhere else on this page: `allShortcuts`, `
 
 ### The key mechanic: append, clear or replace
 
-When `allShortcuts` (the base) and your override both define the same `as-*` name, `mergeVunorShortcuts` merges them **per variant key**. What your value at a key does depends on its form (vunor 0.5.2, the release `@atscript/ui-styles` peers on):
+When `allShortcuts` (the base) and your override both define the same `as-*` name, `mergeVunorShortcuts` merges them **per variant key**. What your value at a key does depends on its form:
 
 | Your value at a key                                   | The built-in classes under that key |
 | ----------------------------------------------------- | ----------------------------------- |
@@ -162,15 +162,13 @@ defineShortcuts({
 });
 ```
 
-Before vunor 0.5.2, `""` at a variant key had no effect and `replaceShortcut` worked on a shortcut name only.
-
 #### Font-weight gotcha
 
 UnoCSS emits `font-<n>` rules in **numeric order**, not source order. A plain `font-100` appended after a baked `font-600` still loses — `font-600` sorts later in the stylesheet. Force it with `!font-100`.
 
 #### Hover keys
 
-Every hover paint in the `as-*` shortcuts is keyed with vunor's touch-safe hover prefixes (vunor 0.4.2+), which put it inside `@media (hover: hover)`: a mouse sees the hover, a touch screen never does, so a tapped row, menu item or header keeps no hover wash. They come from `vunor/theme`:
+Every hover paint in the `as-*` shortcuts is keyed with vunor's touch-safe hover prefixes, which put it inside `@media (hover: hover)`: a mouse sees the hover, a touch screen never does, so a tapped row, menu item or header keeps no hover wash. They come from `vunor/theme`:
 
 | Key                                        | Use for                                                                                                 |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
@@ -235,11 +233,11 @@ A few shortcuts read a custom property instead of baking a literal, so you can
 retune them from any ancestor (`:root`, a page wrapper, a single table) without
 overriding the shortcut at all:
 
-| Property                                                 | Read by                                     | Default               | Effect                                                                                                            |
-| -------------------------------------------------------- | ------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `--as-dropdown-max-w`                                    | `as-filter-field-dropdown`                  | `64em`                | Width cap of a filter field's dropdown panel. _Since 0.1.133._                                                    |
-| `--as-inset`                                             | `as-collapsible-section`                    | `0px`                 | Horizontal padding a section breaks out of for full-bleed dividers                                                |
-| `--v-fingertip-xs`, `--v-fingertip-s`, `--v-fingertip-m` | inputs, buttons, menu items, table controls | the `fingertip` steps | Tap-target sizes (vunor 0.5.0+) — see [Tap targets on touch screens](/styling/theme#tap-targets-on-touch-screens) |
+| Property                                                 | Read by                                     | Default               | Effect                                                                                             |
+| -------------------------------------------------------- | ------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------- |
+| `--as-dropdown-max-w`                                    | `as-filter-field-dropdown`                  | `64em`                | Width cap of a filter field's dropdown panel.                                                      |
+| `--as-inset`                                             | `as-collapsible-section`                    | `0px`                 | Horizontal padding a section breaks out of for full-bleed dividers                                 |
+| `--v-fingertip-xs`, `--v-fingertip-s`, `--v-fingertip-m` | inputs, buttons, menu items, table controls | the `fingertip` steps | Tap-target sizes — see [Tap targets on touch screens](/styling/theme#tap-targets-on-touch-screens) |
 
 ```css
 /* Narrow every filter dropdown in a dense page. */
