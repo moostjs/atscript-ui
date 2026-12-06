@@ -114,7 +114,7 @@ export interface AsFormPatchHandle {
  * - captures a DEEP CLONE of the wrapped form-data the moment tracking becomes
  *   active (and, if data is not yet available, when it first arrives),
  * - re-captures automatically when the container's `value` is replaced by
- *   identity while the form is still CLEAN (since 0.1.134) — the fetch-then-fill
+ *   identity while the form is still CLEAN — the fetch-then-fill
  *   `formData.value = row` on a form seeded with `createAsFormDef` defaults; a
  *   DIRTY swap keeps the old baseline and still needs an explicit rebase,
  * - re-baselines on `reset()` (the form's own reset path calls `rebase()`),
@@ -190,7 +190,7 @@ export function createAsFormPatch(
   // wrapped `value` so we react when an external ref resolves from
   // `undefined`/`{}` to a real container.
   //
-  // Since 0.1.134 the same watcher also re-captures when the container's
+  // The same watcher also re-captures when the container's
   // `value` is REPLACED BY IDENTITY while the form is still CLEAN — the
   // `formData.value = row` that follows a fetch on a form seeded by
   // `createAsFormDef` (whose defaults object is a perfectly real `{ value: … }`

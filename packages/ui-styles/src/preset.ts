@@ -153,8 +153,6 @@ export interface AsPresetVunorOptions extends AsBaseUnoConfigOptions {
    * Everything else the preset provides (shortcuts, the component extractor,
    * keyframes, the form-grid variant + safelist, vunor itself) is unaffected —
    * only the baked-icons `presetIcons` instance is skipped.
-   *
-   * @since 0.1.133
    */
   icons?: boolean;
   /**

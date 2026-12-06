@@ -37,7 +37,7 @@ export interface TableStateData {
    * Residual filter conditions — AND-ed Uniquery conjuncts the field-filter
    * model cannot hold (a cross-field `$or`, a second range on one field, …),
    * applied after `filters`. Restored from URLs, shown as "custom filter"
-   * chips. Since 0.1.140.
+   * chips.
    */
   residualFilters: FilterExpr[];
   /** Active sorters. */
@@ -169,10 +169,10 @@ export interface TableStateMethods {
   resetFilters(): void;
   /**
    * Replace the residual filter conditions (AND-ed Uniquery conjuncts).
-   * Empty expressions and duplicates are dropped. Since 0.1.140.
+   * Empty expressions and duplicates are dropped.
    */
   setResidualFilters(exprs: FilterExpr[]): void;
-  /** Remove the residual condition at `index`. Since 0.1.140. */
+  /** Remove the residual condition at `index`. */
   removeResidualFilter(index: number): void;
   /** Open the config dialog (optionally to a specific tab). */
   showConfigDialog(tab?: ConfigTab): void;

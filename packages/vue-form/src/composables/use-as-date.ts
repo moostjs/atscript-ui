@@ -24,10 +24,10 @@ export interface UseAsDateOptions {
   /**
    * The field's type: a `string`-stored date (`string.date`, `string.isoDate`)
    * commits text even while it is unset. Without it — or for a field of another
-   * type — the value it holds decides. Since 0.1.205.
+   * type — the value it holds decides.
    */
   prop?: TAtscriptAnnotatedType;
-  /** Commit the parsed value. Text when the field stores text (see `prop`) or holds a string — in its stored type's format (since 0.1.211): the ISO instant (`toISOString()`) for a `string.isoDate`, `YYYY-MM-DD` for a `string.date`, else the input's own text — numeric epoch-ms otherwise. `null` clears. */
+  /** Commit the parsed value. Text when the field stores text (see `prop`) or holds a string — in its stored type's format: the ISO instant (`toISOString()`) for a `string.isoDate`, `YYYY-MM-DD` for a `string.date`, else the input's own text — numeric epoch-ms otherwise. `null` clears. */
   onCommit: (value: number | string | null) => void;
 }
 
@@ -95,7 +95,7 @@ function formatTime(v: ModelValue): string {
  * - `'datetime'`: epoch-ms ↔ `YYYY-MM-DDTHH:mm` (local TZ).
  * - A string-stored field (`prop`, a `T | null` read through its value
  *   member) or one holding a `string` commits text in its stored type's
- *   format, whatever the input (since 0.1.211): a `string.isoDate` the picked
+ *   format, whatever the input: a `string.isoDate` the picked
  *   moment's ISO instant, a `string.date` the picked day, other text the
  *   input's own.
  * - `'time'`: prev-string ↔ `HH:mm`. Numeric storage isn't meaningful

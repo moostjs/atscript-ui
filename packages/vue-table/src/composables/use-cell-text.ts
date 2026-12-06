@@ -4,7 +4,7 @@ import { useCellLocale } from "./use-cell-locale";
 import { useTableContextOptional } from "./use-table-state";
 
 /**
- * The texts of cells, as the stock cells show them (since 0.1.207): inside a
+ * The texts of cells, as the stock cells show them: inside a
  * table its `state.cellText` / `state.cellItems` — option labels, a code with
  * its text, numbers and dates in the cell locale and the table's zone; outside
  * one (a bare `<AsTableBase>`) the same rule in the cell locale and its zone,

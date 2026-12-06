@@ -139,7 +139,7 @@ function pinUnserved(
  *
  * A text the render looked up before the server served it shows the fallback
  * everywhere in that render and is left out: the hydrating browser shows the
- * fallback too, and its own request switches it afterwards. Since 0.1.168.
+ * fallback too, and its own request switches it afterwards.
  */
 export function getAsServedTexts(ssrContext: object): AsServedTexts | undefined {
   const render = (ssrContext as Record<symbol, SsrTexts | undefined>)[SSR_TEXTS];
@@ -158,7 +158,7 @@ export function getAsServedTexts(ssrContext: object): AsServedTexts | undefined 
 /**
  * Browser side: the texts the server render used ({@link getAsServedTexts}),
  * merged into the app's texts when `provideAsLocale` creates them — call it
- * before `app.mount()`. Nothing to merge (`undefined`) is fine. Since 0.1.168.
+ * before `app.mount()`. Nothing to merge (`undefined`) is fine.
  *
  * @example
  * ```ts

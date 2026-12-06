@@ -12,7 +12,7 @@ import type { ReactiveTableState } from "../types";
 const PEEK = { peek: true };
 
 /**
- * The words of filter chips (public since 0.1.208), with the table's text
+ * The words of filter chips, with the table's text
  * options (`state.textOptions`): "Last 7 days", "on Oct 5, 2026", "after Oct
  * 5, 2026, 14:30" on date columns, the operator symbols elsewhere — and a code
  * with its text, as the cells show it (the query keeps the code).

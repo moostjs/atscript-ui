@@ -37,7 +37,7 @@ const isEmpty = (v: unknown) => v === undefined || v === null || v === "";
 
 /**
  * Options of a `select` / `radio` field that lists its dictionary
- * (`listsDictionary`, since 0.1.190): one search of `VALUE_HELP_OPTIONS_CAP + 1`
+ * (`listsDictionary`): one search of `VALUE_HELP_OPTIONS_CAP + 1`
  * rows in the binding's scope — the form's host values included, searched
  * again when they change, and again in a new locale — as `valueHelpDropdown`
  * lists them. A list longer than the cap sets `overflow` (and warns once in

@@ -26,9 +26,7 @@ const props = withDefaults(
      * breakpoints and can feed a shorter `filterFields` list (or a smaller
      * `maxVisible`).
      *
-     * Omitted (the default) → every field renders inline, exactly as before.
-     *
-     * @since 0.1.133
+     * Omitted (the default) → every field renders inline.
      */
     maxVisible?: number;
     /**
@@ -42,8 +40,6 @@ const props = withDefaults(
      *   on a dropped field still applies to the query.
      *
      * Ignored when `maxVisible` is omitted.
-     *
-     * @since 0.1.133
      */
     overflow?: "popover" | "none";
     /**
@@ -52,8 +48,6 @@ const props = withDefaults(
      * render inline — never moved into the overflow popover — because a hidden
      * condition that narrows the table is exactly what they exist to show.
      * Pass `false` to place them yourself (e.g. with `<AsResidualFilter>`).
-     *
-     * @since 0.1.140
      */
     residual?: boolean;
   }>(),
@@ -65,20 +59,18 @@ const props = withDefaults(
  * Open state of the overflow popover — `v-model:overflow-open` to drive or
  * observe it (e.g. close it before the host opens its own dialog). Unbound →
  * the popover keeps its own state.
- *
- * @since 0.1.142
  */
 const overflowOpen = defineModel<boolean>("overflowOpen", { default: false });
 
 const emit = defineEmits<{
   /**
    * The overflow popover is about to focus its first field. Cancellable —
-   * `event.preventDefault()` keeps focus where it is. Since 0.1.142.
+   * `event.preventDefault()` keeps focus where it is.
    */
   (e: "overflow-open-auto-focus", event: Event): void;
   /**
    * The overflow popover closed and is about to return focus to its trigger.
-   * Cancellable — `event.preventDefault()` to focus something else. Since 0.1.142.
+   * Cancellable — `event.preventDefault()` to focus something else.
    */
   (e: "overflow-close-auto-focus", event: Event): void;
 }>();
@@ -88,12 +80,12 @@ defineSlots<{
    * Replaces the overflow trigger. Render ONE focusable element (a `<button>`
    * or a component that forwards attrs): the popover merges its ARIA
    * attributes, ref and click handler onto it. `activeCount` = active filters
-   * among the overflowed fields. Since 0.1.142.
+   * among the overflowed fields.
    */
   "overflow-trigger"?: (props: { activeCount: number; open: boolean }) => unknown;
   /**
    * Replaces the popover body. `columns` = the overflowed fields' columns,
-   * `close()` closes the popover. Since 0.1.142.
+   * `close()` closes the popover.
    */
   overflow?: (props: { columns: ColumnDef[]; close: () => void }) => unknown;
 }>();

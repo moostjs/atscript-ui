@@ -12,8 +12,6 @@ import { useTableContext } from "../../composables/use-table-state";
  * link — shown in words so the user can see what narrows the table, with a
  * button that removes it. Rendered by `<AsFilters>`; swap it via the
  * `residualFilter` control.
- *
- * @since 0.1.140
  */
 const props = defineProps<{
   expr: FilterExpr;

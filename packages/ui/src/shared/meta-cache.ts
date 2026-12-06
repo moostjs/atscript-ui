@@ -60,7 +60,7 @@ export interface MetaEntryOptions {
    * then revalidates against the body already loaded for another one and
    * costs a `304` instead of the full `/meta`. Forwarded to the
    * {@link ClientFactory} as `metaKey`; honoured only by the first call per
-   * URL, like the factory. Since 0.1.153.
+   * URL, like the factory.
    */
   metaKey?: string;
   /**
@@ -68,7 +68,7 @@ export interface MetaEntryOptions {
    * components pass their app's). Their current locale picks the entry and is
    * passed to the {@link ClientFactory} as `locale`; the texts `/meta` serves
    * for it (`type.$i18n`) are merged into them. Pass them on a server render,
-   * where no app's texts are active. Since 0.1.165.
+   * where no app's texts are active.
    */
   texts?: Pick<UiTexts, "locale" | "merge">;
 }
@@ -213,7 +213,7 @@ function mergeServedTexts(
  * `getMetaEntry` / `resolveValueHelp` calls for its URL keep returning it.
  * Call the returned function (idempotent) once done — `useTable` and the
  * form value-help do this for their component's lifetime. A reset still
- * drops held entries. Since 0.1.154.
+ * drops held entries.
  */
 export function retainMetaEntry(entry: MetaCacheEntry): () => void {
   const slot = slots.get(entry);
@@ -238,7 +238,7 @@ export function retainMetaEntry(entry: MetaCacheEntry): () => void {
  * with {@link retainMetaEntry} (every mounted table and form value-help)
  * never are, and may exceed it.
  * At least `1`; `Infinity` turns the limit off; no argument restores the
- * default. Since 0.1.154.
+ * default.
  */
 export function setMetaCacheMaxEntries(max?: number): void {
   maxEntries = max === undefined ? DEFAULT_MAX_ENTRIES : max >= 1 ? max : 1;
@@ -293,7 +293,7 @@ function evict(key: string, entry: MetaCacheEntry): void {
  * locale — and once per `/meta` `ETag` and locale across entries. Its labels
  * (boolean `Yes` / `No`) are worded with `texts`: the active UI texts by
  * default; a component passes its app's, so a server render and a remount
- * in another locale get their own. Since 0.1.153; per locale since 0.1.165.
+ * in another locale get their own.
  */
 export function getMetaTableDef(
   entry: MetaCacheEntry,
@@ -394,7 +394,7 @@ export function setMetaCacheIdentity(key: string | null | undefined): void {
 
 /**
  * The identity last passed to {@link setMetaCacheIdentity}: `undefined` when
- * the app never bound one, `null` for anonymous. Since 0.1.153.
+ * the app never bound one, `null` for anonymous.
  */
 export function getMetaCacheIdentity(): string | null | undefined {
   return identity;
@@ -403,7 +403,7 @@ export function getMetaCacheIdentity(): string | null | undefined {
 /**
  * Run `listener` on every {@link resetMetaCache} (and so on every identity
  * change). For caches that belong to the signed-in viewer. Returns an
- * unsubscribe function. Since 0.1.153.
+ * unsubscribe function.
  */
 export function onMetaCacheReset(listener: () => void): () => void {
   resetListeners.add(listener);

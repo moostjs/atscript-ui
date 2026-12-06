@@ -2,7 +2,7 @@ import { defineShortcuts, whenHover } from "vunor/theme";
 import { inputBase } from "./_shared";
 
 export const asRefShortcuts = defineShortcuts({
-  // A row: the input, then what the `trailing` slot adds (a picker button, since 0.1.190).
+  // A row: the input, then what the `trailing` slot adds (a picker button).
   "as-ref-root": "flex items-center gap-$xs w-full",
   // While the × shows, the input's text stops short of the ×'s hit area.
   "as-ref-anchor":

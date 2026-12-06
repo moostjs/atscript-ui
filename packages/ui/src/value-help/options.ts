@@ -12,14 +12,14 @@ type Row = Record<string, unknown>;
 
 /**
  * Values a dropdown lists from a dictionary (`@ui.form.type 'select'` /
- * `@ui.type 'select'` on a bound field, since 0.1.190). A read asks for one
+ * `@ui.type 'select'` on a bound field). A read asks for one
  * more: when it comes back the list is too long for a dropdown, and the field
  * keeps its search picker.
  */
 export const VALUE_HELP_OPTIONS_CAP = 200;
 
 /**
- * A dictionary row's text as a picker shows it (since 0.1.207): its label
+ * A dictionary row's text as a picker shows it: its label
  * field's (`ResolvedValueHelp.labelField`) and its description, each a
  * non-empty text or `undefined`. The one reader of a row's text — the
  * reference field's list, the dropdown options and the texts of codes.
@@ -35,7 +35,7 @@ export function valueHelpRowText(
 }
 
 /**
- * Dictionary rows as dropdown options (since 0.1.190): the committed
+ * Dictionary rows as dropdown options: the committed
  * `targetField` value as the option's value, the row's text
  * (`valueHelpRowText`; the key when it has none) and the description after a
  * dash.
@@ -54,8 +54,8 @@ export function valueHelpOptions(
 }
 
 /**
- * The options of a dropdown that lists its dictionary (`listsDictionary`;
- * since 0.1.207) from a read of `VALUE_HELP_OPTIONS_CAP + 1` rows in the
+ * The options of a dropdown that lists its dictionary (`listsDictionary`)
+ * from a read of `VALUE_HELP_OPTIONS_CAP + 1` rows in the
  * binding's scope (`ValueHelpSource.search`, in a form with the host values):
  * the rows as options (`valueHelpOptions`), or `undefined` when there are more
  * than the cap — the field then keeps its search picker.
@@ -70,7 +70,7 @@ export function valueHelpDropdown(
 
 /**
  * Whether a form field or a column lists its dictionary's values as its
- * options (since 0.1.207): bound to a dictionary (`valueHelpInfo`), typed
+ * options: bound to a dictionary (`valueHelpInfo`), typed
  * `select` or `radio`, and with no options of its own — a form field none
  * declared on its `prop` (`@ui.form.options`, `@ui.form.fn.options`, a
  * literal union), a column none in `options`.
@@ -95,7 +95,7 @@ export function listsDictionary(holder: {
 export type ValuePickerMode = "dictionary" | "options" | "distinct";
 
 /**
- * The picker a column's value filter offers (since 0.1.208) — the one rule of
+ * The picker a column's value filter offers — the one rule of
  * the inline filter field, the filter dialog and a custom filter:
  * `"dictionary"` (a `@ui.valueHelp` binding or a foreign key, unless its
  * {@link valueHelpKey} is in `declined` — the server answered 4xx), else

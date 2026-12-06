@@ -42,7 +42,6 @@ export interface Props<TF, TC> {
    * (`setDefaultOptionalMode`, else `"business"`). A field's
    * `@ui.form.optionalMode` wins; optional objects, arrays, tuples and unions
    * always keep their Add / remove controls. Read when the fields mount.
-   * Since 0.1.205.
    */
   optionalMode?: TOptionalMode;
   /**

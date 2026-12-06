@@ -70,7 +70,7 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
    * How the form offers this optional field — set whenever `optional` is true
    * (`"technical"` for an object, array, tuple or union field). `"business"`: a
    * plain input — show no unset control and no "Not set" placeholder;
-   * `"technical"`: the tri-state. Since 0.1.205.
+   * `"technical"`: the tri-state.
    */
   optionalMode?: TOptionalMode;
   /**
@@ -78,12 +78,12 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
    * a technical field, or any optional field on a create form), the field's
    * empty value on a business edit form (`""`, `null` or `false`), and on a
    * required field `""` (text, a string key) or `null`. A custom input writes
-   * this when emptied. Since 0.1.205.
+   * this when emptied.
    */
   emptiedValue?: unknown;
   /**
    * Whether the field shows as required — the `*`, `aria-required`
-   * (`isFieldRequired`, since 0.1.208): the value the field is left with once
+   * (`isFieldRequired`): the value the field is left with once
    * emptied is one the validator refuses (a union's variant: by the union's
    * rules), and the field is not read-only.
    */
@@ -122,9 +122,9 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   valueHelp?: ValueHelpInfo;
   /**
    * The field's value as text, as a read-only field shows it
-   * (`TFormState.displayText`, since 0.1.207; it replaces `valueLabel`): its
-   * option's label, `Yes` / `No`, a code with its text, arranged
-   * (`Berlin (BER)`) — its `@ui.valueLabel` sibling's, else its dictionary
+   * (`TFormState.displayText`): its option's label, `Yes` / `No`, a code
+   * with its text, arranged (`Berlin (BER)`) — its `@ui.valueLabel`
+   * sibling's, else its dictionary
    * row's (the code alone until it arrives) — else the value as text; `""`
    * for none. Call it where the text shows — a read-only field, the
    * reference field while it is not focused: the dictionary is read only
@@ -146,10 +146,8 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
    * node must put this id on it so `aria-describedby` still resolves.
    *
    * Optional in the type (unlike the `inputId` / `errorId` / `descId` trio) so
-   * code that mounts `AsFieldShell` standalone against the pre-0.1.133 prop set
-   * keeps type-checking — the shell falls back to `` `${inputId}-status` ``.
-   *
-   * @since 0.1.133
+   * a standalone `AsFieldShell` mount may leave it out — the shell falls back
+   * to `` `${inputId}-status` ``.
    */
   statusId?: string;
   /**
@@ -241,7 +239,7 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
 /**
  * What `AsRef`'s `trailing` slot (after the input) and `list-end` slot (after
  * the list) receive: enough for another picker of the same field — a dialog,
- * say — to commit through the field's one pick path. Since 0.1.190.
+ * say — to commit through the field's one pick path.
  */
 export interface TAsRefSlotProps {
   /** The text typed into the input; empty once the list closed. */
@@ -359,8 +357,6 @@ export interface TAsCollapsibleProps {
    * it look modified. Styling hook: `as-collapsible-section` /
    * `as-collapsible-island` / `as-collapsible-title*` (see
    * `@atscript/ui-styles`).
-   *
-   * @since 0.1.133
    */
   isDirty?: boolean;
 }
@@ -384,8 +380,6 @@ export interface TAsCollapsibleSlots {
  *
  * The change-tracking members need `track-changes`; without it they return
  * empty (`isDirty` is `false`, `getPatch()` is `{}`).
- *
- * @since 0.1.182
  */
 export interface AsFormExposed<TFormData = any> extends Pick<
   AsFormPatchHandle,
@@ -401,8 +395,6 @@ export interface AsFormExposed<TFormData = any> extends Pick<
    * Discard unsaved edits: return the fields to the change-tracking baseline
    * (the loaded data, or the last `rebase()` / `rebaseOnto()`) and clear their
    * errors, as `reset()` does. Does nothing when `track-changes` is off.
-   *
-   * @since 0.1.196
    */
   revert: () => Promise<void>;
   /** Clear all error state (per-field and the submit-time map behind the badges). */

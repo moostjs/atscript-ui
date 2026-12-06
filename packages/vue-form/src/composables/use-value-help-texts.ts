@@ -55,7 +55,7 @@ export interface UseValueHelpTextsReturn {
 
 /**
  * The texts of codes bound to a dictionary, for a Vue host — a table's or a
- * form's root wires them once and hands them to its parts (since 0.1.207).
+ * form's root wires them once and hands them to its parts.
  * `clientFactory`: the host's (a table's or a form's), so texts are read the
  * way its pickers search. Call in `setup` (it reads the app's UI texts).
  */

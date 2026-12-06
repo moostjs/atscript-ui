@@ -17,7 +17,7 @@ export interface UrlQueryStateLike {
   filters: FieldFilters;
   /**
    * Residual filter conditions, AND-ed after `filters`. Only the ones the
-   * filter gate owns are written (see {@link residualGateOwns}). Since 0.1.140.
+   * filter gate owns are written (see {@link residualGateOwns}).
    */
   residualFilters?: FilterExpr[];
   sorters: SortControl[];
@@ -47,8 +47,6 @@ export interface UrlQueryStateLike {
  * The encoder writes it bare (`…&$snapshot`) on every URL; the decoder goes
  * by presence alone, whatever the value. `UrlQuerySync.snapshot: false` turns
  * both off.
- *
- * @since 0.1.139
  */
 export const URL_SNAPSHOT_KEY = "$snapshot";
 
@@ -58,21 +56,21 @@ export interface UrlQueryStateSnapshot {
   sorters: SortControl[];
   /**
    * `true` when the URL carried {@link URL_SNAPSHOT_KEY} (and `sync.snapshot`
-   * is not `false`). Omitted otherwise. Since 0.1.139.
+   * is not `false`). Omitted otherwise.
    */
   snapshot?: true;
   /**
    * Pieces of the URL's filter that are left out because field filters
-   * cannot express them — see `uniqueryFilterToFieldFilters`. Since 0.1.140
-   * only the pieces NOT carried in `residual`. Since 0.1.147 also every URL
-   * segment the parser rejects (reason `"syntax"`, segment in `raw`).
-   * Omitted when none. Since 0.1.139.
+   * cannot express them — see `uniqueryFilterToFieldFilters`. Only the pieces
+   * NOT carried in `residual`, plus every URL segment the parser rejects
+   * (reason `"syntax"`, segment in `raw`).
+   * Omitted when none.
    */
   unsupported?: UnsupportedFilter[];
   /**
    * Filter pieces field filters cannot express, carried as residual
    * conditions (see `decomposeUniqueryFilter`). Omitted when there are none
-   * or `sync.residual` is `false`. Since 0.1.140.
+   * or `sync.residual` is `false`.
    */
   residual?: FilterExpr[];
   /**
@@ -82,12 +80,12 @@ export interface UrlQueryStateSnapshot {
    * mixed known/unknown one included), so the result is broader by exactly
    * these. A bare `field=value` piece is not listed: without the table
    * definition it reads the same as a flag of the host page. Omitted when
-   * none. Since 0.1.141 — before, a mixed piece was listed in `unsupported`.
+   * none.
    */
   unknown?: UnknownFilter[];
   /**
    * `$sort` entries left out because their field is outside `knownFields`
-   * and `localFields`. Omitted when none. Since 0.1.141.
+   * and `localFields`. Omitted when none.
    */
   unknownSorters?: SortControl[];
   /**
@@ -111,8 +109,7 @@ export interface UrlQueryStateSnapshot {
  * the same gate must apply to both directions or the `lastEmittedUrl`
  * echo guard mismatches and produces self-echoing URLs.
  *
- * Default (omitted, or any field `undefined` / `true`): full sync — backward
- * compatible with pre-`UrlQuerySync` behaviour.
+ * Default (omitted, or any field `undefined` / `true`): full sync.
  */
 export interface UrlQuerySync {
   /**
@@ -131,16 +128,14 @@ export interface UrlQuerySync {
   /**
    * Whether the encoder writes {@link URL_SNAPSHOT_KEY} and the decoder
    * honours it. Default `true`; `false` makes every URL an overlay.
-   * Since 0.1.139.
    */
   snapshot?: boolean;
   /**
    * Whether filter pieces the field-filter model cannot hold travel as
    * residual conditions. Default `true`: the encoder writes
    * `UrlQueryStateLike.residualFilters` and the decoder returns them as
-   * `residual`. `false`: neither — the 0.1.139 behaviour, where such
-   * pieces are left out and reported. Inert when `filters` is off.
-   * Since 0.1.140.
+   * `residual`. `false`: neither — such pieces are left out and
+   * reported. Inert when `filters` is off.
    */
   residual?: boolean;
 }
@@ -184,8 +179,6 @@ export function resolveAspectGate(value: boolean | string[] | undefined): Aspect
  * Both directions need it. The encoder writes only owned fields; a history
  * restore must clear the owned ones before overlaying the URL, or a filter the
  * user removed survives the Back that should have removed it.
- *
- * @since 0.1.137
  */
 export function gateOwns(gate: AspectGate, path: string): boolean {
   if (gate === "all") return true;
@@ -324,8 +317,6 @@ const FILTER_OPERATOR_CHAR = /[<>!~()^{}]/;
  * filter on a column and a host flag are indistinguishable without the table
  * definition, so those are owned only once the bridge has written them
  * itself (or once a `prefix` namespaces them).
- *
- * @since 0.1.133
  */
 export function urlQueryConsumesKey(key: string): boolean {
   if (key.startsWith("$")) return CONSUMED_CONTROLS.has(key);
@@ -378,7 +369,7 @@ export interface UrlQueryParseOptions {
    * Client-owned column paths. The URL never restores them (no server query
    * can use them), but they are not unknown either: a sorter on one is
    * ignored, and a filter piece correlating one with a known field is
-   * reported as `unsupported` (`"cross-field"`). Since 0.1.141.
+   * reported as `unsupported` (`"cross-field"`).
    */
   localFields?: Iterable<string>;
   /** Per-aspect sync gates — must match the encoder's config to keep the round-trip symmetric. */
@@ -400,8 +391,7 @@ export interface UrlQueryParseOptions {
  * - unknown controls (e.g. `$weird=42`) → silently ignored
  * - a segment the `@uniqu/url` parser rejects → left out and listed in
  *   `unsupported` with reason `"syntax"` and the segment in `raw`; the other
- *   segments still apply (since 0.1.147 — before, one bad segment dropped the
- *   whole query silently)
+ *   segments still apply
  *
  * `page` and `itemsPerPage` are returned only when the URL specified them
  * (`$skip` / `$limit`); callers compose them onto state without overwriting

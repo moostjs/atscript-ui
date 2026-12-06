@@ -14,12 +14,12 @@ import {
  * ```
  *
  * - `metaKey` — the store key for `/meta` revalidation, set when a table is
- *   given `metaKey` (e.g. the route template of a parametric mount). Since 0.1.153.
+ *   given `metaKey` (e.g. the route template of a parametric mount).
  * - `metaStore` — `false` during server rendering, so `/meta` bodies are never
- *   kept in a process-wide store shared by every viewer. Since 0.1.153.
+ *   kept in a process-wide store shared by every viewer.
  * - `locale` — the UI locale the client is for (`provideAsLocale` /
  *   `setUiLocale`), sent as `Accept-Language`: `/meta`, its action forms and
- *   error bodies come back in it. Set only when the app has a locale. Since 0.1.165.
+ *   error bodies come back in it. Set only when the app has a locale.
  */
 export type ClientFactoryOptions = Pick<ClientOptions, "metaKey" | "metaStore"> & {
   locale?: string;
@@ -36,8 +36,7 @@ export type ClientFactoryOptions = Pick<ClientOptions, "metaKey" | "metaStore"> 
  *
  * Any function returning a `ClientLike` fits — one that builds a new client,
  * one that hands back a cached one, or one that returns an object with the
- * public members of `Client` without extending the class. Since 0.1.190 the
- * return is typed `ClientLike` (was `Client`).
+ * public members of `Client` without extending the class.
  */
 export type ClientFactory = (url: string, options?: ClientFactoryOptions) => ClientLike;
 

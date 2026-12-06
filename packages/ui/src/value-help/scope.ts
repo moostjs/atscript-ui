@@ -26,7 +26,7 @@ function isHostValue(value: unknown): boolean {
 }
 
 /**
- * The scope of a form picker (since 0.1.190): the binding's literal `filter`
+ * The scope of a form picker: the binding's literal `filter`
  * with a `target = value` condition per host reference whose sibling field
  * holds one value — read through `read(local)`, the form's sibling value —
  * and the fields those values pin. A host field that is empty leaves its
@@ -50,8 +50,8 @@ export function valueHelpScope(
 }
 
 /**
- * What a pick of `row` writes into sibling fields (`@ui.valueHelp.fill`,
- * since 0.1.190): `row[target]` per fill, in declaration order.
+ * What a pick of `row` writes into sibling fields (`@ui.valueHelp.fill`):
+ * `row[target]` per fill, in declaration order.
  */
 export function valueHelpFills(
   info: ValueHelpInfo,

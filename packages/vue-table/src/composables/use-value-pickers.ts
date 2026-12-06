@@ -33,7 +33,7 @@ export function optionRows(column: Pick<ColumnDef, "options">): Row[] {
 
 /**
  * A dropdown over the distinct values of `column` (`@ui.valueHelp.distinct`)
- * in the table around it (since 0.1.208) — the stock filter field's, for a
+ * in the table around it — the stock filter field's, for a
  * custom one. `search(text)` puts the first `opts.limit` (default 100) values
  * matching `text` into `results` — `__value` / `__label` rows — with
  * `querying` and `queryError` following it; the latest search wins. `more`:

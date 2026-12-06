@@ -36,7 +36,7 @@ export interface PresetsClientConfig {
    * (`ClientFactoryOptions.locale`, sent as `Accept-Language`: one client per
    * locale), and the capabilities request sends it too, so error messages
    * and the preflight validator's messages come back in that language. A
-   * pre-built `client` is used as given. Since 0.1.168.
+   * pre-built `client` is used as given.
    */
   locale?: PresetsLocale;
   /**
@@ -300,7 +300,7 @@ export function isUnavailableError(err: unknown): boolean {
 }
 
 /**
- * @deprecated Renamed to `isUnavailableError` in 0.1.133 — it also covers
- * 404 (feature not mounted), not just auth failures.
+ * @deprecated Use `isUnavailableError` — the same check, named for what it
+ * covers: 404 (feature not mounted) as well as auth failures.
  */
 export const isAuthError = isUnavailableError;

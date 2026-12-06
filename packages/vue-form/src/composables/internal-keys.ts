@@ -57,11 +57,11 @@ export const LOCK_KEY: InjectionKey<{
   readonly: boolean | ComputedRef<boolean>;
 }> = Symbol("atui.lock");
 // Whether a field is hidden — its own `@ui.form.hidden` / `@ui.form.fn.hidden`
-// or an enclosing field's — for what AsField renders (since 0.1.210).
+// or an enclosing field's — for what AsField renders.
 export const HIDDEN_KEY: InjectionKey<boolean | ComputedRef<boolean>> = Symbol("atui.hidden");
 
 // The form's optional mode (`<AsForm optional-mode>`; unset: the app-wide default) and
-// whether it edits a stored record (`FormDef.edit`) — since 0.1.205.
+// whether it edits a stored record (`FormDef.edit`).
 export const FORM_OPTIONAL_KEY: InjectionKey<{
   mode: ComputedRef<TOptionalMode | undefined>;
   edit: ComputedRef<boolean>;

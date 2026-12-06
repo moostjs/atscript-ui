@@ -86,7 +86,7 @@ interface ChannelMessage {
  * How long (ms) cached preset rows are served on mount without a background
  * revalidation. Default `30000`. `0` revalidates in the background on every
  * mount; a negative value turns the presets cache off. Capabilities are
- * cached for the session either way (while the cache is on). Since 0.1.153.
+ * cached for the session either way (while the cache is on).
  */
 export function setPresetsCacheMaxAge(ms: number): void {
   maxAge = ms;
@@ -95,13 +95,13 @@ export function setPresetsCacheMaxAge(ms: number): void {
 /**
  * Whether the shared presets cache is in use: in the browser, once the app
  * has called `setMetaCacheIdentity()`, and not turned off with
- * {@link setPresetsCacheMaxAge}. Since 0.1.153.
+ * {@link setPresetsCacheMaxAge}.
  */
 export function isPresetsCacheActive(): boolean {
   return typeof window !== "undefined" && maxAge >= 0 && getMetaCacheIdentity() !== undefined;
 }
 
-/** Cache key for one presets scope. Since 0.1.153. */
+/** Cache key for one presets scope. */
 export function presetsCacheKey(url: string, app: string, tableKey: string): string {
   return `${url.replace(/\/+$/, "")}|${app}|${tableKey}`;
 }
@@ -110,7 +110,7 @@ export function presetsCacheKey(url: string, app: string, tableKey: string): str
  * Drop every cached preset row, capability and shared client. Runs on every
  * `resetMetaCache()` / identity change; call it yourself after changing
  * presets outside the presets API (e.g. a server-side import). Mounted
- * tables keep what they show until they next load. Since 0.1.153.
+ * tables keep what they show until they next load.
  */
 export function invalidatePresetsCache(): void {
   entries = new Map();
@@ -192,7 +192,7 @@ function trim(): void {
 
 /**
  * The shared db `Client` for a presets URL (one per URL, factory and UI
- * locale). Since 0.1.153. `locale` (since 0.1.168) is passed to the factory
+ * locale). `locale` is passed to the factory
  * (`ClientFactoryOptions.locale`), so its messages come back in that language.
  */
 export function sharedPresetsClient(
@@ -218,7 +218,6 @@ export function sharedPresetsClient(
 
 /**
  * Cached rows for `key`, with whether they are still within the max age.
- * Since 0.1.153.
  */
 export function cachedPresetRows(key: string): { rows: PresetRows; fresh: boolean } | undefined {
   const entry = lookup(key);
@@ -226,7 +225,7 @@ export function cachedPresetRows(key: string): { rows: PresetRows; fresh: boolea
   return { rows: entry.rows, fresh: Date.now() - entry.rowsAt < maxAge };
 }
 
-/** Cached capabilities for `key`. Since 0.1.153. */
+/** Cached capabilities for `key`. */
 export function cachedPresetCapabilities(key: string): PresetCapabilities | undefined {
   return lookup(key)?.caps;
 }
@@ -238,7 +237,6 @@ export function cachedPresetCapabilities(key: string): PresetCapabilities | unde
  * listener of `key` (not to `origin`, which gets it as the return value).
  * A fetch that settles after a newer one committed resolves to the newer
  * rows. Denied results drop the cached rows; errors are never cached.
- * Since 0.1.153.
  */
 export function loadPresetRows(
   key: string,
@@ -281,7 +279,7 @@ export function loadPresetRows(
 /**
  * Load the capabilities through the cache: once per key for the session,
  * joined while in flight. A success is committed and handed to every other
- * listener; a failure is not cached and rejects. Since 0.1.153.
+ * listener; a failure is not cached and rejects.
  */
 export function loadPresetCapabilities(
   key: string,
@@ -312,7 +310,7 @@ export function loadPresetCapabilities(
 
 /**
  * Tell other tabs (same viewer) that this scope's presets changed. Call it
- * after a successful write. Since 0.1.153.
+ * after a successful write.
  */
 export function publishPresetsWrite(key: string): void {
   if (!isPresetsCacheActive()) return;
@@ -330,7 +328,7 @@ export function publishPresetsWrite(key: string): void {
 
 /**
  * Subscribe a mounted consumer to the shared entry for `key`. Returns the
- * unsubscribe function. Since 0.1.153.
+ * unsubscribe function.
  */
 export function subscribePresetsCache(key: string, listener: PresetsCacheListener): () => void {
   wire();

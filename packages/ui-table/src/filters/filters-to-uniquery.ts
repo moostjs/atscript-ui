@@ -23,7 +23,7 @@ export interface FiltersToUniqueryOptions {
   /**
    * Column-aware value encoder (see `createColumnValueEncoder`), consulted for
    * each condition before the default conversion — an `undefined` result
-   * falls through to it. Since 0.1.148.
+   * falls through to it.
    */
   encode?: ConditionEncoder;
   /**

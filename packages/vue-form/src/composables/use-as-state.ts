@@ -68,7 +68,7 @@ export function useAsState<TFormData, TContext>(opts: {
   /**
    * The client factory dictionary texts are read with (`formState.displayText`):
    * the form's. Default: the one the form's pickers use — provided above it
-   * (`CLIENT_FACTORY_KEY`), else the app-wide one. Since 0.1.207.
+   * (`CLIENT_FACTORY_KEY`), else the app-wide one.
    */
   clientFactory?: ClientFactory;
 }): UseAsStateReturn {

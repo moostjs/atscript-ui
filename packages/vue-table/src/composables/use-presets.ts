@@ -61,13 +61,12 @@ export interface UsePresetsReturn {
   presets: ShallowRef<AsPresetEntryRow[]>;
   presetsById: ComputedRef<Map<string, AsPresetEntryRow>>;
   userConf: ShallowRef<AsPresetEntryRow | null>;
-  /** The favourite preset ids (`userConf.favPresetIds`), stale ones included. Since 0.1.208. */
+  /** The favourite preset ids (`userConf.favPresetIds`), stale ones included. */
   favoriteIds: ComputedRef<ReadonlySet<string>>;
   /**
    * The preset id pinned as default (`userConf.defaultPresetId`) as stored —
    * possibly stale, which `state.preset.resolveDefaultId()` falls back from —
    * or `null`.
-   * Since 0.1.208.
    */
   defaultId: ComputedRef<string | null>;
   capabilities: Ref<PresetCapabilities | null>;

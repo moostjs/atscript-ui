@@ -45,13 +45,13 @@ import {
 
 /**
  * Editor scopes + validators of `@ui.valueHelp`, `@ui.valueHelp.distinct` and
- * `@ui.literalLabel` (since 0.1.148), of `@ui.valueHelp.fill`,
+ * `@ui.literalLabel`, of `@ui.valueHelp.fill`,
  * `@ui.valueHelp.column`, host references in a binding filter and
- * `@ui.valueLabel` (since 0.1.190), and of `@ui.valueHelp.label` (since
- * 0.1.207). Scopes and validators share one source, so a diagnostic and what
- * the editor completes never diverge — except across files: the editor resolves
- * a binding's target by name in the file of the annotation it completes, a
- * validator in the file the binding is written in.
+ * `@ui.valueLabel`, and of `@ui.valueHelp.label`. Scopes and validators share
+ * one source, so a diagnostic and what the editor completes never diverge —
+ * except across files: the editor resolves a binding's target by name in the
+ * file of the annotation it completes, a validator in the file the binding is
+ * written in.
  */
 
 const WARNING = 2;
@@ -75,8 +75,7 @@ export const valueHelpScopes = {
   },
   /**
    * `filter`: the target type; unqualified fields belong to it. The host
-   * interface is in scope too: a right-hand `Host.field` is a host reference
-   * (since 0.1.190).
+   * interface is in scope too: a right-hand `Host.field` is a host reference.
    */
   filter: (arg, doc) => {
     const target = targetOf(arg);
@@ -86,7 +85,7 @@ export const valueHelpScopes = {
       typeof host === "object" && host.name !== target ? [target, host.name] : [target];
     return { allowedTypes, unqualifiedTarget: target };
   },
-  /** `@ui.valueHelp.fill`'s `local`: a field of the host interface (since 0.1.190). */
+  /** `@ui.valueHelp.fill`'s `local`: a field of the host interface. */
   hostField: (arg, doc) => {
     const host = hostOf(arg, doc);
     return typeof host === "object"
@@ -95,8 +94,8 @@ export const valueHelpScopes = {
   },
   /**
    * A field of the target of the field's binding ({@link bindingOf}) —
-   * `@ui.valueHelp.fill`'s `targetField`, `@ui.valueHelp.column`'s `field`
-   * (since 0.1.190), `@ui.valueHelp.label`'s `field` (since 0.1.207). Named, so
+   * `@ui.valueHelp.fill`'s `targetField`, `@ui.valueHelp.column`'s `field`,
+   * `@ui.valueHelp.label`'s `field`. Named, so
    * resolved in `arg`'s document: a block's binding in another file resolves only
    * where its target is imported too.
    */
@@ -397,7 +396,7 @@ function hostPins(filter: Token | undefined, hostName: string): Map<string, stri
   return pins;
 }
 
-// ── Host interface and binding of a bound field (since 0.1.190) ──
+// ── Host interface and binding of a bound field ──
 
 /**
  * The form a bound field is edited in: the host interface — its name as a
@@ -489,7 +488,7 @@ function bindingIn(
 /**
  * The binding a field's fills, columns and label belong to: the field's own
  * (for an `annotate` entry's field, with the entry's applied — the entry's
- * wins), else the one its mutating `annotate` blocks give it (since 0.1.214).
+ * wins), else the one its mutating `annotate` blocks give it.
  * A binding the field only gets through its type or a chain reference takes
  * none. Unresolved: a caller that reads the target's fields calls {@link resolveBinding}.
  */
@@ -637,7 +636,7 @@ export function validateValueHelp(token: Token, args: Token[], doc: AtscriptDoc)
   }
 
   const filterQuery = filterArg?.queryNode;
-  // The form the field is edited in: a right-hand field reference names its field (since 0.1.190).
+  // The form the field is edited in: a right-hand field reference names its field.
   const formHost = hostOf(token, doc);
   const validHost = typeof formHost === "object" ? formHost : undefined;
   if (filterArg && filterQuery) {
@@ -667,8 +666,8 @@ export function validateValueHelp(token: Token, args: Token[], doc: AtscriptDoc)
   }
 
   // VH6: values may repeat in the picker. Read on the field's annotations as at runtime: every
-  // mutating block's included (since 0.1.214; a nested entry, which lands nowhere, reads its
-  // own) — no picker shows a binding a later layer replaces or resets.
+  // mutating block's included (a nested entry, which lands nowhere, reads its own) — no
+  // picker shows a binding a later layer replaces or resets.
   const annotated = annotationTarget(token, doc) ?? token.parentNode;
   const anns = annotated ? effectiveAnnotations(annotated, doc) : [];
   const live = anns.find((a) => a.name === "ui.valueHelp")?.token === token;
@@ -685,7 +684,7 @@ export function validateValueHelp(token: Token, args: Token[], doc: AtscriptDoc)
       // literal. A host reference pins one only while the host field has a value — an
       // empty one lists every member's rows — unless a fill writes the host field back
       // from the picked row. A member shown as a column of the binding tells the rows
-      // apart in the picker (since 0.1.191). A dropdown (`select` / `radio`) commits a
+      // apart in the picker. A dropdown (`select` / `radio`) commits a
       // value, not a row, and shows no columns: neither applies to it.
       const literal = pinnedFields(filterArg);
       const byHost = validHost ? hostPins(filterArg, validHost.name) : undefined;
@@ -780,7 +779,7 @@ function comparisons(expr: SemanticQueryExprNode): SemanticQueryComparisonNode[]
 }
 
 /**
- * VH5 / VH9 (since 0.1.190): a field-to-field comparison is a host reference —
+ * VH5 / VH9: a field-to-field comparison is a host reference —
  * a top-level `and` conjunct `targetField = Host.field` naming an existing
  * scalar field of the host of the same design type that is not the bound
  * field. Anything else that compares two fields or names the host is an error.
@@ -865,7 +864,7 @@ function validateHostRefs(
   return errors;
 }
 
-// ── @ui.valueHelp.fill / @ui.valueHelp.column (since 0.1.190) ──
+// ── @ui.valueHelp.fill / @ui.valueHelp.column ──
 
 export function validateFill(token: Token, args: Token[], doc: AtscriptDoc): TMessages {
   const errors: TMessages = [];
@@ -882,7 +881,7 @@ export function validateFill(token: Token, args: Token[], doc: AtscriptDoc): TMe
     return errors;
   }
 
-  // FL1: the field's binding — its own, else its mutating blocks' (since 0.1.214)
+  // FL1: the field's binding — its own, else its mutating blocks'
   const ref = bindingOf(host.field, doc);
   if (!ref) {
     errors.push({
@@ -924,7 +923,7 @@ export function validateFill(token: Token, args: Token[], doc: AtscriptDoc): TMe
       });
     } else {
       localOk = true;
-      // A `@meta.readonly` sibling is written (since 0.1.191): the text next to a code
+      // A `@meta.readonly` sibling is written: the text next to a code
       // shows the picked row's. A server-computed field is the server's alone.
       const names = effectiveAnnotationNames(prop, doc);
       const computed = SERVER_COMPUTED.find((key) => names.has(key));
@@ -987,7 +986,7 @@ export function validateColumn(token: Token, args: Token[], doc: AtscriptDoc): T
   return bindingFieldMessages(token, args, doc, "@ui.valueHelp.column");
 }
 
-// ── @ui.valueHelp.label (since 0.1.207) ─────────────────────
+// ── @ui.valueHelp.label ─────────────────────
 
 export function validateValueHelpLabel(token: Token, args: Token[], doc: AtscriptDoc): TMessages {
   // LB2: a string field — the text of the codes
@@ -1063,7 +1062,7 @@ export function validateDistinct(token: Token, _args: Token[], doc: AtscriptDoc)
  * `valueScope` of `@ui.literalLabel`'s `value`: the literals of the annotated
  * union (or array of one), each linked to the literal it declares — completion
  * offers them and go-to-definition on the value jumps to the literal. A `boolean`
- * host offers `'true'` / `'false'` (since 0.1.165).
+ * host offers `'true'` / `'false'`.
  */
 export function literalLabelValues(
   annotationToken: Token,
@@ -1131,7 +1130,7 @@ export function validateLiteralLabel(token: Token, args: Token[], doc: AtscriptD
   return errors;
 }
 
-// ── @ui.valueLabel (since 0.1.190) ──────────────────────────
+// ── @ui.valueLabel ──────────────────────────
 
 /**
  * `valueScope` of `@ui.valueLabel`'s `field`: the string-valued fields of the
@@ -1193,7 +1192,7 @@ export function validateValueLabel(token: Token, args: Token[], doc: AtscriptDoc
 /**
  * `@ui.form.optionalMode`: a mode of an optional scalar field. An optional
  * object, array, tuple or union (`T | null` included) always keeps its Add /
- * remove controls, so the annotation would do nothing there. Since 0.1.205.
+ * remove controls, so the annotation would do nothing there.
  */
 export function validateOptionalMode(token: Token, args: Token[], doc: AtscriptDoc): TMessages {
   const field = annotationTarget(token, doc);

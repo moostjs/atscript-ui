@@ -12,7 +12,7 @@ import { SELECT_COLUMN_WIDTH } from "../utils/column-width";
 import { resolveRowActions } from "./state/row-actions-config";
 import { useTableContext } from "./use-table-state";
 
-/** What a renderer pushes into the table (`useTableRenderer`). Since 0.1.208. */
+/** What a renderer pushes into the table (`useTableRenderer`). */
 export interface UseTableRendererOptions {
   /**
    * The selection mode — `state.selectMode`. A switch to `"none"` clears the
@@ -46,7 +46,7 @@ export interface UseTableRendererOptions {
  * synthesised row-actions column (`ROW_ACTIONS_PATH`, cell type
  * `ROW_ACTIONS_TYPE`), asking for each row's `$actions` while it is shown.
  * One renderer per state: on unmount it gives back what it set. Returns the
- * columns to render. Since 0.1.208.
+ * columns to render.
  */
 export function useTableRenderer(opts: UseTableRendererOptions): ComputedRef<ColumnDef[]> {
   const { state } = useTableContext();

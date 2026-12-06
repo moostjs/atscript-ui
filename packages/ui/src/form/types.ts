@@ -43,7 +43,7 @@ export interface FormFieldDef {
   /**
    * `@ui.form.component` — the name of the component that renders the field
    * (`components[name]`, first in `resolveComponent`'s order), read once
-   * while the def is built. Since 0.1.208.
+   * while the def is built.
    */
   component?: string;
   phantom: boolean;
@@ -59,7 +59,7 @@ export interface FormFieldDef {
   pushDown: boolean;
   /**
    * Value-help target for an FK field — `{ url, targetField }` resolved once by
-   * `extractValueHelp` while the def is built (since 0.1.134; mirrors
+   * `extractValueHelp` while the def is built (mirrors
    * `ColumnDef.valueHelpInfo` on the table side). `undefined` for every field
    * that is not an FK. Renderers read this instead of re-walking the
    * annotations per field, which also keeps the annotation dependency out of
@@ -72,29 +72,28 @@ export interface FormFieldDef {
    * it unset; a required one left unpicked fails with code `REQUIRED`, `""`
    * included for a string foreign key (pass it to `createFieldValidator` as
    * `picker`). An array item, a tuple position and a union-typed field are
-   * none. Since 0.1.198.
+   * none.
    */
   picker?: true;
   /**
    * Server-owned field: a server-computed one read from the type metadata
    * (`@db.column.derived`, `@db.compute`, `@db.compute.host`), a served field
-   * `/meta` marks `readOnly` (`CreateFormDefOptions.metaFields`; since 0.1.205),
+   * `/meta` marks `readOnly` (`CreateFormDefOptions.metaFields`),
    * or a field a compiled `@db.view.writable` view declares itself (a join
-   * column; since 0.1.204) — unless the form writes it itself (a pick's fill
+   * column) — unless the form writes it itself (a pick's fill
    * target, `@ui.form.fn.value`, `@ui.form.fn.readonly`) — and a field the
    * form's write may not set (`CreateFormDefOptions.mode`: an edit form's
-   * update stamp; `@db.writable.*` since 0.1.209). Every field below a
-   * server-owned object, array, tuple or union is server-owned too (since
-   * 0.1.211). Rendered read-only, never required, exempt from form
-   * validation, never sent and never a change (the server drops, overwrites or
-   * refuses a written value). Since 0.1.144.
+   * update stamp; `@db.writable.*`). Every field below a server-owned object,
+   * array, tuple or union is server-owned too. Rendered read-only, never
+   * required, exempt from form validation, never sent and never a change (the
+   * server drops, overwrites or refuses a written value).
    */
   derived?: true;
   /**
    * The enclosing prop whose `@ui.literalLabel` labels also apply to this
    * field's values: the array prop of an item field (`flags: boolean[]`) or the
    * union prop of a variant (`active: boolean | null`). Set only when that prop
-   * declares labels; pass it to `resolveOptions` as `labelsFrom`. Since 0.1.165.
+   * declares labels; pass it to `resolveOptions` as `labelsFrom`.
    */
   labelsFrom?: TAtscriptAnnotatedType;
 }
@@ -128,7 +127,7 @@ export interface FormDef {
    * Set when the def was built with `createFormDef(type, { mode: "edit" })`:
    * the form edits a stored record. An emptied optional field then holds its
    * empty value (business mode, see `emptiedValue`). Present on the form's
-   * own def only. Since 0.1.205.
+   * own def only.
    */
   edit?: true;
 }
@@ -148,7 +147,7 @@ export interface FormUnionVariant {
   /**
    * The UI text code of an auto-generated label's type name
    * (`UI_FORM_TYPE_STRING`); `label` ends with its English text. Render the
-   * name in the UI locale with it. Since 0.1.165.
+   * name in the UI locale with it.
    */
   labelCode?: AsUiMessageCode;
   /** The annotated type for this variant */
@@ -170,10 +169,9 @@ export interface FormArrayFieldDef extends FormFieldDef {
   /**
    * `@expect.array.uniqueItems` — its own, or its union's on a `T[] | null`
    * variant: a control that takes free entries (`tags`) refuses a duplicate.
-   * Since 0.1.208.
    */
   uniqueItems: boolean;
-  /** The items are numbers: a free-entry control converts the typed text. Since 0.1.208. */
+  /** The items are numbers: a free-entry control converts the typed text. */
   numericItems: boolean;
 }
 

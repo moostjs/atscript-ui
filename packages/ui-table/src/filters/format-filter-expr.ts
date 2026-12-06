@@ -61,16 +61,14 @@ function join(children: Part[], kind: "and" | "or", t: UiT): Part {
  * than `or`; groups are parenthesized only where needed. Operators without a
  * wording fall back to their `@uniqu/url` spelling. A relational predicate
  * (`ticket: { $some: { status: "open" } }`) reads `Ticket has some (status
- * equals open)` — `has none` for `$none`, `(any)` for an empty operand (since
- * 0.1.147).
+ * equals open)` — `has none` for `$none`, `(any)` for an empty operand.
  *
  * @param labelOf — display label for a field path (e.g. the column label);
  *   the path itself when omitted or when it returns `undefined`.
  * @param formatValue — optional wording for a value on a field (e.g. an epoch
  *   number on a timestamp column as a date); `undefined` keeps the plain
- *   rendering. Since 0.1.148.
+ *   rendering.
  * @param t — reads the wording's UI texts; the active UI locale's by default.
- * @since 0.1.140
  */
 export function formatFilterExpr(
   expr: FilterExpr,

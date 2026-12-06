@@ -6,7 +6,7 @@ import type { FormDef } from "./types";
  * What a form sends of its data `value` (the unwrapped domain data of `def`'s
  * type, normalized) — `<AsForm>`'s submit data and an action's: without the
  * navigation fields the form leaves out ({@link omitSkippedNavFields}) and the
- * fields the server owns ({@link omitDerivedFields}). Since 0.1.208.
+ * fields the server owns ({@link omitDerivedFields}).
  */
 export function formPayload<T>(def: FormDef, value: T): T {
   return omitDerivedFields(def, omitSkippedNavFields(def, value));
@@ -20,7 +20,7 @@ export function formPayload<T>(def: FormDef, value: T): T {
  * itself (a pick's fill target) is no `derived` field and stays. Root fields
  * only, a dotted leaf of an object rendered inline included: `readOnly` fields
  * are top-level. A copy when it removes something (only the objects on a
- * removed path are copied), else `value` itself. Since 0.1.205.
+ * removed path are copied), else `value` itself.
  */
 export function omitDerivedFields<T>(def: FormDef, value: T): T {
   if (!isPlainObject(value)) return value;

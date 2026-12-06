@@ -100,12 +100,11 @@ const props = withDefaults(
      * (sort/filter/reorder/resize) simply don't exist in this mode.
      */
     headless?: boolean;
-    /** Extra classes for the row element. Standalone only. Since 0.1.133. */
+    /** Extra classes for the row element. Standalone only. */
     rowClass?: RowClassHook;
     /**
      * Extra attributes for the row element; the framework's own `id`, `role`,
      * `aria-*`, `data-*`, `class` and `style` win. Standalone only.
-     * Since 0.1.133.
      */
     rowAttrs?: RowAttrsHook;
     /**

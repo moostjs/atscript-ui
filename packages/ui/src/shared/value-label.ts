@@ -3,15 +3,15 @@ import { UI_VALUE_LABEL } from "./annotation-keys";
 import { getFieldMeta } from "./field-resolver";
 
 /**
- * How a code shows with its text (since 0.1.190): `textKey` — `Berlin (BER)`,
+ * How a code shows with its text: `textKey` — `Berlin (BER)`,
  * `keyText` — `BER (Berlin)`, `text` — `Berlin`.
  */
 export type ValueLabelArrangement = "textKey" | "keyText" | "text";
 
 /**
  * Where a code's text is, and how it shows: `@ui.valueLabel` of a field (the
- * sibling holding the text, since 0.1.190), or the label of a dictionary
- * (`ResolvedValueHelp.label`: a field of the dictionary, since 0.1.207).
+ * sibling holding the text), or the label of a dictionary
+ * (`ResolvedValueHelp.label`: a field of the dictionary).
  */
 export interface ValueLabel {
   /** The field holding the text: a sibling's name, or a field of the dictionary. */
@@ -19,7 +19,7 @@ export interface ValueLabel {
   arrangement: ValueLabelArrangement;
 }
 
-/** A code's text and the arrangement it shows in — what `arrangeText` renders. Since 0.1.207. */
+/** A code's text and the arrangement it shows in — what `arrangeText` renders. */
 export interface ValueText {
   text: string;
   arrangement: ValueLabelArrangement;
@@ -35,8 +35,8 @@ export function valueLabelOf(prop: TAtscriptAnnotatedType): ValueLabel | undefin
 }
 
 /**
- * The one rendering of a code with its text (since 0.1.190) — a sibling's
- * (`@ui.valueLabel`) or a dictionary's (`valueHelpText`, since 0.1.207):
+ * The one rendering of a code with its text — a sibling's
+ * (`@ui.valueLabel`) or a dictionary's (`valueHelpText`):
  * `textKey` (default) `text (key)`, `keyText` `key (text)`, `text` the text
  * alone. An empty text (`undefined`, `null`, `""`, or no scalar) yields the
  * key; an empty key yields `""` — a text without a code labels nothing.
@@ -54,7 +54,7 @@ export function arrangeText(
 }
 
 /**
- * A value as a code (since 0.1.207): a non-empty string, or a finite number
+ * A value as a code: a non-empty string, or a finite number
  * written out; `undefined` for anything else. Only a code shows with a text
  * (`displayValue`, `arrangeText`) or is looked up in a dictionary
  * (`valueHelpText`).

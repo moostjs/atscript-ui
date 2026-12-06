@@ -28,7 +28,7 @@ import {
  * `value` is the unwrapped domain data of `def`'s type; `mode` the form's
  * optional mode (`<AsForm optional-mode>`), `edit` whether it edits a stored
  * record (`FormDef.edit`). `<AsForm>` runs it whenever its data arrives,
- * before change tracking takes its baseline. Since 0.1.205.
+ * before change tracking takes its baseline.
  */
 export function normalizeLoadedEmpty(
   def: FormDef,

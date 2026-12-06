@@ -29,7 +29,7 @@ function actionNamesOf(row: unknown): string[] | null {
 
 /**
  * A row's raw `$disabledReasons` object — action name → the reason its
- * `disabled` predicate returned for that row (`@atscript/db` 0.1.141+) — or
+ * `disabled` predicate returned for that row — or
  * `null` when it is missing or not a plain object. Read lazily (no copy): the
  * gates look names up with {@link ownReason}.
  */
@@ -227,7 +227,7 @@ export function rowsActionGate(rows: readonly unknown[]): ActionGate | null {
 /**
  * Disabled reason of a non-query-target action in a query selection, in
  * English: `queryTargetGate` returns it as the UI text
- * `UI_ACTION_QUERY_UNSUPPORTED`, in the UI locale. Since 0.1.147.
+ * `UI_ACTION_QUERY_UNSUPPORTED`, in the UI locale.
  */
 export const QUERY_TARGET_UNSUPPORTED_REASON = AS_UI_MESSAGES.UI_ACTION_QUERY_UNSUPPORTED;
 
@@ -238,7 +238,7 @@ export const QUERY_TARGET_UNSUPPORTED_REASON = AS_UI_MESSAGES.UI_ACTION_QUERY_UN
  * reason ({@link QUERY_TARGET_UNSUPPORTED_REASON}, or "At most {max} rows").
  * The loaded rows' `$actions` are deliberately not consulted — a sample of
  * the matching rows cannot speak for the rest; the server gates every row
- * when the action runs. Since 0.1.147.
+ * when the action runs.
  */
 export function queryTargetGate(count: number, t: UiT = getUiTexts().t): ActionGate {
   return (a) => {
@@ -253,7 +253,7 @@ export function queryTargetGate(count: number, t: UiT = getUiTexts().t): ActionG
  * toolbar offers for the selected rows (pass the LOADED ones,
  * `state.selectedRowObjects`). See {@link rowsActionGate} for the union
  * semantics; identity-stable (returns the input `buckets` reference) when no
- * selected row carries `$actions`. Exported since 0.1.208.
+ * selected row carries `$actions`.
  */
 export function applyRowsGate(buckets: ActionBuckets, rows: readonly unknown[]): ActionBuckets {
   return applyGate(buckets, rowsActionGate(rows));
@@ -297,7 +297,7 @@ function setAt(out: Record<string, unknown>, path: string, value: unknown): void
 /**
  * The fields an action identifier is built from — `tableDef.identifierFields`
  * (`preferredId` plus every delegated action's `idMap` path), falling back to
- * `preferredId` for a hand-built `TableDef` without it. Since 0.1.147.
+ * `preferredId` for a hand-built `TableDef` without it.
  */
 export function identifierFieldsOf(def: TableDef | null | undefined): readonly string[] {
   return def?.identifierFields ?? def?.preferredId ?? [];
@@ -381,7 +381,7 @@ function actionFields(
  * map's paths — the client maps them to the owner's identification — any
  * other action exactly the `preferredId` fields, the identification the
  * server validates. No fields → no identifiers. Identifiers already in that
- * shape come back as the same array. Since 0.1.147.
+ * shape come back as the same array.
  */
 export function actionIdentifiers(
   action: Pick<TVueTableActionInfo, "idMap">,
@@ -576,10 +576,10 @@ export interface PromptCtx {
   /**
    * The selection is a query selection: run the action on every row matching
    * this query instead of on `identifiers` (empty then). `triggerAction`
-   * counts the rows first and confirms with that count. Since 0.1.147.
+   * counts the rows first and confirms with that count.
    */
   target?: ActionSelectionTarget;
-  /** Row count for `$N` and singular/plural when it is not `identifiers.length` (a query target). Since 0.1.147. */
+  /** Row count for `$N` and singular/plural when it is not `identifiers.length` (a query target). */
   count?: number;
 }
 

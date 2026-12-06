@@ -17,9 +17,8 @@ export interface SearchIndexInfo {
 export interface RelationInfo {
   name: string;
   /**
-   * `"store"` (since 0.1.190, `@db.rel.store`, `@atscript/db` 0.1.196+): no
-   * foreign key, the store correlates the rows; like `"to"` / `"from"`, it is
-   * a to-one relation unless `isArray`.
+   * `"store"` (`@db.rel.store`): no foreign key, the store correlates the
+   * rows; like `"to"` / `"from"`, it is a to-one relation unless `isArray`.
    */
   direction: "to" | "from" | "via" | "store";
   isArray: boolean;
@@ -28,7 +27,7 @@ export interface RelationInfo {
    * filters by related rows on it (`ticket: { $some: {…} }` /
    * `{ $none: {…} }`, URL `ticket=$some(status=open)`). Absent otherwise.
    * Tables display such predicates (residual filters) but offer no UI to
-   * author them. Needs `@atscript/moost-db` 0.1.147+. Since 0.1.147.
+   * author them.
    */
   filterable?: boolean;
 }
@@ -41,54 +40,50 @@ export interface FieldMeta {
   /**
    * The filter operators the server accepts on this field when that is fewer
    * than its type takes: an adapter's own list (served on a `filterable` field
-   * too since `@atscript/moost-db` 0.1.196; `filterable` is `false` when it
-   * leaves no comparison), or the narrower predicates that still pass on a
-   * field that is not `filterable` — e.g. `["$exists"]` on a JSON-stored
-   * column (`@atscript/moost-db` 0.1.132+). Absent: no restriction.
-   * Since 0.1.139.
+   * too; `filterable` is `false` when it leaves no comparison), or the
+   * narrower predicates that still pass on a field that is not `filterable` —
+   * e.g. `["$exists"]` on a JSON-stored column. Absent: no restriction.
    */
   filterOps?: string[];
   /**
    * The caller may write this field but not read it (an access-control
    * projection kept it in `/meta` for forms). The server rejects it in
    * `$select`, filters and `$sort`, so it is never a table column and never
-   * fetchable. Since 0.1.141.
+   * fetchable.
    */
   writeOnly?: boolean;
   /**
-   * Read, never written, through this endpoint (`@atscript/db` 0.1.209+): the
+   * Read, never written, through this endpoint: the
    * field is not in the model's write model — `derived`, `computed`,
    * `hostComputed`, a `@db.view.writable` view's own field — or a permission
    * overlay marks it. A write carrying it drops the key. `createFormDef`
    * (`CreateFormDefOptions.metaFields`) marks such a field `derived`: rendered
-   * read-only, never sent. Since 0.1.205.
+   * read-only, never sent.
    */
   readOnly?: true;
   /**
-   * Server-computed (`@db.column.derived`, `@atscript/db` 0.1.141+) — why the
+   * Server-computed (`@db.column.derived`) — why the
    * field is `readOnly`: filterable and sortable like any column, but a value
-   * written to it is dropped. Since 0.1.144.
+   * written to it is dropped.
    */
   derived?: boolean;
   /**
-   * A computed view column (`@db.compute`, `@atscript/db` 0.1.147+) — why
+   * A computed view column (`@db.compute`) — why
    * the field is `readOnly`: the database evaluates it from other fields of
    * the view. Sorting and filtering follow `sortable` / `filterable`.
-   * Since 0.1.147.
    */
   computed?: boolean;
   /**
-   * A view's host-computed field (`@db.compute.host`, `@atscript/db`
-   * 0.1.205+) — why the field is `readOnly`: no column, the server's
-   * `computeHost` fills it after each read. Served `sortable: false,
-   * filterable: false`, so it is a column with no sort or filter. Since
-   * 0.1.203 (replaces `decoration`).
+   * A view's host-computed field (`@db.compute.host`) — why the field is
+   * `readOnly`: no column, the server's `computeHost` fills it after each
+   * read. Served `sortable: false, filterable: false`, so it is a column with
+   * no sort or filter.
    */
   hostComputed?: boolean;
   /**
-   * `$groupBy` on this field passes the server's gate (`@atscript/moost-db`
-   * 0.1.148+). Together with `filterable` and `@ui.valueHelp.distinct` it
-   * enables the distinct-values picker. Since 0.1.148.
+   * `$groupBy` on this field passes the server's gate. Together with
+   * `filterable` and `@ui.valueHelp.distinct` it enables the distinct-values
+   * picker.
    */
   groupable?: boolean;
 }
@@ -157,7 +152,7 @@ export interface TableDef {
   /**
    * Server-returnable field paths (from meta.fields) — the gate for
    * @ui.table.selectWith targets, includes @ui.table.exclude fields.
-   * `writeOnly` fields are not readable, so they are left out (since 0.1.141).
+   * `writeOnly` fields are not readable, so they are left out.
    */
   fetchableFields: Set<string>;
   primaryKeys: string[];
@@ -171,7 +166,7 @@ export interface TableDef {
    * the client can map them to the owner's identification. Equals
    * `preferredId` when no action carries an `idMap`. Always set by
    * `createTableDef`; a hand-built `TableDef` may omit it (consumers fall back
-   * to `preferredId`). Since 0.1.147.
+   * to `preferredId`).
    */
   identifierFields?: string[];
   /** Server-managed OCC column name — see `MetaResponse.versionColumn`. */
@@ -180,7 +175,7 @@ export interface TableDef {
    * The label of the table's own rows: the field its type's `@ui.dict.label`
    * marks — one the caller can read — with its arrangement (default
    * `textKey`). `undefined` without one. An action dialog names a row by it
-   * (`Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)`). Since 0.1.208.
+   * (`Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)`).
    */
   label?: ValueLabel;
   /** Per-op CRUD permissions advertised in `/meta`. Key absent → denied. */
@@ -198,8 +193,7 @@ export interface TableDef {
  * Scalar storage kind of a column's value — what the server's filter guard
  * checks. `string` / `date` / `isoDate` are `string`, `string.date` and
  * `string.isoDate`; `timestamp` is `number.timestamp` (epoch ms); `decimal`
- * and `long` hold exact numbers as text (`long` since 0.1.205).
- * Since 0.1.148.
+ * and `long` hold exact numbers as text.
  */
 export type ColumnValueKind =
   | "string"
@@ -229,7 +223,6 @@ export interface ColumnDef extends MeasurementInfo {
    * (a union of one kind counts; arrays, objects, JSON and mixed unions have
    * none). Filter UIs and the query builder read it to pick the filter kind
    * and to encode values the way the server's filter guard expects.
-   * Since 0.1.148.
    */
   valueKind?: ColumnValueKind;
   /** Named component override from @ui.table.component — looked up in the table components map. */
@@ -250,12 +243,12 @@ export interface ColumnDef extends MeasurementInfo {
    * compared but whose presence can. Copied from
    * `meta.fields[path].filterOps`; omitted when absent (no restriction).
    * Filter UIs read it through `columnFilterConditions()` from
-   * `@atscript/ui-table`. Since 0.1.139.
+   * `@atscript/ui-table`.
    */
   filterOps?: string[];
   /**
-   * Whether the column accepts `null` values (atscript prop is `optional`, or —
-   * since 0.1.165 — its type has a `null` member: `T | null`).
+   * Whether the column accepts `null` values (atscript prop is `optional`, or
+   * its type has a `null` member: `T | null`).
    * Drives operator-picker availability — `null` / `notNull` are dropped
    * for non-nullable columns since they can never match.
    */
@@ -266,7 +259,7 @@ export interface ColumnDef extends MeasurementInfo {
    * `@ui.table.fill`: the column takes the spare width of a table wider than
    * its columns, in place of the trailing filler column; its width is its
    * minimum. When several visible columns carry it, the first one in display
-   * order fills. Set only when `true`. Since 0.1.201.
+   * order fills. Set only when `true`.
    */
   fill?: boolean;
   /** Maximum length constraint from @expect.maxLen — used to derive default column width. */
@@ -274,11 +267,11 @@ export interface ColumnDef extends MeasurementInfo {
   /** Initial column ordering from @ui.table.order (lower = first). */
   order: number;
   /**
-   * Enumerated options for union literal types (e.g. 'a' | 'b' | 'c') and — since
-   * 0.1.165 — booleans (`true` / `false`, labelled Yes / No unless
+   * Enumerated options for union literal types (e.g. 'a' | 'b' | 'c') and
+   * booleans (`true` / `false`, labelled Yes / No unless
    * `@ui.literalLabel` says otherwise). `value` is
    * the typed literal (`true`, `3`) — what a filter sends to the server; the
-   * `key` is its string form. `createTableDef` always sets it (since 0.1.148);
+   * `key` is its string form. `createTableDef` always sets it;
    * a hand-built column may omit it, and the string `key` is used.
    */
   options?: { key: string; label: string; value?: string | number | boolean }[];
@@ -288,14 +281,14 @@ export interface ColumnDef extends MeasurementInfo {
    * `@ui.valueLabel`: the column's value is a code shown with its text, which
    * the row holds at `path` (the sibling field, joined to `selectWith`). Cells
    * and export show `arrangeText(code, text, arrangement)`; sorting, filtering
-   * and filter chips keep the code. Since 0.1.190.
+   * and filter chips keep the code.
    */
   valueLabel?: { path: string; arrangement: ValueLabelArrangement };
   /**
    * Distinct-values picker (`@ui.valueHelp.distinct`): the table's own controller
    * (`url`) answers the values of `field` via `$groupBy`. Set only when the server
    * lists the field `filterable` and `groupable` and no dictionary help or literal
-   * options apply — independent of `valueHelpInfo`. Since 0.1.148.
+   * options apply — independent of `valueHelpInfo`.
    */
   distinct?: { url: string; field: string };
   /**
@@ -311,7 +304,7 @@ export interface ColumnDef extends MeasurementInfo {
    * column visibility, reordering and presets like any other column. Produced
    * from `<AsTableRoot :display-columns>`. A `local` column with
    * `sortable: true` is sorted in memory over the loaded page, never by the
-   * server. Since 0.1.134.
+   * server.
    */
   local?: boolean;
 }

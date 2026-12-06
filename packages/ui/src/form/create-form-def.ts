@@ -58,16 +58,14 @@ export interface CreateFormDefOptions {
   versionColumn?: string;
   /**
    * `meta.fields` of the `/meta` the type came from — pass it for a form over
-   * a served type. A field it marks `readOnly` (`@atscript/db` ≥ 0.1.209: a
-   * field not in the endpoint's write model — derived, computed, a writable
-   * view's own field, or one a permission overlay marks) is `derived`:
+   * a served type. A field it marks `readOnly` (a field not in the endpoint's
+   * write model — derived, computed, a writable view's own field, or one a
+   * permission overlay marks) is `derived`:
    * read-only, never validated, never required, never sent. A read-only field
    * the form writes itself stays an ordinary one — one a pick fills
    * (`@ui.valueHelp.fill`), one `@ui.form.fn.value` computes, one
    * `@ui.form.fn.readonly` can make editable: it is sent, and the server drops
    * the key. Root-table concept; not propagated into nested recursive calls.
-   * Since 0.1.147; `readOnly` since 0.1.205 (before, the `computed` flag and a
-   * served `@meta.readonly`).
    */
   metaFields?: Record<string, { readOnly?: boolean }>;
   /**
@@ -81,8 +79,7 @@ export interface CreateFormDefOptions {
    * types, where the server does not set the field (`@db.onUpdate.inc` is
    * top-level only). `"create"` (default) — the field stays editable: the
    * server only fills it when the value is left out and it has
-   * `@db.default.now`, or is an `@db.onUpdate.inc` counter (`0`). Since
-   * 0.1.154; `@db.onUpdate.inc` since 0.1.159.
+   * `@db.default.now`, or is an `@db.onUpdate.inc` counter (`0`).
    *
    * `"create"` makes a field the database fills when an insert leaves it out
    * — a `@db.default*`, the fields `@atscript/db` makes optional on insert —
@@ -91,15 +88,15 @@ export interface CreateFormDefOptions {
    * field, and a create leaves it out when empty. At the same places as the
    * update stamps: any depth, but not a reference to another field, an array
    * element, or below a tuple or a union of several types (the database fills
-   * none there). Since 0.1.206.
+   * none there).
    *
    * `"edit"` also sets `FormDef.edit`: an emptied optional field then holds
    * its empty value (`""`, `null` or `false`; business mode, see
-   * `emptiedValue`), so a whole-record update clears it too. Since 0.1.205.
+   * `emptiedValue`), so a whole-record update clears it too.
    *
-   * A field the write may not set (`@atscript/db` ≥ 0.1.213) is `derived` as
-   * well: a `@db.writable.update` field on a `"create"` form, a
-   * `@db.writable.create` field on an `"edit"` form. Since 0.1.209.
+   * A field the write may not set is `derived` as well: a
+   * `@db.writable.update` field on a `"create"` form, a `@db.writable.create`
+   * field on an `"edit"` form.
    */
   mode?: "create" | "edit";
 }
@@ -110,7 +107,7 @@ export interface CreateFormDefOptions {
  * update, which sets the update-stamped fields; `undefined` — below a tuple or
  * a union of several types, where it does neither; `"none"` — below a
  * server-owned (`derived`) field, where the form writes nothing: every field
- * there is `derived` too (since 0.1.211).
+ * there is `derived` too.
  */
 type TWrite = "create" | "edit" | "none" | undefined;
 
@@ -161,8 +158,7 @@ function unnamed(field: FormFieldDef): FormFieldDef {
  * a field the view declares itself (a join column, a computed field) is
  * `derived` as well — its controller drops it from every write. A `readOnly`
  * or own field the form writes stays an ordinary one (a pick's fill target, a
- * `@ui.form.fn.value` or `@ui.form.fn.readonly` field). Since 0.1.204;
- * `readOnly` since 0.1.205.
+ * `@ui.form.fn.value` or `@ui.form.fn.readonly` field).
  *
  * A navigation field (`@db.rel.from` / `.to` / `.via` / `.store`) is left out unless it
  * carries a `@ui.form.*` annotation of its own (see {@link isSkippedNavField}).
@@ -399,14 +395,14 @@ function writtenByForm(field: FormFieldDef, filled: Set<string>): boolean {
 }
 
 /**
- * Scopes a binding's sibling names to the def (since 0.1.190). Host references
+ * Scopes a binding's sibling names to the def. Host references
  * (`hostFilter`) and fills (`@ui.valueHelp.fill`) name fields of the interface
  * declaring the bound field; a field the def lists by a dotted path — a field of
  * a namespace object rendered inline, `shipping.city` — has those siblings under
  * the same parent, so they become `shipping.country`. A fill whose field the def
  * does not have (a view or a chain reference without it, a field the served type
  * leaves out), or holds as derived or a navigation, is dropped from the bound
- * field's `valueHelpInfo`. A read-only field is written (since 0.1.191): the
+ * field's `valueHelpInfo`. A read-only field is written: the
  * text next to a code that the server computes shows the picked row's.
  */
 function keepWritableFills(fields: CollectedField[]): void {

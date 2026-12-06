@@ -98,17 +98,17 @@ export interface UseTableOptions {
   selectedRows?: Ref<unknown[]>;
   /**
    * External ref for the "every row matching the query" selection
-   * (`v-model:query-selection`). Since 0.1.147.
+   * (`v-model:query-selection`).
    */
   querySelection?: Ref<QuerySelection | null>;
   /**
    * Called when the table drops a query selection because its filter,
-   * search or index changed. Since 0.1.147.
+   * search or index changed.
    */
   onSelectionReset?: (event: SelectionResetEvent) => void;
   /**
    * Always-applied Uniquery filter expression (AND'd with user filters).
-   * Live since 0.1.148: pass a ref or getter and a change re-queries the
+   * Live: pass a ref or getter and a change re-queries the
    * mounted table on page 1, keeping the user's filters, search, sorters and
    * columns. Compared structurally, so an equal new object is no change.
    */
@@ -125,12 +125,12 @@ export interface UseTableOptions {
    * IANA time zone the table reads dates in: where "today" starts, which
    * instant a day filter means. Default: the cell locale's time zone
    * (`provideCellLocale`), else the browser's. Pass a ref or getter to follow
-   * a preference. Since 0.1.148.
+   * a preference.
    */
   timeZone?: MaybeRefOrGetter<string | undefined>;
   /**
    * First day of the week for `week` filters, `1` = Monday … `7` = Sunday.
-   * Default: from the cell locale's language, else Monday. Since 0.1.148.
+   * Default: from the cell locale's language, else Monday.
    */
   weekStart?: MaybeRefOrGetter<number | undefined>;
   /** Override the default query function. */
@@ -140,7 +140,7 @@ export interface UseTableOptions {
   /**
    * When true, all triggers (query/queryNext/loadRange) early-return. Pass a
    * getter to keep it reactive — the held-back query runs once when it flips
-   * back to `false`. Since 0.1.133.
+   * back to `false`.
    */
   blockQuery?: boolean | (() => boolean);
   /** Page-alignment unit for `loadRange` and the `queryNext` extension. */
@@ -154,7 +154,6 @@ export interface UseTableOptions {
    * template of a parametric mount (e.g. `"/api/db/ticket-issue/:key"`) so
    * every key shares one stored `/meta`: a new key costs a `304`, not the
    * full body. Only honored on the first call per URL, like `clientFactory`.
-   * Since 0.1.153.
    */
   metaKey?: string;
   /** Skin-slot overrides for table chrome (header cells, filter dialog, column menu, etc.). */
@@ -212,12 +211,11 @@ export interface UseTableOptions {
   /**
    * Receives each piece of a restored URL's filter that was left out because
    * field filters cannot express it — see `TableQueryOptions.onUnsupportedFilter`.
-   * Since 0.1.139.
    */
   onUnsupportedFilter?: (issue: UnsupportedFilter) => void;
   /**
    * Receives what the table left out because it names a field this caller
-   * cannot use — see `TableQueryOptions.onFieldsDropped`. Since 0.1.141.
+   * cannot use — see `TableQueryOptions.onFieldsDropped`.
    */
   onFieldsDropped?: (report: DroppedFieldsReport) => void;
 
@@ -230,7 +228,7 @@ export interface UseTableOptions {
 
   /**
    * Client-owned columns merged into the server's column list — see
-   * {@link DisplayColumnDef}. Captured once at setup. Since 0.1.134.
+   * {@link DisplayColumnDef}. Captured once at setup.
    */
   displayColumns?: readonly DisplayColumnDef[];
 }

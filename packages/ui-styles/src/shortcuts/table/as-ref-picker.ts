@@ -1,7 +1,7 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
 
 /**
- * `<AsRefPicker>` (since 0.1.190): the reference field with a button opening
+ * `<AsRefPicker>`: the reference field with a button opening
  * the picker dialog and a "See all" entry under its list.
  */
 export const asRefPickerShortcuts = defineShortcuts({

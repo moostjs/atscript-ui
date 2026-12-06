@@ -26,8 +26,7 @@ export interface DistinctValuesOptions {
   /**
    * The field's storage kind. A numeric one ({@link NUMERIC_VALUE_KINDS}) is
    * searched by exact value — text that is no value of it finds nothing; a
-   * `decimal` / `long` value is sent as text (since 0.1.205; before, a
-   * `numeric` flag and a JS number).
+   * `decimal` / `long` value is sent as text.
    */
   valueKind?: ColumnValueKind;
   /** Extra scope AND'd into the query (e.g. the table's `forceFilters`). */
@@ -123,7 +122,7 @@ const PAGE1_TTL_MS = 30_000;
 
 /**
  * The pager over the distinct values of `column.distinct`
- * (`@ui.valueHelp.distinct`; since 0.1.208): each page is a
+ * (`@ui.valueHelp.distinct`): each page is a
  * {@link fetchDistinctValues} on the table's controller, in the current scope
  * (`opts.scope`). Values are ordered, and so paged, only on a sortable column;
  * otherwise the first `size` values are the whole list (a later page is

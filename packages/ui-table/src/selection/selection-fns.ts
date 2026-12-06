@@ -12,8 +12,7 @@ export type SelectionMode = "none" | "single" | "multi";
  * - `"multi"`: adds when absent, removes when present. Order preserved on add (append).
  *
  * `keyOf` compares by a stable identity instead of by reference — a query
- * selection's `excluded` list holds row objects, replaced on every refetch
- * (since 0.1.147).
+ * selection's `excluded` list holds row objects, replaced on every refetch.
  *
  * Always returns a new array on actual mutation; returns the same reference for `"none"`.
  */
@@ -67,7 +66,7 @@ export function rowsToPks(
   return out;
 }
 
-// ── Query selection (since 0.1.147) ─────────────────────────────────────────
+// ── Query selection ─────────────────────────────────────────
 
 /**
  * The scope of a "select every row matching the query" selection: the

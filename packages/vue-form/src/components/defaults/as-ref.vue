@@ -20,9 +20,9 @@ import { useAsTexts } from "../../composables/use-as-locale";
 
 const props = defineProps<TAsComponentProps>();
 defineSlots<{
-  /** After the input — a button opening another picker (since 0.1.190). */
+  /** After the input — a button opening another picker. */
   trailing?: (props: TAsRefSlotProps) => unknown;
-  /** After the list — an entry such as "See all" (since 0.1.190). */
+  /** After the list — an entry such as "See all". */
   "list-end"?: (props: TAsRefSlotProps) => unknown;
 }>();
 
@@ -54,12 +54,12 @@ const results = vh?.results;
 const status = vh?.status;
 const searching = vh?.searching;
 
-// Every pick goes through `selectItem` (since 0.1.190): it commits the value, writes the
+// Every pick goes through `selectItem`: it commits the value, writes the
 // binding's fills and validates the field — with the row the user picked, handed over by
 // the item's `select` (a click or Enter). Values may repeat (a dictionary keyed by more
 // fields than the committed one), so a row is never looked up by value: the list's items
 // are the rows' keys, and a pick of another row holding the value the field already holds
-// is a pick too (since 0.1.191).
+// is a pick too.
 const pickedRow = shallowRef<Record<string, unknown>>();
 function pickRow(row: Record<string, unknown>) {
   pickedRow.value = row;
@@ -94,7 +94,7 @@ const selectedKey = computed(() => {
   const row = soleRow(results?.value ?? [], info.targetField, value);
   return (shownKey = row ? rowKey(row) : undefined);
 });
-// `@ui.valueHelp.column` key members other than the committed field (since 0.1.191): each
+// `@ui.valueHelp.column` key members other than the committed field: each
 // item shows their values next to its key, so rows holding the same value read apart.
 const keyColumns = computed(() => {
   const keys = resolved?.value?.primaryKeys ?? [];
@@ -111,7 +111,7 @@ function itemKey(item: Record<string, unknown>): string {
 const inputText = ref("");
 
 // While the field is not being edited (or is read-only) the input shows the value as text —
-// a code with its text (`displayText`, since 0.1.207); focused, the code alone, to search from.
+// a code with its text (`displayText`); focused, the code alone, to search from.
 const focused = ref(false);
 // What the input shows for the field's value. Always the field's value: the combobox's own
 // value is the selected row's key. Focused, the code as text (`codeOf`: a `0` code too).
@@ -145,7 +145,7 @@ watch(
   },
 );
 
-// What the `trailing` / `list-end` slots get (since 0.1.190): another picker commits through
+// What the `trailing` / `list-end` slots get: another picker commits through
 // the same pick path, in the same scope, with the form's client factory.
 const clientFactory = inject(CLIENT_FACTORY_KEY, null) ?? undefined;
 function slotProps(): TAsRefSlotProps {

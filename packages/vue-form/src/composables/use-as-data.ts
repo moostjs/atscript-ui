@@ -41,10 +41,10 @@ export interface UseAsDataReturn {
    */
   setSibling: (name: string, value: unknown) => void;
   /**
-   * The text `value` of `field` shows as (`TFormState.displayText`, since
-   * 0.1.207), with the field's own `options` and its `@ui.valueLabel` sibling
-   * read next to it — what `AsField` hands a control as `displayText`, for a
-   * custom control; the `<AsForm>` slot's and `useAsForm`'s are the same.
+   * The text `value` of `field` shows as (`TFormState.displayText`), with the
+   * field's own `options` and its `@ui.valueLabel` sibling read next to it —
+   * what `AsField` hands a control as `displayText`, for a custom control;
+   * the `<AsForm>` slot's and `useAsForm`'s are the same.
    * Call it where the text shows: a dictionary text is read only then.
    * Outside a form, `""`.
    */
@@ -58,10 +58,10 @@ export interface UseAsDataReturn {
    * `undefined` for the app-wide default — for a field you render without
    * `AsField`: `resolveOptionalMode(field, optionalMode.value)`. With
    * {@link edit}, what `emptiedValue` and `isFieldRequired` take. Outside a
-   * form, `undefined`. Since 0.1.208.
+   * form, `undefined`.
    */
   optionalMode: ComputedRef<TOptionalMode | undefined>;
-  /** Whether the form edits a stored record (`FormDef.edit`); `false` outside a form. Since 0.1.208. */
+  /** Whether the form edits a stored record (`FormDef.edit`); `false` outside a form. */
   edit: ComputedRef<boolean>;
 }
 

@@ -117,9 +117,9 @@ export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
   /** Custom field components keyed by field name (matches `Props.components`). */
   components?: () => Record<string, Component<TAsComponentProps>> | undefined;
   /**
-   * Type-to-component map keyed by field type (matches `Props.types`). Optional
-   * since 0.1.182: a form root that renders its own inputs and no `<AsField>`
-   * can leave it out (the map is then empty).
+   * Type-to-component map keyed by field type (matches `Props.types`).
+   * Optional: a form root that renders its own inputs and no `<AsField>` can
+   * leave it out (the map is then empty).
    */
   types?: () => TAsTypeComponents | undefined;
   /** Server-supplied errors keyed by absolute dotted path (`__form` for form-level). */
@@ -132,7 +132,7 @@ export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
    * How the form offers its optional scalar fields (matches `Props.optionalMode`):
    * `"business"` (a plain input) or `"technical"` (the tri-state). Unset: the
    * app-wide default (`setDefaultOptionalMode`, else `"business"`). A field's
-   * `@ui.form.optionalMode` wins. Read when the fields mount. Since 0.1.205.
+   * `@ui.form.optionalMode` wins. Read when the fields mount.
    */
   optionalMode?: () => TOptionalMode | undefined;
   /**
@@ -188,8 +188,6 @@ export type TAsFormValue<TFormData> = 0 extends 1 & TFormData
  * `{ ok: true, data }` with the data `submit` carries, or `{ ok: false, errors }`
  * with the errors `error` carries. With `firstValidation: "none"` nothing is
  * validated, so a submit always returns `ok: true`.
- *
- * @since 0.1.182
  */
 export type TAsFormSubmitResult<TFormData> =
   | { ok: true; data: TAsFormValue<TFormData> }
@@ -212,7 +210,6 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    * or not — each with the field's label (post banner-dismissal): what the
    * form's banner lists below {@link formError}. Every source counts — a
    * submit, live validation, a server error at the path or below the field.
-   * Since 0.1.211.
    */
   hiddenErrors: ComputedRef<TAsHiddenError[]>;
   /** Errors discovered by the local validator on the most-recent submit. */
@@ -239,8 +236,6 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    * clearing, focus), except that no `resetValue` is written and the baseline
    * stays, so the form is clean afterwards. Without `trackChanges`, or before
    * real data has arrived, it does nothing.
-   *
-   * @since 0.1.196
    */
   revert: () => Promise<void>;
   /**
@@ -255,7 +250,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    * Trigger submit. Applies the type's `@normalize.*` (trim, case) to the data,
    * validates the result and emits it with `submit` on success, `error` on
    * validation failure. The form data itself is left as typed. Returns the
-   * outcome ({@link TAsFormSubmitResult}, since 0.1.182).
+   * outcome ({@link TAsFormSubmitResult}).
    */
   onSubmit: () => TAsFormSubmitResult<TFormData>;
   /** Resolved submit-button text (`@ui.form.submit.text` / fn variant). */
@@ -273,7 +268,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     data: TFormData;
     errors: Record<string, string | undefined> | undefined;
     formError: string | undefined;
-    /** The hidden fields' errors the banner lists (`hiddenErrors`). Since 0.1.211. */
+    /** The hidden fields' errors the banner lists (`hiddenErrors`). */
     hiddenErrors: TAsHiddenError[];
     disabled: boolean;
     loading: boolean;
@@ -282,7 +277,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     /**
      * Fire a declared form action as its button does: emits `action` (or
      * `unsupported-action`) with the data a submit would send — normalized, not
-     * validated. Since 0.1.208.
+     * validated.
      */
     action: (name: string) => void;
     reset: () => Promise<void>;
@@ -305,7 +300,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     isDirtyPath: (path: string) => boolean;
     /**
      * The text a field's value shows as, its `@ui.valueLabel` sibling read
-     * from the form's data — `useAsData().displayText`. Since 0.1.207.
+     * from the form's data — `useAsData().displayText`.
      */
     displayText: UseAsDataReturn["displayText"];
   }>;
@@ -431,7 +426,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // ── Loaded data ─────────────────────────────────────────────
   // A loaded `""` on an optional field whose type refuses it (an e-mail, a number, a key)
   // would fail validation on a field the user never touched: as the data arrives, it
-  // becomes the field's emptied value, in place (since 0.1.205). Registered before the
+  // becomes the field's emptied value, in place. Registered before the
   // change tracker, so its baseline is taken from the normalized data.
   watch(
     () => (data.value as { value?: unknown }).value,
@@ -684,7 +679,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   const title = computed(() => resolveRootProp(UI_FORM_FN_TITLE, META_LABEL));
   const description = computed(() => resolveRootProp(UI_FORM_FN_DESCRIPTION, META_DESCRIPTION));
 
-  // ── Errors of hidden fields (banner, since 0.1.211) ────────
+  // ── Errors of hidden fields (banner) ────────
   // The server raises them too, so a hidden field's errors are not dropped:
   // each error at a field hidden there — by its own `@ui.form.hidden` /
   // `@ui.form.fn.hidden` or an enclosing field's, judged as `<AsField>` judges

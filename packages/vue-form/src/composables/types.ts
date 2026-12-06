@@ -12,8 +12,6 @@ export type TFormRule<TValue, TFormData, TContext> = (
  * dotted path; a failing `@ui.form.validate` on the form's interface is `__form`.
  * A type alias (not an interface), so an entry stays assignable to
  * `Record<string, string>`.
- *
- * @since 0.1.182
  */
 export type TAsFormError = { path: string; message: string };
 
@@ -24,8 +22,6 @@ export type TAsFormError = { path: string; message: string };
  * slots). `path` is where the error is; `label` the field's own label
  * (`@ui.form.fn.label` / `@meta.label`, else its name) — an array item or tuple
  * position without one is named in context: its array's label, numbered `#n`.
- *
- * @since 0.1.211
  */
 export type TAsHiddenError = { path: string; label: string; message: string };
 
@@ -66,7 +62,7 @@ export interface TFormState {
   unregister: (id: symbol) => void;
   /**
    * The text `value` of `field` shows as where a field shows it as text — a
-   * read-only field, the reference field while not focused (since 0.1.207):
+   * read-only field, the reference field while not focused:
    * `displayValue` with the field's own options (`opts.options`), its
    * `@ui.valueLabel` sibling's text (`opts.siblingText`) and, on a field bound
    * to a dictionary (`field.valueHelpInfo`: `@db.rel.FK` or `@ui.valueHelp`)
@@ -84,7 +80,7 @@ export interface TFormState {
   ) => string;
 }
 
-/** What `TFormState.displayText` reads besides the field and the value. Since 0.1.207. */
+/** What `TFormState.displayText` reads besides the field and the value. */
 export interface TFormDisplayTextOptions {
   /**
    * The field's own options (`@ui.form.options`, `@ui.form.fn.options`, a

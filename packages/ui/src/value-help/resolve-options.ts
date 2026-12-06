@@ -20,12 +20,11 @@ const labelMaps = new WeakMap<object, Map<string, string>>();
 
 /**
  * The display label of the option holding `value` (`@ui.literalLabel`) — of a
- * literal-union (or boolean) column, or of a form field's options (since
- * 0.1.207; a plain string option is its own label). `undefined` when there
- * are no options or none matches. Map-backed per options array, so rendering
+ * literal-union (or boolean) column, or of a form field's options (a plain
+ * string option is its own label). `undefined` when there are no options or
+ * none matches. Map-backed per options array, so rendering
  * a table does not scan the options per cell. The one lookup behind the table
  * cell, the filter chips, export, read-only form fields and a custom cell.
- * Since 0.1.148.
  */
 export function optionLabel(
   holder: { options?: readonly TFormEntryOptions[] },
@@ -66,7 +65,7 @@ export function parseStaticOptions(raw: unknown, t?: UserTextT): TFormEntryOptio
  * 1. `@ui.form.fn.options` (dynamic, compiled by ui-fns)
  * 2. `@ui.form.options` (static annotation)
  * 3. Literal union / boolean extraction (auto-derived from type); `labelsFrom`
- *    (`FormFieldDef.labelsFrom`, since 0.1.165) adds an enclosing prop's labels
+ *    (`FormFieldDef.labelsFrom`) adds an enclosing prop's labels
  * 4. Future: dictionary / value-help lookup
  *
  * `t` words the default boolean labels (`UI_YES` / `UI_NO`); the active UI

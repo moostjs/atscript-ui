@@ -26,7 +26,7 @@ export interface AppPrefsClientConfig {
    * getter). The client is asked for it from `clientFactory`
    * (`ClientFactoryOptions.locale`, sent as `Accept-Language`: one client per
    * locale), so error messages and the preflight validator's messages come
-   * back in that language. A pre-built `client` is used as given. Since 0.1.168.
+   * back in that language. A pre-built `client` is used as given.
    */
   locale?: PresetsLocale;
 }

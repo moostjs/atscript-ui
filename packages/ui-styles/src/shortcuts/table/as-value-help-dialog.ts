@@ -2,7 +2,7 @@ import { defineShortcuts } from "vunor/theme";
 import { dialogBase, dialogOverlay } from "./_shared";
 
 /**
- * `<AsValueHelpDialog>` (since 0.1.190): a form field's picker dialog — the
+ * `<AsValueHelpDialog>`: a form field's picker dialog — the
  * dictionary as a table (`as-filter-value-help-*` inside), one row picked.
  * Fixed desktop size like the filter dialog; full screen on mobile.
  */

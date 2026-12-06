@@ -73,10 +73,10 @@ const encapsulatedStrategy = new EncapsulatedStateStrategy({ secret: WF_SECRET }
 // raw before hashing was on still resume once.
 const handleStrategy = new HandleStateStrategy({ store: wfStore, hashHandles: true });
 
-// Named strategy registry (since `@wooksjs/event-wf` 0.7.16). Tokens are
-// prefixed `<name>.<raw>` so resume auto-dispatches via the registry — no
-// more sniffing UUID vs base64 on the resume path. The `default` selector
-// only runs on a fresh start (when `wfid` is known).
+// Named strategy registry. Tokens are prefixed `<name>.<raw>` so resume
+// auto-dispatches via the registry — the resume path never sniffs UUID vs
+// base64. The `default` selector only runs on a fresh start (when `wfid` is
+// known).
 const strategies = { encapsulated: encapsulatedStrategy, handle: handleStrategy } as const;
 const pickDefault = (wfid: string): keyof typeof strategies =>
   HANDLE_STATE_WFIDS.has(wfid) ? "handle" : "encapsulated";

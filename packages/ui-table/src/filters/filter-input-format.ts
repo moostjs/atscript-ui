@@ -74,9 +74,7 @@ export function parseFilterInput(
  * column integers; anything else returns `undefined`, so no request is sent.
  * On a column with `options` (a literal union or a boolean), text that is an
  * option's label or key (case-insensitive) is that option's value: `Active` →
- * `eq true`, `!=Active` → `ne true` (since 0.1.165).
- *
- * @since 0.1.139
+ * `eq true`, `!=Active` → `ne true`.
  */
 export function parseColumnFilterInput(
   text: string,

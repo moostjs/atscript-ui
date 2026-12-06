@@ -63,7 +63,7 @@ export interface CreatePresetStateOptions {
   /**
    * Residual filter conditions. Not a preset aspect — never captured — but a
    * preset that owns `filterOps` defines the whole filter population, so
-   * applying it clears them, and they keep the view dirty. Since 0.1.140.
+   * applying it clears them, and they keep the view dirty.
    */
   residualFilters?: ShallowRef<FilterExpr[]>;
   sorters: ShallowRef<SortControl[]>;
@@ -84,7 +84,6 @@ export interface CreatePresetStateOptions {
    * `['filterOps']` — when system presets are filter-only views that must
    * not reset the user's columns, displayed filters, sorters or page size.
    * User and public presets keep owning whatever their snapshot claims.
-   * Since 0.1.133.
    */
   systemAspects?: PresetAspect[];
 
@@ -100,10 +99,10 @@ export interface CreatePresetStateOptions {
    * Field paths the table can use; `null` until the table definition loads.
    * Bootstrap waits for it, and every applied snapshot is pruned against it
    * (a preset written by a role that sees more fields must not break this
-   * one). Omitted → nothing is pruned. Since 0.1.141.
+   * one). Omitted → nothing is pruned.
    */
   knownFields?: ComputedRef<KnownFields | null>;
-  /** Receives the report of each apply that dropped something. Since 0.1.141. */
+  /** Receives the report of each apply that dropped something. */
   onFieldsDropped?: (report: DroppedFieldsReport) => void;
 }
 
@@ -113,21 +112,21 @@ export interface PresetStateSlice {
   /** Lookup table for stored presets — O(1) by id. */
   presetsById: ComputedRef<Map<string, AsPresetEntryRow>>;
   userConf: ShallowRef<AsPresetEntryRow | null>;
-  /** The favourite preset ids (`userConf.favPresetIds`). Since 0.1.208. */
+  /** The favourite preset ids (`userConf.favPresetIds`). */
   favoriteIds: ComputedRef<ReadonlySet<string>>;
-  /** The preset id pinned as default (`userConf.defaultPresetId`) as stored, or `null`. Since 0.1.208. */
+  /** The preset id pinned as default (`userConf.defaultPresetId`) as stored, or `null`. */
   defaultId: ComputedRef<string | null>;
   capabilities: Ref<PresetCapabilities | null>;
   systemPresets: ComputedRef<SystemPreset[]>;
   /** Lookup table for system presets — O(1) by id. */
   systemPresetsById: ComputedRef<Map<string, SystemPreset>>;
   availableAspects: PresetAspect[];
-  /** Aspects a system preset owns. Subset of `availableAspects`. Since 0.1.133. */
+  /** Aspects a system preset owns. Subset of `availableAspects`. */
   systemAspects: PresetAspect[];
   /**
    * Aspects the preset `id` owns — the ones applying it may write. System
    * → `systemAspects`, stored → what its snapshot claims, `null` (or an
-   * unknown id) → `availableAspects`. Since 0.1.133.
+   * unknown id) → `availableAspects`.
    */
   ownedAspects: (id: string | null) => PresetAspect[];
   available: ComputedRef<boolean>;
@@ -135,10 +134,10 @@ export interface PresetStateSlice {
   /**
    * Snapshot of the active preset (system presets are aspect-expanded),
    * pruned of fields this table cannot use — what applying it wrote — and
-   * canonical (`canonicalPresetSnapshot`) since 0.1.142.
+   * canonical (`canonicalPresetSnapshot`).
    */
   activeSnapshot: ComputedRef<PresetSnapshot>;
-  /** What the active preset names that this caller cannot use, or null. Since 0.1.141. */
+  /** What the active preset names that this caller cannot use, or null. */
   droppedFields: ComputedRef<DroppedFieldsReport | null>;
   isDirty: ComputedRef<boolean>;
   canSaveActive: ComputedRef<boolean>;
@@ -184,7 +183,7 @@ export interface PresetStateSlice {
    * a `batch()` of writes is one user action: an early failure inside it
    * survives later successful writes, and the LAST failure wins. Mutators
    * also rethrow, so callers can react per call; this ref is for UI that
-   * just renders "what went wrong". Since 0.1.133.
+   * just renders "what went wrong".
    */
   lastError: Ref<Error | null>;
 }
@@ -217,7 +216,7 @@ export function createPresetState(opts: CreatePresetStateOptions): {
   const availableAspects = opts.availableAspects ?? DEFAULT_AVAILABLE_ASPECTS;
   const availableSet = new Set<PresetAspect>(availableAspects);
   // System presets own their own aspect set — never wider than what the app
-  // makes available. Default: everything, i.e. pre-0.1.133 behaviour.
+  // makes available. Default: everything.
   const systemAspects = opts.systemAspects
     ? availableAspects.filter((a) => opts.systemAspects!.includes(a))
     : availableAspects;

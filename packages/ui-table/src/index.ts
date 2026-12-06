@@ -252,7 +252,7 @@ export { arraysEqual, sameColumnSet, setsEqual, sortersEqual } from "./utils/equ
 export type { ColumnReorderPosition } from "./utils/reorder-column-names";
 export { reorderColumnNames } from "./utils/reorder-column-names";
 
-// ── Cell text (since 0.1.207) ──────────────────────────────
+// ── Cell text ──────────────────────────────
 export type { CellTextOptions, CellTexts } from "./cells/cell-text";
 export {
   cellCodes,
@@ -282,5 +282,5 @@ export { mergeDisplayColumns } from "./columns/display-columns";
 // ── Local (in-memory) row sorting ──────────────────────────
 export { cellAsString, sortRowsLocally } from "./utils/sort-rows";
 
-// ── Dev-mode gate (in `@atscript/ui` since 0.1.208) ─────────
+// ── Dev-mode gate (from `@atscript/ui`) ─────────────────────
 export { DEV } from "@atscript/ui";

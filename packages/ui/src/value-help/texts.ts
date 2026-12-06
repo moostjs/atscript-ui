@@ -8,7 +8,7 @@ import type { ResolvedValueHelp } from "./resolve";
 import { valueHelpSource, type ValueHelpSource, type ValueHelpSourceOptions } from "./source";
 import type { ValueHelpInfo } from "./types";
 
-// ── Texts of codes bound to a dictionary (since 0.1.207) ─────
+// ── Texts of codes bound to a dictionary ─────
 //
 // A code bound to a dictionary (`@db.rel.FK` or `@ui.valueHelp`) shows the
 // text of its dictionary row when the binding declares a label
@@ -60,7 +60,7 @@ export interface Texts {
   retry?: ReturnType<typeof setTimeout>;
 }
 
-/** How {@link valueHelpText} reads (since 0.1.207). */
+/** How {@link valueHelpText} reads. */
 export type ValueHelpTextOptions = ValueHelpSourceOptions & {
   /**
    * Only a text already known — no lookup: for a value still being typed (a
@@ -286,7 +286,7 @@ async function lookup(texts: Texts, batch: Batch): Promise<void> {
 }
 
 /**
- * The dictionary text of a code bound by `info` (since 0.1.207): its row's
+ * The dictionary text of a code bound by `info`: its row's
  * value of the binding's label — `@ui.valueHelp.label`, else the
  * dictionary's `@ui.dict.label` — in the binding's scope (its static
  * `@ui.valueHelp` filter), with the arrangement to show it in
@@ -329,8 +329,8 @@ export function valueHelpText(
 }
 
 /**
- * Loads the texts of `values` bound by `info` in one batched read (since
- * 0.1.207): resolves once {@link valueHelpText} knows each of them — before
+ * Loads the texts of `values` bound by `info` in one batched read: resolves
+ * once {@link valueHelpText} knows each of them — before
  * an export writes its rows, or as a table's rows land. Without a code among
  * them it reads nothing, not even the dictionary's `/meta`. Never rejects.
  */
@@ -363,7 +363,7 @@ export async function loadValueHelpTexts(
  * Run `listener` whenever texts arrive or are dropped, so a view reading
  * {@link valueHelpText} reads again: with the binding whose texts arrived
  * (`valueHelpKey`), with none when the cache was dropped. Returns the
- * unsubscribe function. Since 0.1.207.
+ * unsubscribe function.
  */
 export function onValueHelpTexts(listener: (binding?: string) => void): () => void {
   listeners.add(listener);

@@ -55,7 +55,7 @@ export function numberAdornment(prop: TAtscriptAnnotatedType): "currency" | "oth
  * type (`select`, …); `decimal` for money (regardless of the design type) and a
  * native `decimal`; `number` for an adorned number (`numberAdornment`);
  * a date type by tag ({@link dateTypeOfTags}); else `number`, `checkbox` or
- * `text` by design type. A `long` (exact integer text, since 0.1.205) is
+ * `text` by design type. A `long` (exact integer text) is
  * `text`: the number inputs commit JS numbers, which a 64-bit integer does not
  * fit.
  */
@@ -79,8 +79,8 @@ export function scalarFieldType(prop: TAtscriptAnnotatedType, valueHelp: boolean
 
 /**
  * The date type a scalar's tags name: `datetime` for `number.timestamp` (epoch
- * milliseconds) and `string.isoDate` (an ISO instant, since 0.1.211), `date`
- * for `string.date` (a calendar day, since 0.1.211); else `undefined`. The one
+ * milliseconds) and `string.isoDate` (an ISO instant), `date`
+ * for `string.date` (a calendar day); else `undefined`. The one
  * rule of a form field's type ({@link scalarFieldType}) and a table cell's.
  *
  * @internal Shared with `@atscript/vue-form`.
@@ -98,7 +98,7 @@ export function dateTypeOfTags(
  * {@link scalarFieldType}, is `date`, `datetime` or `time` (`number.timestamp`,
  * `string.date`, `string.isoDate`, or a declared one). Its structural `0` is
  * the epoch instant and its `""` no date: such an input shows either as no
- * date. Since 0.1.209 (numbers), 0.1.211 (strings).
+ * date.
  */
 export function isDateInput(prop: TAtscriptAnnotatedType): boolean {
   const value = soleValueMember(prop) ?? prop;

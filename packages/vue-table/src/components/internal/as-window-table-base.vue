@@ -74,11 +74,11 @@ const props = withDefaults(
      * (sort/filter/reorder/resize) don't exist in this mode.
      */
     headless?: boolean;
-    /** Extra classes for the row element. Since 0.1.133. */
+    /** Extra classes for the row element. */
     rowClass?: RowClassHook;
     /**
      * Extra attributes for the row element; the framework's own `id`, `role`,
-     * `aria-*`, `data-*`, `class` and `style` win. Since 0.1.133.
+     * `aria-*`, `data-*`, `class` and `style` win.
      */
     rowAttrs?: RowAttrsHook;
   }>(),
@@ -153,7 +153,7 @@ const allLoaded = computed(() => {
  * query selection is held (it covers unloaded rows anyway), and — for a
  * table that offers "Select all N matching" — while the dataset is only
  * partly loaded: picking the cached rows is the step before the banner's
- * offer. Since 0.1.147.
+ * offer.
  */
 const cachedScope = computed(
   () =>

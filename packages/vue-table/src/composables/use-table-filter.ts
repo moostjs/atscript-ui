@@ -17,7 +17,7 @@ const clone = (c: FilterCondition): FilterCondition => ({ type: c.type, value: [
 /**
  * The editing model of one column's filter — a cancel-safe draft of
  * `state.filters[column.path]`, the one the stock filter dialog and its
- * conditions tab edit (since 0.1.208), for a custom filter dialog alike.
+ * conditions tab edit, for a custom filter dialog alike.
  *
  * - `picked` — the values picked in the column's value picker (its plain
  *   `eq` conditions) while it has one (`pickerMode`, see
@@ -135,5 +135,5 @@ export function useTableFilter(
   };
 }
 
-/** The model {@link useTableFilter} returns. Since 0.1.208. */
+/** The model {@link useTableFilter} returns. */
 export type TableFilterModel = ReturnType<typeof useTableFilter>;

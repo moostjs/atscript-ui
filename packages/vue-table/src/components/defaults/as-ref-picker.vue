@@ -5,7 +5,7 @@ import { useAsTexts } from "@atscript/vue-form/locale";
 import AsValueHelpDialog from "./as-value-help-dialog.vue";
 
 /**
- * The reference field with a picker dialog (since 0.1.190): `AsRef` plus a
+ * The reference field with a picker dialog: `AsRef` plus a
  * button after the input and a "See all" entry under its list, both opening
  * `AsValueHelpDialog` with the typed text as its search. A row picked there
  * goes through the field's one pick path (`selectItem`), so the binding's

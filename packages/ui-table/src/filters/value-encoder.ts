@@ -20,8 +20,6 @@ import { coerceBoolean, coerceNumericText } from "./value-coerce";
  * Turns one filter condition into the expression to send. `undefined` means
  * "no opinion" — the default conversion runs. `now` is the clock reading of
  * the query being built, so every relative date in it means the same "today".
- *
- * @since 0.1.148
  */
 export type ConditionEncoder = (
   field: string,
@@ -178,8 +176,6 @@ function encodeScalarCondition(
  * Pass the result as `encode` to `filtersToUniqueryFilter` or as
  * `encodeCondition` to `buildTableQuery`. "Today" is `opts.now`, else the
  * `now` the caller passes per query, else the clock.
- *
- * @since 0.1.148
  */
 export function createColumnValueEncoder(
   columns: readonly Pick<ColumnDef, "path" | "type" | "valueKind" | "distinct">[],

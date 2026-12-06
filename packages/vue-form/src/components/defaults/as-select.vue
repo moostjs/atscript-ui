@@ -7,10 +7,10 @@ import { isTriState } from "../../composables/_shape";
 
 const props = defineProps<TAsComponentProps>();
 
-// A dropdown listing a dictionary's values (since 0.1.190) offers an empty option: choosing
-// it empties the field as the picker's "×" does. So does a business optional dropdown (since
-// 0.1.205) — it has no unset × of its own. Any other lists its options, with the placeholder
-// as before.
+// A dropdown listing a dictionary's values offers an empty option: choosing
+// it empties the field as the picker's "×" does. So does a business optional dropdown — it
+// has no unset × of its own. Any other lists its options, with the placeholder as a disabled
+// option.
 const offersEmpty =
   (!!props.field && listsDictionary(props.field)) || (!!props.optional && !isTriState(props));
 // The empty option holds the field's `emptiedValue`; an unset value (absent or `null`)

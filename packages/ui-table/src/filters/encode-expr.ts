@@ -116,8 +116,6 @@ function walk(expr: unknown, encode: ConditionEncoder, now: number): FilterExpr 
  * `$in` / `$nin` list) on an
  * encoded column is typed the way the server accepts. Everything else — and
  * every expression the encoder has no opinion on — is returned unchanged.
- *
- * @since 0.1.148
  */
 export function encodeFilterExpr(
   expr: FilterExpr,

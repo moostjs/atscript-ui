@@ -69,11 +69,11 @@ function bindingInfo(node: TAtscriptAnnotatedType): ValueHelpInfo | undefined {
 }
 
 /**
- * Adds a link's `@ui.valueHelp.column` list and `@ui.valueHelp.label` (since
- * 0.1.207) and — on the prop itself only (`own`) — its `@ui.valueHelp.fill`
- * list to `info` (since 0.1.190). A link reached through a reference names
- * fields of ANOTHER interface, so its fills stay there; its columns and label
- * name the target, so they come along.
+ * Adds a link's `@ui.valueHelp.column` list and `@ui.valueHelp.label` and —
+ * on the prop itself only (`own`) — its `@ui.valueHelp.fill` list to `info`.
+ * A link reached through a reference names fields of ANOTHER interface, so
+ * its fills stay there; its columns and label name the target, so they come
+ * along.
  */
 function withExtras(
   info: ValueHelpInfo,
@@ -98,25 +98,24 @@ function withExtras(
 /**
  * Synchronous probe. Returns `{ url, targetField }` for the first link of the
  * reference chain starting at `prop` that carries a `@ui.valueHelp` binding
- * (since 0.1.148 — an explicit binding beats `@db.rel.FK`, and also supplies
- * the static `filter` / `pinned` fields), or that satisfies all three conditions:
+ * (an explicit binding beats `@db.rel.FK`, and also supplies the static
+ * `filter` / `pinned` fields), or that satisfies all three conditions:
  *
  *   1. the link carries `@db.rel.FK`,
  *   2. the link has a `.ref`,
  *   3. the ref's target metadata carries `@db.http.path`.
  *
- * Since 0.1.134 the probe follows **reference chains**: when a link does not
+ * The probe follows **reference chains**: when a link does not
  * qualify, it hops onto the referenced field (`ref.type()` → that object's
  * `props[ref.field]`) and re-tests. A view field declared as
  * `errorCode: Issue.errorCode`, where `Issue.errorCode: ErrorCode.code` is the
  * link carrying `@db.rel.FK`, therefore keeps its value help instead of losing
  * the dictionary.
  *
- * This mirrors what the server already does on the `/meta` path: since
- * `@atscript/db` 0.1.128 the serialized meta collapses such chains onto the
- * terminal field (`ref` → terminal, `db.rel.FK: true`), so a form def built
- * from `/meta` and one built from the compiled `.as` type land on the same
- * dictionary.
+ * This mirrors what the server does on the `/meta` path: the serialized meta
+ * collapses such chains onto the terminal field (`ref` → terminal,
+ * `db.rel.FK: true`), so a form def built from `/meta` and one built from the
+ * compiled `.as` type land on the same dictionary.
  *
  * The walk is bounded ({@link MAX_REF_CHAIN_DEPTH}), which is also what makes a
  * cyclic chain terminate (it runs out of hops and gives up instead of looping).
@@ -154,7 +153,7 @@ export function extractValueHelp(prop: TAtscriptAnnotatedType): ValueHelpInfo | 
 
 /**
  * The identity of a binding's dictionary and committed field (`url` and
- * `targetField`) — what caches and per-binding state are keyed by. Since 0.1.207.
+ * `targetField`) — what caches and per-binding state are keyed by.
  */
 export function valueHelpKey(info: Pick<ValueHelpInfo, "url" | "targetField">): string {
   return `${info.url}\0${info.targetField}`;

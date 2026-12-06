@@ -16,7 +16,7 @@ import AsValueHelpTable from "../internal/as-value-help-table.vue";
 type Row = Record<string, unknown>;
 
 /**
- * A form field's picker dialog (since 0.1.190): the binding's dictionary as a
+ * A form field's picker dialog: the binding's dictionary as a
  * table — its `@ui.valueHelp.column` columns, else the dictionary view — in
  * the field's scope, searchable and filterable. Enter or a double-click picks
  * a row: `pick` hands it over (wire it to the field's `selectItem`, so the

@@ -46,14 +46,14 @@ export interface TFormValidatorCallOptions {
   t?: UiT;
 }
 
-/** A form validator, see {@link getFormValidator}. Since 0.1.165 (before: a plain function). */
+/** A form validator, see {@link getFormValidator}. */
 export interface FormValidator {
   (callOpts: TFormValidatorCallOptions): Record<string, string>;
   /**
    * `data` with the type's `@normalize.*` applied (trimmed, case-folded, …),
    * judged with this validator's options — the value to validate and to
    * submit. Copy-on-change: `data` itself when nothing changes; never
-   * validates. Since 0.1.165.
+   * validates.
    */
   normalize<T>(data: T): T;
 }
@@ -179,7 +179,7 @@ function withoutFk(def: TAtscriptAnnotatedType): TAtscriptAnnotatedType {
  * Each field's prop is read from `def.type`, the type the validator walks,
  * along the field's path — not from the field def: a def a Vue form holds
  * reactive hands out proxies of the props of a compiled type, which the
- * validator visits raw (fixed in 0.1.198).
+ * validator visits raw.
  */
 function collectDerivedProps(def: FormDef): Set<TAtscriptAnnotatedType> {
   const derived = new Set<TAtscriptAnnotatedType>();
@@ -278,8 +278,8 @@ export function getDefaultValidatorPlugins(): TValidatorPlugin[] {
  * Validator is created once and reused on every call.
  * ATScript's @expect.* validation runs automatically; server-managed db
  * fields (every `derived` field, absent `@db.default*` / version) pass. A
- * required value left empty fails with code `REQUIRED` (every field since
- * 0.1.209; see {@link missingValuePlugin}).
+ * required value left empty fails with code `REQUIRED` (every field; see
+ * {@link missingValuePlugin}).
  * For custom `ui.fn.*` validators, install ui-fns and pass its plugin via `opts.plugins`.
  *
  * It validates the data as given: apply `@normalize.*` first with its
@@ -341,8 +341,7 @@ export interface TFieldValidatorOptions {
   /**
    * The prop is a field the form renders as a value-help picker
    * ({@link FormFieldDef.picker}): a required string foreign key left `""`
-   * fails with code `REQUIRED` too, as the form validator reports it. Since
-   * 0.1.198.
+   * fails with code `REQUIRED` too, as the form validator reports it.
    */
   picker?: boolean;
 }
@@ -388,11 +387,11 @@ function fieldPlugins(
  * UI texts) — looked up by the error's code, see {@link TFormValidatorCallOptions.t}.
  * The value is judged with the prop's `@normalize.*` applied, as a submit
  * judges it (the value itself is not changed). A required value left empty
- * fails with code `REQUIRED`, as the form validator reports it (since 0.1.209).
+ * fails with code `REQUIRED`, as the form validator reports it.
  * With `rootOnly`, an object / array / tuple prop is validated at its root
  * only (descendants are not walked — their errors would be discarded anyway).
  * `externalCtx.path` is where the value sits in the form data — the path a
- * `@ui.form.validate` rule's `entry.field` starts from (since 0.1.208).
+ * `@ui.form.validate` rule's `entry.field` starts from.
  */
 export function createFieldValidator(
   prop: TAtscriptAnnotatedType,
@@ -448,8 +447,8 @@ interface TFieldRequiredOptions {
 }
 
 /**
- * Whether `field` shows as required — the `*` of its label, `aria-required`
- * (since 0.1.208): the value the field is left with once the user empties it
+ * Whether `field` shows as required — the `*` of its label, `aria-required`:
+ * the value the field is left with once the user empties it
  * is one the type's own rules refuse — its kind, `@expect.*`,
  * `@meta.required`, a value-help picker left unpicked; not a
  * `@ui.form.validate` rule, which may read other fields. That value is

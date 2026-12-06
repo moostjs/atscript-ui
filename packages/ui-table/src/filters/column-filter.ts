@@ -241,8 +241,6 @@ export function columnFilter(column: FilterColumnInput): ColumnFilter {
  * The filter kind of a column — what its filter input and conditions follow.
  * Every filter UI reads this rather than {@link columnFilterType}(`column.type`),
  * because the storage kind (`valueKind`) decides what the server accepts.
- *
- * @since 0.1.148
  */
 export function columnFilterKind(column: FilterColumnInput): ColumnFilterType {
   return columnFilter(column).kind;
@@ -261,8 +259,6 @@ export function columnFilterKind(column: FilterColumnInput): ColumnFilterType {
  *
  * `null` / `notNull` are dropped for non-nullable columns, so an existence-only
  * column that is never empty offers nothing.
- *
- * @since 0.1.139
  */
 export function columnFilterConditions(column: FilterableColumn): readonly FilterConditionType[] {
   return columnFilter(column).conditions;
@@ -272,8 +268,6 @@ export function columnFilterConditions(column: FilterableColumn): readonly Filte
  * The condition a column's filter input starts with: its type's default when
  * the column offers it, otherwise the first condition it does offer (`null`
  * on an existence-only column).
- *
- * @since 0.1.139
  */
 export function columnDefaultCondition(column: FilterableColumn): FilterConditionType {
   return columnFilter(column).defaultCondition;
@@ -284,8 +278,6 @@ export function columnDefaultCondition(column: FilterableColumn): FilterConditio
  * existence-only `null` / `notNull` pair. Use it (not
  * `column.filterable`, which is value comparison only) to decide whether to
  * show a column in a filter UI.
- *
- * @since 0.1.139
  */
 export function isColumnFilterable(column: FilterableColumn): boolean {
   return columnFilter(column).conditions.length > 0;

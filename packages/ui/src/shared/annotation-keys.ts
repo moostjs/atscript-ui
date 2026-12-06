@@ -28,12 +28,12 @@ export const UI_FORM_PREFIX_ICON = "ui.form.prefix.icon" as const;
 export const UI_FORM_SUFFIX = "ui.form.suffix" as const;
 export const UI_FORM_SUFFIX_REF = "ui.form.suffix.ref" as const;
 export const UI_FORM_SUFFIX_ICON = "ui.form.suffix.icon" as const;
-/** `@ui.form.optionalMode 'business' | 'technical'` — since 0.1.205. */
+/** `@ui.form.optionalMode 'business' | 'technical'`. */
 export const UI_FORM_OPTIONAL_MODE = "ui.form.optionalMode" as const;
 
 // ── Table static (registered by @atscript/ui plugin) ─────────
 export const UI_TABLE_WIDTH = "ui.table.width" as const;
-/** `@ui.table.fill` — the column takes a wide table's spare width; since 0.1.201. */
+/** `@ui.table.fill` — the column takes a wide table's spare width. */
 export const UI_TABLE_FILL = "ui.table.fill" as const;
 export const UI_TABLE_COMPONENT = "ui.table.component" as const;
 export const UI_TABLE_SELECT_WITH = "ui.table.selectWith" as const;
@@ -52,17 +52,17 @@ export const UI_DICT_FILTERABLE = "ui.dict.filterable" as const;
 export const UI_DICT_SORTABLE = "ui.dict.sortable" as const;
 export const UI_DICT_SEARCHABLE = "ui.dict.searchable" as const;
 
-// ── Value-help bindings (registered by @atscript/ui plugin, since 0.1.148) ──
+// ── Value-help bindings (registered by @atscript/ui plugin) ──
 export const UI_VALUE_HELP = "ui.valueHelp" as const;
 export const UI_VALUE_HELP_DISTINCT = "ui.valueHelp.distinct" as const;
-/** `@ui.valueHelp.fill 'local', 'targetField'` — since 0.1.190. */
+/** `@ui.valueHelp.fill 'local', 'targetField'`. */
 export const UI_VALUE_HELP_FILL = "ui.valueHelp.fill" as const;
-/** `@ui.valueHelp.column 'field'` — since 0.1.190. */
+/** `@ui.valueHelp.column 'field'`. */
 export const UI_VALUE_HELP_COLUMN = "ui.valueHelp.column" as const;
-/** `@ui.valueHelp.label 'field', 'arrangement'?` — since 0.1.207. */
+/** `@ui.valueHelp.label 'field', 'arrangement'?`. */
 export const UI_VALUE_HELP_LABEL = "ui.valueHelp.label" as const;
 export const UI_LITERAL_LABEL = "ui.literalLabel" as const;
-/** `@ui.valueLabel 'field', 'arrangement'?` — a code shown with its text; since 0.1.190. */
+/** `@ui.valueLabel 'field', 'arrangement'?` — a code shown with its text. */
 export const UI_VALUE_LABEL = "ui.valueLabel" as const;
 
 // ── Navigation annotations (registered by @atscript/ui plugin) ──

@@ -23,8 +23,8 @@ export interface UseLocalDraftOptions {
    * Identity the draft is keyed under — pass the signed-in user's id so a
    * shared browser never restores the previous user's draft. Reactive: when
    * it changes, reads and writes move to the new key and the old scope's
-   * draft is neither read nor overwritten. Omitted (or `undefined`) keeps
-   * the pre-0.1.133 unscoped key. Since 0.1.133.
+   * draft is neither read nor overwritten. Omitted (or `undefined`): one
+   * unscoped key, shared by every user of the browser.
    */
   scope?: MaybeRefOrGetter<string | undefined>;
   /** Optional debounce override (default 300ms). */

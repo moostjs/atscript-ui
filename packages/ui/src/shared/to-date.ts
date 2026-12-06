@@ -1,4 +1,4 @@
-/** A date value read by {@link toDate}. Since 0.1.208. */
+/** A date value read by {@link toDate}. */
 export interface DateValue {
   /** The instant; a date-only value's is midnight UTC of its day. */
   date: Date;
@@ -50,7 +50,7 @@ function calendarDay(text: string): Date | null | undefined {
 }
 
 /**
- * A date value (since 0.1.208): a `Date`, epoch milliseconds, or a text `Date`
+ * A date value: a `Date`, epoch milliseconds, or a text `Date`
  * reads (an ISO instant, …); `undefined` when it is empty, no valid date or
  * the epoch instant — `0`, an unset numeric timestamp (the calendar date
  * `1970-01-01` is a date). The one date reader of the form's date inputs and

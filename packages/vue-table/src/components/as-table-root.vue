@@ -66,34 +66,34 @@ const props = withDefaults(
      * Local mode: render these rows instead of fetching. No client, no
      * `/meta` request and no metadata cache entry. Reactive — replacing the
      * array re-runs the local query (search / sort / paging stay live).
-     * Requires `:columns`. Since 0.1.134.
+     * Requires `:columns`.
      */
     rows?: Record<string, unknown>[];
     /**
-     * Local mode: the columns to render. Read once at setup. Since 0.1.134.
+     * Local mode: the columns to render. Read once at setup.
      */
     columns?: ColumnDef[];
     /**
      * Local mode: field paths the search term matches (substring,
-     * case-insensitive). Omit to disable search. Since 0.1.134.
+     * case-insensitive). Omit to disable search.
      */
     searchPaths?: string[];
     /**
      * Local mode: sort `rows` in memory from the active sorters (default
-     * `true`). Since 0.1.134.
+     * `true`).
      */
     localSort?: boolean;
     /**
      * Client-owned columns merged into the server's column list — labelled,
      * hideable, reorderable and preset-persisted like any column, but never
-     * part of `$select`, server sorting or filters. Since 0.1.134.
+     * part of `$select`, server sorting or filters.
      */
     displayColumns?: DisplayColumnDef[];
     /**
      * Per-screen policy for the row-actions cell: narrow the server's action
      * set (`include` / `exclude`), relabel it (`overrides`), and append
      * app-owned actions (`extra`). The server stays authoritative — an action
-     * a row's `$actions` gated away never appears. Since 0.1.134.
+     * a row's `$actions` gated away never appears.
      */
     rowActions?: RowActionsConfig;
     /** Factory to create a client from a URL. Falls back to the app-wide default set via `setDefaultClientFactory` (or the built-in `new Client(url)` factory if unset). */
@@ -102,7 +102,7 @@ const props = withDefaults(
      * Store key for `/meta` revalidation (default: the URL). Pass the route
      * template of a parametric mount (e.g. `"/api/db/ticket-issue/:key"`) so
      * a table opened for a new key revalidates the `/meta` already loaded for
-     * another key (a `304`) instead of downloading it. Since 0.1.153.
+     * another key (a `304`) instead of downloading it.
      */
     metaKey?: string;
     /** Skin-slot overrides for table chrome — header cells, filter dialog, column menu, etc. Use {@link createDefaultControls} to seed defaults. */
@@ -123,13 +123,13 @@ const props = withDefaults(
      * IANA time zone the table reads dates in — where "today" starts and which
      * instant a day filter means. Cells, date filters and their chips all use
      * it (it is also provided to the subtree as the cell locale's time zone).
-     * Default: the surrounding cell locale's, else the browser's. Since 0.1.148.
+     * Default: the surrounding cell locale's, else the browser's.
      */
     timeZone?: string;
     /**
      * Always-applied filter. App-authored: unlike presets and URLs it is
      * never pruned of fields the caller cannot see — keep it to fields every
-     * role reads. Live since 0.1.148: a changed value re-queries the mounted
+     * role reads. Live: a changed value re-queries the mounted
      * table on page 1 (compared structurally — an equal new object does
      * nothing); user filters, search, sorters and columns are kept. Pair with
      * `blockQuery` to hold the fetch until the scope is known.
@@ -164,7 +164,7 @@ const props = withDefaults(
      * loaded row is picked, for a server-backed table (no `queryFn`) whose
      * row actions include one that takes a query target (`queryTarget` in
      * `/meta`). The selection is bound by `v-model:query-selection`; see
-     * `state.querySelection`. Since 0.1.147.
+     * `state.querySelection`.
      */
     selectAllMatching?: boolean;
     /** Page-alignment unit for `loadRange` and `queryNext` extension. */
@@ -230,12 +230,12 @@ const emit = defineEmits<{
    * A piece of a restored URL's filter that field filters cannot express
    * (cross-field OR, unknown operator, …) was left out, so the table shows a
    * broader result than the URL described. Once per piece, per restore.
-   * Unbound → a dev-mode `console.warn` instead. Since 0.1.139.
+   * Unbound → a dev-mode `console.warn` instead.
    *
-   * Since 0.1.140 a piece whose fields are all server-backed columns is kept
-   * as a residual filter condition (`state.residualFilters`, shown as a
-   * "custom filter" chip) and not reported — this event means "dropped".
-   * `urlQuerySync: { residual: false }` restores the 0.1.139 behaviour.
+   * A piece whose fields are all server-backed columns is kept as a residual
+   * filter condition (`state.residualFilters`, shown as a "custom filter"
+   * chip) and not reported — this event means "dropped". With
+   * `urlQuerySync: { residual: false }` such pieces are dropped and reported too.
    */
   (e: "unsupported-filter", issue: UnsupportedFilter): void;
   /**
@@ -243,16 +243,16 @@ const emit = defineEmits<{
    * URL that name fields this caller cannot use (hidden from their role, or gone
    * from the schema) were left out instead of failing the query. One report
    * per apply, only when something was dropped. Unbound → a dev-mode
-   * `console.warn` instead. Since 0.1.141.
+   * `console.warn` instead.
    *
-   * Since 0.1.141 a URL filter piece that mixes such a field with usable
-   * ones is reported here, not as `unsupported-filter`.
+   * A URL filter piece that mixes such a field with usable ones is reported
+   * here, not as `unsupported-filter`.
    */
   (e: "fields-dropped", report: DroppedFieldsReport): void;
   /**
    * The table dropped a query selection on its own: `reason: "scope"` — the
    * filter, search or index changed under it (sorting, columns, paging and
-   * scrolling keep it). Since 0.1.147.
+   * scrolling keep it).
    */
   (e: "selection-reset", event: SelectionResetEvent): void;
 }>();
@@ -276,7 +276,7 @@ const ignoreSortersWhenSearched = defineModel<boolean>("ignoreSortersWhenSearche
 const selectedRows = defineModel<unknown[]>("selectedRows", { default: () => [] });
 /**
  * The "every row matching the query" selection (`state.querySelection`):
- * `null` while the selection is `selectedRows`. Since 0.1.147.
+ * `null` while the selection is `selectedRows`.
  */
 const querySelection = defineModel<QuerySelection | null>("querySelection", { default: null });
 

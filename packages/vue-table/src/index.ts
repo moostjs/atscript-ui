@@ -77,14 +77,14 @@ export { useTableSelection, type SelectionPersistence } from "./composables/use-
 export { useTableRenderer, type UseTableRendererOptions } from "./composables/use-table-renderer";
 export { useTableNavBridge } from "./composables/use-table-nav-bridge";
 export { useTableFilter, type TableFilterModel } from "./composables/use-table-filter";
-// The words of filter chips; `draft` ones read only known texts (since 0.1.208)
+// The words of filter chips; `draft` ones read only known texts
 export { useConditionFormat } from "./composables/use-condition-format";
-// The picker table over a binding's dictionary, for a custom filter or picker (since 0.1.208)
+// The picker table over a binding's dictionary, for a custom filter or picker
 export {
   useValueHelpTable,
   type UseValueHelpTableOptions,
 } from "./composables/use-value-help-table";
-// A distinct-values dropdown's search, latest wins (since 0.1.208)
+// A distinct-values dropdown's search, latest wins
 export { useDistinctPicker } from "./composables/use-value-pickers";
 export { useTableSearch } from "./composables/use-table-search";
 export { useTableActions } from "./composables/use-table-actions";
@@ -147,7 +147,7 @@ export {
 
 // ── Component resolution ────────────────────────────────────
 export { useTableComponent } from "./composables/use-table-component";
-// Which component renders a column's cells — the order of `<AsTable>` (since 0.1.208)
+// Which component renders a column's cells — the order of `<AsTable>`
 export { resolveCellComponent } from "./composables/use-cell-components";
 
 // ── Public components (Tier 1 — user-tagged) ────────────────
@@ -183,7 +183,7 @@ export {
 
 // ── Cell-renderer locale source (provide/inject) ────────────
 export { provideCellLocale, useCellLocale, type CellLocale } from "./composables/use-cell-locale";
-// The stock cells' text, for a custom cell (since 0.1.207)
+// The stock cells' text, for a custom cell
 export { useCellText } from "./composables/use-cell-text";
 
 // ── Utilities ───────────────────────────────────────────────

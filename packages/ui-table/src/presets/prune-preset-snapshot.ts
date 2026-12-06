@@ -9,8 +9,6 @@ import type { PresetSnapshot } from "./preset-types";
  * The field paths a table can use, derived from its column list. A path
  * outside these sets is one the server does not expose to the current caller
  * (hidden by role, removed from the schema) — naming it in a query is rejected.
- *
- * @since 0.1.141
  */
 export interface KnownFields {
   /**
@@ -29,8 +27,6 @@ export interface KnownFields {
 /**
  * What pruning left out of a preset snapshot or of residual conditions
  * because it names a field outside {@link KnownFields}.
- *
- * @since 0.1.141
  */
 export interface DroppedFields {
   /** The unavailable field paths behind the drops, deduped, in order of appearance. */
@@ -80,8 +76,6 @@ function columnsAspect(
  *
  * `dropped` is `null` when nothing user-visible went (a width-only drop is
  * hygiene). The input is never mutated.
- *
- * @since 0.1.141
  */
 export function prunePresetSnapshot(
   snapshot: PresetSnapshot,
@@ -145,8 +139,6 @@ export function prunePresetSnapshot(
  * `defaultWidths` maps each column path to its default width — the `d` of
  * its `ColumnWidthsMap` entry. Other aspects pass through. Returns `snapshot`
  * itself when nothing changes; the input is never mutated.
- *
- * @since 0.1.142
  */
 export function canonicalPresetSnapshot(
   snapshot: PresetSnapshot,
@@ -180,8 +172,6 @@ export function canonicalPresetSnapshot(
  *
  * `dropped` holds the conditions in `residual` and the unknown paths in
  * `fields`; `null` when every condition is kept.
- *
- * @since 0.1.141
  */
 export function pruneResidualFilters(
   exprs: FilterExpr[],
@@ -217,8 +207,6 @@ export function pruneResidualFilters(
  * the parts the saver cannot see. Column names, filter inputs and sorters go
  * after the captured ones; field filters are added back. Only aspects
  * `captured` carries are touched; widths of hidden columns are not kept.
- *
- * @since 0.1.141
  */
 export function restoreDroppedEntries(
   captured: PresetSnapshot,

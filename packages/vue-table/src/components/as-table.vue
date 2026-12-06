@@ -41,7 +41,7 @@ const props = withDefaults(
      * user's selected pks in place, surviving a future re-enable.
      */
     select?: SelectionMode;
-    /** See {@link SelectOn}. Since 0.1.142. */
+    /** See {@link SelectOn}. */
     selectOn?: SelectOn;
     /**
      * Built-in row-delete: `false` (off, default), `true` (on with defaults),
@@ -62,7 +62,7 @@ const props = withDefaults(
      * The column is locked: no header dropdown, no resize, no drag-reorder,
      * NOT in the `columnNames` v-model. Hidden entirely when
      * the cell has no action to show (no row / rows-level action, no
-     * `:row-actions` `extra` one — since 0.1.147 rows-level ones count).
+     * `:row-actions` `extra` one).
      *
      * Wrapper-only prop — not forwarded by `<AsTableRoot>`. Raw consumers
      * compose their own column layout.
@@ -80,7 +80,6 @@ const props = withDefaults(
      * disabled reason on the row's selection control — to make a row not
      * selectable. Enforced on every path: row click, Space/Enter toggle, and
      * the header select-all (which also stops counting ineligible rows).
-     * Since 0.1.133.
      *
      * @example
      * `:row-selectable="(row) => row.locked ? 'Locked by another user' : true"`
@@ -89,14 +88,12 @@ const props = withDefaults(
     /**
      * Extra classes for the row element — string, array, or
      * `{ class: boolean }` map, merged with the framework's own row classes.
-     * Since 0.1.133.
      */
     rowClass?: RowClassHook;
     /**
      * Extra attributes for the row element. The framework's own `id`, `role`,
      * `aria-*`, `data-*`, `class` and `style` always win, so a hook can
      * decorate a row but never rewrite its accessibility contract.
-     * Since 0.1.133.
      */
     rowAttrs?: RowAttrsHook;
   }>(),

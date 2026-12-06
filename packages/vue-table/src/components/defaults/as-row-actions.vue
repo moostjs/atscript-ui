@@ -34,7 +34,7 @@ const props = defineProps<{
    * Render exactly these actions, bypassing the server's action set AND the
    * root's `:row-actions` policy. For a standalone `<AsRowActions>` that must
    * show a hand-picked list; omit it inside the table so the shared policy
-   * applies. Since 0.1.134.
+   * applies.
    */
   actions?: TVueTableActionInfo[];
 }>();

@@ -17,7 +17,7 @@ const props = defineProps<
  * `""` or `null`).
  */
 const inputModel = computed({
-  // read-only: the value as text — with its text when it has one (`displayText`, since 0.1.207)
+  // read-only: the value as text — with its text when it has one (`displayText`)
   get: () => (props.readonly ? shownText.value : props.model.value),
   set: (v: unknown) => {
     props.model.value = v === "" ? props.emptiedValue : v;

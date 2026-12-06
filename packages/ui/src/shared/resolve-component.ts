@@ -5,7 +5,7 @@ const warned = new Set<string>();
 
 /**
  * Which component renders a form field, a union variant or a table cell
- * (since 0.1.208) — the one order of forms and tables. `entry` is the field's
+ * — the one order of forms and tables. `entry` is the field's
  * `FormFieldDef` or the column's `ColumnDef`: the component
  * `entry.component` names (`@ui.form.component` / `@ui.table.component`) in
  * `maps.components`, else `maps.types[entry.customType]` (a form's

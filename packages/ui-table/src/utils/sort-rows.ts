@@ -21,7 +21,7 @@ export function cellAsString(v: unknown): string {
  * `getValue` reads a sorter's field off a row — pass a dot-path reader for
  * nested fields; the default is a flat property read. `exactFields` names
  * the fields holding exact numbers as text (a `decimal` or `long` column):
- * compared by value, not as text (since 0.1.205).
+ * compared by value, not as text.
  */
 export function sortRowsLocally<T extends Record<string, unknown>>(
   rows: T[],

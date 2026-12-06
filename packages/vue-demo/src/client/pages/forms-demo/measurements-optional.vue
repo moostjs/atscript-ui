@@ -7,7 +7,7 @@ import { useRoute } from "vue-router";
 const { def, formData } = createAsFormDef(MeasurementsOptionalForm);
 const types = createDefaultTypes();
 // The page shows the tri-state ("technical"); `?mode=business` shows the same form with
-// plain inputs (the default since 0.1.205).
+// plain inputs (the default).
 const optionalMode = useRoute().query.mode === "business" ? "business" : "technical";
 
 function onSubmit(data: unknown) {

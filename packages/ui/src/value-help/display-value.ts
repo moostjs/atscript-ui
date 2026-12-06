@@ -8,7 +8,7 @@ import {
 import { optionLabel } from "./resolve-options";
 import type { TFormEntryOptions } from "./types";
 
-/** What {@link displayValue} reads besides the value. Since 0.1.207. */
+/** What {@link displayValue} reads besides the value. */
 export interface DisplayValueOptions {
   /** The code as the caller writes it (a cell's number in its locale). Default: the code itself. */
   keyText?: string;
@@ -28,7 +28,7 @@ export interface DisplayValueOptions {
 }
 
 /**
- * The words a value shows as (since 0.1.207) — the one rule behind the table
+ * The words a value shows as — the one rule behind the table
  * cells, the filter chips, the export and the read-only form fields, in this
  * order:
  *

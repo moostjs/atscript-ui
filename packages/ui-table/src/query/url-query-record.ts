@@ -10,20 +10,17 @@ import {
  * A route query record — the shape a router takes for `{ query }`
  * (vue-router's `LocationQueryRaw` subset). A key with no value is `null`; a
  * repeated key is an array in order.
- * @since 0.1.148
  */
 export type UrlQueryRecord = Record<string, string | null | (string | null)[]>;
 
 /**
  * What the record helpers read — a router's resolved query fits as is
  * (vue-router's `LocationQuery`).
- * @since 0.1.148
  */
 export type UrlQueryRecordInput = Readonly<
   Record<string, string | null | readonly (string | null)[] | undefined>
 >;
 
-/** @since 0.1.148 */
 export interface UrlQueryRecordOptions {
   /** Namespace: own keys are `<prefix>.<key>`. Same meaning as the bridge's `prefix`. */
   prefix?: string;
@@ -31,7 +28,7 @@ export interface UrlQueryRecordOptions {
    * Host keys (wire form) the table never reads, writes or removes, even when
    * a column has the same name. A key also covers the operator forms of that
    * field (`status!='x'`). A table segment on such a key is withheld from the
-   * record (see {@link mergeUrlQueryRecord}). Since 0.1.148.
+   * record (see {@link mergeUrlQueryRecord}).
    */
   preserveKeys?: readonly string[] | ((key: string) => boolean);
 }
@@ -137,7 +134,6 @@ export function urlQueryStringToRecord(
  * A route query as the table's query string — what `<AsTableRoot
  * v-model:url-query>` reads. Keys outside the `prefix` and preserved keys are
  * skipped; arrays are expanded.
- * @since 0.1.148
  */
 export function urlQueryRecordToString(
   query: UrlQueryRecordInput,
@@ -163,7 +159,6 @@ export function urlQueryRecordToString(
  * The record for a table state — for links:
  * `<RouterLink :to="{ query: stateToUrlQueryRecord(state, defaults) }">`.
  * Same content as {@link stateToUrlQueryString}, in router form.
- * @since 0.1.148
  */
 export function stateToUrlQueryRecord(
   state: UrlQueryStateLike,

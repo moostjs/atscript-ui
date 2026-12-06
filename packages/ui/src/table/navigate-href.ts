@@ -20,7 +20,7 @@ import { actionIdentifier, encodeNavigateId, type TDbActionInfo } from "@atscrip
  * Table/rows-level navigate actions carry no `$1` placeholder and return
  * `action.value` verbatim.
  *
- * A delegated action (`action.idMap`, since 0.1.147) reads `id` as one of THIS
+ * A delegated action (`action.idMap`) reads `id` as one of THIS
  * table's rows (or identifiers) and encodes the owner's identification it maps
  * to, in `Object.keys(idMap)` order — the same as `Client`. A row the map
  * cannot address (a missing path) has no link.

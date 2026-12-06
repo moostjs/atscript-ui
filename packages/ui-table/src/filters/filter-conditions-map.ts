@@ -3,9 +3,9 @@ import { NULL_OPS } from "./filter-conditions";
 import type { FilterConditionType } from "./filter-types";
 
 /**
- * Column type categories for condition availability. `datetime` (since
- * 0.1.148) is a date filter on a column that stores instants — a timestamp or
- * an ISO date-time; it offers the same conditions as `date`.
+ * Column type categories for condition availability. `datetime` is a date
+ * filter on a column that stores instants — a timestamp or an ISO date-time;
+ * it offers the same conditions as `date`.
  */
 export type ColumnFilterType = "text" | "number" | "date" | "datetime" | "boolean" | "enum" | "ref";
 

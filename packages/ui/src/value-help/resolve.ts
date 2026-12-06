@@ -25,7 +25,7 @@ export interface ResolvedValueHelp {
    * the caller cannot read (not in the served type, not listed in `/meta`
    * `fields`, or write-only) counts as absent: the dictionary's applies.
    * `undefined` when neither is declared and readable. Codes show its text
-   * only when it is set (`valueHelpText`). Since 0.1.207.
+   * only when it is set (`valueHelpText`).
    */
   label?: ValueLabel;
   /**
@@ -57,9 +57,9 @@ const byBinding = new WeakMap<MetaCacheEntry, Map<string, Promise<ResolvedValueH
  * by default. `options.clientFactory` — the factory the host (a form's or a
  * table's `clientFactory`) builds its clients with: it seeds the client when
  * this call creates the entry for the URL and locale (default: the app-wide
- * one). Since 0.1.168. `options.info` — the binding resolved for: its
+ * one). `options.info` — the binding resolved for: its
  * `@ui.valueHelp.label` becomes the `label` and the `labelField`, resolved
- * once per entry and label (since 0.1.207).
+ * once per entry and label.
  */
 export function resolveValueHelp(
   url: string,

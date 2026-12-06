@@ -45,7 +45,7 @@ export {
   UI_DICT_FILTERABLE,
   UI_DICT_SORTABLE,
   UI_DICT_SEARCHABLE,
-  // A code shown with its text (since 0.1.190)
+  // A code shown with its text
   UI_VALUE_LABEL,
   // Navigation
   UI_NAV_GROUP,
@@ -115,7 +115,7 @@ export { isArrayField, isObjectField, isUnionField, isTupleField } from "./form/
 export { createFormDef, buildUnionVariants } from "./form/create-form-def";
 export type { CreateFormDefOptions } from "./form/create-form-def";
 
-// ── Optional fields: business / technical (since 0.1.205) ───
+// ── Optional fields: business / technical ───
 export {
   setDefaultOptionalMode,
   getDefaultOptionalMode,
@@ -150,7 +150,7 @@ export {
   resolveAttrs,
 } from "./shared/field-resolver";
 export { optKey, optLabel, optionLabel, parseStaticOptions, resolveOptions } from "./value-help";
-// `@ui.valueLabel` — a code shown with its text (since 0.1.190)
+// `@ui.valueLabel` — a code shown with its text
 export { arrangeText, codeOf, valueLabelOf } from "./shared/value-label";
 export type { ValueLabel, ValueLabelArrangement, ValueText } from "./shared/value-label";
 
@@ -293,7 +293,7 @@ export {
   isNumericText,
   optionValue,
 } from "./table/value-kind";
-// Orders two `decimal` / `long` values exactly (since 0.1.205).
+// Orders two `decimal` / `long` values exactly.
 export { compareExact } from "@atscript/db/meta";
 
 // ── Value-help (unified options resolution) ─────────────────
@@ -313,19 +313,19 @@ export {
   valueHelpFills,
   valueHelpOptions,
   VALUE_HELP_OPTIONS_CAP,
-  // One read of a binding's dictionary, the dropdowns over it and its rows' text (since 0.1.207)
+  // One read of a binding's dictionary, the dropdowns over it and its rows' text
   valueHelpSource,
   valueHelpColumns,
   valueHelpRowText,
   valueHelpDropdown,
   listsDictionary,
-  // The picker a column's value filter offers, and the distinct values' pager (since 0.1.208)
+  // The picker a column's value filter offers, and the distinct values' pager
   valuePickerMode,
   createDistinctPager,
   isPickerDeclined,
   resolveValueHelp,
   resetValueHelpCache,
-  // Texts of codes bound to a dictionary and the words a value shows as (since 0.1.207)
+  // Texts of codes bound to a dictionary and the words a value shows as
   valueHelpText,
   loadValueHelpTexts,
   onValueHelpTexts,
@@ -356,7 +356,7 @@ export {
   type TypedClientFactory,
   type ClientFactoryOptions,
 } from "./client-factory";
-// What every client output is typed as (since 0.1.190): the public members of `Client`.
+// What every client output is typed as: the public members of `Client`.
 export type { ClientLike } from "@atscript/db-client";
 
 // ── Shared meta cache (single /meta fetch per URL across tables + value-help)
@@ -376,13 +376,13 @@ export { createMetaClient } from "./shared/meta-cache";
 
 // ── Shared utilities ────────────────────────────────────────
 export { str, escapeRegex } from "./shared/str";
-// The dev-build gate for warnings (since 0.1.208 here; `@atscript/ui-table` re-exports it)
+// The dev-build gate for warnings (`@atscript/ui-table` re-exports it)
 export { DEV } from "./shared/dev";
-// AND-merges filters: the one AND of every filter the UI sends (since 0.1.208)
+// AND-merges filters: the one AND of every filter the UI sends
 export { mergeFilters } from "./shared/merge-filters";
 /** @internal Shared with `@atscript/ui-table` and `@atscript/vue-table`. */
 export { stableValueKey } from "./shared/stable-key";
-// Which component renders a field, a variant or a cell (since 0.1.208)
+// Which component renders a field, a variant or a cell
 export { resolveComponent } from "./shared/resolve-component";
 export {
   toDate,

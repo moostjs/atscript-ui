@@ -3,9 +3,8 @@ import type { FilterExpr } from "@atscript/db-client";
 /**
  * AND-merge filter expressions (`undefined` ones skipped) — how the UI ANDs
  * every filter it sends. A nested `$and` is flattened into the one, the
- * fields next to it kept; a single expression is returned as is. Variadic
- * since 0.1.140. In `@atscript/ui` since 0.1.208 (`@atscript/ui-table`
- * re-exports it).
+ * fields next to it kept; a single expression is returned as is.
+ * `@atscript/ui-table` re-exports it.
  */
 export function mergeFilters(...exprs: (FilterExpr | undefined)[]): FilterExpr | undefined {
   const list = exprs.filter((e): e is FilterExpr => !!e);

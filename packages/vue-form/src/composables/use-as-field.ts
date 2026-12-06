@@ -26,8 +26,8 @@ export interface UseAsFieldOptions<TValue = any, TFormData = any, TContext = any
   /**
    * Run live (per the form's `firstValidation`) and at submit, where a failing
    * rule refuses it. Never while the field is hidden — its own
-   * `@ui.form.hidden` / `@ui.form.fn.hidden` or an enclosing field's (since
-   * 0.1.210); shown again, they run again.
+   * `@ui.form.hidden` / `@ui.form.fn.hidden` or an enclosing field's; shown
+   * again, they run again.
    */
   rules?: TFormRule<TValue, TFormData, TContext>[];
   path: () => string;
@@ -73,7 +73,7 @@ export function useAsField<TValue = any, TFormData = any, TContext = any>(
  * verdict on the field, which a submit running that validator has already —
  * so the submit leaves the rule out ({@link TValidatedRegistration}). It runs
  * while the field is hidden too, as the form validator judges a hidden field:
- * the form's banner shows its error (since 0.1.211).
+ * the form's banner shows its error.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function useAsValidatedField<TValue = any>(

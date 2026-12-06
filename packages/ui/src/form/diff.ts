@@ -50,9 +50,9 @@ export interface FormDiffOptions {
    * `$cas: { [versionColumn]: baselineVersion }` sibling is auto-included in
    * the patch whenever the form has a `@db.column.version` column AND the
    * patch is non-empty AND a baseline version value exists (an integer, or —
-   * since 0.1.190, on a `@db.column.version.token` column — a non-empty
-   * string). On a token column a patch that changes only navigation fields
-   * (relation data) carries no `$cas`: the server refuses that combination.
+   * on a `@db.column.version.token` column — a non-empty string). On a token
+   * column a patch that changes only navigation fields (relation data)
+   * carries no `$cas`: the server refuses that combination.
    * `false` suppresses it entirely.
    *
    * Independent of `$cas`, the `@db.column.version` column is ALWAYS excluded
@@ -89,7 +89,7 @@ export interface FormDiffResult {
  * Revert-aware: a value edited back to its baseline produces no change and no
  * patch entry. A value stored unset (`null` / absent) that the form now holds
  * as `""` is no change either, at any depth — a field typed into and emptied
- * again, an optional text emptied on an edit form (since 0.1.205). The reverse
+ * again, an optional text emptied on an edit form. The reverse
  * is a change: a stored `""` that is now unset is sent as `null`. Emptying a
  * stored value is a change to `""` / `null` / `false`.
  *
@@ -753,8 +753,8 @@ function exactItemKey(v: unknown): string {
  * unchanged. The patch cannot tell them apart either: it sends a cleared value
  * as `null`.
  *
- * `type`, the annotated type of `a` and `b`, makes the comparison follow it
- * (since 0.1.211): a `decimal` or `long` value — also as `T | null`, and at any
+ * `type`, the annotated type of `a` and `b`, makes the comparison follow it:
+ * a `decimal` or `long` value — also as `T | null`, and at any
  * depth of an object, array or tuple — is equal by value, so `"36"`, `"36.00"`
  * and `36` are one value; text that is no number compares as text. Every other
  * type, a union of several types, and a call without `type` compare strictly:
@@ -772,7 +772,7 @@ export function deepEqual(a: unknown, b: unknown, type?: TAtscriptAnnotatedType)
  * and a value stored unset (`null` / `undefined` / absent) that now holds `""` is
  * unchanged too, at any depth — a field the user typed into and emptied again, an
  * optional text emptied on an edit form (business mode), a field switched on and
- * left empty. Asymmetric: a stored `""` that is now unset is a change. Since 0.1.205.
+ * left empty. Asymmetric: a stored `""` that is now unset is a change.
  */
 function sameStored(before: unknown, after: unknown, type?: TAtscriptAnnotatedType): boolean {
   return equal(before, after, true, type);

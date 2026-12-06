@@ -10,7 +10,7 @@ import type {
  * server. Entries-arrays are sorted by `field` so consumers (server-side
  * aspect derivation, dirty detection, equality checks) see a stable order.
  *
- * Empty aspects round-trip as empty (since 0.1.133): a saved view with no
+ * Empty aspects round-trip as empty: a saved view with no
  * filters owns `filterOps` and clears them on apply, which is not the same
  * thing as a view that never claimed the aspect.
  */

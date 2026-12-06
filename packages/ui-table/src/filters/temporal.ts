@@ -10,8 +10,6 @@ import type { FilterCondition } from "./filter-types";
  * URLs and presets keep that human-readable, relative form. A value is encoded
  * to epoch milliseconds / ISO strings / `YYYY-MM-DD` only when the query is
  * built, in the viewer's time zone — see `createColumnValueEncoder`.
- *
- * @since 0.1.148
  */
 
 /** A half-open period `[start, end)` in epoch milliseconds. */
@@ -20,7 +18,6 @@ export interface TemporalPeriod {
   end: number;
 }
 
-/** @since 0.1.148 */
 export interface TemporalOptions {
   /** IANA time zone; the runtime's local zone when omitted (or invalid). */
   timeZone?: string;
@@ -347,7 +344,7 @@ export const TEMPORAL_SHORTCUTS: readonly {
  * the filter is applied — in a preset or a shared link too. Labels are UI
  * texts (`UI_DATE_*`) read with `t` — the active UI locale's by default.
  *
- * Replaces the absolute {@link dateShortcuts}. Since 0.1.148.
+ * Replaces the absolute {@link dateShortcuts}.
  */
 export function temporalShortcuts(t: UiT = getUiTexts().t): TemporalShortcut[] {
   return TEMPORAL_SHORTCUTS.map(({ id, code, condition }) => ({

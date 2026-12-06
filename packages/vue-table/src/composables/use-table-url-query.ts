@@ -13,7 +13,6 @@ import {
 /**
  * The slice of a router's current route the bridge reads — vue-router's
  * `useRoute()` fits (with or without typed routes).
- * @since 0.1.148
  */
 export interface TableUrlQueryRoute {
   readonly query: UrlQueryRecordInput;
@@ -24,7 +23,6 @@ export interface TableUrlQueryRoute {
  * `useRouter()` fits. Structural on purpose: `@atscript/vue-table` has no
  * `vue-router` dependency, and a router with typed-route augmentation is
  * accepted as is.
- * @since 0.1.148
  */
 export interface TableUrlQueryRouter {
   replace(to: { query: UrlQueryRecord }): unknown;
@@ -49,7 +47,7 @@ export interface UseTableUrlQueryOptions {
    * bridge writes becomes `t1.<key>` (`t1.$skip`, `t1.status`, `t1.total>100`)
    * and only keys under that prefix are read back or removed. Keys with no
    * prefix — or another table's prefix — are foreign and preserved untouched,
-   * so two tables can share one route. Since 0.1.133.
+   * so two tables can share one route.
    */
   prefix?: string;
   /**
@@ -59,7 +57,7 @@ export interface UseTableUrlQueryOptions {
    * user filter. A filter the user sets on such a column stays private to the
    * table: it is kept across navigation but never written to the URL, and
    * the host's value is left alone. Pass a list of keys or a predicate. Only
-   * matters without a `prefix`. Since 0.1.148.
+   * matters without a `prefix`.
    */
   preserveKeys?: UrlQueryRecordOptions["preserveKeys"];
 }
@@ -70,7 +68,7 @@ export interface UseTableUrlQueryOptions {
  * `@atscript/vue-table` imports nothing from `vue-router`: consumers pass
  * their already-resolved `useRoute()` and `useRouter()` instances.
  *
- * Scope: the bridge owns **only what the table reads back** (since 0.1.133).
+ * Scope: the bridge owns **only what the table reads back**.
  * A key is the table's iff `urlQueryStringToState` would consume it — see
  * `urlQueryConsumesKey` — or the bridge has written it before. Read and
  * write therefore agree in both directions: a key the parser ignores (a host

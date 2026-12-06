@@ -15,7 +15,7 @@ import {
 type Row = Record<string, unknown>;
 
 /**
- * Where a value help reads its dictionary (since 0.1.207): the app's UI texts
+ * Where a value help reads its dictionary: the app's UI texts
  * (their locale picks the `/meta` entry) and the host's client factory (a
  * form's or a table's `clientFactory`; default: the app-wide one).
  */
@@ -24,7 +24,7 @@ export type ValueHelpSourceOptions = Pick<MetaEntryOptions, "texts"> & {
 };
 
 /**
- * A binding's dictionary (since 0.1.207) — the one entry point of every
+ * A binding's dictionary — the one entry point of every
  * reader: the pickers (form and table), the dropdown options and the texts of
  * codes. Rows read through it (`search`, `pages`) fill the texts of the
  * dictionary's codes (`valueHelpText`).
@@ -47,7 +47,7 @@ export interface ValueHelpSource {
 const sources = new WeakMap<MetaCacheEntry, WeakMap<ValueHelpInfo, ValueHelpSource>>();
 
 /**
- * The dictionary of the binding `info` (since 0.1.207): the meta-cache entry
+ * The dictionary of the binding `info`: the meta-cache entry
  * of its URL in the UI locale of `options.texts` (one `/meta` per session), a
  * client over it, and the dictionary resolved for the binding. Call it in the
  * browser only: a server render reads no dictionary.
@@ -97,7 +97,7 @@ export function valueHelpSource(
 
 /**
  * The fields a picker table lists, of the `available` ones, in their order
- * (since 0.1.207) — the one rule of the table's filter dropdown, its dialog and
+ * — the one rule of the table's filter dropdown, its dialog and
  * the form's picker dialog: the binding's `@ui.valueHelp.column` fields, in
  * the order it names them; else the dictionary view (`valueHelpDictPaths`)
  * minus the fields the binding's scope pins with `=` (constant in the picker).

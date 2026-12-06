@@ -212,7 +212,6 @@ export interface UseWfFormReturn {
   /**
    * Whether the current step's form declares the action `name`
    * (`@ui.form.action`, `@wf.action.withData`) — `false` with no form.
-   * Since 0.1.208.
    */
   supportsAction: (name: string) => boolean;
   /**
@@ -220,7 +219,7 @@ export interface UseWfFormReturn {
    * `@wf.action.withData` one sends `data` with it (`actionWithData`) — the
    * form's data, as `<AsForm>`'s `action` event carries it; without `data`,
    * what `<AsForm>`'s own button sends (the step's `formData`, normalized:
-   * `formPayload`). Any other sends its name alone (`action`). Since 0.1.208.
+   * `formPayload`). Any other sends its name alone (`action`).
    */
   dispatchAction: (name: string, data?: unknown) => Promise<void>;
   retry: () => Promise<void>;

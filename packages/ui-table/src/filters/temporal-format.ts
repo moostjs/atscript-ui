@@ -13,7 +13,6 @@ import {
 } from "./temporal";
 import { getDateTimeFormat } from "../utils/intl-cache";
 
-/** @since 0.1.148 */
 export type FormatColumnConditionOptions = TemporalOptions & {
   /** BCP 47 locale for dates; the runtime default when omitted. */
   locale?: string;
@@ -21,7 +20,7 @@ export type FormatColumnConditionOptions = TemporalOptions & {
   t?: UiT;
   /**
    * The dictionary text of a code in the column (a table's `state.valueText`):
-   * the code shows with it, as the cells show it. Since 0.1.207.
+   * the code shows with it, as the cells show it.
    */
   valueText?: CellTextOptions["valueText"];
 };

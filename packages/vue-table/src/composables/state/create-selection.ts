@@ -27,14 +27,14 @@ export interface SelectionApiOptions {
   selectedRows?: Ref<unknown[]>;
   /**
    * External ref to back `querySelection` (`v-model:query-selection`).
-   * Writers replace the value wholesale. Since 0.1.147.
+   * Writers replace the value wholesale.
    */
   querySelection?: Ref<QuerySelection | null>;
   /**
    * Stable identity of a selection value for a query selection's
    * exclusions. A row object (the default `rowValueFn`) is a new object on
    * every refetch, so exclusions compare by this key, not by reference.
-   * Default: the value itself. Since 0.1.147.
+   * Default: the value itself.
    */
   identityOf?: (value: unknown) => unknown;
 }
@@ -101,7 +101,7 @@ export interface SelectionApi {
    * Per-row selectability predicate, pushed in by the renderer's
    * `:rowSelectable` prop the way `rowDelete` is. Every selection path —
    * click, Space / Enter, select-all — gates on it here, so no renderer has
-   * to re-implement the rule. Since 0.1.133.
+   * to re-implement the rule.
    */
   rowSelectable: Ref<RowSelectableHook | undefined>;
   /**
@@ -128,26 +128,26 @@ export interface SelectionApi {
   /**
    * Remove every eligible row in `rows` from the selection; selections
    * outside `rows` stay, and so does a picked row the predicate rejects (the
-   * user can no more unpick it here than by clicking it). Since 0.1.142.
+   * user can no more unpick it here than by clicking it).
    */
   deselectAll: (rows: readonly Row[]) => void;
   /**
    * The header checkbox's action over `rows` (default: the loaded rows):
    * deselect them when every eligible one is selected, otherwise select
-   * them. `indexOf` as in `selectAll`. Since 0.1.142.
+   * them. `indexOf` as in `selectAll`.
    */
   toggleAll: (rows?: readonly Row[], indexOf?: (position: number) => number) => void;
   /**
    * The header checkbox's tri-state over `rows` — measured on the eligible
    * rows `toggleAll` acts on (same `indexOf`). Without `rows`, the loaded
-   * ones, from the memoised counts below. Since 0.1.208.
+   * ones, from the memoised counts below.
    */
   selectAllState: (rows?: readonly Row[], indexOf?: (position: number) => number) => SelectAllState;
   /** `rowValueFn` values of the loaded rows the predicate admits, in the order shown. */
   loadedEligiblePks: ComputedRef<unknown[]>;
   /** How many of `loadedEligiblePks` are selected. */
   loadedSelectedCount: ComputedRef<number>;
-  /** Empty the selection — every pk, loaded or not, eligible or not. Since 0.1.142. */
+  /** Empty the selection — every pk, loaded or not, eligible or not. */
   clearSelection: () => void;
   /**
    * Toggle the active row's selection in the requested mode. Mode is passed
@@ -159,7 +159,6 @@ export interface SelectionApi {
   /**
    * Toggle `row` in `mode`; `index` is its position as the renderer counts
    * it (the predicate's `index`). `"none"` and an ineligible row are no-ops.
-   * Since 0.1.208.
    */
   toggleRow: (row: Row, index: number, mode: SelectionMode) => void;
 }

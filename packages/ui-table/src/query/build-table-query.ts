@@ -29,13 +29,13 @@ export interface BuildTableQueryOptions {
    * temporal conditions become epoch / ISO / date bounds, boolean text becomes
    * a boolean. Also applied to `residualFilters` (URL deep links, presets), so
    * every condition source reaches the server typed the same way; not applied
-   * to `forceFilters`, which the app authors as Uniquery. Since 0.1.148.
+   * to `forceFilters`, which the app authors as Uniquery.
    */
   encodeCondition?: ConditionEncoder;
   /**
    * Residual filter conditions — AND-ed conjuncts the field-filter model
    * cannot hold (a cross-field `$or`, a second range on one field, …). AND'd
-   * after `filters`. Since 0.1.140.
+   * after `filters`.
    */
   residualFilters?: FilterExpr[];
   /** Always-applied Uniquery filter (AND'd with user filters). */

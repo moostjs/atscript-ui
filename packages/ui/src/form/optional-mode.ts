@@ -6,7 +6,7 @@ import { isForeignKey } from "../value-help/extract-ref";
 import { holdsFields, type FormFieldDef } from "./types";
 
 /**
- * How a form offers an optional scalar field (`name?: T`). Since 0.1.205.
+ * How a form offers an optional scalar field (`name?: T`).
  *
  * - `"business"` (default): a plain input, as for a required field — no unset
  *   "×", no "Not set" placeholder, no click-to-edit. Left untouched the field
@@ -25,13 +25,13 @@ let defaultOptionalMode: TOptionalMode = "business";
 /**
  * Set the app-wide {@link TOptionalMode} — call it once at startup, next to
  * `createDefaultTypes()`. A form's `optional-mode` prop and a field's
- * `@ui.form.optionalMode` take precedence. Since 0.1.205.
+ * `@ui.form.optionalMode` take precedence.
  */
 export function setDefaultOptionalMode(mode: TOptionalMode): void {
   defaultOptionalMode = mode;
 }
 
-/** The app-wide {@link TOptionalMode}: `"business"` unless {@link setDefaultOptionalMode} set another. Since 0.1.205. */
+/** The app-wide {@link TOptionalMode}: `"business"` unless {@link setDefaultOptionalMode} set another. */
 export function getDefaultOptionalMode(): TOptionalMode {
   return defaultOptionalMode;
 }
@@ -40,7 +40,7 @@ export function getDefaultOptionalMode(): TOptionalMode {
  * The {@link TOptionalMode} of an optional field: its own
  * `@ui.form.optionalMode` ▸ `formMode` (the form's `optional-mode`) ▸ the
  * app-wide default ▸ `"business"`. An object, array (multiselect and tags
- * included), tuple or union field is always `"technical"`. Since 0.1.205.
+ * included), tuple or union field is always `"technical"`.
  */
 export function resolveOptionalMode(field: FormFieldDef, formMode?: TOptionalMode): TOptionalMode {
   // A field holding other fields keeps its "Add …" / remove controls.
@@ -79,7 +79,7 @@ export function takesEmpty(prop: TAtscriptAnnotatedType, value: "" | null | unde
  * field's {@link resolveOptionalMode} (`"business"` when left out); `edit`
  * whether the form edits a stored record (`createFormDef(type, { mode: "edit" })`,
  * `FormDef.edit`; `false` when left out). Both matter for an optional field
- * only. Since 0.1.205.
+ * only.
  *
  * An optional field:
  * - `"technical"`, or a create form: `undefined` — the field is unset again and
@@ -92,8 +92,8 @@ export function takesEmpty(prop: TAtscriptAnnotatedType, value: "" | null | unde
  * - a set-only field (`@db.writeOnly`): always `undefined` — an empty input
  *   keeps the stored secret.
  *
- * A required field: `false` for a boolean (since 0.1.208; was `null`), `""`
- * for text and a string key, else `null`.
+ * A required field: `false` for a boolean, `""` for text and a string key,
+ * else `null`.
  */
 export function emptiedValue(
   field: FormFieldDef,

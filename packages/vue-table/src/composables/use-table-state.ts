@@ -147,7 +147,7 @@ export interface TableContext {
   /**
    * The UI locale `client` asks the server in (its `/meta` entry's, see
    * `useTable`); `undefined` without one. What it serves belongs to this
-   * locale. Since 0.1.165.
+   * locale.
    */
   locale?: string;
   /** Skin-slot overrides for table chrome (header cells, filter dialog, etc.). */
@@ -168,13 +168,12 @@ export type QueryFn = (
   size: number,
 ) => Promise<PageResult<Record<string, unknown>>>;
 
-/** Per-call overrides for `state.buildQuery()`. Since 0.1.134. */
+/** Per-call overrides for `state.buildQuery()`. */
 export interface BuildQueryOptions {
   /**
    * Column paths to project instead of the visible ones. Client-owned
    * (`local`) columns are dropped from the result either way. The
-   * `selectWith` fields of these columns come along, not the visible ones'
-   * (since 0.1.190).
+   * `selectWith` fields of these columns come along, not the visible ones'.
    */
   columnPaths?: string[];
   /** Override the `$actions` opt-in (default: whatever the renderer asked for). */
@@ -199,7 +198,6 @@ export interface TableSelectionOptions extends SelectionApiOptions {
   /**
    * Called when the table drops a query selection on its own — the filter,
    * search or index changed under it (`<AsTableRoot>`'s `selection-reset`).
-   * Since 0.1.147.
    */
   onSelectionReset?: (event: SelectionResetEvent) => void;
 }
@@ -224,19 +222,18 @@ export interface TableQueryOptions {
    * The IANA time zone dates are read in and shown in — where "today" starts,
    * which instant a day filter means, the cells' and the chips' dates. Read
    * live: a change re-queries when a date filter is set. Default: the cell
-   * locale's zone (`provideCellLocale`; since 0.1.207 in every table), else
-   * the browser's. Since 0.1.148.
+   * locale's zone (`provideCellLocale`), else the browser's.
    */
   timeZone?: MaybeRefOrGetter<string | undefined>;
   /**
    * First day of the week for `week` filters (`1` Monday … `7` Sunday).
-   * Default: from the cell locale's language, else `1`. Since 0.1.148.
+   * Default: from the cell locale's language, else `1`.
    */
   weekStart?: MaybeRefOrGetter<number | undefined>;
   /**
    * When true, all triggers (query/queryNext/loadRange) early-return. Pass a
    * getter (or a ref) to keep it reactive: when it flips back to `false` the
-   * table runs the query it was holding back, once. Since 0.1.133.
+   * table runs the query it was holding back, once.
    */
   blockQuery?: boolean | (() => boolean);
   /**
@@ -253,7 +250,7 @@ export interface TableQueryOptions {
   /**
    * The query function already returns its rows ordered by every active
    * sorter, so `applyLocalSort` must not re-order the page on top of it. Set
-   * by the in-memory (`createStaticTableState`) path. Since 0.1.134.
+   * by the in-memory (`createStaticTableState`) path.
    */
   preSorted?: boolean;
   /**
@@ -280,14 +277,14 @@ export interface TableQueryOptions {
    * express (a cross-field OR, an unknown operator, …) and that was left out
    * of the restored state — the table then shows a broader result than the
    * link described. When omitted, each one is reported with a dev-mode
-   * `console.warn`. Since 0.1.139.
+   * `console.warn`.
    *
-   * Since 0.1.140 such pieces are carried as `residualFilters` instead
-   * whenever every field they reference is a server-backed column (and
+   * Such pieces are carried as `residualFilters` instead whenever every
+   * field they reference is a server-backed column (and
    * `urlQuerySync.residual` is not `false`); only the rest are reported.
-   * Since 0.1.147 it also receives each URL segment that does not parse
-   * (reason `"syntax"`, the segment in `issue.raw`) — the rest of the URL
-   * still applies.
+   * It also receives each URL segment that does not parse (reason
+   * `"syntax"`, the segment in `issue.raw`) — the rest of the URL still
+   * applies.
    */
   onUnsupportedFilter?: (issue: UnsupportedFilter) => void;
   /**
@@ -297,7 +294,6 @@ export interface TableQueryOptions {
    * pruned instead of failing the query; one report per apply, only when
    * something was dropped. Anything else the query leaves out without a
    * report. When omitted, each report is a dev-mode `console.warn`.
-   * Since 0.1.141.
    */
   onFieldsDropped?: (report: DroppedFieldsReport) => void;
 }
@@ -353,13 +349,13 @@ export interface CreateTableStateOptions {
   /**
    * The UI locale `client` asks the server in (`TableContext.locale`) — what
    * it serves belongs to it. An action form's served texts are merged into
-   * the app's while the app shows this locale. Since 0.1.208.
+   * the app's while the app shows this locale.
    */
   locale?: string;
   /**
    * The factory the dictionaries' clients are built with — `state.clientFactory`:
    * `valueText` reads the texts of codes through it, the filter pickers search
-   * with it. Default: the app-wide one. Since 0.1.207.
+   * with it. Default: the app-wide one.
    */
   clientFactory?: ClientFactory;
   /** Default page size (`pagination.itemsPerPage`). */
@@ -378,7 +374,7 @@ export interface CreateTableStateOptions {
   preset?: TablePresetOptions;
   /**
    * Client-owned columns merged into the server's column list. Captured once
-   * at setup — to change the set, re-mount. Since 0.1.134.
+   * at setup — to change the set, re-mount.
    */
   displayColumns?: readonly DisplayColumnDef[];
 }
@@ -812,7 +808,7 @@ export function createTableState(opts: CreateTableStateOptions): {
       tableDef.value?.fetchableFields ?? knownFields.value?.columns ?? new Set<string>();
     const extra = new Set<string>();
     // selectWith: the columns the query is for — the visible ones, or an export's own list
-    // (a `@ui.valueLabel` text travels this way, since 0.1.190)
+    // (a `@ui.valueLabel` text travels this way)
     const asked = buildOpts?.columnPaths
       ? allColumns.value.filter((c) => buildOpts.columnPaths!.includes(c.path))
       : columns.value;
@@ -866,7 +862,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     return fetcher(query, page, size);
   }
 
-  // ── Texts of codes and cells (since 0.1.207) ─────────────────────────────
+  // ── Texts of codes and cells ─────────────────────────────
   const { text: valueText, load: loadTexts } = useValueHelpTexts(opts.clientFactory);
 
   async function loadValueTexts(
@@ -886,7 +882,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     valueText,
   }));
   const { cellText, cellItems } = createCellTexts(() => textOptions.value);
-  // A cell's `@ui.table.classes` / `styles` / `attr` and the filters' value pickers (since 0.1.208).
+  // A cell's `@ui.table.classes` / `styles` / `attr` and the filters' value pickers.
   const cellBindings = createCellBindings({ tableDef, searchTerm, filters, sorters, t });
   const valuePickers = createValuePickers({
     tableDef,
@@ -2020,20 +2016,19 @@ export interface CreateStaticTableStateOptions {
   /**
    * Sort `rows` in memory from the active sorters (default `true`). Set
    * `false` when `rows` already arrives in the order it should render and the
-   * header's sort affordance is purely cosmetic. Since 0.1.134.
+   * header's sort affordance is purely cosmetic.
    */
   localSort?: boolean;
-  /** Client-owned columns merged into `columns`. Since 0.1.134. */
+  /** Client-owned columns merged into `columns`. */
   displayColumns?: readonly DisplayColumnDef[];
-  /** External refs from `defineModel` — same contract as `createTableState`. Since 0.1.134. */
+  /** External refs from `defineModel` — same contract as `createTableState`. */
   model?: TableModelRefs;
-  /** Auto-query once the synthetic definition is in place (default: true). Since 0.1.134. */
+  /** Auto-query once the synthetic definition is in place (default: true). */
   queryOnMount?: boolean;
   /**
    * Supplies each page itself (server-backed values, e.g. the distinct-values
    * picker) instead of slicing `rows` in memory: `rows` is ignored, local
    * search / sort do not run, and the returned `count` sizes the window.
-   * Since 0.1.148.
    */
   remote?: (
     ctx: { searchTerm: string },
@@ -2042,17 +2037,17 @@ export interface CreateStaticTableStateOptions {
   ) => Promise<PageResult<Record<string, unknown>>>;
   /**
    * Action settings. Only the client-free parts apply — there is no client to
-   * invoke a server action with. Since 0.1.134.
+   * invoke a server action with.
    */
   actions?: TableActionsOptions;
   /**
    * The factory the dictionaries' clients are built with: `valueText` reads
-   * the texts of the columns' codes through it. Since 0.1.207.
+   * the texts of the columns' codes through it.
    */
   clientFactory?: ClientFactory;
   /**
    * The IANA time zone dates are shown and filtered in (see
-   * `TableQueryOptions.timeZone`). Default: the cell locale's. Since 0.1.207.
+   * `TableQueryOptions.timeZone`). Default: the cell locale's.
    */
   timeZone?: MaybeRefOrGetter<string | undefined>;
 }

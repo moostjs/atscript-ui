@@ -17,8 +17,8 @@ import { isTriState } from "../../composables/_shape";
 const props = defineProps<
   Omit<TAsComponentProps, "displayText"> & {
     /**
-     * Not read by the shell; optional so a standalone mount needs none (since
-     * 0.1.214). Declared, not omitted: a control's `v-bind="$props"` must not
+     * Not read by the shell; optional so a standalone mount needs none.
+     * Declared, not omitted: a control's `v-bind="$props"` must not
      * turn it into a DOM attribute.
      */
     displayText?: TAsComponentProps["displayText"];

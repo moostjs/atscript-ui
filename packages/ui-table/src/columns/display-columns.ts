@@ -6,8 +6,6 @@ import type { ColumnDef } from "@atscript/ui";
  * renderer, takes part in column visibility / reordering / presets like any
  * other column, but never reaches the backend: no `$select`, no server sort,
  * no filters.
- *
- * Since 0.1.134.
  */
 export interface DisplayColumnDef {
   /**

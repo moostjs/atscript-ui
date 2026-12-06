@@ -50,9 +50,8 @@ function isHostRef(node: TTreeNode): boolean {
  * `FilterExpr` (mirrors `translateQueryTree` of `@atscript/db`, with refs
  * resolved to the plain field path), plus the target fields it pins with `=`
  * against a literal — constant inside the picker, so their columns are hidden.
- * Since 0.1.148.
  *
- * Since 0.1.190 the host references (`targetField = Host.field`, top-level
+ * The host references (`targetField = Host.field`, top-level
  * conjuncts; position decides, the type of the reference is not read) are
  * lifted out into `hostFilter`: `filter` holds the literal comparisons only
  * (`undefined` when nothing else is left), so it never sends a field-to-field

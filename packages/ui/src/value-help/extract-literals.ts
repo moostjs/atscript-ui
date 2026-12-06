@@ -12,7 +12,7 @@ import { AS_UI_MESSAGES } from "../messages";
 /**
  * One literal of a union: `key` / `label` are the string forms the UI keys
  * on; `value` is the typed literal (`true`, `3`, `'a'`) — what a filter or a
- * form must send to the server. `value` since 0.1.148.
+ * form must send to the server.
  */
 export interface LiteralOption {
   key: string;
@@ -24,7 +24,6 @@ export interface LiteralOption {
  * The English labels an unlabelled `boolean` value shows — in table cells,
  * filter chips, the filter picker, export and read-only form fields. They are
  * the UI texts `UI_YES` / `UI_NO` (`AS_UI_MESSAGES`), shown in the UI locale.
- * Since 0.1.165.
  */
 export const DEFAULT_BOOLEAN_LABELS: Readonly<Record<"true" | "false", string>> = Object.freeze({
   true: AS_UI_MESSAGES.UI_YES,
@@ -33,7 +32,7 @@ export const DEFAULT_BOOLEAN_LABELS: Readonly<Record<"true" | "false", string>> 
 
 /**
  * Extracts options from a union of literal types (e.g. 'a' | 'b' | 'c') or a
- * `boolean` (since 0.1.165: the two values `true` / `false`, labelled
+ * `boolean` (the two values `true` / `false`, labelled
  * {@link DEFAULT_BOOLEAN_LABELS} unless `@ui.literalLabel` says otherwise).
  * `null` / `undefined` members of a union (`'a' | 'b' | null`, `boolean | null`)
  * are not values and are skipped. Returns undefined for anything else.
@@ -58,7 +57,7 @@ export function extractLiteralOptions(
         : undefined;
   const result = items && collectLiterals(items, new Set(), t);
   if (!result || result.length === 0) return undefined;
-  // `@ui.literalLabel` (since 0.1.148): a label per literal, raw text otherwise.
+  // `@ui.literalLabel`: a label per literal, raw text otherwise.
   // `mergeStrategy: "append"` lists the referenced type's labels first, then the prop's own,
   // so the later entry of a Map wins: for the same literal the prop's label overrides the type's.
   // `outer` is the array prop whose element type this is (`tags: Tag[]`): its own labels
@@ -79,10 +78,10 @@ export function extractLiteralOptions(
 }
 
 /**
- * The literal options of a field: a literal union's or a boolean's (since 0.1.165),
+ * The literal options of a field: a literal union's or a boolean's,
  * or those of an array of one (`tags: Tag[]`, `flags: boolean[]`), where the array
  * prop's own `@ui.literalLabel` labels win over the element type's. `undefined` when
- * the field is neither. Since 0.1.148.
+ * the field is neither.
  */
 export function extractFieldLiteralOptions(
   prop: TAtscriptAnnotatedType,

@@ -18,7 +18,7 @@ export const asFormShortcuts = defineShortcuts({
   "as-form-error":
     "scope-error surface-50 border-1 rounded-r2 px-$m py-$s mb-$s text-callout text-current-hl flex items-center gap-$s",
   "as-form-error-message": "flex-1 min-w-0",
-  // The hidden fields' errors, one `<label>: <message>` line each (since 0.1.211).
+  // The hidden fields' errors, one `<label>: <message>` line each.
   "as-form-error-list": "m-0 p-0 list-none flex flex-col gap-$xs",
   // Banner dismiss button — labeled, neutral outlined button so it doesn't
   // compete with the error message. `inline-flex` + no `flex-grow` so it

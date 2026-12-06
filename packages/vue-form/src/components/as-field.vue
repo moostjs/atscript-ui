@@ -350,7 +350,7 @@ function setModel(value: unknown) {
 // ── Optional toggle ─────────────────────────────────────────
 const { toggle: toggleOptional } = useAsOptionalField(props.field);
 
-// ── Optional mode + emptied value (static per mount, since 0.1.205) ──
+// ── Optional mode + emptied value (static per mount) ──
 // Outside `<AsForm>`: the app-wide mode and create-form semantics.
 const formOptional = inject(FORM_OPTIONAL_KEY, undefined);
 const optionalMode = props.field.prop.optional
@@ -609,14 +609,14 @@ if (isStructured || isUnion) {
   provide(LOCK_KEY, { disabled: shownDisabled, readonly: shownReadonly });
 }
 
-// ── Hidden: its own flag or an enclosing field's (since 0.1.210) ──
+// ── Hidden: its own flag or an enclosing field's ──
 // The rules a control registers under a hidden field never run (`useAsField`
 // reads the flag). Provided where its own flag can be set; elsewhere the
 // enclosing field's reaches through. The field's own rule, the form
 // validator's verdict, still runs: the form's banner shows its error.
 if (hidden !== false) provide(HIDDEN_KEY, orFlag(hidden, inject(HIDDEN_KEY, undefined)));
 
-// ── Required marker (`isFieldRequired`, since 0.1.208) ──────
+// ── Required marker (`isFieldRequired`) ──────
 // The `*` and `aria-required`: the value the input writes emptied is one the
 // validator refuses — never while the field shows read-only.
 const refusesEmptied = isFieldRequired(props.field, { ...emptyOpts, readonly: false });
@@ -694,7 +694,7 @@ const onBlur =
       };
 
 // The value as text, where a control shows it as text (a read-only field, the reference field
-// while not focused; since 0.1.207): the form's one rule (`displayText`) with the field's own
+// while not focused): the form's one rule (`displayText`) with the field's own
 // options — not the dictionary rows a dropdown lists — and its `@ui.valueLabel` sibling. A
 // function the control calls where it shows the text, so the dictionary is read only then.
 const ownOptions = options;
@@ -702,7 +702,7 @@ const textOf = fieldDisplayText(formState, read);
 const displayText = () => textOf(props.field, model.value, unwrap(ownOptions));
 
 // A `select` / `radio` field bound to a dictionary with no options of its own lists the
-// dictionary's values (since 0.1.190). Its picks go through the value help's one pick
+// dictionary's values. Its picks go through the value help's one pick
 // path, so the binding's fills apply; an empty value clears.
 const boundOptions = listsDictionary(props.field)
   ? useAsValueHelpOptions({ info: valueHelp!, model, onBlur })

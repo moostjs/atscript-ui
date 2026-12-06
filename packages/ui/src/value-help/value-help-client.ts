@@ -20,26 +20,25 @@ export interface ValueHelpSearchOptions {
   limit?: number;
   /**
    * Fields added to the ones a value-help search always reads
-   * ({@link valueHelpSelect}). Since 0.1.190 it adds; before, it replaced them
-   * (and could leave out the committed field).
+   * ({@link valueHelpSelect}).
    */
   select?: string[];
   /**
    * Dictionary scope — AND'd with the search filter and with `$search`: the
    * binding's `ValueHelpInfo.filter`, or in a form `valueHelpScope(info, …).filter`
-   * (the filter with the host values). Since 0.1.148.
+   * (the filter with the host values).
    */
   filter?: FilterExpr;
   /**
    * The target field the picker commits (`ValueHelpInfo.targetField`). It is
    * selected, and it is the exact-match key of a non-searchable search — a
    * composite-key dictionary's `primaryKeys[0]` is not the value. Default:
-   * `primaryKeys[0]`, or `info.targetField`. Since 0.1.148.
+   * `primaryKeys[0]`, or `info.targetField`.
    */
   valueField?: string;
   /**
    * The binding searched: its `targetField`, `columns` and the target fields
-   * of its `fill` are always selected ({@link valueHelpSelect}). Since 0.1.190.
+   * of its `fill` are always selected ({@link valueHelpSelect}).
    */
   info?: Pick<ValueHelpInfo, "targetField" | "columns" | "fill">;
 }
@@ -80,12 +79,12 @@ export function setValueHelpCacheTtl(ms: number): void {
 
 /**
  * The dictionaries' data changed: drop shared value-help search results — for
- * one `client`, or for every client when omitted — and (since 0.1.207) mark
+ * one `client`, or for every client when omitted — and mark
  * the texts of codes read from them stale: a code keeps its text until it is
  * read again (one batched request), then the new text replaces it. The
  * labels the bindings resolved stay (they are metadata); a dictionary whose
  * `/meta` failed is asked again. Mounted views read their texts again, and a
- * distinct-values pager its first page (since 0.1.208). Call after writing to
+ * distinct-values pager its first page. Call after writing to
  * a dictionary outside the built-in table actions.
  */
 export function invalidateValueHelpCache(client?: ClientLike): void {
@@ -200,7 +199,7 @@ export class ValueHelpClient {
 
 /**
  * The fields every value-help read selects — the one rule for the form picker,
- * the dropdown and the table's filter pickers (since 0.1.190): the dictionary's
+ * the dropdown and the table's filter pickers: the dictionary's
  * keys, label and description (and its `@ui.dict.attr` fields in `"filter"`
  * mode), the committed `targetField` (`valueField` overrides it), the
  * binding's `columns` and the target fields of its `fill`.

@@ -33,7 +33,7 @@ export function getCellValue(row: Record<string, unknown>, path: string): unknow
 }
 
 /**
- * The text of a table cell (since 0.1.207) — the one rule behind the stock
+ * The text of a table cell — the one rule behind the stock
  * cells, `state.cellText` of a custom table and the text an export writes:
  * the value's words (`displayValue`, with its `@ui.valueLabel` sibling's text
  * from the row, else `opts.valueText`), the code written as below; else
@@ -58,7 +58,7 @@ export function formatCellText(
 }
 
 /**
- * The texts of an array cell's items (since 0.1.207), as `formatCellText`
+ * The texts of an array cell's items, as `formatCellText`
  * joins them — the chips of the stock array and union cells: each item's
  * words (`displayValue`), else the item as text. `undefined` unless the value
  * is a non-empty array of strings, numbers and booleans.
@@ -77,7 +77,7 @@ export function formatCellItems(
   return value.map((item) => itemText(column, item, opts));
 }
 
-/** A table's cell texts: {@link formatCellText} and {@link formatCellItems}. Since 0.1.207. */
+/** A table's cell texts: {@link formatCellText} and {@link formatCellItems}. */
 export interface CellTexts {
   cellText: (row: Record<string, unknown>, column: ColumnDef) => string;
   cellItems: (row: Record<string, unknown>, column: ColumnDef) => string[] | undefined;

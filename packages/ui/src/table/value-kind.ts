@@ -16,7 +16,7 @@ export const NUMERIC_VALUE_KINDS: ReadonlySet<ColumnValueKind> = new Set<ColumnV
 
 const NUMERIC_TEXT = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
-/** Whether `raw` is plain decimal-number text (`12`, `-0.5`, `1e3`) — not `Infinity`, `0x1`, or `1_000`. Since 0.1.205. */
+/** Whether `raw` is plain decimal-number text (`12`, `-0.5`, `1e3`) — not `Infinity`, `0x1`, or `1_000`. */
 export function isNumericText(raw: string): boolean {
   return NUMERIC_TEXT.test(raw.trim());
 }
@@ -31,8 +31,6 @@ export function isNumericText(raw: string): boolean {
  * - a `long` takes integer text within the 64-bit range, as canonical text
  *   (`" +007 "` → `"7"`);
  * - any other kind gets a finite number.
- *
- * Since 0.1.205 (`@atscript/ui-table`'s filter coercion before).
  */
 export function coerceNumericText(
   raw: string,
@@ -52,7 +50,6 @@ export function coerceNumericText(
  * itself (`true`, `3`, `'a'`), falling back to the string `key` for a hand-built
  * option that has no `value`; a plain string option is itself. What a filter
  * sends and what a select / radio / multiselect writes into the model.
- * Since 0.1.148; form options (`TFormEntryOptions`) since 0.1.165.
  */
 export function optionValue(option: TFormEntryOptions): string | number | boolean {
   return typeof option === "string" ? option : (option.value ?? option.key);

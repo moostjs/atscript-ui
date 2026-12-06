@@ -73,7 +73,7 @@ export function refText(
 }
 
 /**
- * The currency, unit and scale of the number at `path` (since 0.1.208) — the one
+ * The currency, unit and scale of the number at `path` — the one
  * rule a form field and a table cell write it by. A `.ref` names a sibling: the
  * field next to the number, read through `read` (`price.currency` for
  * `price.amount`); only a non-empty string counts. The scale is

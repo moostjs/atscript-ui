@@ -167,7 +167,7 @@ export function isFieldHidden(
 /**
  * A field's own disabled state — `@ui.form.fn.disabled` (dynamic, via the
  * active resolver), else `@ui.form.disabled`; `false` without both. Not an
- * enclosing field's lock. Since 0.1.208.
+ * enclosing field's lock.
  */
 export function isFieldDisabled(
   prop: TAtscriptAnnotatedType,
@@ -182,7 +182,7 @@ export function isFieldDisabled(
  * A field's own read-only state — always for a field the server owns
  * (`FormFieldDef.derived`), else `@ui.form.fn.readonly` (dynamic, via the
  * active resolver), else `@meta.readonly`; `false` without them. Not an
- * enclosing field's lock. Since 0.1.208.
+ * enclosing field's lock.
  */
 export function isFieldReadonly(field: FormFieldDef, scope: Record<string, unknown>): boolean {
   return (

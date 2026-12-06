@@ -16,9 +16,9 @@ import AsFilterTemporalValue from "../internal/as-filter-temporal-value.vue";
  * Default value input of a filter condition (`controls.filterInput`).
  *
  * `filterType` is the column's filter kind: `text`, `number`, `boolean`,
- * `enum` / `ref`, `date`, or `datetime` (since 0.1.148 — a column that stores
- * instants). A date column takes a native date input; a date-time column the
- * same plus a toggle that adds the time. A value that is a relative token
+ * `enum` / `ref`, `date`, or `datetime` (a column that stores instants). A
+ * date column takes a native date input; a date-time column the same plus a
+ * toggle that adds the time. A value that is a relative token
  * (`today-6`) or an epoch number shows as a pill instead of an input.
  */
 const props = defineProps<{

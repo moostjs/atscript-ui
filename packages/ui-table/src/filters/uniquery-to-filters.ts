@@ -19,12 +19,10 @@ import { buildUrl } from "@uniqu/url/builder";
  * - `"relation"` — a relational predicate (`ticket: { $some: {…} }` /
  *   `{ $none: {…} }`): it filters by related rows, which no field condition
  *   expresses. `fields` names the relation only, never its operand's fields
- *   (those belong to the related table). Since 0.1.147.
+ *   (those belong to the related table).
  * - `"syntax"` — a URL segment the `@uniqu/url` parser rejects; reported by
  *   `urlQueryStringToState` with the segment in `raw` (the rest of the URL
- *   still applies). Since 0.1.147.
- *
- * @since 0.1.139
+ *   still applies).
  */
 export type UnsupportedFilterReason =
   | "cross-field"
@@ -37,8 +35,6 @@ export type UnsupportedFilterReason =
 /**
  * One AND-ed piece of a Uniquery filter that {@link uniqueryFilterToFieldFilters}
  * left out of its result.
- *
- * @since 0.1.139
  */
 export interface UnsupportedFilter {
   reason: UnsupportedFilterReason;
@@ -48,7 +44,7 @@ export interface UnsupportedFilter {
   fields: string[];
   /**
    * The URL segment as written — set for reason `"syntax"` only, whose
-   * `expr` is `{}` (nothing could be read from it). Since 0.1.147.
+   * `expr` is `{}` (nothing could be read from it).
    */
   raw?: string;
 }
@@ -56,8 +52,6 @@ export interface UnsupportedFilter {
 /**
  * One AND-ed piece of a Uniquery filter left out because it names a field
  * outside `knownFields` — alone or next to known ones.
- *
- * @since 0.1.141
  */
 export interface UnknownFilter {
   /** The left-out sub-expression, as it appeared in the input. */
@@ -419,7 +413,7 @@ function warnUnsupported(issue: UnsupportedFilter): void {
   );
 }
 
-/** Options for {@link decomposeUniqueryFilter}. @since 0.1.140 */
+/** Options for {@link decomposeUniqueryFilter}. */
 export interface DecomposeUniqueryFilterOptions {
   /**
    * Field paths the table knows. A piece that names a field outside it —
@@ -430,13 +424,13 @@ export interface DecomposeUniqueryFilterOptions {
   knownFields?: Iterable<string>;
   /**
    * Keep left-out pieces whose fields are all known as `residual` instead of
-   * reporting them. Default `false` — the 0.1.139 split. See
+   * reporting them. Default `false`. See
    * [Custom filter conditions](https://ui.atscript.dev/tables/filtering#custom-filter-conditions).
    */
   carry?: boolean;
 }
 
-/** Result of {@link decomposeUniqueryFilter}. @since 0.1.140 */
+/** Result of {@link decomposeUniqueryFilter}. */
 export interface DecomposedUniqueryFilter {
   /** The part field filters express exactly. */
   filters: FieldFilters;
@@ -448,8 +442,6 @@ export interface DecomposedUniqueryFilter {
    * Pieces left out because they name a field outside `knownFields` (hidden
    * from the caller, or not in the schema). Each is a whole AND-ed piece, so
    * the result is broader by exactly these too. `[]` without `knownFields`.
-   * Since 0.1.141 — before, pieces on unknown fields only were dropped
-   * silently and mixed known/unknown pieces went to `unsupported`.
    */
   unknown: UnknownFilter[];
 }
@@ -463,8 +455,6 @@ export interface DecomposedUniqueryFilter {
  * `unsupported` and `unknown` pieces.
  *
  * Never throws, never warns — the caller decides how to report.
- *
- * @since 0.1.140
  */
 export function decomposeUniqueryFilter(
   expr: FilterExpr | undefined,
@@ -552,8 +542,6 @@ export function decomposeUniqueryFilter(
 /**
  * Canonical identity of a filter expression — its `@uniqu/url` spelling.
  * Two expressions with the same key select the same rows.
- *
- * @since 0.1.140
  */
 export function filterExprKey(expr: FilterExpr): string {
   try {
@@ -600,8 +588,8 @@ export function normalizeResidualFilters(exprs: readonly FilterExpr[]): FilterEx
  *
  * Pieces that name a field outside `knownFields` (when provided) are ignored
  * silently: they are not this table's (a host page flag, a hidden or stale
- * column). Since 0.1.141 that includes a piece mixing known and unknown
- * fields — {@link decomposeUniqueryFilter} lists them as `unknown`.
+ * column), a piece mixing known and unknown fields included —
+ * {@link decomposeUniqueryFilter} lists them as `unknown`.
  *
  * Returns `{}` for an empty/missing expression. Never throws.
  */

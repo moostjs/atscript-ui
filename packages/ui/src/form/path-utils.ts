@@ -169,11 +169,11 @@ export function createFormValueResolver(
  * stuck in AsFieldShell.
  *
  * `decimal → "0"` mirrors the `number → 0` default — the atscript runtime
- * validator (≥ 0.1.54) rejects `""` for decimal fields, so committing the
+ * validator rejects `""` for decimal fields, so committing the
  * canonical zero is the only init that survives a submit-without-edit.
  * `useAsDecimal` pads the display to the field's effective scale, so the
  * user sees `0.00` / `0.000` per the `@db.column.precision` annotation.
- * `long → "0"` likewise (its value is integer text; since 0.1.205).
+ * `long → "0"` likewise (its value is integer text).
  */
 function primitiveInitFallback(prop: TAtscriptAnnotatedType): unknown {
   return isExactNumberText(prop) ? "0" : undefined;
@@ -186,14 +186,14 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
     /**
      * `type` is a value a form adds — an array item, a tuple position, a
      * union variant switched to: a number or a string it renders as a date or
-     * time input starts unset, as such a property does. Since 0.1.209.
+     * time input starts unset, as such a property does.
      */
     added?: boolean;
   },
 ): { value: TAtscriptDataType<T> } {
   const resolve = resolver ?? defaultValueResolver;
   // Properties that start empty unless they have a default — unset, or `null`
-  // when a required one's type takes it (`T | null`; since 0.1.209): a scalar
+  // when a required one's type takes it (`T | null`): a scalar
   // the form renders as a value-help picker (the structural `0` / `""` is
   // never a valid key; a union-typed field is no picker) and a number or a
   // string it renders as a date or time input ({@link isDateInput}). Unset: a
@@ -202,7 +202,7 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
   // none. Only a named property of an object built here — not an array item
   // or `type` itself (an optional field switched on keeps its value) — an
   // `added` date input, and a date input at a position of a tuple built here
-  // (since 0.1.211; unset, the position stays: the tuple keeps its length).
+  // (unset, the position stays: the tuple keeps its length).
   const startEmpty = new Map<string, { prop: TAtscriptAnnotatedType; empty: null | undefined }>();
   if (opts?.added && isDateInput(type)) startEmpty.set("", { prop: type, empty: undefined });
   const unset: string[] = [];
@@ -308,7 +308,7 @@ const CHOSEN_VARIANT = Symbol("atscript-ui.chosen-variant");
  * may not show it: a new value leaves dates and pickers unset (`{}`, a tuple
  * `[undefined, undefined]`). {@link detectUnionVariant} reads it first, also
  * through a reactive proxy. A copy of the value (a clone, a stored row) carries
- * no mark: it is read off its shape again. Since 0.1.211.
+ * no mark: it is read off its shape again.
  *
  * @internal Shared with `@atscript/vue-form`.
  */
@@ -358,7 +358,7 @@ export function detectUnionVariant(value: unknown, variants: FormUnionVariant[])
  * field, an array's item at an index, a tuple's position, and below a union the
  * fields of the variant its value in `data` (the `{ value }` container) holds.
  * Ends where `def` has no field for the rest of the path: the last field is the
- * one at `path`, or the closest above it. Since 0.1.211.
+ * one at `path`, or the closest above it.
  */
 export function fieldsAlongPath(
   def: FormDef,

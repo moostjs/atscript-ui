@@ -37,14 +37,14 @@ export interface UseAsValueHelpOptions {
   /**
    * Whether the picker's list is open. A changed host value
    * (`ValueHelpInfo.hostFilter`) searches again at once while it is, else on
-   * the next open. Left out: at once. Since 0.1.190.
+   * the next open. Left out: at once.
    */
   open?: Ref<boolean>;
-  /** Rows per search. Default 20. Since 0.1.190. */
+  /** Rows per search. Default 20. */
   limit?: number;
   /**
    * While it returns `true` (a read-only field, which opens no list) the
-   * picker asks no rows; with `open`, the first open searches. Since 0.1.190.
+   * picker asks no rows; with `open`, the first open searches.
    */
   readonly?: () => boolean;
 }
@@ -68,20 +68,20 @@ export interface UseAsValueHelpReturn {
    * Clear the picker: set the model to `value` (`undefined` — unset — when
    * omitted) and empty the search text. A field this field's last pick filled
    * is cleared too while it still holds what the pick wrote — unless the
-   * binding also reads it as a host value (since 0.1.190): to `null` on an
+   * binding also reads it as a host value: to `null` on an
    * edit form (`FormDef.edit`; a whole-record update clears it too), else
-   * `undefined` (since 0.1.205).
+   * `undefined`.
    */
   clear: (value?: unknown) => void;
   /**
    * Commit `value` without a row (a dropdown value several rows hold): no
    * fills, and what this field's last pick filled is cleared by the rule of
-   * {@link clear}, so no stale fill stays next to the new value. Since 0.1.190.
+   * {@link clear}, so no stale fill stays next to the new value.
    */
   commitValue: (value: unknown) => void;
   /**
    * The scope the picker searches with: the binding's filter with the form's
-   * host values, and the fields they pin (`valueHelpScope`). Since 0.1.190.
+   * host values, and the fields they pin (`valueHelpScope`).
    */
   scope: ComputedRef<ValueHelpScope>;
 }
@@ -200,7 +200,7 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
         text: text || undefined,
         mode: "form",
         limit,
-        // `@ui.valueHelp` scope with the form's host values (since 0.1.190); the source
+        // `@ui.valueHelp` scope with the form's host values; the source
         // selects what the binding needs (the committed field, its columns and fill targets)
         filter: scope.value.filter,
       });

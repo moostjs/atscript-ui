@@ -2,7 +2,7 @@ import type { TOptionalMode } from "@atscript/ui";
 
 /**
  * Whether an input shows the optional tri-state — the "Not set" placeholder and
- * the unset × (since 0.1.205): an optional field in the `"technical"` mode. An
+ * the unset ×: an optional field in the `"technical"` mode. An
  * optional field without `optionalMode` is `"business"`: a plain input.
  */
 export function isTriState(props: {

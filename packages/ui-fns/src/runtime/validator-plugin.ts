@@ -23,7 +23,7 @@ export interface TValidatorContext {
   /**
    * Where the validated value sits in the form data — a field validated on its
    * own (`createFieldValidator`) is walked from `""`: its path, so a rule's
-   * `entry.field` is the one a submit gives. `""` when omitted. Since 0.1.208.
+   * `entry.field` is the one a submit gives. `""` when omitted.
    */
   path?: string;
 }

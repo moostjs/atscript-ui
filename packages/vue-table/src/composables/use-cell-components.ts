@@ -6,7 +6,7 @@ import { useTableContextOptional, type TableContext } from "./use-table-state";
 
 /**
  * The component that renders `column`'s cells in the table of `ctx`
- * (`useTableContext()`; since 0.1.208) — the order a form field's is resolved
+ * (`useTableContext()`) — the order a form field's is resolved
  * in (`resolveComponent`): `@ui.table.component "name"` → `ctx.components[name]`,
  * else `ctx.types[column.type]`, else `AsTableCellValue`. The row-actions
  * column (`ROW_ACTIONS_TYPE`) is chrome, not data: `controls.rowActions`, else

@@ -25,7 +25,7 @@ export interface UseValueHelpTableOptions extends Pick<
 }
 
 /**
- * The picker table over a binding's dictionary (since 0.1.208) — the one the
+ * The picker table over a binding's dictionary — the one the
  * stock filter field's dropdown, the filter dialog's value-help tab and a form
  * field's picker dialog list: an inner `useTable` over `info.url` whose row
  * value is the binding's `targetField`, scoped by `opts.scope().filter` (AND'd

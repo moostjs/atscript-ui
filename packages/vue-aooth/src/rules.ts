@@ -34,7 +34,7 @@ function meets(rule: string, password: string, t: UiT): boolean {
 
 /**
  * Each password policy with whether `password` meets it — what `AsPasswordRules`
- * shows (since 0.1.208). A `rule` is compiled with `compileFieldFn`
+ * shows. A `rule` is compiled with `compileFieldFn`
  * (`@atscript/ui-fns`) and called with the password first and `t` last (the
  * app's texts; the active UI texts when omitted). An empty password meets
  * none; a rule that throws is unmet, logged once per rule.
@@ -52,7 +52,7 @@ export function evaluatePasswordPolicies(
 
 /**
  * The validation rule of a consent group — what `AsConsentArray` validates
- * with (since 0.1.208): `true` when the value holds the id of every required
+ * with: `true` when the value holds the id of every required
  * consent, else the first missing one's `required` message. Pass it in
  * `useAsField({ rules })`; `consents` may be a ref or a getter.
  */

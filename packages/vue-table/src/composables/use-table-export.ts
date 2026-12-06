@@ -96,7 +96,7 @@ export interface UseTableExportReturn {
  *
  * Values come out of the same column metadata the cells read: union/enum keys
  * become their labels, a code shows with its text (a page's dictionary texts
- * are read before its rows are written, since 0.1.207), dates become ISO
+ * are read before its rows are written), dates become ISO
  * strings, arrays join. Override per column with `formatters`, or globally
  * with `formatCell`.
  *
@@ -104,8 +104,6 @@ export interface UseTableExportReturn {
  * const { exportRows } = useTableExport()
  * downloadExport(await exportRows({ filename: "orders.csv", csv: { bom: true } }))
  * ```
- *
- * Since 0.1.134.
  */
 export function useTableExport(ctx?: TableContext): UseTableExportReturn {
   const state = (ctx ?? useTableContext()).state;
@@ -220,8 +218,6 @@ export function useTableExport(ctx?: TableContext): UseTableExportReturn {
  * Hand a finished CSV export to the browser as a file download. Returns
  * `false` without doing anything when there is no DOM (SSR / a worker), so a
  * server render can call it unguarded.
- *
- * Since 0.1.134.
  */
 export function downloadExport(result: ExportResult): boolean {
   if (result.format !== "csv") {

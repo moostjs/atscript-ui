@@ -42,7 +42,7 @@ const props = withDefaults(
      * selection are still reachable); ≥2 → rows. Force a specific level
      * with `'table'` / `'rows'` / `'row'`.
      *
-     * A query selection ("every row matching the query", since 0.1.147)
+     * A query selection ("every row matching the query")
      * resolves to `'rows'` in `'auto'`: an action is enabled iff it takes a
      * query target of that many rows, others are shown disabled with the
      * reason; running one counts the matching rows and confirms first.
@@ -67,7 +67,7 @@ interface Resolved {
   trailingRowActions: TVueTableActionInfo[];
   level: "table" | "rows" | "row";
   ids: Record<string, unknown>[];
-  /** A query selection's target (`ids` is empty then). Since 0.1.147. */
+  /** A query selection's target (`ids` is empty then). */
   target?: ActionSelectionTarget;
   /** Rows a query selection covers. */
   count?: number;

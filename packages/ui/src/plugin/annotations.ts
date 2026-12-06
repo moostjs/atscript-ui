@@ -766,7 +766,7 @@ export const uiAnnotations: TAnnotationsTree = {
       }),
     },
 
-    // ── Value-help bindings (since 0.1.148) ───────────────────────
+    // ── Value-help bindings ───────────────────────
 
     valueHelp: {
       $self: new AnnotationSpec({

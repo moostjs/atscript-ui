@@ -41,7 +41,7 @@ export function isSimpleEq(condition: FilterCondition): boolean {
  * the typed values of `column`'s options: a string saved before the pickers
  * wrote typed values (a URL, a preset: `"true"`, `"2"`) reads as the value of
  * the option whose key it is, so it shows picked. The one reader of the inline
- * filter field and the filter dialog's value help. Since 0.1.208.
+ * filter field and the filter dialog's value help.
  */
 export function pickedValues(
   column: Pick<ColumnDef, "options">,
@@ -61,7 +61,7 @@ export function pickedValues(
 /**
  * The conditions that pick `values`: one `eq` condition each —
  * {@link pickedValues} reads them back. The one writer of the inline filter
- * field and the filter dialog's value help. Since 0.1.208.
+ * field and the filter dialog's value help.
  */
 export function pickedConditions(values: readonly unknown[]): FilterCondition[] {
   return values.map((v) => ({ type: "eq", value: [v as string | number | boolean] }));
@@ -124,8 +124,6 @@ export function filledFilterCount(filters: FieldFilters): number {
  * `filters` without the fields that have no filled condition — the shape
  * table state holds (a field with nothing filled has no entry). Returns
  * `filters` itself when every field has one; never mutates it.
- *
- * @since 0.1.142
  */
 export function compactFieldFilters(filters: FieldFilters): FieldFilters {
   if (filledFilterCount(filters) === Object.keys(filters).length) return filters;

@@ -127,7 +127,7 @@ export {
 } from "./composables/use-as-locale";
 export type { AsServedTexts, UseAsLocaleReturn } from "./composables/use-as-locale";
 export { useAsModelTexts } from "./composables/use-as-model-texts";
-// Dictionary texts of codes (since 0.1.207) — `TFormState.displayText` / `useAsData().displayText`
+// Dictionary texts of codes — `TFormState.displayText` / `useAsData().displayText`
 // read them for a form; a custom root wires its own.
 export { useValueHelpTexts } from "./composables/use-value-help-texts";
 export type { UseValueHelpTextsReturn } from "./composables/use-value-help-texts";
@@ -161,14 +161,14 @@ export {
   type ClientFactory,
   type TypedClientFactory,
 } from "@atscript/ui";
-// Optional fields: business / technical (since 0.1.205) — set the app-wide mode next to
+// Optional fields: business / technical — set the app-wide mode next to
 // `createDefaultTypes()`.
 export {
   setDefaultOptionalMode,
   getDefaultOptionalMode,
   resolveOptionalMode,
   emptiedValue,
-  // The required marker's rule (since 0.1.208)
+  // The required marker's rule
   isFieldRequired,
   UI_FORM_OPTIONAL_MODE,
   type TOptionalMode,

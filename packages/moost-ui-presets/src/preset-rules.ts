@@ -384,8 +384,8 @@ async function processUpdateRow(ctx: WriteCtx, row: PresetRowLike): Promise<Pres
   const prevLabel = existing.label ?? readPresetLabel(existing.data);
   const nextLabel = readPresetLabel(mergedData);
   next.label = nextLabel;
-  // `null`, not `undefined`: since @atscript/db 0.1.128 an undefined prop is
-  // pruned from the write, which would leave the public-name slot occupied.
+  // `null`, not `undefined`: @atscript/db prunes an undefined prop from the
+  // write, which would leave the public-name slot occupied.
   next.publicLabel = willBePublic ? nextLabel : null;
   const [, userLabel] = await Promise.all([
     gatePublicPreset(
