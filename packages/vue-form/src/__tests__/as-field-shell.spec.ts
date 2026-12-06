@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import AsFieldShell from "../components/defaults/as-field-shell.vue";
 
 // Minimum prop set the shell needs. AsField normally provides these; we
@@ -96,5 +96,28 @@ describe("AsFieldShell — data-dirty change-tracking hook", () => {
       slots: { default: "<input />" },
     });
     expect(unset.find(".as-default-field").attributes("data-dirty")).toBeUndefined();
+  });
+});
+
+describe("AsFieldShell — standalone mount", () => {
+  // WHY: the shell declared `displayText` required (from TAsComponentProps,
+  // since 0.1.207) without reading it, so a standalone mount without it made
+  // Vue warn "Missing required prop: displayText" in development.
+  it("needs no displayText: no Vue warning", () => {
+    const warnHandler = vi.fn();
+    mount(AsFieldShell as any, {
+      props: baseProps(),
+      slots: { default: "<input />" },
+      global: { config: { warnHandler } },
+    });
+    expect(warnHandler).not.toHaveBeenCalled();
+  });
+
+  it("keeps a passed displayText off the DOM", () => {
+    const wrapper = mount(AsFieldShell as any, {
+      props: baseProps({ displayText: () => "Berlin" }),
+      slots: { default: "<input />" },
+    });
+    expect(wrapper.html()).not.toMatch(/displaytext/i);
   });
 });

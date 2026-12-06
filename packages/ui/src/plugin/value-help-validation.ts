@@ -7,6 +7,7 @@ import type {
   SemanticQueryFieldRefNode,
   SemanticRefNode,
   TAnnotationArgument,
+  TAnnotationTokens,
   TMessages,
   TValueCandidate,
   Token,
@@ -26,6 +27,7 @@ import {
   NOT_DIMENSION_REASON,
   annotationTarget,
   effectiveAnnotationNames,
+  effectiveAnnotations,
   fkChainRef,
   getAnnotationAlias,
   getTypeFields,
@@ -47,7 +49,9 @@ import {
  * `@ui.valueHelp.column`, host references in a binding filter and
  * `@ui.valueLabel` (since 0.1.190), and of `@ui.valueHelp.label` (since
  * 0.1.207). Scopes and validators share one source, so a diagnostic and what
- * the editor completes never diverge.
+ * the editor completes never diverge — except across files: the editor resolves
+ * a binding's target by name in the file of the annotation it completes, a
+ * validator in the file the binding is written in.
  */
 
 const WARNING = 2;
@@ -90,9 +94,11 @@ export const valueHelpScopes = {
       : undefined;
   },
   /**
-   * A field of the target of the field's own binding — `@ui.valueHelp.fill`'s
-   * `targetField`, `@ui.valueHelp.column`'s `field` (since 0.1.190),
-   * `@ui.valueHelp.label`'s `field` (since 0.1.207).
+   * A field of the target of the field's binding ({@link bindingOf}) —
+   * `@ui.valueHelp.fill`'s `targetField`, `@ui.valueHelp.column`'s `field`
+   * (since 0.1.190), `@ui.valueHelp.label`'s `field` (since 0.1.207). Named, so
+   * resolved in `arg`'s document: a block's binding in another file resolves only
+   * where its target is imported too.
    */
   bindingField: (arg, doc) => {
     const binding = bindingOf(annotationTarget(arg, doc), doc);
@@ -445,7 +451,14 @@ const REFUSED: Record<THostRefusal, string> = {
   copy: "a field of an interface or of a mutating annotate block, not of an `annotate … as` copy",
 };
 
-/** The target of a field's own binding (fills and columns belong to it). */
+/** A binding as written: its target's name and the document that name resolves in. */
+interface TBindingRef {
+  /** The target's name as written. */
+  name: string;
+  doc: AtscriptDoc;
+}
+
+/** The target of a field's binding ({@link bindingOf}: its fills, columns and label belong to it). */
 interface TBinding {
   /** The target's name as written. */
   name: string;
@@ -453,23 +466,43 @@ interface TBinding {
 }
 
 /**
- * The binding a field's fills and columns belong to: its own `@ui.valueHelp`
- * (for an `annotate` entry's field, the landed one — the entry's wins), else its
- * own `@db.rel.FK` help. A binding the field only gets through its type or a
- * chain reference takes no fills or columns.
+ * The binding written in `anns`: its `@ui.valueHelp` (its target resolved where it is written,
+ * a block's in the block's document), else a `@db.rel.FK` help of `field`.
  */
-function bindingOf(field: SemanticNode | undefined, doc: AtscriptDoc): TBinding | undefined {
-  if (!field) return undefined;
-  const own = field.annotations?.find((a) => a.name === "ui.valueHelp");
+function bindingIn(
+  field: SemanticNode,
+  anns: TAnnotationTokens[] | undefined,
+  doc: AtscriptDoc,
+): TBindingRef | undefined {
+  const own = anns?.find((a) => a.name === "ui.valueHelp");
   if (own) {
     const name = own.args[0]?.text;
-    return name ? { name, target: resolveTarget(name, doc) } : undefined;
+    return name ? { name, doc: doc.annotationOrigin(own) ?? doc } : undefined;
   }
-  if (field.countAnnotations("db.rel.FK") > 0) {
+  if (anns?.some((a) => a.name === "db.rel.FK")) {
     const ref = fkChainRef(field.getDefinition());
-    if (ref?.id) return { name: ref.id, target: resolveTarget(ref.id, doc.refOrigin(ref)) };
+    if (ref?.id) return { name: ref.id, doc: doc.refOrigin(ref) };
   }
   return undefined;
+}
+
+/**
+ * The binding a field's fills, columns and label belong to: the field's own
+ * (for an `annotate` entry's field, with the entry's applied — the entry's
+ * wins), else the one its mutating `annotate` blocks give it (since 0.1.214).
+ * A binding the field only gets through its type or a chain reference takes
+ * none. Unresolved: a caller that reads the target's fields calls {@link resolveBinding}.
+ */
+function bindingOf(field: SemanticNode | undefined, doc: AtscriptDoc): TBindingRef | undefined {
+  if (!field) return undefined;
+  return (
+    bindingIn(field, field.annotations, doc) ??
+    bindingIn(field, effectiveAnnotations(field, doc, { type: false }), doc)
+  );
+}
+
+function resolveBinding(ref: TBindingRef): TBinding {
+  return { name: ref.name, target: resolveTarget(ref.name, ref.doc) };
 }
 
 const SCALAR = "a scalar (not an object, an array, a navigation or @db.json)";
@@ -633,8 +666,13 @@ export function validateValueHelp(token: Token, args: Token[], doc: AtscriptDoc)
     );
   }
 
-  // VH6: values may repeat in the picker
-  if (fieldProp && fieldName !== undefined) {
+  // VH6: values may repeat in the picker. Read on the field's annotations as at runtime: every
+  // mutating block's included (since 0.1.214; a nested entry, which lands nowhere, reads its
+  // own) — no picker shows a binding a later layer replaces or resets.
+  const annotated = annotationTarget(token, doc) ?? token.parentNode;
+  const anns = annotated ? effectiveAnnotations(annotated, doc) : [];
+  const live = anns.find((a) => a.name === "ui.valueHelp")?.token === token;
+  if (fieldProp && fieldName !== undefined && live) {
     const idFields = [...target.props.entries()].filter(
       ([, p]) => p.countAnnotations("meta.id") > 0,
     );
@@ -651,16 +689,12 @@ export function validateValueHelp(token: Token, args: Token[], doc: AtscriptDoc)
       // value, not a row, and shows no columns: neither applies to it.
       const literal = pinnedFields(filterArg);
       const byHost = validHost ? hostPins(filterArg, validHost.name) : undefined;
-      // the field's annotations as its fill and column validators read them
-      const fieldAnnotations = annotationTarget(token, doc)?.annotations ?? [];
-      const argOf = (name: string) => fieldAnnotations.find((a) => a.name === name)?.args[0]?.text;
+      const argOf = (name: string) => anns.find((a) => a.name === name)?.args[0]?.text;
       const formType = argOf("ui.form.type") ?? argOf("ui.type");
       const dropdown = formType === "select" || formType === "radio";
-      const fills = fieldAnnotations.filter((a) => a.name === "ui.valueHelp.fill");
+      const fills = anns.filter((a) => a.name === "ui.valueHelp.fill");
       const columns = new Set(
-        fieldAnnotations
-          .filter((a) => a.name === "ui.valueHelp.column")
-          .map((a) => a.args[0]?.text),
+        anns.filter((a) => a.name === "ui.valueHelp.column").map((a) => a.args[0]?.text),
       );
       const writtenBack = (member: string) => {
         const local = byHost?.get(member);
@@ -706,13 +740,20 @@ export function validateValueHelp(token: Token, args: Token[], doc: AtscriptDoc)
   }
 
   // An `annotate` entry that replaces the binding re-checks the fills and columns the field
-  // already carries against the new target (its own ones are checked by their validators).
+  // already carries against the new target. Its own are checked by their validators, and so are
+  // those of a layer without a binding that its blocks bind (see bindingOf) — when the entry
+  // writes that layer's own field (not an inheriting interface's or an `as` copy's).
   if (validHost && isRef(host)) {
     const binding = { name: targetName, target };
+    const fieldSet = effectiveAnnotations(validHost.field, doc, { type: false });
     for (const a of validHost.field.annotations ?? []) {
-      if (a.token.parentNode === host) continue;
+      const owner = a.token.parentNode;
+      if (!owner || owner === host) continue;
       const isFill = a.name === "ui.valueHelp.fill";
       if (!isFill && a.name !== "ui.valueHelp.column") continue;
+      // (the same field: core gives one array per field until a document changes)
+      const sameField = effectiveAnnotations(owner, doc, { type: false }) === fieldSet;
+      if (sameField && !bindingIn(owner, owner.annotations, doc) && bindingOf(owner, doc)) continue;
       const local = isFill ? a.args[0]?.text : undefined;
       const name = a.args[isFill ? 1 : 0]?.text;
       if (name === undefined) continue;
@@ -841,9 +882,9 @@ export function validateFill(token: Token, args: Token[], doc: AtscriptDoc): TMe
     return errors;
   }
 
-  // FL1: the field's own binding
-  const binding = bindingOf(host.field, doc);
-  if (!binding) {
+  // FL1: the field's binding — its own, else its mutating blocks' (since 0.1.214)
+  const ref = bindingOf(host.field, doc);
+  if (!ref) {
     errors.push({
       message:
         "@ui.valueHelp.fill needs a binding of this field's own (@ui.valueHelp or @db.rel.FK)",
@@ -852,6 +893,7 @@ export function validateFill(token: Token, args: Token[], doc: AtscriptDoc): TMe
     });
     return errors;
   }
+  const binding = resolveBinding(ref);
 
   // FL2 / FL5: a scalar sibling of the host, written by the pick
   const local = localArg?.text;
@@ -910,7 +952,7 @@ export function validateFill(token: Token, args: Token[], doc: AtscriptDoc): TMe
 }
 
 /**
- * A field of the target of the field's own binding, named by `args[0]` —
+ * A field of the target of the field's binding ({@link bindingOf}), named by `args[0]` —
  * `@ui.valueHelp.column` (CL1/CL2) and `@ui.valueHelp.label` (LB1/LB2): the
  * binding must be there (`@ui.valueHelp` or `@db.rel.FK`) and hold the field;
  * `check` adds the annotation's own rule.
@@ -924,8 +966,8 @@ function bindingFieldMessages(
 ): TMessages {
   const field = annotationTarget(token, doc);
   if (!field) return [];
-  const binding = bindingOf(field, doc);
-  if (!binding) {
+  const ref = bindingOf(field, doc);
+  if (!ref) {
     return [
       {
         message: `${annotation} needs a binding of this field's own (@ui.valueHelp or @db.rel.FK)`,
@@ -936,6 +978,7 @@ function bindingFieldMessages(
   }
   const name = args[0]?.text;
   if (name === undefined) return [];
+  const binding = resolveBinding(ref);
   const problem = targetFieldProblem(binding, name) ?? check?.(binding, name);
   return problem ? [{ message: problem, severity: ERROR, range: args[0].range }] : [];
 }
@@ -1131,12 +1174,12 @@ export function validateValueLabel(token: Token, args: Token[], doc: AtscriptDoc
   // VL3: on a bound field, a pick changes the code — a text no pick fills goes stale
   if (field && name !== undefined && name !== field.id) {
     const binding = bindingOf(field, doc);
-    // as at runtime: a mutating block's fills replace the field's own
-    const filled = (doc.fieldAnnotations(field) ?? []).some(
-      (a) => a.name === "ui.valueHelp.fill" && a.args[0]?.text === name,
-    );
+    // as at runtime: every mutating block's annotations — a later block's fills replacing the
+    // earlier ones
+    const anns = effectiveAnnotations(field, doc);
+    const filled = anns.some((a) => a.name === "ui.valueHelp.fill" && a.args[0]?.text === name);
     // a @meta.readonly field is never picked, so its text cannot go stale
-    if (binding && !filled && !effectiveAnnotationNames(field, doc).has("meta.readonly")) {
+    if (binding && !filled && !anns.some((a) => a.name === "meta.readonly")) {
       errors.push({
         message: `a pick of this field's value help does not fill '${name}' — the text goes stale after a pick (add @ui.valueHelp.fill '${name}', '<a field of ${binding.name}>')`,
         severity: WARNING,

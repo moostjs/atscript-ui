@@ -235,7 +235,10 @@ export interface Customer {
   it, the field validates, and `<AsForm>` emits `change`. A value the field
   already holds is not written again.
 - Fills apply to the field's **own** binding — its `@ui.valueHelp`, else its
-  `@db.rel.FK` help. A binding the field only gets through its type or a chain
+  `@db.rel.FK` help; a fill in an `annotate` block that declares a binding
+  takes the block's. Where the fill is written with no binding, the one a
+  mutating `annotate` block gives the field counts as its own (since
+  0.1.214). A binding the field only gets through its type or a chain
   reference takes no fills (the names are siblings of the declaring
   interface), and fills are not passed through references. `extends` keeps
   them.
@@ -262,10 +265,15 @@ export interface Customer {
 The compiler checks that `local` is a top-level scalar field of the host (not
 the bound field), that `targetField` is a top-level scalar field of the
 dictionary, and that their types match. An `annotate` entry that replaces the
-binding re-checks the field's fills and columns against the new dictionary.
-Fills are refused on a field of an inline structure and in an `annotate … as`
-copy. The editor completes `local` with the host's fields and `targetField`
-with the dictionary's.
+field's own binding re-checks the fills and columns written with it against
+the new dictionary. A fill or column of a field bound only by a block is
+checked where it is written, against that block's dictionary, and reported
+once (since 0.1.214). Fills are refused on a field of an inline structure and
+in an `annotate … as` copy. The editor completes `local` with the host's
+fields and `targetField` with the dictionary's. It looks the dictionary up by
+name in the file the annotation is written in, while the compiler resolves it
+where the binding is written: for a binding a block in another file gives,
+import the dictionary in the annotation's file too to get completion.
 
 ::: warning Changed in 0.1.191
 A pick writes a `@meta.readonly` fill target, and the compiler no longer
@@ -301,8 +309,9 @@ inline filter dropdown (since 0.1.207) and the form's
 fields, in this order, instead of the dictionary's key / label / description
 view. The form's combobox and dropdown keep key, label and description; the combobox also shows the key members listed as columns
 next to each key (see [Columns tell rows apart](#columns-tell-rows-apart)).
-Like fills, columns belong to the field's own binding (or FK
-help); unlike fills, they travel with the binding through references.
+Like fills, columns belong to the field's binding (see
+[A pick fills other fields](#a-pick-fills-other-fields-ui-valuehelp-fill));
+unlike fills, they travel with the binding through references.
 
 ```atscript
 @ui.valueHelp City, 'id'
@@ -344,6 +353,10 @@ unless a host reference pins the other member to a host field that holds it
 (`@ui.form.type 'select'` or `'radio'`) shows no columns, so it keeps the
 warning. Other ways to satisfy the rule are a literal pin in the filter and
 a [host field a fill writes back](#values-of-the-form-narrow-the-picker).
+The check reads the field as the runtime does: a column, a write-back fill or
+a `@ui.form.type` / `@ui.type` that a mutating `annotate` block or the
+field's type gives it counts, and a binding a later block replaces or resets
+gets no warning (since 0.1.214).
 
 ::: warning Changed in 0.1.191
 A composite-key member listed as a `@ui.valueHelp.column` no longer draws the
@@ -546,8 +559,9 @@ assigneeId?: User.id
 ```
 
 The compiler checks that the field has a binding of its own (`@ui.valueHelp`
-or `@db.rel.FK`) and that the label is a string field of its dictionary; the
-editor completes the dictionary's fields and jumps to them. Like
+or `@db.rel.FK`; since 0.1.214 also one a mutating `annotate` block gives it)
+and that the label is a string field of its dictionary; the editor completes
+the dictionary's fields and jumps to them. Like
 `@ui.valueHelp.column`, it is passed through references.
 
 Custom controls and custom tables read the same texts: a form's
@@ -589,11 +603,13 @@ The arrangements are those of [`@ui.dict.label`](#a-code-with-its-text-ui-dict-l
   computes, is filled too (since 0.1.191), so the label shows the picked text
   at once. A `@meta.readonly` field is never picked, so it gets no warning
   (since 0.1.212). Since 0.1.213 the check also counts the `@meta.readonly`
-  that a mutating `annotate` block gives the field. For a `@ui.valueLabel`
-  written on the field itself, it also counts the fills a block gives it, and a
-  block's fills replace the field's own, as they do at runtime. A
-  `@ui.valueLabel` written inside an `annotate` block sees the field's own fills
-  and that block's.
+  that a mutating `annotate` block gives the field. Since 0.1.214, wherever
+  the `@ui.valueLabel` is written, the check reads the binding and the fills
+  every mutating `annotate` block gives the field, as the runtime does: a
+  block's fills replace the field's own and an earlier block's. A
+  `@ui.valueLabel` written in a block on a field the interface inherits, or
+  in an `annotate … as` copy, sees only the field's own fills and that
+  block's.
 - The text field is a sibling in the declaring interface, so the annotation is
   not passed through references.
 

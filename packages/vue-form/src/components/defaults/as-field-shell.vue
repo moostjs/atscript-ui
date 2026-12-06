@@ -11,11 +11,17 @@ import { useEditingHold } from "../../composables/_editing-hold";
 import { isTriState } from "../../composables/_shape";
 
 // AsFieldShell is a Tier-2 default — public, importable by consumers,
-// but not auto-resolved. It is always mounted as a child of an AsField
-// default — `inputId`, `errorId`, `descId` are populated by AsField
-// (see as-field.vue § "Stable a11y ids"). No fallbacks needed.
+// but not auto-resolved. It is normally mounted by an AsField default,
+// which populates `inputId`, `errorId`, `descId` (see as-field.vue
+// § "Stable a11y ids"); a standalone mount passes them. No fallbacks needed.
 const props = defineProps<
-  TAsComponentProps & {
+  Omit<TAsComponentProps, "displayText"> & {
+    /**
+     * Not read by the shell; optional so a standalone mount needs none (since
+     * 0.1.214). Declared, not omitted: a control's `v-bind="$props"` must not
+     * turn it into a DOM attribute.
+     */
+    displayText?: TAsComponentProps["displayText"];
     fieldClass?: string;
     /** Suppress all default chrome (label/description/clear/placeholder) — for fields with inline headers (e.g. checkbox). */
     chromeless?: boolean;

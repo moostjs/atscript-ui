@@ -108,13 +108,34 @@ async function compile(
     plugins: [tsPlugin(), dbPlugin(), uiPlugin()],
   });
   const doc = repo.getDoc(`file://${join(rootDir, "t.as")}`)!;
-  const messages = doc
-    .getDiagMessages()
-    .map((m) => `${Number(m.severity) === 1 ? "E" : "W"}: ${m.message}`);
-  return { doc, messages, text };
+  return { doc, messages: doc.getDiagMessages().map(messageText), text };
 }
 
+const messageText = (m: { severity?: unknown; message: string }) =>
+  `${Number(m.severity) === 1 ? "E" : "W"}: ${m.message}`;
+
 const msgs = async (body: string) => (await compile(body)).messages;
+
+/** The messages of each of several files built together; `./dict` holds the dictionaries. */
+async function msgsOf(files: Record<string, string>): Promise<Record<string, string[]>> {
+  const rootDir = mkdtempSync(join(tmpdir(), "ui-vh-"));
+  writeFileSync(join(rootDir, "dict.as"), DICT);
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(rootDir, name), text);
+  const repo = await build({
+    rootDir,
+    entries: Object.keys(files),
+    plugins: [tsPlugin(), dbPlugin(), uiPlugin()],
+  });
+  return Object.fromEntries(
+    Object.keys(files).map((name) => [
+      name,
+      repo
+        .getDoc(`file://${join(rootDir, name)}`)!
+        .getDiagMessages()
+        .map(messageText),
+    ]),
+  );
+}
 
 describe("@ui.valueHelp diagnostics", () => {
   it("accepts a valid binding with a pinned composite key", async () => {
@@ -1155,6 +1176,96 @@ export interface Quote {
     expect(errorsOf(m)).toEqual([]);
   });
 
+  it("a key member a mutating annotate block shows as a column tells the rows apart (VH6)", async () => {
+    const m = await msgs(`
+export interface Office {
+    @ui.valueHelp City, 'code'
+    city?: string
+}
+annotate Office {
+    @ui.valueHelp.column 'country'
+    city
+}`);
+    expect(m).toEqual([]);
+  });
+
+  it("a fill a mutating annotate block gives writes a host-pinned key member back (VH6)", async () => {
+    const m = await msgs(`
+export interface Office {
+    country?: string
+    @ui.valueHelp City, 'code', \`country = Office.country\`
+    city?: string
+}
+annotate Office {
+    @ui.valueHelp.fill 'country', 'country'
+    city
+}`);
+    expect(m).toEqual([]);
+  });
+
+  it("a mutating annotate block that makes the field a dropdown keeps the warning (VH6)", async () => {
+    const m = await msgs(`
+export interface Office {
+    @ui.valueHelp City, 'code'
+    @ui.valueHelp.column 'country'
+    city?: string
+}
+annotate Office {
+    @ui.form.type 'select'
+    city
+}`);
+    expect(m.filter((x) => x.includes("values may repeat"))).toHaveLength(1);
+    expect(errorsOf(m)).toEqual([]);
+  });
+
+  it("a dropdown the field's type makes it keeps the warning (VH6)", async () => {
+    const m = await msgs(`
+@ui.form.type 'select'
+export type CityCode = string
+export interface Office {
+    @ui.valueHelp City, 'code'
+    @ui.valueHelp.column 'country'
+    city?: CityCode
+}`);
+    expect(m.filter((x) => x.includes("values may repeat"))).toHaveLength(1);
+    expect(errorsOf(m)).toEqual([]);
+  });
+
+  it("a binding a later block replaces draws no warning: no picker shows it (VH6)", async () => {
+    const m = await msgs(`
+export interface Office {
+    @ui.valueHelp City, 'code'
+    @ui.valueHelp.column 'name'
+    city?: string
+}
+annotate Office {
+    @ui.valueHelp Country, 'code'
+    @ui.valueHelp.column 'name'
+    city
+}`);
+    expect(m).toEqual([]);
+  });
+
+  it("a nested annotate entry is read on its own annotations (VH6)", async () => {
+    // `city` shows the other key member as a column, `town` does not
+    const m = await msgs(`
+export interface Office {
+    addr?: {
+        city?: string
+        town?: string
+    }
+}
+annotate Office {
+    @ui.valueHelp City, 'code'
+    @ui.valueHelp.column 'country'
+    addr.city
+    @ui.valueHelp City, 'code'
+    addr.town
+}`);
+    expect(m.filter((x) => x.includes("values may repeat"))).toHaveLength(1);
+    expect(errorsOf(m)).toEqual([]);
+  });
+
   it("a dictionary bound from its own interface: the right-hand side is the host", async () => {
     const m = await msgs(`
 @db.table 'employees'
@@ -1508,9 +1619,8 @@ annotate Customer {
     expect(m).not.toContain("needs a binding");
   });
 
-  it("an annotate entry replacing the binding re-checks the field's fills and columns", async () => {
-    const m = (
-      await msgs(`
+  it("an annotate entry replacing the binding re-checks the field's fills and columns, once, at the entry", async () => {
+    const { doc, messages, text } = await compile(`
 export interface Customer {
     @ui.valueHelp City, 'code'
     @ui.valueHelp.fill 'cityName', 'name'
@@ -1521,12 +1631,235 @@ export interface Customer {
 annotate Customer {
     @ui.valueHelp Country, 'code'
     city
-}`)
-    ).join("\n");
-    expect(m).toContain(
-      "@ui.valueHelp.column 'population' of this field: Field 'population' does not exist on 'Country'",
-    );
-    expect(m).not.toContain("@ui.valueHelp.fill 'cityName', 'name' of this field");
+}`);
+    // the fill passes: Country has a `name` too
+    expect(errorsOf(messages)).toEqual([
+      "E: @ui.valueHelp.column 'population' of this field: Field 'population' does not exist on 'Country'",
+    ]);
+    const error = doc.getDiagMessages().find((d) => Number(d.severity) === 1)!;
+    expect(error.range.start.line).toBe(at(text, "@ui.valueHelp Country").line);
+  });
+
+  it("FL1: a binding a mutating annotate block gives the field counts, and the fills are checked against it", async () => {
+    // WHY: the block's binding is in the field's runtime metadata, and so are the inline fills.
+    const m = await msgs(`
+export interface Office {
+    @ui.valueHelp.fill 'cityName', 'name'
+    @ui.valueHelp.fill 'cityPop', 'nope'
+    city?: string
+    cityName?: string
+    cityPop?: number
+}
+annotate Office {
+    @ui.valueHelp City, 'code'
+    city
+}`);
+    // (once, on the fill: the block's binding does not re-check a fill of a field unbound inline)
+    expect(errorsOf(m)).toEqual(["E: Field 'nope' does not exist on 'City'"]);
+  });
+
+  it("FL1: a fill in one block takes the binding another block gives the field", async () => {
+    const m = await msgs(`
+export interface Office {
+    city?: string
+    cityName?: string
+}
+annotate Office {
+    @ui.valueHelp.fill 'cityName', 'name'
+    city
+}
+annotate Office {
+    @ui.valueHelp City, 'code'
+    city
+}`);
+    expect(errorsOf(m)).toEqual([]);
+  });
+
+  it("FL1 / CL1: a block's binding resolves its dictionary in the block's file", async () => {
+    // WHY: the file declaring the fill and column does not import the dictionary the block binds.
+    const m = await msgsOf({
+      "a.as": `
+export interface Office {
+    @ui.valueHelp.fill 'cityName', 'nope'
+    @ui.valueHelp.column 'nope2'
+    city?: string
+    cityName?: string
+}`,
+      "b.as": `
+import { Office } from './a'
+import { City } from './dict'
+annotate Office {
+    @ui.valueHelp City, 'code'
+    city
+}`,
+    });
+    expect(errorsOf(m["a.as"])).toEqual([
+      "E: Field 'nope' does not exist on 'City'",
+      "E: Field 'nope2' does not exist on 'City'",
+    ]);
+    expect(errorsOf(m["b.as"])).toEqual([]);
+  });
+
+  it("FL1 / LB1: a block's binding is not read as a same-named interface of the declaring file", async () => {
+    const m = await msgsOf({
+      "a.as": `
+export interface City {
+    @meta.id
+    id: string
+}
+export interface Office {
+    @ui.valueHelp.fill 'cityName', 'name'
+    @ui.valueHelp.label 'name'
+    city?: string
+    cityName?: string
+}`,
+      "b.as": `
+import { Office } from './a'
+import { City } from './dict'
+annotate Office {
+    @ui.valueHelp City, 'code'
+    city
+}`,
+    });
+    expect(errorsOf(m["a.as"])).toEqual([]);
+    expect(errorsOf(m["b.as"])).toEqual([]);
+  });
+
+  it("FL3: a block's fill is checked against the field's own binding in the field's file", async () => {
+    // WHY: the block's file does not import the dictionary the field's own binding names.
+    const m = await msgsOf({
+      "a.as": `
+import { City } from './dict'
+export interface Office {
+    @ui.valueHelp City, 'code'
+    city?: string
+    cityName?: string
+}`,
+      "b.as": `
+import { Office } from './a'
+annotate Office {
+    @ui.valueHelp.fill 'cityName', 'nope'
+    city
+}`,
+    });
+    expect(errorsOf(m["a.as"])).toEqual([]);
+    expect(errorsOf(m["b.as"])).toEqual(["E: Field 'nope' does not exist on 'City'"]);
+  });
+
+  it("FL1: a binding the field only gets through its type still takes no fills, also in the editor", async () => {
+    const { doc, messages } = await compile(`
+@ui.valueHelp City, 'code'
+export type CityCode = string
+export interface Office {
+    @ui.valueHelp.fill 'cityName', 'name'
+    city?: CityCode
+    cityName?: string
+}`);
+    expect(errorsOf(messages)).toEqual([
+      "E: @ui.valueHelp.fill needs a binding of this field's own (@ui.valueHelp or @db.rel.FK)",
+    ]);
+    const fill = doc.annotations.find((a) => a.name === "ui.valueHelp.fill")!;
+    expect(getQueryScope(fill.args[1], doc)).toBeUndefined();
+  });
+
+  it("a block that re-binds the field and replaces its fills checks only the block's fills", async () => {
+    // WHY: at runtime the block's fills replace the inline ones: the inline fill is dead.
+    const m = await msgs(`
+export interface Office {
+    @ui.valueHelp City, 'code'
+    @ui.valueHelp.fill 'cityPop', 'population'
+    city?: string
+    cityPop?: number
+    cityName?: string
+}
+annotate Office {
+    @ui.valueHelp Country, 'code'
+    @ui.valueHelp.fill 'cityName', 'name'
+    city
+}`);
+    expect(errorsOf(m)).toEqual([]);
+  });
+
+  it("a block that resets the binding leaves the inline fills to the inline binding", async () => {
+    const m = await msgs(`
+export interface Office {
+    @ui.valueHelp City, 'code'
+    @ui.valueHelp.fill 'cityName', 'name'
+    city?: string
+    cityName?: string
+}
+annotate Office {
+    @annotate.reset 'ui.valueHelp'
+    city
+}`);
+    expect(errorsOf(m)).toEqual([]);
+  });
+
+  it("a block on an interface that inherits the field re-checks the base's fills at the block", async () => {
+    // WHY: the block writes the inheriting interface's field, not the base's: the base's fill
+    // has no binding (FL1), and the block's binding re-checks it.
+    const m = await msgs(`
+export interface Base {
+    @ui.valueHelp.fill 'cityName', 'nope'
+    city?: string
+    cityName?: string
+}
+export interface Item extends Base {}
+annotate Item {
+    @ui.valueHelp City, 'code'
+    city
+}`);
+    expect(errorsOf(m)).toEqual([
+      "E: @ui.valueHelp.fill needs a binding of this field's own (@ui.valueHelp or @db.rel.FK)",
+      "E: @ui.valueHelp.fill 'cityName', 'nope' of this field: Field 'nope' does not exist on 'City'",
+    ]);
+  });
+
+  it("a block on an inheriting interface re-checks a base fill a block on the base binds", async () => {
+    // WHY: the base's fill is right for the base's binding (City) and checked there; the
+    // inheriting interface's block re-binds its copy of the field to Country.
+    const m = await msgs(`
+export interface Base {
+    @ui.valueHelp.fill 'cityCountry', 'country'
+    city?: string
+    cityCountry?: string
+}
+annotate Base {
+    @ui.valueHelp City, 'code'
+    city
+}
+export interface Item extends Base {}
+annotate Item {
+    @ui.valueHelp Country, 'code'
+    city
+}`);
+    expect(errorsOf(m)).toEqual([
+      "E: @ui.valueHelp.fill 'cityCountry', 'country' of this field: Field 'country' does not exist on 'Country'",
+    ]);
+  });
+
+  it("a block on an `annotate … as` copy re-checks a fill a block on the original binds", async () => {
+    const m = await msgs(`
+export interface Office {
+    @ui.valueHelp.fill 'cityPop', 'population'
+    city?: string
+    cityPop?: number
+}
+annotate Office {
+    @ui.valueHelp City, 'code'
+    city
+}
+annotate Office as OfficeView {
+    @meta.label 'City'
+    city
+}
+annotate OfficeView {
+    @ui.valueHelp Country, 'code'
+    city
+}`);
+    expect(errorsOf(m)).toEqual([
+      "E: @ui.valueHelp.fill 'cityPop', 'population' of this field: Field 'population' does not exist on 'Country'",
+    ]);
   });
 });
 
@@ -1567,6 +1900,22 @@ annotate Customer {
     country
 }`);
     expect(m).toEqual([]);
+  });
+
+  it("CL1 / CL2: a binding a mutating annotate block gives the field counts; a column is checked once, where it is written", async () => {
+    const { doc, messages, text } = await compile(`
+export interface Office {
+    @ui.valueHelp.column 'name'
+    @ui.valueHelp.column 'nope'
+    city?: string
+}
+annotate Office {
+    @ui.valueHelp City, 'code'
+    city
+}`);
+    expect(errorsOf(messages)).toEqual(["E: Field 'nope' does not exist on 'City'"]);
+    const error = doc.getDiagMessages().find((d) => Number(d.severity) === 1)!;
+    expect(error.range.start.line).toBe(at(text, "'nope'").line);
   });
 });
 
@@ -1615,6 +1964,21 @@ export interface Customer {
     expect(m).toContain('("arrangement") must be one of [textKey, keyText, text]');
     expect(m).toContain("@ui.valueHelp.label needs a binding of this field's own");
     expect(m.split("\n").filter((x) => x.startsWith("E"))).toHaveLength(5);
+  });
+
+  it("LB1: a binding a mutating annotate block gives the field counts, also in the editor", async () => {
+    const { doc, messages } = await compile(`
+export interface Office {
+    @ui.valueHelp.label 'name'
+    city?: string
+}
+annotate Office {
+    @ui.valueHelp City, 'code'
+    city
+}`);
+    expect(errorsOf(messages)).toEqual([]);
+    const label = doc.annotations.find((a) => a.name === "ui.valueHelp.label")!;
+    expect(getQueryScope(label.args[0], doc)?.unqualifiedTarget).toBe("City");
   });
 
   it("is documented, prop-only, and completes, hovers and jumps as a field of the dictionary", async () => {
@@ -1706,10 +2070,24 @@ annotate Customer {
     @ui.valueHelp.column 'population'
     city
 }`;
+  // the fill and column inline, the binding from a mutating block (since 0.1.214)
+  const BLOCK_BOUND = `
+export interface Customer {
+    country: string
+    @ui.valueHelp.fill 'cityName', 'name'
+    @ui.valueHelp.column 'population'
+    city?: string
+    cityName?: string
+}
+annotate Customer {
+    @ui.valueHelp City, 'code', \`country = Customer.country\`
+    city
+}`;
 
   for (const [where, source] of [
     ["inline", INLINE],
     ["in an annotate entry", ANNOTATED],
+    ["bound by a mutating annotate block", BLOCK_BOUND],
   ] as const) {
     describe(where, () => {
       it("the filter offers the host after an operator and its fields after `Host.`", async () => {
@@ -2029,6 +2407,68 @@ annotate Office {
     ).filter((x) => x.includes("goes stale"));
     expect(w).toHaveLength(1);
     expect(w[0]).toContain("does not fill 'townName'");
+  });
+
+  it("VL3: a label written in one block sees a fill another block gives the field", async () => {
+    // WHY: the field's runtime metadata holds every block's entries: block B's fill writes the text.
+    const m = await msgs(`
+export interface Office {
+    @ui.valueHelp City, 'code'
+    city?: string
+    cityName?: string
+}
+annotate Office {
+    @ui.valueLabel 'cityName'
+    city
+}
+annotate Office {
+    @ui.valueHelp.fill 'cityName', 'name'
+    city
+}`);
+    expect(m.filter((x) => x.includes("goes stale"))).toEqual([]);
+    expect(errorsOf(m)).toEqual([]);
+  });
+
+  it("VL3: a label written in one block sees a later block's fills replace the ones that wrote it", async () => {
+    // WHY: at runtime block B's fills replace the field's own: nothing writes cityName any more.
+    const w = (
+      await msgs(`
+export interface Office {
+    @ui.valueHelp City, 'code'
+    @ui.valueHelp.fill 'cityName', 'name'
+    city?: string
+    cityName?: string
+    cityCountry?: string
+}
+annotate Office {
+    @ui.valueLabel 'cityName'
+    city
+}
+annotate Office {
+    @ui.valueHelp.fill 'cityCountry', 'country'
+    city
+}`)
+    ).filter((x) => x.includes("goes stale"));
+    expect(w).toHaveLength(1);
+    expect(w[0]).toContain("does not fill 'cityName'");
+  });
+
+  it("VL3: a field bound only by a mutating annotate block warns for a text no pick fills", async () => {
+    // WHY: the block's binding is in the field's runtime metadata: a pick changes the code.
+    const w = (
+      await msgs(`
+export interface Office {
+    @ui.valueLabel 'cityName'
+    city?: string
+    cityName?: string
+}
+annotate Office {
+    @ui.valueHelp City, 'code'
+    city
+}`)
+    ).filter((x) => x.includes("goes stale"));
+    expect(w).toHaveLength(1);
+    expect(w[0]).toContain("does not fill 'cityName'");
   });
 });
 

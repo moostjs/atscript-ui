@@ -28,12 +28,12 @@ pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescrip
 
 ### Ecosystem versions
 
-The packages peer on the ecosystem release they were built against. The ranges published by 0.1.213:
+The packages peer on the ecosystem release they were built against. The ranges published by 0.1.214:
 
 | Peer                                                                                      | Range      |
 | ----------------------------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                        | `^0.2.37`  |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                               | `^0.1.216` |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                        | `^0.2.38`  |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                               | `^0.1.217` |
 | `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.4.2`   |
 | `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                     | `^0.7.16`  |
 | `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                         | `^0.8.11`  |
@@ -53,6 +53,14 @@ dependencies, installed and upgraded with the package that needs them:
 version as `@atscript/vue-form`. `@atscript/vue-form` lists
 `@atscript/typescript` as a peer, the package your generated `.as` types come
 from.
+
+When upgrading from 0.1.213 or earlier (to 0.1.214):
+
+- Changed: the packages need `@atscript/db`, `@atscript/db-client` and `@atscript/moost-db` 0.1.217 and `@atscript/core` / `@atscript/typescript` (and `unplugin-atscript`) 0.2.38 (see [Ecosystem versions](#ecosystem-versions)): the value-help checks below read a field's annotations through them. Update the Atscript VS Code extension to 0.2.38 too, as it bundles `@atscript/core`. An older one ignores the core option these checks use to leave out a field's type and chain layer, so the editor, unlike the command line, counts a binding a field only gets through its type or a chain reference: there, a fill, column or label on such a field misses the "needs a binding" error, and the stale-text warning can show for it.
+- Fixed: the warning that a `@ui.valueLabel` text goes stale after a pick reads what every mutating `annotate` block gives the field, wherever the label is written, as the runtime does. A fill in another block than the label's now counts (no warning). A later block whose fills replace the one that wrote the text now warns, and so does a field that only a block binds, when no pick fills its text. See [Keep the text current](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel).
+- Fixed: the "values may repeat in the picker" warning counts a `@ui.valueHelp.column`, a write-back `@ui.valueHelp.fill` and a `@ui.form.type` / `@ui.type` that a mutating `annotate` block or the field's type gives it. A key member a block shows as a column, or writes back from the picked row, no longer draws the warning; a block or type that makes the field a `select` or `radio` now draws it. A binding a later block replaces or resets gets no warning (no picker shows it), and a nested `annotate` entry (`addr.city`) counts its own columns. See [Columns tell rows apart](/forms/references#columns-tell-rows-apart).
+- Fixed: `@ui.valueHelp.fill`, `@ui.valueHelp.column` and `@ui.valueHelp.label` on a field that a mutating `annotate` block binds (with no binding where they are written) no longer fail with "needs a binding of this field's own". They take the block's binding and are checked against its dictionary, so a wrong dictionary field is reported instead — once, where it is written (before, a wrong column or fill was also reported on the block's `@ui.valueHelp`). The editor completes, hovers and jumps to that dictionary's fields (for a block in another file, only when the annotation's own file imports the dictionary too). A binding the field only gets through its type or a chain reference still takes none. A binding's dictionary is resolved in the file the binding is written in, so a fill, column or label in another file is checked against that dictionary (before, a fill in a block whose file does not import the field's dictionary went unchecked). See [A pick fills other fields](/forms/references#a-pick-fills-other-fields-ui-valuehelp-fill).
+- Fixed: `AsFieldShell` mounted on its own without `displayText` no longer makes Vue warn `Missing required prop: "displayText"` in development. The shell never reads it, so it is optional on the shell, as `statusId` is; `TAsComponentProps`, the props a control gets, still requires it. See [`AsFieldShell` slots](/api/vue-form#asfieldshell-slots).
 
 When upgrading from 0.1.212 or earlier (to 0.1.213):
 

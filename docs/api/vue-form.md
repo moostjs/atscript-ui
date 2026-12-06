@@ -274,6 +274,11 @@ sibling — the input shows the code with its text while the field is not focuse
 one of its slots is how a custom field keeps the standard label / error /
 status layout while replacing one part of it.
 
+The shell takes the props of the field it wraps (`TAsComponentProps`, so a
+custom control can pass its own with `v-bind="$props"`). Mounted on its own, it
+needs neither `displayText` (optional on the shell since 0.1.214, as the shell
+never reads it) nor `statusId` (it falls back to `` `${inputId}-status` ``).
+
 | Slot          | Slot props                                                | Renders                                                                                                                                                 |
 | ------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | default       | `{ inputId, errorId, descId }`                            | The control itself, inside the input row (a lone root fills the row; with the UnoCSS preset, `flex-none` on it keeps its content width, since 0.1.182). |
