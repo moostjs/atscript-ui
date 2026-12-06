@@ -716,6 +716,12 @@ export interface ProductForm {
 }
 ```
 
+In an interface or type that is not a `@db.table` / `@db.view`, the compiler
+warns on a field declared by reference that misses `@db.json` /
+`@db.encrypted` on an array, or `@db.patch.strategy 'merge'`, when its target
+carries it. On a type embedded in a table, where restating would change that
+table's storage, declare the field's type directly instead.
+
 ### `$cas` needs a populated integer version
 
 `$cas` only lifts when the baseline version is an integer (a non-empty
