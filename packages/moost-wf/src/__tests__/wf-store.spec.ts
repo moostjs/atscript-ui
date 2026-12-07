@@ -1,4 +1,4 @@
-import type { WfState } from "@prostojs/wf/outlets";
+import type { WfState } from "@moostjs/event-wf";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { setupStore } from "./helpers";

@@ -4,7 +4,7 @@ import {
 } from "@atscript/typescript/utils";
 import { createUiTexts } from "@atscript/ui";
 import { DynamicFieldResolver } from "@atscript/ui-fns";
-import { HandleStateStrategy, WfStateStoreMemory } from "@prostojs/wf/outlets";
+import { HandleStateStrategy, WfStateStoreMemory } from "@moostjs/event-wf";
 import { EventContext, run, useLocale } from "@wooksjs/event-core";
 import { createHttpApp, useAcceptLanguage } from "@wooksjs/event-http";
 import { createWfApp, useWfState } from "@wooksjs/event-wf";

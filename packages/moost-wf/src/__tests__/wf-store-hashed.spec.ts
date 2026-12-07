@@ -1,4 +1,4 @@
-import { HandleStateStrategy, hashWfHandle, type WfState } from "@prostojs/wf/outlets";
+import { HandleStateStrategy, hashWfHandle, type WfState } from "@moostjs/event-wf";
 import { createHttpApp } from "@wooksjs/event-http";
 import { createWfApp } from "@wooksjs/event-wf";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
