@@ -42,6 +42,17 @@ describe("serializeFormSchema", () => {
     }
   });
 
+  it("an `annotate … as` copy ships its own texts only, not its original's", async () => {
+    // the copy exists to replace the original's (e.g. English) texts; a root ref to the
+    // original would put them back on the wire, and no client reads a form's root ref
+    const { AppLoginForm } = await import("./fixtures/wf-forms.as");
+
+    const schema = serializeFormSchema(AppLoginForm) as TSerializedAnnotatedType;
+    expect(schema.ref).toBeUndefined();
+    expect(schema.metadata?.["meta.label"]).toBe("Sign in");
+    expect(JSON.stringify(schema)).not.toContain('"Login"');
+  });
+
   describe("shallow ref for FK fields (refDepth: 0.5)", () => {
     it("emits roleId.ref with target identity and metadata, no nested body", async () => {
       const { InviteStartFormFixture } = await import("./fixtures/wf-forms.as");

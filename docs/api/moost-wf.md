@@ -162,7 +162,7 @@ async login() {
 
 ### `serializeFormSchema(type, opts?)`
 
-Cached per-type serializer for `inputRequired.payload`. Drops `@wf.context.pass` from the output (server-only) and ships FK fields with shallow refs (`refDepth: 0.5`) so clients can resolve value-help without dragging full target trees onto the wire.
+Cached per-type serializer for `inputRequired.payload`. Drops `@wf.context.pass` from the output (server-only) and ships FK fields with shallow refs (`refDepth: 0.5`) so clients can resolve value-help without dragging full target trees onto the wire. The form itself ships without a ref, so a form declared as `annotate Original as Copy` carries only its own texts.
 
 ```typescript
 function serializeFormSchema(type: TAtscriptAnnotatedType, opts?: SerializeFormSchemaOpts): unknown;

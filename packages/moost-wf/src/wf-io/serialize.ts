@@ -33,7 +33,9 @@ export interface SerializeFormSchemaOpts {
  * included, but the target's structural body (`kind`, `props`, etc.) is
  * omitted. This is sufficient for client pickers to resolve value-help
  * endpoints without dragging the full target tree onto the wire. See the
- * `wf-serialize-shallow-ref` design for rationale.
+ * `wf-serialize-shallow-ref` design for rationale. The form itself ships
+ * without a ref: a form declared as `annotate Original as Copy` would
+ * otherwise carry its original's form-level texts, which no client reads.
  */
 export function serializeFormSchema(
   type: TAtscriptAnnotatedType,
@@ -41,10 +43,11 @@ export function serializeFormSchema(
 ): unknown {
   let schema = schemaCache.get(type);
   if (!schema) {
-    schema = serializeAnnotatedType(type, {
+    const { ref: _ref, ...form } = serializeAnnotatedType(type, {
       ignoreAnnotations: [WF_CONTEXT_PASS],
       refDepth: 0.5,
     });
+    schema = form;
     schemaCache.set(type, schema);
   }
   const translation = opts?.translate === false ? undefined : currentTranslation();

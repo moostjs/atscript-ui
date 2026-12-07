@@ -74,6 +74,13 @@ export interface LoginForm {
     password: string
 }
 
+// An app's copy of a form with its own texts.
+@meta.label 'Sign in'
+export annotate LoginForm as AppLoginForm {
+    @meta.label 'User name'
+    username
+}
+
 @wf.context.pass 'email'
 @wf.context.pass 'token'
 export interface ContextStripForm {
