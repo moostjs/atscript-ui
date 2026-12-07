@@ -128,6 +128,7 @@ describe("meta-cache", () => {
       metaStore: undefined,
       invalidateMeta: () => {},
       getValidator: refuse,
+      preflight: refuse,
       availableActions: refuse,
       getActionForm: async () => null,
       getActionFormTexts: async () => undefined,

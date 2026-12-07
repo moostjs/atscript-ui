@@ -70,7 +70,7 @@
     "@atscript/ui": "workspace:^",
     "@atscript/ui-fns": "workspace:^",
     "@moostjs/event-wf": "catalog:",
-    "@prostojs/wf": "^0.3.0",
+    "@prostojs/wf": "^0.3.3",
     "@uniqu/core": "catalog:",
     "@wooksjs/event-core": "catalog:",
     "@wooksjs/event-http": "catalog:",
