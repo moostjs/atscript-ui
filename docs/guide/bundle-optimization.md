@@ -167,6 +167,29 @@ asPresetVunor({
 
 Add `as-table-cell-value` / `as-row-actions` to the list only if you've replaced those too — by default they still render.
 
+### `<AsWfForm>` with a narrower `:types`
+
+`<AsWfForm>` renders through the default field set unless you pass `:types`, so matching `as-wf-form` safelists the classes of every default field component as companions. A narrower `:types` map takes effect at run time, after the stylesheet was built, so the CSS can't follow it: exclude the default fields no form in the app renders.
+
+```typescript
+asPresetVunor({
+  excludeComponents: [
+    "as-array",
+    "as-date",
+    "as-datetime",
+    "as-decimal",
+    "as-multi-select",
+    "as-ref",
+    "as-select",
+    "as-time",
+    "as-tuple",
+    "as-union",
+  ],
+});
+```
+
+Keep every field component some form still reaches through its type — a field of an excluded type renders unstyled.
+
 ### Replaced a default — shed its styles
 
 You swapped the filter dialog for your own via `controls.filterDialog` (see [Customization](/tables/customization)). Your component now mounts eagerly and carries its own styles; the default's classes are dead weight:
