@@ -1,5 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
+import type { TAsComponentProps } from "@atscript/vue-form";
 
 // Stub the optional `qrcode` peer dep so unit tests don't compute a real
 // QR matrix — we only assert that the returned SVG markup is rendered.
@@ -11,7 +12,14 @@ vi.mock("qrcode", () => ({
 
 import AsQrCode from "../components/as-qr-code.vue";
 
-function baseProps(overrides: Record<string, unknown> = {}) {
+// AsQrCode's props, as its `defineProps` declares them.
+type QrCodeProps = TAsComponentProps<string | undefined> & {
+  size?: number;
+  errorCorrection?: "L" | "M" | "Q" | "H";
+  manualSecret?: boolean;
+};
+
+function baseProps(overrides: Partial<QrCodeProps> = {}): QrCodeProps {
   // Display-only component: model carries the otpauth:// URI; the rest of
   // the prop surface mirrors AsPasswordRules' test shape so the contract
   // stays consistent across wf field defaults.
@@ -23,6 +31,7 @@ function baseProps(overrides: Record<string, unknown> = {}) {
     inputId: "qr-input",
     errorId: "qr-input-err",
     descId: "qr-input-desc",
+    displayText: () => "",
     ...overrides,
   };
 }

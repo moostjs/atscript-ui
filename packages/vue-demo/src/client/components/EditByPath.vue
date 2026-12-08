@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, computed } from "vue";
+import { ref, shallowRef, watch, computed } from "vue";
 import { useRouter } from "vue-router";
 import { AsForm } from "@atscript/vue-form";
 import { createFormDef, deserializeServedType, type FormDef } from "@atscript/ui";
@@ -18,7 +18,7 @@ const saving = ref(false);
 const deleting = ref(false);
 const error = ref<string | null>(null);
 const savedAt = ref<number | null>(null);
-const formDef = ref<FormDef | null>(null);
+const formDef = shallowRef<FormDef | null>(null);
 const record = ref<Record<string, unknown> | null>(null);
 const primaryKeys = ref<readonly string[]>([]);
 const types = createDemoTypes();

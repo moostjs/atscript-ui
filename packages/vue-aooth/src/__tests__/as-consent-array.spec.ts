@@ -1,13 +1,22 @@
 import { mount } from "@vue/test-utils";
-import { defineComponent, h, nextTick, reactive } from "vue";
+import {
+  defineComponent,
+  h,
+  nextTick,
+  reactive,
+  type FunctionalComponent,
+  type PropType,
+} from "vue";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { createFormDef } from "@atscript/ui";
 import { installDynamicResolver } from "@atscript/ui-fns";
-import { AsForm, createDefaultTypes } from "@atscript/vue-form";
+import { AsForm, createDefaultTypes, type TAsComponentProps } from "@atscript/vue-form";
 import AsConsentArray from "../components/as-consent-array.vue";
+import type { AsConsentArrayItem } from "../types";
 
-type ConsentItem = { id: string; text: string; required?: string };
+// AsConsentArray's props, as its `defineProps` declares them.
+type ConsentProps = TAsComponentProps<string[]> & { pendingConsents?: AsConsentArrayItem[] };
 
 // `FORM_STATE_KEY` / `FORM_DATA_KEY` / `FORM_CONTEXT_KEY` are private to
 // `@atscript/vue-form` (intentional — see internal-keys.ts). Without
@@ -19,17 +28,17 @@ type ConsentItem = { id: string; text: string; required?: string };
 // These unit tests cover: rendering, hide-when-empty, model commit on
 // toggle, and the `props.error` fallback path (backend-pushed errors
 // must always surface, regardless of touched state).
-function mountInForm(props: Record<string, unknown>) {
+function mountInForm(props: ConsentProps) {
   const Parent = defineComponent({
-    props: { childProps: { type: Object, required: true } },
+    props: { childProps: { type: Object as PropType<ConsentProps>, required: true } },
     setup(p) {
-      return () => h(AsConsentArray, p.childProps as Record<string, unknown>);
+      return () => h(AsConsentArray, p.childProps);
     },
   });
   return mount(Parent, { props: { childProps: props } });
 }
 
-function baseProps(overrides: Record<string, unknown> = {}) {
+function baseProps(overrides: Partial<ConsentProps> = {}): ConsentProps {
   // `model` must be reactive so v-model-style writes (`props.model.value = X`)
   // trigger re-render. The framework wraps the value in a reactive proxy
   // upstream (as-field.vue § slotModel); mirror that here.
@@ -42,11 +51,12 @@ function baseProps(overrides: Record<string, unknown> = {}) {
     inputId: "consents-input",
     errorId: "consents-input-err",
     descId: "consents-input-desc",
+    displayText: () => "",
     ...overrides,
   };
 }
 
-const sampleConsents: ConsentItem[] = [
+const sampleConsents: AsConsentArrayItem[] = [
   { id: "tos", text: "I accept the terms of service", required: "Terms are mandatory" },
   { id: "privacy", text: "I accept the privacy policy", required: "Privacy is mandatory" },
   { id: "marketing", text: "Send me marketing emails" }, // optional
@@ -93,7 +103,7 @@ describe("AsConsentArray", () => {
     const tos = wrapper.find("input#consents-input-tos");
     await tos.setValue(true);
 
-    expect((props.model as { value: string[] }).value).toEqual(["tos"]);
+    expect(props.model.value).toEqual(["tos"]);
   });
 
   it("untoggling a checked id removes it from the bound array", async () => {
@@ -108,7 +118,7 @@ describe("AsConsentArray", () => {
     const tos = wrapper.find("input#consents-input-tos");
     await tos.setValue(false);
 
-    expect((props.model as { value: string[] }).value).toEqual(["privacy"]);
+    expect(props.model.value).toEqual(["privacy"]);
   });
 
   // Per-item required-error rendering is gated on `useAsField`'s
@@ -123,13 +133,11 @@ describe("AsConsentArray", () => {
 describe("AsConsentArray in a form", () => {
   beforeAll(() => installDynamicResolver());
 
-  const Consent = defineComponent({
-    inheritAttrs: false,
-    setup:
-      (_, { attrs }) =>
-      () =>
-        h(AsConsentArray, { ...attrs, pendingConsents: sampleConsents }),
-  });
+  // AsField hands its control the `TAsComponentProps`; a functional component
+  // that declares no props receives them all as its props.
+  const Consent: FunctionalComponent<TAsComponentProps<string[]>> = (props) =>
+    h(AsConsentArray, { ...props, pendingConsents: sampleConsents });
+  Consent.inheritAttrs = false;
 
   // WHY: a submit ran the form's validator only — an unchecked required consent did not block it.
   it("an unchecked required consent blocks the submit", async () => {

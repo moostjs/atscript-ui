@@ -685,7 +685,7 @@ interface FieldResolver {
     prop: TAtscriptAnnotatedType,
     fnKey: string,
     staticKey: string | undefined,
-    scope: Record<string, unknown>,
+    scope: object,
     opts?: TResolveOptions<T>,
   ): T | undefined;
 
@@ -693,7 +693,7 @@ interface FieldResolver {
     type: TAtscriptAnnotatedType,
     fnKey: string,
     staticKey: string | undefined,
-    scope: Record<string, unknown>,
+    scope: object,
     opts?: TResolveOptions<T>,
   ): T | undefined;
 
@@ -741,16 +741,16 @@ function hasFieldMeta(prop: TAtscriptAnnotatedType, key: string): boolean;
  * Absent both → `false` (visible). `scope` is the fn scope for the field
  * (`{ v, data, context, entry }`); dynamic resolution needs `@atscript/ui-fns`.
  */
-function isFieldHidden(prop: TAtscriptAnnotatedType, scope: Record<string, unknown>): boolean;
+function isFieldHidden(prop: TAtscriptAnnotatedType, scope: object): boolean;
 
 /** A field's own disabled state: `@ui.form.fn.disabled`, else `@ui.form.disabled`; `false` without both. */
-function isFieldDisabled(prop: TAtscriptAnnotatedType, scope: Record<string, unknown>): boolean;
+function isFieldDisabled(prop: TAtscriptAnnotatedType, scope: object): boolean;
 
 /**
  * A field's own read-only state: always for a field the server owns (`FormFieldDef.derived`),
  * else `@ui.form.fn.readonly`, else `@meta.readonly`; `false` without them.
  */
-function isFieldReadonly(field: FormFieldDef, scope: Record<string, unknown>): boolean;
+function isFieldReadonly(field: FormFieldDef, scope: object): boolean;
 ```
 
 `resolveStatic` is exposed so dynamic resolvers (in `ui-fns`) can fall back to it without duplicating logic. `hasFieldMeta` and `isFieldHidden` are shared by `AsField` and vue-form's [`useAsVisibleFields`](/api/vue-form#useasvisiblefields-fields). `isFieldDisabled` and `isFieldReadonly` are the flags `<AsField>` and the fn `entry` ([`buildFieldEntry`](/api/ui-fns#buildfieldentry-field-basescope-path-opts)) read — a field's own, not an enclosing field's lock. All four are re-exported from `@atscript/vue-form` for container-renderer code.
@@ -763,7 +763,7 @@ Resolve `@ui.form.attr` and the dynamic `@ui.form.fn.attr` counterpart into a si
 function parseStaticAttrs(value: unknown): Record<string, unknown> | undefined;
 function resolveAttrs(
   prop: TAtscriptAnnotatedType,
-  scope: Record<string, unknown>,
+  scope: object,
   keys?: { staticKey?: string; fnKey?: string },
 ): Record<string, unknown> | undefined;
 ```
@@ -1514,7 +1514,7 @@ function parseStaticOptions(
 ): TFormEntryOptions[] | undefined;
 function resolveOptions(
   prop: TAtscriptAnnotatedType,
-  scope: Record<string, unknown>,
+  scope: object,
   labelsFrom?: TAtscriptAnnotatedType,
   t?: UiT, // words the default boolean labels (pass `useAsLocale().t` from a component)
   text?: (text: string) => string | undefined, // translates `@ui.form.options` / `@ui.literalLabel` labels

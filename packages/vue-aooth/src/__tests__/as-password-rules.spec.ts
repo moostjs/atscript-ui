@@ -1,12 +1,17 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { defineComponent, h, nextTick, ref } from "vue";
-import { provideAsLocale } from "@atscript/vue-form";
+import { provideAsLocale, type TAsComponentProps } from "@atscript/vue-form";
 import AsPasswordRules from "../components/as-password-rules.vue";
+import type { AsPasswordRulesPolicy } from "../types";
 
-type Policy = { rule: string; description?: string; errorMessage?: string };
+// AsPasswordRules' props, as its `defineProps` declares them.
+type PasswordRulesProps = TAsComponentProps & {
+  policies?: AsPasswordRulesPolicy[];
+  password?: string;
+};
 
-function baseProps(overrides: Record<string, unknown> = {}) {
+function baseProps(overrides: Partial<PasswordRulesProps> = {}): PasswordRulesProps {
   // Display-only component: `model` is unused, but `TAsComponentProps`
   // requires it. Mirror the AsConsentArray test shape so the prop surface
   // stays consistent across sibling aooth components.
@@ -18,6 +23,7 @@ function baseProps(overrides: Record<string, unknown> = {}) {
     inputId: "pwrules-input",
     errorId: "pwrules-input-err",
     descId: "pwrules-input-desc",
+    displayText: () => "",
     ...overrides,
   };
 }
@@ -27,7 +33,7 @@ describe("AsPasswordRules", () => {
     // WHY: the contract is one visible row per backend-supplied policy.
     // A mismatch silently hides rules from the user, so they can't tell
     // why their password is being rejected.
-    const policies: Policy[] = [
+    const policies: AsPasswordRulesPolicy[] = [
       { rule: "(p) => p.length >= 8", description: "Minimum length 8" },
       { rule: "(p) => /\\d/.test(p)", description: "At least one digit" },
       { rule: "(p) => /[A-Z]/.test(p)", description: "At least one uppercase letter" },
@@ -47,7 +53,9 @@ describe("AsPasswordRules", () => {
   it("marks a rule as passed when the password matches", () => {
     // WHY: the FNPool deserialize-and-call IS the entire component. If
     // it's broken, EVERY render is wrong and users get no feedback.
-    const policies: Policy[] = [{ rule: "(p) => p.length >= 8", description: "Minimum length 8" }];
+    const policies: AsPasswordRulesPolicy[] = [
+      { rule: "(p) => p.length >= 8", description: "Minimum length 8" },
+    ];
     const wrapper = mount(AsPasswordRules, {
       props: baseProps({ policies, password: "abcdefgh" }),
     });
@@ -59,7 +67,9 @@ describe("AsPasswordRules", () => {
     // WHY: symmetry with "passes when matches" — a stuck-on-true
     // implementation would pass both tests if we didn't also assert
     // the false branch.
-    const policies: Policy[] = [{ rule: "(p) => p.length >= 8", description: "Minimum length 8" }];
+    const policies: AsPasswordRulesPolicy[] = [
+      { rule: "(p) => p.length >= 8", description: "Minimum length 8" },
+    ];
     const wrapper = mount(AsPasswordRules, {
       props: baseProps({ policies, password: "abc" }),
     });
@@ -72,7 +82,7 @@ describe("AsPasswordRules", () => {
     // truthy rule (`() => true`) must read as unmet, otherwise we mislead
     // the user into thinking they've already satisfied requirements they
     // haven't typed anything against.
-    const policies: Policy[] = [
+    const policies: AsPasswordRulesPolicy[] = [
       { rule: "() => true", description: "Always true rule" },
       { rule: "(p) => p.length >= 8", description: "Minimum length 8" },
     ];
@@ -114,7 +124,7 @@ describe("AsPasswordRules", () => {
   });
 
   it("a rule's trailing `t` is its app's (provideAsLocale), not the last mounted app's", async () => {
-    const policies: Policy[] = [
+    const policies: AsPasswordRulesPolicy[] = [
       { rule: "(p, data, ctx, entry, t) => t('Strong') === 'Stark'", description: "Strong" },
     ];
     const password = ref("x");

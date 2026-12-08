@@ -79,10 +79,11 @@ const descendantErrorCount = computed(() =>
   props.path ? (descendantErrorCounts?.value.get(props.path) ?? 0) : 0,
 );
 
-// `rootRef` is null while the empty slot renders; it binds to `<details>`
+// `focusFirst.rootRef` is null while the empty slot renders; it binds to `<details>`
 // on the next tick after `optionalEnabled` flips, so the deferred focus
 // query lands on the freshly mounted subtree.
-const { rootRef, runAndFocus, runAndFocusNew } = useAsFocusFirstAfter();
+const focusFirst = useAsFocusFirstAfter();
+const { runAndFocus, runAndFocusNew } = focusFirst;
 
 defineExpose({ runAndFocus, runAndFocusNew });
 const { t } = useAsTexts();
@@ -93,7 +94,7 @@ const { t } = useAsTexts();
 
   <details
     v-else
-    ref="rootRef"
+    :ref="focusFirst.rootRef"
     v-show="!hidden"
     :open="isOpen"
     :class="[containerClass, 'as-grid-item', $attrs.class as string]"

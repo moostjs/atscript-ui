@@ -1,9 +1,16 @@
 import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TAsComponentProps } from "@atscript/vue-form";
 import AsCopy from "../components/as-copy.vue";
 
-function baseProps(overrides: Record<string, unknown> = {}) {
+// AsCopy's props, as its `defineProps` declares them.
+type CopyProps = TAsComponentProps<string | undefined> & {
+  copiedLabel?: string;
+  copyLabel?: string;
+};
+
+function baseProps(overrides: Partial<CopyProps> = {}): CopyProps {
   // Read-only display field: `model.value` is the string the user copies.
   // Same prop surface as sibling wf defaults so tests stay homogeneous.
   return {
@@ -14,6 +21,7 @@ function baseProps(overrides: Record<string, unknown> = {}) {
     inputId: "copy-input",
     errorId: "copy-input-err",
     descId: "copy-input-desc",
+    displayText: () => "",
     ...overrides,
   };
 }
@@ -124,7 +132,7 @@ describe("AsCopy — UI texts", () => {
       UI_AOOTH_COPY: "Kopieren",
       UI_AOOTH_COPY_FAILED: "Fehler",
     };
-    const under = (props: Record<string, unknown>) =>
+    const under = (props: CopyProps) =>
       mount(
         defineComponent({
           setup() {

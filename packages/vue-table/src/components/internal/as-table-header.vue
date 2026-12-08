@@ -238,11 +238,11 @@ const { t } = useAsTexts();
             :filters="filters?.[col.path]"
             :column-menu="columnMenu"
             :width-entry="columnWidths[col.path]"
-            @sort="(c, d) => emit('sort', c, d)"
-            @hide="(c) => emit('hide', c)"
-            @filter="(c) => emit('filter', c)"
-            @filters-off="(c) => emit('filters-off', c)"
-            @reset-width="(c) => emit('reset-width', c)"
+            @sort="(c: ColumnDef, d: 'asc' | 'desc' | null) => emit('sort', c, d)"
+            @hide="(c: ColumnDef) => emit('hide', c)"
+            @filter="(c: ColumnDef) => emit('filter', c)"
+            @filters-off="(c: ColumnDef) => emit('filters-off', c)"
+            @reset-width="(c: ColumnDef) => emit('reset-width', c)"
           />
         </slot>
         <div

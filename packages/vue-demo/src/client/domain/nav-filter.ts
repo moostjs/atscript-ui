@@ -1,6 +1,8 @@
 import type { DemoTable } from "./tables";
 
-export type Perms = Record<string, { read: boolean; write: boolean; columns?: string[] }>;
+export type Perms = Readonly<
+  Record<string, Readonly<{ read: boolean; write: boolean; columns?: readonly string[] }>>
+>;
 
 export function filterNavByPermissions(tables: DemoTable[], perms?: Perms | null): DemoTable[] {
   if (!perms) return [];

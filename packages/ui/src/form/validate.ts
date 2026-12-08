@@ -141,7 +141,8 @@ function missingValuePlugin(pickers: ReadonlySet<TAtscriptAnnotatedType>): TVali
     if (def.optional || def.metadata.has(META_REQUIRED)) return undefined;
     const missing = value === "" ? pickers.has(def) && isKeyText(def) : !takesEmpty(def, value);
     if (!missing) return undefined;
-    const custom = def.metadata.get(EXPECT_MESSAGE);
+    // A string per atscript core; the app's `AtscriptMetadata` need not declare it.
+    const custom = def.metadata.get(EXPECT_MESSAGE) as string | undefined;
     ctx.error(custom || VALIDATOR_MESSAGES.REQUIRED, undefined, undefined, {
       code: "REQUIRED",
       custom: !!custom,
@@ -162,7 +163,7 @@ function isKeyText(def: TAtscriptAnnotatedType): boolean {
 /** A view of `def` without its `@db.rel.FK` marker — `def` itself when it has none. */
 function withoutFk(def: TAtscriptAnnotatedType): TAtscriptAnnotatedType {
   if (!def.metadata.has(DB_REL_FK)) return def;
-  const metadata = new Map(def.metadata);
+  const metadata = new Map<string, unknown>(def.metadata);
   metadata.delete(DB_REL_FK);
   return Object.create(def, { metadata: { value: metadata } }) as TAtscriptAnnotatedType;
 }

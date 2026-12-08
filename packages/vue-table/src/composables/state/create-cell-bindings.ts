@@ -16,7 +16,7 @@ import {
 } from "@atscript/ui";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import type { FieldFilters } from "@atscript/ui-table";
-import type { Ref, ShallowRef } from "vue";
+import type { Ref, ShallowRef, StyleValue } from "vue";
 import type { CellBindings } from "../../types";
 
 /** Frozen sentinel for columns with no cell-level annotations. */
@@ -120,31 +120,37 @@ export function createCellBindings(scope: {
         sorters: scope.sorters.value,
         rowIndex,
       },
-    } as unknown as Record<string, unknown>;
+    };
     const cls = colMeta.hasClasses
-      ? resolveFieldProp(colMeta.prop, UI_TABLE_FN_CLASSES, UI_TABLE_CLASSES, fnScope)
+      ? resolveFieldProp<CellBindings["class"]>(
+          colMeta.prop,
+          UI_TABLE_FN_CLASSES,
+          UI_TABLE_CLASSES,
+          fnScope,
+        )
       : undefined;
     const style = colMeta.hasStyles
-      ? resolveFieldProp(colMeta.prop, UI_TABLE_FN_STYLES, UI_TABLE_STYLES, fnScope)
+      ? resolveFieldProp<StyleValue>(colMeta.prop, UI_TABLE_FN_STYLES, UI_TABLE_STYLES, fnScope)
       : undefined;
     const attrs = colMeta.hasAttrs ? resolveAttrs(colMeta.prop, fnScope, TABLE_FN_KEYS) : undefined;
     return toBindings(cls, style, attrs);
   };
 }
 
-function buildStaticBindings(colMeta: ColumnMeta): CellBindings {
-  const cls = colMeta.hasClasses ? getFieldMeta(colMeta.prop, UI_TABLE_CLASSES) : undefined;
-  const style = colMeta.hasStyles ? getFieldMeta(colMeta.prop, UI_TABLE_STYLES) : undefined;
-  const attrs = colMeta.hasAttrs
-    ? parseStaticAttrs(getFieldMeta(colMeta.prop, UI_TABLE_ATTR))
-    : undefined;
-  return toBindings(cls, style, attrs);
+function buildStaticBindings({ prop }: ColumnMeta): CellBindings {
+  // `@ui.table.classes` / `@ui.table.styles` are multiple string annotations:
+  // their metadata is the array of the values.
+  return toBindings(
+    getFieldMeta(prop, UI_TABLE_CLASSES) as string[] | undefined,
+    getFieldMeta(prop, UI_TABLE_STYLES) as string[] | undefined,
+    parseStaticAttrs(getFieldMeta(prop, UI_TABLE_ATTR)),
+  );
 }
 
 /** One flat `v-bind` object — the shared empty one when nothing is set. */
 function toBindings(
-  cls: unknown,
-  style: unknown,
+  cls: CellBindings["class"] | undefined,
+  style: StyleValue | undefined,
   attrs: Record<string, unknown> | undefined,
 ): CellBindings {
   if (!attrs && cls === undefined && style === undefined) return EMPTY_BINDINGS;

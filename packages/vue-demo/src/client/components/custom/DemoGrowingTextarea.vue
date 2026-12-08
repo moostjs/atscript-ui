@@ -51,7 +51,7 @@ watch(
 
 <template>
   <AsFieldShell v-bind="$props" data-testid="demo-growing-textarea">
-    <template #default="{ inputId, ariaDescribedBy }">
+    <template #default="{ inputId }">
       <textarea
         :id="inputId"
         ref="textareaRef"

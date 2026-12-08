@@ -10,14 +10,15 @@ const props = defineProps<TAsComponentProps<boolean | undefined>>();
 
 const triState = computed(() => isTriState(props));
 // A business optional checkbox is a plain one: unset reads unchecked, never indeterminate;
-// a click writes `true` / `false`.
-const { checked, indeterminate, inputRef, onChange } = useAsTriStateCheckbox({
+// a click writes `true` / `false`. Its `inputRef` binds to the `<input>` in the template.
+const checkbox = useAsTriStateCheckbox({
   modelValue: () =>
     props.optional && !triState.value ? (props.model.value ?? false) : props.model.value,
   onCommit: (v) => {
     props.model.value = v;
   },
 });
+const { checked, indeterminate, onChange } = checkbox;
 
 // Read-only: the value reads as its label (`displayText`: `@ui.literalLabel`, Yes / No by
 // default) — a native checkbox ignores `readonly` and would still toggle.
@@ -46,7 +47,7 @@ const { checked, indeterminate, inputRef, onChange } = useAsTriStateCheckbox({
           :class="{ 'as-checkbox-indeterminate': indeterminate }"
         >
           <input
-            ref="inputRef"
+            :ref="checkbox.inputRef"
             :id="inputId"
             type="checkbox"
             :checked="checked"

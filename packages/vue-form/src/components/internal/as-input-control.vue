@@ -17,8 +17,10 @@ const props = defineProps<
  * `""` or `null`).
  */
 const inputModel = computed({
-  // read-only: the value as text — with its text when it has one (`displayText`)
-  get: () => (props.readonly ? shownText.value : props.model.value),
+  // read-only: the value as text — with its text when it has one (`displayText`).
+  // The cast: a text or number control edits a string or a number, else nothing.
+  get: () =>
+    props.readonly ? shownText.value : (props.model.value as string | number | null | undefined),
   set: (v: unknown) => {
     props.model.value = v === "" ? props.emptiedValue : v;
   },

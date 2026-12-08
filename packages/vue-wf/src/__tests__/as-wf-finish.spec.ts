@@ -33,9 +33,12 @@ function restoreLocation() {
 }
 
 // ── Component-mount helpers ─────────────────────────────────
-function mountFinish(payload: WfFinished | null, extraProps: Record<string, unknown> = {}) {
+function mountFinish(
+  payload: WfFinished | null,
+  extraProps: { navigate?: (url: string) => void | Promise<void> } = {},
+) {
   return mount(AsWfFinish, {
-    props: { payload, ...extraProps } as Record<string, unknown>,
+    props: { payload, ...extraProps },
   });
 }
 

@@ -75,7 +75,7 @@ export function parseStaticOptions(raw: unknown, t?: UserTextT): TFormEntryOptio
  */
 export function resolveOptions(
   prop: TAtscriptAnnotatedType,
-  scope: Record<string, unknown>,
+  scope: object,
   labelsFrom?: TAtscriptAnnotatedType,
   t?: UiT,
   text?: UserTextT,

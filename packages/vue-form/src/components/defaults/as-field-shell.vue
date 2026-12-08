@@ -48,7 +48,8 @@ const hasVariantPicker = unionCtx !== undefined && unionCtx.variants.length > 1;
 
 const labelParts = computed(() => formatIndexedLabelParts(props.label, props.arrayIndex));
 
-const { rootRef, enableOptional } = useAsFocusFirstAfter(props.onToggleOptional);
+const focusFirst = useAsFocusFirstAfter(props.onToggleOptional);
+const { enableOptional } = focusFirst;
 
 // An emptied input unsets a technical optional field (the default inputs commit
 // `undefined`). While focus is in the input row the field is "held": the input
@@ -90,7 +91,7 @@ const { t } = useAsTexts();
 
 <template>
   <div
-    ref="rootRef"
+    :ref="focusFirst.rootRef"
     class="as-default-field"
     :class="[fieldClass, $props.class]"
     :style="$props.style"

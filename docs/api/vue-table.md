@@ -1338,7 +1338,11 @@ interface ReactiveTableState {
   cellBindings(row: Record<string, unknown>, column: ColumnDef, index: number): CellBindings;
 }
 
-type CellBindings = { class?: unknown; style?: unknown } & Record<string, unknown>;
+// HTMLAttributes / StyleValue from vue
+type CellBindings = { class?: HTMLAttributes["class"]; style?: StyleValue } & Record<
+  string,
+  unknown
+>;
 ```
 
 The [`useTableRenderer`](#usetablerenderer-opts) example binds it; the

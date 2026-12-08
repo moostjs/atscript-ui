@@ -1,4 +1,12 @@
-import type { Component, ShallowRef, Ref, ComputedRef, MaybeRefOrGetter } from "vue";
+import type {
+  Component,
+  HTMLAttributes,
+  ShallowRef,
+  Ref,
+  ComputedRef,
+  MaybeRefOrGetter,
+  StyleValue,
+} from "vue";
 import type {
   ClientError,
   PageResult,
@@ -759,9 +767,13 @@ export interface TableValuePickers {
 /**
  * A cell's `@ui.table.classes` / `@ui.table.styles` / `@ui.table.attr`
  * (static or `@ui.table.fn.*`), flat for `v-bind`: `class`, `style` and every
- * attribute.
+ * attribute. (`class` is typed as `HTMLAttributes["class"]`, which every Vue 3
+ * exports; `ClassValue` needs Vue 3.5.29.)
  */
-export type CellBindings = { class?: unknown; style?: unknown } & Record<string, unknown>;
+export type CellBindings = {
+  class?: HTMLAttributes["class"];
+  style?: StyleValue;
+} & Record<string, unknown>;
 
 /**
  * Reactive table state — Vue implementation of the framework-agnostic

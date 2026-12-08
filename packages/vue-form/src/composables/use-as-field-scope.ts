@@ -83,13 +83,7 @@ export function useAsFieldScope(): UseAsFieldScopeReturn {
       return undefined;
     }
     const scope = hasFn ? scopeFor(field, { withEntry: opts?.withEntry }) : emptyScope;
-    return resolveFieldProp<T>(
-      field.prop,
-      fnKey ?? "",
-      staticKey,
-      scope as unknown as Record<string, unknown>,
-      opts,
-    );
+    return resolveFieldProp<T>(field.prop, fnKey ?? "", staticKey, scope, opts);
   }
 
   return { absolutePath, scopeFor, resolveProp };

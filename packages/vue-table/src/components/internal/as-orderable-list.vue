@@ -1,5 +1,5 @@
-<script setup lang="ts" generic="T extends Record<string, unknown>">
-import { ref, computed, watch, type UnwrapRef } from "vue";
+<script setup lang="ts" generic="T extends object">
+import { ref, computed, watch } from "vue";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import {
   ListboxRoot,
@@ -89,7 +89,7 @@ function buildOrderedItems() {
     next.push({
       value: o.value,
       label: o.label || o.value,
-      data: o.data as UnwrapRef<T>,
+      data: o.data,
       index,
     });
   }

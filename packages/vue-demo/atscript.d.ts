@@ -62,7 +62,7 @@ declare global {
     "db.column.measure": boolean
     "db.column.filterable": boolean
     "db.column.sortable": boolean
-    "db.column.searchable": boolean
+    "db.column.searchable": string | true
     "db.column.version": boolean
     "db.column.version.exempt": boolean
     "db.column.version.token": boolean

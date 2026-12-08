@@ -35,6 +35,7 @@ export interface TResolveOptions<T> {
  * Pluggable resolver interface for field/form metadata.
  * @atscript/ui provides a static implementation (reads only static annotation values).
  * ui-fns extends it with dynamic `new Function` compilation for `ui.fn.*` keys.
+ * A `scope` is the resolver's own (ui-fns' `TFnScope`): passed through, never read here.
  */
 export interface FieldResolver {
   /** Resolve a field-level metadata property. */
@@ -42,7 +43,7 @@ export interface FieldResolver {
     prop: TAtscriptAnnotatedType,
     fnKey: string,
     staticKey: string | undefined,
-    scope: Record<string, unknown>,
+    scope: object,
     opts?: TResolveOptions<T>,
   ): T | undefined;
 
@@ -51,7 +52,7 @@ export interface FieldResolver {
     type: TAtscriptAnnotatedType,
     fnKey: string,
     staticKey: string | undefined,
-    scope: Record<string, unknown>,
+    scope: object,
     opts?: TResolveOptions<T>,
   ): T | undefined;
 
@@ -67,7 +68,7 @@ export class StaticFieldResolver implements FieldResolver {
     prop: TAtscriptAnnotatedType,
     _fnKey: string,
     staticKey: string | undefined,
-    _scope: Record<string, unknown>,
+    _scope: object,
     opts?: TResolveOptions<T>,
   ): T | undefined {
     return resolveStatic(prop.metadata, staticKey, opts);
@@ -77,7 +78,7 @@ export class StaticFieldResolver implements FieldResolver {
     type: TAtscriptAnnotatedType,
     _fnKey: string,
     staticKey: string | undefined,
-    _scope: Record<string, unknown>,
+    _scope: object,
     opts?: TResolveOptions<T>,
   ): T | undefined {
     return resolveStatic(type.metadata, staticKey, opts);
@@ -128,7 +129,7 @@ export function resolveFieldProp<T>(
   prop: TAtscriptAnnotatedType,
   fnKey: string,
   staticKey: string | undefined,
-  scope: Record<string, unknown>,
+  scope: object,
   opts?: TResolveOptions<T>,
 ): T | undefined {
   return activeResolver.resolveFieldProp(prop, fnKey, staticKey, scope, opts);
@@ -139,7 +140,7 @@ export function resolveFormProp<T>(
   type: TAtscriptAnnotatedType,
   fnKey: string,
   staticKey: string | undefined,
-  scope: Record<string, unknown>,
+  scope: object,
   opts?: TResolveOptions<T>,
 ): T | undefined {
   return activeResolver.resolveFormProp(type, fnKey, staticKey, scope, opts);
@@ -157,10 +158,7 @@ const BOOL = { staticAsBoolean: true } as const;
  * (dynamic, via the active resolver) with static `@ui.form.hidden`
  * presence as the fallback. Absent both → `false` (visible).
  */
-export function isFieldHidden(
-  prop: TAtscriptAnnotatedType,
-  scope: Record<string, unknown>,
-): boolean {
+export function isFieldHidden(prop: TAtscriptAnnotatedType, scope: object): boolean {
   return resolveFieldProp<boolean>(prop, UI_FORM_FN_HIDDEN, UI_FORM_HIDDEN, scope, BOOL) ?? false;
 }
 
@@ -169,10 +167,7 @@ export function isFieldHidden(
  * active resolver), else `@ui.form.disabled`; `false` without both. Not an
  * enclosing field's lock.
  */
-export function isFieldDisabled(
-  prop: TAtscriptAnnotatedType,
-  scope: Record<string, unknown>,
-): boolean {
+export function isFieldDisabled(prop: TAtscriptAnnotatedType, scope: object): boolean {
   return (
     resolveFieldProp<boolean>(prop, UI_FORM_FN_DISABLED, UI_FORM_DISABLED, scope, BOOL) ?? false
   );
@@ -184,7 +179,7 @@ export function isFieldDisabled(
  * active resolver), else `@meta.readonly`; `false` without them. Not an
  * enclosing field's lock.
  */
-export function isFieldReadonly(field: FormFieldDef, scope: Record<string, unknown>): boolean {
+export function isFieldReadonly(field: FormFieldDef, scope: object): boolean {
   return (
     field.derived === true ||
     (resolveFieldProp<boolean>(field.prop, UI_FORM_FN_READONLY, META_READONLY, scope, BOOL) ??
@@ -259,7 +254,7 @@ export interface TResolveAttrsKeys {
  */
 export function resolveAttrs(
   prop: TAtscriptAnnotatedType,
-  scope: Record<string, unknown>,
+  scope: object,
   keys: TResolveAttrsKeys = {},
 ): Record<string, unknown> | undefined {
   const staticKey = keys.staticKey ?? UI_FORM_ATTR;

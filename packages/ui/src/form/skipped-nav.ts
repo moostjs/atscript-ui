@@ -17,7 +17,9 @@ import { childFields, isArrayField, isObjectField, isTupleField, isUnionField } 
  */
 export function isSkippedNavField(prop: TAtscriptAnnotatedType): boolean {
   if (!isNavRelation(prop)) return false;
-  for (const key of prop.metadata.keys()) {
+  // Typed by the app's `AtscriptMetadata`, which need not declare ui's keys.
+  const keys: Iterable<string> = prop.metadata.keys();
+  for (const key of keys) {
     if (key.startsWith(UI_FORM_NS)) return false;
   }
   return true;

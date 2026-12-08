@@ -28,7 +28,13 @@ import type {
   SelectAllState,
   SelectOn,
 } from "../../types";
-import { ComboboxItem, ComboboxItemIndicator, ListboxItem, ListboxItemIndicator } from "reka-ui";
+import {
+  ComboboxItem,
+  ComboboxItemIndicator,
+  ListboxItem,
+  ListboxItemIndicator,
+  type AcceptableValue,
+} from "reka-ui";
 import { useTableContextOptional } from "../../composables/use-table-state";
 import { hasCellBindings } from "../../composables/state/create-cell-bindings";
 import { useCellComponents } from "../../composables/use-cell-components";
@@ -430,6 +436,14 @@ function isActiveRow(index: number): boolean {
   return ctx.state.activeIndex.value === index;
 }
 
+/**
+ * A row's Reka item value (`rowValueFn`'s, `undefined` without one). Any type works, not only
+ * `AcceptableValue`: Reka only stores item values and compares them by deep equality.
+ */
+function rekaItemValue(row: Record<string, unknown>): AcceptableValue {
+  return props.rowValueFn?.(row) as AcceptableValue;
+}
+
 // Raw (unformatted) filter/typeahead text for Reka ComboboxItem. Without an
 // explicit textValue, reka registers the rendered <tr> textContent — i.e.
 // FORMATTED cell output — as the item's filter text.
@@ -527,7 +541,7 @@ function rowTextValue(row: Record<string, unknown>): string {
             <component
               :is="isCombobox ? ComboboxItem : ListboxItem"
               as="tr"
-              :value="rowValueFn ? rowValueFn(item) : undefined"
+              :value="rekaItemValue(item)"
               :text-value="isCombobox ? rowTextValue(item) : undefined"
               :style="{
                 height: virtualRowHeight ? `${virtualRowHeight}px` : undefined,

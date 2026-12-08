@@ -60,8 +60,10 @@ export function buildModelRoutes(
     const path = resolvePath(model, table, view);
     if (path === undefined) continue;
 
+    // A string per atscript core; the app's `AtscriptMetadata` need not declare it.
     const label =
-      fieldText(model, META_LABEL, t) ?? humanizePath(path.slice(path.lastIndexOf("/") + 1));
+      (fieldText(model, META_LABEL, t) as string | undefined) ??
+      humanizePath(path.slice(path.lastIndexOf("/") + 1));
     const route: TModelRoute = { model, path, label, kind: isView ? "view" : "table" };
 
     const group = fieldText(model, UI_NAV_GROUP, t);
@@ -83,8 +85,8 @@ export function buildModelRoutes(
 /** `db.http.path` > string `db.table`/`db.view` name > type id — mirrors moost-db's controller prefix resolution, so the path matches the HTTP mount of a token-bound controller. */
 function resolvePath(
   model: TAtscriptAnnotatedType,
-  table: string | true | undefined,
-  view: string | true | undefined,
+  table: unknown,
+  view: unknown,
 ): string | undefined {
   const http = getFieldMeta(model, DB_HTTP_PATH);
   let raw: string | undefined;

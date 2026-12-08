@@ -283,11 +283,9 @@ export function useWfForm(options: UseWfFormOptions): UseWfFormReturn {
   const { headers: extraHeaders, ...restFetchOpts } = options.fetchOptions ?? {};
   const mergedHeaders: Record<string, string> = {
     "Content-Type": "application/json",
-    ...(extraHeaders instanceof Headers
-      ? Object.fromEntries(extraHeaders as unknown as Iterable<[string, string]>)
-      : Array.isArray(extraHeaders)
-        ? Object.fromEntries(extraHeaders)
-        : (extraHeaders as Record<string, string> | undefined)),
+    ...(extraHeaders instanceof Headers || Array.isArray(extraHeaders)
+      ? Object.fromEntries(extraHeaders)
+      : (extraHeaders as Record<string, string> | undefined)),
   };
   // The app's own `Accept-Language` wins over the provided locale.
   const sendsLanguage = new Headers(mergedHeaders).has("accept-language");

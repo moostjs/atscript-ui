@@ -498,7 +498,8 @@ function buildFieldDef(
     allStatic,
     pushDown,
     valueHelpInfo,
-    component: getFieldMeta(prop, UI_FORM_COMPONENT),
+    // A string per ui's plugin; the app's `AtscriptMetadata` need not declare it.
+    component: getFieldMeta(prop, UI_FORM_COMPONENT) as string | undefined,
     ...(derived && { derived: true as const }),
   };
   // Structured kinds (array, object, tuple, multi-variant union) need to
@@ -638,7 +639,9 @@ const UI_FORM_PLACEMENT_NS = "ui.form.grid.";
  * mattered — `@ui.form.hidden` on a struct left every child on screen.
  */
 function isStructuredObject(prop: TAtscriptAnnotatedType): boolean {
-  for (const key of prop.metadata.keys()) {
+  // Typed by the app's `AtscriptMetadata`, which need not declare ui's keys.
+  const keys: Iterable<string> = prop.metadata.keys();
+  for (const key of keys) {
     if (OBJECT_IDENTITY_KEYS.has(key)) return true;
     if (!key.startsWith(UI_FORM_NS)) continue;
     if (key === UI_FORM_ORDER || key.startsWith(UI_FORM_PLACEMENT_NS)) continue;

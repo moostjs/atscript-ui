@@ -67,6 +67,7 @@ import {
   resolveOptionalMode,
   resolveComponent,
   type FormFieldDef,
+  type GridSpanArgs,
   type Measurement,
   type TFormAction,
 } from "@atscript/ui";
@@ -220,9 +221,14 @@ function buildFieldClasses(
 
 const prop = props.field.prop;
 
+// The casts on the reads below are the value types the annotations declare (ui's
+// plugin, atscript core): `getFieldMeta` is typed by the app's generated
+// `AtscriptMetadata`, which need not declare these keys.
+const staticText = (key: string) => getFieldMeta(prop, key) as string | undefined;
+
 // ── Static reads (always) ──────────────────────────────────
 const autocomplete = getFieldMeta(prop, UI_FORM_AUTOCOMPLETE);
-const maxLength = getFieldMeta(prop, EXPECT_MAX_LENGTH)?.length;
+const maxLength = (getFieldMeta(prop, EXPECT_MAX_LENGTH) as { length: number } | undefined)?.length;
 const prefixIcon = getFieldMeta(prop, UI_FORM_PREFIX_ICON);
 const suffixIcon = getFieldMeta(prop, UI_FORM_SUFFIX_ICON);
 
@@ -261,10 +267,10 @@ let resolvedSuffix: ComputedRef<string | undefined> | undefined;
 
 if (hasAdornment) {
   const { locale: _locale } = useAsLocale();
-  const prefixLiteral = getFieldMeta(prop, UI_FORM_PREFIX) as string | undefined;
-  const prefixRefField = getFieldMeta(prop, UI_FORM_PREFIX_REF) as string | undefined;
-  const suffixLiteral = getFieldMeta(prop, UI_FORM_SUFFIX) as string | undefined;
-  const suffixRefField = getFieldMeta(prop, UI_FORM_SUFFIX_REF) as string | undefined;
+  const prefixLiteral = staticText(UI_FORM_PREFIX);
+  const prefixRefField = staticText(UI_FORM_PREFIX_REF);
+  const suffixLiteral = staticText(UI_FORM_SUFFIX);
+  const suffixRefField = staticText(UI_FORM_SUFFIX_REF);
   const m = computed(() => resolveMeasurement(measurement, props.field.path, read, _locale.value));
   measured = m;
 
@@ -304,8 +310,10 @@ const inputId = `as-field-${_id}`;
 const errorId = `${inputId}-err`;
 const descId = `${inputId}-desc`;
 const statusId = `${inputId}-status`;
-const formActionMeta = getFieldMeta(prop, UI_FORM_ACTION);
-const wfActionWithData = getFieldMeta(prop, WF_ACTION_WITH_DATA) as string | undefined;
+const formActionMeta = getFieldMeta(prop, UI_FORM_ACTION) as
+  | { id: string; label?: string }
+  | undefined;
+const wfActionWithData = staticText(WF_ACTION_WITH_DATA);
 let lastFormAction: TFormAction | undefined;
 // The same object while id and label are unchanged: it is a prop of the field's component.
 const formActionOf = (): TFormAction | undefined => {
@@ -314,7 +322,7 @@ const formActionOf = (): TFormAction | undefined => {
   const text = modelT();
   const label =
     userText(UI_FORM_ACTION, formActionMeta, text)?.label ??
-    fieldText(prop, META_LABEL, text) ??
+    (fieldText(prop, META_LABEL, text) as string | undefined) ??
     props.field.name;
   if (lastFormAction?.id !== id || lastFormAction.label !== label) lastFormAction = { id, label };
   return lastFormAction;
@@ -325,8 +333,8 @@ const formActionOf = (): TFormAction | undefined => {
 // classes when the spec deviates from default.
 const gridClasses = buildGridClasses(
   resolveGridSpec(
-    getFieldMeta(prop, UI_FORM_GRID_COL_SPAN),
-    getFieldMeta(prop, UI_FORM_GRID_ROW_SPAN),
+    getFieldMeta(prop, UI_FORM_GRID_COL_SPAN) as GridSpanArgs | undefined,
+    getFieldMeta(prop, UI_FORM_GRID_ROW_SPAN) as GridSpanArgs | undefined,
   ),
 );
 
@@ -390,7 +398,7 @@ let hasCustomValidators: boolean;
 // The set-only placeholder of a write-only field (a built-in UI text, not the model's).
 let fallbackPlaceholder: string | undefined;
 
-const optionsOf = (scope: Record<string, unknown>) =>
+const optionsOf = (scope: TFnScope) =>
   resolveOptions(prop, scope, props.field.labelsFrom, t, modelT());
 // Options without a fn: a plain `undefined` for the common field without any; else computed, as
 // the labels follow the locale. Resolved once here: the computed's first value is the check.
@@ -415,10 +423,10 @@ if (props.field.allStatic) {
   readonly = staticReadonly;
 
   // Display: static reads
-  label = getFieldMeta(prop, META_LABEL);
-  description = getFieldMeta(prop, META_DESCRIPTION);
-  hint = getFieldMeta(prop, UI_FORM_HINT);
-  placeholder = getFieldMeta(prop, UI_FORM_PLACEHOLDER);
+  label = staticText(META_LABEL);
+  description = staticText(META_DESCRIPTION);
+  hint = staticText(UI_FORM_HINT);
+  placeholder = staticText(UI_FORM_PLACEHOLDER);
   // @db.writeOnly fields are sealed out of reads — the input always starts
   // empty, so default a set-only affordance unless a placeholder is declared.
   if (prop.metadata.has("db.writeOnly")) fallbackPlaceholder = t("UI_FORM_HIDDEN_PLACEHOLDER");
@@ -428,7 +436,7 @@ if (props.field.allStatic) {
     getFieldMeta(prop, UI_FORM_ATTR) !== undefined ? resolveAttrs(prop, emptyScope) : undefined;
 
   // Title: static (for structure/array/union fields)
-  title = getFieldMeta(prop, META_LABEL);
+  title = staticText(META_LABEL);
 
   // Phantom value: static
   phantomValue = props.field.phantom ? getFieldMeta(prop, META_DEFAULT) : undefined;
@@ -515,25 +523,25 @@ if (props.field.allStatic) {
     hasFn.has("label"),
     () =>
       resolveFieldProp<string>(prop, UI_FORM_FN_LABEL, META_LABEL, fs.value) ?? props.field.name,
-    getFieldMeta(prop, META_LABEL),
+    staticText(META_LABEL),
   );
 
   description = maybeComputed(
     hasFn.has("description"),
     () => resolveHeaderProp(UI_FORM_FN_DESCRIPTION, META_DESCRIPTION),
-    getFieldMeta(prop, META_DESCRIPTION),
+    staticText(META_DESCRIPTION),
   );
 
   hint = maybeComputed(
     hasFn.has("hint"),
     () => resolveFieldProp<string>(prop, UI_FORM_FN_HINT, UI_FORM_HINT, fs.value),
-    getFieldMeta(prop, UI_FORM_HINT),
+    staticText(UI_FORM_HINT),
   );
 
   placeholder = maybeComputed(
     hasFn.has("placeholder"),
     () => resolveFieldProp<string>(prop, UI_FORM_FN_PLACEHOLDER, UI_FORM_PLACEHOLDER, fs.value),
-    getFieldMeta(prop, UI_FORM_PLACEHOLDER),
+    staticText(UI_FORM_PLACEHOLDER),
   );
 
   styles = maybeComputed(
@@ -559,7 +567,7 @@ if (props.field.allStatic) {
       ? maybeComputed(
           hasFn.has("title"),
           () => resolveHeaderProp(UI_FORM_FN_TITLE, META_LABEL) ?? props.field.name,
-          getFieldMeta(prop, META_LABEL),
+          staticText(META_LABEL),
         )
       : undefined;
 

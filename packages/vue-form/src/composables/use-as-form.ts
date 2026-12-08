@@ -628,23 +628,17 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   );
 
   // ── Form-level resolved props ──────────────────────────────
-  // Widen `TFnScope` to `Record<string, unknown>` for the resolver boundary —
-  // ui-fns' DynamicFieldResolver does the same cast internally; the static
-  // resolver ignores the scope entirely.
   // Form-level `@ui.form.fn.*` strings (title / description / submit.text /
   // submit.disabled) compile via ui-fns' `compileTopFn` and are invoked as
   // `(data, context)`. `v` / `entry` are field-scope concepts and stay
   // `undefined` here — field fns build their own scope in as-field.vue.
-  const ctx = computed<Record<string, unknown>>(
-    () =>
-      ({
-        v: undefined,
-        data: getDomainData(),
-        context: (formContext.value ?? {}) as Record<string, unknown>,
-        entry: undefined,
-        t,
-      }) satisfies TFnScope as unknown as Record<string, unknown>,
-  );
+  const ctx = computed<TFnScope>(() => ({
+    v: undefined,
+    data: getDomainData(),
+    context: (formContext.value ?? {}) as Record<string, unknown>,
+    entry: undefined,
+    t,
+  }));
 
   const submitText = computed(
     () =>
@@ -706,15 +700,11 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     fnKey: string,
     at: { field: FormFieldDef; path: string },
     withEntry = false,
-  ): Record<string, unknown> {
-    if (!hasFieldMeta(at.field.prop, fnKey))
-      return emptyScope as unknown as Record<string, unknown>;
+  ): TFnScope {
+    if (!hasFieldMeta(at.field.prop, fnKey)) return emptyScope;
     const base = { ...ctx.value, v: getByPath(data.value as Record<string, unknown>, at.path) };
     if (!withEntry) return base;
-    const scope = buildFieldEntry(at.field, base as unknown as TFnScope, at.path, {
-      modelT: modelT(),
-    });
-    return scope as unknown as Record<string, unknown>;
+    return buildFieldEntry(at.field, base, at.path, { modelT: modelT() });
   }
   // The label `along[i]`'s field shows (`@ui.form.fn.label` / `@meta.label`, else
   // its name); an array item or a tuple position without one: its array's, numbered.

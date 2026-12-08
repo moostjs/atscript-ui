@@ -1,26 +1,29 @@
 import { mount } from "@vue/test-utils";
-import { defineComponent, h, reactive } from "vue";
+import { defineComponent, h, reactive, type PropType } from "vue";
 import { describe, expect, it, vi } from "vitest";
+import type { TAsComponentProps } from "@atscript/vue-form";
 import AsSsoProviders from "../components/as-sso-providers.vue";
+import type { AsSsoProvider } from "../types";
 
-type Provider = { id: string; text: string; icon?: string; secondary?: boolean };
+// AsSsoProviders' props, as its `defineProps` declares them.
+type SsoProvidersProps = TAsComponentProps<string | undefined> & { providers?: AsSsoProvider[] };
 
 // Mirror the AsConsentArray harness: a passthrough parent that forwards a
 // reactive `childProps` object so v-model-style writes (`props.model.value =
 // X`) trigger a re-render — the framework wraps the model in a reactive proxy
 // upstream (as-field.vue § slotModel). The SSO field has no `useAsField`
 // validation wiring, so no FORM_*_KEY provides are needed for these tests.
-function mountInForm(props: Record<string, unknown>) {
+function mountInForm(props: SsoProvidersProps) {
   const Parent = defineComponent({
-    props: { childProps: { type: Object, required: true } },
+    props: { childProps: { type: Object as PropType<SsoProvidersProps>, required: true } },
     setup(p) {
-      return () => h(AsSsoProviders, p.childProps as Record<string, unknown>);
+      return () => h(AsSsoProviders, p.childProps);
     },
   });
   return mount(Parent, { props: { childProps: props } });
 }
 
-function baseProps(overrides: Record<string, unknown> = {}) {
+function baseProps(overrides: Partial<SsoProvidersProps> = {}): SsoProvidersProps {
   // `model` reactive so model writes re-render — see mountInForm note.
   const model = reactive({ value: undefined as string | undefined });
   return {
@@ -31,11 +34,12 @@ function baseProps(overrides: Record<string, unknown> = {}) {
     inputId: "sso-input",
     errorId: "sso-input-err",
     descId: "sso-input-desc",
+    displayText: () => "",
     ...overrides,
   };
 }
 
-const sampleProviders: Provider[] = [
+const sampleProviders: AsSsoProvider[] = [
   { id: "google", text: "Continue with Google", icon: "i-logos-google-icon" }, // main stack (default)
   { id: "apple", text: "Continue with Apple", icon: "i-logos-apple" }, // main stack (default)
   { id: "discord", text: "Discord", icon: "i-logos-discord-icon", secondary: true },
@@ -106,11 +110,11 @@ describe("AsSsoProviders", () => {
     const wrapper = mountInForm(props);
 
     await wrapper.find(".as-sso-providers-primary .as-sso-provider-btn").trigger("click");
-    expect((props.model as { value: string | undefined }).value).toBe("google");
+    expect(props.model.value).toBe("google");
 
     // A secondary chip must commit its id the same way.
     await wrapper.find(".as-sso-providers-secondary .as-sso-provider-chip").trigger("click");
-    expect((props.model as { value: string | undefined }).value).toBe("discord");
+    expect(props.model.value).toBe("discord");
   });
 
   it("clicking a provider emits the form action with the action id", async () => {

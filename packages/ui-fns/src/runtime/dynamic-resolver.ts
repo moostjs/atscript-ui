@@ -101,17 +101,17 @@ export class DynamicFieldResolver implements FieldResolver {
     prop: TAtscriptAnnotatedType,
     fnKey: string,
     staticKey: string | undefined,
-    scope: Record<string, unknown>,
+    scope: object,
     opts?: TResolveOptions<T>,
   ): T | undefined {
     if (ATTR_FN_KEYS.has(fnKey)) {
-      return this.resolveAttrFns(prop, fnKey, scope as unknown as TFnScope) as T | undefined;
+      return this.resolveAttrFns(prop, fnKey, scope as TFnScope) as T | undefined;
     }
     return resolveAnnotatedProp(
       prop.metadata,
       fnKey,
       staticKey,
-      scope as unknown as TFnScope,
+      scope as TFnScope,
       compilerOf(fnKey) as CompileFn<T>,
       opts,
     );
@@ -121,14 +121,14 @@ export class DynamicFieldResolver implements FieldResolver {
     type: TAtscriptAnnotatedType,
     fnKey: string,
     staticKey: string | undefined,
-    scope: Record<string, unknown>,
+    scope: object,
     opts?: TResolveOptions<T>,
   ): T | undefined {
     return resolveAnnotatedProp(
       type.metadata,
       fnKey,
       staticKey,
-      scope as unknown as TFnScope,
+      scope as TFnScope,
       compileTopFn as CompileFn<T>,
       opts,
     );
@@ -215,24 +215,17 @@ export function buildFieldEntry(
   opts?: TBuildFieldEntryOpts,
 ): TFnScope {
   const prop = field.prop;
-  const base = baseScope as unknown as Record<string, unknown>;
   const entry: TFieldEvaluated = {
     field: path,
     type: field.type,
     component: field.component,
     name: path.slice(path.lastIndexOf(".") + 1),
     optional: prop.optional ?? false,
-    disabled: opts?.disabled ?? isFieldDisabled(prop, base),
-    hidden: opts?.hidden ?? isFieldHidden(prop, base),
-    readonly: opts?.readonly ?? isFieldReadonly(field, base),
+    disabled: opts?.disabled ?? isFieldDisabled(prop, baseScope),
+    hidden: opts?.hidden ?? isFieldHidden(prop, baseScope),
+    readonly: opts?.readonly ?? isFieldReadonly(field, baseScope),
   };
   const scope: TFnScope = { ...baseScope, entry };
-  entry.options = resolveOptions(
-    prop,
-    scope as unknown as Record<string, unknown>,
-    field.labelsFrom,
-    baseScope.t,
-    opts?.modelT,
-  );
+  entry.options = resolveOptions(prop, scope, field.labelsFrom, baseScope.t, opts?.modelT);
   return scope;
 }

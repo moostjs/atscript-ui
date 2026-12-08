@@ -33,9 +33,17 @@ const { scale, decimalSeparator, rawValue, parts, setFromInput, setFromParts } =
   },
 });
 
+// `integerInput` / `decimalInput` bind to the inputs in the template.
+const dualInput = useAsDualInput({
+  scale: () => scale.value,
+  decimalSeparator: () => decimalSeparator.value,
+  parts: () => parts.value,
+  rawValue: () => rawValue.value,
+  setFromParts,
+  setFromInput,
+  onBlur: () => props.onBlur(),
+});
 const {
-  integerInput,
-  decimalInput,
   integerDisplay,
   decimalDisplay,
   onIntegerFocus,
@@ -47,15 +55,7 @@ const {
   onDecimalInput,
   onDecimalKeydown,
   onDecimalPaste,
-} = useAsDualInput({
-  scale: () => scale.value,
-  decimalSeparator: () => decimalSeparator.value,
-  parts: () => parts.value,
-  rawValue: () => rawValue.value,
-  setFromParts,
-  setFromInput,
-  onBlur: () => props.onBlur(),
-});
+} = dualInput;
 
 const isNegative = computed(() => parts.value.sign === "-");
 
@@ -78,7 +78,7 @@ const { t } = useAsTexts();
         <span v-if="prefix" class="as-prefix" aria-hidden="true">{{ prefix }}</span>
         <input
           :id="inputId"
-          ref="integerInput"
+          :ref="dualInput.integerInput"
           class="as-decimal-integer"
           type="text"
           inputmode="decimal"
@@ -101,7 +101,7 @@ const { t } = useAsTexts();
         <template v-if="scale > 0">
           <span class="as-decimal-sep" aria-hidden="true">{{ decimalSeparator }}</span>
           <input
-            ref="decimalInput"
+            :ref="dualInput.decimalInput"
             class="as-decimal-decimal"
             type="text"
             inputmode="numeric"

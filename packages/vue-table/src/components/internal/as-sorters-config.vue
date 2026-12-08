@@ -74,7 +74,7 @@ const sorterIndex = (value: string): number | null => {
     :get-value="getValue"
     @update:model-value="onListUpdate"
   >
-    <template #label="{ item, label, value }">
+    <template #label="{ label, value }">
       <div class="as-sorter-label">
         <span
           v-if="sorterIndex(value) !== null"

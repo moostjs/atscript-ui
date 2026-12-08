@@ -8,7 +8,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from "reka-ui";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref, watch, type ComponentPublicInstance } from "vue";
 import { type PresetAspect, isSystemPresetId, setsEqual } from "@atscript/ui-table";
 import { errorMessage } from "../../utils/error-message";
 import { useAsTexts } from "@atscript/vue-form/locale";
@@ -235,6 +235,11 @@ function toggleDeletePending(id: string) {
 const editingId = ref<string | null>(null);
 const editingValue = ref("");
 let renameInputRef: HTMLInputElement | null = null;
+
+function setRenameInputRef(el: Element | ComponentPublicInstance | null) {
+  // The function ref sits on the native rename `<input>`.
+  if (el) renameInputRef = el as HTMLInputElement;
+}
 
 function startRename(row: DialogRow) {
   if (row.kind !== "owned") return;
@@ -591,11 +596,7 @@ function canToggleRowPublic(row: DialogRow): boolean {
               <div class="as-preset-dialog-row-label">
                 <input
                   v-if="editingId === row.id"
-                  :ref="
-                    (el: any) => {
-                      if (el) renameInputRef = el as HTMLInputElement;
-                    }
-                  "
+                  :ref="setRenameInputRef"
                   v-model="editingValue"
                   class="as-preset-dialog-row-rename"
                   type="text"

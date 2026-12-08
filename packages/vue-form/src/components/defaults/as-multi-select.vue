@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends string | number">
-import { isArrayField, optKey, optLabel, optionValue } from "@atscript/ui";
+import { isArrayField, optKey, optLabel, optionValue, type TFormEntryOptions } from "@atscript/ui";
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -45,8 +45,11 @@ function clearAll() {
   props.model.value = [] as T[];
 }
 
+// The cast: an option of a multiselect is one of its items.
+const itemValue = (opt: TFormEntryOptions) => optionValue(opt) as T;
+
 function selectAll() {
-  props.model.value = (props.options ?? []).map((o) => optionValue(o)) as T[];
+  props.model.value = (props.options ?? []).map(itemValue);
 }
 
 // ── Free entry (`tags`) ──────────────────────────────────────
@@ -174,7 +177,7 @@ const { t } = useAsTexts();
               <ComboboxItem
                 v-for="opt in options"
                 :key="optKey(opt)"
-                :value="optionValue(opt)"
+                :value="itemValue(opt)"
                 class="as-multi-select-item"
               >
                 <span class="as-multi-select-item-label">{{ optLabel(opt) }}</span>
