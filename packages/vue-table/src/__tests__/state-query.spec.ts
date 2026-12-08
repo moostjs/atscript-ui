@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
+import { nextTick } from "vue";
 import { deferredPages, mockColumn, mountTableState } from "./helpers";
 
 function setup(overrides?: {
@@ -53,6 +54,7 @@ describe("state.query()", () => {
     const { state, pagesFn } = setup({ blockQuery: true });
     state.query();
     await flushPromises();
+    await state.queryImmediate(); // resolves without fetching
     expect(pagesFn).not.toHaveBeenCalled();
     expect(state.querying.value).toBe(false);
   });
@@ -108,16 +110,100 @@ describe("state.query()", () => {
     expect(pagesFn).toHaveBeenCalledTimes(1);
   });
 
-  it("queryImmediate cancels a pending coalesced query", async () => {
+  it("queryImmediate joins a pending coalesced query", async () => {
     const { state, pagesFn } = setup();
     state.query(); // bootstrap
     await flushPromises();
     pagesFn.mockClear();
 
     state.query(); // schedules microtask
-    await state.queryImmediate(); // fires now, cancels the scheduled one
+    await state.queryImmediate(); // same flush, one fetch
     await flushPromises(); // let any straggling microtask drain
     expect(pagesFn).toHaveBeenCalledTimes(1);
+  });
+
+  // A search box that searches at once on Enter: the edit armed the 500ms
+  // filter debounce, and the explicit query must not be followed by a repeat.
+  describe("an explicit query drops the pending debounced filter query", () => {
+    async function bootstrapped() {
+      const mounted = setup();
+      mounted.state.query();
+      await flushPromises();
+      mounted.pagesFn.mockClear();
+      return mounted;
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    async function settleDebounce() {
+      vi.runOnlyPendingTimers();
+      vi.useRealTimers();
+      await flushPromises();
+    }
+
+    it("queryImmediate after a search edit", async () => {
+      const { state, pagesFn } = await bootstrapped();
+      vi.useFakeTimers();
+      state.searchTerm.value = "al";
+      await nextTick(); // the filter watcher arms the debounce
+      await state.queryImmediate();
+      await settleDebounce();
+      expect(pagesFn).toHaveBeenCalledTimes(1);
+      expect(pagesFn.mock.calls[0][0].controls.$search).toBe("al");
+    });
+
+    it("query() after a filter edit", async () => {
+      const { state, pagesFn } = await bootstrapped();
+      vi.useFakeTimers();
+      state.filters.value = { name: [{ type: "eq", value: ["x"] }] };
+      await nextTick();
+      state.query();
+      await nextTick(); // the query's flush runs before the debounce is due
+      await settleDebounce();
+      expect(pagesFn).toHaveBeenCalledTimes(1);
+    });
+
+    it("queryImmediate in the same tick as the edit covers it from page 1", async () => {
+      const { state, pagesFn } = await bootstrapped();
+      state.pagination.value = { page: 3, itemsPerPage: 50 };
+      await flushPromises();
+      pagesFn.mockClear();
+
+      vi.useFakeTimers();
+      state.searchTerm.value = "al";
+      await state.queryImmediate();
+      await settleDebounce();
+      expect(pagesFn).toHaveBeenCalledTimes(1);
+      expect(pagesFn.mock.calls[0][0].controls.$search).toBe("al");
+      expect(pagesFn.mock.calls[0][1]).toBe(1);
+      expect(state.pagination.value.page).toBe(1);
+    });
+
+    // A live-refresh tick inside the debounce window must not turn the
+    // user's search into a silent one (no spinner, error swallowed).
+    it("a silent refresh carrying the edit runs it loud", async () => {
+      const pages = vi
+        .fn()
+        .mockResolvedValueOnce({ data: [{ id: 1 }], count: 1, page: 1, itemsPerPage: 50, pages: 1 })
+        .mockRejectedValueOnce(new Error("bad search"));
+      const { state } = setup({ pages });
+      state.query();
+      await flushPromises();
+      state.topIndex.value = 40;
+
+      vi.useFakeTimers();
+      state.searchTerm.value = "al";
+      await nextTick();
+      state.query({ silent: true });
+      await nextTick();
+      expect(state.querying.value).toBe(true);
+      await settleDebounce();
+      expect(pages).toHaveBeenCalledTimes(2);
+      expect(state.queryError.value?.message).toBe("bad search");
+      expect(state.topIndex.value).toBe(0);
+    });
   });
 
   it("stale response after invalidate is discarded", async () => {

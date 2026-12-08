@@ -1210,8 +1210,18 @@ export function createTableState(opts: CreateTableStateOptions): {
   const { navViewportRowCount, setActive, clearActive, handleNavKey } = nav;
 
   // ── Query engine ────────────────────────────────────────────────────────
-  async function runQuery(kind: QueryErrorKind, silent = false) {
+  const debouncedFilterQuery = debounce(() => {
+    if (queryDetected) scheduleQuery();
+  }, FILTER_DEBOUNCE_MS);
+
+  async function runQuery(kind: QueryErrorKind, silentRefresh = false) {
     if (isQueryBlocked.value) return;
+    // This query reads the live filters and search term, so a pending
+    // debounced filter query would only repeat it. A silent refresh that
+    // carries such a pending change (`mustRefresh`) runs it as the user's
+    // query: loud, from the top, errors shown.
+    const silent = silentRefresh && !mustRefresh.value;
+    debouncedFilterQuery.cancel();
     mustRefresh.value = false;
     // Snap viewport back to top on a non-initial query so we don't render
     // past the new dataset's end after the cache wipe. Skipped for a silent
@@ -1269,17 +1279,16 @@ export function createTableState(opts: CreateTableStateOptions): {
   // collapse into one `runQuery` invocation. The first scheduled kind wins.
   // Set `querying.value = true` synchronously so consumers checking the flag
   // right after `query()` see the loading state immediately.
-  let pendingScheduledKind: QueryErrorKind | null = null;
   // A coalesced batch is silent only while EVERY scheduled query in it is
   // silent; the first loud schedule flips it false ("loud wins"), so a user
   // query landing in the same tick as a silent refresh still shows its spinner.
   let pendingSilent = true;
-  let queryFlushScheduled = false;
+  // The scheduled flush; settles once its query has been processed.
+  let queryFlush: Promise<void> | null = null;
 
   function scheduleQuery(kind: QueryErrorKind = "query", opts?: QueryOptions): void {
     if (isQueryBlocked.value) return;
     if (tableDef.value === null) return;
-    pendingScheduledKind = pendingScheduledKind ?? kind;
     // `opts?.silent ?? false` (NOT `if (opts)`): `query` may be wired straight
     // to `@click`, which passes a MouseEvent as `opts` — its absent `silent`
     // correctly reads as a loud query.
@@ -1287,17 +1296,11 @@ export function createTableState(opts: CreateTableStateOptions): {
       pendingSilent = false;
       querying.value = true;
     }
-    if (queryFlushScheduled) return;
-    queryFlushScheduled = true;
-    queueMicrotask(() => {
-      queryFlushScheduled = false;
-      const k = pendingScheduledKind;
-      const s = pendingSilent;
-      pendingScheduledKind = null;
+    queryFlush ??= Promise.resolve().then(() => {
+      const silent = pendingSilent;
       pendingSilent = true;
-      if (k === null) return;
-      if (tableDef.value === null) return;
-      void runQuery(k, s);
+      queryFlush = null;
+      return runQuery(kind, silent);
     });
   }
 
@@ -1310,12 +1313,12 @@ export function createTableState(opts: CreateTableStateOptions): {
     scheduleQuery();
   }
 
+  // Joins the coalesced flush: watchers for edits made in the same tick (a
+  // search term set right before the call) run first, so the one query covers
+  // them and starts from their page.
   async function queryImmediate(opts?: QueryOptions): Promise<void> {
-    pendingScheduledKind = null;
-    pendingSilent = true;
-    if (isQueryBlocked.value) return;
-    if (tableDef.value === null) return;
-    await runQuery("query", opts?.silent ?? false);
+    scheduleQuery("query", opts);
+    await queryFlush;
   }
 
   function invalidate(): void {
@@ -1780,10 +1783,6 @@ export function createTableState(opts: CreateTableStateOptions): {
   // ── Watchers that schedule queries ──────────────────────────────────────
   // Filter / search are noisy — debounce the actual query but flag mustRefresh
   // + reset pagination synchronously so the pagination watcher doesn't double-fire.
-  const debouncedFilterQuery = debounce(() => {
-    if (queryDetected) scheduleQuery();
-  }, FILTER_DEBOUNCE_MS);
-
   watch([() => filters.value, () => residualFilters.value, () => searchTerm.value], () => {
     if (hydratingFromUrl) return;
     if (!queryDetected) return;

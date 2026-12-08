@@ -205,10 +205,9 @@ Both renderers share one rule: any change that affects the result set
 re-queries from page 1 (paginated mode) or invalidates the window cache
 and re-fetches the visible range (windowed mode):
 
-- `state.filters` / `state.filterFields` (filter-change watcher,
-  debounced 500ms).
+- `state.filters` / `state.residualFilters` / `state.searchTerm`
+  (debounced 500ms; the page resets at once).
 - `state.sorters`.
-- `state.searchTerm`.
 - `state.columnNames` only when the underlying projection (`$select`)
   changes.
 
@@ -234,6 +233,21 @@ through internal watchers — you don't call `state.query()` to apply
 them. If you find yourself reaching for it after a mutation, the
 watcher is what you actually want.
 
+### Search on Enter
+
+A query reads the live filters and search term, so any query that runs —
+`state.query()`, `state.queryImmediate()`, a sort change — drops a
+pending debounced filter / search query. A custom search box can search
+at once on Enter, in the same tick as the edit — one request, from
+page 1:
+
+```ts
+async function onEnter(text: string) {
+  state.searchTerm.value = text;
+  await state.queryImmediate();
+}
+```
+
 ### Silent live refresh
 
 For live "ops" grids that re-run the current query on a timer, pass
@@ -243,7 +257,9 @@ sorters, search, pagination and `$actions` all respected — but does
 overlay appear. Rows swap in only once the response settles
 (keep-rows-until-settle, see below), and a failed refresh leaves the
 currently displayed rows untouched — a background refresh never blanks
-or toasts the grid.
+or toasts the grid. A tick that lands while a filter or search edit is
+still waiting for its debounced query runs that edit as a normal, loud
+query.
 
 ```ts
 import { useIntervalFn } from "@vueuse/core";

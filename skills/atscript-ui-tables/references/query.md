@@ -190,7 +190,7 @@ The public state surface exposed via the default slot, `useTableContext().state`
 | Method                                                           | Effect                                                                                                                                                        |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `query(opts?)`                                                   | User-initiated refresh through the shared scheduler. Pass `{ silent: true }` for timer-driven live refresh — see [Silent live refresh](#silent-live-refresh). |
-| `queryImmediate(opts?)`                                          | Awaitable refresh (fires now, cancels the coalesced query, resolves after the response/error is processed). Also accepts `{ silent: true }`.                  |
+| `queryImmediate(opts?)`                                          | Awaitable `query()` (resolves after the response/error is processed). Also accepts `{ silent: true }`.                                                        |
 | `resetFilters()`                                                 | Set `state.filters = {}` and `state.residualFilters = []`. Watcher re-fetches.                                                                                |
 | `setResidualFilters(exprs)` / `removeResidualFilter(i)`          | Replace / remove AND-ed conditions the field model can't hold — see [filtering.md](filtering.md#residual-filter-conditions).                                  |
 | `setFieldFilter(path, conditions)`                               | Replace conditions for one field; empty array removes the entry.                                                                                              |
@@ -208,9 +208,11 @@ The public state surface exposed via the default slot, `useTableContext().state`
 | `preset.*`                                                       | See [state-persistence.md](state-persistence.md).                                                                                                             |
 | `dataAt(absIndex)` / `loadingAt(absIndex)` / `errorAt(absIndex)` | Window-mode row accessors. Use these from a custom virtual renderer; the built-in `<AsWindowTable>` calls them internally.                                    |
 
+Both query methods read the live filters and search term, so they drop a pending debounced filter / search query. Search on Enter: set `searchTerm`, then `await queryImmediate()` — one request, from page 1.
+
 ### Silent live refresh
 
-`query({ silent: true })` / `queryImmediate({ silent: true })` re-run the **current** query (live filters, sorters, search, pagination, `$actions` — all respected) without any loading affordance. Use it for timer-driven refresh of "ops" grids.
+`query({ silent: true })` / `queryImmediate({ silent: true })` re-run the **current** query (live filters, sorters, search, pagination, `$actions` — all respected) without any loading affordance. Use it for timer-driven refresh of "ops" grids. A tick that lands while a filter / search edit still waits for its debounced query runs that edit loud (spinner, scroll to top, errors shown).
 
 ```ts
 import { useIntervalFn } from "@vueuse/core";

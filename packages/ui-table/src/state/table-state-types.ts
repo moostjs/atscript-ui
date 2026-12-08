@@ -102,7 +102,9 @@ export interface QueryOptions {
    * no error report. Everything else is identical to a normal query: the
    * generation guard, keep-rows-until-settle swap, and respect of the current
    * filters / sorters / search / pagination. Designed for timer-driven live
-   * refresh of the standard list view.
+   * refresh of the standard list view. A refresh that lands while a filter /
+   * search / scope change is still waiting for its query (`mustRefresh`) runs
+   * that change as a normal, loud query.
    */
   silent?: boolean;
 }
@@ -122,20 +124,23 @@ export interface TableStateMethods {
    * consumers see the loading state immediately, then schedules the actual
    * fetch on the next microtask. Multiple `query()` calls and watcher-driven
    * scheduleQuery calls in the same synchronous block coalesce into one
-   * fetch. Use this from dialogs / mutators where you don't need to await.
+   * fetch. The query reads the live filters and search term, so it also
+   * drops a pending debounced filter / search query. Use this from dialogs /
+   * mutators where you don't need to await.
    * Pass `{ silent: true }` for a live refresh that runs the current query
    * without touching the `querying` flag and leaves rows as-is on failure —
    * see {@link QueryOptions}.
    */
   query(opts?: QueryOptions): void;
   /**
-   * Synchronous refresh — fires the fetch now and returns a Promise that
-   * settles when the response (or error) has been processed. Cancels any
-   * pending coalesced query so we don't double-fire. Honours `blockQuery`,
-   * `forceFilters`, `forceSorters`, `queryFn`. Use this from refresh
-   * buttons / programmatic flows that need the result. Pass `{ silent: true }`
-   * to await a live refresh with no loading flag and no blank-on-error — see
-   * {@link QueryOptions}.
+   * Awaitable `query()` — returns a Promise that settles when the response
+   * (or error) has been processed. Edits made before the call in the same
+   * tick (e.g. `searchTerm` set right before it) are covered, from page 1, so a
+   * search box can search at once on Enter with one request. Honours
+   * `blockQuery`, `forceFilters`, `forceSorters`, `queryFn`. Use this from
+   * refresh buttons / programmatic flows that need the result. Pass
+   * `{ silent: true }` to await a live refresh with no loading flag and no
+   * blank-on-error — see {@link QueryOptions}.
    */
   queryImmediate(opts?: QueryOptions): Promise<void>;
   /**
