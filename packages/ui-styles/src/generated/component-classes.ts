@@ -2119,6 +2119,7 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-action-center",
     "as-action-left",
     "as-action-right",
+    "as-cell-number",
     "as-narrow:col-span-1",
     "as-narrow:col-span-10",
     "as-narrow:col-span-11",

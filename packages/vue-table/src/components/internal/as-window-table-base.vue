@@ -20,6 +20,8 @@ import type {
 import { useTableContext } from "../../composables/use-table-state";
 import { hasCellBindings } from "../../composables/state/create-cell-bindings";
 import { useCellComponents } from "../../composables/use-cell-components";
+import { useCellText } from "../../composables/use-cell-text";
+import AsTableCellValue from "../defaults/as-table-cell-value.vue";
 import { useRafBatch } from "../../composables/use-raf-batch";
 import { useTableColumnHandlers } from "../../composables/use-table-column-handlers";
 import { useFillColumn } from "../../composables/use-fill-column";
@@ -113,6 +115,8 @@ const { state } = useTableContext();
 const hasAnyCellBindings = computed(() => hasCellBindings(state.tableDef.value));
 const columns = computed(() => props.columns ?? state.columns.value);
 const cellComponents = useCellComponents(() => columns.value);
+// The default cell's text, rendered inline (`AsTableCellValue` without its component).
+const { cellText } = useCellText();
 
 // Drop the sort affordance on a column the one rule (`state.sortableColumns`)
 // leaves out — a client-owned column, where a local sort would do nothing here.
@@ -611,6 +615,15 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
                         :column="col"
                       />
                     </td>
+                    <td
+                      v-else-if="cellComponents[col.path] === AsTableCellValue"
+                      :class="{ 'as-cell-number': col.type === 'number' }"
+                      role="gridcell"
+                      v-bind="bindings"
+                      :style="ROW_POOL_CELL_STYLE"
+                    >
+                      {{ cellText(slot.row as Row, col) }}
+                    </td>
                     <component
                       v-else
                       :is="cellComponents[col.path]"
@@ -632,6 +645,14 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
                       :value="getCellValue(slot.row, col.path)"
                       :column="col"
                     />
+                  </td>
+                  <td
+                    v-else-if="cellComponents[col.path] === AsTableCellValue"
+                    :class="{ 'as-cell-number': col.type === 'number' }"
+                    role="gridcell"
+                    :style="ROW_POOL_CELL_STYLE"
+                  >
+                    {{ cellText(slot.row as Row, col) }}
                   </td>
                   <component
                     v-else

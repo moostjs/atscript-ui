@@ -5,12 +5,24 @@
 // row only — and the renderer's cell slots still update whenever their content
 // could change. The built-in default cell renders inline with output identical
 // to `<AsTableCellValue>`.
+import { defineAnnotatedType } from "@atscript/typescript/utils";
+import {
+  UI_TABLE_ATTR,
+  UI_TABLE_CLASSES,
+  UI_TABLE_STYLES,
+  type ColumnDef,
+  type TableDef,
+} from "@atscript/ui";
 import { mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { defineComponent, h, nextTick, ref } from "vue";
+import { defineComponent, h, mergeProps, nextTick, ref } from "vue";
 import AsTable from "../components/as-table.vue";
+import AsWindowTable from "../components/as-window-table.vue";
 import AsTableCellValue from "../components/defaults/as-table-cell-value.vue";
+import { hasCellBindings } from "../composables/state/create-cell-bindings";
 import { provideCellLocale, useCellLocale } from "../composables/use-cell-locale";
+import type { ReactiveTableState } from "../types";
+import { ROW_POOL_CELL_STYLE } from "../utils/row-pool";
 import { mockColumn, mountCell, mountWithTableContext } from "./helpers";
 
 const columns = [mockColumn("name"), mockColumn("qty", { type: "number" })];
@@ -165,35 +177,100 @@ describe("row render isolation", () => {
 });
 
 describe("inline default cell", () => {
-  it("renders exactly what <AsTableCellValue> renders", async () => {
-    const optionColumn = mockColumn("status", {
-      options: [
-        { key: "a", label: "Alpha" },
-        { key: "a", label: "Shadowed" },
-        { key: "b", label: "Beta" },
-      ],
-    });
-    const cols = [mockColumn("name"), mockColumn("qty", { type: "number" }), optionColumn];
-    const rows = [
-      { id: 1, name: "x", qty: 1234.5, status: "a" },
-      { id: 2, name: null, qty: "oops", status: "zzz" },
-    ];
-    const { wrapper } = mountWithTableContext(AsTable, {
+  const optionColumn = mockColumn("status", {
+    options: [
+      { key: "a", label: "Alpha" },
+      { key: "a", label: "Shadowed" },
+      { key: "b", label: "Beta" },
+    ],
+  });
+  const cols = [mockColumn("name"), mockColumn("qty", { type: "number" }), optionColumn];
+  const rows = [
+    { id: 1, name: "x", qty: 1234.5, status: "a" },
+    { id: 2, name: null, qty: "oops", status: "zzz" },
+  ];
+
+  /**
+   * Cell annotations on the definition, so the table binds `state.cellBindings`
+   * on its cells: a class merged with the number class, a style and an attribute.
+   */
+  function withCellBindings(def: TableDef) {
+    const annotated = (type: "string" | "number", meta: Record<string, unknown>) => {
+      const prop = defineAnnotatedType().designType(type);
+      for (const [k, v] of Object.entries(meta)) prop.annotate(k as never, v as never);
+      return prop.$type;
+    };
+    def.flatMap.set("qty", annotated("number", { [UI_TABLE_CLASSES]: ["bold"] }));
+    def.flatMap.set(
+      "name",
+      annotated("string", {
+        [UI_TABLE_STYLES]: ["padding-left: 12px"],
+        [UI_TABLE_ATTR]: [{ name: "data-kind", value: "person" }],
+      }),
+    );
+  }
+
+  /** `<AsTableCellValue>` as a table's component branch renders it: with `attrs` on it. */
+  const boundCell =
+    (attrs: Record<string, unknown>) =>
+    (props: { row: Record<string, unknown>; column: ColumnDef }) =>
+      h(AsTableCellValue, { ...attrs, ...props });
+
+  const standalone = {
+    table: AsTable,
+    rowSelector: "tbody tr",
+    props: { columns: cols, select: "none" },
+    onReady: undefined,
+    style: undefined,
+  };
+  const windowed = {
+    table: AsWindowTable,
+    rowSelector: ".as-window-row-pool tr",
+    props: { select: "none", rowHeight: 32 },
+    onReady: (s: ReactiveTableState) => {
+      s.viewportRowCount.value = rows.length;
+    },
+    style: ROW_POOL_CELL_STYLE,
+  };
+
+  // The window table's row pool renders the same inline cell plus the pool's
+  // cell style, so a default cell costs no component instance in either table.
+  it.each([
+    { name: "<AsTable>", ...standalone, decorateDef: undefined },
+    { name: "<AsTable> with cell bindings", ...standalone, decorateDef: withCellBindings },
+    { name: "<AsWindowTable>", ...windowed, decorateDef: undefined },
+    { name: "<AsWindowTable> with cell bindings", ...windowed, decorateDef: withCellBindings },
+  ])("$name renders exactly what <AsTableCellValue> renders", async (o) => {
+    const { wrapper, state } = mountWithTableContext(o.table, {
       columns: cols,
       seedRows: rows,
       selection: { rowValueFn: (row) => row.id },
-      props: { columns: cols, select: "none" },
+      props: o.props,
+      onReady: o.onReady,
+      decorateDef: o.decorateDef,
     });
     await nextTick();
-    const trs = bodyRows(wrapper.element);
+    expect(hasCellBindings(state.tableDef.value)).toBe(!!o.decorateDef);
+    expect(wrapper.findAllComponents(AsTableCellValue)).toHaveLength(0);
+    const trs = wrapper.element.querySelectorAll(o.rowSelector);
     rows.forEach((row, r) => {
       cols.forEach((column, c) => {
-        const reference = mountCell(AsTableCellValue, row, column).find("td");
-        reference.element.setAttribute("role", "gridcell");
-        const td = trs[r]!.querySelectorAll("td")[c]!;
-        expect(td.outerHTML).toBe(reference.element.outerHTML);
+        // What the table's component branch puts on a cell component.
+        const attrs = mergeProps(
+          { role: "gridcell" },
+          o.decorateDef ? state.cellBindings(row, column, r) : {},
+          o.style ? { style: o.style } : {},
+        );
+        const reference = mountCell(boundCell(attrs), row, column).find("td").element;
+        expect(trs[r]!.querySelectorAll("td")[c]!.outerHTML).toBe(reference.outerHTML);
       });
     });
+    if (o.decorateDef) {
+      const [name, qty] = trs[0]!.querySelectorAll("td");
+      expect(qty!.className).toBe("as-cell-number bold");
+      expect(name!.getAttribute("data-kind")).toBe("person");
+      expect(name!.getAttribute("style")).toContain("padding-left: 12px");
+    }
   });
 });
 
