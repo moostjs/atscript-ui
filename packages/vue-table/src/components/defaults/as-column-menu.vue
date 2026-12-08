@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { computed, onBeforeUnmount, watch } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import type { ColumnWidthEntry, FilterCondition } from "@atscript/ui-table";
 import { isColumnFilterable, isFilled } from "@atscript/ui-table";
@@ -10,9 +10,11 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  Slot,
 } from "reka-ui";
 import type { ColumnMenuConfig } from "../../types";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { useLazyOverlay } from "../../composables/use-lazy-overlay";
 
 const props = defineProps<{
   column: ColumnDef;
@@ -23,7 +25,9 @@ const props = defineProps<{
 }>();
 
 const { t } = useAsTexts();
-const open = ref(false);
+// The menu mounts on its first open; until then the slot renders alone.
+const { open, mounted, closedTrigger, onTriggerMounted, onOpenAutoFocus, onRootUnmounted } =
+  useLazyOverlay("menu");
 
 const emit = defineEmits<{
   (e: "sort", direction: "asc" | "desc" | null): void;
@@ -89,12 +93,20 @@ onBeforeUnmount(() => {
 
 <template>
   <slot v-if="!hasAnyItem" :open="false" :hasMenu="false" />
-  <DropdownMenuRoot v-else :modal="false" v-model:open="open">
-    <DropdownMenuTrigger as-child>
+  <Slot v-else-if="!mounted" v-bind="closedTrigger">
+    <slot :open="false" :hasMenu="true" />
+  </Slot>
+  <DropdownMenuRoot v-else :modal="false" v-model:open="open" @vue:unmounted="onRootUnmounted">
+    <DropdownMenuTrigger as-child @vue:mounted="onTriggerMounted">
       <slot :open="open" :hasMenu="true" />
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
-      <DropdownMenuContent class="as-column-menu-content" :side-offset="4" align="start">
+      <DropdownMenuContent
+        class="as-column-menu-content"
+        :side-offset="4"
+        align="start"
+        @open-auto-focus="onOpenAutoFocus"
+      >
         <template v-if="showSort">
           <div class="as-column-menu-label">{{ t("UI_TABLE_SORT") }}</div>
           <DropdownMenuItem

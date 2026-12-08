@@ -16,7 +16,12 @@ import {
   type QueryFn,
 } from "../composables/use-table-state";
 import { provideCellLocale, type CellLocale } from "../composables/use-cell-locale";
-import type { MainActionRequest, ReactiveTableState } from "../types";
+import type {
+  MainActionRequest,
+  ReactiveTableState,
+  TAsCellTypeComponents,
+  TAsTableControls,
+} from "../types";
 import type { FilterExpr } from "@uniqu/core";
 import type { SortControl } from "@atscript/ui";
 
@@ -272,6 +277,10 @@ type MountTableStateOptions = {
   displayColumns?: readonly import("@atscript/ui-table").DisplayColumnDef[];
   /** The definition the table loads (`createTableDef(...)`). Default: `mockTableDef(columns)`. */
   def?: TableDef;
+  /** Skin-slot overrides provided with the table context (`TableContext.controls`). */
+  controls?: TAsTableControls;
+  /** Cell-type → component map provided with the table context (`TableContext.types`). */
+  types?: TAsCellTypeComponents;
 };
 
 function buildClient(
@@ -330,7 +339,8 @@ function mountWith(
         state,
         client: opts.client ?? client,
         locale: opts.locale,
-        controls: {},
+        controls: opts.controls ?? {},
+        types: opts.types,
       });
       return () => render() as ReturnType<typeof h>;
     },

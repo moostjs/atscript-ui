@@ -14,16 +14,19 @@
 //   as-row-actions-intent-primary
 //   as-row-actions-intent-secondary
 //   as-row-actions-btn-labelled
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
 import { useTableContext } from "../../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import {
   createNavigateGestures,
+  extractIdentifier,
+  identifierFieldsOf,
   intentClass,
   triggerBindings,
 } from "../../composables/state/intent-scope";
 import { resolveRowActions } from "../../composables/state/row-actions-config";
+import { useLazyOverlay } from "../../composables/use-lazy-overlay";
 import AsActionMenuContent from "../internal/as-action-menu-content.vue";
 import type { TVueTableActionInfo } from "../../types";
 
@@ -50,6 +53,24 @@ const { trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } = crea
     row: props.row,
     ids: props.pk === undefined ? undefined : [props.pk],
   }),
+);
+
+// The `…` menu mounts on its first open; until then its button renders alone.
+const { open, mounted, closedTrigger, onTriggerMounted, onOpenAutoFocus, onRootUnmounted } =
+  useLazyOverlay("menu");
+
+// A row-pool slot reused by a scroll, or a refetched page, can put another row
+// under this cell: an open menu closes rather than act on that row. A refetch
+// of the same row (a new object, the same identifier) keeps it open.
+watch(
+  () => {
+    if (props.pk !== undefined) return JSON.stringify(props.pk);
+    const id = props.row && extractIdentifier(props.row, identifierFieldsOf(state.tableDef.value));
+    return id ? JSON.stringify(Object.values(id)) : props.row;
+  },
+  () => {
+    open.value = false;
+  },
 );
 
 const view = computed(() => {
@@ -116,8 +137,18 @@ const view = computed(() => {
     </component>
   </td>
   <td v-else class="as-row-actions">
-    <DropdownMenuRoot :modal="false">
-      <DropdownMenuTrigger as-child>
+    <button
+      v-if="!mounted"
+      v-bind="closedTrigger"
+      class="as-row-actions-btn as-row-actions-more"
+      :aria-label="t('UI_TABLE_ROW_ACTIONS')"
+      :title="t('UI_TABLE_ROW_ACTIONS')"
+      @click.stop
+    >
+      <span class="as-row-actions-btn-icon i-as-menu" aria-hidden="true" />
+    </button>
+    <DropdownMenuRoot v-else v-model:open="open" :modal="false" @vue:unmounted="onRootUnmounted">
+      <DropdownMenuTrigger as-child @vue:mounted="onTriggerMounted">
         <button
           type="button"
           class="as-row-actions-btn as-row-actions-more"
@@ -136,6 +167,7 @@ const view = computed(() => {
           :href-for="hrefFor"
           @select="trigger"
           @newtab="openNewTab"
+          @open-auto-focus="onOpenAutoFocus"
         />
       </DropdownMenuPortal>
     </DropdownMenuRoot>

@@ -509,7 +509,6 @@ describe("<AsRowActions>", () => {
 
     async function openMenu(wrapper: ReturnType<typeof setup>["wrapper"]) {
       const trigger = wrapper.find("button.as-row-actions-more");
-      await trigger.trigger("pointerdown", { button: 0, pointerType: "mouse" });
       await trigger.trigger("click");
       await flushPromises();
       return document.body.querySelectorAll('[role="menuitem"]');
@@ -640,7 +639,6 @@ describe("<AsRowActions>", () => {
 
     async function openMenu(wrapper: ReturnType<typeof setup>["wrapper"]) {
       const trigger = wrapper.find("button.as-row-actions-more");
-      await trigger.trigger("pointerdown", { button: 0, pointerType: "mouse" });
       await trigger.trigger("click");
       await flushPromises();
       return Array.from(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]'));
