@@ -1,6 +1,6 @@
 {
   "name": "@atscript/ui-bench",
-  "version": "0.1.222",
+  "version": "0.1.223",
   "private": true,
   "description": "UI render-cost benchmark for the atscript-ui Vue packages (client-only, in-memory data)",
   "type": "module",
