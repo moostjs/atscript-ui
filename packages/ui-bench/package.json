@@ -1,0 +1,37 @@
+{
+  "name": "@atscript/ui-bench",
+  "version": "0.1.221",
+  "private": true,
+  "description": "UI render-cost benchmark for the atscript-ui Vue packages (client-only, in-memory data)",
+  "type": "module",
+  "scripts": {
+    "bench": "node scripts/run.mjs",
+    "bench:app": "vp dev"
+  },
+  "dependencies": {
+    "@atscript/db-client": "catalog:",
+    "@atscript/typescript": "catalog:",
+    "@atscript/ui": "workspace:^",
+    "@atscript/ui-fns": "workspace:^",
+    "@atscript/ui-styles": "workspace:^",
+    "@atscript/ui-table": "workspace:^",
+    "@atscript/vue-form": "workspace:^",
+    "@atscript/vue-table": "workspace:^",
+    "@tanstack/vue-virtual": "catalog:",
+    "@uniqu/core": "catalog:",
+    "@unocss/reset": "catalog:",
+    "@vueuse/core": "catalog:",
+    "reka-ui": "catalog:",
+    "unocss": "catalog:",
+    "vue": "catalog:",
+    "vunor": "catalog:"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
+    "sirv": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}
