@@ -58,6 +58,7 @@
     "build": "pnpm bake-icons && pnpm extract-classes && vp pack && pnpm build-css",
     "dev": "vp pack --watch",
     "test": "vp test",
+    "typecheck": "vue-tsc --noEmit",
     "check": "vp check"
   },
   "dependencies": {

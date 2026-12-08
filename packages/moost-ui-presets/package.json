@@ -44,6 +44,7 @@
     "build": "vp pack",
     "dev": "vp pack --watch",
     "test": "vp test",
+    "typecheck": "asc -f dts && vue-tsc --noEmit",
     "check": "vp check"
   },
   "devDependencies": {

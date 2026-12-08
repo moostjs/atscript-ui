@@ -31,7 +31,7 @@ vp lint                     # Lint (Biome via vite-plus, type-aware)
 vp check --fix              # Auto-fix lint+format issues
 
 # Full CI check
-pnpm ready                  # fmt → lint → test → build → e2e
+pnpm ready                  # fmt → build → test → typecheck → lint (lint and vue-tsc read the .as types build/test/typecheck generate; e2e is separate: pnpm test:e2e)
 
 # Release
 pnpm release                # Patch bump all packages, commit, tag

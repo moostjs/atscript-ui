@@ -1,3 +1,5 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { createAdapter } from "@atscript/db-sqlite";
 import { AsPresetEntry } from "@atscript/moost-ui-presets";
 import { UsersTable } from "./schemas/users.as";
@@ -15,6 +17,8 @@ import { OfficesTable } from "./schemas/offices.as";
 import { WfStateRow } from "./schemas/wf-state.as";
 
 const DB_PATH = process.env.DEMO_DB_PATH ?? ".data/demo.db";
+// A fresh checkout has no `.data/` until `db:setup` runs; the specs import this module first.
+mkdirSync(dirname(DB_PATH), { recursive: true });
 export const db = createAdapter(DB_PATH);
 
 export const usersTable = db.getTable(UsersTable);

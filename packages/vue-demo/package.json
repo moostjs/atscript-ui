@@ -8,6 +8,7 @@
     "build": "vite build",
     "start": "node dist/server/server.js",
     "test": "vp test --config vite.setup.config.ts",
+    "typecheck": "asc -f dts && vp fmt src/server/atscript.models.gen.ts && vue-tsc --noEmit",
     "db:setup": "node scripts/db-setup.mjs",
     "as:dts": "asc -f dts"
   },

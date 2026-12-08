@@ -60,7 +60,7 @@ for (const pkgPath of packageDirs) {
 
 try {
   // 3. Format, lint, test, build
-  console.log("\nRunning ready (fmt + lint + test + build)...\n");
+  console.log("\nRunning ready (fmt + build + test + typecheck + lint)...\n");
   exec("pnpm run ready");
 
   // 4. Publish
