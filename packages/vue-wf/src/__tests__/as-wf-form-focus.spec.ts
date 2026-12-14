@@ -7,8 +7,11 @@ import { mockFinished, mockInputRequired } from "./helpers";
 // A round-trip makes the step's form `inert`, which drops focus to `<body>`.
 // When the answer lands and nothing else holds focus: the same step gives it
 // back to the element that had it, a new step to its first field control (an
-// invalid one first), a manual finish screen to its primary button. happy-dom
-// applies no inert focus fixup, so each test drops focus itself with `blur()`.
+// invalid one first), a manual finish screen to its primary button. Focus on
+// `<body>` as the round-trip starts (a mouse click in Safari does not focus the
+// button) counts as on the element of the step focused last.
+// happy-dom applies no inert focus fixup, so each test drops focus itself with
+// `blur()`.
 
 const types = createDefaultTypes();
 const mounted: VueWrapper[] = [];
@@ -68,6 +71,22 @@ describe("AsWfForm keeps keyboard focus across a round-trip", () => {
     const { input, submit } = await mountWf();
     const password = input("password");
     password.focus();
+
+    await submit();
+    answer(mockInputRequired(LoginForm, { errors: { password: "Wrong password" } }));
+    await flushPromises();
+
+    expect(input("password")).toBe(password);
+    expect(document.activeElement).toBe(password);
+  });
+
+  it("Safari click order (the password input focused, then focus on `<body>` as the round-trip starts): focus is back on the password input", async () => {
+    const { LoginForm } = await import("./fixtures/login-form.as");
+    const { answer } = stubFetch(mockInputRequired(LoginForm));
+    const { input, submit } = await mountWf();
+    const password = input("password");
+    password.focus();
+    password.blur(); // a mouse click on Submit in Safari: the button does not take focus
 
     await submit();
     answer(mockInputRequired(LoginForm, { errors: { password: "Wrong password" } }));

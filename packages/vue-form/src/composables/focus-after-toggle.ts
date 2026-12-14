@@ -1,4 +1,4 @@
-import { nextTick, ref, watch, type Ref } from "vue";
+import { nextTick, onMounted, onUnmounted, ref, watch, type Ref } from "vue";
 
 // Excludes checkbox/radio/buttons/<summary>: those should be reached via Tab, not auto-focused.
 const FOCUSABLE_SELECTOR = [
@@ -68,6 +68,22 @@ function focusFirstTaking(controls: Iterable<HTMLElement>, taken: () => boolean)
   return false;
 }
 
+/** The element of `el` that has focus, looked up in the shadow root when `el` renders inside one. */
+function focusedIn(el: HTMLElement): Element | undefined {
+  const active = (el.getRootNode() as Document | ShadowRoot).activeElement;
+  return active && el.contains(active) ? active : undefined;
+}
+
+/**
+ * No element outside `el` holds focus: it is on `<body>`, nowhere, or on an
+ * element around `el` (a dialog's focus trap).
+ */
+function focusFree(el: HTMLElement): boolean {
+  const doc = el.ownerDocument;
+  const active = doc.activeElement;
+  return !active || active === doc.body || active.contains(el);
+}
+
 /**
  * Run a form reset that remounts the field tree inside `root`. When the reset
  * removed or disabled the focused element of `root` and nothing else took
@@ -80,10 +96,10 @@ export async function resetKeepingFocus(
   root: HTMLElement | null | undefined,
 ): Promise<void> {
   if (!root) return reset();
-  // The shadow root when the form renders inside one (no `activeElement` when detached).
+  const focused = focusedIn(root);
+  if (!focused) return reset();
+  // The shadow root when the form renders inside one.
   const scope = root.getRootNode() as Document | ShadowRoot;
-  const focused = scope.activeElement;
-  if (!focused || !root.contains(focused)) return reset();
   const known = new Set(root.querySelectorAll(FIELD_CONTROL_SELECTOR));
   await reset();
   await nextTick(); // the render the reset caused, e.g. a Reset button disabled once clean
@@ -100,23 +116,34 @@ export async function resetKeepingFocus(
 
 /**
  * Keep keyboard focus in `root` across a busy phase that makes it `inert` or
- * disables its controls (focus drops to `<body>`). When focus was inside `root`
- * as `busy()` turned true and is free once it is false again (on `<body>`, or
- * on an element around `root` such as a dialog's focus trap), it goes back to
- * the same element, else to the first field control that takes it, an
+ * disables its controls (focus drops to `<body>`). Focus is free when it is on
+ * `<body>`, nowhere, or on an element around `root` such as a dialog's focus
+ * trap. The element of `root` that has focus as `busy()` turns true — or, when
+ * focus is free then, the element of `root` focused last (a mouse click in
+ * Safari does not focus the button it lands on) — gets focus back once `busy()`
+ * is false and focus is free, else the first field control that takes it, an
  * `aria-invalid="true"` one first. Call it in a component's setup.
  */
 export function useAsBusyFocus(
   root: () => HTMLElement | null | undefined,
   busy: () => boolean | undefined,
 ): void {
+  // The element of `root` focused last, kept while focus is free and
+  // forgotten once an element outside `root` takes focus.
+  let last: Element | undefined;
+  const track = () => {
+    const el = root();
+    if (el) last = focusedIn(el) ?? (focusFree(el) ? last : undefined);
+  };
+  onMounted(() => document.addEventListener("focusin", track, true));
+  onUnmounted(() => document.removeEventListener("focusin", track, true));
   let held: Element | undefined;
   watch(busy, async (isBusy) => {
     if (isBusy) {
       const el = root();
-      // The shadow root when `root` renders inside one.
-      const active = el ? (el.getRootNode() as Document | ShadowRoot).activeElement : null;
-      held = el && active && el.contains(active) ? active : undefined;
+      held = el
+        ? (focusedIn(el) ?? (last && el.contains(last) && focusFree(el) ? last : undefined))
+        : undefined;
       return;
     }
     const focused = held;
@@ -125,12 +152,7 @@ export function useAsBusyFocus(
     await nextTick(); // `inert` lifted, errors rendered, a new step mounted
     const now = root();
     if (!now?.isConnected || busy()) return;
-    const doc = now.ownerDocument;
-    // An element around `root` holding focus (a focus trap that caught the drop) leaves it free.
-    const taken = () => {
-      const active = doc.activeElement;
-      return active !== null && active !== doc.body && !active.contains(now);
-    };
+    const taken = () => !focusFree(now);
     if (taken()) return;
     if (now.contains(focused)) {
       (focused as HTMLElement).focus();

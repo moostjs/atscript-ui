@@ -7,9 +7,13 @@ import { OutOfTabOrder, mountForm, objectType, stringProp, threeFields } from ".
 
 // A busy form is `inert`, which drops its focused element's focus to `<body>`.
 // When the busy phase ends and nothing else holds focus, focus goes back to that
-// element, else to the first field control (an invalid one first). Focus that
-// was outside the form, or nowhere, is never moved into it. happy-dom applies
-// no inert focus fixup, so each test drops focus itself (`dropFocus`).
+// element, else to the first field control (an invalid one first). Focus free
+// as the busy phase starts (on `<body>` or a trap around the form; a mouse click
+// in Safari does not focus the button) counts as on the element of the form
+// focused last, unless an element outside the form had focus since. Focus
+// outside the form, or free in a form never focused, is never moved into it.
+// happy-dom applies no inert focus fixup, so each test drops focus itself
+// (`dropFocus`).
 
 const mounted: VueWrapper[] = [];
 afterEach(() => {
@@ -28,12 +32,12 @@ function dropFocus(): void {
   if (disabled) el.disabled = true;
 }
 
-function mountBusyForm(type: TAtscriptAnnotatedType) {
+function mountBusyForm(type: TAtscriptAnnotatedType, attachTo: Element = document.body) {
   // An input in the `form.before` slot the test removes while the form is busy.
   const showTransient = ref(true);
   const { wrapper } = mountForm(type, {
     components: { "out-of-tab-order": OutOfTabOrder },
-    attachTo: document.body,
+    attachTo,
     slot: () => (showTransient.value ? [h("input", { name: "transient" })] : []),
   });
   mounted.push(wrapper);
@@ -90,6 +94,46 @@ describe("a busy round-trip keeps keyboard focus in the form", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("Safari click order (an input focused, then focus on `<body>` when loading starts): that input has focus when loading ends", async () => {
+    const { input, busy, idle } = mountBusyForm(threeFields());
+    const second = input("second");
+    second.focus();
+    second.blur(); // a mouse click on Submit in Safari: the button does not take focus
+
+    await busy();
+    await idle({ second: "Taken" });
+
+    expect(document.activeElement).toBe(second);
+  });
+
+  it("Safari click order in a focus trap (the click focuses the trap around the form): the input focused last has focus when loading ends", async () => {
+    const trap = document.createElement("div");
+    trap.tabIndex = -1;
+    document.body.appendChild(trap);
+    const { wrapper, input, idle } = mountBusyForm(threeFields(), trap);
+    const second = input("second");
+    second.focus();
+    trap.focus(); // Safari focuses the nearest focusable ancestor of the clicked button
+
+    await wrapper.setProps({ loading: true }); // `inert` leaves the trap's focus alone
+    await idle();
+
+    expect(document.activeElement).toBe(second);
+  });
+
+  it("focus moved from the form to an element outside it, then to `<body>`: focus is not moved into the form", async () => {
+    const { input, busy, idle } = mountBusyForm(threeFields());
+    input("second").focus();
+    const outside = outsideInput();
+    outside.focus();
+    outside.blur();
+
+    await busy();
+    await idle();
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it("focus moved outside the form while loading stays there", async () => {
     const { input, busy, idle } = mountBusyForm(threeFields());
     input("second").focus();
@@ -102,7 +146,7 @@ describe("a busy round-trip keeps keyboard focus in the form", () => {
     expect(document.activeElement).toBe(outside);
   });
 
-  it("focus outside the form, or nowhere, when loading starts: focus is not moved into the form", async () => {
+  it("focus outside the form, or on `<body>` in a form never focused, when loading starts: focus is not moved into the form", async () => {
     const { busy, idle } = mountBusyForm(threeFields());
     const outside = outsideInput();
     outside.focus();

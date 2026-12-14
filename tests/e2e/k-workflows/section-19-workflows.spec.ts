@@ -342,6 +342,35 @@ test.describe("Section 19 — workflows", () => {
         await ctx.close();
       }
     });
+
+    test("19.2 UI — Safari click order (blur, then click Submit): focus returns to the password field", async ({
+      browser,
+    }) => {
+      const ctx = await newAnonBrowserContext(browser);
+      try {
+        const page = await ctx.newPage();
+        await page.goto("/login");
+        const password = page.locator('input[name="password"]');
+        await page.locator('input[name="username"]').fill("admin");
+        await password.fill("totally-wrong");
+        const release = await holdWfAnswers(page);
+
+        // Safari's mouse click does not focus the button: focus is on `<body>` when loading starts.
+        await password.blur();
+        await page.getByRole("button", { name: /Sign In/i }).dispatchEvent("click");
+        await expectFocusDroppedWhileBusy(page);
+        release();
+        await expect(
+          page.locator(".as-error-slot[role=alert]").filter({
+            hasText: "Invalid username or password",
+          }),
+        ).toBeVisible();
+        await expect(page.locator("form[inert]")).toHaveCount(0);
+        await expect(password).toBeFocused();
+      } finally {
+        await ctx.close();
+      }
+    });
   });
 
   test.describe("19.3 — suspended account", () => {

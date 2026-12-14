@@ -355,13 +355,16 @@ Three booleans on `<AsForm>` control the default chrome:
 - **`loading`** — freeze the form: the body becomes `inert` and a loading
   overlay paints over the whole form area. `<AsWfForm>` wires this to its
   server round-trip. `inert` takes keyboard focus away from the element that
-  had it; when `loading` turns off and nothing else holds focus, it goes back
-  to that element, or — when the element is gone or refuses focus — to the
-  first field control the user can edit, an invalid one (`aria-invalid="true"`)
-  first (read-only, disabled, hidden and `tabindex="-1"` controls skipped).
-  Focus held by an element around the form, such as a dialog's focus trap,
-  counts as free. Focus that was outside the form when loading started, or
-  that moved elsewhere meanwhile, is never pulled into the form.
+  had it; when `loading` turns off and focus is free, it goes back to that
+  element, or — when the element is gone or refuses focus — to the first field
+  control the user can edit, an invalid one (`aria-invalid="true"`) first
+  (read-only, disabled, hidden and `tabindex="-1"` controls skipped). Focus is
+  free on the page body or on an element around the form, such as a dialog's
+  focus trap. When focus is already free as loading starts (a mouse click in
+  Safari does not focus the button), the element of the form focused last
+  counts as the one that had it, unless focus went outside the form since.
+  Focus that was outside the form when loading started, or that moved
+  elsewhere meanwhile, is never pulled into the form.
 
 ::: warning Empty slot ≠ hidden
 Vue 3 treats an empty `<template #form.submit />` as **"slot provided"**, which
