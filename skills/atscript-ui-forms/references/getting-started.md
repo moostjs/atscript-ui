@@ -131,7 +131,7 @@ If you omit `:form-data`, `useAsForm` falls back to a bare `ref<{}>` — no `{ v
 | `hideRootTitle`   | `boolean`                                                            | Suppress the root field's `@meta.label`. Use when chrome (dialog header) already shows it.       |
 | `optionalMode`    | `'business'` `'technical'`                                           | Optional scalars: plain input or "Not set" tri-state — [forms.md](forms.md#optional-fields).     |
 | `hideSubmit`      | `boolean`                                                            | Suppress the default submit button. Empty `<template #form.submit />` does NOT suppress.         |
-| `loading`         | `boolean`                                                            | Freeze form: `inert` body + overlay. Used by `<AsWfForm>` during round-trips.                    |
+| `loading`         | `boolean`                                                            | Freeze form: `inert` body + overlay; focus comes back after. Used by `<AsWfForm>` round-trips.   |
 | `clientFactory`   | `ClientFactory`                                                      | Per-form override for FK value-help `Client` creation. Falls back to `setDefaultClientFactory`.  |
 
 ## AsForm emits summary

@@ -137,6 +137,29 @@ async function newAnonBrowserContext(browser: Browser): Promise<BrowserContext> 
   return await browser.newContext({ storageState: { cookies: [], origins: [] } });
 }
 
+/**
+ * Hold `/api/wf` requests until the returned `release()`, so Chromium's inert
+ * focus fixup (focus → `<body>`) runs while the form is busy — a fast local
+ * answer would beat it and the focus specs would pass without the focus restore.
+ */
+async function holdWfAnswers(page: Page): Promise<() => void> {
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/wf", async (route) => {
+    await released;
+    await route.continue();
+  });
+  return release;
+}
+
+/** The busy form is `inert` and its focused element has lost focus to `<body>`. */
+async function expectFocusDroppedWhileBusy(page: Page): Promise<void> {
+  await page.waitForFunction(
+    () =>
+      document.querySelector("form[inert]") !== null && document.activeElement === document.body,
+  );
+}
+
 /** Wait for the sidebar's "Signed in as <name>" line to render. */
 async function expectSignedInAs(page: Page, username: string): Promise<void> {
   await expect(page.locator("nav").getByText(`Signed in as`)).toContainText(username);
@@ -282,6 +305,39 @@ test.describe("Section 19 — workflows", () => {
         await expect(errorSlot.filter({ hasText: "Invalid username or password" })).toBeVisible();
         // Did NOT navigate.
         expect(new URL(page.url()).pathname).toBe("/login");
+      } finally {
+        await ctx.close();
+      }
+    });
+
+    test("19.2 UI — wrong password: after the round-trip keyboard focus is back on the password field and Enter resubmits", async ({
+      browser,
+    }) => {
+      const ctx = await newAnonBrowserContext(browser);
+      try {
+        const page = await ctx.newPage();
+        await page.goto("/login");
+        const password = page.locator('input[name="password"]');
+        await page.locator('input[name="username"]').fill("admin");
+        await password.fill("totally-wrong");
+        const release = await holdWfAnswers(page);
+
+        await password.press("Enter");
+        await expectFocusDroppedWhileBusy(page);
+        release();
+        await expect(
+          page.locator(".as-error-slot[role=alert]").filter({
+            hasText: "Invalid username or password",
+          }),
+        ).toBeVisible();
+        await expect(page.locator("form[inert]")).toHaveCount(0);
+        await expect(password).toBeFocused();
+
+        // Keyboard only, from where focus is: correct the password, Enter.
+        await page.keyboard.press("ControlOrMeta+A");
+        await page.keyboard.type(DEMO_PASSWORD);
+        await Promise.all([page.waitForURL(/\/$/), page.keyboard.press("Enter")]);
+        await expectSignedInAs(page, "admin");
       } finally {
         await ctx.close();
       }
@@ -528,6 +584,45 @@ test.describe("Section 19 — workflows", () => {
         await expect(row.locator("td").nth(roleIdx)).toContainText(/^3$|viewer|Read-only/i);
       } finally {
         await adminBrowserCtx.close();
+      }
+    });
+  });
+
+  test.describe("19.5 — self-registration, keyboard only", () => {
+    test("19.5 UI — Enter on the credentials step lands focus on the OTP field of the next step", async ({
+      browser,
+    }) => {
+      const username = `reg-kb-${uniq()}`;
+      const email = `${username}@demo.test`;
+      const ctx = await newAnonBrowserContext(browser);
+      try {
+        const page = await ctx.newPage();
+        await page.goto("/register");
+        await page.locator('input[name="username"]').fill(username);
+        await page.locator('input[name="email"]').fill(email);
+        const password = page.locator('input[name="password"]');
+        await password.fill("regpass-99");
+        const release = await holdWfAnswers(page);
+
+        const otpAnchor = serverLogOffset();
+        await password.press("Enter");
+        await expectFocusDroppedWhileBusy(page);
+        release();
+        const code = page.locator('input[name="code"]');
+        await expect(code).toBeVisible();
+        await expect(code).toBeFocused();
+
+        // Keyboard only: type the code where focus is, Enter.
+        const entry = await waitForOutletEntry({
+          template: "register-otp",
+          email,
+          sinceOffset: otpAnchor,
+        });
+        await page.keyboard.type(entry.code!);
+        await Promise.all([page.waitForURL(/\/$/), page.keyboard.press("Enter")]);
+        await expectSignedInAs(page, username);
+      } finally {
+        await ctx.close();
       }
     });
   });

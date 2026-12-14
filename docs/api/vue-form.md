@@ -41,6 +41,7 @@ interface AsFormProps {
   /** How optional scalar fields are offered: `"business"` (plain input) or `"technical"` ("Not set" tri-state). Unset: the app-wide default ([`setDefaultOptionalMode`](/api/ui#optional-fields), else `"business"`). A field's `@ui.form.optionalMode` wins. Read when the fields mount. See [Optional fields](/forms/validation#optional-fields). */
   optionalMode?: TOptionalMode;
   hideSubmit?: boolean;
+  /** Freeze the form (`inert` + overlay); keyboard focus comes back when it ends. See [Hide props](/forms/customization#hide-props). */
   loading?: boolean;
   clientFactory?: ClientFactory;
   /** Opt into change tracking. OFF by default = zero overhead. Unlocks `isDirty` / `changes` / `getPatch` on slots, the `defineExpose` surface, and [`useAsFormPatch()`](#useasformpatch). See [Change tracking](/forms/change-tracking). */
@@ -384,7 +385,7 @@ interface UseAsFormOptions<TFormData, TFormContext> {
   hideRootTitle?: () => boolean | undefined;
   /** `<AsForm optional-mode>`: `"business"` or `"technical"`; unset → the app-wide default. Read when the fields mount. */
   optionalMode?: () => TOptionalMode | undefined;
-  /** Busy flag — locks the form and disables submit while a round-trip is in flight (used by `AsWfForm`). */
+  /** Busy flag — disables submit while a round-trip is in flight (used by `AsWfForm`). A root that sets `inert` from it keeps focus with [`useAsBusyFocus`](#useasbusyfocus-root-busy). */
   loading?: () => boolean | undefined;
   emits?: {
     submit?: (data: TAsFormValue<TFormData>) => void;
@@ -934,6 +935,17 @@ Three-state checkbox (`true` / `false` / `undefined`) with keyboard support — 
 
 ```typescript
 function useAsTriStateCheckbox(options: UseAsTriStateCheckboxOptions): UseAsTriStateCheckboxReturn;
+```
+
+### `useAsBusyFocus(root, busy)`
+
+Applies [`<AsForm>`'s `loading` focus rule](/forms/customization#hide-props) to `root` while `busy()` makes it `inert` or disables its controls. Call it in a component's setup — for a [custom form root](/forms/customization#level-4-—-default-slot-of-asform) that sets `inert` itself, or around a keyed `<AsForm>` whose steps change ([custom workflow shell](/workflows/client#usewfform-composable)).
+
+```typescript
+function useAsBusyFocus(
+  root: () => HTMLElement | null | undefined,
+  busy: () => boolean | undefined,
+): void;
 ```
 
 ### `useAsFocusFirstAfter()` / `focusFirstAfter(...)` / `focusNewFocusableAfter(...)`

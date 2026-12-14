@@ -245,6 +245,26 @@ the consumer takes full responsibility for the finish UI (including any
 override a `#wf.finish.*` sub-slot instead. See
 [Finish Screens](/workflows/finish-screens) for the sub-slot contract.
 
+## Keyboard focus
+
+A round-trip freezes the step's form (`inert`, see
+[`loading`](/forms/customization#hide-props)), which takes keyboard focus
+away from the element that had it. When the answer lands and nothing else
+holds focus:
+
+- **The same step** (a server error, re-validation) — focus goes back to that
+  element: the input the user pressed Enter in, or the submit button.
+- **A new step** — focus goes to its first field control the user can edit, an
+  invalid one first — also when a focus trap around the workflow (a modal
+  dialog) caught the focus the old step dropped.
+- **A manual finish screen** — its primary button, else its first option (see
+  [Finish Screens](/workflows/finish-screens#rendering-on-the-client)).
+
+Focus that was outside the workflow when the request started, or that moved
+elsewhere meanwhile, stays where it is. The first step after the auto-start
+never takes focus, so a page that embeds a workflow keeps its own starting
+point.
+
 ## Host-fired actions
 
 Sometimes the button that fires a workflow action lives in the **host**
@@ -336,28 +356,37 @@ you stick with the wrapper component you get the overlay for free:
 
 ```vue
 <script setup lang="ts">
+import { ref } from "vue";
 import { useWfForm } from "@atscript/vue-wf";
-import { AsForm, createDefaultTypes } from "@atscript/vue-form";
+import { AsForm, createDefaultTypes, useAsBusyFocus } from "@atscript/vue-form";
 
 const wf = useWfForm({ path: "/api/wf", name: "auth/login" });
 const types = createDefaultTypes();
+
+const stepEl = ref<HTMLElement>();
+useAsBusyFocus(
+  () => stepEl.value,
+  () => wf.loading.value,
+);
 </script>
 
 <template>
   <div v-if="wf.loading.value && !wf.formDef.value">Loading…</div>
   <div v-else-if="wf.finished.value">Welcome!</div>
-  <AsForm
-    v-else-if="wf.formDef.value && wf.formData.value"
-    :key="wf.formKey.value"
-    :def="wf.formDef.value"
-    :form-data="wf.formData.value"
-    :types="types"
-    :errors="wf.errors.value"
-    :form-context="wf.formContext.value"
-    @submit="wf.submit"
-    @action="wf.dispatchAction"
-    @unsupported-action="wf.dispatchAction"
-  />
+  <div v-else-if="wf.formDef.value && wf.formData.value" ref="stepEl">
+    <AsForm
+      :key="wf.formKey.value"
+      :def="wf.formDef.value"
+      :form-data="wf.formData.value"
+      :types="types"
+      :errors="wf.errors.value"
+      :form-context="wf.formContext.value"
+      :loading="wf.loading.value"
+      @submit="wf.submit"
+      @action="wf.dispatchAction"
+      @unsupported-action="wf.dispatchAction"
+    />
+  </div>
 </template>
 ```
 
@@ -365,6 +394,10 @@ Notice `:key="wf.formKey.value"` — when the schema changes between
 steps, `formKey` increments; binding it as `:key` forces `AsForm` to
 remount so the field components don't try to reconcile against a
 new schema. The default `<AsWfForm>` does this for you.
+
+`:loading` freezes the form during a round-trip. `useAsBusyFocus` on the
+wrapper, which outlives the keyed `<AsForm>`, applies the
+[focus rule](#keyboard-focus) when a new step remounts it.
 
 ## Custom fetch: auth headers, interceptors, status buses
 

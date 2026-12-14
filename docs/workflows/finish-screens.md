@@ -242,9 +242,10 @@ The three triggers:
   countdown's tick rate. If `skipButton` is omitted from the
   envelope, only the countdown text renders.
 - **`manual`** — `message` banner + buttons. The primary button (if
-  provided) gets initial focus and is the Enter-key target; options
-  render alongside. If no `primary`, the first option is the
-  Enter-key target.
+  provided), else the first option, is the Enter-key target; options
+  render alongside. The first button of the row — a `wf.finish.primary`
+  slot's own button too — gets initial focus, unless something else on
+  the page holds focus when the screen appears.
 
 ## Customizing via slots
 

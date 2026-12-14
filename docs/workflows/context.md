@@ -230,6 +230,34 @@ with `@meta.readonly` + `@ui.form.fn.value` instead of a phantom one.
 path through a watcher. Phantom is the
 cleaner shape whenever the value is purely display.
 
+## Prefill an editable field from context
+
+A step's form starts the way a new form does, with `@ui.form.fn.value`
+evaluated against the step's context. To prefill a field the user can still change — an email the
+previous page carried, a suggested name — put `@ui.form.fn.value` on a data
+field:
+
+```atscript
+@wf.context.pass 'suggestedEmail'
+@meta.label 'Reset your password'
+export interface RecoverRequestForm {
+    @meta.label 'Email'
+    @ui.form.fn.value '(v, data, ctx) => ctx.suggestedEmail'
+    email: string
+}
+```
+
+- The result is the field's **initial value** only: the user's edits stay,
+  and the same step paused again with a server error keeps what they typed.
+- A new step's form starts again, from that step's context.
+- When the function returns `undefined`, the field starts as a new form's
+  field does (`""` for a required string).
+- To keep the field in step with the context instead, make it
+  `@meta.readonly`, as in the section above.
+
+The function needs the dynamic resolver of `@atscript/ui-fns`, like every
+`@ui.form.fn.*` key (see [Dynamic Fields](/forms/dynamic-fields)).
+
 ## What stays server-side
 
 Anything **not** in `@wf.context.pass` never crosses the wire:

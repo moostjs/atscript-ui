@@ -102,6 +102,7 @@ export { useAsVisibleFields } from "./composables/use-as-visible-fields";
 // Composables — focus utilities
 export {
   useAsFocusFirstAfter,
+  useAsBusyFocus,
   focusFirstAfter,
   focusNewFocusableAfter,
 } from "./composables/focus-after-toggle";

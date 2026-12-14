@@ -1,14 +1,13 @@
 import type { FormDef, UiT } from "@atscript/ui";
 import {
   DEV,
-  createFormDef,
-  createFormData,
   deserializeServedType,
   formPayload,
   getDeclaredFormAction,
   getFormValidator,
 } from "@atscript/ui";
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
+import { createAsFormDef } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import type { WfFinished } from "@atscript/moost-wf";
 import type { TSerializedAnnotatedType } from "@atscript/typescript/utils";
@@ -16,7 +15,6 @@ import {
   getCurrentInstance,
   onMounted,
   onUnmounted,
-  reactive,
   ref,
   shallowRef,
   toRaw,
@@ -466,8 +464,10 @@ export function useWfForm(options: UseWfFormOptions): UseWfFormReturn {
       formKey.value++;
       // Served translated when it carries `$i18n`: the form does not translate it again.
       const type = deserializeServedType(ir.payload as TSerializedAnnotatedType);
-      formDef.value = createFormDef(type);
-      formData.value = reactive(createFormData(type)) as Record<string, unknown>;
+      // A new form's values: `@ui.form.fn.value` reads the step's context.
+      const step = createAsFormDef(type, remainingCtx);
+      formDef.value = step.def;
+      formData.value = step.formData as Record<string, unknown>;
     }
 
     formContext.value = remainingCtx;
@@ -540,6 +540,8 @@ export function useWfForm(options: UseWfFormOptions): UseWfFormReturn {
         extractToken(data as Record<string, unknown>);
       }
       afterAnswer(usedLink, res);
+      // A newer request aborted this one: what shows is that request's.
+      if (signal.aborted) return;
 
       if (!res.ok) {
         // A dead run that no link can bring back: don't resend it on every reload.
@@ -563,7 +565,8 @@ export function useWfForm(options: UseWfFormOptions): UseWfFormReturn {
       if (err instanceof DOMException && err.name === "AbortError") return;
       error.value = { message: err instanceof Error ? err.message : t("UI_WF_NETWORK_ERROR") };
     } finally {
-      loading.value = false;
+      // A request a newer one aborted leaves `loading` to that one.
+      if (abortController.signal === signal) loading.value = false;
     }
   }
 

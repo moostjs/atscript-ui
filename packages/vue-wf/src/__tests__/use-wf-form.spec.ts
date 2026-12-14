@@ -794,3 +794,80 @@ describe("useWfForm — a start never races an in-flight request (cookie transpo
     await started;
   });
 });
+
+describe("useWfForm — loading follows the current request", () => {
+  it("a request aborted by a newer one leaves loading on until the newer one settles", async () => {
+    const { LoginForm } = await import("./fixtures/login-form.as");
+    const settle: Array<() => void> = [];
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init: RequestInit) => {
+        const answer = { ok: true, json: async () => mockInputRequired(LoginForm, { token: "t" }) };
+        if (calls++ === 0) return Promise.resolve(answer);
+        // As a real fetch: an abort rejects it with an AbortError.
+        return new Promise((resolve, reject) => {
+          init.signal!.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          );
+          settle.push(() => resolve(answer));
+        });
+      }),
+    );
+    const { result } = mountComposable({ path: "/api/wf", name: "auth/login" });
+    await flushPromises();
+
+    const first = result.submit({ username: "a" });
+    await flushPromises();
+    expect(result.loading.value).toBe(true);
+    const second = result.submit({ username: "b" });
+    await first;
+    await flushPromises();
+    expect(result.loading.value).toBe(true);
+
+    settle[1]!();
+    await second;
+    expect(result.loading.value).toBe(false);
+  });
+
+  it("a request aborted while its answer is read sets no error: the newer request's finish shows", async () => {
+    const { LoginForm } = await import("./fixtures/login-form.as");
+    let finish!: () => void;
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init: RequestInit) => {
+        const call = calls++;
+        if (call === 0) {
+          return Promise.resolve({ ok: true, json: async () => mockInputRequired(LoginForm) });
+        }
+        if (call === 1) {
+          // Headers in, the body read still running when a newer request aborts it.
+          const json = () =>
+            new Promise((_resolve, reject) => {
+              init.signal!.addEventListener("abort", () =>
+                reject(new DOMException("aborted", "AbortError")),
+              );
+            });
+          return Promise.resolve({ ok: true, json });
+        }
+        return new Promise((resolve) => {
+          finish = () => resolve({ ok: true, json: async () => mockFinished() });
+        });
+      }),
+    );
+    const { result } = mountComposable({ path: "/api/wf", name: "auth/login" });
+    await flushPromises();
+
+    const first = result.submit({ username: "a" });
+    await flushPromises();
+    const second = result.submit({ username: "b" });
+    await first;
+    expect(result.error.value).toBeNull();
+
+    finish();
+    await second;
+    expect(result.error.value).toBeNull();
+    expect(result.finished.value).toBe(true);
+  });
+});

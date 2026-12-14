@@ -134,7 +134,21 @@ function applyMode(): void {
   }
 }
 
-onMounted(() => applyMode());
+// The primary button (else the first option) takes initial focus — unless
+// something else holds it. Not `autofocus`: a browser honours that once per page.
+const actionsEl = ref<HTMLElement>();
+function focusInitialButton(): void {
+  const el = actionsEl.value;
+  if (!el) return;
+  const active = el.ownerDocument.activeElement;
+  if (active && active !== el.ownerDocument.body) return;
+  el.querySelector<HTMLElement>("button, a[href]")?.focus();
+}
+
+onMounted(() => {
+  applyMode();
+  focusInitialButton();
+});
 
 // Re-run if payload swaps after mount (rare, but defensive).
 watch(
@@ -218,30 +232,20 @@ const skipScope = computed(() => {
     </template>
 
     <template v-if="next?.trigger === 'manual'">
-      <div class="as-wf-finish-actions">
+      <div ref="actionsEl" class="as-wf-finish-actions">
         <slot
           v-if="manualPrimary"
           name="primary"
           :button="manualPrimary"
           :trigger="() => triggerButton(manualPrimary!)"
         >
-          <button
-            type="button"
-            class="as-wf-finish-primary"
-            autofocus
-            @click="triggerButton(manualPrimary!)"
-          >
+          <button type="button" class="as-wf-finish-primary" @click="triggerButton(manualPrimary!)">
             {{ manualPrimary.label }}
           </button>
         </slot>
         <template v-for="(btn, index) in manualOptions" :key="index">
           <slot name="option" :button="btn" :index="index" :trigger="() => triggerButton(btn)">
-            <button
-              type="button"
-              class="as-wf-finish-option"
-              :autofocus="!manualPrimary && index === 0"
-              @click="triggerButton(btn)"
-            >
+            <button type="button" class="as-wf-finish-option" @click="triggerButton(btn)">
               {{ btn.label }}
             </button>
           </slot>

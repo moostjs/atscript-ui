@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="TFormData = any, TFormContext = any">
 import { computed, ref, type Component } from "vue";
-import { resetKeepingFocus } from "../composables/focus-after-toggle";
+import { resetKeepingFocus, useAsBusyFocus } from "../composables/focus-after-toggle";
 import { useAsForm, type TAsFormValue } from "../composables/use-as-form";
 import type { TAsFormError, TFormState } from "../composables/types";
 import AsField from "./as-field.vue";
@@ -57,6 +57,8 @@ export interface Props<TF, TC> {
    * events + keyboard focus) and a loading overlay paints over the entire
    * form area. Used by `<AsWfForm>` to lock interaction during a server
    * round-trip so the user can't edit a field whose response is racing in.
+   * Focus that was in the form when it froze comes back when it thaws: to
+   * the same element, else the first field control (an invalid one first).
    * Visual is shared with `<AsTable>`'s query overlay via vunor
    * `inner-loading`.
    */
@@ -117,6 +119,11 @@ const formEl = ref<HTMLFormElement>();
 const reset = () => resetKeepingFocus(form.reset, formEl.value);
 const revert = () => resetKeepingFocus(form.revert, formEl.value);
 const slotProps = computed(() => ({ ...form.slotProps.value, reset, revert }));
+// `inert` while loading drops focus to `<body>`: hand it back when loading ends.
+useAsBusyFocus(
+  () => formEl.value,
+  () => props.loading,
+);
 
 // Imperative surface for a parent template ref (`asForm.value.*`), typed by the
 // exported `AsFormExposed`. The change tracker is `undefined` when

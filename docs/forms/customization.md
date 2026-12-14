@@ -257,6 +257,37 @@ inside your root and after `await nextTick()` is no longer in the document or
 is disabled (a Reset button bound to `isDirty`), focus your first field's
 control (a checkbox or radio counts).
 
+A root that freezes itself while busy — `inert` on its `<form>`, or a
+submit button disabled by `form.submitDisabled` — loses keyboard focus the
+same way. Pass the busy flag to `useAsForm` as `loading` (it disables the
+submit), bind `inert` and a template ref on the `<form>`, and call
+`useAsBusyFocus` with both to get [`<AsForm>`'s `loading` rule](#hide-props).
+The additions to the root above:
+
+```vue
+<script setup lang="ts">
+import { useAsBusyFocus, useAsForm } from "@atscript/vue-form";
+import { ref } from "vue";
+
+const props = defineProps<{ def; formData; types; loading?: boolean }>();
+
+const form = useAsForm({
+  // …def, formData, types as above
+  loading: () => props.loading,
+});
+
+const formEl = ref<HTMLFormElement>();
+useAsBusyFocus(
+  () => formEl.value,
+  () => props.loading,
+);
+</script>
+
+<template>
+  <form ref="formEl" :inert="loading" @submit.prevent="form.onSubmit">…</form>
+</template>
+```
+
 `form.onSubmit()` emits `submit` / `error` through `emits` and also returns
 the outcome, `{ ok: true, data }` or `{ ok: false, errors }` (see
 [The outcome of `submit()`](/forms/validation#the-outcome-of-submit)).
@@ -323,7 +354,14 @@ Three booleans on `<AsForm>` control the default chrome:
   the submit affordance).
 - **`loading`** — freeze the form: the body becomes `inert` and a loading
   overlay paints over the whole form area. `<AsWfForm>` wires this to its
-  server round-trip.
+  server round-trip. `inert` takes keyboard focus away from the element that
+  had it; when `loading` turns off and nothing else holds focus, it goes back
+  to that element, or — when the element is gone or refuses focus — to the
+  first field control the user can edit, an invalid one (`aria-invalid="true"`)
+  first (read-only, disabled, hidden and `tabindex="-1"` controls skipped).
+  Focus held by an element around the form, such as a dialog's focus trap,
+  counts as free. Focus that was outside the form when loading started, or
+  that moved elsewhere meanwhile, is never pulled into the form.
 
 ::: warning Empty slot ≠ hidden
 Vue 3 treats an empty `<template #form.submit />` as **"slot provided"**, which

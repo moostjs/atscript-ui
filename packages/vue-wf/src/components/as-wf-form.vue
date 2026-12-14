@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { toRaw, watch, type Component } from "vue";
+import { ref, toRaw, watch, type Component } from "vue";
 import { useWfForm } from "../use-wf-form";
 import type { UseWfFormOptions, WfFormError } from "../use-wf-form";
-import { AsForm, type TAsTypeComponents } from "@atscript/vue-form";
+import { AsForm, useAsBusyFocus, type TAsTypeComponents } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import type { FormDef, ClientFactory } from "@atscript/ui";
 import type { TFormState } from "@atscript/vue-form";
@@ -52,6 +52,14 @@ const emit = defineEmits<{
 // ── Composable ──────────────────────────────────────────────
 const wf = useWfForm(props);
 const { t } = useAsTexts();
+
+// Focus in the step when a round-trip starts comes back when it ends — on a new
+// step (a remounted `<AsForm>`) to its first field control.
+const stepEl = ref<HTMLElement>();
+useAsBusyFocus(
+  () => stepEl.value,
+  () => wf.loading.value,
+);
 
 // ── Emit side-effects ───────────────────────────────────────
 watch(
@@ -168,7 +176,7 @@ defineExpose({ action: onAction, supportsAction: wf.supportsAction });
       </slot>
     </div>
 
-    <div v-else-if="wf.formDef.value && wf.formData.value">
+    <div v-else-if="wf.formDef.value && wf.formData.value" ref="stepEl">
       <slot v-if="wf.error.value" name="wf.error" :error="wf.error.value" :retry="wf.retry">
         <div role="alert" class="as-wf-form-error">
           {{ (wf.error.value as { message?: string })?.message ?? t("UI_ERROR") }}

@@ -71,6 +71,14 @@ export function unionType(items: TAtscriptAnnotatedType[], meta?: Record<string,
   return h.$type;
 }
 
+export const threeFields = () =>
+  objectType({ first: stringProp(), second: stringProp(), third: stringProp() });
+
+/** A field component rendering a control out of the tab order (`"out-of-tab-order"` in the focus specs). */
+export const OutOfTabOrder = defineComponent({
+  setup: () => () => h("input", { name: "skipped", tabindex: "-1" }),
+});
+
 // ── Mount helper ────────────────────────────────────────────
 
 export function mountForm(

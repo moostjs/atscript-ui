@@ -6,8 +6,11 @@
 // cover each branch and the slot contract; this smoke only verifies the
 // end-to-end wire-up for the `immediate` mode against the running demo.
 //
-// We deliberately don't smoke `auto` (would need fake timers in the page)
-// or `manual` (the user-interaction surface is covered by unit tests).
+// We deliberately don't smoke `auto` (would need fake timers in the page).
+// `manual` is smoked for its initial focus only (20.9): the demo page's own
+// `#wf.finish.primary` button takes focus on each finish screen of one page
+// load. The stock primary button and the rest of the interaction surface are
+// covered by unit tests.
 
 import { expect, test } from "../fixtures";
 
@@ -156,6 +159,38 @@ test.describe("Section 20 — WfFinished envelope (smoke)", () => {
       const sent = page.getByTestId("outlet-pause-sent");
       await expect(sent).toBeVisible();
       await expect(sent).toHaveAttribute("data-sent", "true");
+    } finally {
+      await ctx.close();
+    }
+  });
+
+  test("20.9 manual finish — the #wf.finish.primary slot's button has focus on every finish screen of one page load", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    try {
+      const page = await ctx.newPage();
+      await page.goto("/wf-demo/finish-manual");
+      // Survives SPA navigation, gone after a reload: proves one page load.
+      await page.evaluate(() => ((window as { __onePageLoad?: boolean }).__onePageLoad = true));
+      // The page overrides `#wf.finish.primary` with its own button.
+      const primary = page.getByRole("button", { name: /Back to demo index/ });
+
+      for (let round = 1; round <= 2; round++) {
+        const note = page.locator('input[name="note"]');
+        await note.fill(`round ${round}`);
+        await note.press("Enter");
+        await expect(primary).toBeVisible();
+        await expect(primary).toBeFocused();
+        if (round === 2) break;
+        // Back to the index and into the demo again — router navigation only.
+        await Promise.all([page.waitForURL(/\/wf-demo$/), page.keyboard.press("Enter")]);
+        await page.getByRole("link", { name: /Manual choice/ }).click();
+        await page.waitForURL(/\/wf-demo\/finish-manual$/);
+      }
+      expect(await page.evaluate(() => (window as { __onePageLoad?: boolean }).__onePageLoad)).toBe(
+        true,
+      );
     } finally {
       await ctx.close();
     }

@@ -142,6 +142,9 @@ The default `AsWfFinish` (Tier-2, swappable) reads `payload.next.trigger`:
   envelope, only the countdown line renders.
 - **`manual`** — message banner + buttons. Primary (if set) gets initial
   focus and is the Enter-key target; otherwise the first option does.
+  Initial focus = the first button of the row (a `#primary` slot's own
+  button too), unless something else holds focus (`document.activeElement`
+  not body/null).
 
 When `next` is omitted, `AsWfFinish` renders the `message` (if any) and
 waits — the consumer's `@finished` handler drives the next action.

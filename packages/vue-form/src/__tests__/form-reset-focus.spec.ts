@@ -1,24 +1,19 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
-import { defineComponent, h } from "vue";
-import { mountForm, objectType, stringProp } from "./helpers";
+import { h } from "vue";
+import { OutOfTabOrder, mountForm, objectType, stringProp, threeFields } from "./helpers";
 
-// Since 0.1.178 a reset keeps keyboard focus in the form: when the remount of
-// the field tree removes the focused element, focus moves to the first field
-// control (a checkbox or radio counts) instead of falling to `<body>`. Focus on
-// anything the remount leaves in place, or outside the form, is not moved.
-// Since 0.1.196 a revert, which remounts the same way, moves focus alike.
+// A reset keeps keyboard focus in the form: when the remount of the field tree
+// removes the focused element, focus moves to the first field control (a
+// checkbox or radio counts) instead of falling to `<body>`. Focus on anything
+// the remount leaves in place, or outside the form, is not moved. A revert,
+// which remounts the same way, moves focus alike.
 
 const mounted: VueWrapper[] = [];
 afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount();
   document.body.innerHTML = "";
-});
-
-/** A field rendering a control that is out of the tab order. */
-const OutOfTabOrder = defineComponent({
-  setup: () => () => h("input", { name: "skipped", tabindex: "-1" }),
 });
 
 function mountFocusForm(
@@ -74,10 +69,7 @@ function mountFocusForm(
   };
 }
 
-const threeFields = () =>
-  objectType({ first: stringProp(), second: stringProp(), third: stringProp() });
-
-describe("form reset keeps focus in the form (since 0.1.178)", () => {
+describe("form reset keeps focus in the form", () => {
   it("reset while a field's input has focus: the remount removes that input, focus lands on the first field's control, not on the slot input before the fields", async () => {
     const { input, reset } = mountFocusForm(threeFields());
     const focused = input("third");
@@ -150,15 +142,17 @@ describe("form reset keeps focus in the form (since 0.1.178)", () => {
     expect(document.activeElement).toBe(document.body);
   });
 
-  it("a disabled first control, or one with tabindex=-1, is skipped: focus lands on the next control that takes it", async () => {
+  it("a read-only or disabled first control, or one with tabindex=-1, is skipped: focus lands on the next control the user can edit", async () => {
     const { input, reset } = mountFocusForm(
       objectType({
+        shown: stringProp({ "meta.readonly": true }),
         locked: stringProp({ "ui.form.disabled": true }),
         skipped: stringProp({ "ui.form.component": "out-of-tab-order" }),
         second: stringProp(),
         third: stringProp(),
       }),
     );
+    expect(input("shown").readOnly).toBe(true);
     expect(input("locked").disabled).toBe(true);
     expect(input("skipped").getAttribute("tabindex")).toBe("-1");
     input("third").focus();
@@ -206,7 +200,7 @@ describe("form reset keeps focus in the form (since 0.1.178)", () => {
   });
 });
 
-describe("form revert moves focus the same way (since 0.1.196)", () => {
+describe("form revert moves focus the same way", () => {
   it("a Discard button disabled once the form is clean: the edits are gone and focus moves to the first field", async () => {
     const { wrapper, formData, input } = mountFocusForm(threeFields(), {
       trackChanges: true,

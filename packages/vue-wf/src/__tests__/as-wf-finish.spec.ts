@@ -431,6 +431,40 @@ describe("AsWfFinish — `manual` mode", () => {
     }
   });
 
+  it("the primary button takes initial focus", async () => {
+    const w = mount(AsWfFinish, {
+      props: { payload: { finished: true, next: { trigger: "manual", primary, options: [optA] } } },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(document.activeElement).toBe(w.find(".as-wf-finish-primary").element);
+    w.unmount();
+  });
+
+  it("without a primary the first option takes initial focus", async () => {
+    const w = mount(AsWfFinish, {
+      props: { payload: { finished: true, next: { trigger: "manual", options: [optA, optB] } } },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(document.activeElement).toBe(w.findAll(".as-wf-finish-option")[0]!.element);
+    w.unmount();
+  });
+
+  it("focus held elsewhere when the screen mounts stays there", async () => {
+    const outside = document.createElement("input");
+    document.body.appendChild(outside);
+    outside.focus();
+    const w = mount(AsWfFinish, {
+      props: { payload: { finished: true, next: { trigger: "manual", primary } } },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(document.activeElement).toBe(outside);
+    w.unmount();
+    outside.remove();
+  });
+
   // WHY: when no primary, Enter must route to the first option (round-2 delta).
   it("Enter key triggers the first option when primary is omitted", async () => {
     stubLocation();
@@ -500,5 +534,17 @@ describe("AsWfFinish — slot overrides", () => {
     } finally {
       restoreLocation();
     }
+  });
+
+  it("a primary slot's own button takes the initial focus", async () => {
+    const primary: WfButton = { label: "Custom", action: { type: "dismiss" } };
+    const w = mount(AsWfFinish, {
+      props: { payload: { finished: true, next: { trigger: "manual", primary } } },
+      slots: { primary: () => h("button", { class: "custom-cta" }, "Custom") },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(document.activeElement).toBe(w.find(".custom-cta").element);
+    w.unmount();
   });
 });

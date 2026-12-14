@@ -201,7 +201,9 @@ re-pausing — the client:
 - Updates `errors` to the new error map.
 - Bumps `formKey` only when the schema _actually changes_.
 
-User-typed values stay put. Only the errors flip.
+User-typed values stay put. Only the errors flip. A different form (the
+next step) starts as a new form, `@ui.form.fn.value` reading that step's
+context (see [Prefill an editable field from context](/workflows/context#prefill-an-editable-field-from-context)).
 
 This is invisible to step authors — just `throw wf.requireInput({...})`
 and the client handles it.

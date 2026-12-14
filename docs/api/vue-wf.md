@@ -277,7 +277,7 @@ interface UseWfFormReturn {
 ### Behaviour notes
 
 - **Outlet pauses** (`{ sent: true }` / `{ outlet: 'email' }`) are treated as `finished` — the current client's role is done; someone else resumes via the token.
-- **Re-validation** is detected by hashing the `inputRequired.payload`. Identical schemas keep the same FormDef and `formData` reference; new schemas force a remount via `formKey`.
+- **Re-validation** is detected by hashing the `inputRequired.payload`. Identical schemas keep the same FormDef and `formData` reference; new schemas force a remount via `formKey` and start with a new form's values, `@ui.form.fn.value` reading the step's context (see [Prefill an editable field from context](/workflows/context#prefill-an-editable-field-from-context)).
 - **AbortController** is created per request and cancelled when a newer request starts or the component unmounts — no race conditions during quick action chains.
 - **`initialToken`** takes precedence over `tokenTransport: "query"` auto-detection so Router-level params win over query strings.
 - **`token`** starts as the start token, so watching it (or `@token`) reports only the changes the run makes: `undefined` after a finish or an out-of-band pause, the handed-over token after an in-band pause that carries a `wfs`. See [Keeping the current token across reloads](/workflows/outlets-resume#keeping-the-current-token-across-reloads) for the full table.
@@ -315,6 +315,8 @@ function onSubmit(data: unknown) {
   />
 </template>
 ```
+
+To keep keyboard focus across round-trips, pass `:loading` and wrap the keyed `<AsForm>` in an element given to [`useAsBusyFocus`](/api/vue-form#useasbusyfocus-root-busy) — see [Keyboard focus](/workflows/client#keyboard-focus).
 
 ## Error resolution
 

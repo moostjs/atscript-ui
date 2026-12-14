@@ -1,4 +1,4 @@
-import { nextTick, ref, type Ref } from "vue";
+import { nextTick, ref, watch, type Ref } from "vue";
 
 // Excludes checkbox/radio/buttons/<summary>: those should be reached via Tab, not auto-focused.
 const FOCUSABLE_SELECTOR = [
@@ -48,20 +48,31 @@ export async function focusNewFocusableAfter(
   }
 }
 
-// A reset hands focus back to the first field control of any kind — unlike the
-// toggle helpers above, a checkbox or radio counts. Buttons and <summary> do not.
-// Disabled controls match too: `resetKeepingFocus` skips whatever refuses focus.
+// A reset or a busy round-trip hands focus back to the first field control of
+// any kind the user can edit — unlike the toggle helpers above, a checkbox or
+// radio counts. Buttons, <summary> and read-only inputs do not. Disabled
+// controls match: `focusFirstTaking` skips whatever refuses focus.
 const FIELD_CONTROL_SELECTOR = [
-  "input:not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image])",
+  "input:not([type=hidden]):not([type=button]):not([type=submit]):not([type=reset]):not([type=image]):not([readonly])",
   "select",
-  "textarea",
+  "textarea:not([readonly])",
 ].join(",");
+
+/** Focus the first of `controls` that takes it (`tabindex="-1"` skipped); `true` once one did. */
+function focusFirstTaking(controls: Iterable<HTMLElement>, taken: () => boolean): boolean {
+  for (const el of controls) {
+    if (el.tabIndex < 0) continue;
+    el.focus(); // a disabled or hidden control refuses it: try the next one
+    if (taken()) return true;
+  }
+  return false;
+}
 
 /**
  * Run a form reset that remounts the field tree inside `root`. When the reset
  * removed or disabled the focused element of `root` and nothing else took
  * focus, focus the first field control it created that takes focus
- * (`tabindex="-1"` skipped). Focus anywhere else is left alone. Backs
+ * (read-only and `tabindex="-1"` skipped). Focus anywhere else is left alone. Backs
  * `<AsForm>`'s reset and revert; not exported from the package.
  */
 export async function resetKeepingFocus(
@@ -81,11 +92,54 @@ export async function resetKeepingFocus(
   const doc = root.ownerDocument;
   const focusTaken = () => doc.activeElement !== doc.body && scope.activeElement !== focused;
   if (focusTaken()) return;
-  for (const el of root.querySelectorAll<HTMLElement>(FIELD_CONTROL_SELECTOR)) {
-    if (known.has(el) || el.tabIndex < 0) continue;
-    el.focus(); // a disabled or hidden control refuses it: try the next one
-    if (focusTaken()) return;
-  }
+  const created = [...root.querySelectorAll<HTMLElement>(FIELD_CONTROL_SELECTOR)].filter(
+    (el) => !known.has(el),
+  );
+  focusFirstTaking(created, focusTaken);
+}
+
+/**
+ * Keep keyboard focus in `root` across a busy phase that makes it `inert` or
+ * disables its controls (focus drops to `<body>`). When focus was inside `root`
+ * as `busy()` turned true and is free once it is false again (on `<body>`, or
+ * on an element around `root` such as a dialog's focus trap), it goes back to
+ * the same element, else to the first field control that takes it, an
+ * `aria-invalid="true"` one first. Call it in a component's setup.
+ */
+export function useAsBusyFocus(
+  root: () => HTMLElement | null | undefined,
+  busy: () => boolean | undefined,
+): void {
+  let held: Element | undefined;
+  watch(busy, async (isBusy) => {
+    if (isBusy) {
+      const el = root();
+      // The shadow root when `root` renders inside one.
+      const active = el ? (el.getRootNode() as Document | ShadowRoot).activeElement : null;
+      held = el && active && el.contains(active) ? active : undefined;
+      return;
+    }
+    const focused = held;
+    held = undefined;
+    if (!focused) return;
+    await nextTick(); // `inert` lifted, errors rendered, a new step mounted
+    const now = root();
+    if (!now?.isConnected || busy()) return;
+    const doc = now.ownerDocument;
+    // An element around `root` holding focus (a focus trap that caught the drop) leaves it free.
+    const taken = () => {
+      const active = doc.activeElement;
+      return active !== null && active !== doc.body && !active.contains(now);
+    };
+    if (taken()) return;
+    if (now.contains(focused)) {
+      (focused as HTMLElement).focus();
+      if (taken()) return;
+    }
+    const controls = [...now.querySelectorAll<HTMLElement>(FIELD_CONTROL_SELECTOR)];
+    const invalid = controls.filter((el) => el.getAttribute("aria-invalid") === "true");
+    focusFirstTaking([...invalid, ...controls], taken);
+  });
 }
 
 /** Sugar over `focusFirstAfter` scoped to a template ref. */

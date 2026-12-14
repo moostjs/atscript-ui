@@ -134,6 +134,8 @@ export interface MfaPincodeForm {
 
 The `@ui.form.fn.title` callback is form-level — it receives `(data, ctx, t)` where `data` is the form's current values, `ctx` is the form's `formContext` and `t` fills a whole-sentence template (translatable; never concatenate user texts). See `atscript-ui-forms` skill's `dynamic-fields.md` for the full `@ui.form.fn.*` surface.
 
+Prefill an editable field: `@ui.form.fn.value '(v, data, ctx) => ctx.suggestedEmail'` on a data field (+ `@wf.context.pass 'suggestedEmail'`). A step's form starts as a new form — `fn.value` evaluated against that step's context — so the result is the INITIAL value: user edits stay, the same step re-paused with errors keeps them, a new step re-seeds from its own context, `undefined` → a new form's value. Add `@meta.readonly` to keep it synced with the context instead.
+
 ## Recipe — dynamic step title from context
 
 End-to-end: server stamps email into ctx → client renders MFA form with the email in the title.

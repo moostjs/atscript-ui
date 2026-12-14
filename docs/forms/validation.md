@@ -786,8 +786,8 @@ keyboard shortcut resets the form, a button of a custom field, or a Reset
 button bound `:disabled="!isDirty"` that the now clean form disables — focus
 moves to the first field control that can take it instead of falling back to
 the page: an input of any kind (a checkbox, or the first radio button of a
-group, too), a select or a textarea. Buttons, and disabled, hidden or
-`tabindex="-1"` controls, are skipped. Focus anywhere else — on a Reset button
+group, too), a select or a textarea. Buttons, and read-only, disabled, hidden
+or `tabindex="-1"` controls, are skipped. Focus anywhere else — on a Reset button
 in a `form.footer` slot that stays enabled, outside the form, or nowhere —
 stays where it is.
 

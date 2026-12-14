@@ -305,12 +305,18 @@ When the default `AsWfForm` layout is too rigid (custom progress bar, multi-flow
 
 ```vue
 <script setup lang="ts">
+import { ref } from "vue";
 import { useWfForm } from "@atscript/vue-wf";
-import { AsForm, createDefaultTypes } from "@atscript/vue-form";
+import { AsForm, createDefaultTypes, useAsBusyFocus } from "@atscript/vue-form";
 
 const props = defineProps<{ path: string; name: string }>();
 const types = createDefaultTypes();
 const wf = useWfForm({ path: props.path, name: props.name });
+const stepEl = ref<HTMLElement>();
+useAsBusyFocus(
+  () => stepEl.value,
+  () => wf.loading.value,
+);
 </script>
 
 <template>
@@ -321,18 +327,20 @@ const wf = useWfForm({ path: props.path, name: props.name });
 
     <FinishedPanel v-else-if="wf.finished.value" :response="wf.response.value" />
 
-    <AsForm
-      v-else-if="wf.formDef.value && wf.formData.value"
-      :key="wf.formKey.value"
-      :def="wf.formDef.value"
-      :form-data="wf.formData.value"
-      :types
-      :errors="wf.errors.value"
-      :form-context="wf.formContext.value"
-      :loading="wf.loading.value"
-      @submit="wf.submit"
-      @action="wf.action"
-    />
+    <div v-else-if="wf.formDef.value && wf.formData.value" ref="stepEl">
+      <AsForm
+        :key="wf.formKey.value"
+        :def="wf.formDef.value"
+        :form-data="wf.formData.value"
+        :types
+        :errors="wf.errors.value"
+        :form-context="wf.formContext.value"
+        :loading="wf.loading.value"
+        @submit="wf.submit"
+        @action="wf.dispatchAction"
+        @unsupported-action="wf.dispatchAction"
+      />
+    </div>
 
     <ErrorBanner v-if="wf.error.value" :error="wf.error.value" @retry="wf.retry" />
   </div>
@@ -344,6 +352,7 @@ Things `AsWfForm` does for you that you must replicate in a custom shell:
 - Bind `:key="wf.formKey.value"` on `AsForm` — without this, same-form re-validation will **not** preserve user input (the diff still bumps the key on schema change; you must wire that to remount).
 - Route actions: bind `<AsForm @action>` / `@unsupported-action` to `wf.dispatchAction` — it sends a `@wf.action.withData` action with its data and a plain one without. Its gate: `getDeclaredFormAction(def, id)` from `@atscript/ui` (`{ id, withData } | undefined`; the list: `getDeclaredFormActions(def)`) — never hand-read field meta.
 - Forward `clientFactory` if your forms have FK pickers.
+- Keyboard focus — what `AsWfForm` does when the answer lands and focus is free (on body, or on a focus trap around the shell): same step → back to the element that had it; new step → its first field control (invalid first); manual finish → `AsWfFinish`'s first button. Wire it: pass `:loading` (`<AsForm>` restores the same step) and call `useAsBusyFocus(() => stepEl.value, () => wf.loading.value)` on the element wrapping the keyed `<AsForm>` — it survives the step swap, a new step's `<AsForm>` mounts idle.
 
 ## Recipe — minimal mount with custom slots
 
