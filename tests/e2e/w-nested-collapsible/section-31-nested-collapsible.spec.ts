@@ -62,10 +62,9 @@ async function readPreview(page: Page): Promise<Record<string, unknown>> {
   return parsed.value ?? {};
 }
 
-// Required-marker asterisk leaks into the accessible name via CSS `::after`.
-const LABEL_TAIL = "(\\s*\\*)?";
+// A label's accessible name is the label alone: the required-marker `*` is drawn, not announced.
 function labelRegex(text: string): RegExp {
-  return new RegExp(`^${text}${LABEL_TAIL}$`);
+  return new RegExp(`^${text}$`);
 }
 
 const escapeQuotes = (s: string): string => s.replace(/"/g, '\\"');

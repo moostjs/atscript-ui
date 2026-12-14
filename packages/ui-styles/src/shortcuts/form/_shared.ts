@@ -4,6 +4,15 @@ export const inputBase = "scope-primary layer-0 i8-bare h-fingertip-m px-$s w-fu
 export const whenCoarse = "[@media(pointer:coarse)]:";
 
 /**
+ * The required marker: a ` *` after the label, drawn but not announced. Its
+ * alternative text is empty (`content: " *" / ""`), so the asterisk is not
+ * part of the control's accessible name (`aria-required` says it). The plain
+ * `content` comes first, for a browser without the alternative-text form.
+ */
+export const requiredMark =
+  '[content:"_*"] [content:"_*"_/_""] scope-error text-current-hl font-700 ml-[0.1em]';
+
+/**
  * The `data-dirty` left rail, shared by `as-default-field` and both
  * `as-collapsible-*` containers. A SUBTLE, restrained accent — a thin bar in
  * the primary scope highlight — so a glance shows what the user touched

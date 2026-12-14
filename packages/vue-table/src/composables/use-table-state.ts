@@ -22,6 +22,7 @@ import {
   type PaginationControl,
   type SortControl,
   type TableDef,
+  type ValueHelpInfo,
 } from "@atscript/ui";
 import { formatIdentifier, type ClientLike, type PageResult } from "@atscript/db-client";
 import {
@@ -863,7 +864,15 @@ export function createTableState(opts: CreateTableStateOptions): {
   }
 
   // ── Texts of codes and cells ─────────────────────────────
-  const { text: valueText, load: loadTexts } = useValueHelpTexts(opts.clientFactory);
+  const { text: readText, load: loadTexts } = useValueHelpTexts(opts.clientFactory);
+  // The dictionary bindings a cell has read a text of (`valueText` but a `peek`,
+  // `cellText`, `cellItems` — not `textOptions`, the chips' and the export's): a
+  // `@ui.table.component` column preloads its texts once its cell has read one.
+  const textsRead = new WeakSet<ValueHelpInfo>();
+  const valueText: typeof readText = (column, value, o) => {
+    if (column.valueHelpInfo && !o?.peek) textsRead.add(column.valueHelpInfo);
+    return readText(column, value, o);
+  };
 
   async function loadValueTexts(
     columns: readonly ColumnDef[],
@@ -879,9 +888,10 @@ export function createTableState(opts: CreateTableStateOptions): {
     locale: cellLocale?.locale.value,
     timeZone: timeZone.value,
     t,
-    valueText,
+    valueText: readText,
   }));
-  const { cellText, cellItems } = createCellTexts(() => textOptions.value);
+  const cellTextOptions = computed<CellTextOptions>(() => ({ ...textOptions.value, valueText }));
+  const { cellText, cellItems } = createCellTexts(() => cellTextOptions.value);
   // A cell's `@ui.table.classes` / `styles` / `attr` and the filters' value pickers.
   const cellBindings = createCellBindings({ tableDef, searchTerm, filters, sorters, t });
   const valuePickers = createValuePickers({
@@ -893,13 +903,19 @@ export function createTableState(opts: CreateTableStateOptions): {
   /**
    * A page of the table's rows (the query's, a window range's): as it lands,
    * its codes read their dictionary texts — one batched request per labelled
-   * column — so the cells rendering it find them. A page a newer query
-   * superseded never lands: it reads nothing.
+   * column (a `@ui.table.component` one once its cell has read a text) — so
+   * the cells rendering it find them. A page a newer query superseded never
+   * lands: it reads nothing.
    */
   async function fetchRows(query: Uniquery, page: number, size: number) {
     const gen = generation;
     const result = await dispatchPages(query, page, size);
-    if (gen === generation) void loadValueTexts(columns.value, (result.data ?? []) as Row[]);
+    if (gen === generation) {
+      const shown = columns.value.filter(
+        (c) => !c.component || (c.valueHelpInfo !== undefined && textsRead.has(c.valueHelpInfo)),
+      );
+      void loadValueTexts(shown, (result.data ?? []) as Row[]);
+    }
     return result;
   }
 

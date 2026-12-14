@@ -1,6 +1,8 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
-import { defineComponent, h, shallowRef } from "vue";
+import { defineComponent, h, ref, shallowRef, type Ref } from "vue";
+import type { ColumnDef } from "@atscript/ui";
+import { computeDefaultColumnWidth, reconcileColumnWidthDefaults } from "@atscript/ui-table";
 import AsTableRoot from "../components/as-table-root.vue";
 import AsTable from "../components/as-table.vue";
 import { useTableContext } from "../composables/use-table-state";
@@ -19,7 +21,15 @@ afterEach(() => {
   clearTableCache();
 });
 
-function buildHost(opts: { url: string; resizable?: boolean; columnMinWidth?: number }) {
+function buildHost(opts: {
+  url: string;
+  resizable?: boolean;
+  columnMinWidth?: number;
+  /** An `<AsTable :columns>` override built from the state's columns. */
+  columns?: (state: ReactiveTableState) => ColumnDef[] | undefined;
+  /** Whether `<AsTable>` is mounted (default: always). */
+  shown?: () => boolean;
+}) {
   const meta = createMockMeta(["a", "b", "c"]);
   const data = [{ a: "1", b: "2", c: "3" }];
   const { client, pagesFn } = createMockClient({ meta, data, count: 1 });
@@ -28,12 +38,16 @@ function buildHost(opts: { url: string; resizable?: boolean; columnMinWidth?: nu
 
   const Capture = defineComponent({
     setup() {
-      stateRef.value = useTableContext().state;
+      const { state } = useTableContext();
+      stateRef.value = state;
       return () =>
-        h(AsTable, {
-          resizable: opts.resizable ?? true,
-          columnMinWidth: opts.columnMinWidth ?? 48,
-        });
+        opts.shown?.() === false
+          ? h("i")
+          : h(AsTable, {
+              resizable: opts.resizable ?? true,
+              columnMinWidth: opts.columnMinWidth ?? 48,
+              columns: opts.columns?.(state),
+            });
     },
   });
 
@@ -188,5 +202,129 @@ describe("<AsTable> resize via state", () => {
 
     const thA = thByPath(wrapper.element, "a");
     expect(thA.style.width).toBe("300px");
+  });
+});
+
+describe("<AsTable :columns> override widths", () => {
+  const LONG = "A much longer label shown by the page";
+
+  /** Relabels / resizes `b` through the override; `a` and `c` pass through. */
+  function overrideHost(url: string, b: Ref<Partial<ColumnDef>>) {
+    return buildHost({
+      url,
+      columns: (state) =>
+        state.columns.value.map((c) => (c.path === "b" ? { ...c, ...b.value } : c)),
+    });
+  }
+
+  it("an override label longer than the model label widens the default", async () => {
+    const b = ref<Partial<ColumnDef>>({ label: LONG });
+    const { Host, stateRef } = overrideHost("/override-label", b);
+    const wrapper = mount(Host);
+    await flushPromises();
+    const state = stateRef.value!;
+    const model = state.allColumns.value.find((c) => c.path === "b")!;
+    const expected = computeDefaultColumnWidth({ ...model, label: LONG });
+    expect(expected).not.toBe(computeDefaultColumnWidth(model));
+    expect(state.columnWidths.value.b).toEqual({ w: expected, d: expected });
+    expect(thByPath(wrapper.element, "b").style.width).toBe(expected);
+    // Columns the override passes through keep their model default.
+    const a = state.allColumns.value.find((c) => c.path === "a")!;
+    expect(state.columnWidths.value.a.d).toBe(computeDefaultColumnWidth(a));
+  });
+
+  it("an override `width` sets the default of an unresized column", async () => {
+    const b = ref<Partial<ColumnDef>>({ width: "150px" });
+    const { Host, stateRef } = overrideHost("/override-width", b);
+    const wrapper = mount(Host);
+    await flushPromises();
+    const state = stateRef.value!;
+    expect(state.columnWidths.value.b).toEqual({ w: "150px", d: "150px" });
+    expect(thByPath(wrapper.element, "b").style.width).toBe("150px");
+
+    b.value = { width: "180px" };
+    await flushPromises();
+    expect(state.columnWidths.value.b).toEqual({ w: "180px", d: "180px" });
+  });
+
+  it("a resized column keeps the user's width; reset returns to the override default", async () => {
+    const b = ref<Partial<ColumnDef>>({ label: LONG });
+    const { Host, stateRef } = overrideHost("/override-resize", b);
+    const wrapper = mount(Host);
+    await flushPromises();
+    const state = stateRef.value!;
+    const model = state.allColumns.value.find((c) => c.path === "b")!;
+
+    state.setColumnWidth("b", "90px");
+    await flushPromises();
+    b.value = { label: `${LONG}, relabelled` };
+    await flushPromises();
+    const relabelled = computeDefaultColumnWidth({ ...model, label: `${LONG}, relabelled` });
+    expect(state.columnWidths.value.b).toEqual({ w: "90px", d: relabelled });
+    expect(thByPath(wrapper.element, "b").style.width).toBe("90px");
+
+    state.resetColumnWidth("b");
+    await flushPromises();
+    expect(state.columnWidths.value.b).toEqual({ w: relabelled, d: relabelled });
+  });
+
+  it("the override default survives a TableDef re-init", async () => {
+    const b = ref<Partial<ColumnDef>>({ label: LONG });
+    const { Host, stateRef } = overrideHost("/override-reinit", b);
+    mount(Host);
+    await flushPromises();
+    const state = stateRef.value!;
+    const expected = state.columnWidths.value.b;
+    // What a re-init (UI-locale reload) does: fresh model columns, whose
+    // reconcile puts the model default back first.
+    const merged = state.allColumns.value.map((c) => ({ ...c }));
+    state.allColumns.value = merged;
+    state.columnWidths.value = reconcileColumnWidthDefaults(merged, state.columnWidths.value);
+    expect(state.columnWidths.value.b.d).not.toBe(expected.d);
+    await flushPromises();
+    expect(state.columnWidths.value.b).toEqual(expected);
+  });
+
+  it("an override that goes, or a renderer that unmounts, gives its defaults back", async () => {
+    const view = ref<"override" | "plain" | "none">("override");
+    const relabel = (c: ColumnDef): ColumnDef => (c.path === "b" ? { ...c, label: LONG } : c);
+    const { Host, stateRef } = buildHost({
+      url: "/override-gone",
+      columns: (state) =>
+        view.value === "override" ? state.columns.value.map(relabel) : undefined,
+      shown: () => view.value !== "none",
+    });
+    mount(Host);
+    await flushPromises();
+    const state = stateRef.value!;
+    const model = computeDefaultColumnWidth(state.allColumns.value.find((c) => c.path === "b")!);
+    const relabelled = state.columnWidths.value.b.d;
+    expect(relabelled).not.toBe(model);
+    state.setColumnWidth("c", "90px");
+
+    view.value = "plain";
+    await flushPromises();
+    expect(state.columnWidths.value.b).toEqual({ w: model, d: model });
+
+    view.value = "override";
+    await flushPromises();
+    expect(state.columnWidths.value.b).toEqual({ w: relabelled, d: relabelled });
+
+    view.value = "none";
+    await flushPromises();
+    expect(state.columnWidths.value.b).toEqual({ w: model, d: model });
+    // a resized width stays
+    expect(state.columnWidths.value.c.w).toBe("90px");
+  });
+
+  it("without an override, the renderer never writes the widths", async () => {
+    const { Host, stateRef } = buildHost({ url: "/override-none" });
+    mount(Host);
+    await flushPromises();
+    const state = stateRef.value!;
+    const before = state.columnWidths.value;
+    state.allColumns.value = state.allColumns.value.map((c) => ({ ...c }));
+    await flushPromises();
+    expect(state.columnWidths.value).toBe(before);
   });
 });

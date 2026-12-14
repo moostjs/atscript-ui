@@ -119,7 +119,7 @@ const shortcutOverrides = defineShortcuts({
   // Form root title bakes `text-[1.54em] font-700`; map to your h2, force weight 100.
   "as-form-title": { "": "text-h2 !font-100" },
   // Remove the required-field red asterisk. `as-default-field` renders it via
-  // `[&.required .as-field-label]::after { content: " *" }`; `""` drops the
+  // `[&.required .as-field-label]::after { content: " *" / "" }`; `""` drops the
   // classes of that one variant, so the `::after` is not drawn.
   "as-default-field": { "[&.required_.as-field-label]:after:": "" },
 });

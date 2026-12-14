@@ -1394,7 +1394,7 @@ function setValueHelpCacheTtl(ms: number): void; // 0 = share in-flight only, < 
 function invalidateValueHelpCache(client?: ClientLike): void; // one client, or all when omitted
 ```
 
-`resetMetaCache()` clears every shared search, and so does a backend action or delete run through `<AsTable>`. Call `invalidateValueHelpCache()` after writing a dictionary any other way when pickers must refetch immediately. It also turns the [texts of codes](#value-help-texts) read from the dictionaries (of `client`, or of every client) stale: a code keeps showing its text until it is read again — the mounted views read at once (`onValueHelpTexts` listeners run), one batched request per dictionary — and the new text replaces it. The labels the bindings resolved stay (they are metadata); a dictionary whose `/meta` failed is asked again. `resetMetaCache()` drops the texts and the labels. A [distinct-values pager](#createdistinctpager-column-opts) reads its first page again after `invalidateValueHelpCache()`, too.
+`resetMetaCache()` clears every shared search, and so does a backend action or delete run through `<AsTable>`. Call `invalidateValueHelpCache()` after writing a dictionary any other way when pickers must refetch immediately. It also turns the [texts of codes](#value-help-texts) read from the dictionaries (of `client`, or of every client) stale: a code keeps showing its text until it is read again — the mounted views read at once (`onValueHelpTexts` listeners run), one batched request per dictionary — and the new text replaces it (none found: the code shows alone). The labels the bindings resolved stay (they are metadata); a dictionary whose `/meta` failed is asked again. `resetMetaCache()` drops the texts and the labels. A [distinct-values pager](#createdistinctpager-column-opts) reads its first page again after `invalidateValueHelpCache()`, too.
 
 ### `resolveValueHelp(url, options?)` / `resetValueHelpCache()`
 
@@ -1564,9 +1564,9 @@ function loadValueHelpTexts(
   options?: ValueHelpSourceOptions,
 ): Promise<void>;
 /**
- * Runs `listener` when texts arrive — with the binding's `valueHelpKey(info)`, so
- * only its views read `valueHelpText` again — or when the cache is dropped (no
- * binding: every view). Returns the unsubscribe.
+ * Runs `listener` when texts arrive or a stale text goes — with the binding's
+ * `valueHelpKey(info)`, so only its views read `valueHelpText` again — or when
+ * the cache is dropped (no binding: every view). Returns the unsubscribe.
  */
 function onValueHelpTexts(listener: (binding?: string) => void): () => void;
 ```
@@ -1601,7 +1601,8 @@ When the code shows alone:
 
 The cache keeps the 10 000 most recently read texts per dictionary, scope and
 label field. `invalidateValueHelpCache` makes them stale: a read returns the
-old text and asks once again, rows read before it land as stale texts.
+old text and asks once again — the answer replaces it, or drops it when no row
+holds the code — and rows read before it land as stale texts.
 Dropping or staling it runs the `onValueHelpTexts` listeners, so mounted views
 read again.
 

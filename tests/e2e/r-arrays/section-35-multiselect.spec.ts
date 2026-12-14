@@ -45,7 +45,7 @@ async function readPreview(page: Page): Promise<Record<string, unknown>> {
 function multiselect(page: Page, label: string): Locator {
   return section(page)
     .locator(".as-multi-select-field", {
-      has: page.locator(".as-field-label", { hasText: new RegExp(`^${label}(\\s*\\*)?$`) }),
+      has: page.locator(".as-field-label", { hasText: new RegExp(`^${label}$`) }),
     })
     .first();
 }

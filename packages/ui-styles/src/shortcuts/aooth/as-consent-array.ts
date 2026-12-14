@@ -1,4 +1,5 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
+import { requiredMark } from "../form/_shared";
 
 // `as-consent-array` itself is the FieldShell `field-class` — no rules
 // declared here; FieldShell owns the surrounding chrome. The sub-classes
@@ -17,13 +18,10 @@ export const asConsentArrayShortcuts = defineShortcuts({
       "scope-primary size-[1em] m-0 p-0 border-0 shadow-none bg-transparent [accent-color:rgb(var(--current-hl))] cursor-pointer",
     "[&_.as-consent-array-text]:": "flex-1 min-w-0",
   },
-  // Required marker — mirrors the framework asterisk pattern from
-  // `as-default-field` (see `form/as-field.ts`) so consent rows visually
-  // match required fields elsewhere in the form. The marker is gated by
-  // `.required` on the text span so the `*` only renders for required
-  // consents.
+  // Required marker — the `as-default-field` one, so consent rows match
+  // required fields elsewhere in the form.
   "as-consent-array-text": {
-    "[&.required]:after:": 'content-["_*"] scope-error text-current-hl font-700 ml-[0.1em]',
+    "[&.required]:after:": requiredMark,
   },
   // Anchor styling for markdown-parsed links inside the consent label.
   // Routed through a dedicated shortcut so consumers can theme link

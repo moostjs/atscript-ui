@@ -88,8 +88,14 @@ const { cellText } = useCellText();
 ```
 
 It is the table's `state.cellText`, so a dictionary text that arrives later
-re-renders the cell. For an array column, `cellItems(row, column)` gives one
-text per item — what the stock array cell shows as chips:
+re-renders the cell. A named cell (`@ui.table.component`) reads its column's
+dictionary texts as it asks for them; once it has read one, the table
+preloads them with each page, in one request per dictionary. A named cell that
+never asks costs no request — a filter chip or an export on the column does
+not count as asking.
+
+For an array column, `cellItems(row, column)` gives one text per item — what
+the stock array cell shows as chips:
 
 ```vue
 <script setup lang="ts">

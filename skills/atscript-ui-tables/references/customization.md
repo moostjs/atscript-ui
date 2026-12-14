@@ -167,6 +167,7 @@ const columns = useTableRenderer({
   rowActionsColumn: () => "last", // adds the __actions column (ROW_ACTIONS_PATH) + asks for $actions
   rowDelete: () => true, // → state.rowDelete (__remove when canRemove)
   rowSelectable: () => (row) => !row.locked,
+  // columns: () => relabelled, // render these instead of state.columns; their label + width set the default widths
   // window: true, // a windowed renderer → state.navMode = "window"
 });
 // rows: state.renderedResults (paginated) — the order getActiveRow() reads
@@ -183,7 +184,7 @@ const columns = useTableRenderer({
 | R1  | Skip `useTableRenderer` and `selectMode` stays `"none"` → select-all-matching is never offered; no `__actions` column → no `?$actions` → per-row action gates do nothing.                                                       |
 | R2  | Toggle by row (`toggleRow`), never `setActive(i)` + `toggleActiveSelection` from a click: a local sort reorders the rendered rows. `index` = the row's position as you render it (absolute in a windowed renderer).             |
 | R3  | A windowed renderer passes `window: true` (→ `state.navMode = "window"`; `sortableColumns` then drops client-owned columns); a paginated one renders `state.renderedResults`, never raw `results` (a local sort reorders them). |
-| R4  | One renderer per state: `useTableRenderer` restores `selectMode` / `rowDelete` / `rowSelectable` / `includeActions` / `navMode` on unmount.                                                                                     |
+| R4  | One renderer per state: `useTableRenderer` restores `selectMode` / `rowDelete` / `rowSelectable` / `includeActions` / `navMode` and the default widths its `columns` set on unmount.                                            |
 
 ## Invariants
 

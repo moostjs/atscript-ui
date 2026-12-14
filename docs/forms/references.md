@@ -492,8 +492,11 @@ export interface Product {
   codes a page — or a scrolled range of rows — brings (`$filter` the key `$in`
   the codes, `$select` the key and the label field), cached for the session —
   the 10 000 most recently read texts per dictionary. Codes show first, their
-  text when it arrives. A picker's rows fill the same cache, so a pick shows
-  its text at once. An export reads the texts of each page before it writes it.
+  text when it arrives. A column with its own cell (`@ui.table.component`) is
+  preloaded with each page once its cell has read a text, so a cell that
+  never shows one costs no request. A picker's rows fill the same cache, so a
+  pick shows its text at once. An export reads the texts of each page before
+  it writes it.
 - **In the binding's scope.** A `@ui.valueHelp` filter scopes the texts too:
   the lookup ANDs it in (`$filter` the scope and the key `$in` the codes), and
   each scope keeps its own texts. A code several rows hold with different

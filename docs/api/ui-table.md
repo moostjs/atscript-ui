@@ -1095,12 +1095,12 @@ const MAX_DEFAULT_COLUMN_WIDTH_PX: number;
 
 function computeDefaultColumnWidth(column: ColumnDef): string;
 function reconcileColumnWidthDefaults(
+  allColumns: ColumnDef[],
   current: ColumnWidthsMap,
-  columns: ColumnDef[],
 ): ColumnWidthsMap;
 ```
 
-`computeDefaultColumnWidth` prefers `@ui.table.width`, falls back to type + `@expect.maxLength` (option labels for booleans and enums), widens that to fit the header label (label length × 8px + 48px for the header's padding and indicator), and clamps to 64px … `MAX_DEFAULT_COLUMN_WIDTH_PX`. `reconcileColumnWidthDefaults` is called whenever the column set changes so widths stay populated for every visible column.
+`computeDefaultColumnWidth` prefers `@ui.table.width`, falls back to type + `@expect.maxLength` (option labels for booleans and enums), widens that to fit the header label (label length × 8px + 48px for the header's padding and indicator), and clamps to 64px … `MAX_DEFAULT_COLUMN_WIDTH_PX`. `reconcileColumnWidthDefaults` runs whenever the column set changes, and on the columns a renderer shows (`<AsTable :columns>`, `useTableRenderer({ columns })`): every column gets an entry, each default `d` follows its column's label and `width`, an unresized width follows its default and a resized one stays. It returns `current` itself when nothing changed.
 
 ## Display columns
 

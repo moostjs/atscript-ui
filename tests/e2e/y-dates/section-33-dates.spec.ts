@@ -29,8 +29,8 @@
 // `{ value: <domainData> }` wrapper, unwrap `.value`.
 //
 // Selector quirks (see earlier batches):
-//   - Required-marker `*` leaks into accessible name via CSS `::after`,
-//     so every label match tolerates `(\s*\*)?`.
+//   - The required-marker `*` is drawn via CSS `::after` but not announced
+//     (empty alt text), so a label matches by the label alone.
 //   - Optional primitives render their input at once (business mode, the
 //     default since 0.1.205); emptied on this create form they are unset again.
 //   - Optional tuple / array render `.as-object-empty-add` "Add <Label>".
@@ -43,10 +43,8 @@ const SEL_EMPTY_ADD = ".as-object-empty-add";
 const SEL_NO_DATA = ".as-no-data, .as-no-data-textarea";
 const SEL_FIELD_LABEL = ".as-field-label";
 
-const LABEL_TAIL = "(\\s*\\*)?";
-
 function labelRegex(text: string): RegExp {
-  return new RegExp(`^${text}${LABEL_TAIL}$`);
+  return new RegExp(`^${text}$`);
 }
 
 const form = (page: Page): Locator => page.getByTestId("dates-form");

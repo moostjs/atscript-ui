@@ -236,7 +236,7 @@ async function lookup(texts: Texts, batch: Batch): Promise<void> {
   const entries = [...batch.values];
   const select = key === field ? [key] : [key, field];
   let failed = false;
-  let landed = false;
+  let notifyViews = false;
   const requests: Promise<void>[] = [];
   for (let i = 0; i < entries.length; i += LOOKUP_BATCH) {
     const chunk = entries.slice(i, i + LOOKUP_BATCH);
@@ -260,7 +260,9 @@ async function lookup(texts: Texts, batch: Batch): Promise<void> {
             // a code the answer lacks: no row holds it
             const text = found.get(code) ?? null;
             slots.set(code, text);
-            if (text !== null) landed = true;
+            // views show a code alone, or its stale text, until a text lands or the stale
+            // one goes (`texts.stale` read now: a later data drop clears it)
+            if (text !== null || typeof texts.stale?.get(code) === "string") notifyViews = true;
           }
         })
         .catch(() => {
@@ -281,8 +283,7 @@ async function lookup(texts: Texts, batch: Batch): Promise<void> {
   }
   trim(slots);
   batch.settle();
-  // a view shows a code alone until its text lands: nothing else changes on screen
-  if (landed) notify(texts.binding);
+  if (notifyViews) notify(texts.binding);
 }
 
 /**
@@ -304,7 +305,9 @@ async function lookup(texts: Texts, batch: Batch): Promise<void> {
  * `valueHelpSource` (`options`); the rows the pickers read fill the same
  * cache. `options.peek` reads only the texts already known: no lookup. After a
  * data drop (`invalidateValueHelpCache`) a code keeps its text until read
- * again. {@link onValueHelpTexts} reports arrivals, so a view can read again.
+ * again; the read's answer replaces it, or drops it when it finds none.
+ * {@link onValueHelpTexts} reports texts that land or go, so a view can read
+ * again.
  * In the browser only: a server render shows codes.
  */
 export function valueHelpText(
@@ -360,10 +363,10 @@ export async function loadValueHelpTexts(
 }
 
 /**
- * Run `listener` whenever texts arrive or are dropped, so a view reading
- * {@link valueHelpText} reads again: with the binding whose texts arrived
- * (`valueHelpKey`), with none when the cache was dropped. Returns the
- * unsubscribe function.
+ * Run `listener` whenever texts arrive, a stale text goes or the cache is
+ * dropped, so a view reading {@link valueHelpText} reads again: with the
+ * binding whose texts arrived or went (`valueHelpKey`), with none when the
+ * cache was dropped. Returns the unsubscribe function.
  */
 export function onValueHelpTexts(listener: (binding?: string) => void): () => void {
   listeners.add(listener);

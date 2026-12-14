@@ -93,10 +93,10 @@ Example with a compound-class variant from the bundled `as-field` shortcut:
 
 ```typescript
 "[&.required_.as-field-label]:after:":
-  'content-["_*"] scope-error text-current-hl font-700 ml-[0.1em]',
+  '[content:"_*"] [content:"_*"_/_""] scope-error text-current-hl font-700 ml-[0.1em]',
 ```
 
-`<AsField>` adds class `required` on the wrapper when the field is required; the variant paints a red `*` after the label.
+`<AsField>` adds class `required` on the wrapper when the field is required; the variant paints a red `*` after the label. Its CSS alt text is empty (`content: " *" / ""`, after a plain `content: " *"` fallback in the same rule), so the star is drawn but not part of the input's accessible name — `aria-required` announces it. A custom marker keeps that: `[content:"_*"_/_""]`.
 
 ## `c8-progress` — progress-button primitive
 
@@ -211,7 +211,7 @@ const shortcutOverrides = defineShortcuts({
   btn: { "": "fw-400" },
   "as-collapsible-title": { "": "text-h3 !font-100" }, // ! beats baked font-600 (numeric order)
   "as-form-title": { "": "text-h2 !font-100" },
-  // remove required asterisk: as-default-field bakes [&.required .as-field-label]::after{content:" *"}
+  // remove required asterisk: as-default-field bakes [&.required .as-field-label]::after{content:" *" / ""}
   // "" drops that variant's classes
   "as-default-field": { "[&.required_.as-field-label]:after:": "" },
 });

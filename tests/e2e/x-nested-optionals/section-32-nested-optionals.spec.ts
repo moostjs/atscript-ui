@@ -27,8 +27,8 @@
 // Audit / Timestamps (L2-L5) all get the nested-island chrome.
 //
 // Selector quirks (see Section 27 / 31 for the original write-ups):
-//   - Required-marker `*` leaks into the accessible name via CSS
-//     `::after`, so every label match tolerates `(\s*\*)?` at the end.
+//   - The required-marker `*` is drawn via CSS `::after` but not announced
+//     (empty alt text), so a label matches by the label alone.
 //   - `.as-object-empty-add` is the click target for revealing any
 //     optional struct in this page. Text reads "Add <Label>".
 //   - Optional clear button is `aria-label="Unset <Label>"` exact when
@@ -63,10 +63,8 @@ async function readPreview(page: Page): Promise<Record<string, unknown>> {
   return parsed.value ?? {};
 }
 
-// Required-marker asterisk leaks into the accessible name via CSS `::after`.
-const LABEL_TAIL = "(\\s*\\*)?";
 function labelRegex(text: string): RegExp {
-  return new RegExp(`^${text}${LABEL_TAIL}$`);
+  return new RegExp(`^${text}$`);
 }
 
 const escapeQuotes = (s: string): string => s.replace(/"/g, '\\"');
@@ -143,7 +141,7 @@ async function expectNotMounted(page: Page, label: string): Promise<void> {
   await expect(form(page).getByLabel(labelRegex(label))).toHaveCount(0);
 }
 
-// Fill a labelled input by visible label. Tolerates the required-asterisk tail.
+// Fill a labelled input by visible label.
 async function fillLabel(page: Page, label: string, value: string): Promise<void> {
   await fieldByLabel(page, label).fill(value);
 }

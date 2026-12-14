@@ -114,6 +114,10 @@ Paginated table renderer. Subscribes to `useTableContext()`. Use inside `<AsTabl
 ```typescript
 interface AsTableProps {
   rows?: Record<string, unknown>[];
+  /**
+   * The columns to render instead of `state.columns` (e.g. relabelled).
+   * Their `label` and `width` set the default column widths.
+   */
   columns?: ColumnDef[];
   stickyHeader?: boolean;
   virtualRowHeight?: number;
@@ -593,7 +597,7 @@ function useTableSelection(state: ReactiveTableState, opts?: { mode?: SelectionP
 
 Wires a custom renderer inside `<AsTableRoot>` the way `<AsTable>` and `<AsWindowTable>` are wired: pushes the selection mode into `state.selectMode` ("Select all N matching" needs it; a switch to `"none"` clears the selection, leaving `"multi"` ends a query selection), the row delete into `state.rowDelete` and the selectability hook into `state.rowSelectable`, and adds the synthesised row-actions column — asking for each row's `$actions` (`state.includeActions`) while it is shown. Returns the columns to render.
 
-**One renderer per state**: on unmount it gives back what it set (`selectMode`, `rowDelete`, `rowSelectable`, `includeActions`, `navMode`), so a renderer swapped for another starts clean.
+**One renderer per state**: on unmount it gives back what it set (`selectMode`, `rowDelete`, `rowSelectable`, `includeActions`, `navMode`, and the default widths its `columns` set), so a renderer swapped for another starts clean.
 
 **A paginated renderer** renders `state.renderedResults` (the page in the order shown, a local sort applied) and hands `setActive` / `toggleRow` the position there — `getActiveRow()` reads the same list. **A windowed renderer** passes `window: true`: `state.navMode` becomes `"window"`, so the active row, keyboard paging and the loaded rows read the window cache by absolute index (`setActive(absIndex)`, `dataAt`, `loadRange`). Either way, a header checkbox without its own rows calls `state.selectAllState()` / `state.toggleAll()`: the loaded rows, with the index the `rowSelectable` predicate sees, counted once per load.
 
@@ -604,7 +608,10 @@ interface UseTableRendererOptions {
   rowActionsColumn?: () => RowActionsColumnPlacement | false | undefined;
   rowDelete?: () => boolean | RowDeleteOpt | undefined;
   rowSelectable?: () => RowSelectableHook | undefined;
-  /** Default: `state.columns`. */
+  /**
+   * Default: `state.columns`. Their `label` and `width` set the default
+   * widths in `state.columnWidths` while they are given; a resized width stays.
+   */
   columns?: () => ColumnDef[] | undefined;
   /** A windowed renderer: `state.navMode` becomes `"window"`. */
   window?: boolean;
@@ -1284,7 +1291,11 @@ interface ReactiveTableState {
   /**
    * Loads the dictionary texts of `rows` in `columns`, batched; never rejects.
    * The table runs it for every page or range of rows that lands, so its cells
-   * find the texts — one request per labelled column, not one per scroll step.
+   * find the texts — one request per labelled column, not one per scroll step:
+   * on the stock cells' columns, and on a `@ui.table.component` column once
+   * its cell has read a text (`valueText` but a `peek`, `cellText`,
+   * `cellItems`; not `textOptions`). A custom cell that never reads one costs
+   * no request.
    */
   loadValueTexts(
     columns: readonly ColumnDef[],
@@ -1292,9 +1303,10 @@ interface ReactiveTableState {
   ): Promise<void>;
   /**
    * How the table words its values (`CellTextOptions`: the cell locale's
-   * language, the table's `timeZone`, the app's UI texts, `valueText`) — what
-   * the cells, the filter chips and date pills and the export read. A custom
-   * filter or export words with it the same way. Reactive.
+   * language, the table's `timeZone`, the app's UI texts, the dictionary
+   * texts) — what the filter chips and date pills and the export read, and the
+   * cells word alike. A custom filter or export words with it the same way.
+   * Reactive.
    */
   textOptions: ComputedRef<CellTextOptions>;
   /** The text the stock cells show (`formatCellText` with the cell locale, the table's `timeZone` and `valueText`). Reactive. */
@@ -1305,10 +1317,11 @@ interface ReactiveTableState {
 ```
 
 Render a `ValueText` with `displayValue` (or `arrangeText(code, text, arrangement)`)
-from `@atscript/ui`, or a whole cell with `formatCellText(column, row, textOptions)`.
-A custom export awaits `loadValueTexts` for each page before reading
-`valueText` / `cellText` / `cellItems`, and passes `textOptions` to
-`resolveExportValue`. The filter dialog's draft chips read with `{ peek: true }`. What declares a label, and the fallbacks:
+from `@atscript/ui`, or a whole cell with `cellText`. A custom export awaits
+`loadValueTexts` for each page, then words its rows with `textOptions`
+(`resolveExportValue`, `formatCellText(column, row, textOptions)`), whose
+reads leave a `@ui.table.component` column's preload off. The filter dialog's
+draft chips read with `{ peek: true }`. What declares a label, and the fallbacks:
 [A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
 
 ```vue

@@ -267,6 +267,21 @@ describe("as-field-input-row lets a custom control fill the row", () => {
   });
 });
 
+describe("the required marker is drawn, not announced", () => {
+  // WHY: the generated ` *` was part of the control's accessible name ("Reason star"),
+  // though the control carries `aria-required`. Its alternative text is empty; the plain
+  // `content` before it serves a browser without the alternative-text form.
+  it.each([
+    ["as-default-field", ".as-default-field.required .as-field-label::after{"],
+    ["as-consent-array-text", ".as-consent-array-text.required::after{"],
+  ])("%s", async (token, selector) => {
+    const uno = await createGenerator(createAsBaseUnoConfig());
+    const { css } = await uno.generate(token, { preflights: false, safelist: false });
+    const rule = css.split("\n").find((line) => line.startsWith(selector));
+    expect(rule).toContain('content:" *";content:" *" / "";');
+  });
+});
+
 /** `[selector, declarations]` for every rule a token produced. */
 async function rules(token: string): Promise<[string, Record<string, string>][]> {
   return (await parse(token)).map((u) => [String(u[1] ?? ""), parseBody(u[2] || "")]);

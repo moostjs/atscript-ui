@@ -28,9 +28,9 @@ async function readPreview(page: Page): Promise<Record<string, unknown>> {
   return parsed.value ?? {};
 }
 
-// The required-marker `*` is painted via CSS but surfaces in the accessible name.
+// A label's accessible name is the label alone: the required-marker `*` is drawn, not announced.
 function labelRegex(text: string): RegExp {
-  return new RegExp(`^${text}(\\s*\\*)?$`);
+  return new RegExp(`^${text}$`);
 }
 
 const input = (page: Page, label: string): Locator => section(page).getByLabel(labelRegex(label));

@@ -21,6 +21,10 @@ import AsSelectionBanner from "./internal/as-selection-banner.vue";
 const props = withDefaults(
   defineProps<{
     rows?: Record<string, unknown>[];
+    /**
+     * The columns to render instead of `state.columns` (e.g. relabelled).
+     * Their `label` and `width` set the default column widths.
+     */
     columns?: ColumnDef[];
     stickyHeader?: boolean;
     virtualRowHeight?: number;

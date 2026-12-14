@@ -27,9 +27,9 @@
 //     `.as-default-field` wrapper.
 //   - `.as-object-empty-add` is the click target for optional structs /
 //     arrays / tuples — `<button>` reads "Add <Title>".
-//   - Required marker `*` is rendered via CSS `::after` but appears in
-//     Playwright's accessible name → `getByLabel("Email", {exact:true})`
-//     misses required fields. Use the `labelRegex()` helper.
+//   - The required marker `*` is drawn via CSS `::after` but not announced
+//     (empty alt text): a label's accessible name is the label alone. Use the
+//     `labelRegex()` helper.
 //   - Inline `Add <singular>` buttons in arrays have one leading space
 //     baked from the template — match with regex tolerant of whitespace.
 //   - Per-item Remove is `aria-label="Remove"`; the array/optional clear
@@ -55,14 +55,8 @@ async function readPreview(page: Page): Promise<Record<string, unknown>> {
   return parsed.value ?? {};
 }
 
-// Required-marker asterisk is painted via CSS `::after` but surfaces in the
-// accessible name, so every label match needs to tolerate ` *` at the end.
-const LABEL_TAIL = "(\\s*\\*)?";
-
-// Match a leaf label whose required-marker asterisk is painted via CSS but
-// surfaces in the accessible name.
 function labelRegex(text: string): RegExp {
-  return new RegExp(`^${text}${LABEL_TAIL}$`);
+  return new RegExp(`^${text}$`);
 }
 
 // Resolve the `.as-default-field` wrapper for a leaf field by walking up from

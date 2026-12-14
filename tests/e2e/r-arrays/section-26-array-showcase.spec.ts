@@ -85,10 +85,10 @@ function addBtnText(singular: string): RegExp {
   return new RegExp(`^\\s*Add ${singular}\\s*$`);
 }
 
-// Build a regex that matches a leaf label whose required-marker asterisk is
-// painted via CSS but surfaces in the accessible name.
+// Match a leaf label by its accessible name — the label alone (the
+// required-marker `*` is drawn, not announced).
 function labelRegex(text: string): RegExp {
-  return new RegExp(`^${text}(\\s*\\*)?$`);
+  return new RegExp(`^${text}$`);
 }
 
 // Click the optional empty-state "Add <Title>" placeholder rendered by

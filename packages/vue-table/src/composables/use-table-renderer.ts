@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, watch, watchEffect, type ComputedRef, type Ref } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import type { SelectionMode } from "@atscript/ui-table";
+import { reconcileColumnWidthDefaults, type SelectionMode } from "@atscript/ui-table";
 import {
   ROW_ACTIONS_PATH,
   ROW_ACTIONS_TYPE,
@@ -28,7 +28,10 @@ export interface UseTableRendererOptions {
   rowDelete?: () => boolean | RowDeleteOpt | undefined;
   /** The per-row selectability hook — `state.rowSelectable`. */
   rowSelectable?: () => RowSelectableHook | undefined;
-  /** The columns to render; `undefined` (default) — `state.columns`. */
+  /**
+   * The columns to render; `undefined` (default) — `state.columns`. Their
+   * `label` and `width` set the default column widths.
+   */
   columns?: () => ColumnDef[] | undefined;
   /**
    * A windowed renderer — rows by absolute index, loaded as they scroll in
@@ -45,8 +48,8 @@ export interface UseTableRendererOptions {
  * delete and the row-selectable hook into the state, and adds the
  * synthesised row-actions column (`ROW_ACTIONS_PATH`, cell type
  * `ROW_ACTIONS_TYPE`), asking for each row's `$actions` while it is shown.
- * One renderer per state: on unmount it gives back what it set. Returns the
- * columns to render.
+ * One renderer per state: on unmount it gives back what it set (the default
+ * widths its `columns` set included). Returns the columns to render.
  */
 export function useTableRenderer(opts: UseTableRendererOptions): ComputedRef<ColumnDef[]> {
   const { state } = useTableContext();
@@ -91,6 +94,19 @@ export function useTableRenderer(opts: UseTableRendererOptions): ComputedRef<Col
   const placement = () => opts.rowActionsColumn?.() || false;
   const columns = () => opts.columns?.() ?? state.columns.value;
 
+  // Default widths follow the shown columns (an empty or absent override: the
+  // table's own); `allColumns` re-runs it after a TableDef init. A resized width stays.
+  const reconcileWidths = (cols: ColumnDef[]) => {
+    const next = reconcileColumnWidthDefaults(cols, state.columnWidths.value);
+    if (next !== state.columnWidths.value) state.columnWidths.value = next;
+  };
+  watch(
+    [() => opts.columns?.(), state.allColumns],
+    ([cols, all]) => reconcileWidths(cols?.length ? cols : all),
+    { immediate: true },
+  );
+  onScopeDispose(() => reconcileWidths(state.allColumns.value));
+
   // What the cell can show before any row's gate: the row and rows-level
   // actions (rows-level ones join the per-row menu) and the `:row-actions`
   // policy's app-owned `extra` ones, after its `include` / `exclude`.
@@ -120,9 +136,9 @@ export function useTableRenderer(opts: UseTableRendererOptions): ComputedRef<Col
   //     buttons line up with checkboxes visually).
   //   - single label-only action (e.g. customers' "View orders") → 8em
   //     (fits typical short labels with the chrome-button padding).
-  // Setting `col.width` flows through `reconcileColumnWidthDefaults` →
-  // `state.columnWidths` → `widthStyle` → inline `width` on the TH, which
-  // `table-layout: fixed` then locks the column to.
+  // The column never enters `state.columnWidths`: `col.width` reaches the TH
+  // through `resolveColumnWidth`'s fallback, and `table-layout: fixed` then
+  // locks the column to it.
   const actionsCol = computed<ColumnDef>(() => {
     const acts = cellActions.value;
     const isLabelOnly = acts.length === 1 && !acts[0].icon;

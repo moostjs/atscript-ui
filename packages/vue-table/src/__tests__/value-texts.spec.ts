@@ -25,7 +25,7 @@ import { provideCellLocale } from "../composables/use-cell-locale";
 import { useTableContext } from "../composables/use-table-state";
 import { useTableExport } from "../composables/use-table-export";
 import { useConditionFormat } from "../index";
-import type { TVueTableActionInfo } from "../types";
+import type { ReactiveTableState, TVueTableActionInfo } from "../types";
 import { mockColumn, mountTableState, mountWithTableContext, stubClient } from "./helpers";
 
 type Row = Record<string, unknown>;
@@ -128,6 +128,47 @@ async function settle() {
     await new Promise((r) => setTimeout(r, 0));
   }
   await nextTick();
+}
+
+/** The codes each lookup by key asked for. */
+const lookedUp = () => lookups.map((q) => (q.filter as { id: { $in: unknown[] } }).id.$in);
+
+/** A `queryFn` paging `data`. */
+const pagedQuery = (data: Row[]) => (_q: Uniquery, page: number, size: number) =>
+  Promise.resolve({
+    data: data.slice((page - 1) * size, page * size),
+    count: data.length,
+    page,
+    itemsPerPage: size,
+    pages: Math.ceil(data.length / size),
+  });
+
+/** 60 rows with codes 100…159. */
+const windowRows = Array.from({ length: 60 }, (_, i) => ({ id: i, categoryId: 100 + i }));
+
+/** A window table over {@link windowRows} in blocks of 20, 10 rows in view: queried, landed. */
+async function windowTable(tableColumns: ColumnDef[]) {
+  const { state } = mountTableState({
+    columns: tableColumns,
+    queryFn: pagedQuery(windowRows),
+    blockSize: 20,
+  });
+  state.viewportRowCount.value = 10;
+  state.query();
+  await settle();
+  return state;
+}
+
+/** Scrolls a window table five rows at a time, reading `column`'s visible cells as a render does. */
+async function scrollAndRead(state: ReactiveTableState, column: ColumnDef) {
+  for (let top = 0; top + 10 <= windowRows.length; top += 5) {
+    await state.loadRange(top, 10);
+    for (let i = top; i < top + 10; i++) {
+      const row = state.windowCache.value.get(i);
+      if (row) state.cellText(row, column);
+    }
+    await settle();
+  }
 }
 
 function localTable(slot: (props: Record<string, unknown>) => unknown) {
@@ -247,11 +288,7 @@ describe("a column bound to a labelled dictionary", () => {
   });
 
   it("export reads each page's texts before it writes the rows", async () => {
-    const queryFn = vi.fn((_q: Uniquery, page: number, size: number) => {
-      const data = rows.slice((page - 1) * size, page * size);
-      return Promise.resolve({ data, count: rows.length, page, itemsPerPage: size, pages: 2 });
-    });
-    const { state } = mountTableState({ columns, queryFn });
+    const { state } = mountTableState({ columns, queryFn: pagedQuery(rows) });
     state.columnNames.value = ["id", "categoryId"];
     const { exportRows } = useTableExport({ state, client: stubClient(), controls: {} });
     const result = await exportRows({ format: "rows", pageSize: 2 });
@@ -261,7 +298,7 @@ describe("a column bound to a labelled dictionary", () => {
       [12, "Books (1)"],
     ]);
     // one read per page; the second page's code is already known
-    expect(lookups.map((q) => (q.filter as { id: { $in: unknown[] } }).id.$in)).toEqual([[1, 2]]);
+    expect(lookedUp()).toEqual([[1, 2]]);
   });
 
   // WHY: a `@ui.type 'select'` column's picker lists the dictionary as options ("Games"); its
@@ -408,32 +445,10 @@ describe("reads that ask nothing or ask once", () => {
   // WHY: texts were read lazily at render: a window table sent a lookup per scroll step (each
   // step showed a few new codes), not one per range of rows that landed.
   it("a window table reads each landed range's texts once: scrolling asks nothing more", async () => {
-    const all = Array.from({ length: 60 }, (_, i) => ({ id: i, categoryId: 100 + i }));
-    const queryFn = (_q: Uniquery, page: number, size: number) =>
-      Promise.resolve({
-        data: all.slice((page - 1) * size, page * size),
-        count: all.length,
-        page,
-        itemsPerPage: size,
-        pages: Math.ceil(all.length / size),
-      });
-    const { state } = mountTableState({ columns, queryFn, blockSize: 20 });
-    state.viewportRowCount.value = 10;
-    state.query();
-    await settle();
-    // scroll five rows at a time, reading the visible cells as a render does
-    for (let top = 0; top + 10 <= all.length; top += 5) {
-      await state.loadRange(top, 10);
-      for (let i = top; i < top + 10; i++) {
-        const row = state.windowCache.value.get(i);
-        if (row) state.cellText(row, category);
-      }
-      await settle();
-    }
+    const state = await windowTable(columns);
+    await scrollAndRead(state, category);
     expect(state.windowCache.value.size).toBe(60);
-    expect(lookups.map((q) => (q.filter as { id: { $in: unknown[] } }).id.$in.length)).toEqual([
-      20, 20, 20,
-    ]);
+    expect(lookedUp().map((codes) => codes.length)).toEqual([20, 20, 20]);
   });
 
   // WHY: every table action or delete dropped every text and label — the labelled cells
@@ -478,7 +493,7 @@ describe("reads that ask nothing or ask once", () => {
 
   // WHY: the factory lived in two fields — the state's (texts) and the context's (pickers) —
   // which a custom root could set apart; the context now reads the state's.
-  it("the table's client factory and text options are the state's", () => {
+  it("the table's client factory is the state's", () => {
     const factory = (() => ({})) as unknown as ClientFactory;
     let seen: ReturnType<typeof useTableContext> | undefined;
     const Probe = defineComponent({
@@ -490,6 +505,86 @@ describe("reads that ask nothing or ask once", () => {
     const { state } = mountWithTableContext(Probe, { columns, clientFactory: factory });
     expect(state.clientFactory).toBe(factory);
     expect(seen!.state.clientFactory).toBe(factory);
-    expect(state.textOptions.value.valueText).toBe(state.valueText);
+  });
+});
+
+describe("a column with a named cell component (@ui.table.component)", () => {
+  const badge: ColumnDef = { ...category, component: "badge" };
+
+  it("a stock column's texts load as its page lands, before any cell reads", async () => {
+    const { state } = mountTableState({ columns, data: rows });
+    state.query();
+    await settle();
+    expect(lookedUp()).toEqual([[1, 2]]);
+  });
+
+  it("a cell that never reads a text costs no request", async () => {
+    const { state } = mountTableState({ columns: [mockColumn("id"), badge], data: rows });
+    state.query();
+    await settle();
+    state.query();
+    await settle();
+    expect(lookups).toEqual([]);
+    expect(metas).toBe(0);
+  });
+
+  // WHY: the chips and the export read through the cells' text options, so one chip on the
+  // column or one export turned its page preload back on.
+  it("an applied filter chip does not count as a cell reading", async () => {
+    const { state } = mountTableState({ columns: [mockColumn("id"), badge], data: rows });
+    const chips = useConditionFormat(state);
+    // the chip reads as a render does: again once the dictionary's label resolved
+    chips.formatValue("categoryId", 1);
+    await settle();
+    chips.formatValue("categoryId", 1);
+    await settle();
+    expect(chips.formatValue("categoryId", 1)).toBe("Books (1)");
+    expect(lookedUp()).toEqual([[1]]);
+    state.query();
+    await settle();
+    // code 2 lands with the page: nothing asks for it
+    expect(lookedUp()).toEqual([[1]]);
+  });
+
+  it("a peek read (a draft chip) does not count as a cell reading", async () => {
+    const { state } = mountTableState({ columns: [mockColumn("id"), badge], data: rows });
+    expect(state.valueText(badge, 2, { peek: true })).toBeUndefined();
+    state.query();
+    await settle();
+    expect(lookups).toEqual([]);
+  });
+
+  it("once its cell reads a text, each landed range is read once, as a stock cell's", async () => {
+    const state = await windowTable([mockColumn("id"), badge]);
+    // the first range landed before the cell read anything: nothing asked yet
+    expect(lookups).toEqual([]);
+    // the custom cell reads the stock text
+    await scrollAndRead(state, badge);
+    expect(state.windowCache.value.size).toBe(60);
+    // the first range's codes are read as the cell shows them, every later range in one read
+    const later = lookedUp().filter((codes) => (codes[0] as number) >= 120);
+    expect(later.map((codes) => codes.length)).toEqual([20, 20]);
+    expect(lookups.length).toBeGreaterThan(later.length);
+  });
+
+  it("the export still writes its texts; its reads do not count as a cell's", async () => {
+    const { state } = mountTableState({
+      columns: [mockColumn("id"), badge],
+      queryFn: pagedQuery(rows),
+    });
+    state.columnNames.value = ["id", "categoryId"];
+    const { exportRows } = useTableExport({ state, client: stubClient(), controls: {} });
+    const result = await exportRows({ format: "rows", pageSize: 2 });
+    expect(result.format === "rows" && result.rows).toEqual([
+      [10, "Books (1)"],
+      [11, "Games (2)"],
+      [12, "Books (1)"],
+    ]);
+    // the export's reads do not count as the cell's: after a data drop, a page asks nothing
+    invalidateValueHelpCache();
+    const asked = lookups.length;
+    state.query();
+    await settle();
+    expect(lookups).toHaveLength(asked);
   });
 });

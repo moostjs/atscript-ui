@@ -791,10 +791,12 @@ export interface ReactiveTableState extends TableStateMethods {
   allColumns: ShallowRef<ColumnDef[]>;
   /**
    * Per-column widths keyed by column path; always populated for every column.
-   * Each entry: `{ w: currentRenderedWidth, d: defaultWidth }`. Deep-reactive —
-   * writers mutate `entry.w` directly. Default is the `@ui.table.width` annotation
-   * when present, otherwise derived from the type, `@expect.maxLength` and the header
-   * label (see `computeDefaultColumnWidth`).
+   * Each entry: `{ w: currentRenderedWidth, d: defaultWidth }`. Writers replace
+   * the map (a new object), never an entry in place. Default is the
+   * `@ui.table.width` annotation when present, otherwise derived from the type,
+   * `@expect.maxLength` and the header label (see `computeDefaultColumnWidth`).
+   * A renderer's `columns` override (`<AsTable :columns>`, `useTableRenderer`)
+   * sets the default from its own `label` and `width` while it is shown.
    */
   columnWidths: Ref<ColumnWidthsMap>;
   /**
@@ -914,9 +916,8 @@ export interface ReactiveTableState extends TableStateMethods {
    * cached (`valueHelpText`). `undefined` while it loads or when there is
    * none: the code shows alone. `opts.peek`: only a text already read, asking
    * nothing — the filter dialog's draft chips. Reactive: a render reading it
-   * updates when the text arrives. The cells (where a `@ui.valueLabel` sibling
-   * in the row wins — `formatCellText`), the filter chips and the export read
-   * it.
+   * updates when the text arrives. The cells read it (where a
+   * `@ui.valueLabel` sibling in the row wins — `formatCellText`).
    */
   valueText: (
     column: Pick<ColumnDef, "valueHelpInfo">,
@@ -926,7 +927,11 @@ export interface ReactiveTableState extends TableStateMethods {
   /**
    * Loads the dictionary texts {@link valueText} reads for the codes of
    * `rows` in `columns` — batched; resolves once they are known, never
-   * rejects. The export awaits it per page.
+   * rejects. The export awaits it per page. The table runs it for every page
+   * or range that lands: on the stock cells' columns, and on a
+   * `@ui.table.component` column once its cell has read a text
+   * ({@link valueText} but a `peek`, {@link cellText}, {@link cellItems}; not
+   * {@link textOptions}).
    */
   loadValueTexts: (
     columns: readonly ColumnDef[],
@@ -934,10 +939,11 @@ export interface ReactiveTableState extends TableStateMethods {
   ) => Promise<void>;
   /**
    * How the table words its values (`CellTextOptions`): the cell locale's
-   * language, the table's {@link timeZone}, the app's UI texts (`t`) and
-   * {@link valueText} — what the cells (`cellText`), the filter chips, the date
-   * pills and the export (`resolveExportValue`) all read. A custom filter or
-   * export passes it the same way. Reactive.
+   * language, the table's {@link timeZone}, the app's UI texts (`t`) and the
+   * dictionary texts {@link valueText} reads — what the filter chips, the date
+   * pills and the export (`resolveExportValue`) read, and the cells
+   * ({@link cellText}) word alike. A custom filter or export passes it the
+   * same way. Reactive.
    */
   textOptions: ComputedRef<CellTextOptions>;
   /**

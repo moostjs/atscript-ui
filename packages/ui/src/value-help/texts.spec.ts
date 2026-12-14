@@ -311,19 +311,74 @@ describe("valueHelpText", () => {
   it("invalidateValueHelpCache keeps the texts on screen and reads them again once", async () => {
     await loadValueHelpTexts(authors, [1]);
     const metaReads = metaCalls["/authors"];
+    const heard = vi.fn();
+    const off = onValueHelpTexts(heard);
     ROWS["/authors"][0].name = "Annie";
     try {
       invalidateValueHelpCache();
+      heard.mockClear();
       // stale, not gone: the old text, and its code queued for one read
       expect(valueHelpText(authors, 1)?.text).toBe("Ann");
       expect(valueHelpText(authors, 1)?.text).toBe("Ann");
       await settle();
       expect(queries).toHaveLength(2);
+      expect(heard).toHaveBeenCalledWith(valueHelpKey(authors));
       expect(valueHelpText(authors, 1)?.text).toBe("Annie");
       // the binding's label is metadata: not resolved again
       expect(metaCalls["/authors"]).toBe(metaReads);
     } finally {
       ROWS["/authors"][0].name = "Ann";
+      off();
+    }
+  });
+
+  // WHY: a stale text the re-read no longer found stayed on screen — its views were told to
+  // read again only when a text landed, not when one went.
+  it("a stale text the re-read no longer finds goes: its views read again, the code shows alone", async () => {
+    await loadValueHelpTexts(authors, [1]);
+    const heard = vi.fn();
+    const off = onValueHelpTexts(heard);
+    const ann = ROWS["/authors"].shift()!;
+    try {
+      invalidateValueHelpCache();
+      heard.mockClear();
+      expect(valueHelpText(authors, 1)?.text).toBe("Ann");
+      await settle();
+      expect(queries).toHaveLength(2);
+      expect(heard).toHaveBeenCalledWith(valueHelpKey(authors));
+      expect(valueHelpText(authors, 1)).toBeUndefined();
+    } finally {
+      ROWS["/authors"].unshift(ann);
+      off();
+    }
+  });
+
+  // WHY: a second data drop while the first one's re-read was in flight left a view on the
+  // code alone for good — neither landing told it to read again.
+  it("two data drops while a re-read is in flight: the view ends showing the text", async () => {
+    await loadValueHelpTexts(authors, [1]);
+    // a view: reads again on every notice, keeps what it shows
+    let shown: string | undefined;
+    const read = () => (shown = valueHelpText(authors, 1)?.text);
+    read();
+    const off = onValueHelpTexts(read);
+    let open!: () => void;
+    gate = new Promise<void>((resolve) => (open = resolve));
+    try {
+      invalidateValueHelpCache(); // the view shows the stale text, its re-read goes out
+      expect(shown).toBe("Ann");
+      await settle();
+      invalidateValueHelpCache(); // the stale slot is the re-read in flight: the code alone
+      await settle();
+      expect(queries).toHaveLength(3);
+      gate = undefined;
+      open();
+      await settle();
+      await settle();
+      expect(shown).toBe("Ann");
+    } finally {
+      open();
+      off();
     }
   });
 

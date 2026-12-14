@@ -59,9 +59,8 @@ async function readPreview(page: Page): Promise<Record<string, unknown>> {
   return parsed.value ?? {};
 }
 
-const LABEL_TAIL = "(\\s*\\*)?";
 function labelRegex(text: string): RegExp {
-  return new RegExp(`^${text}${LABEL_TAIL}$`);
+  return new RegExp(`^${text}$`);
 }
 
 // Geometry tolerances. UnoCSS computes col-span as a fraction of an integer

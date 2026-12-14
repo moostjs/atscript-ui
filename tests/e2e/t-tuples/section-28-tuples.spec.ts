@@ -33,8 +33,8 @@
 //   - Optional tuple empty-state: `<button class="as-object-empty-add">`
 //     reads `"Add Origin"`.
 //   - Optional clear: `aria-label="Unset Origin"` exact.
-//   - Required-marker `*` is rendered via CSS `::after` but appears in
-//     Playwright's accessible name → labels use `LABEL_TAIL` regex.
+//   - The required-marker `*` is drawn via CSS `::after` but not announced
+//     (empty alt text): labels match by the label alone.
 
 import { expect, test, type Locator, type Page } from "../fixtures";
 
@@ -53,11 +53,8 @@ async function readPreview(page: Page): Promise<Record<string, unknown>> {
   return parsed.value ?? {};
 }
 
-// Required-marker asterisk on labels.
-const LABEL_TAIL = "(\\s*\\*)?";
-
 function labelRegex(text: string): RegExp {
-  return new RegExp(`^${text}${LABEL_TAIL}$`);
+  return new RegExp(`^${text}$`);
 }
 
 // Resolve a tuple's `<details>` container by its visible title.

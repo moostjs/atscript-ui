@@ -191,11 +191,16 @@ test.describe("Section 36 — aooth Tier-1 components", () => {
     const requiredAfter = await requiredText.evaluate(
       (el) => getComputedStyle(el, "::after").content,
     );
-    // UnoCSS arbitrary content `content-["_*"]` resolves to `" *"` —
-    // browsers serialize string content with surrounding quotes.
+    // The marker's content is `" *" / ""` — browsers serialize string content
+    // with surrounding quotes.
     expect(requiredAfter).toContain("*");
     expect(requiredAfter).not.toBe("none");
     expect(requiredAfter).not.toBe("normal");
+    // Drawn, not announced: the empty alt text keeps the `*` out of the
+    // checkbox's accessible name (`aria-required` says it).
+    await expect(
+      a.getByRole("checkbox", { name: "I accept the Terms of Service", exact: true }),
+    ).toHaveCount(1);
 
     // Optional row has no `required` class and renders no ::after content.
     await expect(optionalText).not.toHaveClass(/\brequired\b/);

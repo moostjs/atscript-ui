@@ -26,9 +26,10 @@ export interface UseColumnHeaderDragResizeOptions {
  * `col.width` for columns the table-state-side reconcile doesn't see — chiefly
  * the synthesized `__actions` pseudo-column, which lives in `<AsTable>`'s
  * `effectiveColumns` but never enters `state.columnWidths` (reconcile runs on
- * `def.columns` only). Without this fallback the synthesized column collapses
- * to 0 and its cells become invisible. Both the `<col>` and `<th>` MUST resolve
- * width through this single function so they never disagree.
+ * the table's columns and a renderer's `columns` only). Without this fallback
+ * the synthesized column collapses to 0 and its cells become invisible. Both
+ * the `<col>` and `<th>` MUST resolve width through this single function so
+ * they never disagree.
  */
 export function resolveColumnWidth(
   columnWidths: ColumnWidthsMap,

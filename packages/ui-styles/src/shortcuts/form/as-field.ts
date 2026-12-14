@@ -1,5 +1,5 @@
 import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
-import { dirtyRail, inputBase, whenCoarse } from "./_shared";
+import { dirtyRail, inputBase, requiredMark, whenCoarse } from "./_shared";
 
 const clearBtnChrome =
   "border-1 layer-0 text-current/60 rounded-base cursor-pointer transition-all duration-120 disabled-soft";
@@ -8,8 +8,7 @@ const clearBtnHover = "scope-error bg-current-hl/10 text-current-hl";
 export const asFieldShortcuts = defineShortcuts({
   "as-default-field": {
     "": "as-grid-item flex flex-col gap-$xs relative",
-    "[&.required_.as-field-label]:after:":
-      'content-["_*"] scope-error text-current-hl font-700 ml-[0.1em]',
+    "[&.required_.as-field-label]:after:": requiredMark,
     "[&.error_.as-error-slot]:": "scope-error text-current-hl",
 
     // Changed-since-baseline hook. AsFieldShell paints `data-dirty=""` on the

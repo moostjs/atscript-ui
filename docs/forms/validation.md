@@ -372,6 +372,9 @@ gets:
 - Only the type's rules count — its kind, `@expect.*` and `@meta.required`;
   a `@ui.form.validate` rule is not asked, as it may read other fields.
 
+The `*` is drawn, not read out: a screen reader announces the field as
+required from `aria-required` and reads the label without the star.
+
 ### Technical mode: the tri-state
 
 In the technical mode an emptied input stays in place while focus is in it, so

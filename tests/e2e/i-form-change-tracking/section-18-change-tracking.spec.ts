@@ -38,12 +38,10 @@
 //     new row emits `$insert`, a removed row emits `$remove` (key only), NEVER
 //     a wholesale `$replace`.
 //
-// Label locators anchor on the BASE label with a regex (`labelRegex`) rather
-// than `{ exact: true }`: the required-marker `*` is painted via CSS `::after`
-// on `.as-field-label` (ui-styles as-field.ts) but Playwright's accessible-name
-// computation INCLUDES it, so an exact match would silently miss any field that
-// gains `@meta.required` (e.g. the line-item `sku`). The regex survives the
-// asterisk and any future label suffix. Matches the convention sibling
+// Label locators anchor on the label with a regex (`labelRegex`): the
+// required-marker `*` on `.as-field-label` (ui-styles as-field.ts) is drawn but
+// not announced (empty CSS alt text), so a required field's accessible name is
+// its label alone (e.g. the line-item `sku`). Matches the convention sibling
 // forms-demo specs use (r-arrays/section-26-array-showcase.spec.ts).
 //
 // No arbitrary sleeps / fixed timeouts — every assertion is a web-first
@@ -59,10 +57,8 @@ const BASELINE_GATE_CODE = "4711";
 const BASELINE_VERSION = 7;
 const CAS = { version: BASELINE_VERSION };
 
-// Anchor on the base label, tolerating the required-marker `*` rendered via
-// CSS `::after` (which the accessible name still includes).
 function labelRegex(text: string): RegExp {
-  return new RegExp(`^${text}(\\s*\\*)?$`);
+  return new RegExp(`^${text}$`);
 }
 
 async function gotoDemo(page: Page): Promise<void> {

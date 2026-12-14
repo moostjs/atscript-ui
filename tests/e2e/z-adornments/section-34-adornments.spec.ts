@@ -29,10 +29,10 @@
 //     strings/numbers/dates/datetimes/times — decimals exempt by design.
 //
 // Selector quirks (see earlier batches):
-//   • Required-marker `*` leaks into accessible name via CSS `::after` — every
-//     label regex tolerates `(\s*\*)?`. Strings/dates/datetimes/times are
+//   • The required-marker `*` is drawn, not announced (empty CSS alt text), so
+//     a label regex matches the label alone. Strings/dates/datetimes/times are
 //     required; numbers/decimals are not (atscript restricts @meta.required
-//     to string | boolean), so the tail is optional either way.
+//     to string | boolean).
 //   • `.as-prefix-icon` / `.as-suffix-icon` are the icon spans (the user's
 //     annotation value e.g. `i-as-search` is added to the span class list).
 //   • `.as-prefix` / `.as-suffix` are the text-adornment spans.
@@ -57,12 +57,11 @@ const VARIANT_LABELS = [
 ] as const;
 type VariantLabel = (typeof VARIANT_LABELS)[number];
 
-const LABEL_TAIL = "(\\s*\\*)?";
 function labelRegex(text: string): RegExp {
   // Escape regex metacharacters that may appear in our human-readable
   // labels (none right now, but cheap to be safe).
   const safe = text.replace(/[-/\\^$*+?.()|[\]{}]/g, "\\$&");
-  return new RegExp(`^${safe}${LABEL_TAIL}$`);
+  return new RegExp(`^${safe}$`);
 }
 
 const form = (page: Page): Locator => page.getByTestId("adornments-form");
