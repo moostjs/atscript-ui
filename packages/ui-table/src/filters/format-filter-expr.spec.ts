@@ -49,8 +49,9 @@ describe("formatFilterExpr", () => {
     );
   });
 
-  it("falls back to the URL spelling for an operator it cannot word", () => {
-    expect(formatFilterExpr({ a: { $weird: 1 } } as never)).toBe("a$weird1");
+  it("shows an operator it cannot word and the URL cannot spell as it is", () => {
+    expect(formatFilterExpr({ a: { $weird: 1 } } as never)).toBe("a $weird 1");
+    expect(formatFilterExpr({ tags: { $size: 0 } }, () => "Tags")).toBe("Tags $size 0");
   });
 
   it("a value formatter does not touch the decoder's output", () => {

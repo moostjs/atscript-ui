@@ -38,8 +38,13 @@ function leaf(
     const rendered = [{ ...cond, value: cond.value.map((v) => render(v)) }];
     return filterTokenLabel(label, rendered, label, t);
   }
-  // No wording for it — fall back to the URL spelling, with the label.
-  return buildUrl({ filter: { [label]: { [op]: value } } as FilterExpr }) || `${label}${op}`;
+  // No wording for it — fall back to the URL spelling, with the label; an operator the URL
+  // cannot spell (`$size`) is shown as it is.
+  try {
+    return buildUrl({ filter: { [label]: { [op]: value } } as FilterExpr }) || `${label}${op}`;
+  } catch {
+    return `${label} ${op} ${render(value)}`;
+  }
 }
 
 function join(children: Part[], kind: "and" | "or", t: UiT): Part {
