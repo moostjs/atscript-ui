@@ -351,6 +351,54 @@ describe("@db.onUpdate.now fields", () => {
   });
 });
 
+describe("@db.writeOnly fields", () => {
+  const secret = (meta: Record<string, unknown> = {}) => {
+    const t = defineAnnotatedType()
+      .designType("string")
+      .annotate("db.writeOnly" as never, true as never);
+    for (const [k, v] of Object.entries(meta)) t.annotate(k as never, v as never);
+    return t.$type;
+  };
+  const type = defineAnnotatedType("object")
+    .prop("password", secret({ "meta.required": {}, "expect.minLength": { length: 8 } }))
+    .prop("access", defineAnnotatedType("object").prop("key", secret()).$type)
+    .prop(
+      "tokens",
+      defineAnnotatedType("array").of(defineAnnotatedType("object").prop("hash", secret()).$type)
+        .$type,
+    ).$type;
+
+  // WHY: reads never return the value, so requiring it would block every edit of the row.
+  it("an edit form lets a required one be absent, but judges an entered value", () => {
+    const validate = getFormValidator(createFormDef(type, { mode: "edit" }));
+    expect(validate({ data: { access: {}, tokens: [] } })).toEqual({});
+    expect(Object.keys(validate({ data: { password: "abc", access: {}, tokens: [] } }))).toEqual([
+      "password",
+    ]);
+  });
+
+  // WHY: nothing is stored yet for a new record, nor for a row the form added to an array.
+  it("a create form and an array row require it", () => {
+    const create = getFormValidator(createFormDef(type));
+    expect(Object.keys(create({ data: { access: {}, tokens: [] } }))).toEqual([
+      "password",
+      "access.key",
+    ]);
+    const edit = getFormValidator(createFormDef(type, { mode: "edit" }));
+    expect(Object.keys(edit({ data: { access: {}, tokens: [{}] } }))).toEqual(["tokens.0.hash"]);
+  });
+
+  it("a field validator agrees with the form's", () => {
+    const prop = secret();
+    const at = (path: string) => ({ data: {}, context: {}, path });
+    expect(createFieldValidator(prop, { edit: true })(undefined, at("access.key"))).toBe(true);
+    expect(createFieldValidator(prop, { edit: true })(undefined, at("tokens.0.hash"))).not.toBe(
+      true,
+    );
+    expect(createFieldValidator(prop)(undefined, at("access.key"))).not.toBe(true);
+  });
+});
+
 describe("@db.onUpdate.inc fields", () => {
   it("a create form may leave a change counter out — the server starts it at 0", () => {
     const validate = getFormValidator(createFormDef(CountedRow));

@@ -806,7 +806,7 @@ Every supported annotation has a stringly-typed constant exported from `@atscrip
 
 ### DB-aware
 
-`DB_REL_FK`, `DB_HTTP_PATH`, `DB_AMOUNT_CURRENCY`, `DB_AMOUNT_CURRENCY_REF`, `DB_UNIT`, `DB_UNIT_REF`, `DB_COLUMN_PRECISION`.
+`DB_REL_FK`, `DB_WRITE_ONLY`, `DB_HTTP_PATH`, `DB_AMOUNT_CURRENCY`, `DB_AMOUNT_CURRENCY_REF`, `DB_UNIT`, `DB_UNIT_REF`, `DB_COLUMN_PRECISION`.
 
 ### Workflow
 
@@ -821,6 +821,8 @@ Every supported annotation has a stringly-typed constant exported from `@atscrip
 Both validators let server-managed db fields through, so a create form built from a `/meta` type isn't blocked on values the server fills in: a `@db.column.derived` field is never validated, and an absent `@db.default*`, `@db.column.version`, `@db.onUpdate.inc` or `@db.writable.update` value passes — the last because an insert never sets it: a row never updated lacks it, and requiring it would block every other edit of that row (an emptied one fails). A `@db.rel.FK` field stays required — the form, not the server, supplies it — unless it carries a `@db.default*` of its own: the database fills it then, so an absent one passes.
 
 Both validators report a required value left empty with code `REQUIRED`, `""` included on a value-help picker ([`FormFieldDef.picker`](#formfielddef)) over a foreign key — see [A required field left empty](/forms/validation#a-required-field-left-empty) and [References — in a new form](/forms/references#in-a-new-form). An absent field with a `@db.default*` of its own passes (an emptied one does not on an edit form; a create form empties it to unset). `getFormValidator` finds the pickers in the type; pass `createFieldValidator` the field's `picker`.
+
+On a form that edits a stored record (`createFormDef(type, { mode: "edit" })`) an absent `@db.writeOnly` value passes, a required one too: reads never return it, and an update that leaves it out keeps the stored one. Inside an array or a tuple it stays required. `getFormValidator` reads the mode from the def; pass `createFieldValidator` `edit: def.edit`.
 
 `getFormValidator` also never validates any other field its def marks [`derived`](#formfielddef), and neither does `<AsField>`. `createFieldValidator` sees only the prop's annotations.
 
@@ -859,7 +861,7 @@ Field-level validator with internal `Validator` caching. Returns `true` on succe
 ```typescript
 function createFieldValidator(
   prop: TAtscriptAnnotatedType,
-  opts?: { rootOnly?: boolean; t?: UiT; served?: () => boolean; picker?: boolean }, // `t` words the fallback error; `served`: see below; `picker`: the field's `FormFieldDef.picker`
+  opts?: { rootOnly?: boolean; t?: UiT; served?: () => boolean; picker?: boolean; edit?: boolean }, // `t` words the fallback error; `served`: see below; `picker`: the field's `FormFieldDef.picker`; `edit`: the form's `FormDef.edit`
 ): (
   value: unknown,
   externalCtx?: { data: unknown; context: unknown; t?: UiT; path?: string },

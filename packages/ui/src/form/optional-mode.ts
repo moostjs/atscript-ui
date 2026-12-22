@@ -1,5 +1,5 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
-import { UI_FORM_OPTIONAL_MODE } from "../shared/annotation-keys";
+import { DB_WRITE_ONLY, UI_FORM_OPTIONAL_MODE } from "../shared/annotation-keys";
 import { getFieldMeta } from "../shared/field-resolver";
 import { isExactNumberText } from "../shared/exact-number";
 import { isForeignKey } from "../value-help/extract-ref";
@@ -90,9 +90,9 @@ export function takesEmpty(prop: TAtscriptAnnotatedType, value: "" | null | unde
  *   key, and text whose type rejects `""`: a pattern, an e-mail, a minimum
  *   length, `@meta.required`);
  * - a set-only field (`@db.writeOnly`): always `undefined` — an empty input
- *   keeps the stored secret.
+ *   keeps the stored secret. On an edit form a required one too.
  *
- * A required field: `false` for a boolean, `""` for text and a string key,
+ * Any other required field: `false` for a boolean, `""` for text and a string key,
  * else `null`.
  */
 export function emptiedValue(
@@ -106,8 +106,12 @@ export function emptiedValue(
   const key = !!field.valueHelpInfo || field.type === "ref" || isForeignKey(prop);
   // An exact number as text (`decimal`, `long`) is never `""`.
   const text = TEXT.has(field.type) && !key && !isExactNumberText(prop);
-  const unset = opts?.mode === "technical" || !opts?.edit || prop.metadata.has("db.writeOnly");
-  if (prop.optional && unset) return undefined;
+  const setOnly = prop.metadata.has(DB_WRITE_ONLY);
+  if (
+    prop.optional ? setOnly || opts?.mode === "technical" || !opts?.edit : setOnly && opts?.edit
+  ) {
+    return undefined;
+  }
   // A checkbox is unchecked, never emptied.
   if (dt === "boolean") return false;
   if (prop.optional) return text && takesEmpty(prop, "") ? "" : null;

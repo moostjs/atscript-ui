@@ -634,6 +634,13 @@ below the first repeat of a recursive type. A `'merge'` object inside an
 object sent whole (a replaced parent, a `T | null` field) still keeps what
 the patch leaves out, so a field cleared there goes out as `null`.
 
+### Write-only fields — sent only when typed {#write-only-fields}
+
+A `@db.writeOnly` field (a password, an API key) is never read back, so its
+input starts empty. Left empty it is not in the patch and the stored value is
+kept, also when the patch replaces the object around it; a typed value replaces
+the stored one. A required one may stay empty on an edit form too.
+
 ### Arrays — keyed diff, with fallbacks
 
 For a **keyed** array (items carry a key), the diff is fine-grained:

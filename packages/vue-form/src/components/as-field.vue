@@ -338,12 +338,15 @@ const gridClasses = buildGridClasses(
   ),
 );
 
+const formOptional = inject(FORM_OPTIONAL_KEY, undefined);
+
 // ── Cached validator (created once per field) ────────────────
 const formValidate = createFieldValidator(prop, {
   rootOnly: isStructured || isUnion,
   t,
   served: () => modelT() === undefined,
   picker: props.field.picker,
+  edit: formOptional?.edit.value,
 });
 
 // ── Helpers for v-model with absolute path support ──────────
@@ -360,7 +363,6 @@ const { toggle: toggleOptional } = useAsOptionalField(props.field);
 
 // ── Optional mode + emptied value (static per mount) ──
 // Outside `<AsForm>`: the app-wide mode and create-form semantics.
-const formOptional = inject(FORM_OPTIONAL_KEY, undefined);
 const optionalMode = props.field.prop.optional
   ? resolveOptionalMode(props.field, formOptional?.mode.value)
   : undefined;

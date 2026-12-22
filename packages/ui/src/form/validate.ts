@@ -17,6 +17,7 @@ import {
 import { createDbValidatorPlugin, type DbValidationContext } from "@atscript/db/validator";
 import {
   DB_REL_FK,
+  DB_WRITE_ONLY,
   EXPECT_MESSAGE,
   META_DEFAULT,
   META_READONLY,
@@ -115,6 +116,20 @@ const serverManagedPlugin: TValidatorPlugin = (ctx, def, value) => {
     withoutFk(def),
     value,
   );
+};
+
+/**
+ * On an edit form an absent `@db.writeOnly` value passes, a required one too:
+ * reads never return it, and a patch that leaves it out keeps the stored one.
+ * Not inside an array or a tuple: a column that holds one there is never read,
+ * so the row is new and needs its value. After the rules a field declares
+ * itself (`@ui.form.validate`), which may still ask for a value.
+ */
+const keptSecretPlugin: TValidatorPlugin = (ctx, def, value) => {
+  if (value !== undefined || !def.metadata.has(DB_WRITE_ONLY)) return undefined;
+  // (a field validator's paths start at its field)
+  const at = (ctx.context as { path?: string } | undefined)?.path ?? "";
+  return /(^|\.)\d+(\.|$)/.test(`${at}.${ctx.path}`) ? undefined : true;
 };
 
 /**
@@ -302,6 +317,7 @@ export function getFormValidator(def: FormDef, opts?: Partial<TValidatorOptions>
       serverManagedPlugin,
       ...defaultValidatorPlugins,
       ...(opts?.plugins ?? []),
+      ...(def.edit ? [keptSecretPlugin] : []),
       missingValuePlugin(pickers),
     ],
   };
@@ -345,6 +361,11 @@ export interface TFieldValidatorOptions {
    * fails with code `REQUIRED` too, as the form validator reports it.
    */
   picker?: boolean;
+  /**
+   * The field is on a form that edits a stored record (`FormDef.edit`): an
+   * absent `@db.writeOnly` value passes, as the form validator lets it.
+   */
+  edit?: boolean;
 }
 
 /**
@@ -416,7 +437,10 @@ export function createFieldValidator(
       options = {
         plugins: [
           ...(rootOfContainer ? [skipDescendantsPlugin] : []),
-          ...fieldPlugins(prop, opts?.picker, defaultValidatorPlugins),
+          ...fieldPlugins(prop, opts?.picker, [
+            ...defaultValidatorPlugins,
+            ...(opts?.edit ? [keptSecretPlugin] : []),
+          ]),
         ],
       };
       cached = new Validator(prop, options);

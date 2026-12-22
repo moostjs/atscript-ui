@@ -283,7 +283,9 @@ update clears it as well as a patch does:
   with `REQUIRED`, as on the server — see
   [Optional + required](#layer-2-meta-required).
 - A set-only field (`@db.writeOnly`, e.g. a password) always empties to
-  `undefined`: an empty input keeps the stored secret.
+  `undefined`: an empty input keeps the stored secret. On an edit form a
+  required one does too, and passes validation while it is empty — except
+  inside an array or a tuple, whose secrets are never kept.
 - A select over its own options gets an empty option only in the business
   mode; a technical one is unset with its ×, and a required one has none.
 

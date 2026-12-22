@@ -102,7 +102,7 @@ If no entry matches, AsField renders an inline diagnostic `[Label] No component 
 
 ### Write-only fields (`db.writeOnly`)
 
-Fields whose prop metadata carries `db.writeOnly` (from `@db.writeOnly` on the model or an ARBAC overlay stamp — the server never returns their value) render as **set-only inputs**: the placeholder defaults to `(hidden — enter a value to replace)` unless `@ui.form.placeholder` overrides it. The input always starts empty (reads never populate it); leaving it untouched keeps the key absent from the model, so an edit-submit omits it and the stored value is preserved. Entering a value writes it; an optional one emptied again is `undefined` in every [optional mode](#optional-fields). No special component is needed — this is default AsField behavior.
+Fields whose prop metadata carries `db.writeOnly` (from `@db.writeOnly` on the model or an ARBAC overlay stamp — the server never returns their value) render as **set-only inputs**: the placeholder defaults to `(hidden — enter a value to replace)` unless `@ui.form.placeholder` overrides it. The input always starts empty (reads never populate it); leaving it untouched keeps the key absent from the model, so an edit-submit omits it and the stored value is preserved. Entering a value writes it; an optional one emptied again is `undefined` in every [optional mode](#optional-fields), and on an edit form (`mode: "edit"`) a required one too — there a required one left empty is valid and unmarked (no `*`), except inside an array or a tuple. A create form requires it. No special component is needed — this is default AsField behavior.
 
 ### What AsField provides downward
 

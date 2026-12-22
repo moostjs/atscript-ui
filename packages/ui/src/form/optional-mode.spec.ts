@@ -94,6 +94,17 @@ describe("emptiedValue", () => {
     expect(edit("secret", "technical")).toBeUndefined();
   });
 
+  // WHY: an edit form's emptied `""` would overwrite the stored secret; a new row needs one.
+  it("a required set-only field is undefined on an edit form only", () => {
+    const secret = defineAnnotatedType()
+      .designType("string")
+      .annotate("db.writeOnly" as never, true as never);
+    const type = defineAnnotatedType("object").prop("secret", secret.$type).$type;
+    const required = createFormDef(type).fields[0]!;
+    expect(emptiedValue(required, { edit: true })).toBeUndefined();
+    expect(emptiedValue(required, { edit: false })).toBe("");
+  });
+
   // WHY: required fields keep today's emptied values (text / string key "", else null).
   it('required: text "", number null, string key "", number key null', () => {
     for (const editForm of [false, true]) {

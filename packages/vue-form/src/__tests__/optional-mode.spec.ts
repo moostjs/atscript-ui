@@ -376,4 +376,29 @@ describe("special fields", () => {
     await input.setValue("");
     expect(formData.value.secret).toBeUndefined();
   });
+
+  // WHY: the stored secret is never read back — requiring it would block every edit of the row.
+  it("a required set-only field left or emptied does not block an edit form's submit", async () => {
+    const type = objectType({
+      secret: stringProp({ "db.writeOnly": true, "meta.required": {}, "meta.label": "S" }),
+      name: stringProp({ "meta.label": "N" }),
+    });
+    const { wrapper, formData } = mountForm(type, {
+      initialValue: { name: "n" },
+      defOptions: { mode: "edit" },
+    });
+    await nextTick();
+    const field = fieldOf(wrapper, "S");
+    expect(field.find("input").attributes("aria-required")).toBeUndefined();
+    await wrapper.find("form").trigger("submit");
+    await nextTick();
+    expect(wrapper.findAll('[role="alert"]').filter((e) => e.text())).toHaveLength(0);
+    await field.find("input").setValue("pw");
+    await field.find("input").setValue("");
+    await field.find("input").trigger("blur");
+    await wrapper.find("form").trigger("submit");
+    await nextTick();
+    expect(formData.value.secret).toBeUndefined();
+    expect(wrapper.emitted("submit")).toHaveLength(2);
+  });
 });
