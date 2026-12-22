@@ -18,7 +18,14 @@ export {
   watch,
   watchEffect,
 } from "vue";
-export type { ComputedRef, MaybeRef, Ref, ShallowRef, WritableComputedRef } from "vue";
+export type {
+  ComputedRef,
+  MaybeRef,
+  MaybeRefOrGetter,
+  Ref,
+  ShallowRef,
+  WritableComputedRef,
+} from "vue";
 
 /**
  * A piece of state with side effects. Creating it neither subscribes nor

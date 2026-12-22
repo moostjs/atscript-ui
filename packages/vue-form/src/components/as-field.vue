@@ -1,6 +1,4 @@
 <script setup lang="ts" generic="TFormData = any, TFormContext = any">
-import { emptyScope } from "../composables/use-as-field-scope";
-import { useAsOptionalField } from "../composables/use-as-optional-field";
 import {
   isObjectField,
   isArrayField,
@@ -70,8 +68,14 @@ import {
   type Measurement,
   type TFormAction,
 } from "@atscript/ui";
-import { fieldDisplayText } from "../composables/use-as-data";
-import { createField, type Flag } from "@atscript/ui-core/form";
+import {
+  createField,
+  createFieldAccess,
+  createOptionalField,
+  emptyScope,
+  fieldDisplayText,
+  type Flag,
+} from "@atscript/ui-core/form";
 import { useAsValueHelpOptions } from "../composables/use-as-value-help-options";
 import { useAsLocale, useAsTexts } from "../composables/use-as-locale";
 import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
@@ -122,18 +126,9 @@ const normalizedFormData = inject(FORM_NORMALIZED_DATA_KEY, undefined);
 // is worded with them, so a server render matches the client's.
 const { t } = useAsTexts();
 // ── Form context ────────────────────────────────────────────
-const {
-  form,
-  scope: position,
-  formState,
-  rootFormData,
-  formContext,
-  joinPath,
-  buildPath,
-  getByPath,
-  setByPath,
-  buildScope,
-} = useFormContext<TFormData, TFormContext>("AsField");
+const { form, scope: position } = useFormContext("AsField");
+const { rootFormData, formContext, joinPath, buildPath, getByPath, setByPath, buildScope } =
+  createFieldAccess(form, position);
 const handleChange = form.change;
 // The model's own texts (label, hint, prefix, option labels, …) are translated with the app's `t`
 // too, unless the form's schema was served translated. Read where a text is shown, so a locale
@@ -358,7 +353,7 @@ function setModel(value: unknown) {
 }
 
 // ── Optional toggle ─────────────────────────────────────────
-const { toggle: toggleOptional } = useAsOptionalField(props.field);
+const { toggle: toggleOptional } = createOptionalField(form, position, props.field);
 
 // ── Optional mode + emptied value (static per mount) ──
 const optionalMode = props.field.prop.optional
@@ -709,7 +704,7 @@ const onBlur =
 // options — not the dictionary rows a dropdown lists — and its `@ui.valueLabel` sibling. A
 // function the control calls where it shows the text, so the dictionary is read only then.
 const ownOptions = options;
-const textOf = fieldDisplayText(formState, read);
+const textOf = fieldDisplayText(form.state, read);
 const displayText = () => textOf(props.field, model.value, unwrap(ownOptions));
 
 // A `select` / `radio` field bound to a dictionary with no options of its own lists the

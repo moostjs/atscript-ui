@@ -382,6 +382,9 @@ importers:
       '@atscript/ui':
         specifier: workspace:^
         version: link:../ui
+      '@atscript/ui-fns':
+        specifier: workspace:^
+        version: link:../ui-fns
     devDependencies:
       '@atscript/core':
         specifier: 'catalog:'

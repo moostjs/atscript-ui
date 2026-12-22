@@ -1,3 +1,11 @@
+export { createArrayField, type ArrayField, type UseAsArrayReturn } from "./form/array-field";
+export {
+  createChildFields,
+  createVisibleFields,
+  emptyScope,
+  type TResolveFieldPropOptions,
+  type UseAsFieldScopeReturn,
+} from "./form/child-fields";
 export type { FieldScope, Flag, FormHandle, MaybeFormHandle } from "./form/context";
 export { createAsFormDef } from "./form/create-as-form-def";
 export { createDateInput, type UseAsDateOptions, type UseAsDateReturn } from "./form/date-input";
@@ -13,6 +21,8 @@ export {
   type UseAsFieldOptions,
   type UseAsFieldReturn,
 } from "./form/field";
+export { createFieldAccess, isLocked, type FieldAccess } from "./form/field-access";
+export { createFieldData, fieldDisplayText, type UseAsDataReturn } from "./form/field-data";
 export {
   createAsFormPatch,
   type AsFormPatch,
@@ -26,6 +36,10 @@ export {
   type TFormSubmitValidator,
   type UseAsStateReturn,
 } from "./form/form-state";
+export { openingSection, type UseAsOptionalAddFlowOptions } from "./form/optional-add-flow";
+export { createOptionalField, type UseAsOptionalFieldReturn } from "./form/optional-field";
+export { createNestedSectionsStore, type AsNestedSectionsStore } from "./form/sections-store";
+export { createTupleField, type TupleField, type UseAsTupleReturn } from "./form/tuple-field";
 export {
   hasSeparator,
   readNumberText,
@@ -47,3 +61,4 @@ export type {
   TFormRule,
   TFormState,
 } from "./form/types";
+export { createUnionField, type UnionFieldProps, type UseAsUnionReturn } from "./form/union-field";

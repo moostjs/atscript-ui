@@ -1,0 +1,78 @@
+import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import type { TFieldEvaluated, TFnScope } from "@atscript/ui-fns";
+import {
+  createFormData,
+  createFormValueResolver,
+  getByPath as _getByPath,
+  joinPath as _joinPath,
+  setByPath as _setByPath,
+} from "@atscript/ui";
+import { computed, unref, type ComputedRef } from "../reactivity";
+import type { FieldScope, FormHandle } from "./context";
+
+/** Paths, reads and writes of the fields at one position of a form. */
+export interface FieldAccess {
+  /** The form-data container `{ value: domainData }`. */
+  rootFormData: () => Record<string, unknown>;
+  /** The app's form context; `{}` for none. */
+  formContext: ComputedRef<Record<string, unknown>>;
+  /** The absolute path of `segment` below the position, reactive. */
+  joinPath: (segment: string | (() => string)) => ComputedRef<string>;
+  /** The absolute path of `segment` below the position now. */
+  buildPath: (segment: string) => string;
+  /** The value at an absolute path. */
+  getByPath: (path: string) => unknown;
+  setByPath: (path: string, value: unknown) => void;
+  /**
+   * The value the empty-form preparation (`createFormData`) gives `type`:
+   * annotation defaults included, `@ui.form.fn.value` read against the
+   * form's current data and context; an added date input starts unset
+   * (`added`). `needsValue`: only the value shows what was added — an
+   * optional field switched on, an optional union's variant, an array's
+   * union item (its variant is read off the value) — so a date keeps its `0`.
+   */
+  emptyValueOf: (type: TAtscriptAnnotatedType, needsValue?: boolean) => unknown;
+  /** The scope a `@ui.form.fn.*` runs in, for the value `v`. */
+  buildScope: (v?: unknown, entry?: TFieldEvaluated) => TFnScope;
+}
+
+export function createFieldAccess(form: FormHandle, scope: FieldScope): FieldAccess {
+  const { data, context, t } = form;
+  const { path: prefix } = scope;
+  const rootFormData = () => data.value as Record<string, unknown>;
+  const formContext = computed(() => (context.value ?? {}) as Record<string, unknown>);
+  return {
+    rootFormData,
+    formContext,
+    joinPath: (segment) =>
+      computed(() => _joinPath(prefix.value, typeof segment === "function" ? segment() : segment)),
+    buildPath: (segment) => _joinPath(prefix.value, segment),
+    getByPath: (path) => _getByPath(rootFormData(), path),
+    setByPath: (path, value) => _setByPath(rootFormData(), path, value),
+    emptyValueOf(type, needsValue = false) {
+      const resolver = createFormValueResolver(
+        rootFormData().value as Record<string, unknown>,
+        formContext.value,
+      );
+      return createFormData(type, resolver, { added: !needsValue }).value;
+    },
+    // `t`: the app's texts (fns translate with it; their text results too).
+    buildScope: (v, entry) => ({
+      v,
+      data: rootFormData().value as Record<string, unknown>,
+      context: formContext.value,
+      entry,
+      t,
+    }),
+  };
+}
+
+/**
+ * Whether the position is locked: the structured field being rendered is
+ * disabled or read-only, its own or an ancestor's — the state it hands to the
+ * fields inside it. Its value cannot change through it: the one lock reader of
+ * the array, tuple, union and optional fields.
+ */
+export function isLocked({ lock }: FieldScope): ComputedRef<boolean> {
+  return computed(() => !!lock && (unref(lock.disabled) || unref(lock.readonly)));
+}

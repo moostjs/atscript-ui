@@ -1,24 +1,8 @@
+import { openingSection, type UseAsOptionalAddFlowOptions } from "@atscript/ui-core/form";
 import { focusNewFocusableAfter } from "./focus-after-toggle";
 import { useAsNestedSectionsStore } from "./use-as-nested-sections-store";
 
-/**
- * Options for `useAsOptionalAddFlow`.
- *
- * The composable consolidates the "toggle optional → register with the
- * nested-sections store → focus first new field" choreography that
- * structured-field defaults (AsObject, AsArray, AsTuple, AsUnion) repeat
- * every time the user clicks an empty-state Add affordance, an Add Item
- * button, or a variant picker.
- */
-export interface UseAsOptionalAddFlowOptions {
-  /**
-   * Absolute dotted path to the field — used as the nested-sections-store
-   * key. Read via a getter so the composable always reads the latest value
-   * (the path can change when the field is rendered inside a union and the
-   * variant switches).
-   */
-  path: () => string | undefined;
-}
+export type { UseAsOptionalAddFlowOptions } from "@atscript/ui-core/form";
 
 export interface UseAsOptionalAddFlowReturn {
   /**
@@ -75,13 +59,7 @@ export function useAsOptionalAddFlow(
 ): UseAsOptionalAddFlowReturn {
   const store = useAsNestedSectionsStore();
 
-  const wrap = (action: () => void): (() => void) => {
-    return () => {
-      action();
-      const path = options.path();
-      if (path) store?.setOpen(path, true);
-    };
-  };
+  const wrap = (action: () => void) => openingSection(store, options, action);
 
   return {
     composeAction: wrap,

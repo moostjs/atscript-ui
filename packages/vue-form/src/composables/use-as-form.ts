@@ -68,10 +68,13 @@ import {
 } from "./internal-keys";
 import {
   createAsFormPatch,
+  emptyScope,
+  fieldDisplayText,
   type AsFormPatchHandle,
   type TAsFormError,
   type TAsHiddenError,
   type TFormState,
+  type UseAsDataReturn,
 } from "@atscript/ui-core/form";
 import {
   DESCENDANT_ERROR_COUNTS_KEY,
@@ -81,9 +84,7 @@ import {
 import { CLIENT_FACTORY_KEY } from "./use-as-value-help";
 import { ROOT_LEVEL } from "./use-as-level";
 import { useAsExternalErrors } from "./use-as-external-errors";
-import { emptyScope } from "./use-as-field-scope";
 import { useAsState } from "./use-as-state";
-import { fieldDisplayText, type UseAsDataReturn } from "./use-as-data";
 import { useAsTexts } from "./use-as-locale";
 import type { TAsChangeType, TAsComponentProps, TAsTypeComponents } from "../components/types";
 
