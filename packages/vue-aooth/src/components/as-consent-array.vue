@@ -75,6 +75,12 @@ function errorFor(item: AsConsentArrayItem): string | undefined {
   return verdict === true ? undefined : verdict;
 }
 
+// The shell's error row is suppressed, so a row points at its own message instead.
+function describedBy(item: AsConsentArrayItem): string | undefined {
+  if (errorFor(item)) return `${rowId(item.id)}-err`;
+  return props.error ? undefined : props.ariaDescribedBy;
+}
+
 function commit(id: string, on: boolean) {
   const current = props.model.value ?? [];
   if (on) {
@@ -178,11 +184,10 @@ const consentSegments = computed(() => {
               type="checkbox"
               :checked="isChecked(item.id)"
               :name="name"
-              :disabled="disabled"
-              :readonly="readonly"
+              :disabled="disabled || readonly"
               :aria-required="item.required ? 'true' : undefined"
               :aria-invalid="!!errorFor(item) || undefined"
-              :aria-describedby="ariaDescribedBy"
+              :aria-describedby="describedBy(item)"
               @change="(e) => onChange(item.id, e)"
             />
             <span class="as-consent-array-text" :class="{ required: !!item.required }">

@@ -172,6 +172,8 @@ const manualOptions = computed<WfButton[]>(() =>
 
 function onKeydown(ev: KeyboardEvent): void {
   if (ev.key !== "Enter") return;
+  // On a focused button or link, Enter is its own click.
+  if ((ev.target as Element).closest("button, a[href]")) return;
   // Enter-key target: primary if set, else first option (round-2 delta).
   const target = manualPrimary.value ?? manualOptions.value[0] ?? null;
   if (!target) return;

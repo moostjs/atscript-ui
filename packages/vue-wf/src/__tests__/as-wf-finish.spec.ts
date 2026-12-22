@@ -431,6 +431,19 @@ describe("AsWfFinish — `manual` mode", () => {
     }
   });
 
+  // WHY: the container's Enter ran the primary action ("Delete all") from the focused "Cancel".
+  it("Enter on a focused button is left to that button", async () => {
+    const w = mountFinish({
+      finished: true,
+      next: { trigger: "manual", primary, options: [optA] },
+    });
+    await flushPromises();
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    w.find(".as-wf-finish-option").element.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
+    expect(w.emitted("action")).toBeUndefined();
+  });
+
   it("the primary button takes initial focus", async () => {
     const w = mount(AsWfFinish, {
       props: { payload: { finished: true, next: { trigger: "manual", primary, options: [optA] } } },

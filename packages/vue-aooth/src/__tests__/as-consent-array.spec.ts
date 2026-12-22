@@ -56,6 +56,12 @@ function baseProps(overrides: Partial<ConsentProps> = {}): ConsentProps {
   };
 }
 
+// WHY: a native checkbox ignores `readonly`, so a read-only consent still toggled.
+it("a read-only field's checkboxes cannot be toggled", () => {
+  const w = mountInForm(baseProps({ readonly: true, pendingConsents: sampleConsents }));
+  expect(w.find<HTMLInputElement>("input").element.disabled).toBe(true);
+});
+
 const sampleConsents: AsConsentArrayItem[] = [
   { id: "tos", text: "I accept the terms of service", required: "Terms are mandatory" },
   { id: "privacy", text: "I accept the privacy policy", required: "Privacy is mandatory" },

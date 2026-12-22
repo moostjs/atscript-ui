@@ -20,6 +20,8 @@ interface AsWfFormProps extends UseWfFormOptions {
   clientFactory?: ClientFactory;
   /** Forwarded to `<AsForm>`. Suppress the root field's title (e.g. when a chrome already shows the form label). */
   hideRootTitle?: boolean;
+  /** Forwarded to `<AsForm>`. Start the form's sections (collapsible objects and arrays) open. */
+  defaultOpenSections?: boolean;
   /** Forwarded to `<AsForm>`. Suppress the default submit button when the host owns the submit affordance. */
   hideSubmit?: boolean;
   /**
@@ -193,6 +195,7 @@ defineExpose({ action: onAction, supportsAction: wf.supportsAction });
         :components="components"
         :client-factory="clientFactory"
         :hide-root-title="hideRootTitle"
+        :default-open-sections="defaultOpenSections"
         :hide-submit="hideSubmit"
         :loading="wf.loading.value"
         @submit="onSubmit"
