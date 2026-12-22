@@ -17,7 +17,7 @@ pnpm add @atscript/db-client @uniqu/core   # peers your app shares with them
 
 `vunor` is a peer dependency of `@atscript/ui-styles`. Installing it explicitly keeps your lockfile aligned with the version atscript-ui was tested against.
 
-vunor lists `vue`, `unocss` and `reka-ui` as its own peers instead of bundling them, so your app's copies are the ones it uses — an atscript-ui app already has all three.
+vunor lists `unocss` as its own peer instead of bundling it, so your app's copy is the one it uses.
 
 ## `vite.config.ts`
 
