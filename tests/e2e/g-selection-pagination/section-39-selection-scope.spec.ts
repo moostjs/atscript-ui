@@ -86,7 +86,7 @@ async function gotoSelection(page: Page): Promise<Locator> {
 // ---------------------------------------------------------------------
 
 test.describe('Section 39.1 — select-on="control"', () => {
-  test("row click only moves the active row; the checkbox toggles; Space / Enter still select", async ({
+  test("row click only moves the active row; the checkbox and Space toggle; Enter runs the main action", async ({
     page,
   }) => {
     const table = await gotoSelection(page);
@@ -116,11 +116,11 @@ test.describe('Section 39.1 — select-on="control"', () => {
     await expect(rows.nth(next)).toHaveAttribute("aria-selected", "false");
     await expect(row0).toHaveAttribute("aria-selected", "true");
 
-    // Keyboard on the active row: Space toggles on, Enter toggles off.
+    // Keyboard on the active row: Space toggles it on and off.
     await page.keyboard.press("Space");
     await expect(rows.nth(next)).toHaveAttribute("aria-selected", "true");
     await expectSelectedCount(page, 2);
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("Space");
     await expect(rows.nth(next)).toHaveAttribute("aria-selected", "false");
     await expectSelectedCount(page, 1);
 
@@ -129,6 +129,12 @@ test.describe('Section 39.1 — select-on="control"', () => {
     await page.keyboard.press("Space");
     await expect(rows.nth(next)).toHaveAttribute("aria-selected", "true");
     await expectSelectedCount(page, 2);
+
+    // Enter on the active row runs its main action, as a double-click does.
+    await (await rowBodyCell(table, next)).click();
+    await expectSelectedCount(page, 2);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/orders\/\d+\/edit/u);
   });
 
   test("a checkbox double-click toggles twice and does not reach the row", async ({ page }) => {

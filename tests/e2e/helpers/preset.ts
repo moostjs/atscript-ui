@@ -65,14 +65,16 @@ export async function applyPickerItem(
   opts: { table?: string } = {},
 ): Promise<void> {
   const menu = await openPresetPicker(page);
+  // Listen before the click: the response can arrive before the menu has closed.
+  const refetched = opts.table
+    ? page.waitForResponse(
+        (r) =>
+          r.url().includes(`/api/db/tables/${opts.table}/pages`) &&
+          r.request().method() === "GET" &&
+          r.status() === 200,
+      )
+    : undefined;
   await menu.locator(PICKER_ITEM).filter({ hasText: label }).click();
   await expect(menu).toHaveCount(0);
-  if (opts.table) {
-    await page.waitForResponse(
-      (r) =>
-        r.url().includes(`/api/db/tables/${opts.table}/pages`) &&
-        r.request().method() === "GET" &&
-        r.status() === 200,
-    );
-  }
+  await refetched;
 }
