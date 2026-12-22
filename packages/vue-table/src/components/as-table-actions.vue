@@ -21,14 +21,16 @@ import {
   applyGate,
   applyRowsGate,
   ariaLabelFor,
-  createNavigateGestures,
-  intentClass,
   queryTargetGate,
+  triggerBindings,
+} from "@atscript/ui-table";
+import {
+  createNavigateGestures,
   selectionTarget,
   targetIdentifiers,
-  triggerBindings,
-} from "../composables/state/intent-scope";
-import { resolveRowActions } from "../composables/state/row-actions-config";
+} from "../composables/state/trigger-action";
+import { intentClass } from "../composables/state/intent-class";
+import { resolveRowActions } from "../composables/state/resolve-row-actions";
 import AsActionMenuContent from "./internal/as-action-menu-content.vue";
 import type { ActionSelectionTarget, TVueTableActionInfo } from "../types";
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import { isFilled } from "@atscript/ui-table";
+import { isFilled, textAround } from "@atscript/ui-table";
 import {
   DialogRoot,
   DialogPortal,
@@ -16,7 +16,6 @@ import {
   TabsContent,
 } from "reka-ui";
 import { useConditionFormat } from "../../composables/use-condition-format";
-import { textAround } from "../../utils/text-around";
 import { useAsTexts, useUiLocaleKey } from "@atscript/vue-form/locale";
 import { useTableContext } from "../../composables/use-table-state";
 import { useTableFilter } from "../../composables/use-table-filter";

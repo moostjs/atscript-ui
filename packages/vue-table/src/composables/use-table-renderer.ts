@@ -8,8 +8,8 @@ import {
   type RowDeleteOpt,
   type RowSelectableHook,
 } from "../types";
-import { SELECT_COLUMN_WIDTH } from "../utils/column-width";
-import { resolveRowActions } from "./state/row-actions-config";
+import { SELECT_COLUMN_WIDTH } from "../utils/select-column-width";
+import { resolveRowActions } from "./state/resolve-row-actions";
 import { useTableContext } from "./use-table-state";
 
 /** What a renderer pushes into the table (`useTableRenderer`). */

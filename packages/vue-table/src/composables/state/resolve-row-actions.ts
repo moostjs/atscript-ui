@@ -1,0 +1,75 @@
+import type { TDbActionInfo } from "@atscript/db-client";
+import { navigateHrefFor } from "@atscript/ui";
+import { isActionDisabled, localActionOf, rowActionGate } from "@atscript/ui-table";
+import type {
+  ActionTriggerOpts,
+  ReactiveTableState,
+  ResolvedRowActions,
+  TVueTableActionInfo,
+} from "../../types";
+import { preferredIdOf, targetIdentifiers, triggerScope } from "./trigger-action";
+
+/**
+ * `state.actions.href` — the render-time href of an action, mapped through
+ * `state.resolveHref` (router base paths apply alike): a client-only
+ * action's own `href(row)`, or a `processor: 'navigate'` action's `value`
+ * with `$1` filled from the first targeted identifier (`ids[0]`, else the
+ * row's; by default the selection's — `triggerScope`). `undefined` when no link is possible — any other action, one with
+ * an `inputForm` (the dialog IS the interaction), a row action without a
+ * computable identifier — so callers keep the plain button + `trigger`
+ * path. Actions WITH `promptText` still get their href (the button's
+ * mod/middle-click new-tab path needs it); whether to render an anchor is
+ * the call site's `promptText` check. A disabled action has none — one of
+ * the two disabled choke points (the other is `triggerAction`): no href
+ * means no anchor, no new-tab gesture, nothing to follow.
+ */
+export function actionHref(
+  state: ReactiveTableState,
+  action: TVueTableActionInfo,
+  given: Pick<ActionTriggerOpts, "row" | "ids"> = {},
+): string | undefined {
+  if (isActionDisabled(action)) return undefined;
+  const target = triggerScope(state, action, given);
+  const local = localActionOf(action);
+  let href: string | undefined;
+  if (local) {
+    if (local.href && target.row !== undefined) href = local.href(target.row);
+  } else if (action.processor === "navigate" && !action.inputForm) {
+    const id = targetIdentifiers(state, target)[0];
+    href = navigateHrefFor(action as TDbActionInfo, id, preferredIdOf(state));
+  }
+  return href === undefined ? undefined : state.resolveHref(href);
+}
+
+const EMPTY: TVueTableActionInfo[] = Object.freeze([]) as unknown as TVueTableActionInfo[];
+
+/**
+ * The row actions a surface renders for `row` — the one shared per-row
+ * pipeline behind `<AsRowActions>`, the `<AsTableActions>` row level and the
+ * Enter / double-click main-action fallback: the row's server gate
+ * (`$actions` / `$disabledReasons`) and the root's `:row-actions` policy in a
+ * single pass, plus the policy's app-owned `extra` actions. Pass
+ * `withRows: false` to leave out the rows-level bucket.
+ */
+export function resolveRowActions(
+  state: ReactiveTableState,
+  row: Record<string, unknown> | undefined,
+  opts?: { withRows?: boolean },
+): ResolvedRowActions {
+  const policy = state.rowActionsPolicy.value;
+  const { actions } = state;
+  const gated = policy.apply(
+    {
+      default: actions.default.row,
+      others: actions.others.row,
+      rows: opts?.withRows === false ? EMPTY : actions.rows,
+    },
+    rowActionGate(row),
+  );
+  return {
+    default: gated.default,
+    others: gated.others,
+    rows: gated.rows,
+    extra: policy.extra(row),
+  };
+}

@@ -14,16 +14,14 @@ import {
   type PresetAspect,
   type SystemPreset,
   isSystemPresetId,
-} from "@atscript/ui-table";
-import { useTableContext } from "../composables/use-table-state";
-import { errorMessage } from "../utils/error-message";
-import { useAsTexts } from "@atscript/vue-form/locale";
-import {
-  ASPECT_ICONS,
+  errorMessage,
   ASPECT_LABELS,
   ownerNameOf,
   readPresetLabel,
-} from "../composables/preset-aspect-display";
+} from "@atscript/ui-table";
+import { useTableContext } from "../composables/use-table-state";
+import { useAsTexts } from "@atscript/vue-form/locale";
+import { ASPECT_ICONS } from "../composables/preset-aspect-icons";
 
 /**
  * Tier-1 dropdown picker. Renders nothing when the presets feature is

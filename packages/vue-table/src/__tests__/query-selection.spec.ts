@@ -20,7 +20,7 @@ import {
   extractIdentifier,
   queryTargetGate,
   QUERY_TARGET_UNSUPPORTED_REASON,
-} from "../composables/state/intent-scope";
+} from "@atscript/ui-table";
 import type { ActionResult, ReactiveTableState, TVueTableActionInfo } from "../types";
 import { mockColumn, mockTableDef, mountWithTableContext } from "./helpers";
 

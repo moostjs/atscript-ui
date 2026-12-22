@@ -4,18 +4,17 @@ import {
   applyRowsGate,
   ariaDisabled,
   ariaLabelFor,
-  confirmAction,
   extractIdentifier,
   idsForAction,
   isActionDisabled,
   pkForLevel,
   rowActionGate,
-  rowsActionGate,
   substitute,
-  triggerAction,
   triggerBindings,
+  rowsActionGate,
   withVerdict,
-} from "../composables/state/intent-scope";
+} from "../../../ui-table/src/actions/intent-scope";
+import { confirmAction, triggerAction } from "../composables/state/trigger-action";
 import { REMOVE_PROCESSOR, type ReactiveTableState, type TVueTableActionInfo } from "../types";
 
 describe("extractIdentifier", () => {

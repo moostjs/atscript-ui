@@ -1,7 +1,7 @@
 import { computed, type ComputedRef } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import type { ColumnWidthsMap } from "@atscript/ui-table";
-import { SELECT_COLUMN_WIDTH } from "../utils/column-width";
+import { SELECT_COLUMN_WIDTH } from "../utils/select-column-width";
 import { resolveColumnWidth } from "./use-column-header-drag-resize";
 
 /**

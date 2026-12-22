@@ -85,6 +85,14 @@ export type {
 export type { PresetAspect, AspectMask } from "./presets/preset-aspects";
 export { PRESET_ASPECTS, derivePresetAspects } from "./presets/preset-aspects";
 
+// Internal: shared with `@atscript/vue-table`.
+export {
+  ASPECT_LABELS,
+  aspectsOf,
+  ownerNameOf,
+  readPresetLabel,
+} from "./presets/preset-aspect-display";
+
 // ── Preset wire converter ───────────────────────────────────
 export { toWireSnapshot, fromWireSnapshot } from "./presets/preset-wire";
 
@@ -217,6 +225,42 @@ export {
   selectionSignature,
 } from "./selection/selection-fns";
 
+// ── Row and table actions ──────────────────────────────────
+// Internal: shared with `@atscript/vue-table`, which exports the public ones.
+export type {
+  ConfirmScope,
+  LocalRowAction,
+  RowActionsConfig,
+  TVueTableActionInfo,
+} from "./actions/action-types";
+export { REMOVE_PROCESSOR } from "./actions/action-types";
+export type { ActionBuckets } from "./actions/intent-scope";
+export {
+  actionIdentifiers,
+  applyGate,
+  applyRowsGate,
+  ariaDisabled,
+  ariaLabelFor,
+  excludeIdentifiers,
+  extractIdentifier,
+  identifierFieldsOf,
+  idsForAction,
+  intentToScope,
+  isActionDisabled,
+  isLinkTrigger,
+  isModClick,
+  isPlainLeftClick,
+  pkForLevel,
+  QUERY_TARGET_UNSUPPORTED_REASON,
+  queryTargetGate,
+  rowActionGate,
+  rowsLabel,
+  substitute,
+  triggerBindings,
+} from "./actions/intent-scope";
+export type { RowActionsPolicy } from "./actions/row-actions-config";
+export { compileRowActionsConfig, localActionOf } from "./actions/row-actions-config";
+
 // ── State types ────────────────────────────────────────────
 export type {
   ConfigTab,
@@ -246,9 +290,16 @@ export {
   reconcileColumnWidthDefaults,
 } from "./columns/column-widths";
 
+// Internal: shared with `@atscript/vue-table`, which exports it.
+export { getColumnWidth } from "./columns/column-width";
+
 // ── Utils ──────────────────────────────────────────────────
 export { debounce } from "./utils/debounce";
 export { arraysEqual, sameColumnSet, setsEqual, sortersEqual } from "./utils/equality";
+// Internal: shared with `@atscript/vue-table`.
+export { errorMessage } from "./utils/error-message";
+export { textAround } from "./utils/text-around";
+export { weekStartOf } from "./utils/week-start";
 export type { ColumnReorderPosition } from "./utils/reorder-column-names";
 export { reorderColumnNames } from "./utils/reorder-column-names";
 

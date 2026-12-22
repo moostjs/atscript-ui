@@ -14,7 +14,7 @@ import {
   TabsTrigger,
   TabsContent,
 } from "reka-ui";
-import { arraysEqual, isColumnFilterable, sortersEqual } from "@atscript/ui-table";
+import { arraysEqual, isColumnFilterable, sortersEqual, textAround } from "@atscript/ui-table";
 import type { ConfigTab } from "../../types";
 import { useTableContext } from "../../composables/use-table-state";
 import { useTableComponent } from "../../composables/use-table-component";
@@ -23,7 +23,6 @@ import { useSeedOnOpen } from "../../composables/use-seed-on-open";
 import AsFieldsSelector from "../internal/as-fields-selector.vue";
 import AsSortersConfig from "../internal/as-sorters-config.vue";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { textAround } from "../../utils/text-around";
 
 const { state } = useTableContext();
 const { t } = useAsTexts();

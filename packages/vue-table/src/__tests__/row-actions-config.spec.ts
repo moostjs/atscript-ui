@@ -4,10 +4,8 @@ import { flushPromises } from "@vue/test-utils";
 import type { TDbActionInfo } from "@atscript/db-client";
 import AsRowActions from "../components/defaults/as-row-actions.vue";
 import AsTableActions from "../components/as-table-actions.vue";
-import {
-  compileRowActionsConfig,
-  resolveRowActions,
-} from "../composables/state/row-actions-config";
+import { compileRowActionsConfig } from "@atscript/ui-table";
+import { resolveRowActions } from "../composables/state/resolve-row-actions";
 import type { ReactiveTableState, RowActionsConfig, TVueTableActionInfo } from "../types";
 import { mockColumn, mountWithTableContext } from "./helpers";
 

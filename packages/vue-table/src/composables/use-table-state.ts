@@ -69,6 +69,10 @@ import {
   type SelectionMode,
   type UnsupportedFilter,
   type UrlQuerySync,
+  compileRowActionsConfig,
+  extractIdentifier,
+  identifierFieldsOf,
+  weekStartOf,
 } from "@atscript/ui-table";
 import type { TAsTypeComponents } from "@atscript/vue-form";
 import { useAsTexts, useValueHelpTexts } from "@atscript/vue-form/locale";
@@ -97,13 +101,12 @@ import { createMainActionRegistry } from "./state/create-main-action-registry";
 import { createNavController } from "./state/create-nav-controller";
 import { createPresetState } from "./state/create-preset-state";
 import { createWindowFetcher } from "./state/create-window-fetcher";
-import { compileRowActionsConfig, resolveRowActions } from "./state/row-actions-config";
+import { resolveRowActions } from "./state/resolve-row-actions";
 import { actionRefusal, createActionForm, type ActionFormRun } from "./state/create-action-form";
-import { extractIdentifier, identifierFieldsOf, type PromptCtx } from "./state/intent-scope";
+import type { PromptCtx } from "./state/trigger-action";
 import { useCellLocale } from "./use-cell-locale";
 import { createCellBindings } from "./state/create-cell-bindings";
 import { createValuePickers } from "./state/create-value-pickers";
-import { weekStartOf } from "../utils/week-start";
 import type { UseLocalDraftReturn } from "./use-local-draft";
 import type { UsePresetsReturn } from "./use-presets";
 import type { PresetAspect, SystemPreset } from "@atscript/ui-table";

@@ -187,15 +187,17 @@ export { provideCellLocale, useCellLocale, type CellLocale } from "./composables
 export { useCellText } from "./composables/use-cell-text";
 
 // ── Utilities ───────────────────────────────────────────────
-export { getColumnWidth } from "./utils/column-width";
-export { formatCellText, getCellValue, type CellTextOptions } from "@atscript/ui-table";
 export {
   actionIdentifiers,
   applyRowsGate,
   extractIdentifier,
+  formatCellText,
+  getCellValue,
+  getColumnWidth,
   identifierFieldsOf,
   QUERY_TARGET_UNSUPPORTED_REASON,
   queryTargetGate,
   type ActionBuckets,
-} from "./composables/state/intent-scope";
-export { resolveRowActions } from "./composables/state/row-actions-config";
+  type CellTextOptions,
+} from "@atscript/ui-table";
+export { resolveRowActions } from "./composables/state/resolve-row-actions";

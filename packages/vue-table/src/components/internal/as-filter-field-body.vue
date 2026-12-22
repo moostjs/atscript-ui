@@ -12,6 +12,7 @@ import {
   pickedConditions,
   pickedValues,
   type FilterCondition,
+  textAround,
 } from "@atscript/ui-table";
 import {
   ComboboxRoot,
@@ -21,7 +22,6 @@ import {
   ComboboxViewport,
 } from "reka-ui";
 import { useConditionFormat } from "../../composables/use-condition-format";
-import { textAround } from "../../utils/text-around";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableContext } from "../../composables/use-table-state";
 import { optionRows, useDistinctPicker, valueColumn } from "../../composables/use-value-pickers";

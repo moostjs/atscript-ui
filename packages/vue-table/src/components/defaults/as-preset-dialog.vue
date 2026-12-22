@@ -9,16 +9,18 @@ import {
   DialogTitle,
 } from "reka-ui";
 import { computed, nextTick, ref, watch, type ComponentPublicInstance } from "vue";
-import { type PresetAspect, isSystemPresetId, setsEqual } from "@atscript/ui-table";
-import { errorMessage } from "../../utils/error-message";
-import { useAsTexts } from "@atscript/vue-form/locale";
-import { useTableContext } from "../../composables/use-table-state";
 import {
-  ASPECT_ICONS,
+  type PresetAspect,
+  isSystemPresetId,
+  setsEqual,
+  errorMessage,
   ASPECT_LABELS,
   ownerNameOf,
   readPresetLabel,
-} from "../../composables/preset-aspect-display";
+} from "@atscript/ui-table";
+import { useAsTexts } from "@atscript/vue-form/locale";
+import { useTableContext } from "../../composables/use-table-state";
+import { ASPECT_ICONS } from "../../composables/preset-aspect-icons";
 import { useSeedOnOpen } from "../../composables/use-seed-on-open";
 
 /**

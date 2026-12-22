@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { textAround } from "../../utils/text-around";
+import { textAround } from "@atscript/ui-table";
 
 const props = defineProps<{
   queryError: Error | null | undefined;

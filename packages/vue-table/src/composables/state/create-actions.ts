@@ -11,8 +11,9 @@ import {
   type TableActionsState,
   type TVueTableActionInfo,
 } from "../../types";
-import { idsForAction, triggerAction } from "./intent-scope";
-import { actionHref, localActionOf } from "./row-actions-config";
+import { idsForAction, localActionOf } from "@atscript/ui-table";
+import { triggerAction } from "./trigger-action";
+import { actionHref } from "./resolve-row-actions";
 
 const REMOVE_NAME = REMOVE_PROCESSOR;
 

@@ -32,7 +32,7 @@ import {
 } from "vue";
 
 import type { DroppedFieldsReport } from "../../types";
-import { aspectsOf } from "../preset-aspect-display";
+import { aspectsOf } from "../preset-aspect-icons";
 import type { UseLocalDraftReturn } from "../use-local-draft";
 import type { UsePresetsReturn } from "../use-presets";
 

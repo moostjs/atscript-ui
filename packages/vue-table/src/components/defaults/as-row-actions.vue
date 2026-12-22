@@ -18,14 +18,10 @@ import { computed, watch } from "vue";
 import { DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
 import { useTableContext } from "../../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import {
-  createNavigateGestures,
-  extractIdentifier,
-  identifierFieldsOf,
-  intentClass,
-  triggerBindings,
-} from "../../composables/state/intent-scope";
-import { resolveRowActions } from "../../composables/state/row-actions-config";
+import { extractIdentifier, identifierFieldsOf, triggerBindings } from "@atscript/ui-table";
+import { createNavigateGestures } from "../../composables/state/trigger-action";
+import { intentClass } from "../../composables/state/intent-class";
+import { resolveRowActions } from "../../composables/state/resolve-row-actions";
 import { useLazyOverlay } from "../../composables/use-lazy-overlay";
 import AsActionMenuContent from "../internal/as-action-menu-content.vue";
 import type { TVueTableActionInfo } from "../../types";

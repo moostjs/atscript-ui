@@ -9,7 +9,7 @@ import {
   type UiTexts,
 } from "@atscript/ui";
 import type { ActionFormRequest, ActionFormState } from "../../types";
-import { intentToScope, rowsLabel } from "./intent-scope";
+import { intentToScope, rowsLabel } from "@atscript/ui-table";
 
 /** What was loaded for one request. */
 interface Loaded {

@@ -4,12 +4,12 @@ import { DropdownMenuItem } from "reka-ui";
 import {
   ariaDisabled,
   ariaLabelFor,
-  intentClass,
   isActionDisabled,
   isLinkTrigger,
   isModClick,
   isPlainLeftClick,
-} from "../../composables/state/intent-scope";
+} from "@atscript/ui-table";
+import { intentClass } from "../../composables/state/intent-class";
 import type { TVueTableActionInfo } from "../../types";
 
 const props = defineProps<{

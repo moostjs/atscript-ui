@@ -1,4 +1,5 @@
-import { type AsPresetEntryRow, type PresetAspect, derivePresetAspects } from "@atscript/ui-table";
+import { type PresetAspect, derivePresetAspects } from "./preset-aspects";
+import type { AsPresetEntryRow } from "./preset-data-types";
 
 /** UI text code of each aspect's name. */
 export const ASPECT_LABELS: Record<PresetAspect, string> = {
@@ -7,14 +8,6 @@ export const ASPECT_LABELS: Record<PresetAspect, string> = {
   filterOps: "UI_PRESET_ASPECT_FILTER_OPS",
   sorters: "UI_PRESET_ASPECT_SORTERS",
   itemsPerPage: "UI_PRESET_ASPECT_PAGE_SIZE",
-};
-
-export const ASPECT_ICONS: Record<PresetAspect, string> = {
-  columns: "i-as-columns",
-  filters: "i-as-filter",
-  filterOps: "i-as-filter-ops",
-  sorters: "i-as-sorters",
-  itemsPerPage: "i-as-pin",
 };
 
 /**
