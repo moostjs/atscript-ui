@@ -1,26 +1,12 @@
+import { getUiTexts } from "@atscript/ui";
 import { describe, expect, it, vi } from "vitest";
-import { mount } from "@vue/test-utils";
-import { defineComponent, ref } from "vue";
-import { useAsState } from "../composables/use-as-state";
-import type { TFormFieldRegistration } from "@atscript/ui-core/form";
+import { nextTick, ref } from "vue";
+import { createFormState, type FormStateOptions } from "./form-state";
+import type { TFormFieldRegistration, TFormState } from "./types";
 
-// Helper to run useAsState inside a component (provide requires setup context)
-function setupFormState(opts?: Record<string, unknown>) {
-  let result!: ReturnType<typeof useAsState>;
-  const wrapper = mount(
-    defineComponent({
-      setup() {
-        result = useAsState({
-          formData: ref({ value: {} }),
-          formContext: ref({}),
-          ...opts,
-        });
-        return {};
-      },
-      render: () => null,
-    }),
-  );
-  return { ...result, wrapper };
+function setupFormState(opts?: Partial<FormStateOptions>) {
+  const state = createFormState({ texts: getUiTexts(), ...opts });
+  return { ...state, state, stop: state.start() };
 }
 
 /** Build a mock field registration with sensible defaults. */
@@ -42,7 +28,7 @@ function mockField(
   return { id, registration };
 }
 
-describe("useAsState", () => {
+describe("createFormState", () => {
   // ── submit ────────────────────────────────────────────────
 
   it("submit() returns true when no fields are registered", () => {
@@ -242,7 +228,7 @@ describe("useAsState", () => {
   });
 
   it("liveErrors reacts to a field's error changing (via reactive read)", () => {
-    const { liveErrors, formState, wrapper } = setupFormState();
+    const { liveErrors, formState } = setupFormState();
     const msg = ref<string | undefined>(undefined);
     const f1 = mockField("email", { getError: () => msg.value });
     formState.register(f1.id, f1.registration);
@@ -252,7 +238,6 @@ describe("useAsState", () => {
     expect(liveErrors.value).toEqual({ email: "Required" });
     msg.value = undefined;
     expect(liveErrors.value).toEqual({});
-    wrapper.unmount();
   });
 
   it("liveErrors drops entries on unregister", () => {
@@ -285,5 +270,23 @@ describe("useAsState", () => {
 
     formState.unregister(f1.id);
     expect(registeredPaths.value).toEqual(new Set(["info.name"]));
+  });
+
+  // ── start / stop ──────────────────────────────────────────
+
+  it("follows `firstValidation` while started only, and catches up at the next start", async () => {
+    const firstValidation = ref<TFormState["firstValidation"]>("on-blur");
+    const { state, formState, stop } = setupFormState({ firstValidation });
+    expect(formState.firstValidation).toBe("on-blur");
+    firstValidation.value = "on-submit";
+    await nextTick();
+    expect(formState.firstValidation).toBe("on-submit");
+
+    stop();
+    firstValidation.value = "none";
+    await nextTick();
+    expect(formState.firstValidation).toBe("on-submit");
+    state.start();
+    expect(formState.firstValidation).toBe("none");
   });
 });
