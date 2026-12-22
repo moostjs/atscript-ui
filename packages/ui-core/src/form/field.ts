@@ -2,11 +2,11 @@ import {
   computed,
   ref,
   unref,
-  watch,
   type ComputedRef,
   type Unit,
   type WritableComputedRef,
 } from "../reactivity";
+import { createWatcher } from "../units";
 import type { FieldScope, MaybeFormHandle } from "./context";
 import type { TValidatedRegistration } from "./form-state";
 import type { TFormRule } from "./types";
@@ -94,17 +94,14 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
   // touches the reactive change list, so this recomputes on every change.
   const isDirty = computed<boolean>(() => (patch ? patch.isDirtyPath(opts.path()) : false));
 
-  let seen = model.value;
-  function follow(value: TValue) {
-    if (Object.is(value, seen)) return;
-    seen = value;
+  const edits = createWatcher(model, () => {
     submitError.value = undefined;
     externalError.value = undefined;
     touched.value = true;
     // Editing a fresh field promotes it: it now participates in live
     // validation like any field that existed at submit time.
     formState?.freshFields.delete(id);
-  }
+  });
 
   const isValidationActive = computed(() => {
     if (!formState?.firstValidation) return false;
@@ -190,11 +187,10 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
   // form, a field that registers after a submit is a new one.
   let judged = false;
   function start() {
-    const unwatch = watch(model, follow);
     formState?.register(id, registration);
     if (judged) formState?.freshFields.delete(id);
-    // The value may have changed since the creation or the last stop.
-    follow(model.value);
+    // After registering: an edit made since the last stop makes the field no fresh one.
+    const unwatch = edits.start();
     return () => {
       unwatch();
       if (!formState) return;

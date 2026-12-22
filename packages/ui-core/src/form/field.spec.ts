@@ -1,6 +1,7 @@
 import { getUiTexts } from "@atscript/ui";
 import { describe, expect, it, vi } from "vitest";
-import { computed, nextTick, reactive, ref, type Ref } from "vue";
+import { computed, createSSRApp, nextTick, reactive, ref, type Ref } from "vue";
+import { renderToString } from "vue/server-renderer";
 import { createField, type UseAsFieldOptions } from "./field";
 import { createFormState } from "./form-state";
 import type { TFormFieldRegistration, TFormState } from "./types";
@@ -486,4 +487,24 @@ describe("createField", () => {
     expect(form.registeredPaths.value.size).toBe(0);
     expect(field.error.value).toBeUndefined();
   });
+});
+
+// WHY: a server render caches no computed once something changed, so a value that is a new object
+// on every read looked edited at the start: an untouched field showed its error.
+it("on a server, a value that is a new object on every read is no edit", async () => {
+  const form = createFormState({ texts: getUiTexts() });
+  const data = ref<string[]>();
+  const app = createSSRApp({
+    setup() {
+      const field = createField({ t, state: form.formState }, root, {
+        getValue: () => data.value ?? [],
+        setValue: () => {},
+        rules: [() => "err"],
+        path: () => "field",
+      });
+      field.start();
+      return () => field.error.value ?? "no error";
+    },
+  });
+  expect(await renderToString(app)).toBe("no error");
 });
