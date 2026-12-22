@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from "vue";
+import { createCopyText } from "@atscript/ui-core/aooth";
+import { computed, onUnmounted } from "vue";
 import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
 
@@ -24,40 +25,13 @@ const text = computed<string>(
   () => ((props.value as string | undefined) ?? props.model?.value ?? "") as string,
 );
 
-const copied = ref(false);
-const error = ref<string | undefined>();
-let revertTimer: ReturnType<typeof setTimeout> | undefined;
-
-async function onCopy() {
-  if (!navigator.clipboard?.writeText) {
-    copied.value = false;
-    error.value = t("UI_AOOTH_COPY_FAILED");
-    return;
-  }
-  try {
-    await navigator.clipboard.writeText(text.value);
-    error.value = undefined;
-    copied.value = true;
-    clearTimeout(revertTimer);
-    revertTimer = setTimeout(() => {
-      copied.value = false;
-      revertTimer = undefined;
-    }, 1500);
-  } catch {
-    // Concurrent / failed write: drop the "copied" affordance so the UI never
-    // shows "Copied ✓" alongside the error banner.
-    copied.value = false;
-    clearTimeout(revertTimer);
-    revertTimer = undefined;
-    error.value = t("UI_AOOTH_COPY_FAILED");
-  }
-}
+const copyText = createCopyText(() => text.value, t);
+onUnmounted(copyText.start());
+const { copied, error, copy } = copyText;
 
 function onFocus(e: FocusEvent) {
   (e.target as HTMLInputElement).select();
 }
-
-onUnmounted(() => clearTimeout(revertTimer));
 </script>
 
 <template>
@@ -79,7 +53,7 @@ onUnmounted(() => clearTimeout(revertTimer));
         :class="{ copied }"
         :disabled="!text"
         :aria-label="buttonLabel"
-        @click="onCopy"
+        @click="copy"
       >
         <span
           class="as-copy-icon"

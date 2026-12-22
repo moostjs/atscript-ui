@@ -12,7 +12,14 @@ export default defineConfig({
   },
   pack: {
     // One entry per subpath: there is no root export.
-    entry: ["src/reactivity.ts", "src/locale.ts", "src/form.ts", "src/table.ts", "src/wf.ts"],
+    entry: [
+      "src/reactivity.ts",
+      "src/locale.ts",
+      "src/form.ts",
+      "src/table.ts",
+      "src/wf.ts",
+      "src/aooth.ts",
+    ],
     // A module per source file, so that an app loads only what its first page uses.
     unbundle: true,
     // Without the tests: their `.as` fixtures are no input of the declarations.
