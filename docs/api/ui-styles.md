@@ -324,4 +324,4 @@ See [Pre-built CSS](/styling/prebuilt-css).
 - [Styling — The as-\* Shortcut System](/styling/shortcuts)
 - [Styling — Pre-built CSS](/styling/prebuilt-css)
 - [Guide — Bundle Optimization](/guide/bundle-optimization)
-- vunor — internal shortcuts engine atscript-ui composes against (`vunor`, `vunor/theme`, `vunor/utils`)
+- vunor — internal shortcuts engine atscript-ui composes against (`vunor/theme`)

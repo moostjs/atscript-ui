@@ -30,14 +30,14 @@ pnpm add -D unocss @unocss/reset unplugin-atscript unplugin-vue-components @atsc
 
 The packages peer on the ecosystem release they were built against. The current peer ranges:
 
-| Peer                                                                                      | Range      |
-| ----------------------------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                        | `^0.2.38`  |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                               | `^0.1.217` |
-| `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.4.2`   |
-| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                     | `^0.7.16`  |
-| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                         | `^0.8.11`  |
-| `vunor` (`@atscript/ui-styles`)                                                           | `^0.5.4`   |
+| Peer                                                                                      | Range                |
+| ----------------------------------------------------------------------------------------- | -------------------- |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                        | `^0.2.38`            |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                               | `^0.1.217`           |
+| `@uniqu/core` (`@atscript/ui-table`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.4.2`             |
+| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                     | `^0.7.16`            |
+| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                         | `^0.8.11`            |
+| `vunor` (`@atscript/ui-styles`)                                                           | `^0.5.7 \|\| ^0.6.0` |
 
 The packages whose classes and types pass between your app and atscript-ui
 are peers, so the app and the packages share one copy: `@atscript/db-client`
