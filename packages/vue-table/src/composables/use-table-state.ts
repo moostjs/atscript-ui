@@ -702,6 +702,8 @@ export function createTableState(opts: CreateTableStateOptions): {
 
   // ── Query lifecycle (orchestrator-owned) ───────────────────────────────
   let generation = 0;
+  // Queries run, silent ones aside. Not `generation`, which `invalidate()` bumps too.
+  let queryRuns = 0;
   let queryDetected = false;
   let skipPaginationWatch = 0;
 
@@ -1308,7 +1310,10 @@ export function createTableState(opts: CreateTableStateOptions): {
     }
     const thisGen = ++generation;
     clearSettlements();
-    if (!silent) querying.value = true;
+    if (!silent) {
+      queryRuns++;
+      querying.value = true;
+    }
     queryDetected = true;
 
     try {
@@ -1662,6 +1667,14 @@ export function createTableState(opts: CreateTableStateOptions): {
   // the same string, skip apply when called with our own echo.
   let lastEmittedUrl: string = "";
   let hydratingFromUrl = false;
+  // `queryRuns` when the URL, or the last change left to its hydration, landed:
+  // a query run since then covers both, and the hydration sends none of its own.
+  let hydrationRuns = 0;
+  /** Whether a URL is being applied, whose hydration then sends the query for this change too. */
+  function leftToHydration(): boolean {
+    if (hydratingFromUrl) hydrationRuns = queryRuns;
+    return hydratingFromUrl;
+  }
   const urlDefaultItemsPerPage = opts.limit ?? DEFAULT_ITEMS_PER_PAGE;
   const urlQuerySync = queryOpts?.urlQuerySync;
 
@@ -1819,6 +1832,7 @@ export function createTableState(opts: CreateTableStateOptions): {
 
     const wasQueryDetected = queryDetected;
     hydratingFromUrl = true;
+    hydrationRuns = queryRuns;
 
     // Both aspects start from the entries the URL does not own (the current
     // state's private ones) plus, on overlay, the baseline's owned ones; the
@@ -1918,9 +1932,9 @@ export function createTableState(opts: CreateTableStateOptions): {
     // doesn't schedule — the urlQueryReady-gate watcher owns the initial query.
     void nextTick(() => {
       hydratingFromUrl = false;
-      if (wasQueryDetected && !isQueryBlocked.value && tableDef.value !== null) {
-        scheduleQuery();
-      }
+      // A watcher the URL does not hold back (the forced scope's, when it ran
+      // before the URL landed) may have queried the applied state already.
+      if (wasQueryDetected && queryRuns === hydrationRuns) scheduleQuery();
     });
   }
 
@@ -1928,7 +1942,7 @@ export function createTableState(opts: CreateTableStateOptions): {
   // Filter / search are noisy — debounce the actual query but flag mustRefresh
   // + reset pagination synchronously so the pagination watcher doesn't double-fire.
   watch([() => filters.value, () => residualFilters.value, () => searchTerm.value], () => {
-    if (hydratingFromUrl) return;
+    if (leftToHydration()) return;
     if (!queryDetected) return;
     mustRefresh.value = true;
     resetPagination();
@@ -1971,7 +1985,7 @@ export function createTableState(opts: CreateTableStateOptions): {
       // A URL applied in the same flush owns the page — and, through its
       // hydration tail, the one request — unless it does not carry the page
       // (`urlQuerySync.pagination: false`): then the old page would stay.
-      if (hydratingFromUrl) {
+      if (leftToHydration()) {
         if (filterChanged && urlQuerySync?.pagination === false) resetPagination();
         return;
       }
@@ -1983,7 +1997,7 @@ export function createTableState(opts: CreateTableStateOptions): {
   watch(
     () => sorters.value,
     (next, prev) => {
-      if (hydratingFromUrl) return;
+      if (leftToHydration()) return;
       if (sortersEqual(prev, next)) return;
       // Rule 3: ANY sorter write during an active search is explicit intent —
       // stop suppressing sorters for the current search session. Uniform for
@@ -2022,7 +2036,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     () => ignoreSortersWhenSearched.value,
     () => {
       if (internalIgnoreSortersWrite) return;
-      if (hydratingFromUrl) return;
+      if (leftToHydration()) return;
       if (!queryDetected) return;
       if (!searchTerm.value) return; // no query effect without an active search
       requestRefresh();
@@ -2046,7 +2060,7 @@ export function createTableState(opts: CreateTableStateOptions): {
         skipPaginationWatch--;
         return;
       }
-      if (hydratingFromUrl) return;
+      if (leftToHydration()) return;
       if (next.page === prev.page && next.itemsPerPage === prev.itemsPerPage) return;
       if (!queryDetected) return;
       // The page of another size shows other rows: back to the first one, unless

@@ -4,7 +4,7 @@ import { flushPromises } from "@vue/test-utils";
 import type { SortControl } from "@atscript/ui";
 import type { FilterExpr } from "@uniqu/core";
 import AsTable from "../components/as-table.vue";
-import { mockColumn, mountTableState, mountWithTableContext } from "./helpers";
+import { mockColumn, mountSetup, mountTableState, mountWithTableContext } from "./helpers";
 
 const columns = [mockColumn("name"), mockColumn("status"), mockColumn("total")];
 
@@ -336,25 +336,88 @@ describe("reactive forceFilters / forceSorters / alwaysSelected", () => {
     expect(JSON.stringify(lastQuery(pagesFn).filter)).toContain("shipped");
   });
 
-  it("(o) a URL applied by a later watcher in the same flush still gives one request with its page", async () => {
-    const scope = ref<FilterExpr | undefined>({ status: "pending" });
-    const route = ref("");
-    const { state, pagesFn } = mountTableState({
-      columns,
-      queryOnMount: true,
-      forceFilters: scope,
-      limit: 50,
+  describe("a URL applied by a watcher in the same flush as a scope change", () => {
+    async function mountWithRoute(watchRoute: (apply: () => void) => void) {
+      const scope = ref<FilterExpr | undefined>({ status: "pending" });
+      const route = ref("");
+      const { state, pagesFn } = mountTableState({
+        columns,
+        queryOnMount: true,
+        forceFilters: scope,
+        limit: 50,
+      });
+      await flushPromises();
+      watchRoute(() => watch(route, (url) => state.applyUrlQuery(url)));
+      pagesFn.mockClear();
+      return { scope, route, state, pagesFn };
+    }
+
+    it.each([
+      // a watcher made outside a component is flushed first
+      ["(o) before the table's watchers", (start: () => void) => start()],
+      // the watchers of a component mounted later are flushed after
+      ["(o2) after the table's watchers", (start: () => void) => mountSetup(start)],
+    ])("%s: one request, with the URL's page", async (_, watchRoute) => {
+      const { scope, route, pagesFn } = await mountWithRoute(watchRoute);
+      scope.value = { status: "shipped" };
+      route.value = "$skip=100";
+      await flushPromises();
+      expect(pagesFn).toHaveBeenCalledTimes(1);
+      expect(pagesFn.mock.calls[0][1]).toBe(3);
+      expect(JSON.stringify(lastQuery(pagesFn).filter)).toContain("shipped");
     });
-    await flushPromises();
-    // like the root's route watcher: created after the state's own watchers, so it runs after them
-    watch(route, (url) => state.applyUrlQuery(url));
-    pagesFn.mockClear();
-    scope.value = { status: "shipped" };
-    route.value = "$skip=100";
-    await flushPromises();
-    expect(pagesFn).toHaveBeenCalledTimes(1);
-    expect(pagesFn.mock.calls[0][1]).toBe(3);
-    expect(JSON.stringify(lastQuery(pagesFn).filter)).toContain("shipped");
+  });
+
+  describe("the query a URL sends by itself", () => {
+    async function mountQueried() {
+      const scope = ref<FilterExpr | undefined>({ status: "pending" });
+      const { state, pagesFn } = mountTableState({
+        columns,
+        queryOnMount: true,
+        forceFilters: scope,
+        limit: 50,
+      });
+      await flushPromises();
+      pagesFn.mockClear();
+      return { scope, state, pagesFn };
+    }
+
+    it("is not held back by a query that ran before the URL landed", async () => {
+      const { state, pagesFn } = await mountQueried();
+      state.query();
+      await Promise.resolve();
+      expect(pagesFn).toHaveBeenCalledTimes(1); // still in flight
+      state.applyUrlQuery("$skip=100");
+      await flushPromises();
+      expect(pagesFn).toHaveBeenCalledTimes(2);
+      expect(pagesFn.mock.calls[1][1]).toBe(3);
+    });
+
+    it("is not held back by invalidate()", async () => {
+      const { state, pagesFn } = await mountQueried();
+      state.applyUrlQuery("$skip=100");
+      state.invalidate();
+      await flushPromises();
+      expect(pagesFn).toHaveBeenCalledTimes(1);
+      expect(pagesFn.mock.calls[0][1]).toBe(3);
+    });
+
+    it("covers a scope change that a query of the same tick came too early for", async () => {
+      const { scope, state, pagesFn } = await mountQueried();
+      const picked = ref("pending");
+      watch(picked, (status) => {
+        scope.value = { status };
+      });
+      state.query();
+      await Promise.resolve();
+      // The table is loading already, so this one runs before the watchers do.
+      state.query();
+      state.applyUrlQuery("$skip=100");
+      picked.value = "shipped";
+      await flushPromises();
+      expect(JSON.stringify(lastQuery(pagesFn).filter)).toContain("shipped");
+      expect(pagesFn.mock.calls.at(-1)![1]).toBe(3);
+    });
   });
 
   it("(l) buildQuery() reads the live value", async () => {
