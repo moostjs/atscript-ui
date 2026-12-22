@@ -11,7 +11,16 @@ import {
 } from "@atscript/ui";
 import { installDynamicResolver } from "@atscript/ui-fns";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, h, markRaw, nextTick, reactive, ref } from "vue";
+import {
+  defineComponent,
+  effectScope,
+  h,
+  markRaw,
+  nextTick,
+  reactive,
+  ref,
+  type EffectScope,
+} from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
@@ -49,6 +58,62 @@ afterEach(() => {
 // Unmounted before the caches reset (after hooks run last-registered first): a mounted
 // view re-reads its texts when they are dropped.
 enableAutoUnmount(afterEach);
+
+describe("useAsValueHelp outside a component", () => {
+  function setup(scope?: EffectScope) {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const query = vi.fn(async () => []);
+    setDefaultClientFactory(
+      () => ({ meta: async () => DICT_META, query, invalidateMeta: () => {} }) as never,
+    );
+    setMetaCacheMaxEntries(1);
+    const create = () =>
+      useAsValueHelp({
+        info: { url: "/values", targetField: "value" },
+        model: { value: undefined },
+        onBlur: () => {},
+      });
+    const vh = scope ? scope.run(create)! : create();
+    /** Whether the cache still has the dictionary once others need its place. */
+    const cached = () => {
+      const entry = getMetaEntry("/values");
+      getMetaEntry("/a");
+      getMetaEntry("/b");
+      return getMetaEntry("/values") === entry;
+    };
+    return { vh, cached, query };
+  }
+  afterEach(() => {
+    setUiLocale(undefined);
+    vi.restoreAllMocks();
+  });
+
+  it("asks no rows before kickoff(), and does not hold the dictionary", async () => {
+    const { vh, cached, query } = setup();
+    await flushPromises();
+    setUiLocale("de");
+    await flushPromises();
+    expect(query).not.toHaveBeenCalled();
+    expect(cached()).toBe(false);
+    await vh.kickoff();
+    await flushPromises();
+    expect(query).toHaveBeenCalledOnce();
+    expect(cached()).toBe(false);
+  });
+
+  it("in an effect scope: asks no rows before kickoff(), holds the dictionary until it stops", async () => {
+    const scope = effectScope();
+    const { vh, cached, query } = setup(scope);
+    await flushPromises();
+    expect(query).not.toHaveBeenCalled();
+    expect(cached()).toBe(true);
+    await vh.kickoff();
+    await flushPromises();
+    expect(query).toHaveBeenCalledOnce();
+    scope.stop();
+    expect(cached()).toBe(false);
+  });
+});
 
 describe("useAsValueHelp — @ui.valueHelp scope", () => {
   it("applies the static filter and commits the `value` field, not the composite key head", async () => {

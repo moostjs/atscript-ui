@@ -5,7 +5,13 @@ import {
   type UseAsValueHelpReturn,
   type ValueHelpEnvironment,
 } from "@atscript/ui-core/form";
-import { getCurrentScope, inject, onScopeDispose, type InjectionKey } from "vue";
+import {
+  getCurrentInstance,
+  getCurrentScope,
+  inject,
+  onScopeDispose,
+  type InjectionKey,
+} from "vue";
 import { useAsTexts } from "./use-as-locale";
 import { useFieldScope, useFormHandle } from "./use-form-context";
 
@@ -19,7 +25,11 @@ export function useValueHelpEnvironment(): ValueHelpEnvironment {
   return { texts: useAsTexts(), clientFactory: inject(CLIENT_FACTORY_KEY, null) ?? undefined };
 }
 
-/** The value help of the field around the caller (`createValueHelp`), for the component's lifetime. */
+/**
+ * The value help of the field around the caller (`createValueHelp`), for the component's lifetime.
+ * Outside a component nothing is asked before `kickoff()`; outside an effect scope nothing stops it,
+ * so it does not hold the dictionary in the cache.
+ */
 export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpReturn {
   const help = createValueHelp(
     useFormHandle(),
@@ -27,7 +37,8 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
     options,
     useValueHelpEnvironment(),
   );
-  const stop = help.start();
-  if (getCurrentScope()) onScopeDispose(stop);
+  const scoped = !!getCurrentScope();
+  const stop = help.start({ ask: !!getCurrentInstance(), hold: scoped });
+  if (scoped) onScopeDispose(stop);
   return help;
 }

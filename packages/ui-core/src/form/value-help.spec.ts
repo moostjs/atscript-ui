@@ -1,4 +1,10 @@
-import { resetMetaCache, setValueHelpCacheTtl, type FormFieldDef } from "@atscript/ui";
+import {
+  getMetaEntry,
+  resetMetaCache,
+  setMetaCacheMaxEntries,
+  setValueHelpCacheTtl,
+  type FormFieldDef,
+} from "@atscript/ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import {
@@ -21,6 +27,7 @@ beforeEach(() => {
   setValueHelpCacheTtl(0);
 });
 afterEach(() => {
+  setMetaCacheMaxEntries();
   resetMetaCache();
   setValueHelpCacheTtl(5000);
   vi.useRealTimers();
@@ -120,6 +127,46 @@ describe("createValueHelp", () => {
     help.start();
     await vi.advanceTimersByTimeAsync(300);
     expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it("`ask: false` asks no rows before `kickoff()`, also in another locale", async () => {
+    const { form, info, model, env, query } = city();
+    const locale = ref("en");
+    const help = createValueHelp(
+      form.handle,
+      root,
+      { info, model, onBlur: () => {} },
+      { ...env, texts: { ...texts, locale: () => locale.value } },
+    );
+    help.start({ ask: false });
+    await settled();
+    locale.value = "de";
+    await settled();
+    expect(query).not.toHaveBeenCalled();
+    expect(help.status.value).toBe("loading");
+    void help.kickoff();
+    await settled();
+    expect(query).toHaveBeenCalledOnce();
+    locale.value = "en";
+    await settled();
+    expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it("`hold: false` leaves the dictionary free to go from the cache", async () => {
+    setMetaCacheMaxEntries(1);
+    for (const [hold, kept] of [
+      [true, true],
+      [false, false],
+    ] as const) {
+      const { help, info, clientFactory } = setup();
+      const stop = help.start({ hold });
+      const entry = getMetaEntry(info.url, clientFactory);
+      getMetaEntry("/other", clientFactory);
+      getMetaEntry("/another", clientFactory);
+      expect(getMetaEntry(info.url, clientFactory) === entry).toBe(kept);
+      stop();
+      resetMetaCache();
+    }
   });
 
   it("a changed host value narrows the next open", async () => {

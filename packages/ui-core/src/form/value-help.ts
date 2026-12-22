@@ -99,7 +99,16 @@ export interface ValueHelpEnvironment {
  * A field's value help. Started, it reads the dictionary — in the browser, and not while hidden —
  * searches it as the text and the scope change, and follows the locale.
  */
-export interface ValueHelp extends UseAsValueHelpReturn, Unit {}
+export interface ValueHelp extends UseAsValueHelpReturn, Unit {
+  start: (options?: ValueHelpStart) => () => void;
+}
+
+export interface ValueHelpStart {
+  /** `false`: no rows are asked before `kickoff()`, or before a hidden field shows. */
+  ask?: boolean;
+  /** `false`: the dictionary may leave the cache meanwhile — for a start nobody stops. */
+  hold?: boolean;
+}
 
 const DEBOUNCE_MS = 300;
 
@@ -129,13 +138,13 @@ export function createValueHelp(
 
   let source: ValueHelpSource | undefined;
   let release: (() => void) | undefined;
-  let started = false;
-  /** Binds the dictionary in the app's current locale — its entry held while started. */
+  let holding = false;
+  /** Binds the dictionary in the app's current locale — its entry held while started (`hold`). */
   function bindEntry(): void {
     // The client factory counts for the first reader of `info.url`: the meta cache shares its client.
     source = valueHelpSource(info, env);
     const previous = release;
-    release = started ? retainMetaEntry(source.entry) : undefined;
+    release = holding ? retainMetaEntry(source.entry) : undefined;
     previous?.();
   }
 
@@ -254,22 +263,22 @@ export function createValueHelp(
     );
   }
 
-  function start(): () => void {
+  function start({ ask = true, hold = true }: ValueHelpStart = {}): () => void {
     // A server render asks nothing: a `/meta` answered after the HTML was written would only
     // merge texts the page never showed.
     if (typeof window === "undefined") return () => {};
-    started = true;
-    const ask = () => {
+    holding = hold;
+    const show = (kick: boolean) => {
       if (hidden()) return;
-      if (!release) bindEntry();
-      void kickoff();
+      if (hold ? !release : !source) bindEntry();
+      if (kick) void kickoff();
     };
-    ask();
+    show(ask);
     const stop = startUnits(units);
-    const unwatch = watch(hidden, ask);
+    const unwatch = watch(hidden, () => show(true));
     if (waiting !== undefined) scheduleSearch(waiting);
     return () => {
-      started = false;
+      holding = false;
       clearTimeout(debounceTimer);
       stop();
       unwatch();
