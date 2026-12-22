@@ -74,6 +74,38 @@ export { createFillColumn } from "./table/fill-column";
 export { createRafBatch } from "./table/raf-batch";
 export { createDragScroll } from "./table/drag-scroll";
 export {
+  createWindowRows,
+  type WindowRows,
+  type WindowRowsOptions,
+  type WindowSlot,
+} from "./table/window-rows";
+export {
+  createWindowViewport,
+  type WindowMetrics,
+  type WindowViewport,
+  type WindowViewportOptions,
+} from "./table/window-viewport";
+export {
+  createWindowSize,
+  type WindowRowLimits,
+  type WindowSizeOptions,
+} from "./table/window-size";
+export {
+  createWindowScrollbar,
+  type WindowScrollbar,
+  type WindowScrollbarOptions,
+} from "./table/window-scrollbar";
+export { createTableScroll, type TableScrollOptions } from "./table/table-scroll";
+export { clickRow, doubleClickRow } from "./table/row-clicks";
+export {
+  hasRowHooks,
+  PLAIN_ROW_META,
+  resolveRowMeta,
+  type RowHooks,
+  type RowMeta,
+  type RowMetaState,
+} from "./table/row-meta";
+export {
   createLocalDraft,
   type StorageLike,
   type UseLocalDraftOptions,

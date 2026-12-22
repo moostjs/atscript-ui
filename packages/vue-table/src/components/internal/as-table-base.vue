@@ -1,21 +1,9 @@
 <script setup lang="ts">
-import {
-  computed,
-  nextTick,
-  onBeforeUpdate,
-  onMounted,
-  ref,
-  shallowRef,
-  useSlots,
-  watch,
-  type Slots,
-} from "vue";
-import { useResizeObserver } from "@vueuse/core";
+import { computed, onBeforeUpdate, ref, shallowRef, useSlots, type Slots } from "vue";
 import type { ColumnDef, SortControl } from "@atscript/ui";
 import {
   filledFilterCount,
   getCellValue,
-  DEFAULT_ROW_HEIGHT_PX,
   type ColumnReorderPosition,
   type ColumnWidthsMap,
   type FieldFilters,
@@ -24,7 +12,6 @@ import type {
   ColumnMenuConfig,
   RowAttrsHook,
   RowClassHook,
-  RowSelectableVerdict,
   SelectAllState,
   SelectOn,
 } from "../../types";
@@ -36,7 +23,18 @@ import {
   type AcceptableValue,
 } from "reka-ui";
 import { useTableContextOptional } from "../../composables/use-table-state";
-import { createFillColumn, hasCellBindings } from "@atscript/ui-core/table";
+import {
+  clickRow,
+  createFillColumn,
+  createTableScroll,
+  doubleClickRow,
+  hasCellBindings,
+  hasRowHooks,
+  PLAIN_ROW_META,
+  resolveRowMeta,
+  type RowMeta,
+} from "@atscript/ui-core/table";
+import { useMountedUnit } from "../../composables/use-mounted-unit";
 import { useCellComponents } from "../../composables/use-cell-components";
 import AsTableColgroup from "./as-table-colgroup.vue";
 import AsTableHeader from "./as-table-header.vue";
@@ -155,49 +153,19 @@ const { fillPath, withFiller, tableStyle } = createFillColumn({
   enabled: () => props.stretch,
 });
 
-const SELECTABLE: RowSelectableVerdict = Object.freeze({ ok: true });
-
-interface RowMeta {
-  selectable: RowSelectableVerdict;
-  cls: ReturnType<RowClassHook> | undefined;
-  attrs: Record<string, unknown> | undefined;
-}
-const DEFAULT_ROW_META: RowMeta = Object.freeze({
-  selectable: SELECTABLE,
-  cls: undefined,
-  attrs: undefined,
-});
-
-// One pass per rows/hook change instead of three hook calls per row per
-// render. Skipped entirely (and never allocated) when no hook is supplied,
-// so the common table pays nothing. `selectable` comes from the SELECTION
-// MODEL — `state.rowSelectable`, which every selection path already gates
-// on — so the renderer never re-implements the rule, only paints it.
+// One pass per rows / hook change instead of three hook calls per row per render; skipped
+// without a hook. Row hooks are for standalone rendering only: the Reka-wrapped modes let their
+// own root own the selection.
 const rowMetas = computed<RowMeta[]>(() => {
-  // Row hooks are a standalone-rendering concern: the Reka-wrapped modes let
-  // their own root own selection.
-  if (!isStandalone.value) return [];
-  const gated = !!ctx?.state.rowSelectable.value;
-  if (!gated && !props.rowClass && !props.rowAttrs) return [];
-  return props.rows.map((row, index) => {
-    // A getter, not a value: a predicate that ignores `selected` must not be
-    // re-run on every selection change.
-    const hookCtx = {
-      index,
-      get selected() {
-        return isPkSelected(row);
-      },
-    };
-    return {
-      selectable: gated ? ctx!.state.isRowSelectable(row, index) : SELECTABLE,
-      cls: props.rowClass?.(row, hookCtx),
-      attrs: props.rowAttrs?.(row, hookCtx),
-    };
-  });
+  const hooks = { rowClass: props.rowClass, rowAttrs: props.rowAttrs };
+  if (!isStandalone.value || !hasRowHooks(ctx?.state, hooks)) return [];
+  return props.rows.map((row, index) =>
+    resolveRowMeta(ctx?.state, hooks, row, index, () => isPkSelected(row)),
+  );
 });
 
 function metaFor(index: number): RowMeta {
-  return rowMetas.value[index] ?? DEFAULT_ROW_META;
+  return rowMetas.value[index] ?? PLAIN_ROW_META;
 }
 
 const hasActiveFilters = computed(() =>
@@ -272,27 +240,12 @@ function isPkSelected(row: Record<string, unknown>): boolean {
 
 function onRowClick(row: Record<string, unknown>, event: MouseEvent, index: number) {
   emit("row-click", row, event);
-  if (!isStandalone.value) return;
-  if (ctx) ctx.state.setActive(index);
-  // Single-click never fires main-action — the default row action is
-  // reserved for double-click and Enter-key (per the keyboard contract).
-  // In select mode click toggles; in `select="none"` click is just an
-  // active-row pointer.
-  // With `selectOn: "control"` only the checkbox toggles.
-  if (props.select === "none" || props.selectOn === "control") return;
-  // The clicked row, not the loaded row at `index` (a local sort reorders);
-  // `toggleRow` gates on `rowSelectable` itself.
-  ctx?.state.toggleRow(row, index, props.select);
+  if (isStandalone.value && ctx) clickRow(ctx.state, row, index, props);
 }
 
 function onRowDblClick(row: Record<string, unknown>, event: MouseEvent, index: number) {
   emit("row-dblclick", row, event);
-  if (!isStandalone.value || !ctx) return;
-  // dblclick activates regardless of select mode; in select="none" the prior
-  // single-click already requested main-action — re-firing on dblclick keeps
-  // the gesture explicit and aligns Enter / dblclick / single-click semantics.
-  ctx.state.setActive(index);
-  ctx.state.requestMainAction(event);
+  if (isStandalone.value && ctx) doubleClickRow(ctx.state, index, event);
 }
 
 /** The header checkbox acts on the loaded (rendered) rows. */
@@ -314,102 +267,14 @@ function onTbodyKeydown(event: KeyboardEvent) {
 
 const scrollContainerRef = ref<HTMLElement | null>(null);
 
-// Sub-pixel slack: scrollTop reads back fractionally off our integer
-// write on hi-DPI hosts; without slack the visibility check re-arms and
-// oscillates by ±1 row.
-const SCROLL_TOL = 1.5;
-
-// Hand-rolled scrollTop math because `scrollIntoView` ignores sticky
-// `<thead>` (row bbox overlaps container while row hides behind thead)
-// and `virtualizer.scrollToIndex` uses a coord system that ignores the
-// thead, landing ~1 row short of `maxScrollTop` for the last row.
-//
-// Boundary rows pin to live `0` / `maxScrollTop`; middle rows go through
-// `Math.round(clamp(...))` and skip writes <1px to avoid browser round-
-// trip oscillation. Pairs with `[overflow-anchor:none]` on the scroll
-// container — without that CSS rule, browsers still re-adjust scrollTop
-// on virtualizer re-renders and the jitter comes back.
-function alignActiveRow(idx: number) {
-  if (!ctx) return;
-  const container = scrollContainerRef.value;
-  if (!container) return;
-  const rowHeight = props.virtualRowHeight;
-  const thead = container.querySelector("thead") as HTMLElement | null;
-  const theadHeight = thead?.offsetHeight ?? 0;
-
-  if (rowHeight) {
-    const total = props.rows.length;
-    const maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
-    let target = container.scrollTop;
-    if (idx >= total - 1) {
-      target = maxScrollTop;
-    } else if (idx <= 0) {
-      target = 0;
-    } else {
-      const rowTop = theadHeight + idx * rowHeight;
-      const rowBottom = rowTop + rowHeight;
-      const visibleTop = container.scrollTop + theadHeight;
-      const visibleBottom = container.scrollTop + container.clientHeight;
-      if (rowTop < visibleTop - SCROLL_TOL) {
-        target = rowTop - theadHeight;
-      } else if (rowBottom > visibleBottom + SCROLL_TOL) {
-        target = rowBottom - container.clientHeight;
-      } else {
-        return;
-      }
-    }
-    target = Math.round(Math.max(0, Math.min(maxScrollTop, target)));
-    if (Math.abs(target - container.scrollTop) < 1) return;
-    container.scrollTop = target;
-    return;
-  }
-
-  const el = document.getElementById(ctx.state.rowId(idx));
-  if (!el) return;
-  const containerRect = container.getBoundingClientRect();
-  const rowRect = el.getBoundingClientRect();
-  const stickyTop = containerRect.top + theadHeight;
-  if (rowRect.top < stickyTop - SCROLL_TOL) {
-    container.scrollTop -= stickyTop - rowRect.top;
-  } else if (rowRect.bottom > containerRect.bottom + SCROLL_TOL) {
-    container.scrollTop += rowRect.bottom - containerRect.bottom;
-  }
-}
-
-function recomputeViewportRows() {
-  if (!isStandalone.value || !ctx) return;
-  const container = scrollContainerRef.value;
-  if (!container) return;
-  const rowHeight = props.virtualRowHeight ?? DEFAULT_ROW_HEIGHT_PX;
-  if (rowHeight <= 0) return;
-  const headerHeight = (container.querySelector("thead") as HTMLElement | null)?.offsetHeight ?? 0;
-  const usable = Math.max(0, container.clientHeight - headerHeight);
-  const fits = Math.max(0, Math.floor(usable / rowHeight));
-  if (ctx.state.navViewportRowCount.value !== fits) {
-    ctx.state.navViewportRowCount.value = fits;
-  }
-}
-
-if (ctx) {
-  // `flush: "post"` so DOM is up-to-date when `alignActiveRow` measures —
-  // a sync watcher would read stale geometry. `setActive` already diffs
-  // before writing `activeIndex`, so this fires at most once per genuine
-  // change; key auto-repeat at the boundary is a no-op.
-  watch(
-    () => ctx.state.activeIndex.value,
-    (idx) => {
-      if (!isStandalone.value || idx < 0) return;
-      alignActiveRow(idx);
-    },
-    { flush: "post" },
-  );
-
-  useResizeObserver(scrollContainerRef, recomputeViewportRows);
-  onMounted(() => void nextTick(recomputeViewportRows));
-  watch(() => props.virtualRowHeight, recomputeViewportRows);
-  watch(
-    () => props.columns,
-    () => void nextTick(recomputeViewportRows),
+if (ctx && isStandalone.value) {
+  useMountedUnit(
+    createTableScroll(ctx.state, {
+      container: scrollContainerRef,
+      virtualRowHeight: () => props.virtualRowHeight,
+      rowCount: () => props.rows.length,
+      columns: () => props.columns,
+    }),
   );
 }
 

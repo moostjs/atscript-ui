@@ -1,0 +1,171 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick, shallowRef } from "vue";
+import { createWindowViewport } from "./window-viewport";
+import { mockColumn, startTableState } from "../__tests__/table-helpers";
+import { countListeners, sized, stubFrames, stubResizeObserver } from "../__tests__/dom-helpers";
+
+const ROW = 32;
+const HEAD = 40;
+
+let frames: ReturnType<typeof stubFrames>;
+let sizes: ReturnType<typeof stubResizeObserver>;
+beforeEach(() => {
+  frames = stubFrames();
+  sizes = stubResizeObserver();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+/** A box of `height` px around a header and rows. */
+function setup(height = HEAD + 10 * ROW, renderedRows = 0) {
+  const wrapper = document.createElement("div");
+  const table = document.createElement("table");
+  const pool = document.createElement("tbody");
+  for (let i = 0; i < renderedRows; i++) pool.append(document.createElement("tr"));
+  table.append(pool);
+  wrapper.append(table);
+  sized(wrapper, { clientHeight: height, offsetHeight: height });
+  sized(pool, { offsetHeight: renderedRows * ROW });
+  sized(table, { offsetHeight: HEAD + renderedRows * ROW });
+
+  const { state } = startTableState({ blockQuery: true });
+  state.totalCount.value = 100;
+  const onMetrics = vi.fn(({ fits }: { fits: number }) => {
+    state.viewportRowCount.value = fits;
+  });
+  const columns = shallowRef([mockColumn("name")]);
+  const viewport = createWindowViewport(state, {
+    wrapper: shallowRef(wrapper),
+    pool: shallowRef(pool),
+    rowHeight: () => ROW,
+    wheelRowsPerTick: () => 1,
+    columns: () => columns.value,
+    onMetrics,
+  });
+  return { wrapper, table, pool, state, viewport, onMetrics, columns };
+}
+
+function wheel(deltaY: number, deltaX = 0) {
+  return new WheelEvent("wheel", { deltaY, deltaX, cancelable: true });
+}
+
+describe("createWindowViewport", () => {
+  it("touches neither the elements nor the state before its start", async () => {
+    const { pool, state, onMetrics } = setup();
+    pool.dispatchEvent(wheel(1));
+    await nextTick();
+    frames.frame();
+    expect(state.topIndex.value).toBe(0);
+    expect(onMetrics).not.toHaveBeenCalled();
+    expect(sizes.observed.size).toBe(0);
+  });
+
+  it("measures the rows that fit, and again after a resize or new columns", async () => {
+    const { wrapper, viewport, onMetrics, columns } = setup();
+    viewport.start();
+    await nextTick();
+    expect(onMetrics.mock.calls).toEqual([[{ fits: 10, rowHeightPx: ROW, chromePx: HEAD }]]);
+    sized(wrapper, { clientHeight: HEAD + 5 * ROW });
+    sizes.resize(wrapper);
+    sizes.resize(wrapper);
+    await nextTick();
+    expect(onMetrics).toHaveBeenCalledTimes(2);
+    expect(onMetrics).toHaveBeenLastCalledWith({
+      fits: 5,
+      rowHeightPx: ROW,
+      chromePx: HEAD + 5 * ROW,
+    });
+    columns.value = [];
+    await nextTick();
+    await nextTick();
+    expect(onMetrics).toHaveBeenCalledTimes(3);
+  });
+
+  it("measures the rows as rendered, and shows one more in a band below the last", async () => {
+    const { pool, table, viewport, onMetrics } = setup(HEAD + 10 * ROW, 4);
+    sized(pool, { offsetHeight: 4 * 50 });
+    sized(table, { offsetHeight: HEAD + 4 * 50 });
+    viewport.start();
+    await nextTick();
+    expect(onMetrics).toHaveBeenLastCalledWith({ fits: 6, rowHeightPx: 50, chromePx: HEAD });
+    expect(viewport.peekRow.value).toBe(true);
+  });
+
+  it("the wheel moves the window once per frame, within the data", async () => {
+    const { pool, state, viewport } = setup();
+    viewport.start();
+    await nextTick();
+    const events = [wheel(3), wheel(120)];
+    for (const event of events) pool.dispatchEvent(event);
+    expect(events.map((e) => e.defaultPrevented)).toEqual([true, true]);
+    expect(state.topIndex.value).toBe(0);
+    frames.frame();
+    expect(state.topIndex.value).toBe(2);
+    state.topIndex.value = 90;
+    pool.dispatchEvent(wheel(1));
+    frames.frame();
+    expect(state.topIndex.value).toBe(90);
+  });
+
+  it("leaves a sideways wheel to the browser", async () => {
+    const { pool, state, viewport } = setup();
+    viewport.start();
+    await nextTick();
+    const event = wheel(5, 20);
+    pool.dispatchEvent(event);
+    frames.frame();
+    expect(event.defaultPrevented).toBe(false);
+    expect(state.topIndex.value).toBe(0);
+  });
+
+  it("keeps the active row in view, but not for a press on the cut-off row", async () => {
+    const { state, viewport } = setup();
+    viewport.start();
+    await nextTick();
+    await nextTick();
+    state.setActive(10);
+    await nextTick();
+    frames.frame();
+    expect(state.topIndex.value).toBe(1);
+    viewport.press(11);
+    state.setActive(11);
+    await nextTick();
+    frames.frame();
+    expect(state.topIndex.value).toBe(1);
+    state.setActive(0);
+    await nextTick();
+    frames.frame();
+    expect(state.topIndex.value).toBe(0);
+  });
+
+  it("undoes a scroll the browser makes in the box", () => {
+    const { wrapper, viewport } = setup();
+    viewport.start();
+    wrapper.scrollTop = 20;
+    wrapper.dispatchEvent(new Event("scroll"));
+    expect(wrapper.scrollTop).toBe(0);
+  });
+
+  it("a stop leaves nothing behind, and it starts again", async () => {
+    const { wrapper, pool, state, viewport, onMetrics } = setup();
+    const listeners = [countListeners(wrapper), countListeners(pool)];
+    const stop = viewport.start();
+    const started = listeners.map((count) => count());
+    expect(sizes.observed.size).toBe(2);
+    pool.dispatchEvent(wheel(1));
+    stop();
+    expect(listeners.map((count) => count())).toEqual([0, 0]);
+    expect(sizes.observed.size).toBe(0);
+    expect(frames.waiting.size).toBe(0);
+    await nextTick();
+    expect(onMetrics).not.toHaveBeenCalled();
+    expect(state.viewportRowCount.value).toBe(0);
+
+    viewport.start();
+    expect(listeners.map((count) => count())).toEqual(started);
+    await nextTick();
+    expect(onMetrics).toHaveBeenCalledTimes(1);
+    pool.dispatchEvent(wheel(1));
+    frames.frame();
+    expect(state.topIndex.value).toBe(1);
+  });
+});
