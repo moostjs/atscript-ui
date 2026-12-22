@@ -111,6 +111,12 @@ export function useAsLocale(): UseAsLocaleReturn {
   return { locale: computed(() => provided?.locale()), t: texts.t };
 }
 
+/** The locale `explicit` returns, else the app's: what the number composables format with. */
+export function useLocaleOr(explicit?: () => string | undefined): () => string | undefined {
+  const { locale } = useAsLocale();
+  return () => explicit?.() || locale.value;
+}
+
 /**
  * The app's current UI locale as a ref: follows a `provideAsLocale` getter
  * and `setUiLocale` (which is not reactive) — for a `:key` that rebuilds a

@@ -24,6 +24,17 @@ export {
   type UseAsDateReturn,
 } from "./form/date-input";
 export {
+  createDecimal,
+  type Decimal,
+  type UseAsDecimalOptions,
+  type UseAsDecimalReturn,
+} from "./form/decimal";
+export {
+  createDualInput,
+  type UseAsDualInputOptions,
+  type UseAsDualInputReturn,
+} from "./form/dual-input";
+export {
   createExternalErrors,
   type ExternalErrors,
   type UseAsExternalErrorsOptions,
@@ -50,9 +61,17 @@ export {
   type TFormSubmitValidator,
   type UseAsStateReturn,
 } from "./form/form-state";
+export { createNumber, type UseAsNumberOptions, type UseAsNumberReturn } from "./form/number";
+export { createNumberInput, type NumberInput, type NumberInputOptions } from "./form/number-input";
 export { openingSection, type UseAsOptionalAddFlowOptions } from "./form/optional-add-flow";
 export { createOptionalField, type UseAsOptionalFieldReturn } from "./form/optional-field";
 export { createNestedSectionsStore, type AsNestedSectionsStore } from "./form/sections-store";
+export {
+  createTriStateCheckbox,
+  type TriStateCheckbox,
+  type UseAsTriStateCheckboxOptions,
+  type UseAsTriStateCheckboxReturn,
+} from "./form/tri-state-checkbox";
 export { createTupleField, type TupleField, type UseAsTupleReturn } from "./form/tuple-field";
 export {
   hasSeparator,

@@ -1,16 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import AsInputControl from "../internal/as-input-control.vue";
-import { useAsNumber } from "../../composables/use-as-number";
-import {
-  readNumberText,
-  readsAfterComposition,
-  readTypedText,
-  typedText,
-  writeText,
-} from "@atscript/ui-core/form";
+import { useLocaleOr } from "../../composables/use-as-locale";
+import { createNumberInput } from "@atscript/ui-core/form";
 
 /**
  * Default number renderer — single input with optional leading prefix
@@ -31,66 +25,23 @@ import {
  */
 const props = defineProps<TAsComponentProps>();
 
-const { decimalSeparator, thousandsSeparator, displayValue, rawValue, setFromInput } = useAsNumber({
+const {
+  editValue,
+  onFocus,
+  onInput,
+  onKeydown,
+  onBlur: onBlurField,
+} = createNumberInput({
   modelValue: () => props.model.value as string | number | null | undefined,
   onCommit: (v) => {
     props.model.value = v === null ? props.emptiedValue : v;
   },
+  locale: useLocaleOr(),
+  prefix: () => props.prefix,
+  suffix: () => props.suffix,
+  readonly: () => props.readonly,
+  onBlur: () => props.onBlur(),
 });
-
-// The text as typed, while focused: the number it commits cannot hold it all (`10.` on the
-// way to `10.7`, `1.0`, `1,234`, `-`). Shown while the value still is the one it committed, so an
-// outside change shows instead.
-const draft = ref<{ text: string; value: string }>();
-
-const editValue = computed(() =>
-  draft.value?.value === rawValue.value ? draft.value.text : displayValue.value,
-);
-
-function onFocus(e: FocusEvent): void {
-  // UX polish: numeric inputs always select-all on focus so the next
-  // keystroke replaces the existing value.
-  const el = e.target as HTMLInputElement | null;
-  if (el && typeof el.select === "function") el.select();
-}
-
-function onBlurField(): void {
-  draft.value = undefined;
-  props.onBlur();
-}
-
-function onInput(e: Event): void {
-  if (readsAfterComposition(e, onInput)) return;
-  const el = e.target as HTMLInputElement;
-  const decimal = decimalSeparator.value;
-  const format = {
-    decimal,
-    group: thousandsSeparator.value,
-    prefix: props.prefix,
-    suffix: props.suffix,
-  };
-  const text = readTypedText(el, (e as InputEvent).data, format);
-  writeText(el, text);
-  // no number (yet): the value stays
-  const typed = readNumberText(text, format);
-  if (typed) setFromInput(/\d/.test(text) ? typedText(typed, decimal) : "");
-  draft.value = { text, value: rawValue.value };
-}
-
-/**
- * Arrow-key step support for the merged-chrome path. The single input
- * inside the `as-number` shell is `type="text"` (so we can paint
- * prefix/suffix pills) — that means the browser doesn't ship the
- * native `<input type="number">` arrow-key behaviour. Re-introduce a
- * minimal +/- 1 step here.
- */
-function onKeyDown(e: KeyboardEvent): void {
-  const delta = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
-  if (!delta || props.readonly) return;
-  e.preventDefault();
-  const base = Number(rawValue.value);
-  props.model.value = (Number.isFinite(base) ? base : 0) + delta;
-}
 
 const shellTitle = computed(() => props.currencyCode ?? props.unitCode ?? undefined);
 </script>
@@ -119,7 +70,7 @@ const shellTitle = computed(() => props.currencyCode ?? props.unitCode ?? undefi
           autocomplete="off"
           :value="editValue"
           @input="onInput"
-          @keydown="onKeyDown"
+          @keydown="onKeydown"
           @focus="onFocus"
           @blur="onBlurField"
           :placeholder="placeholder"
