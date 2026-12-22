@@ -4,6 +4,7 @@ import { buildFormDiff } from "./diff";
 import { applyFormChanges } from "./apply";
 import {
   RebaseArrayForm,
+  RebaseClearForm,
   RebaseComboForm,
   RebaseScalarForm,
 } from "../__tests__/fixtures/form-rebase.as";
@@ -79,6 +80,22 @@ describe("applyFormChanges — undefined → delete (own-key discipline)", () =>
     ]);
     // No `profile` key conjured.
     expect(data.value).toEqual({ name: "Co" });
+  });
+});
+
+describe("applyFormChanges — a removed object", () => {
+  // WHY: a removal listed as one change per leaf left `site: { zip: null }` behind.
+  it("the diff's change list replays the removal whole on another copy of the row", () => {
+    const def = createFormDef(RebaseClearForm, { mode: "edit" });
+    const site = { street: "1 Main", zip: null, tags: ["a"], geo: { lat: 1, lng: null } };
+    const { changes } = buildFormDiff(
+      def,
+      wrap({ name: "Co", site }),
+      wrap({ name: "Co", site: undefined }),
+    );
+    const data = wrap<Record<string, unknown>>({ name: "New", site: { ...site } });
+    applyFormChanges(def, data, changes);
+    expect(data.value).toStrictEqual({ name: "New" });
   });
 });
 

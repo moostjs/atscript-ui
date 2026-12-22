@@ -6,7 +6,7 @@ import type {
 import { getMetaEntry, resetMetaCache, type MetaCacheEntry } from "../shared/meta-cache";
 import { META_ID, UI_DICT_ATTR, UI_DICT_DESCR } from "../shared/annotation-keys";
 import type { ValueLabel } from "../shared/value-label";
-import { dictLabelOf, readableLabel } from "../table/create-table-def";
+import { dictLabelOf, isReadable, readableLabel } from "../table/create-table-def";
 import type { MetaResponse } from "../table/types";
 import type { ValueHelpSourceOptions } from "./source";
 import type { ValueHelpInfo } from "./types";
@@ -30,12 +30,25 @@ export interface ResolvedValueHelp {
   label?: ValueLabel;
   /**
    * The field a picker shows as each row's text: `label.field`, else the
-   * first string field that is not a key, else the key.
+   * first string field the caller can read that is not a key, else the key.
    */
   labelField: string;
+  /** The `@ui.dict.descr` field, when the caller can read it. */
   descrField: string | undefined;
+  /** The `@ui.dict.attr` fields the caller can read. */
   attrFields: string[];
+  /**
+   * The fields `/meta` lets a value filter name; a text search names no other.
+   * Empty when `/meta` marks no field `filterable` — a value-help controller
+   * without `@ui.dict.filterable`, a mere hint there: the search then names
+   * every field it reads.
+   */
   filterableFields: string[];
+  /**
+   * The operators a field takes, where `/meta` lists them
+   * (`filterOps`); a field without an entry takes all of its type.
+   */
+  filterOps?: Record<string, string[]>;
   sortableFields: string[];
   searchable: boolean;
   targetType: TAtscriptAnnotatedType;
@@ -100,6 +113,8 @@ function buildResolved(
   const objectType =
     targetType.type.kind === "object" ? (targetType.type as TAtscriptTypeObject) : undefined;
   const versionColumn = meta.versionColumn;
+  // A custom controller may serve no `fields`: nothing is then known unreadable.
+  const listed = Object.entries(meta.fields ?? {});
 
   const primaryKeys: string[] = [];
   const label = dictLabelOf(meta, targetType);
@@ -112,6 +127,8 @@ function buildResolved(
       if (name === versionColumn) continue;
       const isPK = fieldProp.metadata.has(META_ID);
       if (isPK) primaryKeys.push(name);
+      // The server refuses a read or a filter that names it.
+      if (listed.length > 0 && !isReadable(meta.fields[name])) continue;
 
       if (fieldProp.metadata.has(UI_DICT_DESCR)) descrField = name;
       if (fieldProp.metadata.has(UI_DICT_ATTR)) attrFields.push(name);
@@ -131,12 +148,14 @@ function buildResolved(
 
   const filterableFields: string[] = [];
   const sortableFields: string[] = [];
-  if (meta.fields) {
-    for (const [name, fm] of Object.entries(meta.fields)) {
-      if (name === versionColumn) continue;
-      if (fm?.filterable) filterableFields.push(name);
-      if (fm?.sortable) sortableFields.push(name);
-    }
+  let filterOps: Record<string, string[]> | undefined;
+  const marked = listed.some(([, fm]) => fm?.filterable);
+  for (const [name, fm] of listed) {
+    if (name === versionColumn) continue;
+    // An entry that leaves the mark out does not refuse the filter.
+    if (marked && fm?.filterable) filterableFields.push(name);
+    if (fm?.filterOps) (filterOps ??= {})[name] = fm.filterOps;
+    if (fm?.sortable) sortableFields.push(name);
   }
 
   return {
@@ -147,6 +166,7 @@ function buildResolved(
     descrField,
     attrFields,
     filterableFields,
+    ...(filterOps && { filterOps }),
     sortableFields,
     searchable: !!meta.searchable,
     targetType,

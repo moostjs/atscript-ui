@@ -630,3 +630,123 @@ export interface ExactNumberForm {
 
     range?: [decimal, string]
 }
+
+// ── Optional arrays, cleared ─────────────────────────────────
+
+/// Optional arrays that refuse `[]`: unset is the only way to clear one. In
+/// `box` (replace) the array goes out with the whole object, in `mergedBox`
+/// as a partial.
+export interface OptionalArraysForm {
+    @expect.minLength 1
+    plain?: string[]
+
+    @expect.minLength 1
+    @expect.array.uniqueItems
+    unique?: string[]
+
+    @expect.minLength 1
+    keyed?: CartLine[]
+
+    @expect.minLength 1
+    nullable: string[] | null
+
+    required: string[]
+
+    @meta.label 'Merged box'
+    @db.patch.strategy 'merge'
+    mergedBox: {
+        label: string
+        @expect.minLength 1
+        codes?: string[]
+    }
+}
+
+// ── Merge objects created from nothing ───────────────────────
+
+/// A required text beside another leaf, in a merge object that is a field of
+/// its own (`profile`), nested in one (`profile.home`) and rendered inline (`box`).
+export interface CreatedMergeForm {
+    name: string
+
+    @meta.label 'Profile'
+    @db.patch.strategy 'merge'
+    profile?: {
+        street: string
+        note: string
+        tags?: string[]
+
+        @meta.label 'Home'
+        @db.patch.strategy 'merge'
+        home?: {
+            street: string
+            note: string
+        }
+    }
+
+    @db.patch.strategy 'merge'
+    box?: {
+        street: string
+        note: string
+    }
+}
+
+// ── A write-only leaf beside others ──────────────────────────
+
+/// The read never returns `password`; the object uses the replace strategy.
+export interface NestedSecretForm {
+    @meta.label 'SMTP'
+    smtp: {
+        host: string
+        @db.writeOnly
+        password?: string
+    }
+}
+
+// ── Navigation arrays opted into the form ────────────────────
+
+/// Optional related rows, edited in the form: one to many and many to many.
+@db.table 'diff_nav_orders'
+@db.depth.limit 1
+export interface NavArraysForm {
+    @meta.id
+    id: number
+
+    @ui.form.order 5
+    @db.rel.from
+    lines?: NavArraysLine[]
+
+    @ui.form.order 6
+    @db.rel.via NavArraysTagLink
+    tags?: NavArraysTag[]
+}
+
+@db.table 'diff_nav_lines'
+export interface NavArraysLine {
+    @meta.id
+    id: number
+
+    text: string
+
+    @db.rel.FK
+    orderId?: NavArraysForm.id
+}
+
+@db.table 'diff_nav_tags'
+export interface NavArraysTag {
+    @meta.id
+    id: number
+
+    name: string
+}
+
+@db.table 'diff_nav_tag_links'
+export interface NavArraysTagLink {
+    @meta.id
+    id: number
+
+    @db.rel.FK
+    orderId: NavArraysForm.id
+
+    @db.rel.FK
+    tagId: NavArraysTag.id
+}

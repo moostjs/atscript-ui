@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineAnnotatedType } from "@atscript/typescript/utils";
+import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import { resetMetaCache } from "../shared/meta-cache";
 import {
   ValueHelpClient,
@@ -7,7 +7,9 @@ import {
   setValueHelpCacheTtl,
   valueHelpSelect,
 } from "./value-help-client";
+import { clientStore } from "./client-store";
 import type { ResolvedValueHelp } from "./resolve";
+import { valueHelpSource } from "./source";
 
 function resolved(over: Partial<ResolvedValueHelp> = {}): ResolvedValueHelp {
   return {
@@ -16,7 +18,7 @@ function resolved(over: Partial<ResolvedValueHelp> = {}): ResolvedValueHelp {
     labelField: "label",
     descrField: undefined,
     attrFields: [],
-    filterableFields: [],
+    filterableFields: ["attribute", "value", "label", "id", "name", "code", "price"],
     sortableFields: [],
     searchable: false,
     targetType: undefined as never,
@@ -217,6 +219,195 @@ describe("ValueHelpClient.search", () => {
   });
 });
 
+// WHY: the server answers a filter or a read naming one refused field with 400 for the whole
+// request, so typing into such a picker failed.
+describe("a dictionary with fields the server refuses", () => {
+  const text = (...metadata: string[]) => {
+    const t = defineAnnotatedType().designType("string");
+    for (const key of metadata) t.annotate(key as never, true as never);
+    return t.$type;
+  };
+  const open = { sortable: true, filterable: true };
+  const setOnly = { sortable: false, filterable: false, writeOnly: true };
+  const unfilterable = { sortable: true, filterable: false };
+
+  /** The binding's source over a dictionary with `props`, served with `fields`. */
+  async function source(
+    props: Record<string, ReturnType<typeof text>>,
+    fields: Record<string, unknown>,
+  ) {
+    const type = defineAnnotatedType("object", "Dict");
+    for (const name in props) type.prop(name, props[name]!);
+    const query = vi.fn().mockResolvedValue([]);
+    const client = {
+      meta: async () => ({
+        searchable: false,
+        primaryKeys: ["id"],
+        relations: [],
+        actions: [],
+        fields,
+        type: serializeAnnotatedType(type.$type),
+      }),
+      query,
+      invalidateMeta: () => {},
+    };
+    const vh = valueHelpSource(
+      { url: "/dict", targetField: "id" },
+      { clientFactory: () => client as never },
+    );
+    return { vh, resolved: await vh.resolve(), request: () => query.mock.calls.at(-1)?.[0], query };
+  }
+
+  beforeEach(() => vi.stubGlobal("window", {}));
+  afterEach(() => {
+    resetMetaCache();
+    vi.unstubAllGlobals();
+  });
+
+  it("a write-only first string field: the next readable one is the text, read and searched", async () => {
+    const d = await source(
+      { id: text("meta.id"), password: text("db.writeOnly"), hidden: text(), name: text() },
+      { id: open, password: setOnly, name: open },
+    );
+    expect(d.resolved.labelField).toBe("name");
+    await d.vh.search({});
+    expect(d.request().controls.$select).toEqual(["id", "name"]);
+    await d.vh.search({ text: "jo" });
+    expect(d.request().filter).toEqual({ $or: [{ name: { $regex: "/^jo/i" } }, { id: "jo" }] });
+  });
+
+  it("no readable string field: the key is the text", async () => {
+    const d = await source(
+      { id: text("meta.id"), password: text("db.writeOnly") },
+      { id: open, password: setOnly },
+    );
+    expect(d.resolved.labelField).toBe("id");
+    await d.vh.search({ text: "jo" });
+    expect(d.request()).toEqual({
+      filter: { $or: [{ id: "jo" }] },
+      controls: { $select: ["id"], $limit: 20 },
+    });
+  });
+
+  it("an unreadable description or attribute is left out", async () => {
+    const d = await source(
+      {
+        id: text("meta.id"),
+        name: text("ui.dict.label"),
+        secret: text("ui.dict.descr", "db.writeOnly"),
+        hidden: text("ui.dict.attr"),
+        city: text("ui.dict.attr"),
+      },
+      { id: open, name: open, secret: setOnly, city: open },
+    );
+    expect(d.resolved.descrField).toBeUndefined();
+    expect(d.resolved.attrFields).toEqual(["city"]);
+    await d.vh.search({ text: "jo", mode: "filter" });
+    expect(d.request().controls.$select).toEqual(["id", "name", "city"]);
+  });
+
+  it("an unfilterable label: still read, searched by the fields that take a filter", async () => {
+    const d = await source(
+      { id: text("meta.id"), name: text("ui.dict.label"), descr: text("ui.dict.descr") },
+      { id: open, name: unfilterable, descr: open },
+    );
+    expect(d.resolved.labelField).toBe("name");
+    await d.vh.search({ text: "jo" });
+    expect(d.request().controls.$select).toEqual(["id", "name", "descr"]);
+    expect(d.request().filter).toEqual({ $or: [{ descr: { $regex: "/^jo/i" } }, { id: "jo" }] });
+  });
+
+  it("a field whose filterOps lack the operator the search sends is left out", async () => {
+    const props = {
+      id: text("meta.id"),
+      name: text("ui.dict.label"),
+      descr: text("ui.dict.descr"),
+    };
+    const only = (...filterOps: string[]) => ({ ...open, filterOps });
+
+    const noRegex = await source(props, {
+      id: only("$eq", "$in"),
+      name: only("$eq", "$in"),
+      descr: only("$regex"),
+    });
+    await noRegex.vh.search({ text: "jo" });
+    expect(noRegex.request().controls.$select).toEqual(["id", "name", "descr"]);
+    expect(noRegex.request().filter).toEqual({
+      $or: [{ descr: { $regex: "/^jo/i" } }, { id: "jo" }],
+    });
+
+    resetMetaCache();
+    const none = await source(props, { id: only("$in"), name: only("$eq"), descr: unfilterable });
+    expect(await none.vh.search({ text: "jo" })).toEqual({ items: [] });
+    expect(none.query).not.toHaveBeenCalled();
+  });
+
+  it("a table with one hidden field: only that one is left out", async () => {
+    const d = await source(
+      { id: text("meta.id"), name: text("ui.dict.label"), descr: text("ui.dict.descr") },
+      { id: open, name: open },
+    );
+    await d.vh.search({ text: "jo" });
+    expect(d.request().controls.$select).toEqual(["id", "name"]);
+    expect(d.request().filter).toEqual({ $or: [{ name: { $regex: "/^jo/i" } }, { id: "jo" }] });
+  });
+
+  // WHY: a value-help controller serves `@ui.dict.filterable` as a hint and filters by any field;
+  // read as a gate, a dictionary that marks no field found nothing.
+  describe("/meta marks no field filterable → every candidate is searched", () => {
+    const props = () => ({
+      id: text("meta.id"),
+      name: text("ui.dict.label"),
+      descr: text("ui.dict.descr"),
+    });
+    const all = {
+      $or: [{ name: { $regex: "/^jo/i" } }, { descr: { $regex: "/^jo/i" } }, { id: "jo" }],
+    };
+
+    it.each([
+      ["all marked false", { id: unfilterable, name: unfilterable, descr: unfilterable }],
+      ["entries without the mark", { id: {}, name: {}, descr: {} }],
+    ])("%s", async (_name, fields) => {
+      const d = await source(props(), fields);
+      await d.vh.search({ text: "jo" });
+      expect(d.request().filter).toEqual(all);
+    });
+
+    it.each([
+      ["no `fields`", undefined],
+      ["empty `fields`", {}],
+    ])("%s: nothing is known unreadable either", async (_name, fields) => {
+      const d = await source({ ...props(), name: text() }, fields as never);
+      expect(d.resolved.labelField).toBe("name");
+      await d.vh.search({ text: "jo" });
+      expect(d.request().filter).toEqual(all);
+    });
+
+    it("a numeric dictionary: the typed key", async () => {
+      const num = (...metadata: string[]) => {
+        const t = defineAnnotatedType().designType("number");
+        for (const key of metadata) t.annotate(key as never, true as never);
+        return t.$type;
+      };
+      const d = await source(
+        { id: num("meta.id"), q: num("ui.dict.label") },
+        { id: unfilterable, q: unfilterable },
+      );
+      await d.vh.search({ text: "2024" });
+      expect(d.request().filter).toEqual({ $or: [{ id: 2024 }] });
+    });
+  });
+
+  it("an entry without the mark next to a marked one counts as filterable", async () => {
+    const d = await source(
+      { id: text("meta.id"), name: text("ui.dict.label"), descr: text("ui.dict.descr") },
+      { id: open, name: {}, descr: unfilterable },
+    );
+    await d.vh.search({ text: "jo" });
+    expect(d.request().filter).toEqual({ $or: [{ name: { $regex: "/^jo/i" } }, { id: "jo" }] });
+  });
+});
+
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 describe("ValueHelpClient search sharing", () => {
@@ -265,6 +456,24 @@ describe("ValueHelpClient search sharing", () => {
     await vh.search(resolved(), { text: "re", filter: { attribute: "size" } as never });
     await vh.search(resolved(), { text: "re", mode: "filter", select: ["region"] });
     expect(query).toHaveBeenCalledTimes(5);
+  });
+
+  // WHY: a settled search was only dropped when the same text was searched again, so every text typed
+  // kept its rows for the session.
+  it("drops settled searches past the TTL when another one is asked", async () => {
+    let time = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => time);
+    try {
+      const client = { query: vi.fn().mockResolvedValue(rows) } as never;
+      const vh = new ValueHelpClient(client);
+      for (const text of ["a", "b", "c"]) await vh.search(resolved(), { text });
+      expect(clientStore(client).searches.size).toBe(3);
+      time = 6000;
+      await vh.search(resolved(), { text: "d" });
+      expect(clientStore(client).searches.size).toBe(1);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("different Client instances never share", async () => {

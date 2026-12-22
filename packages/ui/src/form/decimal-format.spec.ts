@@ -190,6 +190,18 @@ describe("splitDecimalString + joinDecimalString round-trip", () => {
 });
 
 describe("groupInteger", () => {
+  // WHY: groups of three were assumed, so `1,234,567.50` stood next to the currency cells'
+  // `₹12,34,567.50`.
+  it.each(["en-IN", "hi-IN", "en-US", "de-CH", "es-ES", "sv-SE"])(
+    "groups as Intl does in %s",
+    (locale) => {
+      const intl = new Intl.NumberFormat(locale, { useGrouping: true });
+      for (const n of ["7", "123", "1234", "12345", "1234567", "123456789012"]) {
+        expect(groupInteger(n, locale)).toBe(intl.format(n as never));
+      }
+    },
+  );
+
   it("groups en-US", () => {
     expect(groupInteger("1234567", "en-US")).toBe("1,234,567");
   });
@@ -262,5 +274,31 @@ describe("formatDecimalForDisplay", () => {
   });
   it("number value is accepted", () => {
     expect(formatDecimalForDisplay({ value: 1234.5, scale: 2, locale: "en-US" })).toBe("1,234.50");
+  });
+});
+
+// WHY: a value copied from a report or a cell in the user's own locale was refused — Indian
+// groups, the "−" of Swedish or Finnish, native digits.
+describe("parseDecimalInput — text Intl writes for the locale", () => {
+  const LOCALES =
+    "en-US de-DE de-CH fr-FR es-ES pl-PL pt-PT en-IN hi-IN ta-IN sv-SE fi-FI nb-NO he-IL ar-EG fa-IR bn-BD mr-IN ne-NP";
+  it.each(LOCALES.split(" "))("%s", (locale) => {
+    for (const value of ["12", "1234", "-1234.25", "1234567.5", "-123456789012.5"]) {
+      for (const useGrouping of [true, "auto", false] as const) {
+        const text = new Intl.NumberFormat(locale, { useGrouping } as never).format(value as never);
+        expect(parseDecimalInput(text, locale), text).toBe(value);
+      }
+    }
+  });
+
+  it("an Indian locale still takes thousands, and refuses groups of neither shape", () => {
+    expect(parseDecimalInput("1,234,567.5", "en-IN")).toBe("1234567.5");
+    expect(parseDecimalInput("1,23,45", "en-IN")).toBeNull();
+    expect(parseDecimalInput("12,34,567", "en-US")).toBeNull();
+    expect(parseDecimalInput("1,,234", "en-IN")).toBeNull();
+  });
+
+  it("digits of another script than the locale's are no number", () => {
+    expect(parseDecimalInput("१२", "en-US")).toBeNull();
   });
 });

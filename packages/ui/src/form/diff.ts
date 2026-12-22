@@ -27,8 +27,9 @@ import { isArrayField, isObjectField } from "./types";
  * One field that differs between baseline and current.
  *
  * - `kind: 'set'` — scalar / object / union / tuple field whose value changed
- *   (including a clear-to-`null`). `before` / `after` are the whole values at
- *   `path`.
+ *   (including a clear-to-`null`), or a nested object that was removed (one
+ *   entry at its own path; an object still there is reported by its leaves).
+ *   `before` / `after` are the whole values at `path`.
  * - `kind: 'array'` — array field whose membership or item content changed.
  *   `before` / `after` are the whole arrays.
  *
@@ -285,8 +286,8 @@ function diffScalarField(
  * Writes a changed field's patch `value` at its `field.path` in the local
  * `patch` (relative to the current context, so possibly dotted). A dotted
  * path runs through objects `createFormDef` dissolved into dot-paths; where
- * one of them is outside `mergePaths`, the patch may not carry part of it, so
- * the whole current object goes out at the SHALLOWEST such ancestor instead.
+ * the patch may not carry part of one of them ({@link sentInPart}), the whole
+ * current object goes out at the SHALLOWEST such ancestor instead.
  */
 function setFieldPatch(
   field: FormFieldDef,
@@ -302,12 +303,32 @@ function setFieldPatch(
   for (let dot = field.path.indexOf("."); dot !== -1; dot = field.path.indexOf(".", dot + 1)) {
     const ancestor = field.path.slice(0, dot);
     const path = prefix + ancestor;
-    if (mergePaths.has(path)) continue;
+    if (sentInPart(path, baseline, current, mergePaths)) continue;
     const whole = wholeValue(path, getByPath(baseline, path), getByPath(current, path), mergePaths);
     setPatchLeaf(patch, ancestor, whole ?? null);
     return;
   }
   setPatchLeaf(patch, field.path, value);
+}
+
+/**
+ * Whether the patch may carry only the changed leaves of the object at `path`:
+ * the merge strategy applies there, the row holds an object to merge into and
+ * the form still holds one (a removed one goes out as `null`).
+ * One created from nothing goes out whole — a required text left `""` is no
+ * changed leaf (`""` over unset), and the db would store `null` for it.
+ */
+function sentInPart(
+  path: string,
+  baseline: Record<string, unknown>,
+  current: Record<string, unknown>,
+  mergePaths: ReadonlySet<string>,
+): boolean {
+  return (
+    mergePaths.has(path) &&
+    isPlainObject(getByPath(baseline, path)) &&
+    isPlainObject(getByPath(current, path))
+  );
 }
 
 /**
@@ -347,11 +368,11 @@ function wholeValue(
  * null-filled). A changed-leaves-only partial is a valid patch ONLY where the
  * merge strategy applies — the object's path is in `mergePaths`. Anywhere else
  * we emit the WHOLE current sub-object so the validator passes and no optional
- * leaf is silently nulled.
+ * leaf is silently nulled. An object the row does not hold yet goes out whole
+ * too ({@link sentInPart}).
  *
- * Wholesale-clear: if the sub-object was a defined object in `baseline` but is
- * now undefined/null, emit `field: null` (object removed) instead of a partial
- * of nulled leaves.
+ * Wholesale-clear: a sub-object defined in `baseline` and now undefined/null is
+ * a single change at the object's path, sent as `field: null`.
  */
 function diffObjectField(
   field: FormObjectFieldDef,
@@ -369,26 +390,24 @@ function diffObjectField(
   // whose def graph is cyclic.
   if (!isPlainObject(beforeObj) && !isPlainObject(afterObj)) return;
 
+  // Wholesale clear: a stored object now gone is ONE change at its own path,
+  // not one per leaf — replayed on a fresh row (`applyFormChanges`), leaf
+  // clears would leave the object behind, emptied — and one `field: null`.
+  if (isPlainObject(beforeObj) && (afterObj === undefined || afterObj === null)) {
+    changes.push({ path: fullPath, kind: "set", before: beforeObj, after: afterObj });
+    setFieldPatch(field, fullPath, null, baseline, current, patch, mergePaths);
+    return;
+  }
+
   // Single recursion populates `changes` AND the changed-leaves nested partial.
   // Version exclusion never applies below the root, so omit it.
   const nested: Record<string, unknown> = {};
-  const changesBefore = changes.length;
   diffFields(field.objectDef.fields, fullPath, baseline, current, changes, nested, mergePaths);
+  if (Object.keys(nested).length === 0) return; // no change
 
-  // Wholesale clear: object present in baseline, gone in current → field: null
-  // (a single clear, not a partial of nulled leaves; per-leaf changes already
-  // recorded by the recursion above). An object whose leaves are all unset
-  // (`{}`, or every leaf `null`) has no leaf that differs — the removal itself
-  // is then the change, so the form is dirty whenever the patch clears it.
-  const cleared = (afterObj === undefined || afterObj === null) && isPlainObject(beforeObj);
-  if (!cleared && Object.keys(nested).length === 0) return; // no change
-  if (cleared && changes.length === changesBefore) {
-    changes.push({ path: fullPath, kind: "set", before: beforeObj, after: afterObj });
-  }
-  const value =
-    !cleared && mergePaths.has(fullPath)
-      ? nested
-      : (wholeValue(fullPath, beforeObj, afterObj, mergePaths) ?? null);
+  const value = sentInPart(fullPath, baseline, current, mergePaths)
+    ? nested
+    : wholeValue(fullPath, beforeObj, afterObj, mergePaths);
   setFieldPatch(field, fullPath, value, baseline, current, patch, mergePaths);
 }
 
@@ -430,7 +449,10 @@ function diffArrayField(
 
 /**
  * Produces a `TArrayPatch` value for one array field, or `undefined` when no
- * real op results (the caller then skips the field entirely).
+ * real op results (the caller then skips the field entirely). An optional array
+ * that is unset (`null` / `undefined`) is `null` — removed, not emptied: `[]`
+ * would break its `@expect.minLength`. A navigation array is no column: its rows
+ * are removed by the operators.
  *
  * - Keyed arrays (item object has `@expect.array.key`): `$update` / `$insert`
  *   / `$remove` when those operators reproduce the form's array, else
@@ -451,7 +473,14 @@ function diffArray(
   before: unknown,
   after: unknown,
   merge: boolean,
-): Record<string, unknown> | undefined {
+): Record<string, unknown> | null | undefined {
+  if (
+    (after === null || after === undefined) &&
+    field.prop.optional &&
+    !isNavRelation(field.prop)
+  ) {
+    return null;
+  }
   const beforeArr = Array.isArray(before) ? before : [];
   const afterArr = Array.isArray(after) ? after : [];
 

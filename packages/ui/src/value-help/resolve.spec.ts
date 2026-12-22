@@ -27,6 +27,8 @@ function buildMetaResponse(serialized: unknown) {
       id: { sortable: true, filterable: true },
       name: { sortable: true, filterable: true },
       bio: { sortable: false, filterable: false },
+      email: { sortable: false, filterable: false },
+      country: { sortable: false, filterable: false },
     },
     type: serialized,
   };

@@ -103,9 +103,7 @@ describe("fetchDistinctValues", () => {
   });
 });
 
-function column(
-  over: Partial<ColumnDef> = {},
-): Pick<ColumnDef, "distinct" | "sortable" | "valueKind"> {
+function column(over: Partial<ColumnDef> = {}): Parameters<typeof createDistinctPager>[0] {
   return {
     sortable: true,
     valueKind: "string",
@@ -196,6 +194,38 @@ describe("createDistinctPager", () => {
     const controls = aggregate.mock.calls[0]![0] as { controls: Record<string, unknown> };
     expect(controls.controls.$sort).toEqual({ city: 1 });
     expect(controls.controls.$skip).toBe(10);
+  });
+
+  // WHY: the empty group was dropped after `$limit`, so page 1 held 99 values while page 2 started at
+  // the 100th row — the scrolled picker showed a value slot that never filled.
+  it("a nullable column: the query leaves the empty group out, so pages join without a gap", async () => {
+    const values = [
+      null,
+      ...Array.from({ length: 25 }, (_, i) => `v${String(i).padStart(2, "0")}`),
+    ];
+    const client = fakeClient(async (q) => {
+      const { filter, controls } = q as {
+        filter?: { city?: { $exists?: boolean } };
+        controls: { $skip: number; $limit: number };
+      };
+      const rows = filter?.city?.$exists ? values.filter((v) => v !== null) : values;
+      return rows.slice(controls.$skip, controls.$skip + controls.$limit).map((city) => ({ city }));
+    });
+    setDefaultClientFactory(() => client as never);
+    const fetch = createDistinctPager(column({ nullable: true }));
+    const pages = [await fetch("", 1, 10), await fetch("", 2, 10), await fetch("", 3, 10)];
+    expect(pages.map((p) => p.data.length)).toEqual([10, 10, 5]);
+    expect(pages.map((p) => p.count)).toEqual([11, 21, 25]);
+    expect(pages.flatMap((p) => p.data.map((r) => r.__value))).toEqual(values.slice(1));
+  });
+
+  it("sends no emptiness condition for a column that has none, or does not take it", async () => {
+    for (const over of [{ nullable: false }, { nullable: true, filterOps: ["$eq", "$in"] }]) {
+      const { fetch, aggregate } = pager(column(over as Partial<ColumnDef>));
+      await fetch("", 1, 10);
+      expect(aggregate.mock.calls[0]![0]).not.toHaveProperty("filter");
+      resetMetaCache();
+    }
   });
 
   it("counts one past the loaded values while more follow", async () => {

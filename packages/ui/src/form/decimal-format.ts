@@ -113,6 +113,28 @@ export function getThousandsSeparator(locale?: string): string {
   return out;
 }
 
+const secondaryGroupCache = new Map<string, number>();
+
+/** Digits of each group but the last (always 3): 2 in Indian locales (`12,34,567`), else 3. */
+function secondaryGroupSize(locale?: string): number {
+  const key = locale ?? "";
+  let size = secondaryGroupCache.get(key);
+  if (size === undefined) {
+    size = 3;
+    try {
+      const groups = getNumberFormat(locale, { useGrouping: true })
+        .formatToParts(1e9)
+        .filter((p) => p.type === "integer");
+      // Code points: some scripts' digits are surrogate pairs.
+      if (groups.length > 2) size = [...groups.at(-2)!.value].length;
+    } catch {
+      /* fall through with 3 */
+    }
+    secondaryGroupCache.set(key, size);
+  }
+  return size;
+}
+
 // ── Currency metadata ─────────────────────────────────────────
 
 export function getCurrencyDisplayParts(code: string, locale?: string): CurrencyDisplay {
@@ -162,16 +184,38 @@ export function getCurrencyDecimals(code: string, locale?: string): number | und
 
 // ── Decimal string operations (string-only, no Number()) ──────
 
+/** Bidi marks `Intl` puts around a minus sign in right-to-left locales. */
+const BIDI_MARK_RE = /[\u200e\u200f\u061c]/g;
+const NON_ASCII_DIGIT_RE = /(?![0-9])\p{Nd}/gu;
+
+/**
+ * The digits and the minus sign as `Intl` writes them in `locale`, in ASCII:
+ * `−5` (Swedish), `१२` (Marathi).
+ */
+function toAsciiNumber(text: string, locale?: string): string {
+  const out = text.replace(BIDI_MARK_RE, "").replace("\u2212", "-");
+  if (out.search(NON_ASCII_DIGIT_RE) === -1) return out;
+  let digits: string[];
+  try {
+    digits = [...getNumberFormat(locale, { useGrouping: false }).format(9876543210)].toReversed();
+  } catch {
+    return out;
+  }
+  return out.replace(NON_ASCII_DIGIT_RE, (d) => (digits.includes(d) ? `${digits.indexOf(d)}` : d));
+}
+
 /**
  * Parse a user-typed decimal string. Returns the canonical decimal
  * (no thousands separator, "." as decimal separator) or `null` if invalid.
  * Accepts both "." and "," as the decimal separator (locale-aware).
- * Strips the locale thousands separator. Preserves sign. Does NOT
- * enforce scale.
+ * Strips the locale thousands separator, in the locale's grouping
+ * (`12,34,567.5` in en-IN) or in thousands. Reads what `Intl.NumberFormat`
+ * writes for the locale, its digits and minus sign included. Preserves sign.
+ * Does NOT enforce scale.
  */
 export function parseDecimalInput(raw: string, locale?: string): string | null {
   if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
+  const trimmed = toAsciiNumber(raw, locale).trim();
   if (trimmed === "") return null;
 
   const decSep = getDecimalSeparator(locale);
@@ -190,24 +234,23 @@ export function parseDecimalInput(raw: string, locale?: string): string | null {
   if (body.includes("-") || body.includes("+")) return null;
 
   // Strip the locale-grouping char (treat as thousands separator). Validate
-  // grouping shape on the integer side — must be `\d{1,3}(sep\d{3})+`, else
-  // it's a stray decimal-style separator and we should refuse, not silently
-  // collapse "1,2.3,4" into "12.34".
+  // grouping shape on the integer side — the locale's own, or thousands
+  // (`\d{1,3}(sep\d{3})+`), else it's a stray decimal-style separator and we
+  // should refuse, not silently collapse "1,2.3,4" into "12.34".
   if (thouSep && body.includes(thouSep)) {
     const decIdx = body.indexOf(decSep);
     const headRaw = decIdx === -1 ? body : body.slice(0, decIdx);
     const tail = decIdx === -1 ? "" : body.slice(decIdx);
     // Reject stray grouping char in the decimal tail.
     if (tail.includes(thouSep)) return null;
-    if (headRaw.includes(thouSep)) {
-      const groups = headRaw.split(thouSep);
-      const first = groups[0]!;
-      if (first.length < 1 || first.length > 3 || !/^\d+$/.test(first)) return null;
-      for (let i = 1; i < groups.length; i += 1) {
-        if (!/^\d{3}$/.test(groups[i]!)) return null;
-      }
-    }
-    body = `${headRaw.split(thouSep).join("")}${tail}`;
+    const groups = headRaw.split(thouSep);
+    const digits = groups.join("");
+    const thousands = groups.every((g, i) =>
+      i === 0 ? g.length >= 1 && g.length <= 3 : g.length === 3,
+    );
+    if (!/^\d+$/.test(digits) || (!thousands && groupInteger(digits, locale) !== headRaw))
+      return null;
+    body = `${digits}${tail}`;
   }
   // Cross-locale convenience: also strip internal whitespace chars (some
   // locales group with plain space / NBSP / NNBSP). Already trimmed at edges.
@@ -217,6 +260,8 @@ export function parseDecimalInput(raw: string, locale?: string): string | null {
   // ALSO accept the opposite separator as a kindness — bank apps often
   // paste from clipboards where the user can't predict the locale.
   if (decSep !== ".") {
+    // Neither "." nor "," (Arabic "٫").
+    if (decSep !== ",") body = body.replace(decSep, ".");
     // Locale uses "," for decimal. Multiple "," instances → ambiguous.
     if ((body.match(/,/g)?.length ?? 0) > 1) return null;
     if (body.includes(".") && body.includes(",")) return null;
@@ -459,7 +504,8 @@ function formatPlain(
 }
 
 /**
- * Insert the locale's thousands separator into a plain integer string.
+ * Insert the locale's thousands separator into a plain integer string, in the
+ * locale's groups (`1,234,567`; `12,34,567` in en-IN).
  * Pure string-based — no float math, handles arbitrary length.
  */
 export function groupInteger(integer: string, locale?: string): string {
@@ -468,9 +514,11 @@ export function groupInteger(integer: string, locale?: string): string {
   if (integer.length <= 3) return integer;
   const out: string[] = [];
   let i = integer.length;
-  while (i > 3) {
-    out.unshift(integer.slice(i - 3, i));
-    i -= 3;
+  let size = 3;
+  while (i > size) {
+    out.unshift(integer.slice(i - size, i));
+    i -= size;
+    size = secondaryGroupSize(locale);
   }
   out.unshift(integer.slice(0, i));
   return out.join(sep);

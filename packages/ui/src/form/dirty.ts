@@ -9,8 +9,8 @@ import type { FormFieldChange } from "./diff";
  * `path + "."`:
  *
  * - scalar / leaf field (incl. nested `address.city`) → exact match.
- * - object / section container → no entry at its own path, only its leaves →
- *   matched by the PREFIX branch.
+ * - object / section container → its changed leaves, matched by the PREFIX
+ *   branch; a removed object has one entry at its own path → exact match.
  * - whole-array field → one entry at the array root → exact match.
  * - a field rendered for an array-ITEM leaf (e.g. `items.0.qty`) → NOT detectable:
  *   the array diff emits a single whole-array change at the array root, never

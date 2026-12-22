@@ -3,6 +3,7 @@ import type { FormDef } from "./types";
 import { type FormDiffOptions, type FormFieldChange, buildFormDiff, deepEqual } from "./diff";
 import { applyFormChanges } from "./apply";
 import { deepClone } from "./clone";
+import { isPathDirty } from "./dirty";
 import { resolveOriginalProp } from "./create-form-def";
 import { getByPath, setByPath } from "./path-utils";
 
@@ -31,8 +32,8 @@ export interface FormRebaseResult {
   next: Record<string, unknown>;
   /**
    * Paths that were changed on both sides to different values (same-path
-   * conflicts), plus ancestor paths whose subtree upstream cleared while local
-   * still edited a leaf under it (ancestor-clear conflicts). De-duplicated.
+   * conflicts), plus paths of an object one side cleared while the other changed
+   * something under it (ancestor-clear conflicts). De-duplicated.
    */
   conflicts: string[];
   /**
@@ -87,46 +88,68 @@ export function buildFormRebase(
   // c. Start from a clone of upstream — untouched fields already carry U's value.
   const next = deepClone(upstream);
 
-  // Collected WITH duplicates (one cleared ancestor is hit once per leaf beneath
+  // Collected WITH duplicates (one cleared ancestor is hit once per change beneath
   // it); de-duplicated in a single pass at the return (insertion order kept).
   const conflicts: string[] = [];
 
   // d. Reapply each local change onto `next`, classifying conflicts.
-  for (const lc of local) {
-    // ANCESTOR-CLEAR (checked FIRST): upstream nulled a parent object/array that
-    // local edited a leaf under. This DOMINATES any same-path upstream entry,
-    // because a wholesale parent clear in `buildFormDiff` ALSO emits per-leaf
-    // `set → undefined` changes (the recursion records each leaf even though the
-    // patch is a single `parent: null`). Treating those as same-path conflicts
-    // would mis-record the conflict at the leaf and try to set a leaf into a
-    // cleared parent — forging a partial object. Conflict at the cleared
-    // ANCESTOR instead (the whole subtree), recorded once per ancestor.
-    const clearedAncestor = findClearedAncestor(lc.path, baseline, upstream);
-    if (clearedAncestor !== undefined) {
-      conflicts.push(clearedAncestor);
+  for (const change of local) {
+    // UPSTREAM ANCESTOR-CLEAR (checked FIRST): upstream nulled a parent
+    // object/array that local edited something under. A leaf set into a cleared
+    // parent would forge a partial object, so the conflict is the cleared
+    // ANCESTOR — the whole subtree, recorded once per ancestor.
+    // Unless local removed that object too, or one around it.
+    const clearedUpstream = findUnsetAncestor(change.path, baseline, upstream);
+    const clearedLocally = findUnsetAncestor(change.path, baseline, current);
+    if (
+      clearedUpstream !== undefined &&
+      (clearedLocally === undefined || clearedLocally.length > clearedUpstream.length)
+    ) {
+      conflicts.push(clearedUpstream);
       if (conflictMode === "ours") {
         // Restore the WHOLE local subtree (no partials).
-        setByPath(next, clearedAncestor, deepClone(getByPath(current, clearedAncestor)));
+        setByPath(next, clearedUpstream, deepClone(getByPath(current, clearedUpstream)));
       }
       // 'theirs' → leave upstream's null. Either way, skip the per-leaf reapply.
       continue;
     }
 
-    const uc = upstreamByPath.get(lc.path);
+    // LOCAL ANCESTOR-CLEAR, the mirror: the user removed a whole object. The
+    // diff reports it at the object's path; an object rendered inline is no
+    // field of its own, so its removal shows as its leaves — taken as one here.
+    const lc: FormFieldChange =
+      clearedLocally === undefined
+        ? change
+        : {
+            path: clearedLocally,
+            kind: "set",
+            before: getByPath(baseline, clearedLocally),
+            after: getByPath(current, clearedLocally),
+          };
 
-    // SAME-PATH: only a CONFLICT when the two sides landed DIFFERENT values.
-    // Equal after-values on both sides (by the field's type: a `decimal` "36.00"
+    // BOTH SIDES touched the path — or upstream something inside the object
+    // local removed. Only a CONFLICT when the two sides landed DIFFERENT
+    // values. Equal after-values (by the field's type: a `decimal` "36.00"
     // equals "36") are NOT a conflict — `next` already holds upstream's value
     // from the clone, so nothing to reapply.
-    if (uc !== undefined) {
-      if (deepEqual(lc.after, uc.after, changeType(def, lc.path))) continue;
+    if (isPathDirty(upstreamChanges, lc.path)) {
+      const uc = upstreamByPath.get(lc.path);
+      const theirs = uc ? uc.after : getByPath(upstream, lc.path);
+      if (deepEqual(lc.after, theirs, changeType(def, lc.path))) continue;
       conflicts.push(lc.path);
-      if (conflictMode === "ours") reapply(def, next, lc);
       // 'theirs' → leave `next` at upstream's value (already in the clone).
+      if (conflictMode === "theirs") continue;
+    }
+
+    // Inside an object local added and upstream holds none of: it goes in WHOLE.
+    // Its `""` leaves are no change (`""` over unset), so the list lacks them.
+    const added = findUnsetAncestor(lc.path, current, baseline, upstream);
+    if (added !== undefined) {
+      setByPath(next, added, deepClone(getByPath(current, added)));
       continue;
     }
 
-    // OTHERWISE: local-only change with parent intact — reapply onto `next`.
+    // Local-only change, or 'ours' — reapply onto `next`.
     reapply(def, next, lc);
   }
 
@@ -164,14 +187,15 @@ function changeType(def: FormDef, path: string): TAtscriptAnnotatedType | undefi
 
 /**
  * Returns the SHALLOWEST strict ancestor of `leafPath` that was an object/array
- * in `baseline` but is `null`/`undefined` in `upstream` (upstream cleared the
- * subtree), or `undefined` when no ancestor was cleared. The leaf path itself is
- * never considered an ancestor.
+ * in `holder` but is `null`/`undefined` in every one of `sides`, or `undefined`
+ * when there is none: with `holder` the baseline, `side` cleared the subtree; with
+ * `holder` the current data, it was added. The leaf path itself is never
+ * considered an ancestor.
  */
-function findClearedAncestor(
+function findUnsetAncestor(
   leafPath: string,
-  baseline: Record<string, unknown>,
-  upstream: Record<string, unknown>,
+  holder: Record<string, unknown>,
+  ...sides: Record<string, unknown>[]
 ): string | undefined {
   if (!leafPath.includes(".")) return undefined;
   const segs = leafPath.split(".");
@@ -180,11 +204,10 @@ function findClearedAncestor(
   // wholesale-cleared outer object is recorded once for every leaf beneath it.
   for (let i = 0; i < segs.length - 1; i++) {
     acc = acc ? `${acc}.${segs[i]}` : segs[i]!;
-    const base = getByPath(baseline, acc);
-    // Object OR array — a cleared subtree of either kind counts as an ancestor.
-    if (typeof base !== "object" || base === null) continue;
-    const up = getByPath(upstream, acc);
-    if (up === null || up === undefined) return acc;
+    const held = getByPath(holder, acc);
+    // Object OR array — a subtree of either kind counts as an ancestor.
+    if (typeof held !== "object" || held === null) continue;
+    if (sides.every((side) => (getByPath(side, acc) ?? null) === null)) return acc;
   }
   return undefined;
 }

@@ -34,6 +34,36 @@ export interface RebaseNestedForm {
     address?: RebaseAddr
 }
 
+/// An optional object two levels deep, with an optional leaf and an array:
+/// removing it must take every part along, a stored `null` leaf included.
+@meta.label 'Geo'
+type RebaseGeo = {
+    lat: number
+    lng?: number
+}
+
+@meta.label 'Site'
+type RebaseSite = {
+    street: string
+    zip?: string
+    tags: string[]
+    geo?: RebaseGeo
+}
+
+export interface RebaseClearForm {
+    name: string
+
+    site?: RebaseSite
+
+    /// Rendered inline (no `@ui.*` / `@meta.label`): no field of its own.
+    box?: {
+        width: number
+        note?: string
+    }
+
+    codes?: string[]
+}
+
 // ── Keyed array ──────────────────────────────────────────────
 
 /// Array item with a @expect.array.key on `sku`.

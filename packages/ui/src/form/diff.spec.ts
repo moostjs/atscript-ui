@@ -35,6 +35,10 @@ import {
   UniqueArrayForm,
   UnsetForm,
   VersionedForm,
+  CreatedMergeForm,
+  NavArraysForm,
+  NestedSecretForm,
+  OptionalArraysForm,
 } from "../__tests__/fixtures/form-diff.as";
 import { CountedRow, StampedRow } from "../__tests__/fixtures/update-stamps.as";
 
@@ -213,6 +217,10 @@ describe("buildFormDiff — nested objects (@db.patch.strategy 'merge')", () => 
     const r = buildFormDiff(def, baseline, current);
 
     expect(r.patch).toEqual({ profile: null });
+    // One change for the object, not one per leaf.
+    expect(r.changes).toEqual([
+      { path: "profile", kind: "set", before: baseline.value.profile, after: undefined },
+    ]);
   });
 
   // No leaf differs (every one is unset on both sides), yet the object goes
@@ -1483,7 +1491,7 @@ describe("buildFormDiff — a partial object only where the merge strategy appli
       "an object field cleared inside a dissolved replace object → the whole dissolved object without it",
       { box: { label: "L" } },
       { box: { label: "L" } },
-      ["box.geo.lat", "box.geo.lng"],
+      ["box.geo"],
     ],
     [
       "an object field inside a dissolved merge object → the dissolved object partial, the replace object whole",
@@ -1864,5 +1872,151 @@ describe("buildFormDiff — combined form", () => {
     );
     expect(r.isDirty).toBe(false);
     expect(r.patch).toEqual({});
+  });
+});
+
+/** A stored row of `OptionalArraysForm`. */
+const storedArrays = () => ({
+  plain: ["a"],
+  unique: ["a"],
+  keyed: [{ sku: "A", qty: 1 }],
+  nullable: ["a"],
+  required: ["a"],
+  mergedBox: { label: "M", codes: ["a"] },
+});
+
+describe("buildFormDiff — an optional array, cleared vs emptied", () => {
+  const def = createFormDef(OptionalArraysForm, { mode: "edit" });
+  const diff = (edit: Record<string, unknown>) =>
+    buildFormDiff(def, wrap(storedArrays()), wrap({ ...storedArrays(), ...edit }));
+
+  // WHY: a cleared array was sent as `{ $replace: [] }` (keyed: `$remove`), which the db refuses
+  // under `@expect.minLength` although the form itself reports no error.
+  it.each(["plain", "unique", "keyed", "nullable"])("%s cleared → null", (key) => {
+    for (const unset of key === "nullable" ? [null] : [undefined, null]) {
+      const r = diff({ [key]: unset });
+      expect(r.patch).toStrictEqual({ [key]: null });
+      expect(r.changes.map((c) => c.path)).toEqual([key]);
+      expect(rejectedPaths(OptionalArraysForm, r.patch)).toEqual([]);
+    }
+  });
+
+  it("cleared inside a merge object → null in the partial", () => {
+    const { patch } = diff({ mergedBox: { label: "M" } });
+    expect(patch).toStrictEqual({ mergedBox: { codes: null } });
+    expect(rejectedPaths(OptionalArraysForm, patch)).toEqual([]);
+  });
+
+  it("emptied to [] keeps the array operations", () => {
+    expect(diff({ plain: [] }).patch).toStrictEqual({ plain: { $replace: [] } });
+    expect(diff({ unique: [] }).patch).toStrictEqual({ unique: { $remove: ["a"] } });
+    expect(diff({ keyed: [] }).patch).toStrictEqual({ keyed: { $remove: [{ sku: "A" }] } });
+  });
+
+  it("a required array is never null", () => {
+    expect(diff({ required: undefined }).patch).toStrictEqual({ required: { $replace: [] } });
+  });
+});
+
+describe("buildFormDiff — a merge object created from nothing", () => {
+  const def = createFormDef(CreatedMergeForm, { mode: "edit" });
+
+  // WHY: only the leaves that "changed" went out, and `""` over unset is no change: the db stored
+  // `note: null` in a required text.
+  it.each([
+    ["a field of its own", "profile"],
+    ["rendered inline", "box"],
+  ])("%s → sent whole, with a required text left empty", (_name, key) => {
+    const created = { street: "Main", note: "" };
+    for (const unset of [null, undefined]) {
+      const { patch } = buildFormDiff(
+        def,
+        wrap({ name: "Co", [key]: unset }),
+        wrap({ name: "Co", [key]: created }),
+      );
+      expect(patch).toStrictEqual({ [key]: created });
+      expect(rejectedPaths(CreatedMergeForm, patch)).toEqual([]);
+    }
+  });
+
+  it("nested in a stored one → the inner object whole in the partial", () => {
+    const profile = { street: "Main", note: "n", tags: ["a"] };
+    const home = { street: "Side", note: "" };
+    const { patch } = buildFormDiff(
+      def,
+      wrap({ profile }),
+      wrap({ profile: { ...profile, home } }),
+    );
+    expect(patch).toStrictEqual({ profile: { home } });
+  });
+
+  it("a stored one still goes out in part", () => {
+    const { patch } = buildFormDiff(
+      def,
+      wrap({ box: { street: "Main", note: "n" } }),
+      wrap({ box: { street: "Side", note: "n" } }),
+    );
+    expect(patch).toStrictEqual({ box: { street: "Side" } });
+  });
+});
+
+// The db keeps a write-only leaf the patch leaves out, and clears it on `null`.
+describe("buildFormDiff — a write-only leaf in a replace object", () => {
+  const def = createFormDef(NestedSecretForm, { mode: "edit" });
+  const patchOf = (smtp: Record<string, unknown>) =>
+    buildFormDiff(def, wrap({ smtp: { host: "a" } }), wrap({ smtp })).patch;
+
+  it("untouched → the sibling's edit leaves it out", () => {
+    expect(patchOf({ host: "b" })).toStrictEqual({ smtp: { host: "b" } });
+  });
+
+  it("typed into → sent with the object; typed and emptied again → no change", () => {
+    expect(patchOf({ host: "a", password: "s" })).toStrictEqual({
+      smtp: { host: "a", password: "s" },
+    });
+    expect(patchOf({ host: "a", password: undefined })).toStrictEqual({});
+  });
+
+  it("emptied again beside an edited sibling → no value for it on the wire", () => {
+    expect(JSON.stringify(patchOf({ host: "b", password: undefined }))).toBe(
+      '{"smtp":{"host":"b"}}',
+    );
+  });
+});
+
+describe("buildFormDiff — an optional navigation array, cleared", () => {
+  // WHY: related rows are no column: the db refuses `null` for them ("Cannot process null
+  // navigation property"), so Clear + Save failed.
+  it.each([
+    ["@db.rel.from", "lines", [{ id: 1, text: "x" }]],
+    ["@db.rel.via", "tags", [{ id: 1, name: "x" }]],
+  ])("%s → the array operator, never null", (_name, key, rows) => {
+    const def = createFormDef(NavArraysForm, { mode: "edit" });
+    for (const unset of [undefined, null]) {
+      const { patch } = buildFormDiff(
+        def,
+        wrap({ id: 1, [key]: rows }),
+        wrap({ id: 1, [key]: unset }),
+      );
+      expect(patch).toStrictEqual({ [key]: { $replace: [] } });
+      expect(rejectedPaths(NavArraysForm, { id: 1, ...patch })).toEqual([]);
+    }
+  });
+});
+
+describe("buildFormDiff — an optional merge object rendered inline, gone as a whole", () => {
+  // WHY: its cleared leaves went out one by one, a required one as `null`, which the db refuses.
+  it("→ null for the object", () => {
+    const def = createFormDef(CreatedMergeForm, { mode: "edit" });
+    const box = { street: "Main", note: "n" };
+    for (const unset of [undefined, null]) {
+      const { patch } = buildFormDiff(
+        def,
+        wrap({ name: "Co", box }),
+        wrap({ name: "Co", box: unset }),
+      );
+      expect(patch).toStrictEqual({ box: null });
+      expect(rejectedPaths(CreatedMergeForm, patch)).toEqual([]);
+    }
   });
 });

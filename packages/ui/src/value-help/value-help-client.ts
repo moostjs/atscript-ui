@@ -119,7 +119,12 @@ function sharedQuery(
   if (key === undefined) return run();
   const byKey = clientStore(client).searches;
   const hit = byKey.get(key);
-  if (hit && (hit.settledAt === undefined || now() - hit.settledAt < cacheTtl)) return hit.promise;
+  const time = now();
+  const live = ({ settledAt }: SharedSearch) =>
+    settledAt === undefined || time - settledAt < cacheTtl;
+  if (hit && live(hit)) return hit.promise;
+  // Every search term is a key of its own: none outlives its use.
+  for (const [k, old] of byKey) if (!live(old)) byKey.delete(k);
   const entry: SharedSearch = {
     promise: run().then(
       (items) => {
@@ -159,7 +164,8 @@ export class ValueHelpClient {
    * Search the target with value-help semantics.
    *
    * - If target is searchable → sends `$search` (server full-text)
-   * - If not searchable → sends `$or` regex across select fields + exact PK match
+   * - If not searchable → sends `$or` regex across select fields + exact PK match,
+   *   of the fields the server filters
    */
   async search(
     resolved: ResolvedValueHelp,
@@ -184,8 +190,9 @@ export class ValueHelpClient {
         // description — never the columns or fill targets) + exact match on the value key
         const keyField = valueField ?? resolved.primaryKeys[0] ?? resolved.labelField;
         const fields = computeSelectFields(resolved, mode, valueField);
-        const search = buildOrFilter(text, fields, keyField, resolved.targetType);
-        // Text no field can match (a name against a numeric dictionary): nothing to ask.
+        const search = buildOrFilter(text, fields, keyField, resolved);
+        // Text no field can match (a name against a numeric dictionary, or none the
+        // server filters): nothing to ask.
         if (!search) return { items: [] };
         filter = mergeFilters(scope, search);
       }
@@ -247,7 +254,9 @@ const TEXT_MATCHED: ReadonlySet<ColumnValueKind | undefined> = new Set<ColumnVal
  * a case-insensitive prefix `$regex` on each field the server matches text
  * against, and an exact match on the key — typed by the key's storage kind, and
  * only when `text` is a value of it (the server refuses `"Acme"` against a
- * numeric key, and the whole `$or` with it). `undefined` when no condition is
+ * numeric key, and the whole `$or` with it). Only fields `/meta` lists as
+ * filterable (when it marks any), with the operator sent (`filterOps`), take
+ * part, for the same reason. `undefined` when no condition is
  * left. A field `targetType` does not describe keeps the old typing: regex, and
  * a number key when the text is one.
  */
@@ -255,22 +264,25 @@ function buildOrFilter(
   text: string,
   fields: string[],
   keyField: string,
-  targetType: TAtscriptAnnotatedType | undefined,
+  { targetType, filterableFields, filterOps }: ResolvedValueHelp,
 ): Record<string, unknown> | undefined {
   const props = (targetType?.type as { props?: Map<string, TAtscriptAnnotatedType> } | undefined)
     ?.props;
   const escaped = escapeRegex(text);
   const conditions: Record<string, unknown>[] = [];
+  const takes = (field: string, op: string) =>
+    (filterableFields.length === 0 || filterableFields.includes(field)) &&
+    (filterOps?.[field]?.includes(op) ?? true);
 
   for (const field of fields) {
-    if (field === keyField) continue;
+    if (field === keyField || !takes(field, "$regex")) continue;
     const prop = props?.get(field);
     if (!prop || TEXT_MATCHED.has(inferValueKind(prop))) {
       conditions.push({ [field]: { $regex: `/^${escaped}/i` } });
     }
   }
 
-  const key = keyComparand(text, props?.get(keyField));
+  const key = takes(keyField, "$eq") ? keyComparand(text, props?.get(keyField)) : undefined;
   if (key !== undefined) conditions.push({ [keyField]: key });
 
   return conditions.length > 0 ? { $or: conditions } : undefined;

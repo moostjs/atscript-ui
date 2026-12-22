@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 import { createFormDef } from "./create-form-def";
 import { buildFormDiff } from "./diff";
 import { buildFormRebase } from "./rebase";
+import { getFormValidator } from "./validate";
 import {
   RebaseArrayForm,
+  RebaseClearForm,
   RebaseComboForm,
   RebaseDecimalForm,
   RebaseNestedForm,
   RebaseScalarForm,
 } from "../__tests__/fixtures/form-rebase.as";
+import { CreatedMergeForm } from "../__tests__/fixtures/form-diff.as";
 
 /** Wrap domain data as the form-data container expected by getByPath. */
 function wrap<T>(value: T): { value: T } {
@@ -295,6 +298,161 @@ describe("buildFormRebase — ancestor-clear", () => {
     // Ancestor recorded ONCE despite two edited leaves.
     expect(r.conflicts).toEqual(["address"]);
     expect(r.next.value).toEqual({ name: "Co", address: { street: "2 Main", city: "Boston" } });
+  });
+});
+
+// ── Local clear of an object ─────────────────────────────────
+
+describe("buildFormRebase — an object the user removed", () => {
+  const def = createFormDef(RebaseClearForm, { mode: "edit" });
+  const site = { street: "1 Main", zip: null, tags: ["a"], geo: { lat: 1, lng: null } };
+  const box = { width: 3, note: null };
+  const row = () => ({ name: "Co", site, box, codes: ["x"] });
+  const rebase = (
+    local: Record<string, unknown>,
+    upstream: Record<string, unknown>,
+    conflict: "ours" | "theirs" = "ours",
+  ) =>
+    buildFormRebase(
+      def,
+      wrap(row()),
+      wrap({ ...row(), ...local }),
+      wrap({ ...row(), ...upstream }),
+      { conflict },
+    );
+
+  // WHY: the clear was replayed leaf by leaf, so the unset leaves stayed (`site: { zip: null }`)
+  // and the form was invalid, or saved an object of nulls.
+  it.each(["ours", "theirs"] as const)(
+    "an unrelated upstream edit → the whole object stays removed, no conflict (%s)",
+    (conflict) => {
+      const r = rebase({ site: undefined }, { name: "New" }, conflict);
+      expect(r.conflicts).toEqual([]);
+      expect(r.next.value).toStrictEqual({ name: "New", box, codes: ["x"] });
+      expect(r.reapplied).toEqual([{ path: "site", kind: "set", before: site, after: undefined }]);
+      expect(getFormValidator(def)({ data: r.next.value as Record<string, unknown> })).toEqual({});
+    },
+  );
+
+  it.each([
+    ["a leaf", { ...site, street: "2 Main" }],
+    ["an array", { ...site, tags: ["a", "b"] }],
+    ["an object two levels down", { ...site, geo: { lat: 9, lng: null } }],
+    ["the removal of an inner object", { ...site, geo: null }],
+  ])("upstream changed %s inside it → one conflict at the object", (_name, changed) => {
+    const ours = rebase({ site: undefined }, { site: changed });
+    expect(ours.conflicts).toEqual(["site"]);
+    expect(ours.next.value).toStrictEqual({ name: "Co", box, codes: ["x"] });
+    expect(buildFormDiff(def, wrap({ ...row(), site: changed }), ours.next).patch).toEqual({
+      site: null,
+    });
+
+    const theirs = rebase({ site: undefined }, { site: changed }, "theirs");
+    expect(theirs.conflicts).toEqual(["site"]);
+    expect(theirs.next.value).toEqual({ ...row(), site: changed });
+    expect(theirs.reapplied).toEqual([]);
+  });
+
+  it("an inner object removed, a sibling leaf edited upstream → both survive", () => {
+    const r = rebase({ site: { ...site, geo: undefined } }, { site: { ...site, street: "2" } });
+    expect(r.conflicts).toEqual([]);
+    expect(r.next.value).toStrictEqual({
+      ...row(),
+      site: { street: "2", zip: null, tags: ["a"] },
+    });
+  });
+
+  it("an inner object removed, the outer one removed upstream → conflict at the outer one", () => {
+    const local = { site: { ...site, geo: undefined } };
+    const ours = rebase(local, { site: null });
+    expect(ours.conflicts).toEqual(["site"]);
+    expect(ours.next.value).toEqual({ ...row(), ...local });
+    expect(rebase(local, { site: null }, "theirs").next.value).toEqual({ ...row(), site: null });
+  });
+
+  it("removed on both sides → no conflict", () => {
+    const r = rebase({ site: undefined }, { site: null });
+    expect(r.conflicts).toEqual([]);
+    expect(r.reapplied).toEqual([]);
+  });
+
+  it("an object rendered inline follows the same rule", () => {
+    const kept = rebase({ box: null }, { name: "New" });
+    expect(kept.conflicts).toEqual([]);
+    expect(kept.next.value).toEqual({ ...row(), name: "New", box: null });
+
+    const ours = rebase({ box: null }, { box: { width: 4, note: "n" } });
+    expect(ours.conflicts).toEqual(["box"]);
+    expect(ours.next.value).toEqual({ ...row(), box: null });
+    const theirs = rebase({ box: null }, { box: { width: 4, note: "n" } }, "theirs");
+    expect(theirs.conflicts).toEqual(["box"]);
+    expect(theirs.next.value).toEqual({ ...row(), box: { width: 4, note: "n" } });
+
+    expect(rebase({ box: null }, { box: null }).conflicts).toEqual([]);
+  });
+
+  it("an array removed → kept removed; a conflict only when upstream changed it", () => {
+    const kept = rebase({ codes: undefined }, { name: "New" });
+    expect(kept.conflicts).toEqual([]);
+    expect(kept.next.value).toEqual({ name: "New", site, box });
+
+    const ours = rebase({ codes: undefined }, { codes: ["x", "y"] });
+    expect(ours.conflicts).toEqual(["codes"]);
+    expect(ours.next.value).toEqual({ name: "Co", site, box });
+    const theirs = rebase({ codes: undefined }, { codes: ["x", "y"] }, "theirs");
+    expect(theirs.next.value).toEqual({ ...row(), codes: ["x", "y"] });
+  });
+});
+
+// ── Local creation of an object ──────────────────────────────
+
+describe("buildFormRebase — an object the user added", () => {
+  const def = createFormDef(CreatedMergeForm, { mode: "edit" });
+  const added = { street: "Main", note: "" };
+  const stored = { street: "Main", note: "n", tags: ["a"] };
+
+  // WHY: only the leaves listed as changed were replayed, and `""` over unset is no change: the
+  // required `note` was lost and the form turned invalid.
+  it.each([
+    ["a field of its own", { profile: null }, { profile: added }],
+    ["rendered inline", { box: null }, { box: added }],
+    ["inside a stored one", { profile: stored }, { profile: { ...stored, home: added } }],
+  ])("%s → kept whole, its empty required text included", (_name, base, edit) => {
+    const baseline = wrap({ name: "Co", ...base });
+    const current = wrap({ name: "Co", ...edit });
+    for (const conflict of ["ours", "theirs"] as const) {
+      const r = buildFormRebase(def, baseline, current, wrap({ name: "New", ...base }), {
+        conflict,
+      });
+      expect(r.conflicts).toEqual([]);
+      expect(r.next.value).toStrictEqual({ name: "New", ...edit });
+      expect(getFormValidator(def)({ data: r.next.value as Record<string, unknown> })).toEqual({});
+    }
+  });
+
+  // WHY: only the shallowest added object was looked at, so one inside an object upstream added too
+  // was replayed by its leaves and lost its empty required text.
+  it("inside an object both sides added → the inner one, which upstream lacks, whole", () => {
+    const theirs = { street: "Side", note: "t" };
+    const r = buildFormRebase(
+      def,
+      wrap({ name: "Co", profile: null }),
+      wrap({ name: "Co", profile: { ...theirs, home: added } }),
+      wrap({ name: "Co", profile: theirs }),
+    );
+    expect(r.conflicts).toEqual([]);
+    expect(r.next.value).toEqual({ name: "Co", profile: { ...theirs, home: added } });
+  });
+
+  it("added on both sides → merged by leaf, as before", () => {
+    const r = buildFormRebase(
+      def,
+      wrap({ name: "Co", box: null }),
+      wrap({ name: "Co", box: added }),
+      wrap({ name: "Co", box: { street: "Side", note: "theirs" } }),
+    );
+    expect(r.conflicts).toEqual(["box.street"]);
+    expect(r.next.value).toEqual({ name: "Co", box: { street: "Main", note: "theirs" } });
   });
 });
 

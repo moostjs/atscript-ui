@@ -29,6 +29,11 @@ export interface DistinctValuesOptions {
    * `decimal` / `long` value is sent as text.
    */
   valueKind?: ColumnValueKind;
+  /**
+   * The field may be empty: the group of empty rows is left out by the query
+   * (`$exists`), so a page holds `limit` values and the next starts after them.
+   */
+  nullable?: boolean;
   /** Extra scope AND'd into the query (e.g. the table's `forceFilters`). */
   filter?: FilterExpr;
 }
@@ -74,6 +79,8 @@ export async function fetchDistinctValues(
     } else {
       search = { [field]: { $regex: `/^${escapeRegex(text)}/i` } } as FilterExpr;
     }
+  } else if (opts.nullable) {
+    search = { [field]: { $exists: true } } as FilterExpr;
   }
   const filter = mergeFilters(opts.filter, search);
 
@@ -134,11 +141,14 @@ const PAGE1_TTL_MS = 30_000;
  * built with `opts.clientFactory` (the table's).
  */
 export function createDistinctPager(
-  column: Pick<ColumnDef, "distinct" | "sortable" | "valueKind">,
+  column: Pick<ColumnDef, "distinct" | "sortable" | "valueKind"> &
+    Partial<Pick<ColumnDef, "nullable" | "filterOps">>,
   opts: DistinctPagerOptions = {},
 ): DistinctPager {
   const { url, field } = column.distinct!;
   const paged = column.sortable;
+  // Only where the server filters the column by emptiness: a refused `$exists` would decline the picker.
+  const nullable = column.nullable && (column.filterOps?.includes("$exists") ?? true);
   // `store`: the client's value-help store the page was read under — a data drop replaces it
   const page1 = new Map<
     string,
@@ -157,6 +167,7 @@ export function createDistinctPager(
         skip,
         sortable: paged,
         valueKind: column.valueKind,
+        nullable,
         filter: scope,
       });
 
