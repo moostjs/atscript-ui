@@ -1,0 +1,168 @@
+@meta.label 'Profile'
+export interface ProfileForm {
+    @meta.label 'Name'
+    @meta.required 'Name is required'
+    @meta.description 'As in your passport'
+    name: string
+
+    @meta.label 'About you'
+    @ui.form.type 'textarea'
+    @ui.form.placeholder 'A few words'
+    about?: string
+
+    @meta.label 'Seats'
+    seats: number
+
+    @meta.label 'Weight'
+    @ui.form.suffix 'kg'
+    weight?: number
+
+    @meta.label 'Price'
+    @ui.form.prefix '$'
+    price?: decimal
+
+    @meta.label 'Born'
+    @ui.form.type 'date'
+    born?: string
+
+    @meta.label 'Newsletter'
+    newsletter: boolean
+
+    @meta.label 'Plan'
+    @ui.form.type 'select'
+    @ui.form.options 'Free', 'free'
+    @ui.form.options 'Paid', 'paid'
+    plan: string
+
+    @meta.label 'Size'
+    @ui.form.type 'radio'
+    size: 'S' | 'M' | 'L'
+
+    @meta.label 'Nickname'
+    @ui.form.optionalMode 'technical'
+    nickname?: string
+
+    @meta.label 'Fixed'
+    @meta.readonly
+    fixed: string
+
+    @meta.label 'Address'
+    address: {
+        @meta.label 'City'
+        @meta.required 'City is required'
+        city: string
+    }
+
+    @meta.label 'Billing'
+    billing?: {
+        @meta.label 'Company'
+        company: string
+    }
+
+    @ui.form.pushDown
+    @ui.form.attr 'text', 'Need help?'
+    @ui.form.action 'help', 'Ask us'
+    help: ui.action
+}
+
+export interface SeatForm {
+    @meta.label 'Seats'
+    @ui.form.suffix 'pcs'
+    seats: number
+
+    @meta.label 'Price'
+    price: decimal
+}
+
+export interface TwoFieldsForm {
+    @meta.label 'First'
+    @meta.required 'First is required'
+    first: string
+
+    @meta.label 'Second'
+    second: string
+}
+
+export interface TeamForm {
+    @meta.label 'Members'
+    @ui.form.label.singular 'member'
+    members: {
+        @meta.label 'Name'
+        @meta.required 'Name is required'
+        name: string
+
+        @meta.label 'Shift'
+        @ui.form.type 'radio'
+        shift: 'day' | 'night'
+
+        @meta.label 'Phones'
+        @ui.form.label.singular 'phone'
+        phones: string[]
+    }[]
+}
+
+export interface ListsForm {
+    @meta.label 'Words'
+    @ui.form.label.singular 'word'
+    @expect.maxLength 3
+    words: string[]
+
+    @meta.label 'Notes'
+    @ui.form.label.singular 'note'
+    notes?: string[]
+
+    @meta.label 'Entries'
+    @ui.form.label.singular 'entry'
+    entries: (string | number)[]
+
+    @meta.label 'Place'
+    place?: [number, number]
+
+    @meta.label 'Reference'
+    reference?: string | number
+}
+
+export interface PickersForm {
+    @meta.label 'Fruit'
+    @ui.form.options 'Apple', 'apple'
+    @ui.form.options 'Apricot', 'apricot'
+    @ui.form.options 'Banana', 'banana'
+    @ui.form.options 'Cherry', 'cherry'
+    fruit: string[]
+
+    @meta.label 'Tags'
+    @ui.form.type 'tags'
+    @expect.array.uniqueItems
+    tags: string[]
+
+    @meta.label 'Country'
+    @ui.form.type 'ref'
+    country?: string
+
+    @meta.label 'Title'
+    title: string
+}
+
+export interface HiddenForm {
+    @meta.label 'Code'
+    @meta.required 'Code is missing'
+    @ui.form.hidden
+    code: string
+
+    @meta.label 'Kind'
+    kind: string
+
+    @meta.label 'Details'
+    @ui.form.fn.hidden '(v, data) => data.kind !== "long"'
+    details: string
+}
+
+export interface CustomForm {
+    @meta.label 'Stars'
+    @ui.form.component 'stars'
+    stars: number
+
+    @meta.label 'Unknown'
+    @ui.form.component 'nobody'
+    unknown: string
+}

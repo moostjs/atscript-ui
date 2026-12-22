@@ -1,0 +1,111 @@
+import { createContext, use, useMemo, useState, type ReactNode } from "react";
+import {
+  getUiTexts,
+  type ClientFactory,
+  type UiT,
+  type UiTexts,
+  type UiTranslate,
+} from "@atscript/ui";
+import {
+  createAppTexts,
+  createValueHelpTexts,
+  type AsServedTexts,
+  type UseValueHelpTextsReturn,
+} from "@atscript/ui-core/locale";
+import { computed, type ComputedRef } from "@atscript/ui-core/reactivity";
+import { Start, useLive, useTracked } from "./use-tracked";
+
+export { getAsServedTexts, type AsServedTexts } from "@atscript/ui-core/locale";
+
+interface LocaleContextValue {
+  texts: UiTexts;
+  /** A new object whenever a text may read differently. */
+  revision: ComputedRef<object>;
+}
+
+const LocaleContext = createContext<LocaleContextValue | null>(null);
+const NO_REVISION = computed(() => ({}));
+
+export interface AsLocaleProviderProps {
+  /**
+   * The app's locale (BCP 47), for the built-in texts, the model's own texts and the numbers.
+   * Left out: the runtime's.
+   */
+  locale?: string;
+  /** The app's own translator, asked first. Return `undefined` for the built-in text. */
+  translate?: UiTranslate;
+  /** In the browser: the texts the server render used (`getAsServedTexts`), so that both show the same. */
+  served?: AsServedTexts;
+  /**
+   * On a server: any object made for this one render. It collects the texts the server served
+   * meanwhile; read them with `getAsServedTexts(ssrContext)` after the render.
+   */
+  ssrContext?: object;
+  children?: ReactNode;
+}
+
+/** The locale and the texts of the app: one, around everything. */
+export function AsLocaleProvider(props: AsLocaleProviderProps) {
+  const { locale, translate, served, ssrContext, children } = props;
+  const live = useLive({ locale, translate });
+  const [app] = useState(() => {
+    const appTexts = createAppTexts({
+      locale: () => live.locale,
+      translate: (id, params, at) => live.translate?.(id, params, at),
+      served,
+      ssrContext,
+    });
+    const revision = computed(() => ({
+      translate: live.translate,
+      texts: appTexts.revision.value,
+    }));
+    return { appTexts, context: { texts: appTexts.texts, revision } };
+  });
+  return (
+    <LocaleContext value={app.context}>
+      <Start unit={app.appTexts} />
+      {children}
+    </LocaleContext>
+  );
+}
+
+/**
+ * The app's texts for a unit of the core (`createForm`, `createValueHelp`), which follows them
+ * itself. In a component use {@link useAsLocale}: a text read here is not followed.
+ */
+export function useAsTexts(): UiTexts {
+  return use(LocaleContext)?.texts ?? getUiTexts();
+}
+
+export interface UseAsLocaleReturn {
+  /** The app's locale; `undefined` for the runtime's. */
+  locale: string | undefined;
+  /**
+   * A built-in text in the app's language: `t("UI_CANCEL")`, `t("UI_FORM_ADD", { item: "address" })`.
+   * The codes and their English texts are `AS_UI_MESSAGES` (`@atscript/ui/messages`).
+   */
+  t: UiT;
+}
+
+/** The app's locale and its texts. The component renders again when one of them changes. */
+export function useAsLocale(): UseAsLocaleReturn {
+  const provided = use(LocaleContext);
+  const texts = useAsTexts();
+  const revision = useTracked(provided?.revision ?? NO_REVISION);
+  // Another `t` when the texts changed, so that whatever was made with it is made again.
+  return useMemo(() => {
+    void revision;
+    return { locale: provided?.texts.locale(), t: (id, params) => texts.t(id, params) };
+  }, [provided, texts, revision]);
+}
+
+/**
+ * The texts of codes bound to a dictionary (`@ui.valueHelp`, a foreign key), for a view that is
+ * no form: `useTracked(() => texts.text(field, code))`. `clientFactory`: read when the view is
+ * mounted; the app-wide one without it.
+ */
+export function useValueHelpTexts(clientFactory?: ClientFactory): UseValueHelpTextsReturn {
+  const texts = useAsTexts();
+  const [help] = useState(() => createValueHelpTexts(texts, clientFactory));
+  return help;
+}

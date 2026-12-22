@@ -1,14 +1,14 @@
 import { globSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { parse, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 function scan(pkgRoot) {
-  const root = globSync("src/components/*.vue", { cwd: pkgRoot });
-  const defaults = globSync("src/components/defaults/*.vue", { cwd: pkgRoot });
+  const root = globSync("src/components/*.{vue,tsx}", { cwd: pkgRoot });
+  const defaults = globSync("src/components/defaults/*.{vue,tsx}", { cwd: pkgRoot });
   const entries = {};
   const seen = new Map();
-  for (const p of [...root, ...defaults].toSorted()) {
-    const name = basename(p, ".vue");
+  for (const p of [...root, ...defaults].toSorted((a, b) => a.localeCompare(b))) {
+    const { name } = parse(p);
     if (seen.has(name)) {
       throw new Error(`Naming collision for '${name}': ${seen.get(name)} vs ${p}`);
     }
