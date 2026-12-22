@@ -615,10 +615,14 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         setToken(undefined);
         if (link) {
           // The link has not been sent yet. Once stopped it waits for the next start.
-          if (stopped || signal.aborted) return abort();
+          if (stopped || signal.aborted) {
+            abort();
+            return;
+          }
           pendingLink = link;
           setToken(link);
-          return await send(body);
+          await send(body);
+          return;
         }
       }
       afterAnswer(usedLink, res);
@@ -659,7 +663,10 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
   async function start(input?: Record<string, unknown>): Promise<void> {
     if (startWaits()) await settleInFlight();
-    if (expired.value) return restart(input);
+    if (expired.value) {
+      await restart(input);
+      return;
+    }
     const link = readInitialToken() ?? restartLink;
     // The saved run's token, or the link until it is answered (a changed value
     // is a new link). Otherwise the run's own token goes: none once it is over.
@@ -740,8 +747,8 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
   async function retry(): Promise<void> {
     if (lastRequestBody && wfidName in lastRequestBody && startWaits()) await settleInFlight();
-    if (expired.value) return restart();
-    if (lastRequestBody) await post(lastRequestBody);
+    if (expired.value) await restart();
+    else if (lastRequestBody) await post(lastRequestBody);
   }
 
   const abort = () => abortController?.abort();
