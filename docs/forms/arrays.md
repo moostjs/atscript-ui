@@ -27,6 +27,10 @@ Four shapes show up in practice:
 4. **Union-item arrays** — `events: EventA | EventB[]`. Adding picks a
    variant; switching wipes the item data.
 
+After a remove, keyboard focus that was in the row or on its button moves to
+the first control of the next row, else of the one before it, else to the Add
+button.
+
 Plus the composition pattern: **nested arrays** — `team?: { name,
 members?: string[] }[]`.
 
@@ -224,6 +228,9 @@ array's, tuple's or union's — is locked without passing anything: `canAdd`
 and `canRemove` are `false`, and `addItem`, `removeItem` and `clear` do
 nothing. Pass a `ComputedRef<boolean>` as the second argument to lock it by
 your own rule instead.
+
+`removeItem` leaves focus alone: your component owns the DOM, so move it from
+the button that goes with the row.
 
 ## Phantom helpers
 

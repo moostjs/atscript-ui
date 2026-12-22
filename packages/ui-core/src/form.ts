@@ -69,6 +69,7 @@ export {
   createBusyFocus,
   focusFirstAfter,
   focusNewFocusableAfter,
+  removeRowKeepingFocus,
   resetKeepingFocus,
 } from "./form/focus";
 export {

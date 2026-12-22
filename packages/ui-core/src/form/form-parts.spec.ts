@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, reactive, ref, shallowRef } from "vue";
 import { createDropdown } from "./dropdown";
 import { createEditingHold, createFieldShell, type FieldShellProps } from "./field-shell";
-import { createBusyFocus } from "./focus";
+import { createBusyFocus, removeRowKeepingFocus } from "./focus";
 import { createSection } from "./section";
 import { createNestedSectionsStore } from "./sections-store";
 
@@ -83,6 +83,51 @@ describe("createBusyFocus", () => {
     expect(document.activeElement).toBe(input);
     stop();
     expect(listeners.size).toBe(0);
+  });
+});
+
+describe("removeRowKeepingFocus", () => {
+  const ROW = '<p><input readonly><input class="edit"><button class="x"></button></p>';
+  function setup(rows: string[]) {
+    const el = render(`${rows.join("")}<button class="add"></button>`);
+    const list = () => [...el.querySelectorAll("p")];
+    const add = el.querySelector<HTMLElement>(".add")!;
+    const remove = (index: number) =>
+      removeRowKeepingFocus(
+        () => list()[index]!.remove(),
+        index,
+        list,
+        () => add,
+      );
+    return { list, add, remove };
+  }
+
+  it("goes to the next row, else the one before, else the add button", async () => {
+    const { list, add, remove } = setup([ROW, ROW, ROW]);
+    const [first, , third] = list();
+    list()[1]!.querySelector<HTMLElement>(".x")!.focus();
+    await remove(1);
+    expect(document.activeElement).toBe(third!.querySelector(".edit"));
+    await remove(1);
+    expect(document.activeElement).toBe(first!.querySelector(".edit"));
+    await remove(0);
+    expect(document.activeElement).toBe(add);
+  });
+
+  it("skips a row without an editable control, and leaves a focus elsewhere alone", async () => {
+    const { list, remove } = setup([ROW, ROW, "<p><input readonly></p>"]);
+    const [first, second] = list();
+    second!.querySelector<HTMLElement>(".x")!.focus();
+    await remove(1);
+    expect(document.activeElement).toBe(first!.querySelector(".edit"));
+
+    const other = render("<input>").querySelector("input")!;
+    other.focus();
+    await remove(1);
+    expect(document.activeElement).toBe(other);
+    other.blur();
+    await remove(0);
+    expect(document.activeElement).toBe(document.body);
   });
 });
 

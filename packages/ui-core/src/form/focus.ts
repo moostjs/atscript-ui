@@ -115,6 +115,31 @@ export async function resetKeepingFocus(
 }
 
 /**
+ * Runs `remove`, which takes row `index` out of `rows()` (each row's element). When that removed
+ * the focused element and nothing else took focus, focus the first field control that takes it of
+ * the row now at `index`, else of the row before, else `fallback()` (the add button).
+ */
+export async function removeRowKeepingFocus(
+  remove: () => void,
+  index: number,
+  rows: () => readonly (Element | undefined)[],
+  fallback: () => HTMLElement | null | undefined,
+): Promise<void> {
+  const root = fallback()?.getRootNode() as Document | ShadowRoot | undefined;
+  const focused = root?.activeElement;
+  remove();
+  await nextTick();
+  const last = fallback();
+  if (!focused || focused.isConnected || !last || !focusFree(last)) return;
+  const taken = () => !focusFree(last);
+  const now = rows();
+  for (const row of [now[index], now[index - 1]]) {
+    if (row && focusFirstTaking(row.querySelectorAll(FIELD_CONTROL_SELECTOR), taken)) return;
+  }
+  last.focus();
+}
+
+/**
  * Keep keyboard focus in `root` across a busy phase that makes it `inert` or
  * disables its controls (focus drops to `<body>`). Focus is free when it is on
  * `<body>`, nowhere, or on an element around `root` such as a dialog's focus

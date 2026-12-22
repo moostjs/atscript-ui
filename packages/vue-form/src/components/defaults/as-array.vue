@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { FormArrayFieldDef, FormFieldDef } from "@atscript/ui";
+import { removeRowKeepingFocus } from "@atscript/ui-core/form";
 import { computed, ref, useTemplateRef } from "vue";
 import type { TAsComponentProps } from "../types";
 import { useAsUnionVariant } from "../../composables/use-form-context";
@@ -68,11 +69,24 @@ function fieldFor(idx: number): FormFieldDef {
   return getItemField(idx, singular);
 }
 
+const rowsRef = useTemplateRef<{ $el: Node }[]>("rowsRef");
+const addBtnRef = useTemplateRef<HTMLElement>("addBtnRef");
+// In the order of the rows: new ones come last.
+const rowElements = () =>
+  (rowsRef.value ?? []).map(({ $el }) => ($el instanceof Element ? $el : undefined));
+
 // One stable remove callback per index: an inline closure would be a new prop
 // on every render and re-render every item when one is added or removed.
 const removers: Array<() => void> = [];
 function removerFor(idx: number): () => void {
-  return (removers[idx] ??= () => removeItem(idx));
+  return (removers[idx] ??= () => {
+    void removeRowKeepingFocus(
+      () => removeItem(idx),
+      idx,
+      rowElements,
+      () => addBtnRef.value,
+    );
+  });
 }
 
 function handleAdd(variantIndex = 0) {
@@ -137,6 +151,7 @@ function handleEnableOptional() {
     <template #body>
       <AsField
         v-for="(_item, idx) in arrayValue"
+        ref="rowsRef"
         :key="itemKeys[idx]"
         :field="fieldFor(idx)"
         :array-index="idx"
@@ -147,6 +162,7 @@ function handleEnableOptional() {
       <div class="as-array-add-row">
         <button
           v-if="!isUnion"
+          ref="addBtnRef"
           type="button"
           class="as-array-add-btn"
           :disabled="!canAdd"
@@ -156,6 +172,7 @@ function handleEnableOptional() {
         </button>
         <div v-else ref="addDropdownRef" class="as-dropdown">
           <button
+            ref="addBtnRef"
             type="button"
             class="as-array-add-btn"
             :disabled="!canAdd"

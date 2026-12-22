@@ -117,7 +117,7 @@ Built against `useAsArray`. Renders:
 - Header (label + count) — only when `level > 0` (root arrays use the form's chrome).
 - Item list with stable keys.
 - Add affordance (when `canAdd`).
-- Per-item remove button (when `canRemove`).
+- Per-item remove button (when `canRemove`). Focus that was in the removed row moves to the next row's first control, else the previous row's, else Add (the default component does this; `removeItem` alone leaves focus to you).
 - Empty-state placeholder (when `isEmpty` and `isOptional` and the model is `undefined`).
 
 Swap it via `:types="{ ...createDefaultTypes(), array: MyDnDList }"` for drag-reorder / virtualization. Re-use `useAsArray` inside your custom component to inherit `addItem` / `removeItem` / `canAdd` semantics.

@@ -289,6 +289,30 @@ test.describe("Section 26 — array-showcase", () => {
     expect(lastBox!.x).toBeGreaterThan(firstBox!.x);
   });
 
+  test("removing a row with the keyboard moves the focus to the next row, the one before, the add button", async ({
+    page,
+  }) => {
+    await clickEmptyAdd(page, "Contacts");
+    const contacts = arraySection(page, "Contacts");
+    await inlineAddBtn(contacts, "contact").click();
+    await inlineAddBtn(contacts, "contact").click();
+    const names = contacts.getByLabel(labelRegex("First name"));
+    await expect(names).toHaveCount(3);
+    for (const [i, name] of ["A", "B", "C"].entries()) await names.nth(i).fill(name);
+
+    const removeButtons = contacts.getByRole("button", { name: "Remove", exact: true });
+    await removeButtons.nth(1).press("Enter");
+    await expect(names).toHaveCount(2);
+    await expect(names.nth(1)).toBeFocused();
+    await expect(names.nth(1)).toHaveValue("C");
+    await removeButtons.nth(1).press("Space");
+    await expect(names).toHaveCount(1);
+    await expect(names.nth(0)).toBeFocused();
+    await removeButtons.nth(0).press("Enter");
+    await expect(names).toHaveCount(0);
+    await expect(inlineAddBtn(contacts, "contact")).toBeFocused();
+  });
+
   test("optional object: typing firstName + email reflects in preview.contacts[0]", async ({
     page,
   }) => {
