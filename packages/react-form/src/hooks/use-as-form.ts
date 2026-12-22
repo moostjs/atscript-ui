@@ -1,0 +1,218 @@
+import { use, useCallback, useLayoutEffect, useState } from "react";
+import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import {
+  deepClone,
+  deepEqual,
+  type ClientFactory,
+  type CreateFormDefOptions,
+  type FormDef,
+  type TOptionalMode,
+} from "@atscript/ui";
+import {
+  createAsFormDef,
+  createForm,
+  type AsNestedSectionsStore,
+  type TAsChangeType,
+  type TAsFormError,
+  type TAsFormValue,
+  type TFormState,
+} from "@atscript/ui-core/form";
+import { reactive } from "@atscript/ui-core/reactivity";
+import { FormContext, useFormContext } from "./context";
+import { coreOf, createFormHandle, type AsFormHandle, type AsFormState } from "./form-handle";
+import { useAsTexts } from "./use-as-locale";
+import { useLive, useTracked } from "./use-tracked";
+
+/** `createAsFormDef`'s result for a type: the form's definition, and its data in a container. */
+export type AsFormDefOf<T extends TAtscriptAnnotatedType> = ReturnType<typeof createAsFormDef<T>>;
+
+export interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
+  /**
+   * The data to edit, such as a record from the server. The form gets a copy. When other data
+   * comes later, it replaces what the form holds. Left out: the defaults of a new form.
+   */
+  value?: TValue;
+  /** What `@ui.form.fn.value` reads as its context while the defaults of a new form are made. */
+  context?: Record<string, unknown>;
+}
+
+/**
+ * The definition of a form and its data, made once for the component from a compiled `.as` type.
+ * `def` and `formData` go into `useAsForm` or `<AsForm>`.
+ *
+ * ```tsx
+ * const { def, formData } = useAsFormDef(OrderForm, { value: order, mode: "edit" });
+ * return <AsForm def={def} formData={formData} types={types} onSubmit={save} />;
+ * ```
+ */
+export function useAsFormDef<T extends TAtscriptAnnotatedType>(
+  type: T,
+  options: UseAsFormDefOptions<AsFormDefOf<T>["formData"]["value"]> = {},
+): AsFormDefOf<T> {
+  const { value } = options;
+  const [made] = useState(() => {
+    const { value: initial, context, ...defOptions } = options;
+    const form = createAsFormDef(type, context, defOptions);
+    let loaded = initial;
+    const load = (next: typeof initial) => {
+      // One with the same content is no other data: `value={{ … }}` makes one at every render.
+      if (next === loaded || deepEqual(next, loaded)) return;
+      loaded = next;
+      if (next !== undefined) form.formData.value = deepClone(next);
+    };
+    if (initial !== undefined) form.formData.value = deepClone(initial);
+    return { form, load };
+  });
+  useLayoutEffect(() => made.load(value), [made, value]);
+  return made.form;
+}
+
+export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
+  /** The form's definition, from `useAsFormDef` or `createAsFormDef`. */
+  def: FormDef;
+  /**
+   * The form's data in a container, `{ value }`. The form edits it in place, so it has to be the
+   * same object from render to render: `useAsFormDef` and `createAsFormDef` make one. To load
+   * other data, set its `value`. Left out: the form keeps its own, empty to begin with.
+   */
+  formData?: TFormData;
+  /** An object of your own for the form's rules and functions (`context` in `@ui.form.fn.*`). */
+  formContext?: TFormContext;
+  /** When fields show their errors before the first submit. Default `"on-change"`. */
+  firstValidation?: TFormState["firstValidation"];
+  /**
+   * Errors by path, such as a server's answer; `__form` for the form's own. Each hides when its
+   * field is edited. A new object shows them again.
+   */
+  errors?: Record<string, string | undefined>;
+  /** How the form's pickers reach their dictionaries. Default: the app-wide factory. Read once. */
+  clientFactory?: ClientFactory;
+  /** Whether sections start open, also those that appear later. Ignored with `sections`. */
+  defaultOpenSections?: boolean;
+  /** The open sections, for a page with its own "Expand all": `createAsNestedSectionsStore()`. Read once. */
+  sections?: AsNestedSectionsStore;
+  /**
+   * How optional inputs are offered: `"business"`, a plain input, or `"technical"`, with "Not
+   * set" and an unset button. Default: `setDefaultOptionalMode`, else `"business"`. A field's
+   * `@ui.form.optionalMode` wins. Read when a field mounts.
+   */
+  optionalMode?: TOptionalMode;
+  /** Locks the form, while a request runs for example: no input, no submit, and an overlay. */
+  loading?: boolean;
+  /** Tracks what differs from the loaded data: `isDirty`, `changes`, `getPatch`, `revert`. Read once. */
+  trackChanges?: boolean;
+  /** The data is valid. It comes normalized (`@normalize.*`), as the server will check it. */
+  onSubmit?: (data: TAsFormValue<TFormData>) => void;
+  /** A submit was refused. */
+  onError?: (errors: TAsFormError[]) => void;
+  /** An action button was pressed (`@ui.form.action`). The data is not validated. */
+  onAction?: (name: string, data: TAsFormValue<TFormData>) => void;
+  /** An action was run that the form's type does not declare. */
+  onUnsupportedAction?: (name: string, data: TAsFormValue<TFormData>) => void;
+  /**
+   * The user finished a change: left an edited input, added or removed a row, switched a variant.
+   * It is told after the fact: the form keeps its own data, so ignoring it undoes nothing.
+   */
+  onChange?: (
+    type: TAsChangeType,
+    path: string,
+    value: unknown,
+    formData: TAsFormValue<TFormData>,
+  ) => void;
+}
+
+/**
+ * Makes a form and returns its handle, the same object on every render. `<AsForm form={form}>`
+ * renders it with our components, `<AsFormRoot form={form}>` with yours; one of them has to, as
+ * the form runs only while it is on the page.
+ */
+export function useAsForm<TFormData = unknown, TFormContext = unknown>(
+  options: UseAsFormOptions<TFormData, TFormContext>,
+): AsFormHandle<TFormData, TFormContext> {
+  const { def, formContext, formData, ...rest } = options;
+  // In this order: with a new definition and new data at once, the data is read by its own definition.
+  const live = useLive({ def, formContext, ...rest, formData });
+  const texts = useAsTexts();
+  const enclosing = use(FormContext);
+  const [handle] = useState(() =>
+    createFormHandle(
+      createForm<TFormData, TFormContext>(
+        {
+          def: () => live.def,
+          // The app's own object, made reactive in case it is not.
+          formData: () =>
+            live.formData && (reactive(live.formData as object) as TFormData | undefined),
+          formContext: () => live.formContext,
+          firstValidation: () => live.firstValidation,
+          errors: () => live.errors,
+          clientFactory: () => live.clientFactory,
+          defaultOpenSections: () => live.defaultOpenSections,
+          optionalMode: () => live.optionalMode,
+          loading: () => live.loading,
+          trackChanges: () => live.trackChanges,
+          emits: {
+            submit: (data) => live.onSubmit?.(data),
+            error: (errors) => live.onError?.(errors),
+            action: (name, data) => live.onAction?.(name, data),
+            unsupportedAction: (name, data) => live.onUnsupportedAction?.(name, data),
+            change: (type, path, value, data) => live.onChange?.(type, path, value, data),
+          },
+        },
+        // The sections of a form around this one are not its own: other paths, another root.
+        {
+          texts,
+          clientFactory: enclosing?.clientFactory,
+          sections: options.sections,
+        },
+      ),
+      {
+        def: () => live.def,
+        loading: () => live.loading === true,
+        clientFactory: options.clientFactory ?? enclosing?.clientFactory,
+      },
+    ),
+  );
+  return handle;
+}
+
+/** The handle of the form around the caller. */
+export function useAsFormContext<TFormData = unknown, TFormContext = unknown>(): AsFormHandle<
+  TFormData,
+  TFormContext
+> {
+  return useFormContext("useAsFormContext").handle as AsFormHandle<TFormData, TFormContext>;
+}
+
+/**
+ * What a form shows, as plain values. With `select` the component renders again only when the
+ * selected value changes:
+ *
+ * ```tsx
+ * const isDirty = useAsFormState((state) => state.isDirty, form);
+ * ```
+ *
+ * `form`: its handle; left out, the form around the component. `select` may also call the handle,
+ * as in `() => form.getPatch()`.
+ */
+export function useAsFormState<TFormData = unknown, TFormContext = unknown>(
+  select?: undefined,
+  form?: AsFormHandle<TFormData, TFormContext>,
+): AsFormState<TFormData, TFormContext>;
+export function useAsFormState<R, TFormData = unknown, TFormContext = unknown>(
+  select: (state: AsFormState<TFormData, TFormContext>) => R,
+  form?: AsFormHandle<TFormData, TFormContext>,
+): R;
+export function useAsFormState(
+  select?: (state: AsFormState) => unknown,
+  form?: AsFormHandle,
+): unknown {
+  const around = use(FormContext);
+  const handle = form ?? around?.handle;
+  if (!handle) throw new Error("useAsFormState needs a form: pass its handle, or call it inside.");
+  const { state, snapshot } = coreOf(handle);
+  const read = useCallback(
+    () => (select ? select(state) : snapshot.value),
+    [select, state, snapshot],
+  );
+  return useTracked(read);
+}

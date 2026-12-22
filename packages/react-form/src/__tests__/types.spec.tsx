@@ -1,0 +1,74 @@
+import type { ComponentProps } from "react";
+import { describe, expectTypeOf, it } from "vitest";
+import {
+  AsForm,
+  AsInput,
+  useAsArray,
+  useAsForm,
+  useAsFormDef,
+  useAsFormState,
+  type AsFormHandle,
+  type TAsComponentProps,
+  type TAsTypeComponents,
+} from "../index";
+import { TwoFieldsForm } from "./fixtures/forms.as";
+
+// Checked by the typecheck of the package; nothing here runs.
+/* eslint-disable react-hooks-js/rules-of-hooks */
+function check() {
+  const { def, formData } = useAsFormDef(TwoFieldsForm, { value: { first: "a", second: "b" } });
+  expectTypeOf(formData.value.first).toEqualTypeOf<string>();
+  // @ts-expect-error -- `first` is a text
+  useAsFormDef(TwoFieldsForm, { value: { first: 1, second: "b" } });
+
+  const form = useAsForm({
+    def,
+    formData,
+    formContext: { user: "ada" },
+    onSubmit: (data) => expectTypeOf(data.first).toEqualTypeOf<string>(),
+    onChange: (kind, path, _value, data) => {
+      expectTypeOf(kind).not.toBeAny();
+      expectTypeOf(path).toEqualTypeOf<string>();
+      expectTypeOf(data.second).toEqualTypeOf<string>();
+    },
+  });
+  const result = form.submit();
+  if (result.ok) expectTypeOf(result.data.first).toEqualTypeOf<string>();
+  expectTypeOf(useAsFormState((state) => state.data.value.first, form)).toEqualTypeOf<string>();
+  expectTypeOf(form.getState().formContext).toEqualTypeOf<{ user: string } | undefined>();
+  // A handle fits where the data does not matter.
+  const any: AsFormHandle<any, any> = form;
+
+  function Stars({ value, onChange }: TAsComponentProps<number>) {
+    expectTypeOf(value).toEqualTypeOf<number | undefined>();
+    onChange(1);
+    // @ts-expect-error -- it is a number
+    onChange("1");
+    return null;
+  }
+  // A map takes components of any value type; an own name too.
+  const types: TAsTypeComponents = { text: AsInput, number: Stars, stars: Stars };
+  // @ts-expect-error -- no component
+  const wrong: TAsTypeComponents = { text: "input" };
+
+  // @ts-expect-error -- a form is given or described, not both
+  const both = <AsForm form={form} def={def} types={types} />;
+  const described = (
+    <AsForm
+      def={def}
+      formData={formData}
+      types={types}
+      onSubmit={(data) => expectTypeOf(data.first).toEqualTypeOf<string>()}
+      renderFooter={({ data }) => data.value.second.toUpperCase()}
+    />
+  );
+  expectTypeOf(useAsArray(def.rootField).rows[0]!.key).toEqualTypeOf<string>();
+  expectTypeOf<ComponentProps<typeof AsInput>["value"]>().toEqualTypeOf<unknown>();
+  return [any, wrong, both, described];
+}
+
+describe("the types", () => {
+  it("say what a form's model says", () => {
+    expectTypeOf(check).toBeFunction();
+  });
+});

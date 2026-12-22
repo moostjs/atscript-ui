@@ -1,0 +1,219 @@
+import { StrictMode, useState } from "react";
+import {
+  resetMetaCache,
+  setValueHelpCacheTtl,
+  type ClientFactory,
+  type FormDef,
+} from "@atscript/ui";
+import { reactive } from "@atscript/ui-core/reactivity";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AsForm, AsRef, createAsFormDef, type AsRefProps } from "../index";
+import { PickersForm } from "./fixtures/forms.as";
+import { types } from "./form-helpers";
+import { button, click, control, field, press, render, settle, type, unmountAll } from "./helpers";
+
+const text = { kind: "", designType: "string", tags: [] };
+const META = {
+  searchable: false,
+  primaryKeys: ["code"],
+  fields: { code: {}, name: {} },
+  type: {
+    $v: 2,
+    metadata: {},
+    type: {
+      kind: "object",
+      tags: [],
+      propsPatterns: [],
+      props: {
+        code: { metadata: { "meta.id": true }, type: text },
+        name: { metadata: { "ui.dict.label": true }, type: text },
+      },
+    },
+  },
+};
+const CITIES = [
+  { code: "BER", name: "Berlin" },
+  { code: "BON", name: "Bonn" },
+  { code: "LYO", name: "Lyon" },
+];
+
+beforeEach(() => setValueHelpCacheTtl(-1));
+afterEach(() => {
+  // Before the cache goes: a mounted picker would read its dictionary again.
+  unmountAll();
+  resetMetaCache();
+  setValueHelpCacheTtl(5000);
+});
+
+/** A client that answers at once, and counts what it is asked. */
+function dictionary({ broken = false } = {}) {
+  const meta = vi.fn(async () => {
+    if (broken) throw new Error("no such table");
+    return META;
+  });
+  const query = vi.fn(async (request: unknown) => {
+    const asked = JSON.stringify(request);
+    return CITIES.filter(
+      (city) => !/zz/i.test(asked) && (!/bon/i.test(asked) || city.code === "BON"),
+    );
+  });
+  const clientFactory = (() => ({ meta, query })) as unknown as ClientFactory;
+  return { meta, query, clientFactory };
+}
+
+function cityForm(value: Record<string, unknown> = {}): { def: FormDef; formData: { value: any } } {
+  const { def, formData } = createAsFormDef(PickersForm);
+  const city = def.fields.find((f) => f.path === "country")!;
+  city.valueHelpInfo = {
+    url: "/cities",
+    targetField: "code",
+    fill: [{ local: "title", target: "name" }],
+  };
+  Object.assign(formData.value as object, value);
+  return { def, formData };
+}
+
+async function renderCity(value?: Record<string, unknown>, options?: { broken?: boolean }) {
+  const { meta, query, clientFactory } = dictionary(options);
+  const { def, formData } = cityForm(value);
+  const rendered = await render(
+    <AsForm def={def} formData={formData} types={types} clientFactory={clientFactory} />,
+  );
+  await settle();
+  const shell = field(rendered.container, "Country");
+  return {
+    ...rendered,
+    meta,
+    query,
+    shell,
+    input: control(rendered.container, "Country"),
+    data: (reactive(formData) as { value: any }).value,
+    rows: () => [...shell.querySelectorAll(".as-ref-item")].map((row) => row.textContent),
+  };
+}
+
+const search = () => new Promise((resolve) => setTimeout(resolve, 350));
+
+describe("AsRef", () => {
+  it("lists the dictionary on focus, and a pick writes the value and what the binding fills", async () => {
+    const { input, rows, data, container, shell } = await renderCity();
+    input.focus();
+    await settle();
+    expect(rows()).toEqual(["BERBerlin", "BONBonn", "LYOLyon"]);
+    press(input, "ArrowDown");
+    await settle();
+    press(input, "Enter");
+    await settle();
+    expect([data.country, data.title]).toEqual(["BON", "Bonn"]);
+    expect(control(container, "Title").value).toBe("Bonn");
+    expect(shell.querySelector("[role=listbox]")).toBeNull();
+    expect(input.value).toBe("BON");
+    input.blur();
+    await settle();
+    expect(input.value).toBe("Bonn (BON)");
+  });
+
+  it("searches once the typing has paused, and puts the value's text back when it closes", async () => {
+    const { input, rows, query, data } = await renderCity({ country: "BER" });
+    expect(input.value).toBe("Berlin (BER)");
+    query.mockClear();
+    await type(input, "b");
+    await type(input, "bon");
+    expect(input.value).toBe("bon");
+    await search();
+    await settle();
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(rows()).toEqual(["BONBonn"]);
+    press(input, "Escape");
+    await settle();
+    expect([input.value, data.country]).toEqual(["BER", "BER"]);
+  });
+
+  it("clears the value, what the pick filled, and the text", async () => {
+    const { input, data, shell } = await renderCity();
+    input.focus();
+    await settle();
+    press(input, "Enter");
+    await settle();
+    expect([data.country, data.title]).toEqual(["BER", "Berlin"]);
+    await click(button(shell, "Clear Country"));
+    expect([data.country, data.title, input.value]).toEqual([undefined, undefined, ""]);
+    expect(document.activeElement).toBe(input);
+    expect(shell.querySelector(".as-ref-clear")).toBeNull();
+  });
+
+  it("is a text input when its dictionary cannot be read", async () => {
+    const { container, data } = await renderCity({}, { broken: true });
+    const plain = control(container, "Country");
+    expect(plain.getAttribute("role")).toBeNull();
+    await type(plain, "XYZ");
+    expect(data.country).toBe("XYZ");
+  });
+
+  it("offers a place for another picker, which commits through this one", async () => {
+    const { clientFactory } = dictionary();
+    const { def, formData } = cityForm();
+    function CityRef(props: AsRefProps) {
+      return (
+        <AsRef
+          {...props}
+          renderTrailing={({ selectItem, focus }) => (
+            <button
+              type="button"
+              onClick={() => {
+                selectItem(CITIES[2]!);
+                focus();
+              }}
+            >
+              Other
+            </button>
+          )}
+          renderListEnd={() => <p>See all</p>}
+        />
+      );
+    }
+    const { container } = await render(
+      <AsForm
+        def={def}
+        formData={formData}
+        types={{ ...types, ref: CityRef }}
+        clientFactory={clientFactory}
+      />,
+    );
+    await settle();
+    await click(button(container, "Other"));
+    const input = control(container, "Country");
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    expect(formData.value).toMatchObject({ country: "LYO", title: "Lyon" });
+    press(input, "ArrowDown");
+    await settle();
+    expect(container.querySelector(".as-ref-content p")!.textContent).toBe("See all");
+  });
+
+  it("asks for its dictionary once in StrictMode, and for nothing after it is gone", async () => {
+    const { clientFactory, meta, query } = dictionary();
+    const { def, formData } = cityForm();
+    let leave!: () => void;
+    function Page() {
+      const [shown, setShown] = useState(true);
+      leave = () => setShown(false);
+      return (
+        shown && (
+          <AsForm def={def} formData={formData} types={types} clientFactory={clientFactory} />
+        )
+      );
+    }
+    const { container } = await render(
+      <StrictMode>
+        <Page />
+      </StrictMode>,
+    );
+    await settle();
+    expect([meta.mock.calls.length, query.mock.calls.length]).toEqual([1, 1]);
+    await type(control(container, "Country"), "bon");
+    leave();
+    await search();
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+});

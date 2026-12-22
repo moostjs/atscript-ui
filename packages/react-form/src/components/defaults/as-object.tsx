@@ -1,0 +1,64 @@
+import { isObjectField } from "@atscript/ui";
+import { useAsFocusFirstAfter, useAsOptionalAddFlow } from "../../hooks/use-as-focus";
+import { cx } from "../../hooks/class-names";
+import { AsIterator } from "../as-iterator";
+import { AsStructure, lockedOf } from "../internal/as-structure";
+import { AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";
+import type { TAsComponentProps } from "../types";
+
+/** An object: the form's own as a title and a grid of its fields, any other one as a section. */
+export function AsObject(props: TAsComponentProps) {
+  return (props.level ?? 0) <= 0 ? <RootObject {...props} /> : <ObjectSection {...props} />;
+}
+AsObject.readsValue = false;
+
+const objectDefOf = ({ field }: TAsComponentProps) =>
+  isObjectField(field) ? field.objectDef : undefined;
+
+function RootObject(props: TAsComponentProps) {
+  const { title, description, className } = props;
+  const def = objectDefOf(props);
+  return (
+    <>
+      {title && <h2 className="as-form-title">{title}</h2>}
+      {description && <p className="as-form-description">{description}</p>}
+      {def && (
+        <div className={cx("as-form-grid", className)}>
+          {/* The form renders the others (`@ui.form.pushDown`) below its submit button. */}
+          <AsIterator def={def} fields={def.mainFields} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function ObjectSection(props: TAsComponentProps) {
+  const { title, path, arrayIndex, optional, isSet, onRemove, onToggleOptional } = props;
+  const { rootRef, runAndFocusNew } = useAsFocusFirstAfter<HTMLDetailsElement>();
+  const { openingSection } = useAsOptionalAddFlow({ path });
+  const locked = lockedOf(props);
+  const def = objectDefOf(props);
+  return (
+    <AsStructure
+      props={props}
+      ref={rootRef}
+      defaultOpen={arrayIndex !== undefined}
+      // Two renders: the section, then its open body.
+      onAdd={() =>
+        runAndFocusNew(
+          openingSection(() => onToggleOptional?.(true)),
+          2,
+        )
+      }
+      actions={
+        locked ? undefined : onRemove ? (
+          <AsRemoveButton {...props} />
+        ) : optional && isSet ? (
+          <AsOptionalClear label={title} onClear={() => onToggleOptional?.(false)} />
+        ) : undefined
+      }
+    >
+      {def && <AsIterator def={def} />}
+    </AsStructure>
+  );
+}

@@ -11,3 +11,4 @@ export {
   type UseAsLocaleReturn,
 } from "./hooks/use-as-locale";
 export type { UseValueHelpTextsReturn } from "@atscript/ui-core/locale";
+export { useAsModelTexts } from "./hooks/use-as-model-texts";
