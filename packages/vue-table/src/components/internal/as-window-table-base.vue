@@ -219,7 +219,7 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
           :with-filler="withFiller"
           :fill-path="fillPath"
           :enable-auto-fit="true"
-          :aria-rowindex="1"
+          :row-index="1"
           @sort="onSort"
           @hide="onHide"
           @filter="onFilter"
@@ -241,7 +241,7 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
           class="as-window-row-pool"
           tabindex="0"
           :aria-activedescendant="
-            state.activeIndex.value >= 0 ? state.rowId(state.activeIndex.value) : ''
+            state.activeIndex.value >= 0 ? state.rowId(state.activeIndex.value) : undefined
           "
           @keydown="onKeydown"
         >

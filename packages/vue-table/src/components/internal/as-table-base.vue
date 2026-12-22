@@ -286,8 +286,7 @@ const ariaRowCount = computed(() => {
 const ariaActiveDescendant = computed(() => {
   if (!isStandalone.value || !ctx) return undefined;
   const idx = ctx.state.activeIndex.value;
-  if (idx < 0) return "";
-  return ctx.state.rowId(idx);
+  return idx < 0 ? undefined : ctx.state.rowId(idx);
 });
 
 function rowIdFor(index: number): string | undefined {
@@ -334,6 +333,7 @@ function rowTextValue(row: Record<string, unknown>): string {
 
 <template>
   <!--
+    A table around Reka items is `presentation`: its options belong to Reka's listbox.
     Always render the table + header so filter/sort/hide menus stay reachable
     even when rows are empty or the last query errored. The empty/error block
     renders AFTER </table> (but inside the scroll container) so its width is
@@ -347,7 +347,7 @@ function rowTextValue(row: Record<string, unknown>): string {
         'as-table-stretch': stretch,
       }"
       :style="tableStyle"
-      :role="isStandalone ? 'grid' : undefined"
+      :role="isStandalone ? 'grid' : 'presentation'"
       :aria-rowcount="ariaRowCount"
       :aria-multiselectable="isStandalone && select === 'multi' ? 'true' : undefined"
     >
@@ -374,7 +374,7 @@ function rowTextValue(row: Record<string, unknown>): string {
         :with-filler="withFiller"
         :fill-path="fillPath"
         :enable-auto-fit="true"
-        :aria-rowindex="isStandalone ? 1 : undefined"
+        :row-index="isStandalone ? 1 : undefined"
         @sort="(c, d) => emit('sort', c, d)"
         @hide="(c) => emit('hide', c)"
         @filter="(c) => emit('filter', c)"

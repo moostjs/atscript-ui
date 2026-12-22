@@ -23,6 +23,8 @@ const props = withDefaults(
     reorderable?: boolean;
     resizable?: boolean;
     columnMinWidth?: number;
+    /** `aria-rowindex` of the header row, in a grid. */
+    rowIndex?: number;
     /** Whether the leading select cell (`<th class="as-th-select">`) renders. */
     hasSelectColumn?: boolean;
     /** Tri-state for the multi-select header checkbox. Undefined → no checkbox rendered. */
@@ -180,7 +182,7 @@ const { t } = useAsTexts();
 
 <template>
   <thead>
-    <tr>
+    <tr :aria-rowindex="rowIndex">
       <th v-if="hasSelectColumn" class="as-th-select">
         <slot
           name="header-__select"
