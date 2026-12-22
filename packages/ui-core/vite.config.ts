@@ -3,7 +3,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   pack: {
     // One entry per subpath: there is no root export.
-    entry: { reactivity: "src/reactivity.ts" },
+    entry: { reactivity: "src/reactivity.ts", locale: "src/locale/index.ts" },
     dts: true,
     format: ["esm", "cjs"],
     deps: {

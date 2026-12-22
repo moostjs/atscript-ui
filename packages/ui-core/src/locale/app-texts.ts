@@ -1,0 +1,118 @@
+import { activateUiTexts, createUiTexts, type UiTexts, type UiTranslate } from "@atscript/ui";
+import { shallowRef, type ShallowRef, type Unit } from "../reactivity";
+
+/**
+ * The texts the server served during a server render (`/meta` `$i18n`, …), per
+ * locale (`""` = no locale): what {@link getAsServedTexts} collects and
+ * `provideAsServedTexts` hands to the browser app. Plain JSON.
+ */
+export type AsServedTexts = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
+/** Where a server render's app texts are kept on the framework's SSR context. */
+const SSR_TEXTS = Symbol.for("atscript.ui.ssr-texts");
+
+export interface AppTextsOptions {
+  /** The app's locale (BCP-47), `undefined` for the runtime's. A reactive source works as it is. */
+  locale: () => string | undefined;
+  /** The app's own translator, asked first. */
+  translate?: UiTranslate;
+  /** The texts the app's server render used ({@link getAsServedTexts}): a hydrating app starts with them. */
+  served?: AsServedTexts | null;
+  /** On a server: the render's context object, which keeps this request's texts for {@link getAsServedTexts}. */
+  ssrContext?: object | null;
+}
+
+/**
+ * An app's UI texts. `start()` makes them the ones code outside components reads
+ * (`getUiTexts`): start them in a browser only, a server renders for many users.
+ */
+export interface AppTexts extends Unit {
+  texts: UiTexts;
+}
+
+/** The UI texts of one app: what `provideAsLocale` provides. */
+export function createAppTexts(opts: AppTextsOptions): AppTexts {
+  const { locale, translate, served } = opts;
+  const ownTranslate = translate && (() => translate);
+  // A server render keeps this request's texts on its SSR context, for
+  // `getAsServedTexts` — never in module state.
+  const ssr = opts.ssrContext as Record<symbol, SsrTexts | undefined> | null | undefined;
+  const render = ssr
+    ? (ssr[SSR_TEXTS] ??= { dicts: shallowRef<AsServedTexts>({}), unserved: new Map() })
+    : null;
+  // The providers of one server render share its served texts, as the
+  // hydrating browser's providers all start with the same snapshot.
+  let texts = createUiTexts({
+    locale,
+    translate: ownTranslate,
+    dicts: render?.dicts ?? shallowRef({}),
+  });
+  if (served) {
+    for (const [loc, dict] of Object.entries(served)) texts.merge(loc || undefined, dict);
+  }
+  if (render) texts = pinUnserved(texts, render, ownTranslate);
+  return { texts, start: () => activateUiTexts(texts) };
+}
+
+/** A server render's served texts (shared by its providers), and the ids it read before they were served. */
+interface SsrTexts {
+  dicts: ShallowRef<AsServedTexts>;
+  /** Per locale (`""` = none): ids some provider looked up before a text was served for them. */
+  unserved: Map<string, Set<string>>;
+}
+
+/**
+ * `texts` for one server render, so the HTML and the hydrating browser agree
+ * everywhere: an id looked up before the server served a text for it shows
+ * the fallback (`translate`, else English) for the rest of the render — in
+ * every provider of the render — and is left out of `getAsServedTexts`.
+ */
+function pinUnserved(
+  texts: UiTexts,
+  render: SsrTexts,
+  translate: (() => UiTranslate | undefined) | undefined,
+): UiTexts {
+  // The same texts without any served dict: the fallback a pinned id shows.
+  const fallback = createUiTexts({ locale: texts.locale, translate });
+  return {
+    ...texts,
+    t: (id, params) => {
+      const key = texts.locale() ?? "";
+      let pinned = render.unserved.get(key);
+      if (pinned?.has(id)) return fallback.t(id, params);
+      const dict = render.dicts.value[key];
+      if (!dict || !Object.hasOwn(dict, id)) {
+        if (!pinned) render.unserved.set(key, (pinned = new Set()));
+        pinned.add(id);
+      }
+      return texts.t(id, params);
+    },
+  };
+}
+
+/**
+ * Server side: the texts the server served while rendering this app (merged
+ * into its `provideAsLocale` texts, e.g. `/meta` `$i18n`) — pass the context
+ * object you gave `renderToString(app, ssrContext)`, after it resolves.
+ * `undefined` when nothing was served (or the app has no `provideAsLocale`).
+ * Put it into the state your server transfers to the browser and give it to
+ * `provideAsServedTexts` there, so the browser renders the same texts
+ * before its own requests come back.
+ *
+ * A text the render looked up before the server served it shows the fallback
+ * everywhere in that render and is left out: the hydrating browser shows the
+ * fallback too, and its own request switches it afterwards.
+ */
+export function getAsServedTexts(ssrContext: object): AsServedTexts | undefined {
+  const render = (ssrContext as Record<symbol, SsrTexts | undefined>)[SSR_TEXTS];
+  if (!render) return undefined;
+  let out: Record<string, Record<string, string>> | undefined;
+  for (const [locale, dict] of Object.entries(render.dicts.value)) {
+    const skip = render.unserved.get(locale);
+    for (const [id, text] of Object.entries(dict)) {
+      if (skip?.has(id)) continue;
+      ((out ??= {})[locale] ??= {})[id] = text;
+    }
+  }
+  return out;
+}

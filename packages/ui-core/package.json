@@ -29,6 +29,11 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./locale": {
+      "types": "./dist/locale.d.mts",
+      "import": "./dist/locale.mjs",
+      "require": "./dist/locale.cjs"
+    },
     "./reactivity": {
       "types": "./dist/reactivity.d.mts",
       "import": "./dist/reactivity.mjs",
@@ -45,6 +50,9 @@
     "test": "vp test",
     "typecheck": "vue-tsc --noEmit",
     "check": "vp check"
+  },
+  "dependencies": {
+    "@atscript/ui": "workspace:^"
   },
   "devDependencies": {
     "vitest": "catalog:",

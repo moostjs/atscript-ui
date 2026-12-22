@@ -1,57 +1,8 @@
-import {
-  loadValueHelpTexts,
-  onValueHelpTexts,
-  valueHelpKey,
-  valueHelpText,
-  type ClientFactory,
-  type ValueHelpInfo,
-  type ValueHelpTextOptions,
-  type ValueText,
-} from "@atscript/ui";
-import { shallowRef, type ShallowRef } from "vue";
+import type { ClientFactory } from "@atscript/ui";
+import { createValueHelpTexts, type UseValueHelpTextsReturn } from "@atscript/ui-core/locale";
 import { useAsTexts } from "./use-as-locale";
 
-/**
- * Per binding (`valueHelpKey`): bumped when its texts arrive, and every one
- * when the cache is dropped — so only the views of that binding read again.
- */
-const arrivals = new Map<string, ShallowRef<number>>();
-let subscribed = false;
-
-function trackArrivals(info: ValueHelpInfo): void {
-  if (!subscribed) {
-    subscribed = true;
-    onValueHelpTexts((binding) => {
-      if (binding === undefined) for (const counter of arrivals.values()) counter.value++;
-      else {
-        const counter = arrivals.get(binding);
-        if (counter) counter.value++;
-      }
-    });
-  }
-  const binding = valueHelpKey(info);
-  let counter = arrivals.get(binding);
-  if (!counter) arrivals.set(binding, (counter = shallowRef(0)));
-  void counter.value;
-}
-
-export interface UseValueHelpTextsReturn {
-  /**
-   * The dictionary text of a code in `field` — a column or a form field bound
-   * by `valueHelpInfo` (`valueHelpText`) — read in the app's UI locale through
-   * the host's client factory; `undefined` for an unbound one. Reactive: a
-   * computed or a render that calls it runs again when the binding's texts
-   * arrive. `opts.peek`: only a text already read, asking nothing (a value
-   * still being typed).
-   */
-  text: (
-    field: { valueHelpInfo?: ValueHelpInfo },
-    value: unknown,
-    opts?: Pick<ValueHelpTextOptions, "peek">,
-  ) => ValueText | undefined;
-  /** Loads the texts of `values` in one batched read (`loadValueHelpTexts`); never rejects. */
-  load: (info: ValueHelpInfo, values: Iterable<unknown>) => Promise<void>;
-}
+export type { UseValueHelpTextsReturn } from "@atscript/ui-core/locale";
 
 /**
  * The texts of codes bound to a dictionary, for a Vue host — a table's or a
@@ -60,15 +11,5 @@ export interface UseValueHelpTextsReturn {
  * way its pickers search. Call in `setup` (it reads the app's UI texts).
  */
 export function useValueHelpTexts(clientFactory?: ClientFactory): UseValueHelpTextsReturn {
-  const texts = useAsTexts();
-  const options = { texts, clientFactory };
-  const peekOptions = { ...options, peek: true };
-  return {
-    text: ({ valueHelpInfo }, value, opts) => {
-      if (!valueHelpInfo) return undefined;
-      trackArrivals(valueHelpInfo);
-      return valueHelpText(valueHelpInfo, value, opts?.peek ? peekOptions : options);
-    },
-    load: (info, values) => loadValueHelpTexts(info, values, options),
-  };
+  return createValueHelpTexts(useAsTexts(), clientFactory);
 }

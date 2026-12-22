@@ -378,6 +378,10 @@ importers:
         version: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3))'
 
   packages/ui-core:
+    dependencies:
+      '@atscript/ui':
+        specifier: workspace:^
+        version: link:../ui
     devDependencies:
       vitest:
         specifier: 'catalog:'
