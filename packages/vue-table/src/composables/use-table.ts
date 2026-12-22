@@ -9,7 +9,6 @@ import {
   type TableDef,
 } from "@atscript/ui";
 import type { TAsTypeComponents } from "@atscript/vue-form";
-import { useAsTexts } from "@atscript/vue-form/locale";
 import type { ClientLike } from "@atscript/db-client";
 import {
   getCurrentScope,
@@ -37,15 +36,17 @@ import type {
   TVueTableActionInfo,
 } from "../types";
 import {
-  createTableState,
+  createTableCore,
   provideTableContext,
+  useTableEnv,
   type QueryFn,
   type TableContext,
+  type TableEnv,
 } from "./use-table-state";
 import { useTableSelection, type SelectionPersistence } from "./use-table-selection";
 import { injectPresetsApp } from "./as-presets-app";
 import { useLocalDraft } from "./use-local-draft";
-import { usePresets } from "./use-presets";
+import { createPresets } from "./use-presets";
 import { DEFAULT_AVAILABLE_ASPECTS } from "./state/create-preset-state";
 
 /** Thin alias over `resetMetaCache` — retained so existing test code keeps working. */
@@ -234,26 +235,19 @@ export interface UseTableOptions {
 }
 
 /**
- * The tail every table setup shares: wire selection persistence, then publish
- * the context to the subtree. Split out so the local (`:rows`) path in
- * `<AsTableRoot>` and `useTable` cannot drift on which keys get provided.
+ * Publishes a table to the subtree, unless `provideContext` is off. One place, so the local
+ * (`:rows`) path in `<AsTableRoot>`, `useTable` and a value-help table cannot drift on which
+ * keys get provided.
  */
-export function finalizeTableState(
+export function provideTable(
   state: ReactiveTableState,
   client: ClientLike,
   opts?: Pick<
     UseTableOptions,
-    | "selectionPersistence"
-    | "provideContext"
-    | "controls"
-    | "types"
-    | "components"
-    | "formTypes"
-    | "formComponents"
+    "provideContext" | "controls" | "types" | "components" | "formTypes" | "formComponents"
   > &
     Pick<TableContext, "locale">,
 ): void {
-  useTableSelection(state, { mode: opts?.selectionPersistence ?? "trim" });
   if (opts?.provideContext === false) return;
   provideTableContext({
     state,
@@ -273,9 +267,23 @@ export function finalizeTableState(
  * @param url — Table endpoint URL (e.g. "/db/tables/products")
  */
 export function useTable(url: string, opts?: UseTableOptions): ReactiveTableState {
+  const { state, client, locale } = createTable(url, opts, {
+    ...useTableEnv(),
+    presetsApp: opts?.preset && injectPresetsApp(opts.preset.app),
+  });
+  provideTable(state, client, { ...opts, locale });
+  return state;
+}
+
+export function createTable(
+  url: string,
+  opts: UseTableOptions | undefined,
+  /** `presetsApp`: the app name of the presets, needed with `opts.preset`. */
+  env: TableEnv & { presetsApp?: string },
+): { state: ReactiveTableState; client: ClientLike; locale: string | undefined } {
   // The app's UI locale picks the entry (its client asks `/meta` in it) and
   // receives the texts `/meta` serves for it.
-  const texts = useAsTexts();
+  const { texts } = env;
   const locale = texts.locale();
   let client: ClientLike;
   let defPromise: Promise<TableDef> | undefined;
@@ -294,19 +302,22 @@ export function useTable(url: string, opts?: UseTableOptions): ReactiveTableStat
   }
 
   const preset = opts?.preset;
+  const app = env.presetsApp ?? "";
   const presetsHandle = preset
-    ? usePresets({
-        url: preset.url,
-        tableKey: preset.tableKey,
-        app: preset.app,
-        clientFactory: opts?.clientFactory,
-        systemPresets: preset.systemPresets,
-      })
+    ? createPresets(
+        {
+          url: preset.url,
+          tableKey: preset.tableKey,
+          app,
+          clientFactory: opts?.clientFactory,
+          systemPresets: preset.systemPresets,
+        },
+        texts,
+      )
     : null;
   const draftHandle = preset
     ? useLocalDraft({
-        // Resolve the same `app` value `usePresets` saw so the storage key matches.
-        app: injectPresetsApp(preset.app),
+        app,
         tableKey: preset.tableKey,
         enabled: preset.persistDrafts ?? false,
         availableAspects: preset.aspects ?? DEFAULT_AVAILABLE_ASPECTS,
@@ -314,66 +325,68 @@ export function useTable(url: string, opts?: UseTableOptions): ReactiveTableStat
       })
     : null;
 
-  const { state, internals } = createTableState({
-    client,
-    locale,
-    clientFactory: opts?.clientFactory,
-    limit: opts?.limit,
-    selection: {
-      rowValueFn: opts?.rowValueFn,
-      selectedRows: opts?.selectedRows,
-      querySelection: opts?.querySelection,
-      onSelectionReset: opts?.onSelectionReset,
+  const { state, internals } = createTableCore(
+    {
+      client,
+      locale,
+      clientFactory: opts?.clientFactory,
+      limit: opts?.limit,
+      selection: {
+        rowValueFn: opts?.rowValueFn,
+        selectedRows: opts?.selectedRows,
+        querySelection: opts?.querySelection,
+        onSelectionReset: opts?.onSelectionReset,
+      },
+      model: {
+        filterFields: opts?.filterFields,
+        columnNames: opts?.columnNames,
+        columnWidths: opts?.columnWidths,
+        sorters: opts?.sorters,
+        ignoreSortersWhenSearched:
+          typeof opts?.ignoreSortersWhenSearched === "object"
+            ? opts.ignoreSortersWhenSearched
+            : undefined,
+      },
+      query: {
+        fn: opts?.queryFn,
+        forceFilters: opts?.forceFilters,
+        forceSorters: opts?.forceSorters,
+        alwaysSelected: opts?.alwaysSelected,
+        timeZone: opts?.timeZone,
+        weekStart: opts?.weekStart,
+        blockQuery: opts?.blockQuery,
+        queryOnMount: opts?.queryOnMount,
+        ignoreSortersWhenSearched:
+          typeof opts?.ignoreSortersWhenSearched === "boolean"
+            ? opts.ignoreSortersWhenSearched
+            : undefined,
+        urlQueryReady: opts?.urlQueryReady,
+        onUrlQueryChange: opts?.onUrlQueryChange,
+        urlQuerySync: opts?.urlQuerySync,
+        onUnsupportedFilter: opts?.onUnsupportedFilter,
+        onFieldsDropped: opts?.onFieldsDropped,
+      },
+      window: {
+        blockSize: opts?.blockSize,
+        dragReleaseDebounceMs: opts?.dragReleaseDebounceMs,
+      },
+      actions: {
+        refreshOnAction: opts?.refreshOnAction,
+        resolveHref: opts?.resolveHref,
+        onResolved: opts?.onActionResolved,
+      },
+      displayColumns: opts?.displayColumns,
+      preset: {
+        presetsHandle,
+        draftHandle,
+        availableAspects: preset?.aspects,
+        systemAspects: preset?.systemAspects,
+        persistDrafts: preset?.persistDrafts ?? false,
+      },
     },
-    model: {
-      filterFields: opts?.filterFields,
-      columnNames: opts?.columnNames,
-      columnWidths: opts?.columnWidths,
-      sorters: opts?.sorters,
-      ignoreSortersWhenSearched:
-        typeof opts?.ignoreSortersWhenSearched === "object"
-          ? opts.ignoreSortersWhenSearched
-          : undefined,
-    },
-    query: {
-      fn: opts?.queryFn,
-      forceFilters: opts?.forceFilters,
-      forceSorters: opts?.forceSorters,
-      alwaysSelected: opts?.alwaysSelected,
-      timeZone: opts?.timeZone,
-      weekStart: opts?.weekStart,
-      blockQuery: opts?.blockQuery,
-      queryOnMount: opts?.queryOnMount,
-      ignoreSortersWhenSearched:
-        typeof opts?.ignoreSortersWhenSearched === "boolean"
-          ? opts.ignoreSortersWhenSearched
-          : undefined,
-      urlQueryReady: opts?.urlQueryReady,
-      onUrlQueryChange: opts?.onUrlQueryChange,
-      urlQuerySync: opts?.urlQuerySync,
-      onUnsupportedFilter: opts?.onUnsupportedFilter,
-      onFieldsDropped: opts?.onFieldsDropped,
-    },
-    window: {
-      blockSize: opts?.blockSize,
-      dragReleaseDebounceMs: opts?.dragReleaseDebounceMs,
-    },
-    actions: {
-      refreshOnAction: opts?.refreshOnAction,
-      resolveHref: opts?.resolveHref,
-      onResolved: opts?.onActionResolved,
-    },
-    displayColumns: opts?.displayColumns,
-    preset: {
-      presetsHandle,
-      draftHandle,
-      availableAspects: preset?.aspects,
-      systemAspects: preset?.systemAspects,
-      persistDrafts: preset?.persistDrafts ?? false,
-    },
-  });
-
-  finalizeTableState(state, client, { ...opts, locale });
+    env,
+  );
+  useTableSelection(state, { mode: opts?.selectionPersistence ?? "trim" });
 
   defPromise
     ?.then((def) => {
@@ -386,5 +399,5 @@ export function useTable(url: string, opts?: UseTableOptions): ReactiveTableStat
       state.loadingMetadata.value = false;
     });
 
-  return state;
+  return { state, client, locale };
 }

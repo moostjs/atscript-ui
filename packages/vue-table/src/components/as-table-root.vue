@@ -22,7 +22,8 @@ import type {
   TAsTableControls,
   TVueTableActionInfo,
 } from "../types";
-import { finalizeTableState, useTable } from "../composables/use-table";
+import { provideTable, useTable } from "../composables/use-table";
+import { useTableSelection } from "../composables/use-table-selection";
 import {
   createStaticTableState,
   useRegisterMainActionListener,
@@ -348,8 +349,8 @@ function createLocalState(): ReactiveTableState {
 
   // Same tail as the fetching path (`useTable`): selection persistence, then
   // the context every child injects.
-  finalizeTableState(localState, {} as ClientLike, {
-    selectionPersistence: props.selectionPersistence,
+  useTableSelection(localState, { mode: props.selectionPersistence });
+  provideTable(localState, {} as ClientLike, {
     controls: props.controls,
     types: props.types,
     components: props.components,

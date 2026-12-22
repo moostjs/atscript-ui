@@ -23,7 +23,7 @@ import {
   type SystemPresetInput,
   type UserConfData,
 } from "@atscript/ui-table";
-import { type ClientFactory } from "@atscript/ui";
+import { type ClientFactory, type UiTexts } from "@atscript/ui";
 import {
   type ComputedRef,
   type Ref,
@@ -168,7 +168,14 @@ export interface UsePresetsReturn {
  * `userConf.defaultPresetId` resolution + Standard fallback.
  */
 export function usePresets(opts: UsePresetsOptions): UsePresetsReturn {
-  const app = injectPresetsApp(opts.app);
+  return createPresets({ ...opts, app: injectPresetsApp(opts.app) }, useAsTexts());
+}
+
+export function createPresets(
+  opts: UsePresetsOptions & { app: string },
+  texts: UiTexts,
+): UsePresetsReturn {
+  const { app } = opts;
   if (!opts.tableKey) {
     throw new Error("[vue-table] usePresets: `tableKey` is required");
   }
@@ -179,7 +186,6 @@ export function usePresets(opts: UsePresetsOptions): UsePresetsReturn {
   const cacheKey = presetsCacheKey(opts.url, app, opts.tableKey);
   // The app's UI locale, like the table's: the server answers (errors,
   // preflight messages) in it. A new locale applies to what mounts next.
-  const texts = useAsTexts();
   const { t } = texts;
   const locale = texts.locale();
   const client = new PresetsClient({

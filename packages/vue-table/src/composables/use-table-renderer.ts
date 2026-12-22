@@ -4,6 +4,7 @@ import { reconcileColumnWidthDefaults, type SelectionMode } from "@atscript/ui-t
 import {
   ROW_ACTIONS_PATH,
   ROW_ACTIONS_TYPE,
+  type ReactiveTableState,
   type RowActionsColumnPlacement,
   type RowDeleteOpt,
   type RowSelectableHook,
@@ -52,8 +53,13 @@ export interface UseTableRendererOptions {
  * widths its `columns` set included). Returns the columns to render.
  */
 export function useTableRenderer(opts: UseTableRendererOptions): ComputedRef<ColumnDef[]> {
-  const { state } = useTableContext();
+  return createTableRenderer(useTableContext().state, opts);
+}
 
+export function createTableRenderer(
+  state: ReactiveTableState,
+  opts: UseTableRendererOptions,
+): ComputedRef<ColumnDef[]> {
   // One renderer per state: what it sets goes back to what it found.
   const owned: Ref<unknown>[] = [
     state.rowDelete,

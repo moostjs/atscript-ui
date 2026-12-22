@@ -9,6 +9,7 @@ import {
   type CsvOptions,
   type ExportScalar,
 } from "@atscript/ui-table";
+import type { ReactiveTableState } from "../types";
 import { useTableContext, type TableContext } from "./use-table-state";
 
 /** Per-cell formatter override. Return `undefined` to fall back to the default. */
@@ -106,7 +107,10 @@ export interface UseTableExportReturn {
  * ```
  */
 export function useTableExport(ctx?: TableContext): UseTableExportReturn {
-  const state = (ctx ?? useTableContext()).state;
+  return createTableExport((ctx ?? useTableContext()).state);
+}
+
+export function createTableExport(state: ReactiveTableState): UseTableExportReturn {
   const progress = ref<ExportProgress | null>(null);
   const exporting = computed(() => progress.value !== null);
 

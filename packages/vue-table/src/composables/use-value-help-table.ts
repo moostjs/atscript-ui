@@ -9,9 +9,9 @@ import {
   type ResolvedValueHelp,
   type ValueHelpInfo,
 } from "@atscript/ui";
-import { useAsTexts } from "@atscript/vue-form/locale";
-import { useTable, type UseTableOptions } from "./use-table";
-import { useTableContextOptional } from "./use-table-state";
+import type { ReactiveTableState } from "../types";
+import { createTable, provideTable, type UseTableOptions } from "./use-table";
+import { useTableContextOptional, useTableEnv, type TableEnv } from "./use-table-state";
 
 /** Options of {@link useValueHelpTable}: the picker's scope and client, and the inner table's. */
 export interface UseValueHelpTableOptions extends Pick<
@@ -45,26 +45,43 @@ export interface UseValueHelpTableOptions extends Pick<
  * (`source` is `undefined`).
  */
 export function useValueHelpTable(info: ValueHelpInfo, opts: UseValueHelpTableOptions = {}) {
-  // The table around the picker — read before the inner table provides its own context.
-  const host = useTableContextOptional()?.state;
+  const { picker, client, locale } = createValueHelpTable(info, opts, {
+    ...useTableEnv(),
+    // read before the inner table provides its own context
+    host: useTableContextOptional()?.state,
+  });
+  provideTable(picker.state, client, { provideContext: opts.provideContext, locale });
+  return picker;
+}
+
+export function createValueHelpTable(
+  info: ValueHelpInfo,
+  opts: UseValueHelpTableOptions,
+  /** `host`: the table around the picker. */
+  env: TableEnv & { host?: ReactiveTableState },
+) {
+  const { host, texts } = env;
   const { scope = () => info, clientFactory = host?.clientFactory, ...table } = opts;
-  const texts = useAsTexts();
   const source =
     typeof window === "undefined" ? undefined : valueHelpSource(info, { texts, clientFactory });
   const resolved = shallowRef<ResolvedValueHelp | null>(null);
-  const state = useTable(info.url, {
-    ...table,
-    // the first query goes out with the columns clamped (`open`), not with every column
-    queryOnMount: false,
-    rowValueFn: (row) => row[info.targetField],
-    clientFactory,
-    // its rows fill the texts of the dictionary's codes too
-    queryFn: source?.pages,
-    // the scope (host references apply in forms only), AND'd into every query
-    forceFilters: () => scope().filter,
-    alwaysSelected: () =>
-      resolved.value ? valueHelpSelect(resolved.value, info, "filter") : [info.targetField],
-  });
+  const { state, client, locale } = createTable(
+    info.url,
+    {
+      ...table,
+      // the first query goes out with the columns clamped (`open`), not with every column
+      queryOnMount: false,
+      rowValueFn: (row) => row[info.targetField],
+      clientFactory,
+      // its rows fill the texts of the dictionary's codes too
+      queryFn: source?.pages,
+      // the scope (host references apply in forms only), AND'd into every query
+      forceFilters: () => scope().filter,
+      alwaysSelected: () =>
+        resolved.value ? valueHelpSelect(resolved.value, info, "filter") : [info.targetField],
+    },
+    env,
+  );
   const columns = computed<ColumnDef[]>(() =>
     resolved.value
       ? valueHelpColumns(
@@ -129,5 +146,5 @@ export function useValueHelpTable(info: ValueHelpInfo, opts: UseValueHelpTableOp
     state.querying.value = false;
   }
 
-  return { state, source, columns, resolve, open, search };
+  return { picker: { state, source, columns, resolve, open, search }, client, locale };
 }

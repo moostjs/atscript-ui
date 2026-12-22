@@ -48,7 +48,13 @@ export function useTableNavBridge(
     }
     target = ctx.state;
   }
-  const bound = target;
+  return createNavBridge(target, opts);
+}
+
+export function createNavBridge(
+  state: ReactiveTableState,
+  opts?: UseTableNavBridgeOptions,
+): TableNavBridge {
   const defaultEnterAction = opts?.enterAction;
   const modeOpt = opts?.mode;
   const readMode = (): SelectionMode => {
@@ -58,7 +64,7 @@ export function useTableNavBridge(
 
   function onKeydown(event: KeyboardEvent, callOpts?: NavKeyOptions): void {
     if (isPassthroughKey(event)) return;
-    bound.handleNavKey(event, {
+    state.handleNavKey(event, {
       enterAction: callOpts?.enterAction ?? defaultEnterAction,
       mode: callOpts?.mode ?? readMode(),
     });
@@ -66,8 +72,8 @@ export function useTableNavBridge(
 
   return {
     onKeydown,
-    activeIndex: bound.activeIndex,
-    setActive: bound.setActive,
-    clearActive: bound.clearActive,
+    activeIndex: state.activeIndex,
+    setActive: state.setActive,
+    clearActive: state.clearActive,
   };
 }

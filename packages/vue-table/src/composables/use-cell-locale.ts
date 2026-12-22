@@ -13,7 +13,8 @@ export function provideCellLocale(source: MaybeRefOrGetter<CellLocale | undefine
   provide(CELL_LOCALE_KEY, source);
 }
 
-interface CellLocaleRefs {
+/** The cell locale as cells read it. */
+export interface CellLocaleRefs {
   locale: ComputedRef<string>;
   timezone: ComputedRef<string | undefined>;
 }

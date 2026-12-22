@@ -1,6 +1,7 @@
 import { ref, shallowRef } from "vue";
 import type { PageResult } from "@atscript/db-client";
 import { optionValue, type ColumnDef, type UiT } from "@atscript/ui";
+import type { ReactiveTableState } from "../types";
 import { useTableContext } from "./use-table-state";
 
 type Row = Record<string, unknown>;
@@ -43,7 +44,14 @@ export function optionRows(column: Pick<ColumnDef, "options">): Row[] {
  * drops), so a dropdown searches on every open.
  */
 export function useDistinctPicker(column: ColumnDef, opts: { limit?: number } = {}) {
-  const { state } = useTableContext();
+  return createDistinctPicker(column, useTableContext().state, opts);
+}
+
+export function createDistinctPicker(
+  column: ColumnDef,
+  state: Pick<ReactiveTableState, "valuePickers">,
+  opts: { limit?: number } = {},
+) {
   const { limit = 100 } = opts;
   const results = shallowRef<Row[]>([]);
   const more = ref(false);

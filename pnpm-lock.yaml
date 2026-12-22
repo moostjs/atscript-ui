@@ -752,6 +752,9 @@ importers:
       '@atscript/ui':
         specifier: workspace:^
         version: link:../ui
+      '@atscript/ui-core':
+        specifier: workspace:^
+        version: link:../ui-core
       '@atscript/ui-table':
         specifier: workspace:^
         version: link:../ui-table

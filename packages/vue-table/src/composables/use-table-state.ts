@@ -22,8 +22,10 @@ import {
   type PaginationControl,
   type SortControl,
   type TableDef,
+  type UiTexts,
   type ValueHelpInfo,
 } from "@atscript/ui";
+import { createValueHelpTexts } from "@atscript/ui-core/locale";
 import { formatIdentifier, type ClientLike, type PageResult } from "@atscript/db-client";
 import {
   buildTableQuery,
@@ -75,7 +77,7 @@ import {
   weekStartOf,
 } from "@atscript/ui-table";
 import type { TAsTypeComponents } from "@atscript/vue-form";
-import { useAsTexts, useValueHelpTexts } from "@atscript/vue-form/locale";
+import { useAsTexts } from "@atscript/vue-form/locale";
 import type { FilterExpr, Uniquery } from "@uniqu/core";
 import type {
   ActionFormRequest,
@@ -104,7 +106,7 @@ import { createWindowFetcher } from "./state/create-window-fetcher";
 import { resolveRowActions } from "./state/resolve-row-actions";
 import { actionRefusal, createActionForm, type ActionFormRun } from "./state/create-action-form";
 import type { PromptCtx } from "./state/trigger-action";
-import { useCellLocale } from "./use-cell-locale";
+import { useCellLocale, type CellLocaleRefs } from "./use-cell-locale";
 import { createCellBindings } from "./state/create-cell-bindings";
 import { createValuePickers } from "./state/create-value-pickers";
 import type { UseLocalDraftReturn } from "./use-local-draft";
@@ -388,6 +390,25 @@ export interface CreateTableStateOptions {
   displayColumns?: readonly DisplayColumnDef[];
 }
 
+/** What a table takes from the app around it. */
+export interface TableEnv {
+  /**
+   * The app's UI texts: the built-in labels this state makes (remove action, default
+   * preset) are worded with them.
+   */
+  texts: UiTexts;
+  /** The cell locale the table's zone and week start fall back to. */
+  cellLocale?: CellLocaleRefs;
+}
+
+/** The {@link TableEnv} of the calling component; the app-wide texts and the browser's locale outside one. */
+export function useTableEnv(): TableEnv {
+  return {
+    texts: useAsTexts(),
+    cellLocale: getCurrentInstance() ? useCellLocale() : undefined,
+  };
+}
+
 /** Internal handles returned alongside the public state. */
 export interface TableStateInternals {
   /** Initialize state from a loaded table definition. */
@@ -501,10 +522,18 @@ export function createTableState(opts: CreateTableStateOptions): {
   state: ReactiveTableState;
   internals: TableStateInternals;
 } {
+  return createTableCore(opts, useTableEnv());
+}
+
+export function createTableCore(
+  opts: CreateTableStateOptions,
+  env: TableEnv,
+): {
+  state: ReactiveTableState;
+  internals: TableStateInternals;
+} {
   const client = opts.client;
-  // The app's UI texts (the active ones outside a component): built-in labels
-  // this state makes (remove action, default preset) are worded with them.
-  const texts = useAsTexts();
+  const { texts, cellLocale } = env;
   const { t } = texts;
   const modelOpts = opts.model;
   const selectionOpts = opts.selection;
@@ -746,9 +775,8 @@ export function createTableState(opts: CreateTableStateOptions): {
 
   /** The app-authored scope, read live — the query, local sort and chrome all go through these. */
   const forceFilters = computed(() => toValue(queryOpts?.forceFilters));
-  // The one fallback to the cell locale (`provideCellLocale`; the browser's outside a
-  // component): the zone the cells, the chips and the date filters all read.
-  const cellLocale = getCurrentInstance() ? useCellLocale() : undefined;
+  // The one fallback to the cell locale: the zone the cells, the chips and the date filters
+  // all read.
   const timeZone = computed(() => toValue(queryOpts?.timeZone) ?? cellLocale?.timezone.value);
   const weekStart = computed(
     () => toValue(queryOpts?.weekStart) ?? weekStartOf(cellLocale?.locale.value),
@@ -912,7 +940,7 @@ export function createTableState(opts: CreateTableStateOptions): {
   }
 
   // ── Texts of codes and cells ─────────────────────────────
-  const { text: readText, load: loadTexts } = useValueHelpTexts(opts.clientFactory);
+  const { text: readText, load: loadTexts } = createValueHelpTexts(texts, opts.clientFactory);
   // The dictionary bindings a cell has read a text of (`valueText` but a `peek`,
   // `cellText`, `cellItems` — not `textOptions`, the chips' and the export's): a
   // `@ui.table.component` column preloads its texts once its cell has read one.
