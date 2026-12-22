@@ -295,4 +295,29 @@ describe("AsArray", () => {
 
     expect(wrapper.findAll(".as-error-slot[role='alert']").length).toBe(2);
   });
+
+  // WHY: the row keys followed the length one flush late, so a row the app added while it
+  // handled the `change` of a removal left the length as it was: the new row took over the
+  // removed row's component, with its errors, or got no key at all.
+  it("a row added in answer to a removal is a new row", async () => {
+    const { PhonesArrayForm } = await import("./fixtures/array-forms.as");
+    const { wrapper, formData } = mountForm(PhonesArrayForm, {
+      initialValue: { items: [{ label: "", number: "1" }] },
+    });
+    await wrapper.setProps({
+      onChange: (type: string) => {
+        if (type === "array-remove") formData.value.items.push({ label: "", number: "" });
+      },
+    });
+    const errors = () => wrapper.findAll(".as-error-slot").map((e) => e.text());
+
+    await wrapper.find("form").trigger("submit");
+    await nextTick();
+    expect(errors()).toContain("Label is required");
+
+    await wrapper.find(".as-optional-clear").trigger("click");
+    await nextTick();
+    expect(formData.value.items).toEqual([{ label: "", number: "" }]);
+    expect(errors()).not.toContain("Label is required");
+  });
 });

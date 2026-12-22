@@ -56,12 +56,9 @@ export function createTupleField(
 
   function fillMissing() {
     if (locked.value) return;
-    let arr = getByPath(pathPrefix.value);
-    if (!Array.isArray(arr)) {
-      arr = [];
-      setByPath(pathPrefix.value, arr);
-    }
-    const tail = arr as unknown[];
+    if (!Array.isArray(getByPath(pathPrefix.value))) setByPath(pathPrefix.value, []);
+    // Read back: only a write through the form's data is seen by what read the new array.
+    const tail = getByPath(pathPrefix.value) as unknown[];
     if (tail.length >= itemFields.length) return;
     for (let i = tail.length; i < itemFields.length; i++) {
       tail.push(emptyValueOf(field.itemFields[i].prop));

@@ -77,9 +77,12 @@ export function createArrayField(
   function start() {
     // The rows may have changed since the creation or the last stop.
     syncKeys();
+    // At once: rows removed and added in one tick may leave the length as it was. `addItem` /
+    // `removeItem` change the keys before the rows, so this finds them in line.
     return watch(
       () => arrayValue.value.length,
       () => syncKeys(),
+      { flush: "sync" },
     );
   }
 
@@ -110,12 +113,9 @@ export function createArrayField(
   const canRemove = computed(() => !disabled.value && arrayValue.value.length > minLength);
 
   function ensureArray(): unknown[] {
-    let arr = getByPath(pathPrefix.value);
-    if (!Array.isArray(arr)) {
-      arr = [];
-      setByPath(pathPrefix.value, arr);
-    }
-    return arr as unknown[];
+    if (!Array.isArray(getByPath(pathPrefix.value))) setByPath(pathPrefix.value, []);
+    // Read back: only a write through the form's data is seen by what read the new array.
+    return getByPath(pathPrefix.value) as unknown[];
   }
 
   function addItem(variantIndex = 0) {
@@ -125,19 +125,20 @@ export function createArrayField(
     const item = emptyValueOf(itemType, isUnion);
     // the variant added, which its new value may not show (`markUnionVariant`)
     if (isUnion) markUnionVariant(item, variantIndex);
-    ensureArray().push(item);
+    const rows = ensureArray();
     itemKeys.push(generateKey());
+    rows.push(item);
     form.change("array-add", pathPrefix.value, arrayValue.value);
   }
 
   function removeItem(index: number) {
     if (!canRemove.value) return;
-    ensureArray().splice(index, 1);
     itemKeys.splice(index, 1);
     // Cached `path` values shift with the array — invalidate from `index` up.
     for (const key of itemFieldCache.keys()) {
       if (key >= index) itemFieldCache.delete(key);
     }
+    ensureArray().splice(index, 1);
     form.change("array-remove", pathPrefix.value, arrayValue.value);
   }
 
