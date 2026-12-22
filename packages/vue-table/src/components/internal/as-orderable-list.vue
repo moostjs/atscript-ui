@@ -79,7 +79,7 @@ const { search, shown, selected, isDisabled, dragIndex, dropIndex } = list;
         }"
         @dragenter.prevent="list.onDragOver(item.index, $event)"
         @dragover.prevent="list.onDragOver(item.index, $event)"
-        @drop="list.onDrop"
+        @drop.prevent="list.onDrop"
       >
         <!-- drop indicator -->
         <div v-if="dropIndex === item.index" class="as-orderable-list-drop-indicator" />

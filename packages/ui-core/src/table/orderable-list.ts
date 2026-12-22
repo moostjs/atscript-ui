@@ -160,7 +160,8 @@ export function createOrderableList<T>(opts: OrderableListOptions<T>): Orderable
     onDrop() {
       const from = dragIndex.value;
       const to = dropIndex.value;
-      move(from, to > from ? to - 1 : to);
+      // `-1`: something from outside the list was dropped.
+      if (from >= 0) move(from, to > from ? to - 1 : to);
       onDragEnd();
     },
     onDragEnd,

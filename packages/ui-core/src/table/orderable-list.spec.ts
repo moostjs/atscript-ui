@@ -85,6 +85,16 @@ describe("createOrderableList", () => {
     expect(list.dragIndex.value).toBe(-1);
   });
 
+  it("moves nothing when something from outside the list is dropped", () => {
+    const { list, order, model } = setup(["a", "b", "c", "d"]);
+    list.start();
+    list.onDragOver(...over(1, 5));
+    list.onDrop();
+    expect(order()).toBe("abcd");
+    expect(model.value).toEqual(["a", "b", "c", "d"]);
+    expect(list.dropIndex.value).toBe(-1);
+  });
+
   it("selects and deselects what is shown, but not what is locked", () => {
     const { list, model } = setup(["ax", "b"], ["ax", "b", "cx"], ["ax"]);
     list.start();
