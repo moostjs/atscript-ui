@@ -128,7 +128,8 @@ defineEmits<{
   `{ error }` body. Treat as recoverable. A refused request carries the
   answer's `code` and parsed `body` too, so the UI can branch on a step's
   own refusal (`if (e.code === "invite_limit") …`) — see
-  [Error resolution](/api/vue-wf#error-resolution).
+  [Error resolution](/api/vue-wf#error-resolution). It also fires, once, for
+  the answer that ends an [expired run](#expired-runs).
 - **`@form`** — fires whenever a new `FormDef` arrives (initial
   step, or schema change between steps). Useful for analytics /
   step transitions.
@@ -138,7 +139,7 @@ defineEmits<{
 - **`@loading`** — fires on every transition into / out of the
   loading state. Use for skeleton UI or button-disable.
 - **`@token`** — the token the next request sends changed: a new
-  `wfs` in an answer, or `undefined` once the run is over. It doesn't
+  `wfs` in an answer, or `undefined` once the run is over or expired. It doesn't
   fire for the start token, and never with cookie transport. It is the
   low-level API under `persistToken`.
 - **`@link-used`** — the link token is no longer needed: the server
@@ -159,7 +160,8 @@ composable's state for total layout control:
 <AsWfForm path="/api/wf" name="hello" :types="types">
   <template #default="{ form, state, actions }">
     <!-- form: { def, formData, formContext, errors, key }
-         actions: { start, submit, retry, action, supportsAction } -->
+         state: { loading, error, expired, finished, response }
+         actions: { start, restart, submit, retry, action, supportsAction } -->
     <pre>{{ form }}</pre>
     <button :disabled="state.loading" @click="actions.retry">Retry</button>
   </template>
@@ -170,23 +172,23 @@ When the default slot is **not** overridden (the usual case), the
 component renders one of these named slots based on the current
 state, with sensible fallbacks:
 
-| Slot                  | When                                                                            | Slot props                                                                                                                |
-| --------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `wf.loading`          | First load (no formDef yet)                                                     | — (default: `as-form-overlay` spinner on a `min-h-[100px]` wrapper, matching the overlay shown on subsequent round-trips) |
-| `wf.error`            | Transport error — both before a form loads AND as a banner above a mounted form | `{ error, retry }`                                                                                                        |
-| `wf.finished`         | `finished === true`                                                             | `{ response, payload }`                                                                                                   |
-| `wf.finish.message`   | finished with `message`                                                         | `{ message }`                                                                                                             |
-| `wf.finish.countdown` | finished with `next.trigger === 'auto'`                                         | `{ secondsRemaining, totalSeconds, skip, cancel }`                                                                        |
-| `wf.finish.skip`      | finished with `auto` next + `skipButton`                                        | `{ button, trigger }`                                                                                                     |
-| `wf.finish.primary`   | finished with `next.trigger === 'manual'`                                       | `{ button, trigger }`                                                                                                     |
-| `wf.finish.option`    | finished with `manual` next (each option)                                       | `{ button, index, trigger }`                                                                                              |
-| `form.header`         | Above the rendered form                                                         | The forwarded `AsForm` `slotProps` bag                                                                                    |
-| `form.before`         | Inside the form, above fields                                                   | "                                                                                                                         |
-| `form.after`          | Inside the form, below fields                                                   | "                                                                                                                         |
-| `form.error`          | `AsForm` form-level error banner                                                | bag + `message`, `dismiss`                                                                                                |
-| `form.submit`         | Replace the submit button                                                       | bag + `text`                                                                                                              |
-| `form.footer`         | Below the form                                                                  | "                                                                                                                         |
-| `form.loading`        | Contents of the loading overlay                                                 | "                                                                                                                         |
+| Slot                  | When                                                                                                                                | Slot props                                                                                                                |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `wf.loading`          | First load (no formDef yet)                                                                                                         | — (default: `as-form-overlay` spinner on a `min-h-[100px]` wrapper, matching the overlay shown on subsequent round-trips) |
+| `wf.error`            | Transport error — before a form loads, as a banner above a mounted form, and instead of the form of an [expired run](#expired-runs) | `{ error, retry, expired, restart }`                                                                                      |
+| `wf.finished`         | `finished === true`                                                                                                                 | `{ response, payload }`                                                                                                   |
+| `wf.finish.message`   | finished with `message`                                                                                                             | `{ message }`                                                                                                             |
+| `wf.finish.countdown` | finished with `next.trigger === 'auto'`                                                                                             | `{ secondsRemaining, totalSeconds, skip, cancel }`                                                                        |
+| `wf.finish.skip`      | finished with `auto` next + `skipButton`                                                                                            | `{ button, trigger }`                                                                                                     |
+| `wf.finish.primary`   | finished with `next.trigger === 'manual'`                                                                                           | `{ button, trigger }`                                                                                                     |
+| `wf.finish.option`    | finished with `manual` next (each option)                                                                                           | `{ button, index, trigger }`                                                                                              |
+| `form.header`         | Above the rendered form                                                                                                             | The forwarded `AsForm` `slotProps` bag                                                                                    |
+| `form.before`         | Inside the form, above fields                                                                                                       | "                                                                                                                         |
+| `form.after`          | Inside the form, below fields                                                                                                       | "                                                                                                                         |
+| `form.error`          | `AsForm` form-level error banner                                                                                                    | bag + `message`, `dismiss`                                                                                                |
+| `form.submit`         | Replace the submit button                                                                                                           | bag + `text`                                                                                                              |
+| `form.footer`         | Below the form                                                                                                                      | "                                                                                                                         |
+| `form.loading`        | Contents of the loading overlay                                                                                                     | "                                                                                                                         |
 
 The `form.*` slots are forwarded straight through to the inner
 `<AsForm>`, so each receives the **same `slotProps` bag** an AsForm slot
@@ -232,10 +234,10 @@ copy:
     </div>
   </template>
 
-  <template #wf.error="{ error, retry }">
-    <div class="error">
+  <template #wf.error="{ error, retry, expired }">
+    <div class="error" role="alert">
       <p>{{ (error as any).message }}</p>
-      <button @click="retry">Try again</button>
+      <button @click="retry">{{ expired ? "Start over" : "Try again" }}</button>
     </div>
   </template>
 </AsWfForm>
@@ -246,6 +248,69 @@ the consumer takes full responsibility for the finish UI (including any
 `next.action` wiring). To keep `AsWfFinish` and only restyle one piece,
 override a `#wf.finish.*` sub-slot instead. See
 [Finish Screens](/workflows/finish-screens) for the sub-slot contract.
+
+## Expired runs
+
+The server answers `410` when it can't go on with a run: the token has
+expired or was already used, or a step refuses to continue (the password
+changed meanwhile, the account was deactivated). Unless that answer carries
+a token under `tokenName`, the run is dead, and:
+
+- the form is gone (`formDef` and `formData` are `null`), as are the run's
+  token and its saved entry (`persistToken`);
+- `expired` is `true`, and `error` keeps the answer's message, status and code;
+- `submit` and the actions send nothing.
+
+`<AsWfForm>` then shows the message and a **Start over** button (text code
+`UI_WF_START_OVER`) in place of the form, through the `wf.error` slot. The
+button calls `restart()`, which gives a fresh form without a page reload:
+
+- **It sends the link** when there is one that hasn't itself been answered
+  with a `410`: the current `initialToken` (or the URL's), else the one the
+  run started from, even if it has left the URL.
+- **Otherwise it sends no token**, so the server starts a new run.
+- **`input`** defaults to the `input` prop. Call `restart({ … })` to send
+  something else.
+
+`retry()` and `start()` do the same once the run is expired, so a custom
+`wf.error` slot with a Retry button keeps working.
+
+A page that makes no sense without its link (an invitation) can leave the
+button out:
+
+```vue
+<template #wf.error="{ error, retry, expired }">
+  <p role="alert">{{ (error as any).message }}</p>
+  <button v-if="!expired" @click="retry">Try again</button>
+</template>
+```
+
+Headless, or in the default slot (`state.expired`, `actions.restart`):
+
+```vue
+<template>
+  <div v-if="wf.expired.value" role="alert">
+    {{ (wf.error.value as WfFormError).message }}
+    <button @click="wf.restart()">Start over</button>
+  </div>
+  <!-- … loading, finished, the form -->
+</template>
+```
+
+- **A saved run that is dead when the page opens** gives way to the link by
+  itself: `start()` sends the link once, and no error shows in between.
+- **Other refusals don't end a run.** A `403`, `404` or `409` leaves the form
+  in place. The one exception is `400 WF_MISSING` on a submit or an action:
+  the server found no token at all, which with cookie transport means the run
+  was finished in another tab.
+- **Cookie transport:** the server ignores a dead cookie on a start, so
+  `restart()` gets a new run, and its cookie replaces the dead one. If the
+  cookie holds a live run (another tab went on with it), `restart()` joins that
+  run at its current step. When your own step or `beforeResume` throws the
+  `410`, the state behind the cookie may still exist, and a restart would run
+  into the same refusal: clear the cookie in that answer.
+- **Two tabs with `persistToken`** (a duplicated tab) each keep their own
+  entry. When one gets the `410`, only its entry goes.
 
 ## Keyboard focus
 
@@ -261,10 +326,12 @@ holds focus:
   dialog) caught the focus the old step dropped.
 - **A manual finish screen** — its primary button, else its first option (see
   [Finish Screens](/workflows/finish-screens#rendering-on-the-client)).
+- **An expired run** — the Start over button, and after it the fresh form's
+  first field control.
 
 Focus that was outside the workflow when the request started, or that moved
-elsewhere meanwhile, stays where it is. The first step after the auto-start
-never takes focus, so a page that embeds a workflow keeps its own starting
+elsewhere meanwhile, stays where it is. What the auto-start brings (the first
+step, or an expired link) never takes focus, so a page that embeds a workflow keeps its own starting
 point.
 
 ## Host-fired actions
@@ -294,7 +361,7 @@ const form = ref<InstanceType<typeof AsWfForm>>();
 ```
 
 The same two are exposed in the default-slot `actions` bag
-(`{ start, submit, retry, action, supportsAction }`), so a custom shell can fire
+(`{ start, restart, submit, retry, action, supportsAction }`), so a custom shell can fire
 and gate inline without a `ref`. For the full pattern (hiding the built-in
 button, the server-side cleanup payoff) see
 [Calling actions from the client — from a host](/workflows/actions#from-a-host-around-aswfform);
@@ -331,8 +398,8 @@ async function login() {
 
 The reactive state (`formDef`, `formData`, `formContext`, `errors`,
 `formKey` — bind it as `:key` on your `<AsForm>` —, `loading`, `finished`,
-`response`, `error`, `token`) and the methods (`start`, `submit`, `action`,
-`actionWithData`, `supportsAction`, `dispatchAction`, `retry`) are typed in
+`response`, `error`, `expired`, `token`) and the methods (`start`, `restart`,
+`submit`, `action`, `actionWithData`, `supportsAction`, `dispatchAction`, `retry`) are typed in
 [`UseWfFormReturn`](/api/vue-wf#usewfformreturn).
 
 ### What `start()` sends
@@ -347,7 +414,8 @@ a token:
   current pause, and `input` reaches the paused step as its `formData`.
 - **Nothing once the run is over** (finished, or paused out of band), so
   `start()` begins a new run. With cookie transport the browser still
-  sends the run's cookie until the server clears it.
+  sends the run's cookie until the server clears it. Once the run is
+  [expired](#expired-runs), `start()` is `restart()`.
 
 A rolled-your-own shell. Note that the placeholder text below is just
 illustrative — `<AsWfForm>` renders an `as-form-overlay` spinner on a
@@ -373,6 +441,9 @@ useAsBusyFocus(
 <template>
   <div v-if="wf.loading.value && !wf.formDef.value">Loading…</div>
   <div v-else-if="wf.finished.value">Welcome!</div>
+  <div v-else-if="wf.expired.value" role="alert">
+    This session has expired. <button @click="wf.restart()">Start over</button>
+  </div>
   <div v-else-if="wf.formDef.value && wf.formData.value" ref="stepEl">
     <AsForm
       :key="wf.formKey.value"

@@ -285,13 +285,13 @@ What the option does:
   Opening the emailed link again in that tab, after the server renewed the
   token, resumes the run. A different link (a re-sent invitation) starts
   from itself and replaces the entry. The start token is saved before the
-  first request.
+  first request. When the saved run turns out dead (`410`), the link is sent
+  instead, once, without an error in between.
 - **The entry follows every token change.** It is removed when the run
   finishes or pauses out of band. An in-band pause that hands over a `wfs`
   keeps it. A refused request keeps it too, so a reload gets the same
-  answer. The exception is a `410` for a run that did not start from a
-  link: no link can bring that run back, so the entry goes. The in-memory
-  token stays, so `retry()` behaves as before.
+  answer, unless the run is dead: then the entry goes (see
+  [Expired runs](/workflows/client#expired-runs)).
 - **Without a `@link-used` handler**, an app without Vue Router has
   `?wfs=` removed with `history.replaceState`. An app with Vue Router keeps
   the link and gets a dev warning: the router's next navigation rewrites
@@ -313,7 +313,7 @@ What the option does:
 - `persistToken` and `persistTokenKey` are read once, at setup.
 
 `@link-used` (the `onLinkUsed` option, with or without `persistToken`)
-fires once the link is no longer needed. That means the server has
+fires once per link, when it is no longer needed. That means the server has
 answered a request sent while the link was present (not a network error),
 and the run is held elsewhere:
 
@@ -342,15 +342,16 @@ client state.
 is built on. They report every change of the token the next request
 sends:
 
-| When                                                 | `token`                          |
-| ---------------------------------------------------- | -------------------------------- |
-| An answer carries a different `wfs` (refusals too)   | the new token                    |
-| An answer carries the same `wfs`                     | does not fire                    |
-| The start token (`initialToken`, or the URL's)       | does not fire                    |
-| The run finishes                                     | `undefined`                      |
-| An outlet pause whose answer has no `wfs` (an email) | `undefined`: not yours to resume |
-| An outlet pause whose answer has a `wfs` (in-band)   | that token                       |
-| A refused request with no `wfs` (e.g. `WF_EXPIRED`)  | does not fire                    |
+| When                                                                    | `token`                          |
+| ----------------------------------------------------------------------- | -------------------------------- |
+| An answer carries a different `wfs` (refusals too)                      | the new token                    |
+| An answer carries the same `wfs`                                        | does not fire                    |
+| The start token (`initialToken`, or the URL's)                          | does not fire                    |
+| The run finishes                                                        | `undefined`                      |
+| An outlet pause whose answer has no `wfs` (an email)                    | `undefined`: not yours to resume |
+| An outlet pause whose answer has a `wfs` (in-band)                      | that token                       |
+| The run [expired](/workflows/client#expired-runs) (`410` with no `wfs`) | `undefined`                      |
+| Any other refused request with no `wfs`                                 | does not fire                    |
 
 To keep the token somewhere else, follow the option's rules. Save the start
 token yourself before the first request, because `@token` doesn't fire for

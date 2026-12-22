@@ -10,6 +10,7 @@
 - [useWfForm(options) composable](#usewfformoptions-composable)
 - [UseWfFormOptions](#usewfformoptions)
 - [Error message resolution](#error-message-resolution)
+- [Expired runs](#expired-runs)
 - [Auth — custom fetch override](#auth--custom-fetch-override)
 - [Same-form re-validation behavior](#same-form-re-validation-behavior)
 - [AbortController behavior](#abortcontroller-behavior)
@@ -69,8 +70,8 @@ All slots are typed via slot props.
 ```vue
 <AsWfForm v-slot="{ form, state, actions }" path="..." name="..." :types>
   <!-- form: { def, formData, formContext, errors, key } -->
-  <!-- state: { loading, error, finished, response } -->
-  <!-- actions: { start, submit, retry, action, supportsAction } -->
+  <!-- state: { loading, error, expired, finished, response } -->
+  <!-- actions: { start, restart, submit, retry, action, supportsAction } -->
   <pre>{{ form.formContext }}</pre>
 </AsWfForm>
 ```
@@ -78,8 +79,8 @@ All slots are typed via slot props.
 | Slot prop | Shape                                                                                                                                                                                                                                                              |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `form`    | `{ def: FormDef \| null, formData: Record<string, unknown> \| null, formContext: Record<string, unknown>, errors: Record<string, string>, key: number }` — `errors` (server field errors → `<AsForm :errors>`), `key` (→ `<AsForm :key>`, remount on a new schema) |
-| `state`   | `{ loading: boolean, error: unknown, finished: boolean, response: unknown }`                                                                                                                                                                                       |
-| `actions` | `{ start: (input?) => Promise<void>, submit: (data) => void, retry: () => Promise<void>, action: (name, data?) => void, supportsAction: (name) => boolean }`                                                                                                       |
+| `state`   | `{ loading: boolean, error: unknown, expired: boolean, finished: boolean, response: unknown }`                                                                                                                                                                     |
+| `actions` | `{ start: (input?) => Promise<void>, restart: (input?) => Promise<void>, submit: (data) => void, retry: () => Promise<void>, action: (name, data?) => void, supportsAction: (name) => boolean }`                                                                   |
 
 When you supply the default slot's contents, you take over the entire layout. A custom body renders its own `<AsForm :key="form.key" :def="form.def" :form-data="form.formData" :form-context="form.formContext" :errors="form.errors" @submit="actions.submit" @action="actions.action" @unsupported-action="actions.action">`; a button in its slots fires an action with the AsForm slot's `action(name)`. The component still ships the named slots below for the standard layout — opt-in by **omitting** the default slot.
 
@@ -109,11 +110,11 @@ Full pattern (hidden built-in button, server-side cleanup payoff): [../../atscri
 
 ### Workflow lifecycle slots
 
-| Slot          | Slot props                                                                                                                               | When                                                                                                                                                                                                                         |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `wf.loading`  | (none)                                                                                                                                   | initial load (no form yet) — default fallback renders an `as-form-overlay` spinner inside a `min-h-[100px]` wrapper, matching the overlay shown between subsequent round-trips. Override only to swap in a custom indicator. |
-| `wf.error`    | `{ error, retry }`                                                                                                                       | transport error — renders **both** before the form loads (no form yet) AND as a banner above an already-mounted form when a round-trip fails. (Field-level validation errors render inline on the form, not here.)           |
-| `wf.finished` | `{ response, payload }` — `payload: WfFinished \| null` is the typed envelope; `response` is the same data untyped, kept for back-compat | flow finished. Default renders `<AsWfFinish :payload>` — override to opt out and render fully custom.                                                                                                                        |
+| Slot          | Slot props                                                                                                                               | When                                                                                                                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wf.loading`  | (none)                                                                                                                                   | initial load (no form yet) — default fallback renders an `as-form-overlay` spinner inside a `min-h-[100px]` wrapper, matching the overlay shown between subsequent round-trips. Override only to swap in a custom indicator.                |
+| `wf.error`    | `{ error, retry, expired, restart }`                                                                                                     | transport error — renders before the form loads, as a banner above a mounted form when a round-trip fails, and instead of the form of an [expired run](#expired-runs). (Field-level validation errors render inline on the form, not here.) |
+| `wf.finished` | `{ response, payload }` — `payload: WfFinished \| null` is the typed envelope; `response` is the same data untyped, kept for back-compat | flow finished. Default renders `<AsWfFinish :payload>` — override to opt out and render fully custom.                                                                                                                                       |
 
 ```vue
 <AsWfForm ...>
@@ -173,8 +174,10 @@ interface UseWfFormReturn {
   finished: Ref<boolean>;
   response: ShallowRef<unknown>;
   error: ShallowRef<unknown>;
+  expired: Ref<boolean>; // the run is dead (410) — see Expired runs
   token: Readonly<Ref<string | undefined>>; // what @token emits
   start: (input?: Record<string, unknown>) => Promise<void>;
+  restart: (input?: Record<string, unknown>) => Promise<void>;
   submit: (data: unknown) => Promise<void>;
   action: (name: string) => Promise<void>;
   actionWithData: (name: string, data: unknown) => Promise<void>;
@@ -187,12 +190,13 @@ interface UseWfFormReturn {
 | Method                        | Sends                                | Purpose                                                                                                                                                                                                                                                                                                |
 | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `start(input?)`               | `{ wfid, input?, wfs? }`             | start, or resume: `wfs` = start token until a request carrying it is answered (or `initialToken` changed), else the current token — mid-run resumes the pause (`input` → its `formData`), run over → new run (cookie transport: the run's cookie, until the server clears it)                          |
+| `restart(input?)`             | `{ wfid, input?, wfs?: link }`       | start over without a reload — see [Expired runs](#expired-runs)                                                                                                                                                                                                                                        |
 | `submit(data)`                | `{ wfs, input: data }`               | submit the current form                                                                                                                                                                                                                                                                                |
 | `action(name)`                | `{ wfs, action: name }`              | dispatch a plain action (no data)                                                                                                                                                                                                                                                                      |
 | `actionWithData(name, data)`  | `{ wfs, action: name, input: data }` | dispatch a `@wf.action.withData` action                                                                                                                                                                                                                                                                |
 | `supportsAction(name)`        | —                                    | the current step's form declares the action (`@ui.form.action` id / `@wf.action.withData` value); `false` with no form                                                                                                                                                                                 |
 | `dispatchAction(name, data?)` | `actionWithData` or `action`         | routed as declared (`getDeclaredFormAction(def, name)`) — a `@wf.action.withData` action sends `data`, without it the step's `formData` normalized; any other its name. Bind `<AsForm @action>` / `@unsupported-action` to it in a custom shell (binding `wf.action` drops a `withData` action's data) |
-| `retry()`                     | last request body                    | replay the last failed request — see error recovery                                                                                                                                                                                                                                                    |
+| `retry()`                     | last request body                    | replay the last failed request; once `expired`: `restart()`                                                                                                                                                                                                                                            |
 
 ### State refs
 
@@ -244,6 +248,18 @@ On a non-2xx response the composable sets `error.value` to `{ message, status, c
 `message` wins over `error` because in a wooksjs `HttpError` envelope `error` carries the HTTP reason phrase (`"Forbidden"`, `"Conflict"`) while `message` carries the backend's user-facing copy.
 
 `error.value.status` is the HTTP status code regardless of which clause supplied the message. Network failures (no response, non-`AbortError` exceptions) surface as `{ message }` with no `status` field.
+
+## Expired runs
+
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | A `410` answer with no token under `tokenName` = the run is dead: `expired` true, `formDef` / `formData` `null`, token + `persistToken` entry dropped, `error` keeps message / status / code, `submit` / actions send nothing. A `410` that carries a token keeps the run alive.                                                                                    |
+| 2   | Also dead: `400 WF_MISSING` on a submit / action (no token reached the server — cookie transport, run finished in another tab). `403` / `404` / `409` never end a run.                                                                                                                                                                                              |
+| 3   | `<AsWfForm>` shows the message (`role="alert"`) + a Start over button (`UI_WF_START_OVER`) via slot `#wf.error` (`{ error, retry, expired, restart }`). `@error` fires once, `@token` with `undefined`. Exposed on the `ref` too: `expired`, `restart`.                                                                                                             |
+| 4   | `restart(input = options.input)` sends the link (current `initialToken` / URL's, else the one the run started from, even after it left the URL) unless that link was itself answered `410`; else no token → new run. Once expired, `retry()` and `start()` = `restart()`. In a template write `@click="wf.restart()"` — a bare handler passes the event as `input`. |
+| 5   | A saved run (`persistToken`) found dead by `start()` → the link is sent once automatically, no error in between; a dead link ends in `expired`, no loop.                                                                                                                                                                                                            |
+| 6   | Cookie transport: the server ignores a dead cookie on a start → `restart()` gets a new run; a cookie holding a live run (another tab) → joins it. A `410` thrown by your own step / `beforeResume` must clear the cookie, else the restart hits the same refusal.                                                                                                   |
+| 7   | Page useless without its link (invite): hide the button — `<button v-if="!expired" @click="retry">`. Custom shell: render `wf.expired` before the form branch.                                                                                                                                                                                                      |
 
 ## Auth — custom fetch override
 
@@ -328,6 +344,8 @@ useAsBusyFocus(
 
     <FinishedPanel v-else-if="wf.finished.value" :response="wf.response.value" />
 
+    <ExpiredPanel v-else-if="wf.expired.value" :error="wf.error.value" @restart="wf.restart()" />
+
     <div v-else-if="wf.formDef.value && wf.formData.value" ref="stepEl">
       <AsForm
         :key="wf.formKey.value"
@@ -343,7 +361,11 @@ useAsBusyFocus(
       />
     </div>
 
-    <ErrorBanner v-if="wf.error.value" :error="wf.error.value" @retry="wf.retry" />
+    <ErrorBanner
+      v-if="wf.error.value && !wf.expired.value"
+      :error="wf.error.value"
+      @retry="wf.retry"
+    />
   </div>
 </template>
 ```

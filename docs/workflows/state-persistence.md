@@ -252,7 +252,8 @@ new HandleStateStrategy({ store: wfStore, hashHandles: { secret: process.env.WF_
 
 An expired, already-used or unknown handle is refused with HTTP `410` and
 `code: "WF_EXPIRED"` (a malformed token: `410`, `WF_INVALID_TOKEN`) — branch on
-the code, not the message.
+the code, not the message. `<AsWfForm>` then shows the message and a Start over
+button: see [Expired runs](/workflows/client#expired-runs).
 
 ## Shadow columns: `@wf.store.fromContext`
 
