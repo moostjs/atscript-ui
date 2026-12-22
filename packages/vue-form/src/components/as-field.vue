@@ -1,5 +1,4 @@
 <script setup lang="ts" generic="TFormData = any, TFormContext = any">
-import { useAsValidatedField } from "../composables/use-as-field";
 import { emptyScope } from "../composables/use-as-field-scope";
 import { useAsOptionalField } from "../composables/use-as-optional-field";
 import {
@@ -72,7 +71,7 @@ import {
   type TFormAction,
 } from "@atscript/ui";
 import { fieldDisplayText } from "../composables/use-as-data";
-import type { Flag } from "@atscript/ui-core/form";
+import { createField, type Flag } from "@atscript/ui-core/form";
 import { useAsValueHelpOptions } from "../composables/use-as-value-help-options";
 import { useAsLocale, useAsTexts } from "../composables/use-as-locale";
 import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
@@ -80,6 +79,7 @@ import {
   computed,
   inject,
   isRef,
+  onUnmounted,
   provide,
   useId,
   watch,
@@ -675,18 +675,20 @@ function formRule(v: unknown) {
   });
 }
 
-// ── Field composable ────────────────────────────────────────
-const {
-  model,
-  error: formError,
-  onBlur: _onBlur,
-  isDirty,
-} = useAsValidatedField({
-  getValue: getModel,
-  setValue: setModel,
-  rules: isDerived ? [] : [formRule],
-  path: () => absolutePath.value,
-});
+// ── Field state ─────────────────────────────────────────────
+const fieldState = createField(
+  form,
+  position,
+  {
+    getValue: getModel,
+    setValue: setModel,
+    rules: isDerived ? [] : [formRule],
+    path: () => absolutePath.value,
+  },
+  true,
+);
+onUnmounted(fieldState.start());
+const { model, error: formError, onBlur: _onBlur, isDirty } = fieldState;
 
 // Leaf fields emit 'update' on blur only when value changed since last emit.
 let lastEmittedValue: unknown = model.value;

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { defineComponent, ref } from "vue";
-import { useAsState, type TValidatedRegistration } from "../composables/use-as-state";
+import { useAsState } from "../composables/use-as-state";
 import type { TFormFieldRegistration } from "@atscript/ui-core/form";
 
 // Helper to run useAsState inside a component (provide requires setup context)
@@ -96,7 +96,7 @@ describe("useAsState", () => {
 
     // `<AsField>`'s registration: the validator judges it — its rule is not run again
     const judged = mockField("email", { validate: vi.fn(() => "Not run") });
-    const validated: TValidatedRegistration = { ...judged.registration, validated: true };
+    const validated = { ...judged.registration, validated: true };
     formState.register(judged.id, validated);
     // a control's own rule runs; a path keeps its first error
     const own = mockField("consents", { validate: vi.fn(() => "Accept the terms") });

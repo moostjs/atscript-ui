@@ -1,0 +1,207 @@
+import {
+  computed,
+  ref,
+  unref,
+  watch,
+  type ComputedRef,
+  type Unit,
+  type WritableComputedRef,
+} from "../reactivity";
+import type { FieldScope, MaybeFormHandle } from "./context";
+import type { TValidatedRegistration } from "./form-state";
+import type { TFormRule } from "./types";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface UseAsFieldOptions<TValue = any, TFormData = any, TContext = any> {
+  getValue: () => TValue;
+  setValue: (v: TValue) => void;
+  /**
+   * Run live (per the form's `firstValidation`) and at submit, where a failing
+   * rule refuses it. Never while the field is hidden — its own
+   * `@ui.form.hidden` / `@ui.form.fn.hidden` or an enclosing field's; shown
+   * again, they run again.
+   */
+  rules?: TFormRule<TValue, TFormData, TContext>[];
+  path: () => string;
+  /**
+   * Value written on form reset, after the form has reset its data to the
+   * empty-form values. Left out (the usual case), the field keeps the value
+   * that reset gives it; pass it (`undefined` included) for a value the form
+   * data does not hold, e.g. when `getValue` / `setValue` reach state outside
+   * the form data.
+   */
+  resetValue?: TValue;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface UseAsFieldReturn<TValue = any> {
+  model: WritableComputedRef<TValue>;
+  error: ComputedRef<string | undefined>;
+  onBlur: () => void;
+  /**
+   * Reactive "changed-since-baseline" flag for THIS field. `true` when the
+   * form has `track-changes` enabled AND the field at `opts.path()` differs
+   * from the tracker's baseline. Recomputes whenever the change list does
+   * (delegates to {@link AsFormPatchHandle.isDirtyPath}).
+   *
+   * Always `false` when tracking is off; reading `isDirty` never throws.
+   * Granularity matches the change list: object/section containers light up
+   * via their leaves' prefix, whole-array fields via exact match; an
+   * array-ITEM leaf stays `false` (the array container lights up instead).
+   */
+  isDirty: ComputedRef<boolean>;
+}
+
+/** A field's state; while started, it is registered with its form and follows its value. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface Field<TValue = any> extends UseAsFieldReturn<TValue>, Unit {}
+
+/**
+ * A field of `form` at `scope`; outside a form (no `form.state`) it validates on its own.
+ *
+ * `validated`: a field whose one rule is the form validator's verdict on it, which
+ * a submit running that validator has already — so the submit leaves the rule out
+ * ({@link TValidatedRegistration}). It runs while the field is hidden too, as the
+ * form validator judges a hidden field: the form's banner shows its error.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function createField<TValue = any, TFormData = any, TContext = any>(
+  form: MaybeFormHandle,
+  scope: FieldScope,
+  opts: UseAsFieldOptions<TValue, TFormData, TContext>,
+  validated = false,
+): Field<TValue> {
+  // A control's rules never run under a hidden field (its own flag or an
+  // enclosing field's); the form validator's verdict (`validated`) still does.
+  const hidden = validated ? undefined : scope.hidden;
+  const { state: formState, data: formData, context: formContext, patch, t } = form;
+
+  const id = Symbol("form-field");
+  const submitError = ref<string>();
+  const externalError = ref<string>();
+  const touched = ref(false);
+  const blur = ref(false);
+
+  const model = computed<TValue>({
+    get: opts.getValue,
+    set: opts.setValue,
+  });
+
+  // Per-field dirty flag. `opts.path()` is the FULL dot-path in the same
+  // path-space as `FormFieldChange.path` (the same path registered with
+  // `formState` for error mapping), so it feeds the predicate directly.
+  // `false` when tracking is off (no handle). Reading `patch.isDirtyPath`
+  // touches the reactive change list, so this recomputes on every change.
+  const isDirty = computed<boolean>(() => (patch ? patch.isDirtyPath(opts.path()) : false));
+
+  let seen = model.value;
+  function follow(value: TValue) {
+    if (Object.is(value, seen)) return;
+    seen = value;
+    submitError.value = undefined;
+    externalError.value = undefined;
+    touched.value = true;
+    // Editing a fresh field promotes it: it now participates in live
+    // validation like any field that existed at submit time.
+    formState?.freshFields.delete(id);
+  }
+
+  const isValidationActive = computed(() => {
+    if (!formState?.firstValidation) return false;
+    if (formState.freshFields.has(id)) return false;
+    switch (formState.firstValidation) {
+      case "on-change":
+        return formState.firstSubmitHappened || touched.value;
+      case "touched-on-blur":
+        return formState.firstSubmitHappened || (blur.value && touched.value);
+      case "on-blur":
+        return formState.firstSubmitHappened || blur.value;
+      case "on-submit":
+        return formState.firstSubmitHappened;
+      default:
+        return false;
+    }
+  });
+
+  function validate(): string | undefined {
+    if (opts.rules?.length && !unref(hidden)) {
+      for (const rule of opts.rules) {
+        const result = rule(
+          model.value as TValue,
+          formData?.value as TFormData,
+          formContext?.value as TContext,
+        );
+        if (result !== true) {
+          return (result as string) || t("UI_FORM_WRONG_VALUE");
+        }
+      }
+    }
+    return undefined;
+  }
+
+  const error = computed<string | undefined>(() => {
+    if (externalError.value) return externalError.value;
+    // Return submitError directly — validate() already ran during the submit callback,
+    // calling it again here would double-validate every field on every submit.
+    if (submitError.value) return submitError.value;
+    if (isValidationActive.value) {
+      return validate();
+    }
+    return undefined;
+  });
+
+  function onBlur() {
+    blur.value = true;
+    // Tabbing past a fresh field counts as "considered" — promote it out of
+    // freshness so its error surfaces. Without this, a user can tab through
+    // an entire newly-added array item and never see its required-field
+    // errors until they either type into one or submit again.
+    formState?.freshFields.delete(id);
+  }
+
+  const registration: TValidatedRegistration = {
+    validated,
+    path: opts.path,
+    callbacks: {
+      validate: () => {
+        submitError.value = validate();
+        return submitError.value || true;
+      },
+      clearErrors: () => {
+        touched.value = false;
+        blur.value = false;
+        submitError.value = undefined;
+        externalError.value = undefined;
+      },
+      reset: () => {
+        if ("resetValue" in opts) model.value = opts.resetValue as TValue;
+      },
+      setExternalError: (msg?: string) => {
+        externalError.value = msg;
+      },
+      // Live-error feed: reading the cached `error` computed inside the
+      // form's aggregation computed subscribes it to THIS field's displayed
+      // error, so badges update the moment the display does.
+      getError: () => error.value,
+    },
+  };
+
+  // Whether the field had been judged by a submit when it last stopped: to the
+  // form, a field that registers after a submit is a new one.
+  let judged = false;
+  function start() {
+    const unwatch = watch(model, follow);
+    formState?.register(id, registration);
+    if (judged) formState?.freshFields.delete(id);
+    // The value may have changed since the creation or the last stop.
+    follow(model.value);
+    return () => {
+      unwatch();
+      if (!formState) return;
+      judged = formState.firstSubmitHappened && !formState.freshFields.has(id);
+      formState.unregister(id);
+    };
+  }
+
+  return { model, error, onBlur, isDirty, start };
+}
