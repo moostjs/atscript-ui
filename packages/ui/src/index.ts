@@ -238,7 +238,7 @@ export {
 // Internal: shared with `@atscript/vue-form`, which exports it.
 export { variantLabel } from "./form/variant-label";
 // Internal: shared with `@atscript/vue-form`.
-export { isTriState, preserveShape, soleRow } from "./form/shape";
+export { heldOptions, isTriState, preserveShape, soleRow, tagItem, tagItems } from "./form/shape";
 
 // ── Measurement annotations (framework-agnostic) ────────────
 export {

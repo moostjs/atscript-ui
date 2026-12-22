@@ -1,5 +1,14 @@
 <script setup lang="ts" generic="T extends string | number">
-import { isArrayField, optKey, optLabel, optionValue, type TFormEntryOptions } from "@atscript/ui";
+import {
+  heldOptions,
+  isArrayField,
+  optKey,
+  optLabel,
+  optionValue,
+  tagItem,
+  tagItems,
+  type TFormEntryOptions,
+} from "@atscript/ui";
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -29,12 +38,7 @@ const props = defineProps<TAsComponentProps<T[] | undefined>>();
 
 const open = ref(false);
 
-const selectedOptions = computed(() => {
-  const v = props.model.value;
-  if (!Array.isArray(v) || v.length === 0) return [];
-  const set = new Set<string>(v.map((x) => String(x)));
-  return (props.options ?? []).filter((o) => set.has(optKey(o)));
-});
+const selectedOptions = computed(() => heldOptions(props.options, props.model.value));
 
 function deselect(key: string) {
   const current = Array.isArray(props.model.value) ? props.model.value : [];
@@ -64,15 +68,10 @@ const arrayDef = computed(() =>
   props.field && isArrayField(props.field) ? props.field : undefined,
 );
 
-function toItem(text: string): T {
-  const trimmed = text.trim();
-  return (arrayDef.value?.numericItems && trimmed !== "" ? Number(trimmed) : trimmed) as T;
-}
+const toItem = (text: string) => tagItem(text, arrayDef.value) as T;
 
 function onTags(values: T[]) {
-  props.model.value = values.filter(
-    (v) => v !== "" && !(typeof v === "number" && Number.isNaN(v)),
-  ) as T[];
+  props.model.value = tagItems(values);
 }
 const { t } = useAsTexts();
 </script>

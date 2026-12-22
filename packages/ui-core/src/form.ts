@@ -79,6 +79,7 @@ export { createNumber, type UseAsNumberOptions, type UseAsNumberReturn } from ".
 export { createNumberInput, type NumberInput, type NumberInputOptions } from "./form/number-input";
 export { openingSection, type UseAsOptionalAddFlowOptions } from "./form/optional-add-flow";
 export { createOptionalField, type UseAsOptionalFieldReturn } from "./form/optional-field";
+export { createRefPicker, type RefPicker, type RefPickerProps } from "./form/ref-picker";
 export { createSection, type Section, type SectionProps } from "./form/section";
 export { createNestedSectionsStore, type AsNestedSectionsStore } from "./form/sections-store";
 export {
@@ -110,4 +111,13 @@ export type {
   TFormState,
 } from "./form/types";
 export { createUnionField, type UnionFieldProps, type UseAsUnionReturn } from "./form/union-field";
+export {
+  createValueHelp,
+  type UseAsValueHelpOptions,
+  type UseAsValueHelpReturn,
+  type UseAsValueHelpStatus,
+  type ValueHelp,
+  type ValueHelpEnvironment,
+} from "./form/value-help";
+export { createValueHelpOptions, type ValueHelpOptionList } from "./form/value-help-options";
 export type { Unit } from "./reactivity";
