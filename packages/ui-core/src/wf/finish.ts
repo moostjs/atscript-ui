@@ -1,4 +1,4 @@
-import type { WfActionRequest, WfButton, WfFinished, WfMessage, WfNext } from "@atscript/moost-wf";
+import type { WfActionRequest, WfButton, WfFinished, WfMessage, WfNext } from "./finish-types";
 import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../reactivity";
 
 export interface WfFinishOptions {

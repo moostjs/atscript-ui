@@ -7,10 +7,10 @@ import {
   getFormValidator,
 } from "@atscript/ui";
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
-import type { WfFinished } from "@atscript/moost-wf";
 import type { TSerializedAnnotatedType } from "@atscript/typescript/utils";
 import { createAsFormDef } from "../form/create-as-form-def";
 import { ref, shallowRef, toRaw, type Ref, type ShallowRef, type Unit } from "../reactivity";
+import type { WfFinished } from "./finish-types";
 import { sessionRunEntry } from "./session-run";
 
 /**
