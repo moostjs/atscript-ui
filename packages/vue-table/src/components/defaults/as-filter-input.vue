@@ -1,15 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { displayValue, type ColumnDef } from "@atscript/ui";
+import type { ColumnDef } from "@atscript/ui";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import type { FilterCondition, ColumnFilterType } from "@atscript/ui-table";
-import {
-  columnFilter,
-  hasSecondValue,
-  isTemporalKind,
-  NULL_OPS,
-  temporalKind,
-} from "@atscript/ui-table";
+import { createFilterInput } from "@atscript/ui-core/table";
 import AsFilterTemporalValue from "../internal/as-filter-temporal-value.vue";
 
 /**
@@ -31,90 +24,26 @@ const emit = defineEmits<{
   (e: "update:condition", condition: FilterCondition): void;
 }>();
 
-const needsInput = computed(() => !NULL_OPS.has(props.condition.type));
-
-const isBetween = computed(() => hasSecondValue(props.condition.type));
-
-const isTemporal = computed(() => isTemporalKind(props.filterType));
-
-// The time of day is on while any value already carries one (a link, a
-// preset) — the precision round-trips through the value's shape.
-const timeOn = ref(
-  props.filterType === "datetime" &&
-    props.condition.value.some((v) => temporalKind(v) === "minute"),
-);
-
-const temporalInputType = computed(() =>
-  props.filterType === "datetime" && timeOn.value ? "datetime-local" : "date",
-);
-
-function toggleTime() {
-  timeOn.value = !timeOn.value;
-  // Keep each value the input could show: pad a day to midnight, or cut a
-  // minute back to its day. Tokens stay as they are.
-  const value = props.condition.value.map((v) => {
-    const kind = temporalKind(v);
-    if (timeOn.value && kind === "day") return `${String(v)}T00:00`;
-    if (!timeOn.value && kind === "minute") return String(v).slice(0, 10);
-    return v;
-  });
-  emit("update:condition", { ...props.condition, value });
-}
-
-function setValue(index: number, parsed: string | number | boolean) {
-  const value = [...props.condition.value];
-  value[index] = parsed;
-  emit("update:condition", { ...props.condition, value });
-}
-
-/** The value typed text filters by. */
-function typed(raw: string): string | number | boolean {
-  // A number input: an empty box stays `""` — unfilled, no filter — never `0`;
-  // text that is not a number (a whole one, for an integer column) leaves it unfilled too.
-  return props.filterType === "number" ? (columnFilter(props.column).coerce(raw) ?? "") : raw;
-}
-
-// What was typed into each box. A long is a text input: a partial value (`-` on the way to
-// `-5`) filters as `""` but must stay in the box — shown while it still types the
-// condition's value, so an outside change (a reset, a preset) shows instead.
-const drafts: string[] = [];
-
-function boxText(index: number): string {
-  const value = props.condition.value[index] ?? "";
-  const draft = drafts[index];
-  return draft !== undefined && typed(draft) === value ? draft : String(value);
-}
-
-function updateValue(index: number, raw: string) {
-  drafts[index] = raw;
-  setValue(index, typed(raw));
-}
-
 const { t } = useAsTexts();
-
-// The two values of a boolean, in their words (`displayValue`: `@ui.literalLabel`, Yes / No).
-const boolOptions = computed(() =>
-  [true, false].map((value) => ({
-    key: String(value),
-    label: displayValue(props.column, value, { t })!,
-  })),
-);
-
-function onBoolSelect(val: string) {
-  const boolVal = val === "true";
-  emit("update:condition", { ...props.condition, value: [boolVal] });
-}
-
-// Number columns get a number input; an integer steps by 1, a decimal by any amount. A long
-// gets a text input: a number input steps (and validates) in doubles, and a numeric keyboard
-// has no minus sign on some phones.
-const inputAttrs = computed(() => {
-  if (props.filterType !== "number" || props.column.valueKind === "long") return { type: "text" };
-  const { valueKind } = props.column;
-  return {
-    type: "number",
-    step: valueKind === "integer" ? "1" : valueKind === "decimal" ? "any" : undefined,
-  };
+const {
+  needsInput,
+  isBetween,
+  isTemporal,
+  timeOn,
+  toggleTime,
+  temporalInputType,
+  inputAttrs,
+  boxText,
+  type: updateValue,
+  setValue,
+  boolOptions,
+  selectBool,
+} = createFilterInput({
+  column: () => props.column,
+  condition: () => props.condition,
+  filterType: () => props.filterType,
+  onChange: (condition) => emit("update:condition", condition),
+  t,
 });
 </script>
 
@@ -127,7 +56,7 @@ const inputAttrs = computed(() => {
     v-else-if="filterType === 'boolean'"
     class="as-filter-input as-filter-select"
     :value="String(condition.value[0] ?? '')"
-    @change="onBoolSelect(($event.target as HTMLSelectElement).value)"
+    @change="selectBool(($event.target as HTMLSelectElement).value)"
   >
     <option value="" disabled>{{ t("UI_SELECT_PLACEHOLDER") }}</option>
     <option v-for="opt in boolOptions" :key="opt.key" :value="opt.key">{{ opt.label }}</option>

@@ -1,3 +1,4 @@
+import { tabOfKey } from "@atscript/ui-core/table";
 import { nextTick, type Ref, type WritableComputedRef } from "vue";
 
 export interface UseDialogTabKeyboardOptions<T extends string> {
@@ -25,11 +26,8 @@ export function useDialogTabKeyboard<T extends string>(opts: UseDialogTabKeyboar
   }
 
   function onDialogKeydown(event: KeyboardEvent): void {
-    if (!(event.metaKey || event.ctrlKey)) return;
-    const idx = Number.parseInt(event.key, 10) - 1;
-    if (Number.isNaN(idx) || idx < 0 || idx >= tabOrder.length) return;
-    const target = tabOrder[idx];
-    if (isAvailable && !isAvailable(target)) return;
+    const target = tabOfKey(event, tabOrder, isAvailable);
+    if (target === undefined) return;
     event.preventDefault();
     activeTab.value = target;
     focusActiveTabAfterMount();

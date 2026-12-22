@@ -1,0 +1,178 @@
+import {
+  computed,
+  ref,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type Ref,
+  type Unit,
+} from "../reactivity";
+
+export interface OrderableListOptions<T> {
+  items: () => readonly T[];
+  valueOf: (item: T) => string;
+  labelOf: (item: T) => string;
+  /** The selected values, in order. Written at each change; read when `items` changes. */
+  model: Ref<string[]>;
+  /** Values that are neither moved by dragging nor deselected. */
+  disabled: () => readonly string[] | undefined;
+}
+
+export interface OrderableItem<T> {
+  value: string;
+  label: string;
+  data: T;
+  /** Place in the whole list, also while a search shows a part of it. */
+  index: number;
+}
+
+/**
+ * A list to select from and to order, by buttons or by dragging. The selected ones come first at
+ * the start; after that nothing moves by itself, also not when it is selected.
+ */
+export interface OrderableList<T> extends Unit {
+  search: Ref<string>;
+  /** The items matching `search`. */
+  shown: ComputedRef<OrderableItem<T>[]>;
+  selected: Ref<string[]>;
+  isDisabled: (value: string) => boolean;
+  /** Writes the model; call it after setting `selected`. */
+  commit: () => void;
+  /** Selects the shown items. */
+  selectAll: () => void;
+  /** Deselects them. */
+  deselectAll: () => void;
+
+  /** Moves an item to a place in the whole list. */
+  moveTo: (index: number, target: number) => void;
+  /** Moves an item past the next shown one: `-1` up, `1` down. */
+  moveBy: (index: number, step: number) => void;
+
+  /** Place of the dragged item; `-1`: none. */
+  dragIndex: Ref<number>;
+  /** The place it would be dropped before. */
+  dropIndex: Ref<number>;
+  onDragStart: (index: number, event: DragEvent) => void;
+  onDragOver: (index: number, event: DragEvent) => void;
+  onDrop: () => void;
+  /** Also a drag that was cancelled or dropped elsewhere. */
+  onDragEnd: () => void;
+}
+
+export function createOrderableList<T>(opts: OrderableListOptions<T>): OrderableList<T> {
+  const { model } = opts;
+  const ordered = shallowRef<OrderableItem<T>[]>([]);
+  const selected = ref<string[]>([]);
+  const search = ref("");
+  const dragIndex = ref(-1);
+  const dropIndex = ref(-1);
+  const disabled = computed(() => new Set(opts.disabled()));
+
+  const shown = computed(() => {
+    const term = search.value.trim().toLowerCase();
+    if (!term) return ordered.value;
+    return ordered.value.filter((item) => item.label.toLowerCase().includes(term));
+  });
+
+  function build() {
+    const byValue = new Map(
+      opts.items().map((data) => {
+        const value = opts.valueOf(data);
+        return [value, { value, label: opts.labelOf(data), data }] as const;
+      }),
+    );
+    const chosen = [...new Set(model.value ?? [])].filter((value) => byValue.has(value));
+    const first = chosen.map((value) => byValue.get(value)!);
+    for (const value of chosen) byValue.delete(value);
+    const rest = [...byValue.values()].toSorted((a, b) => (a.label > b.label ? 1 : -1));
+    selected.value = chosen;
+    ordered.value = [...first, ...rest].map((item, index) => ({
+      value: item.value,
+      label: item.label || item.value,
+      data: item.data,
+      index,
+    }));
+  }
+
+  function commit() {
+    const chosen = new Set(selected.value);
+    model.value = ordered.value.filter((i) => chosen.has(i.value)).map((i) => i.value);
+  }
+
+  /** `target` counts without the item itself. */
+  function move(index: number, target: number) {
+    const next = [...ordered.value];
+    const [item] = next.splice(index, 1);
+    if (!item) return;
+    next.splice(target, 0, item);
+    ordered.value = next.map((i, at) => ({
+      value: i.value,
+      label: i.label,
+      data: i.data,
+      index: at,
+    }));
+    commit();
+  }
+
+  /** Place of the shown item `step` past the one at `index`. */
+  function neighbour(index: number, step: number): number | undefined {
+    const at = shown.value.findIndex((item) => item.index === index);
+    return at < 0 ? undefined : shown.value[at + step]?.index;
+  }
+
+  function onDragEnd() {
+    dragIndex.value = -1;
+    dropIndex.value = -1;
+  }
+
+  let seen: readonly T[] | undefined;
+  return {
+    search,
+    shown,
+    selected,
+    isDisabled: (value) => disabled.value.has(value),
+    commit,
+    selectAll() {
+      selected.value = [...new Set([...selected.value, ...shown.value.map((i) => i.value)])];
+      commit();
+    },
+    deselectAll() {
+      const drop = new Set(shown.value.map((i) => i.value));
+      selected.value = selected.value.filter((v) => disabled.value.has(v) || !drop.has(v));
+      commit();
+    },
+    moveTo: move,
+    moveBy(index, step) {
+      const target = neighbour(index, step);
+      if (target !== undefined) move(index, target);
+    },
+    dragIndex,
+    dropIndex,
+    onDragStart(index, event) {
+      dragIndex.value = index;
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+    },
+    onDragOver(index, event) {
+      const { y, height } = (event.target as HTMLElement).getBoundingClientRect();
+      const before = event.clientY - y < height / 2;
+      dropIndex.value = before ? index : (neighbour(index, 1) ?? index + 1);
+    },
+    onDrop() {
+      const from = dragIndex.value;
+      const to = dropIndex.value;
+      move(from, to > from ? to - 1 : to);
+      onDragEnd();
+    },
+    onDragEnd,
+    start: () =>
+      watch(
+        opts.items,
+        (items) => {
+          // The order the user made stays over a stop and start.
+          if (items !== seen) build();
+          seen = items;
+        },
+        { immediate: true },
+      ),
+  };
+}

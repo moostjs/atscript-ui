@@ -68,6 +68,38 @@ export {
   type PresetRowKind,
 } from "./table/preset-manager";
 export { createSeedOnOpen } from "./table/seed-on-open";
+export { createFilterField, type FilterChip, type FilterField } from "./table/filter-field";
+export { createFilterInput, type FilterInput, type FilterInputOptions } from "./table/filter-input";
+export {
+  createConditionKeys,
+  createFilterDialog,
+  tabOfKey,
+  type FilterDialog,
+  type FilterDialogChip,
+  type FilterDialogTab,
+} from "./table/filter-dialog";
+export {
+  createFilterValueHelp,
+  createValueHelpToolbar,
+  openValueHelp,
+  type FilterValueHelp,
+  type ValueHelpToolbar,
+} from "./table/filter-value-help";
+export { createFilterBar, type FilterBar, type FilterBarOptions } from "./table/filter-bar";
+export {
+  createConfigDraft,
+  createSorterList,
+  type ConfigDraft,
+  type ConfigSummary,
+  type SorterList,
+  type SorterListOptions,
+} from "./table/config-draft";
+export {
+  createOrderableList,
+  type OrderableItem,
+  type OrderableList,
+  type OrderableListOptions,
+} from "./table/orderable-list";
 export { createTableFilter, type TableFilterModel } from "./table/table-filter";
 export { createConditionFormat } from "./table/condition-format";
 export {

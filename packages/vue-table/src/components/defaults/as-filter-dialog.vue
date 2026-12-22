@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import type { ColumnDef } from "@atscript/ui";
-import { isFilled, textAround } from "@atscript/ui-table";
+import { computed, onScopeDispose } from "vue";
+import { textAround } from "@atscript/ui-table";
+import { createFilterDialog } from "@atscript/ui-core/table";
 import {
   DialogRoot,
   DialogPortal,
@@ -15,19 +15,14 @@ import {
   TabsTrigger,
   TabsContent,
 } from "reka-ui";
-import { useConditionFormat } from "../../composables/use-condition-format";
 import { useAsTexts, useUiLocaleKey } from "@atscript/vue-form/locale";
 import { useTableContext } from "../../composables/use-table-state";
-import { useTableFilter } from "../../composables/use-table-filter";
 import { useTableComponent } from "../../composables/use-table-component";
 import { useDialogTabKeyboard } from "../../composables/use-dialog-tab-keyboard";
-import { useSeedOnOpen } from "../../composables/use-seed-on-open";
 import AsFilterConditions from "../internal/as-filter-conditions.vue";
 import AsFilterValueHelp from "../internal/as-filter-value-help.vue";
 
 const { state } = useTableContext();
-// Draft chips: what is typed is worded with the texts already known — no lookup per keystroke.
-const { formatCondition } = useConditionFormat(state, { draft: true });
 const texts = useAsTexts();
 const { t } = texts;
 // Keys the value-help picker: rebuilt per UI locale (`provideAsLocale` or
@@ -45,79 +40,27 @@ const isOpen = computed({
   },
 });
 
-const column = computed<ColumnDef | null>(() => state.filterDialogColumn.value);
+const column = state.filterDialogColumn;
 
-// The draft: the picked values (the value-help tab) and the typed conditions — seeded from
-// the applied filter of the column edited, again whenever the dialog opens on another.
-const filter = useTableFilter(column, state);
-const { picked, conditions, filledCount, pickerMode } = filter;
-const hasValueHelp = computed(() => !!pickerMode.value);
+const dialog = createFilterDialog(state);
+onScopeDispose(dialog.start());
+const {
+  filter,
+  hasPicker: hasValueHelp,
+  activeTab,
+  chips,
+  visibleChips,
+  hiddenChipCount,
+  apply,
+  cancel,
+} = dialog;
+const { picked, filledCount, pickerMode } = filter;
 
-const activeTab = ref<"value-help" | "conditions">("value-help");
-
-// Each opening starts on the value-help tab when the column has a picker.
-useSeedOnOpen(column, () => {
-  activeTab.value = hasValueHelp.value ? "value-help" : "conditions";
-});
-
-interface ChipItem {
-  key: string;
-  label: string;
-  bucket: "value-help" | "free";
-  index: number;
-}
-
-const CHIP_PREVIEW_LIMIT = 10;
-
-const chips = computed<ChipItem[]>(() => {
-  const result: ChipItem[] = [];
-  picked.value.forEach((c, i) => {
-    if (isFilled(c)) {
-      result.push({
-        key: `vh:${i}:${String(c.value[0] ?? "")}`,
-        label: formatCondition(column.value, c),
-        bucket: "value-help",
-        index: i,
-      });
-    }
-  });
-  conditions.value.forEach((c, i) => {
-    if (isFilled(c)) {
-      result.push({
-        key: `fc:${i}:${c.type}:${String(c.value[0] ?? "")}`,
-        label: formatCondition(column.value, c),
-        bucket: "free",
-        index: i,
-      });
-    }
-  });
-  return result;
-});
-
-const visibleChips = computed(() => chips.value.slice(0, CHIP_PREVIEW_LIMIT));
 const appliedText = computed(() =>
   textAround(t, chips.value.length === 1 ? "UI_FILTER_APPLIED_ONE" : "UI_FILTER_APPLIED", "count", {
     count: chips.value.length,
   }),
 );
-const hiddenChipCount = computed(() => Math.max(0, chips.value.length - CHIP_PREVIEW_LIMIT));
-
-function removeChip(chip: ChipItem) {
-  if (chip.bucket === "value-help") {
-    picked.value = picked.value.filter((_, i) => i !== chip.index);
-  } else {
-    filter.removeCondition(chip.index);
-  }
-}
-
-function onApply() {
-  filter.apply();
-  state.closeFilterDialog();
-}
-
-function onCancel() {
-  state.closeFilterDialog();
-}
 
 // Focus the active tab's preferred element: value-help search input when
 // search is supported, otherwise the inner table's focusable
@@ -251,7 +194,7 @@ function onOpenAutoFocus(event: Event) {
                 type="button"
                 class="as-filter-dialog-chip-remove"
                 :aria-label="t('UI_REMOVE')"
-                @click="removeChip(chip)"
+                @click="chip.remove"
               >
                 <span class="i-as-close" aria-hidden="true" />
               </button>
@@ -264,10 +207,10 @@ function onOpenAutoFocus(event: Event) {
 
         <div class="as-filter-dialog-footer">
           <div class="as-filter-dialog-footer-right">
-            <button type="button" class="as-filter-btn" @click="onCancel">
+            <button type="button" class="as-filter-btn" @click="cancel">
               {{ t("UI_CANCEL") }}
             </button>
-            <button type="button" class="as-filter-btn-apply" @click="onApply">
+            <button type="button" class="as-filter-btn-apply" @click="apply">
               {{ t("UI_APPLY") }}
             </button>
           </div>
