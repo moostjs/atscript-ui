@@ -1,0 +1,2352 @@
+import {
+  computed,
+  nextTick,
+  ref,
+  shallowRef,
+  toValue,
+  watch,
+  type MaybeRefOrGetter,
+  type Ref,
+  type Unit,
+} from "../reactivity";
+import {
+  arrangeText,
+  stableValueKey,
+  type ClientFactory,
+  type ColumnDef,
+  type PaginationControl,
+  type SortControl,
+  type TableDef,
+  type UiTexts,
+  type ValueHelpInfo,
+} from "@atscript/ui";
+import { createValueHelpTexts } from "../locale/value-help-texts";
+import { formatIdentifier, type ClientLike, type PageResult } from "@atscript/db-client";
+import {
+  buildTableQuery,
+  cellAsString,
+  columnFilterKind,
+  createColumnValueEncoder,
+  isTemporalKind,
+  debounce,
+  DEV,
+  arraysEqual,
+  blockStartFor,
+  cellCodes,
+  createCellTexts,
+  getCellValue,
+  compactFieldFilters,
+  filterExprFields,
+  filterExprKey,
+  isFilled,
+  mergeDisplayColumns,
+  mergeSorters,
+  normalizeResidualFilters,
+  pageAlignedBlocksFor,
+  prunePresetSnapshot,
+  pruneResidualFilters,
+  reconcileColumnWidthDefaults,
+  selectionQueryOf,
+  selectionSignature,
+  gateOwns,
+  residualGateOwns,
+  resolveAspectGate,
+  sameColumnSet,
+  sortRowsLocally,
+  sortersEqual,
+  stateToUrlQueryString,
+  urlQueryStringToState,
+  type CellTextOptions,
+  type ColumnWidthsMap,
+  type DisplayColumnDef,
+  type FieldFilters,
+  type FilterCondition,
+  type KnownFields,
+  type QueryOptions,
+  type SelectionMode,
+  type UnsupportedFilter,
+  type UrlQuerySync,
+  compileRowActionsConfig,
+  extractIdentifier,
+  identifierFieldsOf,
+  weekStartOf,
+  type ConfigTab,
+  type RowActionsConfig,
+  type TTableActionInfo,
+  type PresetAspect,
+  type SystemPreset,
+} from "@atscript/ui-table";
+import type { FilterExpr, Uniquery } from "@uniqu/core";
+import type {
+  ActionFormRequest,
+  ActionResult,
+  ApplyUrlQueryOptions,
+  ConfirmOptions,
+  ConfirmRequest,
+  DroppedFieldsReport,
+  QueryErrorKind,
+  ReactiveTableState,
+  RowDeleteOpt,
+  SelectionResetEvent,
+} from "./types";
+import { createActions } from "./actions";
+import { createSelectionApi, type SelectionApiOptions } from "./selection";
+import { createMainActionRegistry } from "./main-action-registry";
+import { createNavController } from "./nav-controller";
+import { createPresetState } from "./preset-state";
+import { createWatcher, startUnits } from "../units";
+import { createWindowFetcher, type LoadedPage } from "./window-fetcher";
+import { resolveRowActions } from "./resolve-row-actions";
+import { actionRefusal, createActionForm, type ActionFormRun } from "./action-form";
+import type { PromptCtx } from "./trigger-action";
+import type { CellLocaleRefs } from "../locale/cell-locale";
+import { createCellBindings } from "./cell-bindings";
+import { createValuePickers } from "./value-pickers";
+import type { UseLocalDraftReturn } from "./local-draft";
+import type { UsePresetsReturn } from "./presets";
+
+const FILTER_DEBOUNCE_MS = 500;
+const DEFAULT_BLOCK_SIZE = 100;
+const DEFAULT_DRAG_RELEASE_DEBOUNCE_MS = 300;
+const DEFAULT_ITEMS_PER_PAGE = 25;
+
+let _tblUid = 0;
+
+/** Shared empty sorter list — keeps `splitSorters` identity-stable. */
+const EMPTY_SORTERS: SortControl[] = Object.freeze([]) as unknown as SortControl[];
+
+/**
+ * Build the value reader used for in-memory sorting: a display column's
+ * `sortValue(row)` wins for its own key, everything else reads the row by
+ * path. Returns `getCellValue` itself when no display column defines one.
+ */
+function createSortValueReader(
+  display?: readonly DisplayColumnDef[],
+): (row: Record<string, unknown>, field: string) => unknown {
+  const map = new Map<string, (row: Record<string, unknown>) => unknown>();
+  for (const d of display ?? []) if (d.sortValue) map.set(d.key, d.sortValue);
+  if (map.size === 0) return getCellValue;
+  return (row, field) => {
+    const fn = map.get(field);
+    return fn ? fn(row) : getCellValue(row, field);
+  };
+}
+
+/** The columns holding exact numbers as text (`decimal`, `long`): a local sort compares them by value. */
+function exactFieldsOf(columns: readonly ColumnDef[]): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const c of columns) if (c.valueKind === "decimal" || c.valueKind === "long") out.add(c.path);
+  return out;
+}
+
+export type QueryFn = (
+  query: Uniquery,
+  page: number,
+  size: number,
+) => Promise<PageResult<Record<string, unknown>>>;
+
+/** Per-call overrides for `state.buildQuery()`. */
+export interface BuildQueryOptions {
+  /**
+   * Column paths to project instead of the visible ones. Client-owned
+   * (`local`) columns are dropped from the result either way. The
+   * `selectWith` fields of these columns come along, not the visible ones'.
+   */
+  columnPaths?: string[];
+  /** Override the `$actions` opt-in (default: whatever the renderer asked for). */
+  includeActions?: boolean;
+}
+
+/** External refs the consumer wires up via `defineModel` (or otherwise). */
+export interface TableModelRefs {
+  filterFields?: Ref<string[]>;
+  columnNames?: Ref<string[]>;
+  columnWidths?: Ref<ColumnWidthsMap>;
+  sorters?: Ref<SortControl[]>;
+  /**
+   * Runtime "preserve search relevance" flag (see
+   * `ReactiveTableState.ignoreSortersWhenSearched`). Its initial value is the
+   * configured default the flag resets to on every new search session.
+   */
+  ignoreSortersWhenSearched?: Ref<boolean>;
+}
+
+export interface TableSelectionOptions extends SelectionApiOptions {
+  /**
+   * Called when the table drops a query selection on its own — the filter,
+   * search or index changed under it (`<AsTableRoot>`'s `selection-reset`).
+   */
+  onSelectionReset?: (event: SelectionResetEvent) => void;
+}
+
+export interface TableQueryOptions {
+  /** Override the default query function. */
+  fn?: QueryFn;
+  /**
+   * Always-applied Uniquery filter expression (AND'd with user filters).
+   * App-authored, so never pruned of fields the caller cannot see — keep it
+   * to fields every role reads, or the query is rejected.
+   */
+  forceFilters?: MaybeRefOrGetter<FilterExpr | undefined>;
+  /** Always-applied sorters (prepended before user sorters). Never pruned, like `forceFilters`. */
+  forceSorters?: MaybeRefOrGetter<SortControl[] | undefined>;
+  /**
+   * Leaf field paths always added to `$select` (deduped, gated by available
+   * meta), regardless of which columns are visible. Additive only.
+   */
+  alwaysSelected?: MaybeRefOrGetter<string[] | undefined>;
+  /**
+   * The IANA time zone dates are read in and shown in — where "today" starts,
+   * which instant a day filter means, the cells' and the chips' dates. Read
+   * live: a change re-queries when a date filter is set. Default: the cell
+   * locale's zone (`provideCellLocale`), else the browser's.
+   */
+  timeZone?: MaybeRefOrGetter<string | undefined>;
+  /**
+   * First day of the week for `week` filters (`1` Monday … `7` Sunday).
+   * Default: from the cell locale's language, else `1`.
+   */
+  weekStart?: MaybeRefOrGetter<number | undefined>;
+  /**
+   * When true, all triggers (query/queryNext/loadRange) early-return. Pass a
+   * getter (or a ref) to keep it reactive: when it flips back to `false` the
+   * table runs the query it was holding back, once.
+   */
+  blockQuery?: boolean | (() => boolean);
+  /**
+   * Configured default for the runtime `ignoreSortersWhenSearched` flag
+   * (default `false`). Opt-in for relevance-ranked backends: while the
+   * runtime flag is true AND a search term is active, user `sorters` are
+   * omitted from the query (`forceSorters` still apply). Ignored when a
+   * `model.ignoreSortersWhenSearched` ref is wired — the ref's initial
+   * value is the default then.
+   */
+  ignoreSortersWhenSearched?: boolean;
+  /** Auto-query when metadata loads (default: true). */
+  queryOnMount?: boolean;
+  /**
+   * The query function already returns its rows ordered by every active
+   * sorter, so `applyLocalSort` must not re-order the page on top of it. Set
+   * by the in-memory (`createStaticTableState`) path.
+   */
+  preSorted?: boolean;
+  /**
+   * Gate the initial `scheduleQuery("initial")` until this ref flips to
+   * `true`. Used by `<AsTableRoot>` when `v-model:urlQuery` is bound, to
+   * defer the first fetch until URL hydration has run so the table fires one
+   * composed query on mount instead of two. Implicitly open when omitted.
+   */
+  urlQueryReady?: Ref<boolean>;
+  /**
+   * Called when a state mutation produces a new URL query string. Self-emits
+   * are echo-suppressed by `lastEmittedUrl` so `applyUrlQuery(s)` followed
+   * by mutations that re-encode to the same `s` will not re-fire this
+   * callback. Opt-in: omitting disables the URL emitter entirely.
+   */
+  onUrlQueryChange?: (urlString: string) => void;
+  /**
+   * Per-aspect opt-in/out for the URL bridge. Defaults to full sync (current
+   * behaviour). Static — captured at setup; to change sync, re-mount.
+   */
+  urlQuerySync?: UrlQuerySync;
+  /**
+   * Receives each piece of a restored URL's filter that field filters cannot
+   * express (a cross-field OR, an unknown operator, …) and that was left out
+   * of the restored state — the table then shows a broader result than the
+   * link described. When omitted, each one is reported with a dev-mode
+   * `console.warn`.
+   *
+   * Such pieces are carried as `residualFilters` instead whenever every
+   * field they reference is a server-backed column (and
+   * `urlQuerySync.residual` is not `false`); only the rest are reported.
+   * It also receives each URL segment that does not parse (reason
+   * `"syntax"`, the segment in `issue.raw`) — the rest of the URL still
+   * applies.
+   */
+  onUnsupportedFilter?: (issue: UnsupportedFilter) => void;
+  /**
+   * Receives what the table left out because it names a field outside the
+   * columns this caller can use — a column hidden from their role, or gone
+   * from the schema. Presets (with the local draft) and restored URLs are
+   * pruned instead of failing the query; one report per apply, only when
+   * something was dropped. Anything else the query leaves out without a
+   * report. When omitted, each report is a dev-mode `console.warn`.
+   */
+  onFieldsDropped?: (report: DroppedFieldsReport) => void;
+}
+
+export interface TableWindowOptions {
+  /** Page-alignment unit for `loadRange` and the `queryNext` extension. */
+  blockSize?: number;
+  /** Debounce window for the topIndex/viewportRowCount watcher. */
+  dragReleaseDebounceMs?: number;
+}
+
+export interface TableActionsOptions {
+  /** Refetch policy: when `true` (default), successful backend / __remove invocations call `state.query()`. */
+  refreshOnAction?: () => boolean;
+  /**
+   * Maps a navigate action's href before it lands in an anchor's `href` /
+   * a mod-click `window.open` target (e.g. router base-path resolution).
+   * Plain function passthrough — see `ReactiveTableState.resolveHref`.
+   */
+  resolveHref?: (url: string) => string;
+  /**
+   * Bridge for `<AsTableRoot>`'s `@action` emit. Called once per settled
+   * `invoke` (success, error, custom). `ids` is the level-derived list:
+   * `'row'` → `[pk]`, `'rows'` → `pk` if array else `[pk]`, `'table'` → `[]`.
+   */
+  onResolved?: (
+    action: TTableActionInfo,
+    ids: unknown[],
+    result: ActionResult,
+    event?: KeyboardEvent | MouseEvent,
+  ) => void;
+}
+
+export interface TablePresetOptions {
+  /** `usePresets` handle. When omitted, the preset surface degrades to a
+   * permanently-unavailable shape (`state.preset.available=false`). */
+  presetsHandle?: UsePresetsReturn | null;
+  /** `useLocalDraft` handle for opt-in localStorage persistence. */
+  draftHandle?: UseLocalDraftReturn | null;
+  /** App-declared aspect set; default `['columns','filters','filterOps','sorters']`. */
+  availableAspects?: PresetAspect[];
+  /** Aspects a system preset owns; intersected with `availableAspects`, default all. */
+  systemAspects?: PresetAspect[];
+  /** Static fallback for system presets when no `presetsHandle` is wired. */
+  fallbackSystemPresets?: SystemPreset[];
+  /** Whether localStorage drafts should be hydrated + persisted on bootstrap. */
+  persistDrafts?: boolean;
+}
+
+export interface TableCoreOptions {
+  /** Data-layer client used for `client.pages` calls; asked for with the first request. */
+  client: () => ClientLike;
+  /**
+   * The UI locale `client` asks the server in (`TableContext.locale`) — what
+   * it serves belongs to it. An action form's served texts are merged into
+   * the app's while the app shows this locale.
+   */
+  locale?: string;
+  /**
+   * The factory the dictionaries' clients are built with — `state.clientFactory`:
+   * `valueText` reads the texts of codes through it, the filter pickers search
+   * with it. Default: the app-wide one.
+   */
+  clientFactory?: ClientFactory;
+  /** Default page size (`pagination.itemsPerPage`). */
+  limit?: number;
+  /** External refs from `defineModel`. */
+  model?: TableModelRefs;
+  /** Selection settings. */
+  selection?: TableSelectionOptions;
+  /** Query/fetch settings. */
+  query?: TableQueryOptions;
+  /** Windowed-mode (virtualized) settings. */
+  window?: TableWindowOptions;
+  /** Action settings (built-in row delete + refetch policy). */
+  actions?: TableActionsOptions;
+  /** Preset settings. */
+  preset?: TablePresetOptions;
+  /**
+   * Client-owned columns merged into the server's column list. Captured once
+   * at setup — to change the set, re-mount.
+   */
+  displayColumns?: readonly DisplayColumnDef[];
+}
+
+/** What a table takes from the app around it. */
+export interface TableEnv {
+  /**
+   * The app's UI texts: the built-in labels this state makes (remove action, default
+   * preset) are worded with them.
+   */
+  texts: UiTexts;
+  /** The cell locale the table's zone and week start fall back to. */
+  cellLocale?: CellLocaleRefs;
+  /** The icon class of the built-in remove action. */
+  removeIcon?: string;
+}
+
+/** A table: `start()` runs its queries and reactions, and its stop dismisses an open dialog. */
+export interface TableCore extends Unit {
+  state: ReactiveTableState;
+  internals: TableStateInternals;
+}
+
+/** Internal handles returned alongside the public state. */
+export interface TableStateInternals {
+  /** Initialize state from a loaded table definition. */
+  init(def: TableDef): void;
+  /** Reset pagination to page 1 (suppresses the pagination watcher). */
+  resetPagination(): void;
+}
+
+type Row = Record<string, unknown>;
+
+interface RequestSlot<TBody, TResolved> {
+  ref: Ref<(TBody & { resolve: (value: TResolved) => void }) | null>;
+  /**
+   * The request a dialog SURFACE renders: the last non-null `ref` value, kept
+   * alive after `ref` is nulled. `ref` empties the instant the user answers,
+   * but the dialog stays mounted until its exit animation ends — rendering
+   * `ref` there blanks the copy while the dialog is still visibly fading out.
+   */
+  display: Ref<(TBody & { resolve: (value: TResolved) => void }) | null>;
+  request: (body: TBody) => Promise<TResolved>;
+  accept: (value: TResolved) => void;
+  dismiss: () => void;
+  /**
+   * Drop the retained `display` once the surface has left. A no-op while a
+   * request is pending, so a late release from a previous exit cycle can
+   * never wipe a request raised while the old surface was still leaving.
+   */
+  release: () => void;
+}
+
+/**
+ * Promise-based dialog slot. A second `request()` while one is open
+ * auto-resolves the prior one with `cancelValue` (the user couldn't have
+ * answered both). `dismiss()` is the same path; `accept(v)` resolves with `v`.
+ */
+function createRequestSlot<TBody, TResolved>(
+  cancelValue: TResolved,
+): RequestSlot<TBody, TResolved> {
+  type Req = TBody & { resolve: (value: TResolved) => void };
+  // `shallowRef`: every writer replaces the value wholesale and the slot can
+  // hold large `identifiers[]` arrays for `rows`-level actions — deep-tracking
+  // each identifier object would be wasted reactive overhead.
+  const r = shallowRef<Req | null>(null) as Ref<Req | null>;
+  const display = shallowRef<Req | null>(null) as Ref<Req | null>;
+  function request(body: TBody): Promise<TResolved> {
+    if (r.value) {
+      r.value.resolve(cancelValue);
+      r.value = null;
+    }
+    const promise = new Promise<TResolved>((resolve) => {
+      r.value = { ...body, resolve } as Req;
+    });
+    display.value = r.value;
+    return promise;
+  }
+  function accept(value: TResolved) {
+    const req = r.value;
+    if (!req) return;
+    r.value = null;
+    req.resolve(value);
+  }
+  function dismiss() {
+    const req = r.value;
+    if (!req) return;
+    r.value = null;
+    req.resolve(cancelValue);
+  }
+  function release() {
+    if (r.value === null) display.value = null;
+  }
+  return { ref: r, display, request, accept, dismiss, release };
+}
+
+// The URL baseline is copied in and out, so a caller that edits a model entry
+// in place cannot reach it.
+const cloneConditions = (conds: FilterCondition[]): FilterCondition[] =>
+  conds.map((c) => ({ type: c.type, value: [...c.value] }));
+const cloneSorter = (s: SortControl): SortControl => ({ field: s.field, direction: s.direction });
+
+/** Same residual conditions, in the same (canonical) order. */
+function sameResidualFilters(a: FilterExpr[], b: FilterExpr[]): boolean {
+  return arraysEqual(a.map(filterExprKey), b.map(filterExprKey));
+}
+
+/**
+ * The report for a restored URL's filter piece when nobody handles it
+ * (`onUnsupportedFilter` / `@unsupported-filter`): a dev-mode warning.
+ */
+export function warnUnsupportedFilter(issue: UnsupportedFilter): void {
+  if (!DEV) return;
+  const why = issue.reason === "syntax" ? "It does not parse" : "Field filters cannot express it";
+  console.warn(
+    `[vue-table] URL filter left out (${issue.reason}): ${issue.raw ?? JSON.stringify(issue.expr)}. ` +
+      `${why}, so the table shows more rows than the URL described.`,
+  );
+}
+
+/**
+ * The report for fields the table left out when nobody handles it
+ * (`onFieldsDropped` / `@fields-dropped`): a dev-mode warning.
+ */
+export function warnFieldsDropped(report: DroppedFieldsReport): void {
+  if (!DEV) return;
+  const from = report.presetId ? `${report.source} "${report.presetId}"` : report.source;
+  console.warn(
+    `[vue-table] Left out fields this table cannot use (${from}): ${report.fields.join(", ")}.`,
+  );
+}
+
+export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCore {
+  const { client } = opts;
+  const { texts, cellLocale } = env;
+  const { t } = texts;
+  const modelOpts = opts.model;
+  const selectionOpts = opts.selection;
+  const windowOpts = opts.window;
+  const queryOpts = opts.query;
+  const blockSize = windowOpts?.blockSize ?? DEFAULT_BLOCK_SIZE;
+  const dragReleaseDebounceMs =
+    windowOpts?.dragReleaseDebounceMs ?? DEFAULT_DRAG_RELEASE_DEBOUNCE_MS;
+
+  /** What `start()` starts, in this order: it decides which reaction to a change runs first. */
+  const units: Unit[] = [];
+  /** Runs a handler on a change while started — and in the start, on one made before it. */
+  const onChange = ((...args: Parameters<typeof createWatcher>) => {
+    const watcher = createWatcher(...args);
+    units.push(watcher);
+    return watcher;
+  }) as typeof createWatcher;
+
+  // ── Reactive state owned by the orchestrator ────────────────────────────
+  const tableDef = shallowRef<TableDef | null>(null);
+  const loadingMetadata = ref(true);
+  const allColumns = shallowRef<ColumnDef[]>([]);
+
+  const filterFields = modelOpts?.filterFields ?? shallowRef<string[]>([]);
+  const columnNames = modelOpts?.columnNames ?? shallowRef<string[]>([]);
+  const columnWidths = modelOpts?.columnWidths ?? ref<ColumnWidthsMap>({});
+  const sorters = modelOpts?.sorters ?? shallowRef<SortControl[]>([]);
+
+  // columns is DERIVED from columnNames + allColumns
+  const columns = computed<ColumnDef[]>(() => {
+    const all = allColumns.value;
+    if (all.length === 0 || columnNames.value.length === 0) return [];
+    const map = new Map(all.map((c) => [c.path, c]));
+    const result: ColumnDef[] = [];
+    for (const name of columnNames.value) {
+      const col = map.get(name);
+      if (col) result.push(col);
+    }
+    return result;
+  });
+
+  // Renderer-owned: pushed in by `<AsTable>` / `<AsWindowTable>` watchers.
+  const rowDelete = ref<boolean | RowDeleteOpt>(false);
+  const includeActions = ref(false);
+  const selectMode = ref<SelectionMode>("none");
+  const allowSelectAllMatching = ref(false);
+  const rowActions = ref<RowActionsConfig | undefined>(undefined);
+  /**
+   * The per-screen row-action policy, compiled once per config change instead
+   * of once per row per render — and read by every surface that renders row
+   * actions, so the cell and the selection toolbar can't drift apart.
+   */
+  const rowActionsPolicy = computed(() => compileRowActionsConfig(rowActions.value));
+
+  const filters = shallowRef<FieldFilters>({});
+  const residualFilters = shallowRef<FilterExpr[]>([]);
+  const results = shallowRef<Row[]>([]);
+  const resultsStart = ref(0);
+  const querying = ref(false);
+  const queryingNext = ref(false);
+  const totalCount = ref(0);
+  const totalCountKnown = ref(true);
+  const loadedCount = computed(() => results.value.length);
+  const pagination = ref<PaginationControl>({
+    page: 1,
+    itemsPerPage: opts.limit ?? DEFAULT_ITEMS_PER_PAGE,
+  });
+  const queryError = ref<Error | null>(null);
+  const metadataError = ref<Error | null>(null);
+  // Wrapped in a fresh `{ error, kind }` object on every assignment so deep-equal
+  // consecutive failures still fire watchers; a successful retry does NOT clear it.
+  const lastError = ref<{ error: Error; kind: QueryErrorKind } | null>(null);
+
+  function reportError(error: Error, kind: QueryErrorKind) {
+    lastError.value = { error, kind };
+  }
+  const mustRefresh = ref(false);
+  const searchTerm = ref("");
+
+  // Runtime "preserve search relevance" flag — a model like `sorters`.
+  // Suppression is query-time only: `sorters` itself is never mutated, so
+  // preset-dirty comparisons and restore-on-clear stay untouched.
+  const ignoreSortersDefault =
+    modelOpts?.ignoreSortersWhenSearched?.value ?? queryOpts?.ignoreSortersWhenSearched ?? false;
+  const ignoreSortersWhenSearched =
+    modelOpts?.ignoreSortersWhenSearched ?? ref(ignoreSortersDefault);
+  // Rule-driven flips happen inside watchers/appliers whose triggering
+  // mutation already schedules the query, so the flag watcher must not
+  // double-fire for them. A tick-scoped boolean, NOT a counter: Vue coalesces
+  // ref writes per flush, so two internal writes that net out (e.g. rule-4
+  // reset followed by a URL-carried `$relevance` in `applyUrlQuery`) fire the
+  // watcher zero or one time — a counter would strand increments and silently
+  // eat later external v-model writes.
+  let internalIgnoreSortersWrite = false;
+  function setIgnoreSortersInternal(v: boolean) {
+    if (ignoreSortersWhenSearched.value === v) return;
+    if (!internalIgnoreSortersWrite) {
+      internalIgnoreSortersWrite = true;
+      // Clear after the watcher flush this write triggers.
+      void nextTick(() => {
+        internalIgnoreSortersWrite = false;
+      });
+    }
+    ignoreSortersWhenSearched.value = v;
+  }
+
+  const configDialogOpen = ref(false);
+  const configTab = ref<ConfigTab>("columns");
+  const filterDialogColumn = ref<ColumnDef | null>(null);
+
+  /**
+   * The paths the table can use, from its column list: every column, and the
+   * server-backed ones. `null` until the table definition loads. Presets,
+   * drafts, URLs and the query itself are all pruned against it.
+   */
+  const knownFields = computed<KnownFields | null>(() => {
+    const all = allColumns.value;
+    if (all.length === 0) return null;
+    const columns = new Set<string>();
+    const server = new Set<string>();
+    for (const c of all) {
+      columns.add(c.path);
+      if (!c.local) server.add(c.path);
+    }
+    return { columns, server };
+  });
+
+  function reportFieldsDropped(report: DroppedFieldsReport): void {
+    (queryOpts?.onFieldsDropped ?? warnFieldsDropped)(report);
+  }
+
+  const { slice: presetSlice, internals: presetInternals } = createPresetState({
+    columnNames,
+    columnWidths,
+    filterFields,
+    filters,
+    residualFilters,
+    sorters,
+    pagination,
+    allColumns,
+    presetsHandle: opts.preset?.presetsHandle,
+    draftHandle: opts.preset?.draftHandle,
+    availableAspects: opts.preset?.availableAspects,
+    systemAspects: opts.preset?.systemAspects,
+    persistDrafts: opts.preset?.persistDrafts,
+    fallbackSystemPresets: opts.preset?.fallbackSystemPresets,
+    t,
+    knownFields,
+    onFieldsDropped: reportFieldsDropped,
+  });
+  units.push(presetInternals);
+
+  // ── Request slots: prompt + action-form dialogs ─────────────────────────
+  const promptSlot = createRequestSlot<Omit<ConfirmRequest, "resolve">, boolean>(false);
+  const confirmRequest = promptSlot.ref;
+  function promptFn(message: string, opts: ConfirmOptions = {}): Promise<boolean> {
+    return promptSlot.request({ ...opts, message });
+  }
+  const confirmDisplay = promptSlot.display;
+  const acceptPrompt = () => promptSlot.accept(true);
+  const dismissPrompt = promptSlot.dismiss;
+  const releaseConfirm = promptSlot.release;
+
+  const formSlot = createRequestSlot<Omit<ActionFormRequest, "resolve">, unknown>(null);
+  const actionFormRequest = formSlot.ref;
+  const actionFormRun = shallowRef<ActionFormRun | null>(null);
+  function requestActionInput(
+    action: TTableActionInfo,
+    ctx: PromptCtx,
+    run?: (input: unknown) => Promise<ActionResult | undefined>,
+  ): Promise<unknown> {
+    return formSlot.request({
+      action,
+      identifiers: ctx.identifiers,
+      preferredId: ctx.preferredId,
+      count: ctx.count,
+      run,
+    });
+  }
+  const actionFormDisplay = formSlot.display;
+  // A request that runs the action itself is answered once the run succeeds: a refused one
+  // leaves the form open, with what the user typed and why it was refused.
+  function acceptActionForm(input: unknown): void {
+    const request = actionFormRequest.value;
+    if (!request?.run) return formSlot.accept(input);
+    if (actionFormRun.value?.request === request && actionFormRun.value.busy) return;
+    actionFormRun.value = { request, busy: true };
+    // The run never rejects: a failure is a result (`ok: false`).
+    void request.run(input).then((result) => {
+      if (actionFormRequest.value !== request) return;
+      if (result && !result.ok) {
+        actionFormRun.value = { request, busy: false, errors: actionRefusal(result.error) };
+      } else {
+        formSlot.accept(input);
+      }
+    });
+  }
+  const dismissActionForm = formSlot.dismiss;
+  const releaseActionForm = formSlot.release;
+
+  // Stable per-state UID so deterministic row IDs survive remount of consuming
+  // components without colliding across multi-table pages.
+  const stateUid = `tbl-${++_tblUid}`;
+  function rowId(absIndex: number): string {
+    return `${stateUid}-row-${absIndex}`;
+  }
+
+  // ── Query lifecycle (orchestrator-owned) ───────────────────────────────
+  let generation = 0;
+  // Queries run, silent ones aside. Not `generation`, which `invalidate()` bumps too.
+  let queryRuns = 0;
+  let queryDetected = false;
+  let skipPaginationWatch = 0;
+
+  /**
+   * Paths of client-owned columns — they have no server field behind them, so
+   * they are stripped from `$select` and from `$sort`. Recomputed only when
+   * the column set changes.
+   */
+  const localColumnPaths = computed(() => {
+    const out = new Set<string>();
+    const known = knownFields.value;
+    if (known) for (const p of known.columns) if (!known.server.has(p)) out.add(p);
+    return out;
+  });
+
+  /**
+   * The active sorters split by who applies them: `server` goes into `$sort`,
+   * `local` targets a client-owned column and is applied in memory. One pass,
+   * one dependency — the two halves are complements.
+   */
+  const splitSorters = computed<{ local: SortControl[]; server: SortControl[] }>(() => {
+    const paths = localColumnPaths.value;
+    if (paths.size === 0) return { local: EMPTY_SORTERS, server: sorters.value };
+    const local: SortControl[] = [];
+    const server: SortControl[] = [];
+    for (const s of sorters.value) (paths.has(s.field) ? local : server).push(s);
+    return { local, server };
+  });
+
+  /** `true` while the query deliberately drops user sorters to keep search relevance. */
+  function sortersIgnored(): boolean {
+    return ignoreSortersWhenSearched.value && !!searchTerm.value;
+  }
+
+  /** Reads the value a sorter orders by — a display column's `sortValue` wins. */
+  const sortValueOf = createSortValueReader(opts.displayColumns);
+
+  /** The app-authored scope, read live — the query, local sort and chrome all go through these. */
+  const forceFilters = computed(() => toValue(queryOpts?.forceFilters));
+  // The one fallback to the cell locale: the zone the cells, the chips and the date filters
+  // all read.
+  const timeZone = computed(() => toValue(queryOpts?.timeZone) ?? cellLocale?.timezone.value);
+  const weekStart = computed(
+    () => toValue(queryOpts?.weekStart) ?? weekStartOf(cellLocale?.locale.value),
+  );
+  /**
+   * Turns a typed filter value into what the server accepts (date periods in
+   * `timeZone`, boolean text → boolean). Rebuilt when the columns, the zone or
+   * the week start change; "today" is read at each query build.
+   */
+  const encodeCondition = computed(() =>
+    createColumnValueEncoder(allColumns.value, {
+      timeZone: timeZone.value,
+      weekStart: weekStart.value,
+    }),
+  );
+  const forceSorters = computed(() => toValue(queryOpts?.forceSorters) ?? []);
+
+  /** Whether a date filter is set — the only filters a zone or week-start change affects. */
+  function hasFilledTemporalFilter(): boolean {
+    for (const c of allColumns.value) {
+      if (!c.valueKind || !isTemporalKind(columnFilterKind(c))) continue;
+      if (filters.value[c.path]?.some(isFilled)) return true;
+    }
+    return false;
+  }
+
+  function applyLocalSort<T extends Record<string, unknown>>(rows: T[]): T[] {
+    // A query function that owns its ordering (static/local mode) has already
+    // sorted the whole dataset by every sorter — re-sorting the page here
+    // would repeat the work and, past page 1, contradict it.
+    if (queryOpts?.preSorted) return rows;
+    if (splitSorters.value.local.length === 0 || sortersIgnored()) return rows;
+    // Sort by the FULL sorter list, in the same merge order the query uses:
+    // the server already ordered the page by its own fields, so those are a
+    // no-op tiebreak here, and a local sorter slots in at its real priority
+    // instead of overriding everything before it.
+    const forced = forceSorters.value;
+    const merged = forced.length ? mergeSorters(forced, sorters.value) : sorters.value;
+    return sortRowsLocally(rows, merged, sortValueOf, exactFieldsOf(allColumns.value));
+  }
+
+  /**
+   * The query's view of the model, gated to the fields this caller can use.
+   * This is the guarantee that no table state sends a field the server does
+   * not expose: presets and URLs are pruned on apply, but `setFieldFilter`,
+   * `addFilterField`, `v-model` writes, `setResidualFilters` and the like
+   * write straight to the model. `$select` is gated by the column list
+   * (`knownFields.columns`, then client-owned columns are stripped); filters
+   * and residual conditions by the server-backed columns. `forceFilters` /
+   * `forceSorters` are app-authored and never gated. Memoized: pages,
+   * window blocks and exports reuse it.
+   */
+  const queryModel = computed(() => {
+    const model = {
+      columnNames: columnNames.value,
+      filters: filters.value,
+      sorters: splitSorters.value.server,
+      residual: residualFilters.value,
+      stripped: [] as string[],
+    };
+    const known = knownFields.value;
+    if (!known) return model;
+    const { snapshot, dropped } = prunePresetSnapshot(
+      {
+        columns: { columnNames: model.columnNames },
+        filterOps: model.filters,
+        sorters: model.sorters,
+      },
+      known,
+    );
+    const residual = pruneResidualFilters(model.residual, known.server);
+    return {
+      // Gated in `buildCurrentQuery` with any `columnPaths` override, and
+      // never widened to every column the way a preset's names are.
+      columnNames: model.columnNames,
+      filters: snapshot.filterOps!,
+      sorters: snapshot.sorters!,
+      residual: residual.kept,
+      stripped: [...new Set([...(dropped?.fields ?? []), ...(residual.dropped?.fields ?? [])])],
+    };
+  });
+
+  /** Stripped path sets already warned about — one dev warning per set. */
+  const warnedStripped = new Set<string>();
+
+  function buildCurrentQuery(buildOpts?: BuildQueryOptions): Uniquery {
+    // narrowed-meta gate over the server-returnable field set (`fetchableFields`,
+    // includes `@ui.table.exclude` fields that are never columns). Falls back to
+    // the column paths when a synthetic def carries no `fetchableFields`.
+    const available: ReadonlySet<string> =
+      tableDef.value?.fetchableFields ?? knownFields.value?.columns ?? new Set<string>();
+    const extra = new Set<string>();
+    // selectWith: the columns the query is for — the visible ones, or an export's own list
+    // (a `@ui.valueLabel` text travels this way)
+    const asked = buildOpts?.columnPaths
+      ? allColumns.value.filter((c) => buildOpts.columnPaths!.includes(c.path))
+      : columns.value;
+    for (const c of asked) for (const p of c.selectWith ?? []) if (available.has(p)) extra.add(p);
+    // alwaysSelected: same gate
+    for (const p of toValue(queryOpts?.alwaysSelected) ?? []) if (available.has(p)) extra.add(p);
+    // The columns a delegated action's `idMap` reads (beyond `preferredId`,
+    // which the server adds itself): its identifiers are built from them.
+    const def = tableDef.value;
+    if (def?.identifierFields && def.identifierFields !== def.preferredId)
+      for (const p of def.identifierFields)
+        if (available.has(p) && !def.preferredId.includes(p)) extra.add(p);
+    // The label an action names a row by (`identifierText`), kept when its column is hidden.
+    if (def?.label && available.has(def.label.field)) extra.add(def.label.field);
+    const model = queryModel.value;
+    if (DEV && model.stripped.length > 0) {
+      const key = model.stripped.join(",");
+      if (!warnedStripped.has(key)) {
+        warnedStripped.add(key);
+        console.warn(
+          `[vue-table] Query leaves out fields this table cannot use: ${model.stripped.join(", ")}.`,
+        );
+      }
+    }
+    const known = knownFields.value;
+    const localPaths = localColumnPaths.value;
+    const requested = buildOpts?.columnPaths ?? model.columnNames;
+    const visibleColumnPaths = requested.filter(
+      (p) => !localPaths.has(p) && (!known || known.columns.has(p)),
+    );
+    return buildTableQuery({
+      visibleColumnPaths,
+      extraSelect: extra.size ? [...extra] : undefined,
+      sorters: model.sorters,
+      forceSorters: forceSorters.value,
+      filters: model.filters,
+      encodeCondition: encodeCondition.value,
+      residualFilters: model.residual,
+      forceFilters: forceFilters.value,
+      search: searchTerm.value || undefined,
+      ignoreSorters: sortersIgnored(),
+      includeActions: buildOpts?.includeActions ?? includeActions.value,
+    });
+  }
+
+  function dispatchPages(query: Uniquery, page: number, size: number): Promise<LoadedPage> {
+    if (queryOpts?.fn) return queryOpts.fn(query, page, size);
+    const crud = tableDef.value?.crud;
+    if (crud && "query" in crud && !("pages" in crud)) return queryPage(query, page, size);
+    return client().pages(query as Parameters<ClientLike["pages"]>[0], page, size);
+  }
+
+  /**
+   * A page of a source that lists rows but reports no total (`/meta` `crud` without
+   * `pages`): one row more is asked for, to know whether another page follows.
+   */
+  async function queryPage(query: Uniquery, page: number, size: number): Promise<LoadedPage> {
+    const skip = (page - 1) * size;
+    const rows = (await client().query({
+      ...query,
+      controls: { ...query.controls, $skip: skip, $limit: size + 1 },
+    } as Parameters<ClientLike["query"]>[0])) as Row[];
+    const more = rows.length > size;
+    const count = skip + rows.length;
+    const data = more ? rows.slice(0, size) : rows;
+    return { data, count, page, itemsPerPage: size, pages: Math.ceil(count / size), more };
+  }
+
+  // ── Texts of codes and cells ─────────────────────────────
+  const { text: readText, load: loadTexts } = createValueHelpTexts(texts, opts.clientFactory);
+  // The dictionary bindings a cell has read a text of (`valueText` but a `peek`,
+  // `cellText`, `cellItems` — not `textOptions`, the chips' and the export's): a
+  // `@ui.table.component` column preloads its texts once its cell has read one.
+  const textsRead = new WeakSet<ValueHelpInfo>();
+  const valueText: typeof readText = (column, value, o) => {
+    if (column.valueHelpInfo && !o?.peek) textsRead.add(column.valueHelpInfo);
+    return readText(column, value, o);
+  };
+
+  async function loadValueTexts(
+    columns: readonly ColumnDef[],
+    rows: readonly Record<string, unknown>[],
+  ): Promise<void> {
+    await Promise.all(
+      columns.flatMap((c) =>
+        c.valueHelpInfo ? [loadTexts(c.valueHelpInfo, cellCodes(c, rows))] : [],
+      ),
+    );
+  }
+
+  // How the table words its values — the cells, the filter chips and pills, the export.
+  const textOptions = computed<CellTextOptions>(() => ({
+    locale: cellLocale?.locale.value,
+    timeZone: timeZone.value,
+    t,
+    valueText: readText,
+  }));
+  const cellTextOptions = computed<CellTextOptions>(() => ({ ...textOptions.value, valueText }));
+  const { cellText, cellItems } = createCellTexts(() => cellTextOptions.value);
+  // A cell's `@ui.table.classes` / `styles` / `attr` and the filters' value pickers.
+  const cellBindings = createCellBindings({ tableDef, searchTerm, filters, sorters, t });
+  const valuePickers = createValuePickers({
+    tableDef,
+    forceFilters,
+    source: { texts, clientFactory: opts.clientFactory },
+  });
+
+  /**
+   * A page of the table's rows (the query's, a window range's): as it lands,
+   * its codes read their dictionary texts — one batched request per labelled
+   * column (a `@ui.table.component` one once its cell has read a text) — so
+   * the cells rendering it find them. A page a newer query superseded never
+   * lands: it reads nothing.
+   */
+  async function fetchRows(query: Uniquery, page: number, size: number) {
+    const gen = generation;
+    const result = await dispatchPages(query, page, size);
+    if (gen === generation) {
+      const shown = columns.value.filter(
+        (c) => !c.component || (c.valueHelpInfo !== undefined && textsRead.has(c.valueHelpInfo)),
+      );
+      void loadValueTexts(shown, (result.data ?? []) as Row[]);
+    }
+    return result;
+  }
+
+  function resetPagination() {
+    if (pagination.value.page !== 1) {
+      skipPaginationWatch++;
+      pagination.value = { ...pagination.value, page: 1 };
+    }
+  }
+
+  // ── Shared cursor: orchestrator owns activeIndex so all four factories
+  // read/write the same ref ───────────────────────────────────────────────
+  /** -1 == nothing active. */
+  const activeIndex = ref(-1);
+  // Owned here too (not inside the nav controller) so `getActiveRow` below can
+  // read it: the nav mode is what tells `activeIndex` apart as an absolute
+  // (window) vs page-relative (pagination) index. Renderers flip it on mount.
+  const navMode = ref<"pagination" | "window">("pagination");
+
+  /**
+   * Whether a sorter on a client-owned column does anything right now — the
+   * one rule every surface that renders a sort affordance reads, so the
+   * header and the config dialog cannot disagree about it.
+   *
+   * Sorting a client-owned column happens in memory over the loaded page.
+   * Window mode has no page: it caches rows by absolute index and drops them
+   * as the viewport moves, so behind a server fetcher the order would shift
+   * under the user as they scrolled. `preSorted` is the case where it would
+   * not — the in-memory provider orders the whole dataset before it slices,
+   * so every absolute index arrives already in place.
+   */
+  const localSortAvailable = computed(() => navMode.value !== "window" || !!queryOpts?.preSorted);
+  // The one sortable-column rule: every sort affordance reads it.
+  const sortableColumns = computed(() => {
+    const localOk = localSortAvailable.value;
+    return allColumns.value.filter((c) => c.sortable && (localOk || !c.local));
+  });
+
+  // ── Sub-factories (constructed in dependency order) ─────────────────────
+  // `blockQuery` is reactive — a table mounted while blocked must run its
+  // first query as soon as the host unblocks it.
+  const isQueryBlocked = computed(() => {
+    const blocked = queryOpts?.blockQuery;
+    return typeof blocked === "function" ? !!blocked() : !!blocked;
+  });
+
+  // 1. Window fetcher: independent of selection/nav/main-action.
+  const windowFetcher = createWindowFetcher({
+    blockSize,
+    dragReleaseDebounceMs,
+    tableDef,
+    totalCount,
+    totalCountKnown,
+    results,
+    resultsStart,
+    queryingNext,
+    getGeneration: () => generation,
+    isQueryBlocked: () => isQueryBlocked.value,
+    buildCurrentQuery,
+    dispatchPages: fetchRows,
+    reportError,
+  });
+  const {
+    windowCache,
+    windowLoading,
+    errors,
+    topIndex,
+    viewportRowCount,
+    dataAt,
+    loadingAt,
+    errorAt,
+    loadRange,
+    queryNext,
+    clearSettlements,
+    resetWindow,
+    forgetRequested,
+  } = windowFetcher;
+  units.push(windowFetcher);
+
+  // 2. Shared accessor used by selection + main-action.
+  // `activeIndex` lives in two different index spaces depending on nav mode, so
+  // it must be resolved differently:
+  //   • window  → ABSOLUTE row index (the window renderer sets it to
+  //     `topIndex + offset`); rows live in the absolute-keyed window cache,
+  //     so resolve via `dataAt`.
+  //   • pagination → PAGE-RELATIVE index (the paginated renderer sets it to the
+  //     row's position within the page AS SHOWN); the page lives in
+  //     `renderedResults` — a local sort reorders `results`, so `results[idx]`
+  //     would be another row.
+  // Resolving both through `dataAt(abs)` silently broke pagination past page 1:
+  // there `resultsStart > 0` shifts the cache keys, so a page-relative index
+  // hit an empty slot and selection / main-action no-opped on every page but
+  // the first.
+  const renderedResults = computed(() => applyLocalSort(results.value));
+  function getActiveRow(): Row | undefined {
+    const idx = activeIndex.value;
+    if (idx < 0) return undefined;
+    return navMode.value === "window" ? dataAt(idx) : renderedResults.value[idx];
+  }
+
+  /**
+   * The loaded rows in the order shown, with the index the `rowSelectable`
+   * predicate sees: the cache by absolute index in window mode, the rendered
+   * page otherwise — what "all rows on this page" and a header without its
+   * own rows act on.
+   */
+  function loadedRows(): { rows: Row[]; indexOf?: (position: number) => number } {
+    if (navMode.value !== "window") return { rows: renderedResults.value };
+    const entries = [...windowCache.value].toSorted(([a], [b]) => a - b);
+    return { rows: entries.map(([, row]) => row), indexOf: (i) => entries[i]![0] };
+  }
+
+  /**
+   * A query selection's exclusions compare row objects (the default
+   * `rowValueFn`) by their identifier — a refetch replaces every row object.
+   */
+  // Memoised per row object (checked per row on every render / scroll while a
+  // query selection is held); reading `tableDef.value` first keeps callers
+  // reactive to it, and a new definition starts a new cache.
+  let identityDef: TableDef | null = null;
+  let identityCache = new WeakMap<object, unknown>();
+  function selectionIdentity(value: unknown): unknown {
+    const def = tableDef.value;
+    if (value === null || typeof value !== "object") return value;
+    if (def !== identityDef) {
+      identityDef = def;
+      identityCache = new WeakMap();
+    }
+    if (identityCache.has(value)) return identityCache.get(value);
+    const id = extractIdentifier(value, identifierFieldsOf(def));
+    const key = id ? JSON.stringify(Object.values(id)) : value;
+    identityCache.set(value, key);
+    return key;
+  }
+
+  // 3. Selection.
+  const selection = createSelectionApi(
+    { ...selectionOpts, identityOf: selectionIdentity },
+    { getActiveRow, activeIndex, windowCache, loadedRows },
+  );
+  const {
+    selectedRows,
+    querySelection,
+    selection: tableSelection,
+    selectedCount,
+    rowValueFn,
+    rowByValue,
+    rowOf,
+    selectedRowObjects,
+    isPkSelected,
+    rowSelectable,
+    isRowSelectable,
+    selectableRows,
+    selectableCount,
+    selectAll,
+    deselectAll,
+    toggleAll,
+    selectAllState,
+    loadedEligiblePks,
+    loadedSelectedCount,
+    clearSelection,
+    toggleActiveSelection,
+    toggleRow,
+  } = selection;
+
+  // 3b. Query selection ("Select all N matching").
+  const hasQueryTargetAction = computed(
+    () => tableDef.value?.actions.rows.some((a) => !!a.queryTarget) ?? false,
+  );
+
+  const canSelectAllMatching = computed(
+    () =>
+      allowSelectAllMatching.value &&
+      selectMode.value === "multi" &&
+      !queryOpts?.fn &&
+      // The offer names the count.
+      totalCountKnown.value &&
+      // More rows match than are loaded (ineligible loaded rows included —
+      // they are no reason to offer more).
+      totalCount.value > windowCache.value.size &&
+      hasQueryTargetAction.value,
+  );
+
+  /** The filter / search / index of the query the table would send now. */
+  function currentSelectionQuery() {
+    return selectionQueryOf(buildCurrentQuery({ includeActions: false }));
+  }
+
+  // Offered once every loaded eligible row is picked — the step before it.
+  const selectAllOffer = computed(() => {
+    if (querySelection.value || !canSelectAllMatching.value) return false;
+    const loaded = loadedEligiblePks.value.length;
+    return loaded > 0 && loadedSelectedCount.value === loaded;
+  });
+
+  function selectAllMatching(): void {
+    if (!canSelectAllMatching.value) return;
+    selection.enterQuerySelection(currentSelectionQuery(), totalCount.value);
+  }
+
+  // Invalidation: a query selection belongs to its filter / search / index.
+  // The getter only builds the query while one is held; sorting, columns,
+  // paging and scrolling leave the signature unchanged.
+  // `holding` (not `querySelection`) gates it: excluding a row or a count
+  // refresh replaces the selection object without touching the scope.
+  const holdingQuerySelection = computed(() => querySelection.value !== null);
+  onChange(
+    () => (holdingQuerySelection.value ? selectionSignature(currentSelectionQuery()) : null),
+    (live) => {
+      const q = querySelection.value;
+      if (live === null || !q || live === q.signature) return;
+      querySelection.value = null;
+      selectionOpts?.onSelectionReset?.({ reason: "scope" });
+    },
+  );
+  // Same-scope refetches refresh the match count and keep the exclusions —
+  // a failed one (which zeroes `totalCount`) leaves the count alone.
+  onChange([totalCount, querying], ([count, busy]) => {
+    const q = querySelection.value;
+    if (!q || busy || queryError.value || count === q.total) return;
+    // `invalidate()` zeroes the count before anything is loaded again.
+    if (count === 0 && windowCache.value.size === 0) return;
+    querySelection.value = { ...q, total: count };
+  });
+  // An explicit selection written from outside ends a query selection.
+  onChange(selectedRows, (rows) => {
+    if (rows.length > 0 && querySelection.value) querySelection.value = null;
+  });
+
+  // 3c. How an action names a targeted row — the dialog's chips and `$1`:
+  // the loaded row each identifier points at (compared like a query
+  // selection's exclusions) lends its label; a map built only for a table
+  // whose rows declare one.
+  const rowsByIdentity = computed(() => {
+    const map = new Map<unknown, Row>();
+    for (const row of windowCache.value.values()) map.set(selectionIdentity(row), row);
+    return map;
+  });
+  function identifierText(id: Record<string, unknown>): string {
+    const key = formatIdentifier(id, tableDef.value?.preferredId ?? []);
+    const label = tableDef.value?.label;
+    const row = label && rowsByIdentity.value.get(selectionIdentity(id));
+    return row ? arrangeText(key, getCellValue(row, label.field), label.arrangement) : key;
+  }
+  const actionForm = createActionForm({
+    request: actionFormRequest,
+    display: actionFormDisplay,
+    run: actionFormRun,
+    client,
+    texts,
+    locale: opts.locale,
+    identifierText,
+  });
+  units.push(actionForm);
+
+  // 4. Actions namespace. Built before `mainAction` so the registry's fallback
+  // path can resolve `actions.default.row` and call `actions.trigger`. Refetch
+  // policy is honored inline inside `invoke` — `createActions` calls
+  // `scheduleQuery` directly when the per-call + root-prop gates allow it.
+  const actionsNs = createActions({
+    // `trigger` / `href` run against the finished state (called only after it is built).
+    state: () => state,
+    tableDef,
+    t,
+    client,
+    removeIcon: env.removeIcon,
+    rowDelete: () => rowDelete.value,
+    scheduleQuery,
+    refreshOnAction: () => opts.actions?.refreshOnAction?.(),
+    onResolved: opts.actions?.onResolved,
+    // The rows a query-targeted run touched have changed: its selection is spent.
+    onTargetSettled: clearSelection,
+  });
+  const { actions } = actionsNs;
+  units.push(actionsNs);
+
+  // 5. Main-action registry — falls back to the row's default action when no
+  // listener is registered. The default is resolved through the same per-row
+  // pipeline as the row-actions cell (`resolveRowActions`: the row's
+  // `$actions` / `$disabledReasons` gate + the `:row-actions` policy), so an
+  // excluded default, or one the server hid or disabled for that row, does
+  // not fire on Enter / double-click, and `overrides` (e.g. `promptText`)
+  // apply. It then routes through `actions.trigger`, so keyboard-Enter honours
+  // `promptText` / `inputForm` exactly like a click on the action — and a
+  // disabled default is refused there. It runs only on a user's Enter /
+  // double-click, so after `state` is built below.
+  const mainAction = createMainActionRegistry({
+    getActiveIndex: () => activeIndex.value,
+    getActiveRow,
+    getDefaultRowAction: () => actions.default.row,
+    invokeFallback: (row, event) => {
+      const action = resolveRowActions(state, row, { withRows: false }).default;
+      if (action) void actions.trigger(action, { row, event });
+    },
+  });
+  const {
+    hasMainActionListener,
+    hasMainActionAvailable,
+    registerMainActionListener,
+    requestMainAction,
+  } = mainAction;
+
+  // 6. Nav controller — reads/writes the orchestrator-owned `navMode` passed in.
+  const nav = createNavController({
+    activeIndex,
+    navMode,
+    totalCount,
+    results,
+    viewportRowCount,
+    topIndex,
+    hasMainActionAvailable,
+    requestMainAction,
+    toggleActiveSelection,
+  });
+  const { navViewportRowCount, setActive, clearActive, handleNavKey } = nav;
+  units.push(nav);
+
+  const presetGateOpen = () => (opts.preset?.presetsHandle ? presetInternals.gate.value : true);
+  // No rows to speak of yet: the table definition is on its way, or its first
+  // query waits for the URL or the presets.
+  const loading = computed(() => {
+    if (querying.value) return true;
+    if (metadataError.value) return false;
+    if (tableDef.value === null) return loadingMetadata.value;
+    if (queryOpts?.queryOnMount === false || isQueryBlocked.value) return false;
+    return !presetGateOpen() || queryOpts?.urlQueryReady?.value === false;
+  });
+
+  // ── Query engine ────────────────────────────────────────────────────────
+  const debouncedFilterQuery = debounce(() => {
+    if (queryDetected) scheduleQuery();
+  }, FILTER_DEBOUNCE_MS);
+
+  async function runQuery(kind: QueryErrorKind, silentRefresh = false) {
+    if (isQueryBlocked.value) return;
+    // This query reads the live filters and search term, so a pending
+    // debounced filter query would only repeat it. A silent refresh that
+    // carries such a pending change (`mustRefresh`) runs it as the user's
+    // query: loud, from the top, errors shown. So does one that replaces a loud
+    // query still running: its answer (or error) is the one the user waits for.
+    const silent = silentRefresh && !mustRefresh.value && !querying.value;
+    debouncedFilterQuery.cancel();
+    mustRefresh.value = false;
+    // Snap viewport back to top on a non-initial query so we don't render
+    // past the new dataset's end after the cache wipe. Skipped for a silent
+    // refresh — it must not disturb the user's current scroll position.
+    if (!silent && kind !== "initial" && topIndex.value !== 0) {
+      topIndex.value = 0;
+    }
+    const thisGen = ++generation;
+    clearSettlements();
+    if (!silent) {
+      queryRuns++;
+      querying.value = true;
+    }
+    queryDetected = true;
+
+    try {
+      const query = buildCurrentQuery();
+      const windowed = viewportRowCount.value > 0;
+      // `null`: a newer query took over.
+      const loaded = windowed && silent ? await refreshViewport(query) : await loadPage(query);
+      if (loaded === null || thisGen !== generation) return;
+      const { data, start, count, more, cache: fresh } = loaded;
+      if (topIndex.value !== loaded.top) topIndex.value = loaded.top;
+      windowCache.value = fresh;
+      windowLoading.value = new Set();
+      errors.value = new Map();
+      // Blocks fetched while this query was in flight are gone with the old cache.
+      forgetRequested();
+      results.value = data;
+      resultsStart.value = start;
+      totalCount.value = count;
+      totalCountKnown.value = !more;
+      queryError.value = null;
+    } catch (err) {
+      if (thisGen !== generation) return;
+      if (silent) return;
+      const error = err instanceof Error ? err : new Error(String(err));
+      queryError.value = error;
+      results.value = [];
+      windowCache.value = new Map();
+      windowLoading.value = new Set();
+      forgetRequested();
+      totalCount.value = 0;
+      totalCountKnown.value = true;
+      reportError(error, kind);
+    } finally {
+      if (thisGen === generation) querying.value = false;
+    }
+  }
+
+  /** What a query brought: the rows from absolute index `start`, and the viewport's top. */
+  interface LoadedRows extends Pick<LoadedPage, "count" | "more"> {
+    data: Row[];
+    start: number;
+    cache: Map<number, Row>;
+    top: number;
+  }
+
+  /**
+   * The page the pagination names — in window mode the block that holds its first row, as
+   * `loadRange` streams the rest. A page past the last one (its rows were deleted) turns to
+   * the last page.
+   */
+  async function loadPage(query: Uniquery): Promise<LoadedRows | null> {
+    const gen = generation;
+    const { page, itemsPerPage } = pagination.value;
+    const windowed = viewportRowCount.value > 0;
+    const size = windowed ? blockSize : itemsPerPage;
+    let at = size === itemsPerPage ? page : Math.floor(((page - 1) * itemsPerPage) / size) + 1;
+    let result = await fetchRows(query, at, size);
+    const last = Math.ceil(result.count / size);
+    if (!windowed && result.data.length === 0 && last > 0 && at > last && gen === generation) {
+      at = last;
+      skipPaginationWatch++;
+      pagination.value = { ...pagination.value, page: last };
+      result = await fetchRows(query, at, size);
+    }
+    if (gen !== generation) return null;
+    const data = result.data as Row[];
+    const start = (at - 1) * size;
+    const cache = new Map(data.map((row, i) => [start + i, row]));
+    return { data, start, cache, count: result.count, more: result.more, top: topIndex.value };
+  }
+
+  /**
+   * A silent refresh of a window table: the blocks the viewport shows, so its rows are
+   * replaced in place — again while the user scrolls to other blocks meanwhile, or the
+   * dataset got too short for the scroll position.
+   */
+  async function refreshViewport(query: Uniquery): Promise<LoadedRows | null> {
+    const gen = generation;
+    const shown = windowCache.value;
+    const blocks = new Map<number, Row[]>();
+    let count = Number.POSITIVE_INFINITY;
+    let more: boolean | undefined;
+    let top: number;
+    for (;;) {
+      const viewport = viewportRowCount.value;
+      top = Math.max(0, Math.min(topIndex.value, count - viewport));
+      const missing = pageAlignedBlocksFor(top, Math.max(1, viewport), blockSize).filter(
+        (b) => !blocks.has(b.firstIndex) && (b.firstIndex === 0 || b.firstIndex < count),
+      );
+      if (missing.length === 0) break;
+      const pages = await Promise.all(missing.map((b) => fetchRows(query, b.page, blockSize)));
+      if (gen !== generation) return null;
+      missing.forEach((b, i) => blocks.set(b.firstIndex, pages[i]!.data as Row[]));
+      const end = pages.reduce((a, b) => (b.count > a.count ? b : a));
+      ({ count, more } = end);
+    }
+    const cache = new Map<number, Row>();
+    // Rows that landed since (a scroll loads its blocks with the same query).
+    for (const [i, row] of windowCache.value) if (shown.get(i) !== row) cache.set(i, row);
+    for (const [first, rows] of blocks) rows.forEach((row, i) => cache.set(first + i, row));
+    const start = blockStartFor(top, blockSize);
+    const data: Row[] = [];
+    for (let i = start; cache.has(i); i++) data.push(cache.get(i)!);
+    return { data, start, cache, count, more, top };
+  }
+
+  // Microtask-coalesced query scheduler. Multiple `scheduleQuery` calls in
+  // the same synchronous block (whether from watchers or from `query()`)
+  // collapse into one `runQuery` invocation. The first scheduled kind wins.
+  // Set `querying.value = true` synchronously so consumers checking the flag
+  // right after `query()` see the loading state immediately.
+  // A coalesced batch is silent only while EVERY scheduled query in it is
+  // silent; the first loud schedule flips it false ("loud wins"), so a user
+  // query landing in the same tick as a silent refresh still shows its spinner.
+  let pendingSilent = true;
+  // The scheduled flush; settles once its query has been processed.
+  let queryFlush: Promise<void> | null = null;
+
+  function scheduleQuery(kind: QueryErrorKind = "query", opts?: QueryOptions): void {
+    if (isQueryBlocked.value) return;
+    if (tableDef.value === null) return;
+    // `opts?.silent ?? false` (NOT `if (opts)`): `query` may be wired straight
+    // to `@click`, which passes a MouseEvent as `opts` — its absent `silent`
+    // correctly reads as a loud query.
+    if (!(opts?.silent ?? false)) {
+      pendingSilent = false;
+      querying.value = true;
+    }
+    queryFlush ??= Promise.resolve().then(() => {
+      const silent = pendingSilent;
+      pendingSilent = true;
+      queryFlush = null;
+      return runQuery(kind, silent);
+    });
+  }
+
+  function query(opts?: QueryOptions): void {
+    scheduleQuery("query", opts);
+  }
+
+  function requestRefresh(): void {
+    mustRefresh.value = true;
+    scheduleQuery();
+  }
+
+  // Joins the coalesced flush: watchers for edits made in the same tick (a
+  // search term set right before the call) run first, so the one query covers
+  // them and starts from their page.
+  async function queryImmediate(opts?: QueryOptions): Promise<void> {
+    scheduleQuery("query", opts);
+    await queryFlush;
+  }
+
+  function invalidate(): void {
+    // The query in flight is discarded, and its loading with it; a scheduled one keeps its own.
+    generation++;
+    if (!queryFlush) querying.value = false;
+    results.value = [];
+    resetWindow();
+    resultsStart.value = (pagination.value.page - 1) * pagination.value.itemsPerPage;
+    totalCount.value = 0;
+    totalCountKnown.value = true;
+  }
+
+  // ── Mutators ────────────────────────────────────────────────────────────
+  function writeColumnWidth(path: string, width: string) {
+    const entry = columnWidths.value[path];
+    if (!entry || entry.w === width) return;
+    columnWidths.value = {
+      ...columnWidths.value,
+      [path]: { ...entry, w: width },
+    };
+  }
+
+  function setResidualFilters(exprs: FilterExpr[]): void {
+    const next = normalizeResidualFilters(exprs);
+    if (!sameResidualFilters(next, residualFilters.value)) residualFilters.value = next;
+  }
+
+  // ── Public state object ─────────────────────────────────────────────────
+  const state: ReactiveTableState = {
+    tableDef,
+    loadingMetadata,
+    columnNames,
+    columns,
+    allColumns,
+    columnWidths,
+    filterFields,
+    filters,
+    residualFilters,
+    sorters,
+    results,
+    renderedResults,
+    resultsStart,
+    windowCache,
+    windowLoading,
+    topIndex,
+    viewportRowCount,
+    navViewportRowCount,
+    querying,
+    loading,
+    queryingNext,
+    totalCount,
+    totalCountKnown,
+    loadedCount,
+    pagination,
+    queryError,
+    metadataError,
+    lastError,
+    mustRefresh,
+    forceFilters,
+    forceSorters,
+    timeZone,
+    searchTerm,
+    ignoreSortersWhenSearched,
+    configDialogOpen,
+    configTab,
+    filterDialogColumn,
+    selectedRows,
+    selectedCount,
+    querySelection,
+    selection: tableSelection,
+    allowSelectAllMatching,
+    selectMode,
+    loadedEligiblePks,
+    loadedSelectedCount,
+    canSelectAllMatching,
+    selectAllOffer,
+    selectAllMatching,
+    rowValueFn,
+    rowByValue,
+    rowOf,
+    selectedRowObjects,
+    clientFactory: opts.clientFactory,
+    valueText,
+    loadValueTexts,
+    textOptions,
+    cellText,
+    cellItems,
+    cellBindings,
+    valuePickers,
+    resolveHref: opts.actions?.resolveHref ?? ((url: string) => url),
+    isPkSelected,
+    rowSelectable,
+    isRowSelectable,
+    selectableRows,
+    selectableCount,
+    selectAll,
+    deselectAll,
+    toggleAll,
+    selectAllState,
+    clearSelection,
+    rowDelete,
+    rowActions,
+    includeActions,
+    activeIndex,
+    navMode,
+    getActiveRow,
+    hasMainActionListener,
+    rowId,
+
+    setActive,
+    clearActive,
+    toggleActiveSelection,
+    toggleRow,
+    requestMainAction,
+    handleNavKey,
+    registerMainActionListener,
+    actions,
+    confirmRequest,
+    confirmDisplay,
+    prompt: promptFn,
+    acceptPrompt,
+    dismissPrompt,
+    releaseConfirm,
+    actionFormRequest,
+    actionFormDisplay,
+    actionForm: actionForm.actionForm,
+    identifierText,
+    requestActionInput,
+    acceptActionForm,
+    dismissActionForm,
+    releaseActionForm,
+
+    query,
+    queryImmediate,
+    queryNext,
+    loadRange,
+    invalidate,
+    buildQuery: buildCurrentQuery,
+    fetchPage: dispatchPages,
+    localColumnPaths,
+    applyLocalSort,
+    localSortAvailable,
+    sortableColumns,
+    rowActionsPolicy,
+    dataAt,
+    loadingAt,
+    errorAt,
+    resetFilters() {
+      if (Object.keys(filters.value).length > 0) filters.value = {};
+      if (residualFilters.value.length > 0) residualFilters.value = [];
+    },
+    setResidualFilters,
+    removeResidualFilter(index: number) {
+      const list = residualFilters.value;
+      if (index < 0 || index >= list.length) return;
+      residualFilters.value = list.filter((_, i) => i !== index);
+    },
+    showConfigDialog(tab?: ConfigTab) {
+      configTab.value = tab ?? "columns";
+      configDialogOpen.value = true;
+    },
+    addFilterField(path: string) {
+      if (!filterFields.value.includes(path)) {
+        filterFields.value = [...filterFields.value, path];
+      }
+    },
+    removeFilterField(path: string) {
+      if (!filterFields.value.includes(path)) return;
+      filterFields.value = filterFields.value.filter((f) => f !== path);
+    },
+    setFieldFilter(path: string, conditions: FilterCondition[]) {
+      // A field with nothing filled has no entry.
+      if (!conditions.some(isFilled) && !(path in filters.value)) return;
+      filters.value = compactFieldFilters({ ...filters.value, [path]: conditions });
+    },
+    setColumnWidth(path: string, width: string) {
+      writeColumnWidth(path, width);
+    },
+    resetColumnWidth(path: string) {
+      const entry = columnWidths.value[path];
+      if (entry) writeColumnWidth(path, entry.d);
+    },
+    removeFieldFilter(path: string) {
+      const { [path]: _, ...rest } = filters.value;
+      filters.value = rest;
+    },
+    openFilterDialog(column: ColumnDef) {
+      filterDialogColumn.value = column;
+    },
+    closeFilterDialog() {
+      filterDialogColumn.value = null;
+    },
+    applyUrlQuery,
+
+    /** Preset feature surface. Inert when no `presetsHandle` is wired. */
+    preset: presetSlice,
+  };
+
+  // ── URL query bridge ────────────────────────────────────────────────────
+  // Echo guard for both directions — skip emit when state re-serializes to
+  // the same string, skip apply when called with our own echo.
+  let lastEmittedUrl: string = "";
+  let hydratingFromUrl = false;
+  // `queryRuns` when the URL, or the last change left to its hydration, landed:
+  // a query run since then covers both, and the hydration sends none of its own.
+  let hydrationRuns = 0;
+  /** Ends the hydration of a URL that was applied while the table was stopped. */
+  let releaseHydration: (() => void) | undefined;
+  /** Whether a URL is being applied, whose hydration then sends the query for this change too. */
+  function leftToHydration(): boolean {
+    if (hydratingFromUrl) hydrationRuns = queryRuns;
+    return hydratingFromUrl;
+  }
+  const urlDefaultItemsPerPage = opts.limit ?? DEFAULT_ITEMS_PER_PAGE;
+  const urlQuerySync = queryOpts?.urlQuerySync;
+
+  function serializeStateForUrl(): string {
+    return stateToUrlQueryString(
+      {
+        filters: filters.value,
+        residualFilters: residualFilters.value,
+        sorters: sorters.value,
+        page: pagination.value.page,
+        itemsPerPage: pagination.value.itemsPerPage,
+        searchTerm: searchTerm.value,
+        ignoreSorters: ignoreSortersWhenSearched.value,
+      },
+      {
+        defaultItemsPerPage: urlDefaultItemsPerPage,
+        defaultIgnoreSorters: ignoreSortersDefault,
+        sync: urlQuerySync,
+      },
+    );
+  }
+
+  // Bridges that round-trip via `URLSearchParams` (e.g. the vue-router bridge
+  // in `useTableUrlQuery`) re-encode characters that `buildUrl` from
+  // `@uniqu/url` emits raw — `~` (operator marker in keys), `/`, `'` — so the
+  // string we emit and the string we receive back differ byte-wise even
+  // though they represent the same URL. Compare on decoded form so the echo
+  // guard catches the round-trip; without this every state mutation produces
+  // a duplicate query (one immediate from `applyUrlQuery`, one debounced from
+  // the filter watcher).
+  function urlsEquivalent(a: string, b: string): boolean {
+    if (a === b) return true;
+    try {
+      return decodeURIComponent(a) === decodeURIComponent(b);
+    } catch {
+      return false;
+    }
+  }
+
+  function emitUrlIfChanged(): void {
+    if (!queryOpts?.onUrlQueryChange) return;
+    if (hydratingFromUrl) return;
+    // Suppress emits until the bootstrap gate releases — otherwise preset
+    // baseline writes would ricochet through the router and overwrite the
+    // user's deep-link query before `applyUrlQuery` overlays on top of it.
+    if (queryOpts.urlQueryReady && !queryOpts.urlQueryReady.value) return;
+    const next = serializeStateForUrl();
+    if (next === lastEmittedUrl) return;
+    lastEmittedUrl = next;
+    queryOpts.onUrlQueryChange(next);
+  }
+
+  const filtersGate = resolveAspectGate(urlQuerySync?.filters);
+  const sortersGate = resolveAspectGate(urlQuerySync?.sorters);
+  // Residual conditions the URL owns — written and restored with it. The rest
+  // (a private field inside, or residual sync off) never leave the table.
+  const residualSync = urlQuerySync?.residual !== false;
+  const urlOwnsResidual = (expr: FilterExpr) => residualSync && residualGateOwns(filtersGate, expr);
+
+  // What a marker-less URL overlays: the URL-owned filters and sorters the
+  // table booted with (preset, persisted drafts, props), captured once before
+  // the first URL lands on them. Each such URL starts from here, not from the
+  // current state — so Back to an app deep link restores the link as it was
+  // opened, not the link plus whatever the user changed since. A preset the
+  // user switches to later does not move it.
+  let urlBaseline: {
+    filters: FieldFilters;
+    residual: FilterExpr[];
+    sorters: SortControl[];
+  } | null = null;
+  function captureUrlBaseline(): void {
+    if (urlBaseline) return;
+    const owned: FieldFilters = {};
+    for (const path in filters.value) {
+      if (!gateOwns(filtersGate, path)) continue;
+      owned[path] = cloneConditions(filters.value[path]);
+    }
+    urlBaseline = {
+      filters: owned,
+      residual: residualFilters.value.filter(urlOwnsResidual),
+      sorters: sorters.value.filter((s) => gateOwns(sortersGate, s.field)).map(cloneSorter),
+    };
+  }
+
+  // The URL the table starts from stands for its starting state — an empty
+  // query overlays nothing — so that state is the echo baseline. Without it the
+  // first mutation of an aspect the URL does not carry (an unsynced sorter)
+  // would still write the bare `$snapshot` marker. Primed once the bootstrap
+  // gate opens (a deep link has primed it already by then, to the same value);
+  // the overlay baseline is taken there too when no URL came in first.
+  if (queryOpts?.onUrlQueryChange) {
+    const gate = queryOpts.urlQueryReady;
+    let primed = !gate || gate.value;
+    if (primed) lastEmittedUrl = serializeStateForUrl();
+    const prime = () => {
+      if (primed || !gate!.value) return;
+      primed = true;
+      captureUrlBaseline();
+      lastEmittedUrl = serializeStateForUrl();
+    };
+    units.push({
+      start: () =>
+        primed ? () => {} : watch(() => gate!.value, prime, { flush: "sync", immediate: true }),
+    });
+  }
+
+  function applyUrlQuery(urlString: string, opts?: ApplyUrlQueryOptions): void {
+    captureUrlBaseline();
+    if (urlsEquivalent(urlString, lastEmittedUrl)) return;
+    // Client-owned columns are not the URL's: no server query can filter on
+    // them, so a piece correlating one with a server column is reported.
+    const known = knownFields.value;
+    const parsed = urlQueryStringToState(urlString, {
+      knownFields: known?.server,
+      localFields: known ? localColumnPaths.value : undefined,
+      sync: urlQuerySync,
+    });
+    // Pieces field filters cannot hold arrive as `residual`; the rest of the
+    // left-out ones are lost — the table shows more rows than the link says.
+    for (const issue of parsed.unsupported ?? []) {
+      (queryOpts?.onUnsupportedFilter ?? warnUnsupportedFilter)(issue);
+    }
+    // Pieces on fields this caller cannot use are dropped and reported, never
+    // sent. The address bar keeps the link as it came until the next change.
+    if (parsed.unknown || parsed.unknownSorters) {
+      const residual = parsed.unknown?.map((u) => u.expr) ?? [];
+      const sorters = parsed.unknownSorters ?? [];
+      const fields = new Set(parsed.unknown?.flatMap((u) => u.fields));
+      for (const s of sorters) fields.add(s.field);
+      reportFieldsDropped({
+        source: "url",
+        fields: [...fields],
+        columns: [],
+        filterFields: [],
+        filters: {},
+        residual,
+        sorters,
+      });
+    }
+    const urlResidual = parsed.residual ?? [];
+    // A URL owns every path it mentions, in a field filter or inside a
+    // residual condition — on overlay, the baseline's say on those goes.
+    const residualPaths = new Set(urlResidual.flatMap((expr) => filterExprFields(expr)));
+    // A `$snapshot` URL is complete: it replaces. Any other URL overlays the
+    // baseline. An explicit `mode` overrides the marker either way.
+    const replace = opts?.mode ? opts.mode === "replace" : parsed.snapshot === true;
+    const base = replace ? null : urlBaseline!;
+
+    // Round-trip stability when user changed page size locally: divide raw
+    // `$skip` by the consumer's CURRENT `itemsPerPage`, not the default.
+    const currentItemsPerPage = pagination.value.itemsPerPage;
+    const skip = parsed.skip ?? 0;
+    const nextPage =
+      skip > 0 && currentItemsPerPage > 0 ? Math.floor(skip / currentItemsPerPage) + 1 : 1;
+
+    const wasQueryDetected = queryDetected;
+    hydratingFromUrl = true;
+    hydrationRuns = queryRuns;
+
+    // Both aspects start from the entries the URL does not own (the current
+    // state's private ones) plus, on overlay, the baseline's owned ones; the
+    // URL's entries go on top. So an owned entry the URL omits is cleared on
+    // replace and falls back to the baseline on overlay.
+    if (filtersGate !== "none") {
+      const next: FieldFilters = {};
+      // Current keys first, so a key that stays keeps its slot — the order of
+      // filter keys is observable (it sets the `$and` clause order of the
+      // built query and of the emitted URL).
+      const fromBase = (path: string) => !!base?.filters[path] && !residualPaths.has(path);
+      for (const path in filters.value) {
+        if (!gateOwns(filtersGate, path)) next[path] = filters.value[path];
+        else if (fromBase(path)) next[path] = cloneConditions(base!.filters[path]);
+      }
+      if (base) {
+        for (const path in base.filters) {
+          if (fromBase(path)) next[path] ??= cloneConditions(base.filters[path]);
+        }
+      }
+      for (const path in parsed.filters) next[path] = parsed.filters[path];
+      filters.value = next;
+    }
+
+    // Residual conditions: the private ones stay, the baseline's (on overlay,
+    // minus any on a path the URL mentions) and the URL's are laid on top.
+    if (residualSync) {
+      const mentioned = new Set([...Object.keys(parsed.filters), ...residualPaths]);
+      const next = residualFilters.value.filter((expr) => !urlOwnsResidual(expr));
+      if (base) {
+        for (const expr of base.residual) {
+          if (!filterExprFields(expr).some((f) => mentioned.has(f))) next.push(expr);
+        }
+      }
+      next.push(...urlResidual);
+      setResidualFilters(next);
+    }
+
+    // Same, keyed on `SortControl.field`. Appending the URL's sorters last
+    // means its ordering wins over the entries it starts from.
+    let urlSortersChanged = false;
+    if (sortersGate !== "none") {
+      const urlSortFields = new Set(parsed.sorters.map((s) => s.field));
+      const start = sorters.value.filter((s) => !gateOwns(sortersGate, s.field));
+      if (base) start.push(...base.sorters.map(cloneSorter));
+      const merged = [...start.filter((s) => !urlSortFields.has(s.field)), ...parsed.sorters];
+      if (!sortersEqual(sorters.value, merged)) {
+        sorters.value = merged;
+        urlSortersChanged = true;
+      }
+    }
+
+    const searchWasActive = !!searchTerm.value;
+    if (urlQuerySync?.search !== false) {
+      if (searchTerm.value !== parsed.searchTerm) searchTerm.value = parsed.searchTerm;
+    }
+    const searchNowActive = !!searchTerm.value;
+
+    // Relevance flag — the sorters/searchTerm rule watchers are guarded by
+    // `hydratingFromUrl`, so rules 3/4 are applied explicitly here, then the
+    // URL's explicit `$relevance` (when present) wins over both.
+    if (!searchWasActive && searchNowActive) {
+      // New search session → reset to the configured default (rule 4).
+      setIgnoreSortersInternal(ignoreSortersDefault);
+    } else if (urlSortersChanged && searchWasActive && searchNowActive) {
+      // Sorter write during an active search = explicit intent (rule 3).
+      setIgnoreSortersInternal(false);
+    }
+    if (parsed.ignoreSorters !== undefined) {
+      setIgnoreSortersInternal(parsed.ignoreSorters);
+    }
+
+    if (urlQuerySync?.pagination !== false) {
+      // itemsPerPage is private (recipient's preference) and preserved here.
+      if (pagination.value.page !== nextPage) {
+        pagination.value = { ...pagination.value, page: nextPage };
+      }
+    }
+
+    // Display-state union — `filterFields` is per-user UI prefs and must not
+    // narrow on hydrate (a shared link reveals filters but never hides them).
+    // Skipped when filter sync is off — no parsed paths to reveal.
+    if (filtersGate !== "none") {
+      const present = new Set(filterFields.value);
+      let merged: string[] | null = null;
+      for (const f in parsed.filters) {
+        if (present.has(f)) continue;
+        (merged ??= filterFields.value.slice()).push(f);
+        present.add(f);
+      }
+      if (merged) filterFields.value = merged;
+    }
+
+    lastEmittedUrl = serializeStateForUrl();
+
+    // Release after flush so per-mutator watchers see the guard — on a stopped
+    // table, after its next start. Mount path doesn't schedule — the
+    // urlQueryReady-gate watcher owns the initial query.
+    const release = () => {
+      hydratingFromUrl = false;
+      // A watcher the URL does not hold back (the forced scope's, when it ran
+      // before the URL landed) may have queried the applied state already.
+      if (wasQueryDetected && queryRuns === hydrationRuns) scheduleQuery();
+    };
+    void nextTick(() => {
+      if (running) release();
+      else releaseHydration = release;
+    });
+  }
+
+  // ── Watchers that schedule queries ──────────────────────────────────────
+  // Filter / search are noisy — debounce the actual query but flag mustRefresh
+  // + reset pagination synchronously so the pagination watcher doesn't double-fire.
+  onChange([() => filters.value, () => residualFilters.value, () => searchTerm.value], () => {
+    if (leftToHydration()) return;
+    if (!queryDetected) return;
+    mustRefresh.value = true;
+    resetPagination();
+    debouncedFilterQuery();
+  });
+
+  // The query scope is live: a host that derives the forced filter / sorters
+  // from a route or a picker changes them on the mounted table, and the zone
+  // or week start moves what a date filter means. One watcher over the lot, so
+  // changes landing in the same tick are one request. The parts are compared
+  // structurally (a new object with the same content — an inline literal
+  // re-created each render — is no change; an in-place edit of a reactive
+  // filter is). Not `immediate`: before the first query the bootstrap watcher
+  // reads the live values, so a change landing early costs no extra fetch.
+  onChange(
+    [
+      () => stableValueKey(forceFilters.value ?? null),
+      () => stableValueKey(forceSorters.value),
+      () => (toValue(queryOpts?.alwaysSelected) ?? []).join("\0"),
+      () => `${timeZone.value ?? ""}|${weekStart.value ?? ""}`,
+    ],
+    ([filter, sorters, selected, zone], [wasFilter, wasSorters, wasSelected, wasZone]) => {
+      if (!queryDetected) return;
+      const filterChanged = filter !== wasFilter;
+      if (
+        !filterChanged &&
+        sorters === wasSorters &&
+        selected === wasSelected &&
+        // The zone only matters while a date filter is set.
+        (zone === wasZone || !hasFilledTemporalFilter())
+      ) {
+        return;
+      }
+      mustRefresh.value = true;
+      // A new scope starts at page 1 (the sorters and columns keep the page).
+      // A URL applied in the same flush owns the page — and, through its
+      // hydration tail, the one request — unless it does not carry the page
+      // (`urlQuerySync.pagination: false`): then the old page would stay.
+      if (leftToHydration()) {
+        if (filterChanged && urlQuerySync?.pagination === false) resetPagination();
+        return;
+      }
+      if (filterChanged) resetPagination();
+      scheduleQuery();
+    },
+  );
+
+  onChange(
+    () => sorters.value,
+    (next, prev) => {
+      if (leftToHydration()) return;
+      if (sortersEqual(prev, next)) return;
+      // Rule 3: ANY sorter write during an active search is explicit intent —
+      // stop suppressing sorters for the current search session. Uniform for
+      // header click / config dialog / preset apply / programmatic writes.
+      if (searchTerm.value) setIgnoreSortersInternal(false);
+      if (!queryDetected) return;
+      // A sorter that only targets a client-owned column never reaches the
+      // server — `applyLocalSort` re-orders the loaded page instead, so a
+      // refetch would send the identical query.
+      const paths = localColumnPaths.value;
+      if (paths.size > 0) {
+        const keep = (s: SortControl) => !paths.has(s.field);
+        if (sortersEqual(prev.filter(keep), next.filter(keep))) return;
+      }
+      requestRefresh();
+    },
+  );
+
+  // Rule 4: a NEW search session (empty → non-empty) resets the runtime
+  // relevance flag to the configured default. Clearing the search just ends
+  // the session — sorters resume being emitted, the flag is left as-is.
+  onChange(
+    () => searchTerm.value,
+    (next, prev) => {
+      if (hydratingFromUrl) return;
+      if (!prev && next) setIgnoreSortersInternal(ignoreSortersDefault);
+    },
+  );
+
+  // The runtime flag is a model — an external writer (v-model, devtools,
+  // toolbar toggle) re-queries through this watcher. Rule-driven internal
+  // flips are counter-suppressed: their triggering mutation already schedules
+  // the query with the flipped flag visible (queries build state at run time).
+  onChange(
+    () => ignoreSortersWhenSearched.value,
+    () => {
+      if (internalIgnoreSortersWrite) return;
+      if (leftToHydration()) return;
+      if (!queryDetected) return;
+      if (!searchTerm.value) return; // no query effect without an active search
+      requestRefresh();
+    },
+  );
+
+  onChange(
+    () => columnNames.value,
+    (next, prev) => {
+      if (!queryDetected) return;
+      if (sameColumnSet(prev, next)) return;
+      requestRefresh();
+    },
+  );
+
+  onChange(
+    () => pagination.value,
+    (next, prev) => {
+      if (skipPaginationWatch > 0) {
+        skipPaginationWatch--;
+        return;
+      }
+      if (leftToHydration()) return;
+      if (next.page === prev.page && next.itemsPerPage === prev.itemsPerPage) return;
+      if (!queryDetected) return;
+      // The page of another size shows other rows: back to the first one, unless
+      // the writer names a page too.
+      if (next.itemsPerPage !== prev.itemsPerPage && next.page === prev.page) resetPagination();
+      scheduleQuery();
+    },
+  );
+
+  // URL emitter runs regardless of `queryDetected` so pre-query mutations
+  // (bootstrap / hydration) still reflect in the URL.
+  onChange(
+    [
+      () => filters.value,
+      () => residualFilters.value,
+      () => sorters.value,
+      () => searchTerm.value,
+      () => pagination.value,
+      () => ignoreSortersWhenSearched.value,
+    ],
+    () => emitUrlIfChanged(),
+  );
+
+  onChange(
+    () => includeActions.value,
+    () => {
+      if (!queryDetected) return;
+      requestRefresh();
+    },
+  );
+
+  // Each gate falls open (`?? true`) when its feature isn't wired, so the
+  // bootstrap fires as soon as tableDef has loaded.
+  units.push({
+    start: () =>
+      watch(
+        [
+          () => tableDef.value,
+          () => queryOpts?.urlQueryReady?.value ?? true,
+          presetGateOpen,
+          () => isQueryBlocked.value,
+        ],
+        ([def, urlReady, presetReady, blocked]) => {
+          if (queryDetected) return;
+          // Stay un-detected while blocked, so unblocking re-runs this bootstrap
+          // instead of leaving the table empty forever.
+          if (blocked) return;
+          if (def === null || !urlReady || !presetReady) return;
+          if (queryOpts?.queryOnMount === false) return;
+          if (allColumns.value.length === 0) return;
+          if (results.value.length !== 0) return;
+          queryDetected = true;
+          scheduleQuery("initial");
+        },
+        // What it waits for may be there already.
+        { immediate: true },
+      ),
+  });
+
+  // Unblocking a table that already ran at least one query replays the query
+  // for whatever state changed while it was blocked. `scheduleQuery` coalesces
+  // with the bootstrap watcher above, so an unblock costs exactly one fetch.
+  onChange(
+    () => isQueryBlocked.value,
+    (blocked) => {
+      if (blocked || !queryDetected) return;
+      if (tableDef.value === null) return;
+      scheduleQuery();
+    },
+  );
+
+  let running = false;
+
+  function start(): () => void {
+    running = true;
+    const stop = startUnits(units);
+    releaseHydration?.();
+    releaseHydration = undefined;
+    // A change whose query the last stop cut off.
+    if (mustRefresh.value && queryDetected) scheduleQuery();
+    return () => {
+      running = false;
+      stop();
+      debouncedFilterQuery.cancel();
+      // Resolve any pending dialog so awaiters don't hang on teardown — unless the table
+      // starts again at once.
+      queueMicrotask(() => {
+        if (running) return;
+        promptSlot.dismiss();
+        formSlot.dismiss();
+      });
+    };
+  }
+
+  const internals: TableStateInternals = {
+    init(def: TableDef) {
+      // Order matters: tableDef LAST so the auto-bootstrap watcher fires after
+      // columnNames is seeded; allColumns FIRST so the `columns` computed has
+      // both halves ready. Vue flushes watchers in source-mutation order.
+      // Client-owned columns are merged in here so every downstream consumer
+      // (widths, config dialog, presets, `columns`) sees one column list.
+      const merged = mergeDisplayColumns(def.columns, opts.displayColumns ?? []);
+      allColumns.value = merged;
+      const reconciled = reconcileColumnWidthDefaults(merged, columnWidths.value);
+      if (reconciled !== columnWidths.value) columnWidths.value = reconciled;
+      if (columnNames.value.length === 0) {
+        columnNames.value = merged.map((c) => c.path);
+      }
+      tableDef.value = def;
+    },
+    resetPagination,
+  };
+
+  return { state, internals, start };
+}
+
+export interface CreateStaticTableStateOptions {
+  /**
+   * All rows in the dataset. Sorting/searching is applied locally. Pass a
+   * getter (or a ref) to keep it reactive — every local "fetch" re-reads it,
+   * so replacing the array and calling `state.query()` re-renders the table.
+   */
+  rows: MaybeRefOrGetter<Record<string, unknown>[]>;
+  /** Columns to render. Used to synthesize a minimal `TableDef`. */
+  columns: ColumnDef[];
+  /** Field paths matched (substring, case-insensitive) by `searchTerm`. */
+  searchPaths?: string[];
+  /** Selection settings. */
+  selection?: TableSelectionOptions;
+  /** Default page size (`pagination.itemsPerPage`). */
+  limit?: number;
+  /**
+   * Sort `rows` in memory from the active sorters (default `true`). Set
+   * `false` when `rows` already arrives in the order it should render and the
+   * header's sort affordance is purely cosmetic.
+   */
+  localSort?: boolean;
+  /** Client-owned columns merged into `columns`. */
+  displayColumns?: readonly DisplayColumnDef[];
+  /** External refs from `defineModel` — same contract as `createTableState`. */
+  model?: TableModelRefs;
+  /** Auto-query once the synthetic definition is in place (default: true). */
+  queryOnMount?: boolean;
+  /**
+   * Supplies each page itself (server-backed values, e.g. the distinct-values
+   * picker) instead of slicing `rows` in memory: `rows` is ignored, local
+   * search / sort do not run, and the returned `count` sizes the window.
+   */
+  remote?: (
+    ctx: { searchTerm: string },
+    page: number,
+    size: number,
+  ) => Promise<PageResult<Record<string, unknown>>>;
+  /**
+   * Action settings. Only the client-free parts apply — there is no client to
+   * invoke a server action with.
+   */
+  actions?: TableActionsOptions;
+  /**
+   * The factory the dictionaries' clients are built with: `valueText` reads
+   * the texts of the columns' codes through it.
+   */
+  clientFactory?: ClientFactory;
+  /**
+   * The IANA time zone dates are shown and filtered in (see
+   * `TableQueryOptions.timeZone`). Default: the cell locale's.
+   */
+  timeZone?: MaybeRefOrGetter<string | undefined>;
+}
+
+/**
+ * A table backed by an in-memory row list; its columns are there once it is started. Used by the
+ * enum value-help branch (`column.options`) where there's no client and no
+ * metadata fetch — sorting/searching/pagination run locally against `rows`.
+ */
+export function createStaticTableCore(
+  opts: CreateStaticTableStateOptions,
+  env: TableEnv,
+): TableCore {
+  // queryFn captures `_state` by closure before `createTableCore` returns.
+  // The real fetcher is built once, on first use — it memoizes the sorted
+  // dataset, which a per-call rebuild would throw away.
+  let _state: ReactiveTableState | null = null;
+  let fetcher: QueryFn | null = null;
+  const queryFn: QueryFn = (q, page, size) => {
+    if (!_state) {
+      return Promise.resolve({ data: [], count: 0, page, itemsPerPage: size, pages: 1 });
+    }
+    if (opts.remote) return opts.remote({ searchTerm: _state.searchTerm.value }, page, size);
+    fetcher ??= buildStaticQueryFn(opts, _state);
+    return fetcher(q, page, size);
+  };
+  const table = createTableCore(
+    {
+      client: () => ({}) as ClientLike,
+      clientFactory: opts.clientFactory,
+      selection: opts.selection,
+      limit: opts.limit,
+      displayColumns: opts.displayColumns,
+      model: opts.model,
+      actions: opts.actions,
+      // `preSorted`: the query function below sorts the whole dataset by every
+      // sorter, so the renderer must not re-sort the page on top of it.
+      query: {
+        fn: queryFn,
+        queryOnMount: opts.queryOnMount,
+        preSorted: true,
+        timeZone: opts.timeZone,
+      },
+    },
+    env,
+  );
+  const { state, internals } = table;
+  _state = state;
+  const def: TableDef = {
+    type: undefined as unknown as TableDef["type"],
+    columns: opts.columns,
+    flatMap: new Map(),
+    fetchableFields: new Set(opts.columns.map((c) => c.path)),
+    primaryKeys: [],
+    identifierFields: [],
+    preferredId: [],
+    crud: { query: [], pages: [], one: [] },
+    canRemove: false,
+    actions: { table: [], row: [], rows: [], default: {} },
+    searchable: (opts.searchPaths?.length ?? 0) > 0,
+    vectorSearchable: false,
+    searchIndexes: [],
+    relations: [],
+  };
+
+  let initialised = false;
+  function start(): () => void {
+    const stop = table.start();
+    if (!initialised) {
+      initialised = true;
+      state.loadingMetadata.value = false;
+      internals.init(def);
+    }
+    return stop;
+  }
+  return { state, internals, start };
+}
+
+function buildStaticQueryFn(
+  opts: CreateStaticTableStateOptions,
+  state: ReactiveTableState,
+): QueryFn {
+  const searchPaths = opts.searchPaths ?? [];
+  const sortValueOf = createSortValueReader(opts.displayColumns);
+  const exactFields = exactFieldsOf(opts.columns);
+
+  // Sorting the whole dataset is the expensive half, and it only changes when
+  // the row array or the sorter list is replaced — so a keystroke re-filters
+  // but never re-sorts.
+  let sortedFrom: Row[] | null = null;
+  let sortedBy: readonly SortControl[] | null = null;
+  let sorted: Row[] = [];
+  function sortedRows(all: Row[]): Row[] {
+    const by = state.sorters.value;
+    if (all !== sortedFrom || by !== sortedBy) {
+      sorted = sortRowsLocally(all, by, sortValueOf, exactFields);
+      sortedFrom = all;
+      sortedBy = by;
+    }
+    return sorted;
+  }
+
+  return (_query, page, size) => {
+    const all: Row[] = toValue(opts.rows);
+    // Sort first, filter second — filtering preserves order, so the sorted
+    // array survives every keystroke.
+    let filtered = opts.localSort === false ? all : sortedRows(all);
+    const term = state.searchTerm.value.trim().toLowerCase();
+    if (term && searchPaths.length > 0) {
+      filtered = filtered.filter((row) =>
+        searchPaths.some((p) => cellAsString(getCellValue(row, p)).toLowerCase().includes(term)),
+      );
+    }
+    const start = (page - 1) * size;
+    return Promise.resolve({
+      data: filtered.slice(start, start + size),
+      count: filtered.length,
+      page,
+      itemsPerPage: size,
+      pages: Math.max(1, Math.ceil(filtered.length / size)),
+    });
+  };
+}

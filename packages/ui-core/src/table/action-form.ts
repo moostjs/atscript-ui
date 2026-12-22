@@ -1,5 +1,11 @@
-import { computed, reactive, shallowRef, type ComputedRef, type Ref } from "vue";
-import type { Unit } from "@atscript/ui-core/reactivity";
+import {
+  computed,
+  reactive,
+  shallowRef,
+  type ComputedRef,
+  type Ref,
+  type Unit,
+} from "../reactivity";
 import type { ClientLike } from "@atscript/db-client";
 import {
   fieldText,
@@ -9,9 +15,9 @@ import {
   type FormDef,
   type UiTexts,
 } from "@atscript/ui";
-import type { ActionFormRequest, ActionFormState } from "../../types";
+import type { ActionFormRequest, ActionFormState } from "./types";
 import { intentToScope, rowsLabel } from "@atscript/ui-table";
-import { createWatcher, startUnits } from "./unit";
+import { createWatcher, startUnits } from "../units";
 
 /** What was loaded for one request. */
 interface Loaded {

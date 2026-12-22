@@ -1,4 +1,11 @@
-import { computed, ref, shallowRef, type ComputedRef, type Ref, type ShallowRef } from "vue";
+import {
+  computed,
+  ref,
+  shallowRef,
+  type ComputedRef,
+  type Ref,
+  type ShallowRef,
+} from "../reactivity";
 import {
   rowsToPks,
   selectionSignature,
@@ -12,7 +19,7 @@ import type {
   RowSelectableVerdict,
   SelectAllState,
   TableSelection,
-} from "../../types";
+} from "./types";
 
 type Row = Record<string, unknown>;
 

@@ -32,12 +32,12 @@ import {
   ref,
   shallowRef,
   watch,
-} from "vue";
+  type Unit,
+} from "../reactivity";
 
-import type { Unit } from "@atscript/ui-core/reactivity";
-import type { DroppedFieldsReport } from "../../types";
-import type { UseLocalDraftReturn } from "../use-local-draft";
-import type { UsePresetsReturn } from "../use-presets";
+import type { DroppedFieldsReport } from "./types";
+import type { UseLocalDraftReturn } from "./local-draft";
+import type { UsePresetsReturn } from "./presets";
 
 export const DEFAULT_AVAILABLE_ASPECTS: PresetAspect[] = [
   "columns",

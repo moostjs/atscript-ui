@@ -200,4 +200,4 @@ export {
   type ActionBuckets,
   type CellTextOptions,
 } from "@atscript/ui-table";
-export { resolveRowActions } from "./composables/state/resolve-row-actions";
+export { resolveRowActions } from "@atscript/ui-core/table";

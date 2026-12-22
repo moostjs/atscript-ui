@@ -19,7 +19,7 @@ import { defineComponent, h, mergeProps, nextTick, ref } from "vue";
 import AsTable from "../components/as-table.vue";
 import AsWindowTable from "../components/as-window-table.vue";
 import AsTableCellValue from "../components/defaults/as-table-cell-value.vue";
-import { hasCellBindings } from "../composables/state/create-cell-bindings";
+import { hasCellBindings } from "@atscript/ui-core/table";
 import { provideCellLocale, useCellLocale } from "../composables/use-cell-locale";
 import type { ReactiveTableState } from "../types";
 import { ROW_POOL_CELL_STYLE } from "../utils/row-pool";

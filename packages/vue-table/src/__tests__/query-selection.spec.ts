@@ -15,7 +15,6 @@ import AsTable from "../components/as-table.vue";
 import AsWindowTable from "../components/as-window-table.vue";
 import AsTableActions from "../components/as-table-actions.vue";
 import { createTableState, provideTableContext } from "../composables/use-table-state";
-import { toSelectAllState } from "../composables/state/create-selection";
 import type { ActionResult, ReactiveTableState, TVueTableActionInfo } from "../types";
 import { mockColumn, mockTableDef, mountWithTableContext } from "./helpers";
 
@@ -144,12 +143,6 @@ describe("query selection — state", () => {
     expect(state.querySelection.value!.excluded).toEqual([]);
     state.toggleAll(rows);
     expect(state.querySelection.value).toBeNull();
-  });
-
-  it("the header tri-state never reads `none` in query mode", () => {
-    expect(toSelectAllState(0, 3, true)).toBe("some");
-    expect(toSelectAllState(3, 3, true)).toBe("all");
-    expect(toSelectAllState(0, 3)).toBe("none");
   });
 
   it("a filter or search change drops it with `selection-reset`; sort / paging / columns keep it", async () => {

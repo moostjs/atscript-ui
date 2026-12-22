@@ -1,5 +1,4 @@
-import { watch, type WatchOptions, type WatchSource } from "vue";
-import type { Unit } from "@atscript/ui-core/reactivity";
+import { watch, type WatchOptions, type WatchSource, type Unit } from "./reactivity";
 
 /**
  * A `watch` that can start later, stop, and start again: `start()` handles what changed since

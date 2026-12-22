@@ -6,11 +6,13 @@
  */
 export {
   computed,
+  effectScope,
   isProxy,
   isRef,
   nextTick,
   reactive,
   ref,
+  shallowReactive,
   shallowRef,
   toRaw,
   toValue,
@@ -20,10 +22,15 @@ export {
 } from "vue";
 export type {
   ComputedRef,
+  EffectScope,
+  HTMLAttributes,
   MaybeRef,
   MaybeRefOrGetter,
   Ref,
   ShallowRef,
+  StyleValue,
+  WatchOptions,
+  WatchSource,
   WritableComputedRef,
 } from "vue";
 

@@ -18,7 +18,7 @@ import type {
   SelectOn,
 } from "../../types";
 import { useTableContext } from "../../composables/use-table-state";
-import { hasCellBindings } from "../../composables/state/create-cell-bindings";
+import { hasCellBindings } from "@atscript/ui-core/table";
 import { useCellComponents } from "../../composables/use-cell-components";
 import { useCellText } from "../../composables/use-cell-text";
 import AsTableCellValue from "../defaults/as-table-cell-value.vue";

@@ -8,6 +8,7 @@
     "metadata",
     "reactive",
     "state",
+    "table",
     "type-driven",
     "typescript",
     "workflow"
@@ -44,6 +45,11 @@
       "import": "./dist/reactivity.mjs",
       "require": "./dist/reactivity.cjs"
     },
+    "./table": {
+      "types": "./dist/table.d.mts",
+      "import": "./dist/table.mjs",
+      "require": "./dist/table.cjs"
+    },
     "./wf": {
       "types": "./dist/wf.d.mts",
       "import": "./dist/wf.mjs",
@@ -63,20 +69,25 @@
   },
   "dependencies": {
     "@atscript/ui": "workspace:^",
-    "@atscript/ui-fns": "workspace:^"
+    "@atscript/ui-fns": "workspace:^",
+    "@atscript/ui-table": "workspace:^"
   },
   "devDependencies": {
     "@atscript/core": "catalog:",
     "@atscript/db": "catalog:",
+    "@atscript/db-client": "catalog:",
     "@atscript/moost-wf": "workspace:^",
     "@atscript/typescript": "catalog:",
+    "@uniqu/core": "catalog:",
     "happy-dom": "catalog:",
     "unplugin-atscript": "catalog:",
     "vitest": "catalog:",
     "vue": "catalog:"
   },
   "peerDependencies": {
+    "@atscript/db-client": "catalog:",
     "@atscript/typescript": "catalog:",
+    "@uniqu/core": "catalog:",
     "vue": "catalog:"
   }
 }

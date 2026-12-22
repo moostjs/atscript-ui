@@ -8,8 +8,8 @@ import {
   type PresetSnapshot,
   resolveSystemPresets,
 } from "@atscript/ui-table";
-import { createPresetState } from "../composables/state/create-preset-state";
-import { mockColumn } from "./helpers";
+import { createPresetState } from "./preset-state";
+import { mockColumn } from "../__tests__/table-helpers";
 
 // Regression: a preset spelling out a width equal to the column's default, or
 // a filter entry with nothing filled, was dirty the moment it was applied (or

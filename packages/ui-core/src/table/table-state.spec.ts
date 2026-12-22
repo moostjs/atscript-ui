@@ -2,14 +2,15 @@ import { getUiTexts, resetMetaCache, type ClientFactory, type SortControl } from
 import type { Client } from "@atscript/db-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
-import { createTable, type Table, type UseTableOptions } from "../composables/use-table";
-import { createTableRenderer } from "../composables/use-table-renderer";
+import { createTable, type Table, type TableOptions } from "./create-table";
+import { createTableRenderer } from "./renderer";
+import { createStaticTableCore, createTableCore, type TableCoreOptions } from "./table-state";
 import {
-  createStaticTableCore,
-  createTableCore,
-  type TableCoreOptions,
-} from "../composables/use-table-state";
-import { createMockClient, createMockMeta, mockColumn, mockTableDef } from "./helpers";
+  createMockClient,
+  createMockMeta,
+  mockColumn,
+  mockTableDef,
+} from "../__tests__/table-helpers";
 
 const env = { texts: getUiTexts() };
 const DATA = [
@@ -213,7 +214,7 @@ describe("a table without components", () => {
 describe("a table over an endpoint", () => {
   const PRESETS_URL = "/_presets";
 
-  function newTable(opts: UseTableOptions = {}) {
+  function newTable(opts: TableOptions = {}) {
     const mock = mockClient();
     const presetRows = {
       data: [

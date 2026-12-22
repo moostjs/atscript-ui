@@ -1,6 +1,6 @@
 import type { Ref } from "vue";
 import { onBeforeUnmount, watch } from "vue";
-import { INTERACTIVE_SELECTOR } from "./state/create-nav-controller";
+import { INTERACTIVE_SELECTOR } from "@atscript/ui-core/table";
 
 /**
  * Pointer-drag horizontal scroll for a container. Listens for pointerdown on

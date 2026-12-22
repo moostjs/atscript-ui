@@ -1,28 +1,25 @@
-import { computed, shallowRef, type ComputedRef, type ShallowRef } from "vue";
-import type { Unit } from "@atscript/ui-core/reactivity";
+import { computed, shallowRef, type ComputedRef, type ShallowRef, type Unit } from "../reactivity";
 import type { ClientLike, TDbActionTargetSummary } from "@atscript/db-client";
 import { invalidateValueHelpCache, type TableDef, type UiT } from "@atscript/ui";
+import type {
+  ActionQueryTarget,
+  ActionResult,
+  InvokeOpts,
+  ReactiveTableState,
+  RowDeleteOpt,
+  TableActionsState,
+} from "./types";
 import {
+  idsForAction,
+  localActionOf,
   REMOVE_PROCESSOR,
-  type ActionQueryTarget,
-  type ActionResult,
-  type InvokeOpts,
-  type ReactiveTableState,
-  type RowDeleteOpt,
-  type TableActionsState,
-  type TVueTableActionInfo,
-} from "../../types";
-import { idsForAction, localActionOf } from "@atscript/ui-table";
+  type TTableActionInfo,
+} from "@atscript/ui-table";
 import { triggerAction } from "./trigger-action";
 import { actionHref } from "./resolve-row-actions";
-import { createWatcher } from "./unit";
+import { createWatcher } from "../units";
 
 const REMOVE_NAME = REMOVE_PROCESSOR;
-
-const REMOVE_DEFAULTS = {
-  icon: "i-as-trash",
-  intent: "negative" as const,
-};
 
 interface CreateActionsOpts {
   /** The table state `trigger` / `href` run against — read when they are called. */
@@ -33,6 +30,8 @@ interface CreateActionsOpts {
   t: UiT;
   /** Data-layer client used by `'backend'` / `'navigate'` / `'__remove'`. */
   client: () => ClientLike;
+  /** The built-in remove action's icon, unless the row-delete options name one. */
+  removeIcon: string | undefined;
   /** Row-delete opt-in: `false` (off, default), `true` (on with defaults), or an options object. */
   rowDelete: () => boolean | RowDeleteOpt;
   /**
@@ -50,7 +49,7 @@ interface CreateActionsOpts {
    * `'table'` → `[]`.
    */
   onResolved?: (
-    action: TVueTableActionInfo,
+    action: TTableActionInfo,
     ids: unknown[],
     result: ActionResult,
     event?: KeyboardEvent | MouseEvent,
@@ -95,22 +94,22 @@ function toError(err: unknown): Error {
 }
 
 interface GroupsValue {
-  table: TVueTableActionInfo[];
-  row: TVueTableActionInfo[];
-  rows: TVueTableActionInfo[];
+  table: TTableActionInfo[];
+  row: TTableActionInfo[];
+  rows: TTableActionInfo[];
   default: TableActionsState["default"];
   /** Per-level lists with the declared default removed — pre-computed once per groups rebuild. */
   others: {
-    table: TVueTableActionInfo[];
-    row: TVueTableActionInfo[];
-    rows: TVueTableActionInfo[];
+    table: TTableActionInfo[];
+    row: TTableActionInfo[];
+    rows: TTableActionInfo[];
   };
   /**
    * Flattened row-cell action list `[default?, ...otherRow, ...rows]`. Same
    * for every row in the table — pre-built here so per-row `<AsRowActions>`
    * cells don't re-derive it.
    */
-  cellRow: TVueTableActionInfo[];
+  cellRow: TTableActionInfo[];
 }
 
 interface CreateActionsResult extends Unit {
@@ -123,7 +122,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
   const invoking = shallowRef<Set<string>>(new Set());
   const lastResult = shallowRef<Map<string, ActionResult>>(new Map());
 
-  const groups = computed(() => buildGroups(opts.tableDef.value, opts.rowDelete(), opts.t));
+  const groups = computed(() => buildGroups(opts.tableDef.value, opts.rowDelete(), opts));
 
   // Reset on tableDef swap so long sessions with rotating action sets don't
   // accumulate entries for actions no longer present.
@@ -147,7 +146,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
   }
 
   async function invoke(
-    action: TVueTableActionInfo,
+    action: TTableActionInfo,
     pk?: Record<string, unknown> | Record<string, unknown>[],
     callOpts?: InvokeOpts,
   ): Promise<ActionResult> {
@@ -232,7 +231,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
    * on yes, runs again expecting it. Throws what the client throws.
    */
   async function invokeOnTarget(
-    action: TVueTableActionInfo,
+    action: TTableActionInfo,
     target: ActionQueryTarget,
     callOpts: InvokeOpts,
   ): Promise<ActionResult> {
@@ -259,7 +258,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
   }
 
   async function countTarget(
-    action: TVueTableActionInfo,
+    action: TTableActionInfo,
     target: ActionQueryTarget,
     event?: KeyboardEvent | MouseEvent,
   ): Promise<number | undefined> {
@@ -314,21 +313,25 @@ const EMPTY_GROUPS: GroupsValue = Object.freeze({
   cellRow: [],
 }) as GroupsValue;
 
-function buildGroups(def: TableDef | null, rowDelete: boolean | RowDeleteOpt, t: UiT): GroupsValue {
+function buildGroups(
+  def: TableDef | null,
+  rowDelete: boolean | RowDeleteOpt,
+  defaults: Pick<CreateActionsOpts, "t" | "removeIcon">,
+): GroupsValue {
   if (def === null) return EMPTY_GROUPS;
 
   const srcActions = def.actions ?? { table: [], row: [], rows: [], default: {} };
-  const table = srcActions.table as TVueTableActionInfo[];
-  const row = (srcActions.row as TVueTableActionInfo[]).slice();
-  const rows = srcActions.rows as TVueTableActionInfo[];
+  const table = srcActions.table as TTableActionInfo[];
+  const row = (srcActions.row as TTableActionInfo[]).slice();
+  const rows = srcActions.rows as TTableActionInfo[];
 
   if (rowDelete && def.canRemove) {
-    row.push(buildRemoveAction(rowDelete === true ? {} : rowDelete, t));
+    row.push(buildRemoveAction(rowDelete === true ? {} : rowDelete, defaults));
   }
 
-  const defTable = srcActions.default.table as TVueTableActionInfo | undefined;
-  const defRow = srcActions.default.row as TVueTableActionInfo | undefined;
-  const defRows = srcActions.default.rows as TVueTableActionInfo | undefined;
+  const defTable = srcActions.default.table as TTableActionInfo | undefined;
+  const defRow = srcActions.default.row as TTableActionInfo | undefined;
+  const defRows = srcActions.default.rows as TTableActionInfo | undefined;
 
   const othersTable = defTable ? table.filter((a) => a !== defTable) : table;
   const othersRow = defRow ? row.filter((a) => a !== defRow) : row;
@@ -352,15 +355,18 @@ function buildGroups(def: TableDef | null, rowDelete: boolean | RowDeleteOpt, t:
   };
 }
 
-function buildRemoveAction(opts: RowDeleteOpt, t: UiT): TVueTableActionInfo {
+function buildRemoveAction(
+  opts: RowDeleteOpt,
+  { t, removeIcon }: Pick<CreateActionsOpts, "t" | "removeIcon">,
+): TTableActionInfo {
   return {
     name: REMOVE_NAME,
     label: opts.label ?? t("UI_ACTION_DELETE"),
     level: "row",
     processor: REMOVE_PROCESSOR,
     value: "",
-    icon: opts.icon ?? REMOVE_DEFAULTS.icon,
-    intent: opts.intent ?? REMOVE_DEFAULTS.intent,
+    icon: opts.icon ?? removeIcon,
+    intent: opts.intent ?? "negative",
     promptText: opts.confirm ?? [t("UI_ACTION_DELETE_ONE"), t("UI_ACTION_DELETE_MANY")],
   };
 }

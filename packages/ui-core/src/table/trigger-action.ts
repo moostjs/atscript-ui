@@ -12,6 +12,7 @@ import {
   pkForLevel,
   rowsLabel,
   substitute,
+  type TTableActionInfo,
 } from "@atscript/ui-table";
 import type {
   ActionQueryTarget,
@@ -21,8 +22,7 @@ import type {
   InvokeOpts,
   ReactiveTableState,
   TableActionsState,
-  TVueTableActionInfo,
-} from "../../types";
+} from "./types";
 
 /**
  * Map a list of sources (full row objects or scalar `rowValueFn` values)
@@ -63,18 +63,18 @@ export function createNavigateGestures(
   state: ReactiveTableState,
   opts: () => Pick<ActionTriggerOpts, "row" | "ids" | "target">,
 ) {
-  function trigger(action: TVueTableActionInfo, event?: KeyboardEvent | MouseEvent) {
+  function trigger(action: TTableActionInfo, event?: KeyboardEvent | MouseEvent) {
     return state.actions.trigger(action, { ...opts(), event });
   }
   /** Confirm → open the action's link in a new tab. */
-  function openNewTab(action: TVueTableActionInfo): void {
+  function openNewTab(action: TTableActionInfo): void {
     void state.actions.trigger(action, { ...opts(), newTab: true });
   }
   return {
     trigger,
     openNewTab,
     /** The action's link for the surface's row(s) — `state.actions.href`. */
-    hrefFor: (action: TVueTableActionInfo) => state.actions.href(action, opts()),
+    hrefFor: (action: TTableActionInfo) => state.actions.href(action, opts()),
     /**
      * Unified primary-trigger click. Anchor mode intercepts ONLY plain left
      * clicks (preventDefault + `trigger`) and yields modified clicks to
@@ -82,7 +82,7 @@ export function createNavigateGestures(
      * promptText navigate action (`href` present while not an anchor)
      * through confirm → new tab, everything else through `trigger`.
      */
-    onTriggerClick(action: TVueTableActionInfo, href: string | undefined, event: MouseEvent): void {
+    onTriggerClick(action: TTableActionInfo, href: string | undefined, event: MouseEvent): void {
       if (isLinkTrigger(action, href)) {
         if (!isPlainLeftClick(event)) return;
         event.preventDefault();
@@ -96,11 +96,7 @@ export function createNavigateGestures(
      * Middle click on a promptText navigate button → confirm → new tab.
      * Anchors skip this — the browser's native middle-click handles them.
      */
-    onTriggerAuxClick(
-      action: TVueTableActionInfo,
-      href: string | undefined,
-      event: MouseEvent,
-    ): void {
+    onTriggerAuxClick(action: TTableActionInfo, href: string | undefined, event: MouseEvent): void {
       if (href === undefined || isLinkTrigger(action, href) || event.button !== 1) return;
       event.preventDefault();
       openNewTab(action);
@@ -150,7 +146,7 @@ function countOf(ctx: PromptCtx): number {
  */
 export async function confirmAction(
   state: ReactiveTableState,
-  action: TVueTableActionInfo,
+  action: TTableActionInfo,
   ctx: PromptCtx,
 ): Promise<boolean> {
   const raw = action.promptText;
@@ -166,7 +162,7 @@ export async function confirmAction(
 }
 
 /** Default confirmation of a query-targeted run without a `promptText`. */
-function targetPrompt(action: TVueTableActionInfo, count: number): string {
+function targetPrompt(action: TTableActionInfo, count: number): string {
   return getUiTexts().t("UI_ACTION_RUN_ON", {
     action: action.label || action.name,
     rows: rowsLabel(count),
@@ -198,7 +194,7 @@ export function selectionTarget(
  */
 export function triggerScope(
   state: ReactiveTableState,
-  action: TVueTableActionInfo,
+  action: TTableActionInfo,
   opts: ActionTriggerOpts,
 ): ActionTriggerOpts {
   if (opts.row || opts.ids || opts.target || action.level === "table") return opts;
@@ -235,7 +231,7 @@ export function targetIdentifiers(
  */
 export async function triggerAction(
   state: ReactiveTableState,
-  action: TVueTableActionInfo,
+  action: TTableActionInfo,
   given: ActionTriggerOpts = {},
 ): Promise<ActionResult | undefined> {
   if (isActionDisabled(action)) return undefined;
@@ -303,7 +299,7 @@ const inFlight = new WeakMap<TableActionsState, Set<string>>();
 /** Invokes the action unless the same one is already running on the same rows (a double click). */
 async function invokeOnce(
   state: ReactiveTableState,
-  action: TVueTableActionInfo,
+  action: TTableActionInfo,
   pk: Record<string, unknown> | Record<string, unknown>[] | undefined,
   opts: InvokeOpts,
 ): Promise<ActionResult | undefined> {

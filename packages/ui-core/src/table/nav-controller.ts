@@ -1,8 +1,7 @@
-import { ref, type Ref, type ShallowRef } from "vue";
-import type { Unit } from "@atscript/ui-core/reactivity";
+import { ref, type Ref, type ShallowRef, type Unit } from "../reactivity";
 import type { SelectionMode } from "@atscript/ui-table";
-import type { EnterAction, ReactiveTableState, SelectOn } from "../../types";
-import { createWatcher } from "./unit";
+import type { EnterAction, ReactiveTableState, SelectOn } from "./types";
+import { createWatcher } from "../units";
 
 type Row = Record<string, unknown>;
 
@@ -279,10 +278,10 @@ export function createNavController(inputs: NavControllerInputs): NavController 
 }
 
 /** What the row-selection helpers below need from table state. */
-type RowToggleState = Pick<ReactiveTableState, "setActive" | "toggleRow">;
+export type RowToggleState = Pick<ReactiveTableState, "setActive" | "toggleRow">;
 
 /** A row the user clicks or presses Space on — and its index as the renderer counts it. */
-interface RowAt {
+export interface RowAt {
   row: Record<string, unknown>;
   index: number;
 }

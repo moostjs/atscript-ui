@@ -1,5 +1,6 @@
-import { computed, ref, type ComputedRef, type Ref } from "vue";
-import type { MainActionRequest, TVueTableActionInfo } from "../../types";
+import type { TTableActionInfo } from "@atscript/ui-table";
+import { computed, ref, type ComputedRef, type Ref } from "../reactivity";
+import type { MainActionRequest } from "./types";
 
 type Row = Record<string, unknown>;
 
@@ -20,7 +21,7 @@ export interface CreateMainActionRegistryOpts {
   getActiveIndex: () => number;
   getActiveRow: () => Row | undefined;
   /** The table's default row action — decides whether a fallback exists at all. */
-  getDefaultRowAction?: () => TVueTableActionInfo | undefined;
+  getDefaultRowAction?: () => TTableActionInfo | undefined;
   /**
    * Run the fallback for `row`. The orchestrator resolves the row's own
    * default (it may be gated or policy-excluded for that row) — see

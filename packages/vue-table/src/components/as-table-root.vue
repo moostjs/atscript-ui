@@ -10,6 +10,7 @@ import type {
   UrlQuerySync,
 } from "@atscript/ui-table";
 import { DEV } from "@atscript/ui-table";
+import { warnFieldsDropped, warnUnsupportedFilter } from "@atscript/ui-core/table";
 import type {
   ActionResult,
   DroppedFieldsReport,
@@ -27,8 +28,6 @@ import { useTableSelection } from "../composables/use-table-selection";
 import {
   createStaticTableState,
   useRegisterMainActionListener,
-  warnFieldsDropped,
-  warnUnsupportedFilter,
 } from "../composables/use-table-state";
 import { provideCellLocale, useCellLocale } from "../composables/use-cell-locale";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";

@@ -5,7 +5,7 @@ import type { TDbActionInfo } from "@atscript/db-client";
 import AsRowActions from "../components/defaults/as-row-actions.vue";
 import AsTableActions from "../components/as-table-actions.vue";
 import { compileRowActionsConfig } from "@atscript/ui-table";
-import { resolveRowActions } from "../composables/state/resolve-row-actions";
+import { resolveRowActions } from "@atscript/ui-core/table";
 import type { ReactiveTableState, RowActionsConfig, TVueTableActionInfo } from "../types";
 import { mockColumn, mountWithTableContext } from "./helpers";
 

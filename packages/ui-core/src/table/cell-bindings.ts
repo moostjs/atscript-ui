@@ -16,8 +16,8 @@ import {
 } from "@atscript/ui";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import type { FieldFilters } from "@atscript/ui-table";
-import type { Ref, ShallowRef, StyleValue } from "vue";
-import type { CellBindings } from "../../types";
+import type { Ref, ShallowRef, StyleValue } from "../reactivity";
+import type { CellBindings } from "./types";
 
 /** Frozen sentinel for columns with no cell-level annotations. */
 const EMPTY_BINDINGS: CellBindings = Object.freeze({}) as CellBindings;

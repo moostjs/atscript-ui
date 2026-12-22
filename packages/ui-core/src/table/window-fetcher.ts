@@ -1,4 +1,4 @@
-import { ref, shallowRef, type Ref, type ShallowRef } from "vue";
+import { ref, shallowRef, type Ref, type ShallowRef, type Unit } from "../reactivity";
 import {
   blockStartFor,
   debounce,
@@ -9,13 +9,15 @@ import {
   type FetchPlan,
 } from "@atscript/ui-table";
 import type { TableDef } from "@atscript/ui";
+import type { PageResult } from "@atscript/db-client";
 import type { Uniquery } from "@uniqu/core";
-import type { QueryErrorKind } from "../../types";
-import type { LoadedPage } from "../use-table-state";
-import { createWatcher } from "./unit";
-import type { Unit } from "@atscript/ui-core/reactivity";
+import type { QueryErrorKind } from "./types";
+import { createWatcher } from "../units";
 
 type Row = Record<string, unknown>;
+
+/** A page of rows; `more`: `count` is only a lower bound — the source reports no total, and rows follow. */
+export type LoadedPage = PageResult<Row> & { more?: boolean };
 
 type Settlement =
   | { kind: "ok"; gen: number; firstIndex: number; page: LoadedPage }

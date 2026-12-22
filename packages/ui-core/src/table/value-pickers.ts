@@ -1,4 +1,10 @@
-import { computed, shallowReactive, shallowRef, type ComputedRef, type ShallowRef } from "vue";
+import {
+  computed,
+  shallowReactive,
+  shallowRef,
+  type ComputedRef,
+  type ShallowRef,
+} from "../reactivity";
 import type { FilterExpr } from "@uniqu/core";
 import {
   VALUE_HELP_OPTIONS_CAP,
@@ -14,7 +20,7 @@ import {
   type TableDef,
   type ValueHelpSourceOptions,
 } from "@atscript/ui";
-import type { TableValuePickers } from "../../types";
+import type { TableValuePickers } from "./types";
 
 /** What a table's pickers learned — per loaded definition. */
 interface PickerStore {

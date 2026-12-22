@@ -1,12 +1,12 @@
 import type { TDbActionInfo } from "@atscript/db-client";
 import { navigateHrefFor } from "@atscript/ui";
-import { isActionDisabled, localActionOf, rowActionGate } from "@atscript/ui-table";
-import type {
-  ActionTriggerOpts,
-  ReactiveTableState,
-  ResolvedRowActions,
-  TVueTableActionInfo,
-} from "../../types";
+import {
+  isActionDisabled,
+  localActionOf,
+  rowActionGate,
+  type TTableActionInfo,
+} from "@atscript/ui-table";
+import type { ActionTriggerOpts, ReactiveTableState, ResolvedRowActions } from "./types";
 import { preferredIdOf, targetIdentifiers, triggerScope } from "./trigger-action";
 
 /**
@@ -25,7 +25,7 @@ import { preferredIdOf, targetIdentifiers, triggerScope } from "./trigger-action
  */
 export function actionHref(
   state: ReactiveTableState,
-  action: TVueTableActionInfo,
+  action: TTableActionInfo,
   given: Pick<ActionTriggerOpts, "row" | "ids"> = {},
 ): string | undefined {
   if (isActionDisabled(action)) return undefined;
@@ -41,7 +41,7 @@ export function actionHref(
   return href === undefined ? undefined : state.resolveHref(href);
 }
 
-const EMPTY: TVueTableActionInfo[] = Object.freeze([]) as unknown as TVueTableActionInfo[];
+const EMPTY: TTableActionInfo[] = Object.freeze([]) as unknown as TTableActionInfo[];
 
 /**
  * The row actions a surface renders for `row` — the one shared per-row

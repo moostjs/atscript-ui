@@ -28,9 +28,9 @@ import {
   createNavigateGestures,
   selectionTarget,
   targetIdentifiers,
-} from "../composables/state/trigger-action";
+  resolveRowActions,
+} from "@atscript/ui-core/table";
 import { intentClass } from "../composables/state/intent-class";
-import { resolveRowActions } from "../composables/state/resolve-row-actions";
 import AsActionMenuContent from "./internal/as-action-menu-content.vue";
 import type { ActionSelectionTarget, TVueTableActionInfo } from "../types";
 

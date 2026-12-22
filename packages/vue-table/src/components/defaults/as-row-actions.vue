@@ -19,9 +19,8 @@ import { DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-
 import { useTableContext } from "../../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { extractIdentifier, identifierFieldsOf, triggerBindings } from "@atscript/ui-table";
-import { createNavigateGestures } from "../../composables/state/trigger-action";
+import { createNavigateGestures, resolveRowActions } from "@atscript/ui-core/table";
 import { intentClass } from "../../composables/state/intent-class";
-import { resolveRowActions } from "../../composables/state/resolve-row-actions";
 import { useLazyOverlay } from "../../composables/use-lazy-overlay";
 import AsActionMenuContent from "../internal/as-action-menu-content.vue";
 import type { TVueTableActionInfo } from "../../types";

@@ -7,7 +7,7 @@ import {
   type ColumnDef,
   type MetaResponse,
 } from "@atscript/ui";
-import { hasCellBindings } from "../composables/state/create-cell-bindings";
+import { hasCellBindings } from "@atscript/ui-core/table";
 import { mountTableState } from "./helpers";
 
 function stringProp(meta?: Record<string, unknown>) {

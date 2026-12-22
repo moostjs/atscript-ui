@@ -36,7 +36,7 @@ import {
   type AcceptableValue,
 } from "reka-ui";
 import { useTableContextOptional } from "../../composables/use-table-state";
-import { hasCellBindings } from "../../composables/state/create-cell-bindings";
+import { hasCellBindings } from "@atscript/ui-core/table";
 import { useCellComponents } from "../../composables/use-cell-components";
 import { useFillColumn } from "../../composables/use-fill-column";
 import AsTableColgroup from "./as-table-colgroup.vue";

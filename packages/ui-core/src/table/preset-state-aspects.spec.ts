@@ -7,11 +7,8 @@ import {
   type SystemPreset,
   resolveSystemPresets,
 } from "@atscript/ui-table";
-import {
-  createPresetState,
-  type CreatePresetStateOptions,
-} from "../composables/state/create-preset-state";
-import { mockColumn } from "./helpers";
+import { createPresetState, type CreatePresetStateOptions } from "./preset-state";
+import { mockColumn } from "../__tests__/table-helpers";
 
 // Regression: every system preset used to be treated as owning every
 // available aspect, so applying a filter-only system view reset the user's

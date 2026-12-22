@@ -3,7 +3,7 @@ import type { SelectionMode } from "@atscript/ui-table";
 import type { RowSelectableVerdict, SelectOn } from "../../types";
 import { useTableContextOptional } from "../../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { onSelectControlKeydown, toggleRowAt } from "../../composables/state/create-nav-controller";
+import { onSelectControlKeydown, toggleRowAt } from "@atscript/ui-core/table";
 
 /**
  * A row's selection cell, shared by `<AsTableBase>` and `<AsWindowTableBase>`:

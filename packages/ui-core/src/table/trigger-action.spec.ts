@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { confirmAction, triggerAction } from "../composables/state/trigger-action";
-import type { ReactiveTableState, TVueTableActionInfo } from "../types";
+import { confirmAction, triggerAction } from "./trigger-action";
+import type { TTableActionInfo } from "@atscript/ui-table";
+import type { ReactiveTableState } from "./types";
 
-function makeAction(opts: Partial<TVueTableActionInfo> = {}): TVueTableActionInfo {
+function makeAction(opts: Partial<TTableActionInfo> = {}): TTableActionInfo {
   return {
     name: "act",
     label: "Act",
