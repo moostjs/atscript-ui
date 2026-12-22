@@ -126,8 +126,10 @@ export class AsWfStore implements WfStateStore {
     if (!row) return null;
     const expiresAt = row.expiresAt ?? undefined;
     if (expiresAt !== undefined && expiresAt <= this.clock.now()) {
-      // Fire-and-forget opportunistic delete; do not block return.
-      void this.delete(handle);
+      // Fire-and-forget opportunistic delete; do not block return. A failure
+      // leaves an expired row, which reads as absent and is retried here or by
+      // `cleanup()`.
+      this.delete(handle).catch(() => {});
       return null;
     }
     return this.assembleResult(row);
@@ -176,7 +178,8 @@ export class AsWfStore implements WfStateStore {
    *
    * Use after adding a new annotation to backfill old rows without waiting for
    * each workflow to next pause. Returns the count of rows whose shadows were
-   * (re-)written. Filter narrows the scan; defaults to all rows.
+   * (re-)written. Filter narrows the scan; defaults to all rows. It may name a
+   * shadow column being filled (`{ approver: null }`: only rows without it yet).
    *
    * No-op when the schema declares no `@wf.store.fromContext` fields.
    */
@@ -185,15 +188,16 @@ export class AsWfStore implements WfStateStore {
     if (specs.length === 0) return 0;
 
     const batchSize = opts?.batchSize ?? 100;
-    const baseFilter = opts?.filter ?? {};
+    const filter = opts?.filter;
     let healed = 0;
-    let skip = 0;
+    // Paged by the unique handle, not `$skip`: a healed row may leave `filter`
+    // (`{ approver: null }`), and the rows behind it would move up unseen.
+    let after: Record<string, unknown> | undefined;
 
     while (true) {
       const rows = (await this.table.findMany({
-        filter: baseFilter,
+        filter: filter && after ? { $and: [filter, after] } : (after ?? filter ?? {}),
         controls: {
-          $skip: skip,
           $limit: batchSize,
           $sort: { handle: 1 },
           $select: ["handle", "schemaId", "state"],
@@ -212,7 +216,7 @@ export class AsWfStore implements WfStateStore {
       }
 
       if (rows.length < batchSize) break;
-      skip += rows.length;
+      after = { handle: { $gt: rows.at(-1)!.handle } };
     }
 
     return healed;

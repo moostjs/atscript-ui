@@ -154,6 +154,37 @@ describe("AsWfStore — @wf.store.fromContext shadow columns", () => {
     expect(c?.approver).toBeNull();
   });
 
+  // WHY: pages were counted off with `$skip` while healed rows left the filter, so half of the
+  // rows were never read — and the returned count did not tell.
+  it.each([
+    ["the column being filled", { approver: null }, 7],
+    ["another column", { schemaId: "ApprovalFlow" }, 7],
+    ["no filter", undefined, 8],
+  ])(
+    "heal() reads every matching row over several pages — filter on %s",
+    async (_name, filter, count) => {
+      const { store, table } = await setupShadowStore();
+      const now = Date.now();
+      const insert = (handle: string, schemaId: string, approver: string | null) =>
+        table.insertOne({
+          handle,
+          schemaId,
+          approver,
+          state: { context: { approver: `user-${handle}` }, indexes: [0] },
+          updatedAt: now,
+          createdAt: now,
+        });
+      for (const h of ["g", "a", "f", "b", "e", "c", "d"]) await insert(h, "ApprovalFlow", null);
+      await insert("cc", "Other", "stale");
+
+      expect(await store.heal({ filter, batchSize: 2 })).toBe(count);
+
+      expect(await table.count({ filter: { approver: null } })).toBe(0);
+      const other = await table.findOne({ filter: { handle: "cc" } });
+      expect(other?.approver).toBe(filter ? "stale" : "user-cc");
+    },
+  );
+
   it("scanShadowFields() caches across calls (single scan per store)", async () => {
     const { store } = await setupShadowStore();
 

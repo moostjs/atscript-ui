@@ -124,3 +124,39 @@ export interface I18nForm {
     @ui.form.fn.value '(v, data, ctx, entry, t) => ctx.recipient ? t("Code sent to {recipient}.", { recipient: ctx.recipient }) : "Request a code"'
     sent: ui.paragraph
 }
+
+/// Actions of nested objects: `extra` and its `more` render inline, so their
+/// buttons are the form's own.
+export interface NestedActionForm {
+    name: string
+
+    extra: {
+        note?: string
+
+        @ui.form.action 'resend', 'Resend'
+        resendAction: ui.action
+
+        more: {
+            @wf.action.withData 'saveDraft'
+            saveAction: ui.action
+        }
+    }
+
+    rows?: {
+        cell: string
+
+        @ui.form.action 'rowAction', 'Row'
+        rowAction: ui.action
+    }[]
+}
+
+export interface NormalizedForm {
+    @normalize.trim
+    @normalize.lowercase
+    @expect.minLength 3
+    login: string
+
+    @normalize.trim
+    @expect.pattern '^[A-Z]+$'
+    code?: string
+}

@@ -56,6 +56,29 @@ describe("AsWfStore", () => {
     expect(row).toBeNull();
   });
 
+  // WHY: nothing awaited the delete, so a lost connection became an unhandled rejection, which
+  // ends a Node process.
+  it("a failed delete of an expired row is no unhandled rejection", async () => {
+    const now = Date.now();
+    const { store, table } = await setupStore({ clock: { now: () => now } });
+    await store.set("h-ttl", makeState(), now - 1);
+
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    const deleteMany = vi
+      .spyOn(table, "deleteMany")
+      .mockRejectedValue(new Error("connection lost"));
+    try {
+      expect(await store.get("h-ttl")).toBeNull();
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      expect(deleteMany).toHaveBeenCalledTimes(1);
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+      deleteMany.mockRestore();
+    }
+  });
+
   it("preserves createdAt/createdBy across re-set, updates updatedAt/lastUpdatedBy", async () => {
     let t = 1000;
     let who: string = "alice";

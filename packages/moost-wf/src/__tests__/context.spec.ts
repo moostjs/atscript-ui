@@ -1,4 +1,5 @@
 import { defineAnnotatedType } from "@atscript/typescript/utils";
+import { createFormDef, getDeclaredFormActions } from "@atscript/ui";
 import { describe, expect, it } from "vitest";
 import { extractPassContext, getFormActions } from "../wf-io/context";
 import { objectType, phantomProp, stringProp } from "./helpers";
@@ -79,6 +80,27 @@ describe("getFormActions", () => {
     });
 
     expect(getFormActions(type).actions).toEqual(["resend"]);
+  });
+
+  // WHY: the client offers every action of the fields it renders — an un-annotated nested object
+  // renders inline — while only the top-level props were read here, so the server refused them.
+  it("reads the actions of nested objects, as the client offers them", async () => {
+    const { NestedActionForm } = await import("./fixtures/wf-forms.as");
+    const client = getDeclaredFormActions(createFormDef(NestedActionForm));
+    expect(client).toEqual([
+      { id: "resend", withData: false },
+      { id: "saveDraft", withData: true },
+    ]);
+    expect(getFormActions(NestedActionForm)).toEqual({
+      actions: ["resend"],
+      actionsWithData: ["saveDraft"],
+    });
+  });
+
+  it("leaves out the actions of a navigation field: related rows, not the form's own", () => {
+    const customer = objectType({ go: phantomProp({ "ui.form.action": "approve" }) });
+    customer.metadata.set("db.rel.to" as never, true as never);
+    expect(getFormActions(objectType({ name: stringProp(), customer })).actions).toEqual([]);
   });
 
   it("returns empty arrays for non-object types", () => {

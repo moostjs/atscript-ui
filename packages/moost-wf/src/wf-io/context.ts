@@ -1,3 +1,4 @@
+import { NAV_PROP_ANNOTATIONS } from "@atscript/core/nav";
 import type { TAtscriptAnnotatedType, TAtscriptTypeObject } from "@atscript/typescript/utils";
 
 export const WF_CONTEXT_PASS = "wf.context.pass";
@@ -31,29 +32,34 @@ export function extractPassContext(
 }
 
 /**
- * Read declared action names from `@ui.form.action` and `@wf.action.withData` annotations.
+ * Read declared action names from `@ui.form.action` and `@wf.action.withData` annotations,
+ * those inside nested objects included (one rendered inline puts its buttons in the form).
  * One action per field; `@wf.action.withData` wins, as on the client
  * (`getDeclaredFormActions`): a same-id `@ui.form.action` next to it only gives
  * the action its link label. Results are cached per type identity.
  */
 export function getFormActions(type: TAtscriptAnnotatedType): TFormActions {
-  const cached = formActionsCache.get(type);
-  if (cached) return cached;
-
-  const actions: string[] = [];
-  const actionsWithData: string[] = [];
-
-  if (type.type.kind !== "object") {
-    const result = { actions, actionsWithData };
+  let result = formActionsCache.get(type);
+  if (!result) {
+    result = { actions: [], actionsWithData: [] };
+    collectActions(type, result, new Set());
     formActionsCache.set(type, result);
-    return result;
   }
+  return result;
+}
 
-  const objectType = type as TAtscriptAnnotatedType<TAtscriptTypeObject>;
-  for (const [, fieldType] of objectType.type.props) {
+/** `seen`: the object types walked — a recursive one is walked once. */
+function collectActions(
+  type: TAtscriptAnnotatedType,
+  out: TFormActions,
+  seen: Set<TAtscriptAnnotatedType["type"]>,
+): void {
+  if (type.type.kind !== "object" || seen.has(type.type)) return;
+  seen.add(type.type);
+  for (const fieldType of (type.type as TAtscriptTypeObject).props.values()) {
     const wfAction = fieldType.metadata.get(WF_ACTION_WITH_DATA as never) as string | undefined;
     if (wfAction) {
-      actionsWithData.push(wfAction);
+      out.actionsWithData.push(wfAction);
       continue;
     }
 
@@ -61,10 +67,10 @@ export function getFormActions(type: TAtscriptAnnotatedType): TFormActions {
       | { id: string; label?: string }
       | string
       | undefined;
-    if (formAction) actions.push(typeof formAction === "string" ? formAction : formAction.id);
+    if (formAction) out.actions.push(typeof formAction === "string" ? formAction : formAction.id);
+    // Related rows are not the form's own fields.
+    else if (!NAV_PROP_ANNOTATIONS.some((key) => fieldType.metadata.has(key as never))) {
+      collectActions(fieldType, out, seen);
+    }
   }
-
-  const result = { actions, actionsWithData };
-  formActionsCache.set(type, result);
-  return result;
 }

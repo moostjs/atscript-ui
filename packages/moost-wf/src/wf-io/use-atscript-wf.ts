@@ -4,7 +4,7 @@ import type {
   TAtscriptTypeDef,
   TError,
 } from "@atscript/typescript/utils";
-import { localizeErrors } from "@atscript/typescript/utils";
+import { localizeErrors, normalizeForType } from "@atscript/typescript/utils";
 import { FORM_ERROR_KEY, validatorErrorsToMap } from "@atscript/ui";
 import { useWfState } from "@moostjs/event-wf";
 import { StepRetriableError } from "@wooksjs/event-wf";
@@ -35,9 +35,10 @@ function isValidatorError(err: unknown): err is { errors: TError[] } {
  * are pure and independent — composable consumers can interleave their own
  * logic between checking the action and validating the input.
  *
- * - `resolveInput(opts?)` validates the current step input against the type
- *   schema and returns it typed; throws `StepRetriableError` when input is
- *   missing or invalid. Does NOT look at the wf action.
+ * - `resolveInput(opts?)` normalizes the current step input (`@normalize.*`),
+ *   validates it against the type schema and returns it typed; throws
+ *   `StepRetriableError` when input is missing or invalid. Does NOT look at the
+ *   wf action.
  * - `resolveAction()` returns the current wf action name (or `undefined`),
  *   throwing `StepRetriableError` when the action is unknown to the schema.
  *   Does NOT look at the wf input.
@@ -92,13 +93,16 @@ export function useAtscriptWf<T extends TAtscriptTypeDef>(
     return inputRequired(type, opts, errors, formMessage);
   }
 
+  /** `input` normalized (`@normalize.*`), once it is valid. */
   function validateOrThrow(
     input: unknown,
     validatorOpts: Parameters<TAtscriptAnnotatedType["validator"]>[0],
-  ): void {
+  ): unknown {
     const validator = getCachedValidator(type, validatorOpts);
+    const normalized = normalizeForType(type, input, validatorOpts);
     try {
-      validator.validate(input);
+      validator.validate(normalized);
+      return normalized;
     } catch (err) {
       if (isValidatorError(err)) {
         // Localized by code (params filled) before the map is built: the
@@ -116,17 +120,19 @@ export function useAtscriptWf<T extends TAtscriptTypeDef>(
   }
 
   function resolveInput(opts?: { partial?: "deep" }): InferDataType<T> {
-    const input = wfState.input<{ action?: string; formData?: unknown }>()?.formData;
-    if (input === undefined) {
+    const envelope = wfState.input<{ action?: string; formData?: unknown }>();
+    if (envelope?.formData === undefined) {
       throw requireInput();
     }
-    validateOrThrow(
-      input,
+    // Written back: a later reader of the step's input sees the validated value
+    // too, not the raw one with its unknown properties.
+    envelope.formData = validateOrThrow(
+      envelope.formData,
       opts?.partial === "deep"
         ? { partial: "deep", unknownProps: "strip" }
         : { unknownProps: "strip" },
     );
-    return input as InferDataType<T>;
+    return envelope.formData as InferDataType<T>;
   }
 
   function resolveAction(): string | undefined {

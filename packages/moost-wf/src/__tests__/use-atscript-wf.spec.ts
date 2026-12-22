@@ -1,5 +1,5 @@
 import { EventContext, run, useLocale } from "@wooksjs/event-core";
-import { StepRetriableError, resumeKey, wfKind } from "@wooksjs/event-wf";
+import { StepRetriableError, resumeKey, useWfState, wfKind } from "@wooksjs/event-wf";
 import { getMoostMate, setTranslator } from "moost";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -132,6 +132,50 @@ describe("useAtscriptWf().resolveInput() — pure, no action awareness", () => {
     const ir = expectIR(err);
     expect(ir.context.errors).toBeDefined();
   });
+
+  // WHY: only the stock form normalizes before it sends, so any other client's " Ann " was refused
+  // or reached the step untrimmed.
+  describe("@normalize.*", () => {
+    it("the step gets the normalized input, validated after it", async () => {
+      const { NormalizedForm } = await import("./fixtures/wf-forms.as");
+      const input = { login: "  Ann ", code: " AB " };
+      const result = runInWfContext({ input }, () => useAtscriptWf(NormalizedForm).resolveInput());
+      expect(result).toEqual({ login: "ann", code: "AB" });
+    });
+
+    it("a value too short once trimmed is refused; a partial input is normalized too", async () => {
+      const { NormalizedForm } = await import("./fixtures/wf-forms.as");
+      const err = capture(() =>
+        runInWfContext({ input: { login: " ab " } }, () =>
+          useAtscriptWf(NormalizedForm).resolveInput(),
+        ),
+      );
+      expect(Object.keys(expectIR(err).context.errors as object)).toEqual(["login"]);
+      const partial = runInWfContext({ input: { code: " AB " } }, () =>
+        useAtscriptWf(NormalizedForm).resolveInput({ partial: "deep" }),
+      );
+      expect(partial).toEqual({ code: "AB" });
+    });
+  });
+
+  // WHY: validation strips the normalized copy, so an unknown property stayed in the step's own
+  // input for a later reader.
+  it.each(["LoginForm", "NormalizedForm"] as const)(
+    "%s: the step's input is the validated one afterwards",
+    async (name) => {
+      const form = (await import("./fixtures/wf-forms.as"))[name];
+      const input =
+        name === "LoginForm"
+          ? { username: "ann", password: "secret", isAdmin: true }
+          : { login: " Ann ", isAdmin: true };
+      const [returned, seen] = runInWfContext({ input }, () => [
+        useAtscriptWf(form as never).resolveInput(),
+        useWfState().input<{ formData?: unknown }>()?.formData,
+      ]);
+      expect(returned).not.toHaveProperty("isAdmin");
+      expect(seen).toEqual(returned);
+    },
+  );
 
   it("uses the cached validator on repeated calls", async () => {
     const { LoginForm } = await import("./fixtures/wf-forms.as");
