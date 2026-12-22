@@ -47,6 +47,19 @@ describe("createWindowRows", () => {
     expect(slots.value.map((s) => s.abs)).toEqual([7, 8, 9]);
   });
 
+  it("names the active row while it is rendered", () => {
+    const { state, activeRowId } = setup({ loaded: 5, total: 10 });
+    expect(activeRowId.value).toBeUndefined();
+    state.setActive(1);
+    expect(activeRowId.value).toBe(state.rowId(1));
+    state.topIndex.value = 2;
+    expect(activeRowId.value).toBeUndefined();
+    // In view, but not loaded.
+    state.topIndex.value = 5;
+    state.setActive(6);
+    expect(activeRowId.value).toBeUndefined();
+  });
+
   it("tells a row that is not loaded, and one that failed", () => {
     const { state, slots } = setup({ loaded: 1, total: 3 });
     vi.spyOn(state, "errorAt").mockImplementation((abs) => (abs === 2 ? new Error("x") : null));

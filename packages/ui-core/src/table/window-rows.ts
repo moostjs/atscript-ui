@@ -41,6 +41,8 @@ export interface WindowSlot extends RowMeta {
 export interface WindowRows {
   /** The rows in view, loaded or not. */
   slots: ComputedRef<WindowSlot[]>;
+  /** The active row's element id, while the row is rendered. */
+  activeRowId: ComputedRef<string | undefined>;
   /** The columns as the header shows them. */
   headerColumns: ComputedRef<ColumnDef[]>;
   /** The header checkbox; `undefined` when the header has none. */
@@ -122,8 +124,15 @@ export function createWindowRows(state: ReactiveTableState, opts: WindowRowsOpti
     return out;
   });
 
+  const activeRowId = computed(() => {
+    const active = state.activeIndex.value;
+    const rendered = slots.value.some((slot) => slot.abs === active && slot.row !== undefined);
+    return rendered ? state.rowId(active) : undefined;
+  });
+
   return {
     slots,
+    activeRowId,
     headerColumns,
     selectAllState,
     toggleAll() {

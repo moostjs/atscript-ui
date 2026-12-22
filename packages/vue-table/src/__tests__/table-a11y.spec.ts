@@ -4,33 +4,38 @@ import { afterEach, describe, expect, it } from "vitest";
 import AsTable from "../components/as-table.vue";
 import AsWindowTable from "../components/as-window-table.vue";
 import AsFilterField from "../components/defaults/as-filter-field.vue";
-import { mockColumn, mountWithTableContext } from "./helpers";
+import { createMockClient, createMockMeta, mockColumn, mountWithTableContext } from "./helpers";
 
 afterEach(() => {
   document.body.innerHTML = "";
 });
 
+async function mountRows(component: unknown, count: number) {
+  const rows = Array.from({ length: count }, (_, id) => ({ id, name: `r${id}` }));
+  const { state, wrapper } = mountWithTableContext(component, {
+    columns: [mockColumn("name")],
+    client: createMockClient({ meta: createMockMeta(["id", "name"]), data: rows, count }).client,
+    seedRows: rows,
+  });
+  await flushPromises();
+  // happy-dom lays nothing out, so the window table has measured room for no row.
+  state.viewportRowCount.value = 3;
+  await flushPromises();
+  return { state, wrapper };
+}
+
 describe.each([
   ["AsTable", AsTable],
   ["AsWindowTable", AsWindowTable],
 ])("<%s>", (_, component) => {
-  async function mountTable() {
-    const { state, wrapper } = mountWithTableContext(component, {
-      columns: [mockColumn("name")],
-      seedRows: [{ id: 1, name: "a" }],
-    });
-    await nextTick();
-    return { state, wrapper };
-  }
-
   it("numbers the header row, not the row group around it", async () => {
-    const { wrapper } = await mountTable();
+    const { wrapper } = await mountRows(component, 1);
     expect(wrapper.find("thead").attributes("aria-rowindex")).toBeUndefined();
     expect(wrapper.find("thead tr").attributes("aria-rowindex")).toBe("1");
   });
 
   it("names the active row only while there is one", async () => {
-    const { state, wrapper } = await mountTable();
+    const { state, wrapper } = await mountRows(component, 1);
     const active = () => wrapper.find("tbody").attributes("aria-activedescendant");
     expect(active()).toBeUndefined();
     state.setActive(0);
@@ -40,6 +45,18 @@ describe.each([
     await nextTick();
     expect(active()).toBeUndefined();
   });
+});
+
+it("<AsWindowTable> names no active row that is scrolled away", async () => {
+  const { state, wrapper } = await mountRows(AsWindowTable, 10);
+  const active = () => wrapper.find("tbody").attributes("aria-activedescendant");
+  state.setActive(0);
+  await nextTick();
+  expect(active()).toBe(state.rowId(0));
+  state.topIndex.value = 5;
+  await nextTick();
+  expect(state.activeIndex.value).toBe(0);
+  expect(active()).toBeUndefined();
 });
 
 describe("the dropdown of <AsFilterField>", () => {

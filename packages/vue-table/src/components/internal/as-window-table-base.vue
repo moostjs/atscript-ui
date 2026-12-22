@@ -149,6 +149,7 @@ useMountedUnit(viewport);
 
 const {
   slots: visibleSlots,
+  activeRowId,
   headerColumns,
   selectAllState,
   toggleAll,
@@ -240,9 +241,7 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
           ref="poolRef"
           class="as-window-row-pool"
           tabindex="0"
-          :aria-activedescendant="
-            state.activeIndex.value >= 0 ? state.rowId(state.activeIndex.value) : undefined
-          "
+          :aria-activedescendant="activeRowId"
           @keydown="onKeydown"
         >
           <template v-for="slot in visibleSlots" :key="`slot-${slot.s}`">
