@@ -211,7 +211,8 @@ export interface UseWfFormReturn {
    * the given one, else the one the run started from — unless that link has itself
    * been answered with a `410`; then with no token, a new run. With cookie
    * transport a run the cookie still holds is resumed. A call while a restart is
-   * under way joins it.
+   * under way joins it (its `input` and a changed link are ignored) — unless that
+   * one has just found its link dead.
    */
   restart: (input?: Record<string, unknown>) => Promise<void>;
   submit: (data: unknown) => Promise<void>;
@@ -307,6 +308,8 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   let restartLink: string | undefined;
   /** Tokens answered with a `410`: a link among them is not sent again. */
   const deadTokens = new Set<unknown>();
+  /** The token the run died with: none for a new run refused at once. */
+  let diedWith: string | undefined;
   /** Changes as a run dies or is started over: a late answer of the old one is dropped. */
   let runId = 0;
   /**
@@ -616,8 +619,8 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     const sentIn = runId;
     const payload = buildBody(body);
     const sent = payload[tokenName] as string | undefined;
-    // The token it spends, if any: a start with none, not in a cookie, spends none.
-    const spends = sent ?? (transport === "cookie" ? "" : undefined);
+    // The run it spends, if any. With cookie transport the link and the cookie are one.
+    const spends = transport === "cookie" ? "" : sent;
     if (spends !== undefined && unanswered.has(spends)) unsure.add(spends);
     setUnanswered(spends, true);
 
@@ -686,6 +689,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
       if (gone) {
         runId++;
+        diedWith = sent;
         expired.value = true;
         finished.value = false;
         dropForm();
@@ -719,11 +723,10 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   async function start(given?: Record<string, unknown>): Promise<void> {
     const input = inputOf(given);
     if (startWaits()) await settleInFlight();
-    if (expired.value) {
-      // Not from within a restart: it would wait for itself.
-      if (!restarting) await restart(input);
-      return;
-    }
+    await (expired.value ? restart(input) : begin(input));
+  }
+
+  async function begin(input: Record<string, unknown> | undefined): Promise<void> {
     const link = readInitialToken() ?? restartLink;
     // The saved run's token, or the link until it is answered (a changed value
     // is a new link). Otherwise the run's own token goes: none once it is over.
@@ -760,10 +763,15 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   /** The restart under way: a second one would spend a single-use link twice. */
   let restarting: Promise<void> | undefined;
   function restart(input?: Record<string, unknown>): Promise<void> {
-    restarting ??= startOver(inputOf(input) ?? options.input).finally(() => {
-      restarting = undefined;
+    // A handler of the 410 calls while the restart that got it settles. After a dead
+    // link a new run is still to be tried; after a refused new run there is nothing
+    // else, and an app that always restarts would send without end.
+    if (restarting && !(expired.value && diedWith)) return restarting;
+    const own = startOver(inputOf(input) ?? options.input).finally(() => {
+      if (restarting === own) restarting = undefined;
     });
-    return restarting;
+    restarting = own;
+    return own;
   }
 
   async function startOver(input: Record<string, unknown> | undefined): Promise<void> {
@@ -778,7 +786,8 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     // A stop before the answer: the next start sends it again.
     restartInput = input;
     if (auto === "settled") auto = "sent";
-    await start(input);
+    if (startWaits()) await settleInFlight();
+    await begin(input);
   }
 
   async function submit(data: unknown): Promise<void> {

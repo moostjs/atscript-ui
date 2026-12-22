@@ -147,6 +147,23 @@ describe("AsWfForm — an expired run", () => {
     expect(document.activeElement).toBe(wrapper.find("input").element);
   });
 
+  it("a page that restarts in `@error` ends in the expired state when all is refused", async () => {
+    const answers = ["step", ...Array.from({ length: 9 }, () => "gone")] as ("step" | "gone")[];
+    let form: { restart: () => Promise<void> } | undefined;
+    const { wrapper, bodies, submit } = await mountWf(answers, undefined, {
+      initialToken: "link",
+      onError: (e: { status?: number }) => {
+        if (e.status === 410) void form!.restart();
+      },
+    });
+    form = wrapper.vm as unknown as typeof form;
+    await submit();
+    await flushPromises();
+    await flushPromises();
+    expect(bodies.slice(2).map((body) => body.wfs)).toEqual(["link", undefined]);
+    expect(wrapper.find("button").text()).toBe("Start over");
+  });
+
   it("a custom default slot gets `state.expired` and `actions.restart`", async () => {
     const { wrapper, bodies } = await mountWf(["gone", "step"], {
       default: ({ form, state, actions }: any) =>

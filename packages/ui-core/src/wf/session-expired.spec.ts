@@ -462,6 +462,63 @@ describe("the edges", () => {
     },
   );
 
+  // `@error="e => form.restart()"`: it calls while the restart that got the 410 settles.
+  it.each(["restart", "retry", "start"] as const)(
+    "%s() from a watcher of `expired`: the link, then one new run, then no more",
+    async (method) => {
+      const api = server(await form("run-1"), ...Array.from({ length: 9 }, () => gone()));
+      const { wf } = await started({ initialToken: "link", fetch: api.fetch });
+      const stopWatching = watch(wf.expired, (expired) => {
+        if (expired) void wf[method]();
+      });
+      await wf.submit({});
+      await flushPromises();
+      await flushPromises();
+      expect(api.bodies.slice(2)).toEqual([LINK, FRESH]);
+      expect(wf.expired.value).toBe(true);
+      expect(wf.loading.value).toBe(false);
+
+      // Later, by hand, it goes out again.
+      stopWatching();
+      void wf.restart();
+      expect(api.bodies.slice(4)).toEqual([FRESH]);
+    },
+  );
+
+  it("a restart that follows one just refused is the one a third call joins", async () => {
+    const api = server(await form("run-1"), gone(), gone());
+    const { wf } = await started({ initialToken: "link", fetch: api.fetch });
+    await wf.submit({});
+    const stopWatching = watch(wf.expired, (expired) => {
+      if (expired) void wf.restart();
+    });
+    await wf.restart();
+    await flushPromises();
+    stopWatching();
+    void wf.restart();
+    expect(api.bodies.slice(2)).toEqual([LINK, FRESH]);
+    api.pending[0]!(await form("run-2"));
+    await flushPromises();
+    expect(wf.token.value).toBe("run-2");
+  });
+
+  it("cookie: the link and the cookie are one run: no answer to one makes the other's 410 plain", async () => {
+    const api = server(await form(), offline, gone(), gone());
+    const { wf } = await started({
+      initialToken: "link",
+      tokenTransport: "cookie",
+      fetch: api.fetch,
+    });
+    await wf.submit({});
+    await wf.restart();
+    expect(api.bodies[2]).toEqual(LINK);
+    expect(wf.expired.value).toBe(false);
+    expect(wf.error.value).toMatchObject({ status: 410 });
+    await wf.retry();
+    expect(api.bodies[3]).toEqual(LINK);
+    expect(wf.expired.value).toBe(true);
+  });
+
   it("an entry that holds another token by now is left alone", async () => {
     saveRun({ link: "link", token: "dead" });
     const api = server();

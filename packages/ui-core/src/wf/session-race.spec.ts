@@ -72,9 +72,6 @@ function realServer() {
   return { state, fetch: fetch as unknown as typeof globalThis.fetch };
 }
 
-/** Lets the server take in, or answer, what is on its way. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
-
 // The server needs node's own `Request`; the session, of a browser only these two.
 const storage = new Map<string, string>();
 vi.stubGlobal("window", {
@@ -93,14 +90,29 @@ beforeEach(() => {
   slow = undefined;
 });
 
+/** Waits for the state itself, not for a time: the machine may be busy. */
+const until = (check: () => void | Promise<void>) => vi.waitFor(check, { timeout: 4000 });
+/** The run's state: `null` while a request holds the handle (and once it is gone). */
+const stored = (token: string | undefined) => api.state.retrieve(token!.replace(/^[^.]*\./, ""));
+const taken = (token: string | undefined) =>
+  until(async () => expect(await stored(token)).toBeNull());
+const putBack = (token: string | undefined) =>
+  until(async () => expect(await stored(token)).not.toBeNull());
+
 /** A page: a new session over what the tab has saved. */
-async function open(options?: Partial<UseWfFormOptions>) {
+function load(options?: Partial<UseWfFormOptions>) {
   const session = createWfSession(
     { path: "/wf", name: NAME, persistToken: "session", fetch: api.fetch, ...options },
     { texts: getUiTexts() },
   );
   session.start();
-  await settle();
+  return session;
+}
+
+/** A page whose first request has been answered. */
+async function open(options?: Partial<UseWfFormOptions>) {
+  const session = load(options);
+  await until(() => expect(session.wf.loading.value).toBe(false));
   return session;
 }
 
@@ -119,7 +131,7 @@ describe("createWfSession against the real trigger: a request while another one 
     const token = before.wf.token.value;
     slowDown();
     void before.wf.submit(LOGIN);
-    await settle();
+    await taken(token);
     before.abort();
 
     const page = await open();
@@ -128,7 +140,7 @@ describe("createWfSession against the real trigger: a request while another one 
     expect(page.wf.token.value).toBe(token);
 
     release();
-    await settle();
+    await putBack(page.wf.token.value);
     await page.wf.retry();
     expect(page.wf.error.value).toBeNull();
     expect(field(page)).toBe("code");
@@ -139,14 +151,14 @@ describe("createWfSession against the real trigger: a request while another one 
     const { value: def } = page.wf.formDef;
     slowDown();
     void page.wf.submit(LOGIN);
-    await settle();
+    await taken(page.wf.token.value);
     await page.wf.action("resend");
     expect(page.wf.error.value).toMatchObject({ status: 410 });
     expect(page.wf.expired.value).toBe(false);
     expect(page.wf.formDef.value).toBe(def);
 
     release();
-    await settle();
+    await putBack(page.wf.token.value);
     await page.wf.submit(LOGIN);
     expect(field(page)).toBe("code");
   });
@@ -154,7 +166,8 @@ describe("createWfSession against the real trigger: a request while another one 
   it("a link reloaded while its first load is still processed", async () => {
     const link = await mintLink();
     slowDown();
-    const before = await open({ initialToken: link });
+    const before = load({ initialToken: link });
+    await taken(link);
     before.abort();
 
     const page = await open({ initialToken: link });
@@ -162,7 +175,7 @@ describe("createWfSession against the real trigger: a request while another one 
     expect(page.wf.expired.value).toBe(false);
 
     release();
-    await settle();
+    await putBack(page.wf.token.value);
     await page.wf.retry();
     expect(field(page)).toBe("username");
   });
@@ -171,10 +184,10 @@ describe("createWfSession against the real trigger: a request while another one 
     const page = await open();
     slowDown();
     void page.wf.submit(LOGIN);
-    await settle();
+    await taken(page.wf.token.value);
     await page.wf.action("resend");
     release();
-    await settle();
+    await putBack(page.wf.token.value);
     await api.state.consume(page.wf.token.value!.replace(/^[^.]*\./, ""));
     await page.wf.submit(LOGIN);
     expect(page.wf.expired.value).toBe(true);
