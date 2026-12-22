@@ -45,9 +45,18 @@ export {
   createField,
   type Field,
   type UseAsFieldOptions,
+  type RenderedField,
   type UseAsFieldReturn,
 } from "./form/field";
 export { createFieldAccess, isLocked, type FieldAccess } from "./form/field-access";
+export {
+  createFieldModel,
+  type FieldModel,
+  type FieldModelEnvironment,
+  type FieldModelProps,
+  type FixedFieldProps,
+  type ShownFieldProps,
+} from "./form/field-model";
 export { createFieldData, fieldDisplayText, type UseAsDataReturn } from "./form/field-data";
 export {
   createEditingHold,

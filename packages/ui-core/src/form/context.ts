@@ -27,6 +27,15 @@ export interface FormHandle {
   patch?: AsFormPatchHandle;
   /** The app's UI texts. */
   t: UiT;
+  /**
+   * The domain data with the type's `@normalize.*` applied, as a submit validates it: what the
+   * live rules read as `data`. Default: the raw data.
+   */
+  normalizedData?: ComputedRef<Record<string, unknown>>;
+  /** The errors the app or the server raised, by path (dismissed ones left out). */
+  errors?: ComputedRef<Record<string, string | undefined> | undefined>;
+  /** Dismisses the one of {@link errors} at a path. */
+  dismissError?: (path: string) => void;
   /** The translator of the model's own texts; none when the def's schema was served translated. */
   modelT: () => UserTextT | undefined;
 }

@@ -1,5 +1,11 @@
 import { watch, type WatchOptions, type WatchSource, type Unit } from "./reactivity";
 
+/** See {@link createWatcher}. */
+export interface Watcher extends Unit {
+  /** Takes what the source says now as handled. */
+  settle: () => void;
+}
+
 /**
  * A `watch` that can start later, stop, and start again: `start()` handles what changed since
  * the creation or the last stop, then watches. Several sources are compared one by one.
@@ -11,19 +17,23 @@ export function createWatcher<const T extends readonly unknown[]>(
   sources: { [K in keyof T]: WatchSource<T[K]> },
   handler: (next: T, prev: T) => void,
   options?: Pick<WatchOptions, "flush">,
-): Unit;
+): Watcher;
 export function createWatcher<T>(
   source: WatchSource<T>,
   handler: (next: T, prev: T) => void,
   options?: Pick<WatchOptions, "flush">,
-): Unit;
+): Watcher;
 export function createWatcher(
   source: WatchSource<unknown> | WatchSource<unknown>[],
   handler: (next: never, prev: never) => void,
   options?: Pick<WatchOptions, "flush">,
-): Unit {
-  let seen: unknown = Array.isArray(source) ? source.map(read) : read(source);
+): Watcher {
+  const now = () => (Array.isArray(source) ? source.map(read) : read(source));
+  let seen: unknown = now();
   return {
+    settle() {
+      seen = now();
+    },
     start() {
       if (!setsWatchers()) return () => {};
       let starting = true;

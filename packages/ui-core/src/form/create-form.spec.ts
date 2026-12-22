@@ -58,7 +58,7 @@ function fieldAt(form: Form<OrderData>, scope: FieldScope, def: FormFieldDef) {
         (v) => validate(v, { data: form.normalizedData.value, context: {}, path: path.value }),
       ],
     },
-    true,
+    {},
   );
 }
 

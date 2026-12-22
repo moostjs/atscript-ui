@@ -1,0 +1,869 @@
+import {
+  isObjectField,
+  isArrayField,
+  isUnionField,
+  isTupleField,
+  resolveFieldProp,
+  resolveFormProp,
+  resolveOptions,
+  resolveAttrs,
+  resolveSingularLabel,
+  getFieldMeta,
+  fieldText,
+  userText,
+  UI_FORM_LABEL_SINGULAR,
+  hasFieldMeta,
+  isFieldHidden,
+  isFieldDisabled,
+  isFieldReadonly,
+  createFieldValidator,
+  buildGridClasses,
+  resolveGridSpec,
+  getCurrencyDisplayParts,
+  extractMeasurement,
+  numberAdornment,
+  resolveMeasurement,
+  refText,
+  EXPECT_MAX_LENGTH,
+  META_DEFAULT,
+  META_DESCRIPTION,
+  META_LABEL,
+  META_READONLY,
+  UI_FORM_ACTION,
+  UI_FORM_ATTR,
+  UI_FORM_AUTOCOMPLETE,
+  UI_FORM_CLASSES,
+  UI_FORM_DISABLED,
+  UI_FORM_FN_CLASSES,
+  UI_FORM_FN_DESCRIPTION,
+  UI_FORM_FN_HINT,
+  UI_FORM_FN_LABEL,
+  UI_FORM_FN_PLACEHOLDER,
+  UI_FORM_FN_PREFIX,
+  UI_FORM_FN_STYLES,
+  UI_FORM_FN_TITLE,
+  UI_FORM_FN_VALUE,
+  UI_FORM_GRID_COL_SPAN,
+  UI_FORM_GRID_ROW_SPAN,
+  UI_FORM_HIDDEN,
+  UI_FORM_HINT,
+  UI_FORM_PLACEHOLDER,
+  UI_FORM_PREFIX,
+  UI_FORM_PREFIX_ICON,
+  UI_FORM_PREFIX_REF,
+  UI_FORM_STYLES,
+  UI_FORM_SUFFIX,
+  UI_FORM_SUFFIX_ICON,
+  UI_FORM_SUFFIX_REF,
+  UI_FORM_VALIDATE,
+  WF_ACTION_WITH_DATA,
+  listsDictionary,
+  emptiedValue,
+  isFieldRequired,
+  resolveOptionalMode,
+  type FormFieldDef,
+  type GridSpanArgs,
+  type Measurement,
+  type TFormAction,
+  type TFormEntryOptions,
+  type TOptionalMode,
+  type ValueHelpInfo,
+} from "@atscript/ui";
+import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
+import { computed, isRef, unref, watch, type ComputedRef, type Unit } from "../reactivity";
+import { emptyScope } from "./child-fields";
+import type { FieldScope, Flag, FormHandle } from "./context";
+import { createField } from "./field";
+import { createFieldAccess } from "./field-access";
+import { fieldDisplayText } from "./field-data";
+import { createOptionalField } from "./optional-field";
+import type { ValueHelpEnvironment } from "./value-help";
+import { createValueHelpOptions } from "./value-help-options";
+
+/** What a rendered field is given (reactive ones but `field` are followed). */
+export interface FieldModelProps {
+  field: FormFieldDef;
+  /** The app's own error for it, below those of {@link FormHandle.errors}. */
+  error?: string;
+  onRemove?: () => void;
+  canRemove?: boolean;
+  removeLabel?: string;
+  arrayIndex?: number;
+}
+
+/** What a rendered field takes from around it, besides its form. */
+export interface FieldModelEnvironment extends ValueHelpEnvironment {
+  /** Unique in the page, and the same in a server render: the ids start with it. */
+  id: string;
+  /** The nesting level around it; `-1` for the form's root field. */
+  level: number;
+  /** The locale of currency symbols; `undefined` for the runtime's. */
+  locale: () => string | undefined;
+  /** Leaves out the title of the root field. */
+  hideRootTitle?: boolean;
+}
+
+/** The props of a field's component that never change. */
+export interface FixedFieldProps {
+  /** Validates the field; a leaf field also reports its value as changed when it is. */
+  onBlur: () => void;
+  /** The value. A write is an edit; one of a dictionary's option goes through its pick. */
+  model: { value: unknown };
+  type: string;
+  name: string;
+  field: FormFieldDef;
+  maxLength?: number;
+  autocomplete?: string;
+  prefixIcon?: string;
+  suffixIcon?: string;
+  /** The nesting level of a structured field (the root is 0). */
+  level?: number;
+  valueHelp?: ValueHelpInfo;
+  /** The value as text. Call it where the text shows: it may read a dictionary. */
+  displayText: () => string;
+  /** The storage cap of the decimals. */
+  precisionScale?: number;
+  /** The field declares a currency, a unit, a prefix or a suffix, which may be empty now. */
+  hasAdornment: boolean;
+  inputId: string;
+  errorId: string;
+  descId: string;
+  statusId: string;
+  optionalMode?: TOptionalMode;
+  /** What an emptied control writes. */
+  emptiedValue: unknown;
+}
+
+/**
+ * The props of a field's component that follow the form's data, the locale and the field's own
+ * props. Those of `@ui.form.attr` are among them, and win.
+ */
+export interface ShownFieldProps {
+  /** What a field without data shows (a paragraph, an action). */
+  value: unknown;
+  label: string;
+  description?: string;
+  hint?: string;
+  placeholder?: string;
+  formAction?: TFormAction;
+  singularLabel?: string;
+  style: unknown;
+  optional: boolean;
+  /** Switches the optional field on (its empty value) and off. */
+  onToggleOptional?: (enabled: boolean) => void;
+  required: boolean;
+  disabled: boolean;
+  hidden: boolean;
+  readonly: boolean;
+  options?: TFormEntryOptions[];
+  title?: string;
+  onRemove?: () => void;
+  canRemove?: boolean;
+  removeLabel?: string;
+  arrayIndex?: number;
+  currencyCode?: string;
+  unitCode?: string;
+  prefix?: string;
+  suffix?: string;
+  scale?: number;
+}
+
+/**
+ * A rendered field: what its component shows and binds. Started, it is registered with its form,
+ * writes its derived value, reads the dictionary it lists, and an edit dismisses the server's
+ * error on it.
+ */
+export interface FieldModel extends Unit {
+  /** The absolute path; moves with its array row. */
+  path: ComputedRef<string>;
+  /**
+   * The field its component is resolved for (`resolveComponent`): `props.field`, as a reference
+   * field while its dictionary is too long for a dropdown. Reactive.
+   */
+  renderedAs: () => FormFieldDef;
+  fixed: FixedFieldProps;
+  /** Apart from {@link error} and {@link isDirty}, so that those do not renew every prop. */
+  shown: ComputedRef<ShownFieldProps>;
+  /** The error shown: the server's, else `props.error`, else the validation's. */
+  error: ComputedRef<string | undefined>;
+  isDirty: ComputedRef<boolean>;
+  ariaDescribedBy: ComputedRef<string | undefined>;
+  /** `@ui.form.classes` and the state classes, the error's included. Reactive. */
+  classes: () => Record<string, boolean>;
+  /** The classes of the field's place in the grid; `""` for the default place. */
+  gridClasses: string;
+  /** The position of the fields inside it; of the rules its control registers, for a leaf field. */
+  scope: FieldScope;
+}
+
+// `own || inherited` — static whenever both are.
+function orFlag(own: Flag, inherited: Flag | undefined): Flag {
+  if (own === true || !inherited) return own;
+  if (own === false || inherited === true) return inherited;
+  return computed(() => own.value || inherited.value);
+}
+
+/** A computed when dynamic, the static value otherwise. */
+function maybeComputed<T>(
+  isDynamic: boolean,
+  dynamicFn: () => T,
+  staticVal: T,
+): T | ComputedRef<T> {
+  return isDynamic ? computed(dynamicFn) : staticVal;
+}
+
+// `@ui.form.classes` is a `multiple: true` annotation, so its metadata value is
+// an ARRAY of class strings (one per annotation, append-merged) — spreading an
+// array into the object would produce numeric keys ("0", "1") rendered as bogus
+// class names, so normalize it to `{ class: true }` entries first.
+function buildFieldClasses(
+  classValue: unknown,
+  isDisabled: boolean,
+  isRequired: boolean,
+): Record<string, boolean> {
+  const normalized =
+    typeof classValue === "string"
+      ? { [classValue]: true }
+      : Array.isArray(classValue)
+        ? Object.fromEntries(classValue.filter((c) => typeof c === "string").map((c) => [c, true]))
+        : (classValue as Record<string, boolean> | undefined);
+  return {
+    ...normalized,
+    disabled: isDisabled,
+    required: isRequired,
+  };
+}
+
+/** The model of `props.field` rendered at `position`. */
+export function createFieldModel(
+  form: FormHandle,
+  position: FieldScope,
+  props: FieldModelProps,
+  env: FieldModelEnvironment,
+): FieldModel {
+  const { t, modelT, normalizedData } = form;
+  const { rootFormData, formContext, joinPath, buildPath, getByPath, setByPath, buildScope } =
+    createFieldAccess(form, position);
+  const absolutePath = joinPath(() => props.field.path);
+
+  // A structured field or a union: a union takes a level slot too, as the variant's chrome must
+  // render at the union's own depth (not as root).
+  const isContainer =
+    isObjectField(props.field) ||
+    isArrayField(props.field) ||
+    isTupleField(props.field) ||
+    isUnionField(props.field);
+  const level = isContainer ? env.level + 1 : undefined;
+  // Root field marker — the structured field rendered directly under the form
+  // (its prop IS the form's annotated interface). Root title/description are
+  // FORM-level fns `(data, context)`, not field-style fns.
+  const isRoot = level === 0;
+
+  // A text of the model in the app's language, read where it is shown, so a locale switch shows.
+  // A static one (a plain value) is translated here; a dynamic one (a computed: a fn's result) is
+  // already translated by the resolver.
+  const shownText = <T extends string | undefined>(key: string, v: T | ComputedRef<T>): T =>
+    isRef(v) ? v.value : userText(key, v, modelT());
+
+  const prop = props.field.prop;
+
+  // The casts on the reads below are the value types the annotations declare (ui's
+  // plugin, atscript core): `getFieldMeta` is typed by the app's generated
+  // `AtscriptMetadata`, which need not declare these keys.
+  const staticText = (key: string) => getFieldMeta(prop, key) as string | undefined;
+
+  // ── Static reads (always) ──────────────────────────────────
+  const autocomplete = staticText(UI_FORM_AUTOCOMPLETE);
+  const maxLength = (getFieldMeta(prop, EXPECT_MAX_LENGTH) as { length: number } | undefined)
+    ?.length;
+  const prefixIcon = staticText(UI_FORM_PREFIX_ICON);
+  const suffixIcon = staticText(UI_FORM_SUFFIX_ICON);
+
+  // Resolved while the form def is built, so the `ref` chain is walked exactly once per field.
+  const valueHelp = props.field.valueHelpInfo;
+
+  // ── Measurement / adornment resolution (sibling-ref aware) ────
+  // Currency, unit and storage scale: core `resolveMeasurement` resolves them —
+  // the rule a table cell writes the number by too. Raw reads are one-shot
+  // (static keys).
+  const measurement = extractMeasurement(prop);
+
+  // Whether the field carries ANY adornment-driving annotation (`numberAdornment`, the key list a
+  // form field's type follows too): the control's prefix / suffix chrome shows also while a
+  // sibling-ref source is empty (else it would flicker on/off as the user selects the source value).
+  const hasAdornment = numberAdornment(prop) !== undefined;
+
+  // A path below this field's position (`shipping.currency` next to
+  // `shipping.amount`), read from the form data: the `.ref` siblings and the
+  // `@ui.valueLabel` text.
+  const read = (path: string) => getByPath(buildPath(path));
+
+  let measured: ComputedRef<Measurement> | undefined;
+  let resolvedPrefix: ComputedRef<string | undefined> | undefined;
+  let resolvedSuffix: ComputedRef<string | undefined> | undefined;
+
+  if (hasAdornment) {
+    const prefixLiteral = staticText(UI_FORM_PREFIX);
+    const prefixRefField = staticText(UI_FORM_PREFIX_REF);
+    const suffixLiteral = staticText(UI_FORM_SUFFIX);
+    const suffixRefField = staticText(UI_FORM_SUFFIX_REF);
+    const m = computed(() => resolveMeasurement(measurement, props.field.path, read, env.locale()));
+    measured = m;
+
+    // An explicit adornment, else its `.ref` sibling's text.
+    const adornment = (key: string, literal: string | undefined, ref: string | undefined) =>
+      literal ? userText(key, literal, modelT()) : refText(props.field.path, ref, read);
+
+    // Prefix: explicit @ui.form.prefix wins → .ref → currency narrow symbol.
+    resolvedPrefix = computed<string | undefined>(() => {
+      const explicit = adornment(UI_FORM_PREFIX, prefixLiteral, prefixRefField);
+      if (explicit !== undefined) return explicit;
+      const code = m.value.currency;
+      return code ? getCurrencyDisplayParts(code, env.locale()).symbol : undefined;
+    });
+
+    // Suffix: explicit @ui.form.suffix wins → .ref → unit code.
+    resolvedSuffix = computed<string | undefined>(
+      () => adornment(UI_FORM_SUFFIX, suffixLiteral, suffixRefField) ?? m.value.unit,
+    );
+  }
+  const arrayField = isArrayField(props.field) ? props.field : undefined;
+  // `@ui.form.label.singular` lives on the array prop; fall back to the
+  // item prop, then to "item" (`UI_ITEM`).
+  const arrayItemProp = arrayField?.itemField.prop;
+  const singularLabelOf = () => {
+    if (!arrayItemProp) return arrayItemProp;
+    const text = modelT();
+    return (
+      (fieldText(prop, UI_FORM_LABEL_SINGULAR, text) as string | undefined) ||
+      resolveSingularLabel(arrayItemProp, t, text)
+    );
+  };
+
+  // ── Stable a11y ids (shared with the control) ──────────────
+  const inputId = env.id;
+  const errorId = `${inputId}-err`;
+  const descId = `${inputId}-desc`;
+  const statusId = `${inputId}-status`;
+  const formActionMeta = getFieldMeta(prop, UI_FORM_ACTION) as
+    | { id: string; label?: string }
+    | undefined;
+  const wfActionWithData = staticText(WF_ACTION_WITH_DATA);
+  let lastFormAction: TFormAction | undefined;
+  // The same object while id and label are unchanged: it is a prop of the field's component.
+  const formActionOf = (): TFormAction | undefined => {
+    const id = formActionMeta?.id ?? wfActionWithData;
+    if (id === undefined) return undefined;
+    const text = modelT();
+    const label =
+      userText(UI_FORM_ACTION, formActionMeta, text)?.label ??
+      (fieldText(prop, META_LABEL, text) as string | undefined) ??
+      props.field.name;
+    if (lastFormAction?.id !== id || lastFormAction.label !== label) lastFormAction = { id, label };
+    return lastFormAction;
+  };
+
+  // ── Grid footprint (static; empty for the default one) ─────
+  const gridClasses = buildGridClasses(
+    resolveGridSpec(
+      getFieldMeta(prop, UI_FORM_GRID_COL_SPAN) as GridSpanArgs | undefined,
+      getFieldMeta(prop, UI_FORM_GRID_ROW_SPAN) as GridSpanArgs | undefined,
+    ),
+  );
+
+  // Write-only on an edit form: an empty input keeps the stored value.
+  const kept = form.optional.kept.value.has(absolutePath.value) === true;
+
+  // ── Cached validator (created once per field) ────────────────
+  const formValidate = createFieldValidator(prop, {
+    rootOnly: isContainer,
+    t,
+    served: () => modelT() === undefined,
+    picker: props.field.picker,
+    kept,
+  });
+
+  function getModel() {
+    return getByPath(absolutePath.value);
+  }
+
+  function setModel(value: unknown) {
+    setByPath(absolutePath.value, value);
+  }
+
+  // ── Optional toggle ─────────────────────────────────────────
+  const { toggle: toggleOptional } = createOptionalField(form, position, props.field);
+
+  // ── Optional mode + emptied value (static per mount) ──
+  const optionalMode = prop.optional
+    ? resolveOptionalMode(props.field, form.optional.mode.value)
+    : undefined;
+  const emptyOpts = { mode: optionalMode, edit: form.optional.edit.value, kept };
+  const emptied = emptiedValue(props.field, emptyOpts);
+
+  // ── Declare all field properties ────────────────────────────
+  let disabled: Flag;
+  let hidden: Flag;
+  let readonly: Flag;
+  let label: string | undefined | ComputedRef<string | undefined>;
+  let description: string | undefined | ComputedRef<string | undefined>;
+  let hint: string | undefined | ComputedRef<string | undefined>;
+  let placeholder: string | undefined | ComputedRef<string | undefined>;
+  let title: string | undefined | ComputedRef<string | undefined>;
+  let styles: unknown;
+  let options: ReturnType<typeof resolveOptions> | ComputedRef<ReturnType<typeof resolveOptions>>;
+  let attrs: Record<string, unknown> | ComputedRef<Record<string, unknown> | undefined> | undefined;
+  // `@ui.form.fn.classes`, when the field has one.
+  let fnClasses: (() => unknown) | undefined;
+  let phantomValue: unknown;
+  // Follows and writes `@ui.form.fn.value` of a read-only field.
+  let derive: (() => () => void) | undefined;
+  // The set-only placeholder of a write-only field (a built-in UI text, not the model's).
+  let fallbackPlaceholder: string | undefined;
+
+  const optionsOf = (scope: TFnScope) =>
+    resolveOptions(prop, scope, props.field.labelsFrom, t, modelT());
+  // Options without a fn: a plain `undefined` for the common field without any; else computed, as
+  // the labels follow the locale. Resolved once here: the computed's first value is the check.
+  const staticOptions = () => {
+    const resolved = computed(() => optionsOf(emptyScope));
+    return resolved.value === undefined ? undefined : resolved;
+  };
+
+  // Static — shared by both paths. A `derived` field is server-owned: always
+  // read-only, never validated.
+  const isDerived = props.field.derived === true;
+  const staticReadonly = isDerived || getFieldMeta(prop, META_READONLY) !== undefined;
+
+  if (props.field.allStatic) {
+    // Fast path: no fn keys → no scope, no computeds.
+    disabled = getFieldMeta(prop, UI_FORM_DISABLED) !== undefined;
+    hidden = hasFieldMeta(prop, UI_FORM_HIDDEN);
+    readonly = staticReadonly;
+
+    // Display: static reads
+    label = staticText(META_LABEL);
+    description = staticText(META_DESCRIPTION);
+    hint = staticText(UI_FORM_HINT);
+    placeholder = staticText(UI_FORM_PLACEHOLDER);
+    // @db.writeOnly fields are sealed out of reads — the input always starts
+    // empty, so default a set-only affordance unless a placeholder is declared.
+    if (prop.metadata.has("db.writeOnly")) fallbackPlaceholder = t("UI_FORM_HIDDEN_PLACEHOLDER");
+    styles = getFieldMeta(prop, UI_FORM_STYLES);
+    options = staticOptions();
+    attrs =
+      getFieldMeta(prop, UI_FORM_ATTR) !== undefined ? resolveAttrs(prop, emptyScope) : undefined;
+
+    // Title: static (for structure/array/union fields)
+    title = staticText(META_LABEL);
+
+    // Phantom value: static
+    phantomValue = props.field.phantom ? getFieldMeta(prop, META_DEFAULT) : undefined;
+  } else {
+    // Dynamic path. One pass over metadata keys so per-property static-vs-dynamic
+    // branching costs O(N), not O(N × per-key getFieldMeta calls).
+    const hasFn = new Set<string>();
+    for (const key of prop.metadata.keys()) {
+      const k = key as string;
+      if (k.startsWith(UI_FORM_FN_PREFIX)) hasFn.add(k.slice(UI_FORM_FN_PREFIX.length));
+    }
+    const hasCustomValidators = getFieldMeta(prop, UI_FORM_VALIDATE) !== undefined;
+
+    // ── Lazy scope construction ────────────────────────────────
+    const needsBaseScope = hasFn.has("disabled") || hasFn.has("hidden") || hasFn.has("readonly");
+    const needsFullScope =
+      hasFn.has("label") ||
+      hasFn.has("description") ||
+      hasFn.has("hint") ||
+      hasFn.has("placeholder") ||
+      hasFn.has("classes") ||
+      hasFn.has("styles") ||
+      hasFn.has("options") ||
+      hasFn.has("value") ||
+      hasFn.has("attr") ||
+      hasFn.has("title") ||
+      hasCustomValidators;
+    const needsScope = needsBaseScope || needsFullScope;
+
+    // Base scope for constraints (no entry)
+    const baseScope = needsScope ? computed(() => buildScope(getModel())) : undefined;
+
+    // Safe alias — guaranteed non-null when hasFn.has() is true (implies needsScope)
+    const bs = baseScope as ComputedRef<TFnScope>;
+
+    // ── Constraints (baseScope phase) ──────────────────────────
+    disabled = maybeComputed(
+      hasFn.has("disabled"),
+      () => isFieldDisabled(prop, bs.value),
+      getFieldMeta(prop, UI_FORM_DISABLED) !== undefined,
+    );
+
+    hidden = maybeComputed(
+      hasFn.has("hidden"),
+      () => isFieldHidden(prop, bs.value),
+      getFieldMeta(prop, UI_FORM_HIDDEN) !== undefined,
+    );
+
+    readonly = maybeComputed(
+      hasFn.has("readonly") && !isDerived,
+      () => isFieldReadonly(props.field, bs.value),
+      staticReadonly,
+    );
+
+    // ── Full scope with entry (derived from baseScope) ─────────
+    const fullScope = needsFullScope
+      ? computed<TFnScope>(() =>
+          buildFieldEntry(props.field, bs.value, absolutePath.value, {
+            disabled: unref(disabled),
+            hidden: unref(hidden),
+            readonly: unref(readonly),
+            modelT: modelT(),
+          }),
+        )
+      : undefined;
+
+    // Safe alias — guaranteed non-null when hasFn.has() is true (implies needsFullScope)
+    const fs = fullScope as ComputedRef<TFnScope>;
+
+    // Root title/description are FORM-level fns `(data, context)` — resolved via
+    // `resolveFormProp` with the bare form scope (`buildScope()` with no args),
+    // as `createForm` does. Nested levels keep the field-style
+    // `(v, data, context, entry)` resolution. Static fallbacks read the same keys.
+    const rootScope = isRoot ? computed(() => buildScope()) : undefined;
+    const resolveHeaderProp = (fnKey: string, staticKey: string) =>
+      isRoot
+        ? resolveFormProp<string>(
+            prop,
+            fnKey,
+            staticKey,
+            (rootScope as ComputedRef<TFnScope>).value,
+          )
+        : resolveFieldProp<string>(prop, fnKey, staticKey, fs.value);
+
+    // ── Display props (full scope phase) ───────────────────────
+    label = maybeComputed(
+      hasFn.has("label"),
+      () =>
+        resolveFieldProp<string>(prop, UI_FORM_FN_LABEL, META_LABEL, fs.value) ?? props.field.name,
+      staticText(META_LABEL),
+    );
+
+    description = maybeComputed(
+      hasFn.has("description"),
+      () => resolveHeaderProp(UI_FORM_FN_DESCRIPTION, META_DESCRIPTION),
+      staticText(META_DESCRIPTION),
+    );
+
+    hint = maybeComputed(
+      hasFn.has("hint"),
+      () => resolveFieldProp<string>(prop, UI_FORM_FN_HINT, UI_FORM_HINT, fs.value),
+      staticText(UI_FORM_HINT),
+    );
+
+    placeholder = maybeComputed(
+      hasFn.has("placeholder"),
+      () => resolveFieldProp<string>(prop, UI_FORM_FN_PLACEHOLDER, UI_FORM_PLACEHOLDER, fs.value),
+      staticText(UI_FORM_PLACEHOLDER),
+    );
+
+    styles = maybeComputed(
+      hasFn.has("styles"),
+      () => resolveFieldProp(prop, UI_FORM_FN_STYLES, UI_FORM_STYLES, fs.value),
+      getFieldMeta(prop, UI_FORM_STYLES),
+    );
+
+    // Not `maybeComputed`: its static argument would run `fn.options` once more
+    // with an empty scope.
+    options = hasFn.has("options") ? computed(() => optionsOf(fs.value)) : staticOptions();
+
+    attrs = hasFn.has("attr")
+      ? computed(() => resolveAttrs(prop, fs.value))
+      : getFieldMeta(prop, UI_FORM_ATTR) !== undefined
+        ? resolveAttrs(prop, emptyScope)
+        : undefined;
+
+    // ── Title (for structure/array/union fields) ───────────────
+    title = isContainer
+      ? maybeComputed(
+          hasFn.has("title"),
+          () => resolveHeaderProp(UI_FORM_FN_TITLE, META_LABEL) ?? props.field.name,
+          staticText(META_LABEL),
+        )
+      : undefined;
+
+    // ── Classes (built below, with the inherited lock) ─────────
+    if (hasFn.has("classes")) {
+      fnClasses = () => resolveFieldProp(prop, UI_FORM_FN_CLASSES, undefined, fs.value);
+    }
+
+    // ── Phantom value (paragraph, action display) ──────────────
+    phantomValue = props.field.phantom
+      ? maybeComputed(
+          hasFn.has("value"),
+          () => resolveFieldProp(prop, UI_FORM_FN_VALUE, META_DEFAULT, fs.value),
+          getFieldMeta(prop, META_DEFAULT),
+        )
+      : undefined;
+
+    // ── Computed derived fields ────────────────────────────────
+    if (hasFn.has("value") && !props.field.phantom) {
+      const computedValue = computed(() => {
+        if (unref(readonly))
+          return resolveFieldProp(prop, UI_FORM_FN_VALUE, META_DEFAULT, fs.value);
+        return undefined;
+      });
+
+      derive = () =>
+        watch(
+          computedValue,
+          (newVal) => {
+            if (newVal !== undefined) setByPath(absolutePath.value, newVal);
+          },
+          { immediate: true },
+        );
+    }
+  }
+
+  // ── Inherited lock + classes (shared by both paths) ─────────
+  // A disabled / read-only structured field locks every field inside it (array
+  // items, object and tuple members, union variants): its value cannot change
+  // through them either. The field shows `own || inherited` and hands it on to
+  // the fields inside it. Its own flag alone still drives `@ui.form.fn.value`'s
+  // read-only write-back and the fn scope's `entry`: a lock never writes data.
+  const { lock: parentLock } = position;
+  const shownDisabled = orFlag(disabled, parentLock?.disabled);
+  const shownReadonly = orFlag(readonly, parentLock?.readonly);
+
+  // ── Hidden: its own flag or an enclosing field's ──
+  // The rules a control registers under a hidden field never run. The field's own rule, the form
+  // validator's verdict, still runs: the form's banner shows its error.
+  const shownHidden = orFlag(hidden, position.hidden);
+  const scope: FieldScope = {
+    ...position,
+    ...(isContainer && {
+      path: absolutePath,
+      lock: { disabled: shownDisabled, readonly: shownReadonly },
+    }),
+    ...(hidden !== false && { hidden: shownHidden }),
+  };
+
+  // ── Required marker (`isFieldRequired`) ──────
+  // The `*` and `aria-required`: the value the input writes emptied is one the
+  // validator refuses — never while the field shows read-only.
+  const refusesEmptied = isFieldRequired(props.field, { ...emptyOpts, readonly: false });
+  const shownRequired: Flag = !refusesEmptied
+    ? false
+    : typeof shownReadonly === "boolean"
+      ? !shownReadonly
+      : computed(() => !shownReadonly.value);
+
+  // A plain object unless a fn, the lock or the read-only state can change it.
+  const staticClasses = getFieldMeta(prop, UI_FORM_CLASSES);
+  const classesOf = (isDisabled: boolean, isRequired: boolean) =>
+    buildFieldClasses(fnClasses ? fnClasses() : staticClasses, isDisabled, isRequired);
+  const classesBase =
+    fnClasses || typeof shownDisabled !== "boolean" || typeof shownRequired !== "boolean"
+      ? computed(() => classesOf(unref(shownDisabled), unref(shownRequired)))
+      : classesOf(shownDisabled, shownRequired);
+
+  // ── Validation rule (shared by both paths) ──────────────────
+  // Always thread the form-data + context through the validator: even when
+  // THIS field has no `@ui.form.validate`, a nested descendant might
+  // (the root field's validator recurses through every child, and the
+  // `@atscript/ui-fns` validator plugin reads `ctx.context.data` to peek
+  // at sibling fields). Gating on `hasCustomValidators` here would make
+  // the live-validation path leave `ctx.context` undefined for those
+  // descendants — `data.fieldName` would resolve to `undefined` and a
+  // cross-field rule like `(v, data) => v === data.newPassword` would
+  // always fail on the live path even when the values match.
+  //
+  // `data` is the domain data (`data.fieldName` resolves to the field) with
+  // the type's `@normalize.*` applied — the view a submit validates, so a rule
+  // reading a sibling sees the same value live and on submit. The form computes
+  // it once per data change; the getter keeps it unread (and untracked) by the
+  // fields whose rules never read `data`.
+  function formRule(v: unknown) {
+    return formValidate(v, {
+      get data() {
+        return (
+          normalizedData?.value ??
+          (rootFormData() as { value: Record<string, unknown> }).value ??
+          {}
+        );
+      },
+      context: formContext.value,
+      t,
+      path: absolutePath.value,
+    });
+  }
+
+  // ── Field state ─────────────────────────────────────────────
+  const field = createField(
+    form,
+    position,
+    {
+      getValue: getModel,
+      setValue: setModel,
+      rules: isDerived ? [] : [formRule],
+      path: () => absolutePath.value,
+    },
+    {
+      derive,
+      // Per keystroke; a container's changes reach the dismissal through `form.change`.
+      onEdit: isContainer
+        ? undefined
+        : () => {
+            if (absolutePath.value) form.dismissError?.(absolutePath.value);
+          },
+    },
+  );
+  const { model, error: formError, isDirty } = field;
+
+  // Leaf fields emit 'update' on blur only when value changed since last emit.
+  let lastEmittedValue: unknown = model.value;
+  const onBlur = isContainer
+    ? field.onBlur
+    : () => {
+        field.onBlur();
+        const current = model.value;
+        if (current !== lastEmittedValue) {
+          lastEmittedValue = current;
+          form.change("update", absolutePath.value, current);
+        }
+      };
+
+  // The value as text, where a control shows it as text (a read-only field, the reference field
+  // while not focused): the form's one rule (`displayText`) with the field's own
+  // options — not the dictionary rows a dropdown lists — and its `@ui.valueLabel` sibling. A
+  // function the control calls where it shows the text, so the dictionary is read only then.
+  const ownOptions = options;
+  const textOf = fieldDisplayText(form.state, read);
+  const displayText = () => textOf(props.field, model.value, unref(ownOptions));
+
+  // A `select` / `radio` field bound to a dictionary with no options of its own lists the
+  // dictionary's values. Its picks go through the value help's one pick
+  // path, so the binding's fills apply; an empty value clears.
+  const boundOptions = listsDictionary(props.field)
+    ? createValueHelpOptions(
+        form,
+        position,
+        { info: valueHelp!, model, onBlur, hidden: () => unref(shownHidden) },
+        env,
+      )
+    : undefined;
+  if (boundOptions) options = boundOptions.options;
+
+  const error = computed(() => {
+    const path = absolutePath.value;
+    return (path ? form.errors?.value?.[path] : undefined) ?? props.error ?? formError.value;
+  });
+
+  const fixed: FixedFieldProps = {
+    onBlur,
+    model: {
+      get value() {
+        return model.value;
+      },
+      set value(v: unknown) {
+        if (boundOptions && !boundOptions.overflow.value) boundOptions.pick(v);
+        else model.value = v;
+      },
+    },
+    type: props.field.type,
+    name: props.field.name,
+    field: props.field,
+    maxLength,
+    autocomplete,
+    prefixIcon,
+    suffixIcon,
+    level,
+    valueHelp,
+    displayText,
+    precisionScale: measurement.precisionScale,
+    hasAdornment,
+    inputId,
+    errorId,
+    descId,
+    statusId,
+    optionalMode,
+    emptiedValue: emptied,
+  };
+
+  // For allStatic fields this computed reads only the app's texts (the locale, the
+  // served dicts) and the form def — never the data.
+  const shown = computed<ShownFieldProps>(() => {
+    const titleValue =
+      isRoot && env.hideRootTitle
+        ? undefined
+        : isContainer
+          ? (shownText(META_LABEL, title) ?? props.field.name)
+          : undefined;
+    return {
+      value: unref(phantomValue),
+      label: shownText(META_LABEL, label) ?? props.field.name,
+      description: shownText(META_DESCRIPTION, description),
+      hint: shownText(UI_FORM_HINT, hint),
+      placeholder: shownText(UI_FORM_PLACEHOLDER, placeholder) ?? fallbackPlaceholder,
+      formAction: formActionOf(),
+      singularLabel: singularLabelOf(),
+      style: unref(styles),
+      optional: prop.optional ?? false,
+      onToggleOptional: prop.optional ? toggleOptional : undefined,
+      required: unref(shownRequired),
+      disabled: unref(shownDisabled),
+      hidden: unref(hidden),
+      readonly: unref(shownReadonly),
+      options: unref(options),
+      title: titleValue,
+      onRemove: props.onRemove,
+      canRemove: props.canRemove,
+      removeLabel: props.removeLabel,
+      arrayIndex: props.arrayIndex,
+      // Resolved measurement + adornment props (computed when present, else undef).
+      currencyCode: measured?.value.currency,
+      unitCode: measured?.value.unit,
+      prefix: resolvedPrefix?.value,
+      suffix: resolvedSuffix?.value,
+      // without an adornment, `resolveMeasurement`'s scale is the storage scale
+      scale: measured ? measured.value.scale : measurement.precisionScale,
+      ...unref(attrs),
+    };
+  });
+
+  // The ids of the control's texts: error and hint share `errorId`, the description owns
+  // `descId`, the dirty status node `statusId`.
+  const ariaDescribedBy = computed<string | undefined>(() => {
+    const dp = shown.value;
+    const ids: string[] = [];
+    if (error.value || dp.hint) ids.push(errorId);
+    else if (dp.description) ids.push(descId);
+    if (isDirty.value) ids.push(statusId);
+    return ids.length > 0 ? ids.join(" ") : undefined;
+  });
+
+  let started = false;
+  function start(): () => void {
+    const stops = [field.start()];
+    if (!started) lastEmittedValue = model.value;
+    started = true;
+    if (boundOptions) stops.push(boundOptions.start());
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }
+
+  return {
+    path: absolutePath,
+    renderedAs: () =>
+      boundOptions?.overflow.value ? { ...props.field, customType: "ref" } : props.field,
+    fixed,
+    shown,
+    error,
+    isDirty,
+    ariaDescribedBy,
+    classes: () => ({ ...unref(classesBase), error: !!error.value }),
+    gridClasses,
+    scope,
+    start,
+  };
+}
