@@ -436,7 +436,7 @@ import type {
   SystemPreset,
   SystemPresetInput,
   TableStateMethods,
-  TVueTableActionInfo,
+  TTableActionInfo as TVueTableActionInfo,
 } from "@atscript/ui-table";
 export type { ConfigTab, ConfirmScope, LocalRowAction, RowActionsConfig, TVueTableActionInfo };
 export { REMOVE_PROCESSOR } from "@atscript/ui-table";

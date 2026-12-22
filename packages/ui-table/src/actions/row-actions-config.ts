@@ -1,4 +1,4 @@
-import type { LocalRowAction, RowActionsConfig, TVueTableActionInfo } from "./action-types";
+import type { LocalRowAction, RowActionsConfig, TTableActionInfo } from "./action-types";
 import { applyGate, type ActionBuckets, type ActionGate } from "./intent-scope";
 
 /**
@@ -6,10 +6,10 @@ import { applyGate, type ActionBuckets, type ActionGate } from "./intent-scope";
  * same rendering path as a server action; `$local` carries the app's
  * definition so the href / invoke paths can reach it.
  */
-export type LocalActionInfo = TVueTableActionInfo & { $local: LocalRowAction };
+export type LocalActionInfo = TTableActionInfo & { $local: LocalRowAction };
 
 /** The app definition behind a client-only action, or `undefined` for a server action. */
-export function localActionOf(action: TVueTableActionInfo): LocalRowAction | undefined {
+export function localActionOf(action: TTableActionInfo): LocalRowAction | undefined {
   return (action as Partial<LocalActionInfo>).$local;
 }
 
@@ -51,10 +51,10 @@ export interface RowActionsPolicy {
    * string keeps it disabled with that reason. Pass no row to skip the
    * per-row gate (a surface with no row in hand).
    */
-  extra: (row?: Record<string, unknown>) => TVueTableActionInfo[];
+  extra: (row?: Record<string, unknown>) => TTableActionInfo[];
 }
 
-const EMPTY: TVueTableActionInfo[] = Object.freeze([]) as unknown as TVueTableActionInfo[];
+const EMPTY: TTableActionInfo[] = Object.freeze([]) as unknown as TTableActionInfo[];
 
 /** The identity policy — used when no `RowActionsConfig` is wired. */
 const PASS_THROUGH: RowActionsPolicy = {
@@ -69,10 +69,10 @@ export function compileRowActionsConfig(config: RowActionsConfig | undefined): R
   const include = config.include ? new Set(config.include) : null;
   const exclude = config.exclude ? new Set(config.exclude) : null;
   const overrides = config.overrides;
-  const allowed = (a: TVueTableActionInfo) =>
+  const allowed = (a: TTableActionInfo) =>
     (!include || include.has(a.name)) && !exclude?.has(a.name);
   const decorate = overrides
-    ? (action: TVueTableActionInfo): TVueTableActionInfo => {
+    ? (action: TTableActionInfo): TTableActionInfo => {
         const patch = overrides[action.name];
         if (!patch) return action;
         const next = { ...action };

@@ -2,9 +2,9 @@ import type { TDbActionInfo } from "@atscript/db-client";
 import { setByPath, getUiTexts, type TableDef, type UiT } from "@atscript/ui";
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import { getCellValue } from "../cells/cell-text";
-import { REMOVE_PROCESSOR, type ConfirmScope, type TVueTableActionInfo } from "./action-types";
+import { REMOVE_PROCESSOR, type ConfirmScope, type TTableActionInfo } from "./action-types";
 
-type ActionLevel = TVueTableActionInfo["level"];
+type ActionLevel = TTableActionInfo["level"];
 
 /**
  * Read a row's server-evaluated `$actions: string[]` — the names of NOT-disabled
@@ -49,7 +49,7 @@ function ownReason(raw: Record<string, unknown>, name: string): string | undefin
  * reason (`""` counts as `true`).
  */
 export type ActionVerdict = boolean | string;
-export type ActionGate = (a: TVueTableActionInfo) => ActionVerdict;
+export type ActionGate = (a: TTableActionInfo) => ActionVerdict;
 
 /**
  * Apply one verdict to `a`: `false` → `undefined` (dropped), a non-empty
@@ -57,9 +57,9 @@ export type ActionGate = (a: TVueTableActionInfo) => ActionVerdict;
  * never mutated), anything else → `a` itself.
  */
 export function withVerdict(
-  a: TVueTableActionInfo,
+  a: TTableActionInfo,
   verdict: ActionVerdict,
-): TVueTableActionInfo | undefined {
+): TTableActionInfo | undefined {
   if (verdict === false) return undefined;
   return typeof verdict === "string" && verdict !== "" ? { ...a, disabledReason: verdict } : a;
 }
@@ -101,15 +101,15 @@ export function rowActionGate(row: unknown): ActionGate | null {
  * `true` when `action` is a gated copy kept DISABLED (`disabledReason`) —
  * rendered, never triggered. The one predicate every surface checks.
  */
-export function isActionDisabled(action: TVueTableActionInfo): boolean {
+export function isActionDisabled(action: TTableActionInfo): boolean {
   return !!action.disabledReason;
 }
 
 /** Actions by role on one surface: its default, the others, and the rows-level ones. */
 export interface ActionBuckets {
-  default: TVueTableActionInfo | undefined;
-  others: TVueTableActionInfo[];
-  rows: TVueTableActionInfo[];
+  default: TTableActionInfo | undefined;
+  others: TTableActionInfo[];
+  rows: TTableActionInfo[];
 }
 
 /**
@@ -124,15 +124,15 @@ export interface ActionBuckets {
 export function applyGate(
   buckets: ActionBuckets,
   gate: ActionGate | null,
-  map?: (a: TVueTableActionInfo) => TVueTableActionInfo,
+  map?: (a: TTableActionInfo) => TTableActionInfo,
 ): ActionBuckets {
   if (!gate && !map) return buckets;
-  const admit = (a: TVueTableActionInfo): TVueTableActionInfo | undefined => {
+  const admit = (a: TTableActionInfo): TTableActionInfo | undefined => {
     const kept = gate ? withVerdict(a, gate(a)) : a;
     return kept && map ? map(kept) : kept;
   };
-  const walk = (list: TVueTableActionInfo[]): TVueTableActionInfo[] => {
-    let out: TVueTableActionInfo[] | null = null;
+  const walk = (list: TTableActionInfo[]): TTableActionInfo[] => {
+    let out: TTableActionInfo[] | null = null;
     for (let i = 0; i < list.length; i++) {
       const a = list[i]!;
       const kept = admit(a);
@@ -333,7 +333,7 @@ export function extractIdentifier(
 
 /** The fields `action` is addressed by: its `idMap` paths, else `preferredId`. */
 function actionFields(
-  action: Pick<TVueTableActionInfo, "idMap">,
+  action: Pick<TTableActionInfo, "idMap">,
   preferredId: readonly string[],
 ): readonly string[] {
   return action.idMap ? Object.values(action.idMap) : preferredId;
@@ -348,7 +348,7 @@ function actionFields(
  * shape come back as the same array.
  */
 export function actionIdentifiers(
-  action: Pick<TVueTableActionInfo, "idMap">,
+  action: Pick<TTableActionInfo, "idMap">,
   ids: Record<string, unknown>[],
   preferredId: readonly string[],
 ): Record<string, unknown>[] {
@@ -382,7 +382,7 @@ function project(
  * exclusions by.
  */
 export function excludeIdentifiers(
-  action: Pick<TVueTableActionInfo, "idMap">,
+  action: Pick<TTableActionInfo, "idMap">,
   ids: Record<string, unknown>[],
   preferredId: readonly string[],
 ): Record<string, unknown>[] {
@@ -399,13 +399,13 @@ export function excludeIdentifiers(
  * selection checkbox of a non-selectable row), so screen readers announce WHY
  * next to the disabled state.
  */
-export function ariaLabelFor(action: TVueTableActionInfo): string {
+export function ariaLabelFor(action: TTableActionInfo): string {
   const label = action.label || action.name;
   return action.disabledReason ? `${label}, ${action.disabledReason}` : label;
 }
 
 /** `aria-disabled` value for a rendered action — `"true"` on a disabled copy, else unset. */
-export function ariaDisabled(action: TVueTableActionInfo): "true" | undefined {
+export function ariaDisabled(action: TTableActionInfo): "true" | undefined {
   return isActionDisabled(action) ? "true" : undefined;
 }
 
@@ -416,7 +416,7 @@ export function ariaDisabled(action: TVueTableActionInfo): "true" | undefined {
  * A disabled action never has an href (see `state.actions.href`), so it is
  * never a link.
  */
-export function isLinkTrigger(action: TVueTableActionInfo, href: string | undefined): boolean {
+export function isLinkTrigger(action: TTableActionInfo, href: string | undefined): boolean {
   return href !== undefined && !action.promptText;
 }
 
@@ -426,7 +426,7 @@ export function isLinkTrigger(action: TVueTableActionInfo, href: string | undefi
  * disabled rendering: a disabled action is an `aria-disabled` button (kept
  * focusable so the reason in its accessible name / tooltip stays reachable).
  */
-export function triggerBindings(action: TVueTableActionInfo, href: string | undefined) {
+export function triggerBindings(action: TTableActionInfo, href: string | undefined) {
   const asLink = isLinkTrigger(action, href);
   const label = ariaLabelFor(action);
   return {

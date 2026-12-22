@@ -231,7 +231,7 @@ export type {
   ConfirmScope,
   LocalRowAction,
   RowActionsConfig,
-  TVueTableActionInfo,
+  TTableActionInfo,
 } from "./actions/action-types";
 export { REMOVE_PROCESSOR } from "./actions/action-types";
 export type { ActionBuckets } from "./actions/intent-scope";

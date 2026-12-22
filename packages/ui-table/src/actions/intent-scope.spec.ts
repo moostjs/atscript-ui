@@ -17,7 +17,7 @@ import {
   triggerBindings,
   withVerdict,
 } from "./intent-scope";
-import { REMOVE_PROCESSOR, type TVueTableActionInfo } from "./action-types";
+import { REMOVE_PROCESSOR, type TTableActionInfo } from "./action-types";
 
 describe("extractIdentifier", () => {
   it("picks preferredId fields from a row-shaped object", () => {
@@ -69,7 +69,7 @@ describe("substitute", () => {
   });
 });
 
-function makeAction(opts: Partial<TVueTableActionInfo> = {}): TVueTableActionInfo {
+function makeAction(opts: Partial<TTableActionInfo> = {}): TTableActionInfo {
   return {
     name: "act",
     label: "Act",
@@ -96,7 +96,7 @@ describe("pkForLevel / idsForAction", () => {
 });
 
 describe("rowsActionGate / applyRowsGate", () => {
-  function bulkAction(opts: Partial<TVueTableActionInfo> = {}): TVueTableActionInfo {
+  function bulkAction(opts: Partial<TTableActionInfo> = {}): TTableActionInfo {
     return makeAction({ level: "rows", ...opts });
   }
 

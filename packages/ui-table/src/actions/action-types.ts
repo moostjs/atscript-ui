@@ -4,10 +4,10 @@ import type { TDbActionInfo, TDbActionProcessor } from "@atscript/db-client";
 export const REMOVE_PROCESSOR = "__remove";
 
 /**
- * Action descriptor used everywhere in vue-table. Widens `processor` to admit
+ * Action descriptor used everywhere in the table. Widens `processor` to admit
  * the UI-side `__remove` sentinel without leaking into db-client.
  */
-export type TVueTableActionInfo = Omit<TDbActionInfo, "processor"> & {
+export type TTableActionInfo = Omit<TDbActionInfo, "processor"> & {
   processor: TDbActionProcessor | typeof REMOVE_PROCESSOR;
   /**
    * Set when the action is shown DISABLED for the targeted row(s): the
@@ -65,7 +65,7 @@ export interface RowActionsConfig {
   /** Presentation overrides keyed by server action name. */
   overrides?: Record<
     string,
-    Partial<Pick<TVueTableActionInfo, "label" | "icon" | "intent" | "promptText">>
+    Partial<Pick<TTableActionInfo, "label" | "icon" | "intent" | "promptText">>
   >;
   /** App-owned actions appended after the server ones. */
   extra?: LocalRowAction[];
