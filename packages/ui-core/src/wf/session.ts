@@ -224,12 +224,14 @@ export interface WfSessionHost {
 }
 
 /**
- * One workflow form. `start()` starts the workflow (unless `autoStart` is off);
- * its stop is `abort`.
+ * One workflow form. `start()` starts the workflow (unless `autoStart` is off),
+ * once per session: a single-use token must not be sent twice. The stop aborts
+ * the request in flight a microtask later, unless a `start()` comes first; a
+ * start after that sends again only while the aborted request has no answer.
  */
 export interface WfSession extends Unit {
   wf: UseWfFormReturn;
-  /** Aborts the request in flight. */
+  /** Aborts the request in flight, at once. */
   abort: () => void;
 }
 
@@ -545,8 +547,10 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         extractToken(data as Record<string, unknown>);
       }
       afterAnswer(usedLink, res);
-      // A newer request aborted this one: what shows is that request's.
-      if (signal.aborted) return;
+      // A newer request aborted this one: what shows is that request's. An answer
+      // that came through a stop counts: its token is spent.
+      if (signal.aborted && (!data || abortController.signal !== signal)) return;
+      settleAuto();
 
       if (!res.ok) {
         // A dead run that no link can bring back: don't resend it on every reload.
@@ -568,6 +572,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       processResponse(data as Record<string, unknown>);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
+      if (!signal.aborted) settleAuto();
       error.value = { message: err instanceof Error ? err.message : t("UI_WF_NETWORK_ERROR") };
     } finally {
       // A request a newer one aborted leaves `loading` to that one.
@@ -645,6 +650,29 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
   const abort = () => abortController?.abort();
 
+  // ── The automatic start ────────────────────────────────────
+  let stopped = false;
+  let autoWaits = false;
+  let auto: "due" | "sent" | "settled" = "due";
+
+  /** The automatic request, or one sent after it, has an outcome to show. */
+  function settleAuto(): void {
+    if (auto === "sent") auto = "settled";
+  }
+
+  async function autoStart(): Promise<void> {
+    if (autoWaits) return;
+    // Waits here, not in `start()`: what it waits for may make it needless.
+    autoWaits = true;
+    while (startWaits()) await settleInFlight();
+    autoWaits = false;
+    if (stopped || !(auto === "due" || (auto === "sent" && abortController?.signal.aborted))) {
+      return;
+    }
+    auto = "sent";
+    await start(options.input);
+  }
+
   return {
     wf: {
       formDef,
@@ -668,8 +696,14 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     },
     abort,
     start() {
-      if (options.autoStart !== false) void start(options.input);
-      return abort;
+      stopped = false;
+      if (options.autoStart !== false) void autoStart();
+      return () => {
+        stopped = true;
+        queueMicrotask(() => {
+          if (stopped) abort();
+        });
+      };
     },
   };
 }

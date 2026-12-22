@@ -12,7 +12,8 @@ export interface WfFinishOptions {
 
 /**
  * The finish screen of a workflow. `start()` runs an `immediate` action or the
- * countdown of an `auto` one; its stop clears the countdown.
+ * countdown of an `auto` one; its stop clears the countdown. A payload whose
+ * action has run or was cancelled does not run again at a later start.
  */
 export interface WfFinish extends Unit {
   next: ComputedRef<WfNext | null>;
@@ -79,6 +80,8 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
   const totalSeconds = ref(0);
   const secondsRemaining = ref(0);
   const autoCancelled = ref(false);
+  /** The payload whose action has run or was cancelled: a start skips it. */
+  let donePayload: WfFinished | null = null;
 
   function clearAutoTimers(): void {
     if (autoTimer !== undefined) {
@@ -94,6 +97,7 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
   function startAutoTimer(): void {
     const n = next.value;
     if (!n || n.trigger !== "auto") return;
+    const payload = opts.payload();
     clearAutoTimers();
     autoCancelled.value = false;
     autoStartedAt = Date.now();
@@ -101,6 +105,7 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
     secondsRemaining.value = totalSeconds.value;
     autoTimer = setTimeout(() => {
       clearAutoTimers();
+      donePayload = payload;
       runAction(n.action);
     }, n.timeoutMs);
     // 250ms tick — fast enough that the integer countdown updates feel
@@ -119,6 +124,7 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
     if (!n || n.trigger !== "auto") return;
     const behavior = n.skipButton?.behavior ?? "now";
     clearAutoTimers();
+    donePayload = opts.payload();
     if (behavior === "now") {
       runAction(n.action);
     } else {
@@ -129,6 +135,7 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
 
   function cancelAuto(): void {
     clearAutoTimers();
+    donePayload = opts.payload();
     autoCancelled.value = true;
   }
 
@@ -137,6 +144,7 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
     const n = next.value;
     if (!n) return;
     if (n.trigger === "immediate") {
+      donePayload = opts.payload();
       runAction(n.action);
       return;
     }
@@ -155,8 +163,7 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
         applyMode();
       },
     );
-    // A cancelled countdown stays cancelled when the screen starts again.
-    if (!autoCancelled.value) applyMode();
+    if (opts.payload() !== donePayload) applyMode();
     return () => {
       unwatch();
       clearAutoTimers();

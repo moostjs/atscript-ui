@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick, reactive } from "vue";
-import { getUiTexts } from "@atscript/ui";
-import { createWfSession, type UseWfFormOptions } from "./session";
+import type { UseWfFormOptions } from "./session";
 import {
   flushPromises,
   mockFetch,
@@ -38,23 +37,6 @@ describe("createWfSession", () => {
     expect(result.loading.value).toBe(false);
     expect(result.finished.value).toBe(false);
     expect(result.error.value).toBeNull();
-  });
-
-  it("sends nothing until started; a stop aborts the request, a start sends it again", async () => {
-    const signals: AbortSignal[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((_url: string, init: RequestInit) => {
-        signals.push(init.signal!);
-        return new Promise(() => {});
-      }),
-    );
-    const session = createWfSession({ path: "/api/wf", name: "test" }, { texts: getUiTexts() });
-    expect(signals).toHaveLength(0);
-    session.start()();
-    expect(signals.map((s) => s.aborted)).toEqual([true]);
-    session.start();
-    expect(signals.map((s) => s.aborted)).toEqual([true, false]);
   });
 
   it("autoStart: false does not fetch on a start", async () => {

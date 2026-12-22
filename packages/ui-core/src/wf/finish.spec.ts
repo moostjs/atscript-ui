@@ -15,13 +15,14 @@ const immediate: WfFinished = { finished: true, next: { trigger: "immediate", ac
 function finishOf(initial: WfFinished) {
   const payload = shallowRef<WfFinished | null>(initial);
   const onDismiss = vi.fn();
+  const onAction = vi.fn();
   const finish = createWfFinish({
     payload: () => payload.value,
     navigate: () => undefined,
-    onAction: () => {},
+    onAction,
     onDismiss,
   });
-  return { payload, onDismiss, finish };
+  return { payload, onDismiss, onAction, finish };
 }
 
 beforeEach(() => void vi.useFakeTimers());
@@ -52,6 +53,43 @@ describe("createWfFinish", () => {
     finish.start();
     expect(finish.autoCancelled.value).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  // Why: React stops and starts a mounted unit (StrictMode, `<Activity>`).
+  it("an `immediate` action runs once across starts", () => {
+    const { onDismiss, onAction, finish } = finishOf(immediate);
+    finish.start()();
+    finish.start();
+    expect(onAction).toHaveBeenCalledOnce();
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
+  it.each<[string, (finish: ReturnType<typeof createWfFinish>) => void]>([
+    ["ran out", () => vi.advanceTimersByTime(1000)],
+    ["was skipped", (finish) => finish.skipAuto()],
+  ])("an `auto` action whose countdown %s does not run again", (_, run) => {
+    const { onAction, finish } = finishOf(auto);
+    const stop = finish.start();
+    run(finish);
+    stop();
+    finish.start();
+    vi.advanceTimersByTime(2000);
+    expect(onAction).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each<[string, WfFinished]>([
+    ["auto", { ...auto }],
+    ["immediate", immediate],
+  ])("after a cancelled countdown, an `%s` payload that arrives while stopped runs", (_, next) => {
+    const { payload, onAction, finish } = finishOf(auto);
+    const stop = finish.start();
+    finish.cancelAuto();
+    stop();
+    payload.value = next;
+    finish.start();
+    vi.advanceTimersByTime(1000);
+    expect(onAction).toHaveBeenCalledOnce();
   });
 
   it("a new payload runs its own mode while started only", async () => {
