@@ -275,6 +275,21 @@ button calls `restart()`, which gives a fresh form without a page reload:
 `retry()` and `start()` do the same once the run is expired, so a custom
 `wf.error` slot with a Retry button keeps working.
 
+**The first `410` is not always final.** The server takes a run out of its
+store as a request arrives and puts it back once the step has run, and it goes
+on when the client stops waiting. So when the request before got no answer (an
+action aborted a slow submit, the page was reloaded meanwhile, the network
+failed), the next `410` for the same token may be about a run that is back a
+moment later. It is a plain error then: the form and its input stay, and the
+user can send again. A second `410` means the run is expired. Across a reload
+this works with `persistToken`, which saves that a request is out. Without it, a
+link reloaded during its first load can show as expired. Opening the link again
+helps.
+
+**Every error screen has a button.** Before any form has loaded, the default
+`wf.error` content shows the message with a Retry button (`UI_RETRY`), or Start
+over once the run is expired.
+
 A page that makes no sense without its link (an invitation) can leave the
 button out:
 
@@ -296,6 +311,10 @@ Headless, or in the default slot (`state.expired`, `actions.restart`):
   <!-- … loading, finished, the form -->
 </template>
 ```
+
+A custom default slot of the form "the form if `form.def`, else a spinner"
+needs a branch for `state.expired` or `state.error`. Without one, it spins forever
+once the run is gone.
 
 - **A saved run that is dead when the page opens** gives way to the link by
   itself: `start()` sends the link once, and no error shows in between.
@@ -326,8 +345,8 @@ holds focus:
   dialog) caught the focus the old step dropped.
 - **A manual finish screen** — its primary button, else its first option (see
   [Finish Screens](/workflows/finish-screens#rendering-on-the-client)).
-- **An expired run** — the Start over button, and after it the fresh form's
-  first field control.
+- **An error with no form** (an expired run, a failed restart) — the Start over
+  or Retry button, and after it the form's first field control.
 
 Focus that was outside the workflow when the request started, or that moved
 elsewhere meanwhile, stays where it is. What the auto-start brings (the first
@@ -527,8 +546,11 @@ abortController = new AbortController();
 ```
 
 So calling `wf.action('resend')` while a slow `wf.submit(...)` is
-mid-flight cancels the submit and dispatches the action. The user
-never sees a "delayed" response from the old request.
+mid-flight stops waiting for the submit and dispatches the action. The user
+never sees a "delayed" response from the old request. The server does go on
+with the submit. While it does, it may refuse the action with a `410`, which is
+then a plain error, not the end of the run (see [Expired runs](#expired-runs)).
+A second `restart()` while one is under way sends nothing.
 
 The exception is cookie transport. There, a `start()`, or
 a `retry()` of a start, waits for the request in flight to settle and then
