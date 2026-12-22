@@ -30,6 +30,7 @@ One-line route phrases:
 @atscript/ui                    framework-agnostic — FormDef, TableDef, annotation keys, FieldResolver, validators, value-help
   ├─ @atscript/ui-fns           framework-agnostic — opt-in plugin for @ui.fn.* / @ui.form.validate (new Function)
   ├─ @atscript/ui-table         framework-agnostic — filter model, filter→Uniquery, presets, table state contracts
+  ├─ @atscript/ui-core          internal — reactive state and behaviour the vue-* packages share (installed with them; never import it)
   ├─ @atscript/ui-styles        Vue-leaning — UnoCSS shortcuts (`as-*`), presets, icon loader, AsResolver()
   ├─ @atscript/vue-form         Vue 3 — <AsForm>, <AsField>, default inputs, useAsForm
   ├─ @atscript/vue-table        Vue 3 — <AsTable>, <AsTableRoot>, virtualization, cell renderers, presets client

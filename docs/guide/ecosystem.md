@@ -36,6 +36,9 @@ The boundary is clean — atscript doesn't know about HTTP, atscript-db doesn't 
   ├─ @atscript/ui-table     ← framework-agnostic: filter model,
   │                          filter→Uniquery, presets
   │
+  ├─ @atscript/ui-core      ← reactive state and behaviour the vue-* pkgs
+  │                          share (installed with them)
+  │
   ├─ @atscript/ui-styles    ← shared UnoCSS preset + as-* shortcuts +
   │                          icons + AsResolver (consumed by every vue-* pkg)
   │

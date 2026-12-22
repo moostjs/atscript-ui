@@ -10,6 +10,7 @@
       "@atscript/ui/*": ["../ui/src/*"],
       "@atscript/ui-fns": ["../ui-fns/src"],
       "@atscript/ui-fns/*": ["../ui-fns/src/*"],
+      "@atscript/ui-core/*": ["../ui-core/src/*"],
       "@atscript/vue-form": ["../vue-form/src"],
       "@atscript/vue-form/*": ["../vue-form/src/*"],
       "@atscript/ui-table": ["../ui-table/src"],

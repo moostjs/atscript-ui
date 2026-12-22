@@ -173,6 +173,7 @@
   },
   "dependencies": {
     "@atscript/ui": "workspace:^",
+    "@atscript/ui-core": "workspace:^",
     "@atscript/ui-fns": "workspace:^"
   },
   "devDependencies": {

@@ -34,5 +34,41 @@ export default defineConfig({
       "no-meaningless-void-operator": "off",
       "no-underscore-dangle": "off",
     },
+    overrides: [
+      {
+        // The core takes everything it uses from Vue through `reactivity.ts`.
+        files: ["packages/ui-core/src/**/*.ts"],
+        excludeFiles: ["packages/ui-core/src/reactivity.ts", "**/*.spec.ts"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                { group: ["vue", "vue/*", "@vue/*"], message: "Import from `reactivity.ts`." },
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Context and component lifecycle stay in the framework packages.
+        files: ["packages/ui-core/src/reactivity.ts"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: ["vue"],
+                  importNamePattern:
+                    "^(inject|provide|hasInjectionContext|getCurrentInstance|ssrContextKey|use[A-Z].*|on(Before|Mounted|Updated|Unmounted|Activated|Deactivated|ErrorCaptured|ServerPrefetch|Render).*)$",
+                  message: "Context and component lifecycle stay in the framework packages.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ],
   },
 });

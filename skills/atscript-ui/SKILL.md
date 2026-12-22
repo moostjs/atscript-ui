@@ -35,6 +35,7 @@ One install pulls in 5 sub-skills (`atscript-ui`, `atscript-ui-forms`, `-tables`
 @atscript/ui              framework-agnostic core: FormDef, TableDef, FieldResolver, value-help, validators, decimal helpers, model nav routes
     ├── @atscript/ui-fns       opt-in dynamic resolver for @ui.fn.* (uses new Function — trusted schemas only)
     ├── @atscript/ui-table     framework-agnostic table model: filter→Uniquery, presets, query builder, window mode
+    ├── @atscript/ui-core      internal: reactive state the vue-* packages share (installed with them; never import it)
     ├── @atscript/ui-styles    UnoCSS preset + AsResolver + as-* shortcut tree + baked icons
     ├── @atscript/vue-form     Vue 3 form components
     ├── @atscript/vue-table    Vue 3 table components

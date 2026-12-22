@@ -11,6 +11,7 @@ The split is deliberate:
 - **`@atscript/ui`** — framework-agnostic core. `FormDef`, `TableDef`, `FieldResolver`, the `@ui.*` annotation plugin, value-help, validation, decimal helpers.
 - **`@atscript/ui-fns`** — opt-in dynamic resolver. Adds `@ui.fn.*` (live computed properties) and `@ui.form.validate` (cross-field validation) via `new Function`. Trusted schemas only.
 - **`@atscript/ui-table`** — table model. Filter conditions, sorters, presets, Uniquery conversion, draft mode, window mode.
+- **`@atscript/ui-core`** — reactive state and behaviour the Vue packages share. Installed with them; you never import it.
 - **`@atscript/ui-styles`** — UnoCSS preset, `as-*` shortcut tree, baked icon set, `AsResolver` for auto-imports, pre-built CSS for non-UnoCSS apps.
 - **`@atscript/vue-form`** — Vue components: `<AsForm>`, `<AsField>`, `<AsIterator>`, plus default field components (`AsInput`, `AsSelect`, `AsCheckbox`, …).
 - **`@atscript/vue-table`** — Vue components: `<AsTable>`, `<AsTableRoot>`, `<AsWindowTable>`, `<AsFilters>`, `<AsPresetPicker>`, plus default cells, dialogs, and controls.

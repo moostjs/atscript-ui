@@ -46,8 +46,9 @@ are peers, so the app and the packages share one copy: `@atscript/db-client`
 `@atscript/vue-table`). pnpm and npm 7+ install a missing peer for you.
 The internal helpers are ordinary dependencies, installed and upgraded with
 the package that needs them:
-`@atscript/ui-fns` (of `@atscript/vue-form` and `@atscript/vue-aooth`) and
-`@uniqu/url` (of `@atscript/ui-table`). Keep
+`@atscript/ui-core` (of `@atscript/vue-form`), `@atscript/ui-fns` (of
+`@atscript/vue-form` and `@atscript/vue-aooth`) and `@uniqu/url` (of
+`@atscript/ui-table`). Keep
 `@atscript/ui-fns` in your own dependencies only when you import it
 (`installDynamicResolver()`, `@atscript/ui-fns/plugin`), and then on the same
 version as `@atscript/vue-form`. `@atscript/vue-form` lists

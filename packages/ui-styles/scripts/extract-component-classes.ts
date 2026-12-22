@@ -148,6 +148,7 @@ async function main() {
       "reka-ui",
       "@vueuse/core",
       "@atscript/ui",
+      /^@atscript\/ui-core\//,
       "@atscript/ui-fns",
       "@atscript/ui-table",
       "@atscript/typescript",

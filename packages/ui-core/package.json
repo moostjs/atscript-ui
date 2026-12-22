@@ -1,0 +1,56 @@
+{
+  "name": "@atscript/ui-core",
+  "version": "0.1.234",
+  "description": "Reactive state and behaviour shared by the atscript-ui framework packages",
+  "keywords": [
+    "atscript",
+    "form",
+    "metadata",
+    "reactive",
+    "state",
+    "type-driven",
+    "typescript",
+    "workflow"
+  ],
+  "homepage": "https://github.com/moostjs/atscript-ui/tree/main/packages/ui-core#readme",
+  "bugs": {
+    "url": "https://github.com/moostjs/atscript-ui/issues"
+  },
+  "license": "MIT",
+  "author": "Artem Maltsev <artem@maltsev.nl>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moostjs/atscript-ui.git",
+    "directory": "packages/ui-core"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./reactivity": {
+      "types": "./dist/reactivity.d.mts",
+      "import": "./dist/reactivity.mjs",
+      "require": "./dist/reactivity.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test",
+    "typecheck": "vue-tsc --noEmit",
+    "check": "vp check"
+  },
+  "devDependencies": {
+    "vitest": "catalog:",
+    "vue": "catalog:"
+  },
+  "peerDependencies": {
+    "vue": "catalog:"
+  }
+}

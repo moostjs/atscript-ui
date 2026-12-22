@@ -22,6 +22,7 @@
       "@atscript/ui/*": ["./packages/ui/src/*"],
       "@atscript/ui-fns": ["./packages/ui-fns/src"],
       "@atscript/ui-fns/*": ["./packages/ui-fns/src/*"],
+      "@atscript/ui-core/*": ["./packages/ui-core/src/*"],
       "@atscript/vue-form": ["./packages/vue-form/src"],
       "@atscript/vue-form/*": ["./packages/vue-form/src/*"],
       "@atscript/ui-table": ["./packages/ui-table/src"],
