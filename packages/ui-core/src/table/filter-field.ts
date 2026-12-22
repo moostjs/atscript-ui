@@ -67,7 +67,7 @@ export interface FilterField extends Unit {
   /** The value a row stands for. */
   rowValueFn: (row: Row) => unknown;
   /** Those of `rows` that match the typed text, unless the server searches. */
-  matching: (rows: unknown[]) => unknown[];
+  matching: (rows: Row[]) => Row[];
   /** The dropdown is open and nothing matches. */
   noMatches: ComputedRef<boolean>;
   loadingMetadata: ComputedRef<boolean>;
@@ -118,15 +118,12 @@ export function createFilterField(
     void (distinct ?? dictionary)?.search(search.value);
   }, SEARCH_DEBOUNCE_MS);
 
-  function matching(rows: unknown[]): unknown[] {
-    if (!options || !search.value) return rows;
+  function matching(from: Row[]): Row[] {
+    if (!options || !search.value) return from;
     const term = search.value.toLowerCase();
-    const has = (text: string | undefined) => !!text?.toLowerCase().includes(term);
-    return rows.filter((row) => {
-      if (typeof row !== "object" || row === null) return has(String(row as string));
-      const { __key, __label } = row as { __key?: string; __label?: string };
-      return has(__key) || has(__label);
-    });
+    return (from as { __key?: string; __label?: string }[]).filter(({ __key, __label }) =>
+      [__key, __label].some((text) => text?.toLowerCase().includes(term)),
+    );
   }
 
   const units: Unit[] = [];
