@@ -153,7 +153,7 @@ function buildResolved(
   for (const [name, fm] of listed) {
     if (name === versionColumn) continue;
     // An entry that leaves the mark out does not refuse the filter.
-    if (marked && fm?.filterable) filterableFields.push(name);
+    if (marked && (fm?.filterable ?? true)) filterableFields.push(name);
     if (fm?.filterOps) (filterOps ??= {})[name] = fm.filterOps;
     if (fm?.sortable) sortableFields.push(name);
   }
