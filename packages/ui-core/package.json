@@ -55,6 +55,7 @@
     "@atscript/ui": "workspace:^"
   },
   "devDependencies": {
+    "happy-dom": "catalog:",
     "vitest": "catalog:",
     "vue": "catalog:"
   },

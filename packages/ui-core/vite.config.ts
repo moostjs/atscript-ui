@@ -1,9 +1,15 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  test: {
+    environment: "happy-dom",
+  },
   pack: {
     // One entry per subpath: there is no root export.
-    entry: { reactivity: "src/reactivity.ts", locale: "src/locale/index.ts" },
+    entry: ["src/reactivity.ts", "src/locale.ts"],
+    // One output module per source module: an app's bundler then pulls only
+    // the modules an import reaches (and splits them across chunks).
+    unbundle: true,
     dts: true,
     format: ["esm", "cjs"],
     deps: {
