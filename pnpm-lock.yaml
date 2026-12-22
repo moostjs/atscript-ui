@@ -7,11 +7,11 @@ settings:
 catalogs:
   default:
     '@aooth/arbac':
-      specifier: ^0.2.68
-      version: 0.2.68
+      specifier: ^0.2.69
+      version: 0.2.69
     '@aooth/arbac-moost':
-      specifier: ^0.2.68
-      version: 0.2.68
+      specifier: ^0.2.69
+      version: 0.2.69
     '@atscript/core':
       specifier: ^0.2.48
       version: 0.2.48
@@ -520,10 +520,10 @@ importers:
     dependencies:
       '@aooth/arbac':
         specifier: 'catalog:'
-        version: 0.2.68
+        version: 0.2.69
       '@aooth/arbac-moost':
         specifier: 'catalog:'
-        version: 0.2.68(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@atscript/moost-db@0.1.231(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@atscript/typescript@0.2.48)(@moostjs/event-http@0.7.25(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(moost@0.7.25)(wooks@0.8.15))(@uniqu/core@0.6.0)(@wooksjs/event-core@0.8.15)(@wooksjs/http-body@0.8.15(@wooksjs/event-core@0.8.15)(@wooksjs/event-http@0.8.15(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(wooks@0.8.15)))(moost@0.7.25))(@atscript/typescript@0.2.48)(@moostjs/event-http@0.7.25(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(moost@0.7.25)(wooks@0.8.15))(@uniqu/core@0.6.0)(@wooksjs/event-core@0.8.15)(moost@0.7.25)
+        version: 0.2.69(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@atscript/moost-db@0.1.231(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@atscript/typescript@0.2.48)(@moostjs/event-http@0.7.25(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(moost@0.7.25)(wooks@0.8.15))(@uniqu/core@0.6.0)(@wooksjs/event-core@0.8.15)(@wooksjs/http-body@0.8.15(@wooksjs/event-core@0.8.15)(@wooksjs/event-http@0.8.15(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(wooks@0.8.15)))(moost@0.7.25))(@atscript/typescript@0.2.48)(@moostjs/event-http@0.7.25(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(moost@0.7.25)(wooks@0.8.15))(@uniqu/core@0.6.0)(@wooksjs/event-core@0.8.15)(moost@0.7.25)
       '@atscript/db-client':
         specifier: 'catalog:'
         version: 0.1.231(@atscript/db@0.1.231)(@atscript/typescript@0.2.48)
@@ -819,29 +819,29 @@ packages:
   '@antfu/install-pkg@1.1.0':
     resolution: {integrity: sha512-MGQsmw10ZyI+EJo45CdSER4zEb+p31LpDAFp2Z3gkSd1yqVZGi0Ebx++YTEMonJy4oChEMLsxZ64j8FH6sSqtQ==}
 
-  '@aooth/arbac-core@0.2.68':
-    resolution: {integrity: sha512-nzOX8akPB79H5WayWgeZD3bY9GrzvoAGYb9+042Y/qJoq2o9ueP4QRP39R+EXMWznG8eI9ysYqYKuOVI9k0aNg==}
+  '@aooth/arbac-core@0.2.69':
+    resolution: {integrity: sha512-8+1H6Ta+2nzFLX43KNDZS2rsLzwdb8E/oPKgDeoQd62gri4WTJn2qVvFK4uW+VjOESVhlKMTaukUqUPtCQUirw==}
 
-  '@aooth/arbac-moost@0.2.68':
-    resolution: {integrity: sha512-P302ACjacC3Rn+lugwY3BbkXcZici+QmgbJzTptWD5P95TC6ceY5hI4FU2QI+81OHmiiDZR306R/O+pexRv0hA==}
+  '@aooth/arbac-moost@0.2.69':
+    resolution: {integrity: sha512-fbKOyn+MA9evRgEjN2QkAPdqDAGFFV+QyfAArpfCvVfXOWhrhM+QBsTUDwmzlkTjl4MSwcR9LmIY9kFT0lG1Vw==}
     peerDependencies:
-      '@atscript/core': ^0.2.47
-      '@atscript/db': ^0.1.230
-      '@atscript/moost-db': ^0.1.230
-      '@atscript/typescript': ^0.2.47
-      '@moostjs/event-http': ^0.7.24
-      '@uniqu/core': ^0.5.0
-      '@wooksjs/event-core': ^0.8.14
-      moost: ^0.7.24
+      '@atscript/core': ^0.2.48
+      '@atscript/db': ^0.1.231
+      '@atscript/moost-db': ^0.1.231
+      '@atscript/typescript': ^0.2.48
+      '@moostjs/event-http': ^0.7.25
+      '@uniqu/core': ^0.6.0
+      '@wooksjs/event-core': ^0.8.15
+      moost: ^0.7.25
 
-  '@aooth/arbac@0.2.68':
-    resolution: {integrity: sha512-/5ypszJmu12H6JiJn9gxYSD82rhDt+bF6Vs/kyMQJU0fGc8o10e+o44pDsMNSgLf/dH7h+yekvq1Kl0sq/feqg==}
+  '@aooth/arbac@0.2.69':
+    resolution: {integrity: sha512-ZGIu5W5HLmIvGrmMkwpvvVKxAD927oiOL1edyIpfVfyjhVHs8iU+TaeAxjuHT2DUfBR1p5AnZSAaWZQB2aZmWA==}
     hasBin: true
 
-  '@aooth/user@0.2.68':
-    resolution: {integrity: sha512-BFlHEAMALtZw5pYO4TKKQe7dIwlpBhDAfbkhBucOOZv+ofXMs0uJLbn3sb9Ljl60w8r02cXV+a9hsFihYH1jzQ==}
+  '@aooth/user@0.2.69':
+    resolution: {integrity: sha512-YEhISc6WD9cG63Am1zhCF2iECFnBfCjVSBukXCH24iLQDdGulAvOU8oZEU8TsYlsaiLEs4sCUrtuFBzCRtVxaQ==}
     peerDependencies:
-      '@atscript/db': ^0.1.230
+      '@atscript/db': ^0.1.231
     peerDependenciesMeta:
       '@atscript/db':
         optional: true
@@ -4302,13 +4302,13 @@ snapshots:
       package-manager-detector: 1.6.0
       tinyexec: 1.1.1
 
-  '@aooth/arbac-core@0.2.68': {}
+  '@aooth/arbac-core@0.2.69': {}
 
-  '@aooth/arbac-moost@0.2.68(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@atscript/moost-db@0.1.231(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@atscript/typescript@0.2.48)(@moostjs/event-http@0.7.25(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(moost@0.7.25)(wooks@0.8.15))(@uniqu/core@0.6.0)(@wooksjs/event-core@0.8.15)(@wooksjs/http-body@0.8.15(@wooksjs/event-core@0.8.15)(@wooksjs/event-http@0.8.15(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(wooks@0.8.15)))(moost@0.7.25))(@atscript/typescript@0.2.48)(@moostjs/event-http@0.7.25(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(moost@0.7.25)(wooks@0.8.15))(@uniqu/core@0.6.0)(@wooksjs/event-core@0.8.15)(moost@0.7.25)':
+  '@aooth/arbac-moost@0.2.69(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@atscript/moost-db@0.1.231(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@atscript/typescript@0.2.48)(@moostjs/event-http@0.7.25(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(moost@0.7.25)(wooks@0.8.15))(@uniqu/core@0.6.0)(@wooksjs/event-core@0.8.15)(@wooksjs/http-body@0.8.15(@wooksjs/event-core@0.8.15)(@wooksjs/event-http@0.8.15(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(wooks@0.8.15)))(moost@0.7.25))(@atscript/typescript@0.2.48)(@moostjs/event-http@0.7.25(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(moost@0.7.25)(wooks@0.8.15))(@uniqu/core@0.6.0)(@wooksjs/event-core@0.8.15)(moost@0.7.25)':
     dependencies:
-      '@aooth/arbac': 0.2.68
-      '@aooth/arbac-core': 0.2.68
-      '@aooth/user': 0.2.68(@atscript/db@0.1.231)
+      '@aooth/arbac': 0.2.69
+      '@aooth/arbac-core': 0.2.69
+      '@aooth/user': 0.2.69(@atscript/db@0.1.231)
       '@atscript/core': 0.2.48
       '@atscript/db': 0.1.231(@atscript/core@0.2.48)(@atscript/typescript@0.2.48)(@uniqu/core@0.6.0)
       '@atscript/moost-db': 0.1.231(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@atscript/typescript@0.2.48)(@moostjs/event-http@0.7.25(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(moost@0.7.25)(wooks@0.8.15))(@uniqu/core@0.6.0)(@wooksjs/event-core@0.8.15)(@wooksjs/http-body@0.8.15(@wooksjs/event-core@0.8.15)(@wooksjs/event-http@0.8.15(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(wooks@0.8.15)))(moost@0.7.25)
@@ -4318,11 +4318,11 @@ snapshots:
       '@wooksjs/event-core': 0.8.15
       moost: 0.7.25
 
-  '@aooth/arbac@0.2.68':
+  '@aooth/arbac@0.2.69':
     dependencies:
-      '@aooth/arbac-core': 0.2.68
+      '@aooth/arbac-core': 0.2.69
 
-  '@aooth/user@0.2.68(@atscript/db@0.1.231)':
+  '@aooth/user@0.2.69(@atscript/db@0.1.231)':
     optionalDependencies:
       '@atscript/db': 0.1.231(@atscript/core@0.2.48)(@atscript/typescript@0.2.48)(@uniqu/core@0.6.0)
 
