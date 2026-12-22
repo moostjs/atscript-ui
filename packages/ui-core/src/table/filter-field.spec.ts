@@ -122,6 +122,16 @@ describe("a field that picks from options", () => {
     expect(filter()).toEqual(eq("a", "b"));
   });
 
+  it("keeps a pick made along with a change of another field's filter", async () => {
+    const { state, field, start, filter } = setup(status);
+    start();
+    state.setFieldFilter("other", [contains("x")]);
+    field.selected.value = ["a"];
+    await nextTick();
+    expect(field.selected.value).toEqual(["a"]);
+    expect(filter()).toEqual(eq("a"));
+  });
+
   it("typing a value that is picked adds no second chip", () => {
     const { state, field, filter } = setup(status);
     state.setFieldFilter("status", eq("a"));

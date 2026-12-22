@@ -79,6 +79,9 @@ export interface FilterField extends Unit {
   countLabel: ComputedRef<string>;
 }
 
+// One array: a new one at each read would look like a change of the filter.
+const NO_CONDITIONS: FilterCondition[] = [];
+
 export function createFilterField(
   column: () => ColumnDef,
   state: ReactiveTableState,
@@ -87,7 +90,7 @@ export function createFilterField(
   const { t } = env.texts;
   const format = createConditionFormat(state);
   const pickerColumn = () => state.valuePickers.boundColumn(column());
-  const conditions = () => state.filters.value[column().path] ?? [];
+  const conditions = () => state.filters.value[column().path] ?? NO_CONDITIONS;
   const setConditions = (next: FilterCondition[]) => state.setFieldFilter(column().path, next);
 
   const mode = state.valuePickers.mode(column());
