@@ -1,5 +1,4 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { flushPromises } from "@vue/test-utils";
 import { defineAnnotatedType, type TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import {
   StaticFieldResolver,
@@ -8,7 +7,7 @@ import {
   setResolver,
   type TResolveOptions,
 } from "@atscript/ui";
-import { mockFetch, mockInputRequired, mountComposable } from "./helpers";
+import { flushPromises, mockFetch, mockInputRequired, startSession } from "../__tests__/wf-helpers";
 
 // A workflow step's form starts as a new form does: its `@meta.default` /
 // `@ui.form.fn.value` defaults read the step's context (`@wf.context.pass`).
@@ -63,10 +62,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("useWfForm — a step's form starts as a new form", () => {
+describe("createWfSession — a step's form starts as a new form", () => {
   it("a field's @ui.form.fn.value reads the step's context: the form starts with its value", async () => {
     mockFetch([mockInputRequired(RecoverForm, prefilled("alice@example.test"))]);
-    const { result } = mountComposable({ path: "/api/wf", name: "auth/recover" });
+    const { result } = startSession({ path: "/api/wf", name: "auth/recover" });
     await flushPromises();
 
     expect(result.formData.value).toEqual({ value: { email: "alice@example.test", note: "" } });
@@ -74,7 +73,7 @@ describe("useWfForm — a step's form starts as a new form", () => {
 
   it("a context without the value: the field starts as a new form's empty string", async () => {
     mockFetch([mockInputRequired(RecoverForm, { context: { public: {} } })]);
-    const { result } = mountComposable({ path: "/api/wf", name: "auth/recover" });
+    const { result } = startSession({ path: "/api/wf", name: "auth/recover" });
     await flushPromises();
 
     expect(result.formData.value).toEqual({ value: { email: "", note: "" } });
@@ -88,7 +87,7 @@ describe("useWfForm — a step's form starts as a new form", () => {
         errors: { email: "Unknown address" },
       }),
     ]);
-    const { result } = mountComposable({ path: "/api/wf", name: "auth/recover" });
+    const { result } = startSession({ path: "/api/wf", name: "auth/recover" });
     await flushPromises();
     const data = result.formData.value as { value: Record<string, unknown> };
     data.value.email = "bob@example.test";
@@ -106,7 +105,7 @@ describe("useWfForm — a step's form starts as a new form", () => {
       mockInputRequired(RecoverForm, prefilled("alice@example.test")),
       mockInputRequired(CodeForm, { context: { public: { sentTo: "a***@example.test" } } }),
     ]);
-    const { result } = mountComposable({ path: "/api/wf", name: "auth/recover" });
+    const { result } = startSession({ path: "/api/wf", name: "auth/recover" });
     await flushPromises();
     const key = result.formKey.value;
 

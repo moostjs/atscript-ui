@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { flushPromises } from "@vue/test-utils";
-import { mountComposable, restoreLocation, stubLocationSearch } from "./helpers";
+import {
+  flushPromises,
+  startSession,
+  restoreLocation,
+  stubLocationSearch,
+} from "../__tests__/wf-helpers";
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -11,7 +15,7 @@ afterEach(() => {
   restoreLocation();
 });
 
-describe("useWfForm — post() token extraction on 4xx", () => {
+describe("createWfSession — post() token extraction on 4xx", () => {
   // WHY: HandleStateStrategy issues single-use handles via getAndDelete.
   // When a workflow step throws mid-execution, the server saves a fresh
   // handle and returns it on a 4xx body. If the client discards that
@@ -48,7 +52,7 @@ describe("useWfForm — post() token extraction on 4xx", () => {
       } as unknown as Response;
     });
 
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/recover",
       autoStart: false,
@@ -99,7 +103,7 @@ describe("useWfForm — post() token extraction on 4xx", () => {
       } as unknown as Response;
     });
 
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/recover",
       autoStart: false,
@@ -121,7 +125,7 @@ describe("useWfForm — post() token extraction on 4xx", () => {
   });
 });
 
-describe("useWfForm — dev warning for unused magic-link token", () => {
+describe("createWfSession — dev warning for unused magic-link token", () => {
   // WHY: silent-restart of a magic-link flow is the worst UX — neither
   // the old handle gets consumed nor does the user see an error. The
   // warning surfaces the misconfiguration loudly during dev so the
@@ -137,7 +141,7 @@ describe("useWfForm — dev warning for unused magic-link token", () => {
         }) as unknown as Response,
     );
 
-    mountComposable({
+    startSession({
       path: "/api/wf",
       name: "auth/login",
       fetch: fetchMock as unknown as typeof fetch,
@@ -161,7 +165,7 @@ describe("useWfForm — dev warning for unused magic-link token", () => {
         }) as unknown as Response,
     );
 
-    mountComposable({
+    startSession({
       path: "/api/wf",
       name: "auth/login",
       initialToken: "link-token",
@@ -183,7 +187,7 @@ describe("useWfForm — dev warning for unused magic-link token", () => {
         }) as unknown as Response,
     );
 
-    mountComposable({
+    startSession({
       path: "/api/wf",
       name: "auth/login",
       tokenTransport: "query",
@@ -205,7 +209,7 @@ describe("useWfForm — dev warning for unused magic-link token", () => {
         }) as unknown as Response,
     );
 
-    mountComposable({
+    startSession({
       path: "/api/wf",
       name: "auth/login",
       fetch: fetchMock as unknown as typeof fetch,
@@ -216,7 +220,7 @@ describe("useWfForm — dev warning for unused magic-link token", () => {
   });
 });
 
-describe("useWfForm — error response handling", () => {
+describe("createWfSession — error response handling", () => {
   function makeFetchMock(body: unknown, status: number, statusText: string) {
     return vi.fn(
       async () =>
@@ -235,7 +239,7 @@ describe("useWfForm — error response handling", () => {
   // through to the HTTP reason phrase.
   it("surfaces engine `error` field when server returns 4xx with `{ error: ... }`", async () => {
     const fetchMock = makeFetchMock({ error: "Invalid or expired workflow state" }, 410, "Gone");
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,
@@ -256,7 +260,7 @@ describe("useWfForm — error response handling", () => {
   // bodies). Either shape must produce a usable message.
   it("falls back to `message` field when `error` is absent", async () => {
     const fetchMock = makeFetchMock({ message: "Custom error" }, 400, "Bad Request");
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,
@@ -281,7 +285,7 @@ describe("useWfForm — error response handling", () => {
       409,
       "Conflict",
     );
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,
@@ -306,7 +310,7 @@ describe("useWfForm — error response handling", () => {
       403,
       "Forbidden",
     );
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,
@@ -333,7 +337,7 @@ describe("useWfForm — error response handling", () => {
       params: { max: 3 },
     };
     const fetchMock = makeFetchMock(body, 409, "Conflict");
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,
@@ -353,7 +357,7 @@ describe("useWfForm — error response handling", () => {
 
   it("leaves code and body out when the answer has no JSON body", async () => {
     const fetchMock = makeFetchMock(null, 500, "Server Error");
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,
@@ -388,7 +392,7 @@ describe("useWfForm — error response handling", () => {
       async () =>
         ({ ok: true, status: 200, json: async () => ({ error: raw }) }) as unknown as Response,
     );
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,
@@ -406,7 +410,7 @@ describe("useWfForm — error response handling", () => {
   // baseline UX when the server didn't supply a body.
   it("falls back to friendly 410 message when body has neither field", async () => {
     const fetchMock = makeFetchMock(null, 410, "Gone");
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,
@@ -433,7 +437,7 @@ describe("useWfForm — error response handling", () => {
     [429, "Too many requests. Please wait a moment and try again."],
   ])("falls back to friendly mapped message for status %i", async (status, expected) => {
     const fetchMock = makeFetchMock(null, status, "X");
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,
@@ -450,7 +454,7 @@ describe("useWfForm — error response handling", () => {
   // than the 5xx branch or leaking the raw statusText ("I'm a teapot").
   it("falls back to friendly 4xx default for unmapped 4xx status", async () => {
     const fetchMock = makeFetchMock(null, 418, "I'm a teapot");
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,
@@ -471,7 +475,7 @@ describe("useWfForm — error response handling", () => {
   // HTTP jargon leakage regardless of code.
   it("falls back to friendly 5xx default for any 5xx", async () => {
     const fetchMock = makeFetchMock(null, 599, "Network Connect Timeout Error");
-    const { result } = mountComposable({
+    const { result } = startSession({
       path: "/api/wf",
       name: "auth/login",
       autoStart: false,

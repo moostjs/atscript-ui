@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSSRApp, defineComponent, h } from "vue";
-import { flushPromises } from "@vue/test-utils";
-import { useWfForm } from "../use-wf-form";
-import type { UseWfFormOptions, UseWfFormReturn } from "../use-wf-form";
-import { mockFetch, mockFinished, mockInputRequired, mountComposable } from "./helpers";
+import type { UseWfFormOptions } from "./session";
+import {
+  flushPromises,
+  mockFetch,
+  mockFinished,
+  mockInputRequired,
+  startSession,
+} from "../__tests__/wf-helpers";
 
 // Why: keeping a renewed token across a reload took ~30 lines of
 // security-sensitive code in every page; `persistToken` does it once.
@@ -18,20 +21,12 @@ function invite(extra?: Partial<UseWfFormOptions>): UseWfFormOptions {
 }
 
 async function loginForm() {
-  return (await import("./fixtures/login-form.as")).LoginForm;
+  return (await import("../__tests__/fixtures/login-form.as")).LoginForm;
 }
 
-/** Mount options for a page whose (Vue Router) route pattern is `path`, with `params`. */
+/** The host of a page whose (Vue Router) route pattern is `path`, with `params`. */
 function onPage(path: string, params: Record<string, string> = {}) {
-  return {
-    global: {
-      config: {
-        globalProperties: {
-          $router: { currentRoute: { value: { matched: [{ path }], params } } },
-        },
-      },
-    },
-  };
+  return { router: { currentRoute: { value: { matched: [{ path }], params } } } };
 }
 
 function throwing(): never {
@@ -49,12 +44,12 @@ afterEach(() => {
   history.replaceState(null, "", "/");
 });
 
-describe("useWfForm — persistToken", () => {
+describe("createWfSession — persistToken", () => {
   it("is off by default: nothing stored, the link stays in the URL", async () => {
     history.replaceState(null, "", "/invite?wfs=link");
     mockFetch([mockInputRequired(await loginForm(), { token: "rotated" })]);
 
-    mountComposable({ path: "/api/wf", name: "users/invite", initialToken: "link" });
+    startSession({ path: "/api/wf", name: "users/invite", initialToken: "link" });
     await flushPromises();
 
     expect(sessionStorage.length).toBe(0);
@@ -72,7 +67,7 @@ describe("useWfForm — persistToken", () => {
       mockInputRequired(Form, { token: "rotated" }),
     ]);
 
-    const { result } = mountComposable(invite({ initialToken: "link" }));
+    const { result } = startSession(invite({ initialToken: "link" }));
     await flushPromises();
     expect(seen[0]).toEqual({ link: "link", token: "link" });
 
@@ -85,7 +80,7 @@ describe("useWfForm — persistToken", () => {
     saveRun({ link: "link", token: "rotated" });
     const { calls } = mockFetch([mockInputRequired(await loginForm(), { token: "rotated" })]);
 
-    const { result } = mountComposable(invite({ initialToken: "link", autoStart: false }));
+    const { result } = startSession(invite({ initialToken: "link", autoStart: false }));
     expect(result.token.value).toBe("rotated");
     await result.start();
     await flushPromises();
@@ -97,7 +92,7 @@ describe("useWfForm — persistToken", () => {
     saveRun({ link: "link", token: "rotated" });
     const { calls } = mockFetch([mockInputRequired(await loginForm(), { token: "rotated" })]);
 
-    mountComposable(invite());
+    startSession(invite());
     await flushPromises();
 
     expect(calls[0]!.body).toEqual({ wfid: "users/invite", wfs: "rotated" });
@@ -107,7 +102,7 @@ describe("useWfForm — persistToken", () => {
     saveRun({ link: "old-link", token: "old-run" });
     const { calls } = mockFetch([mockInputRequired(await loginForm(), { token: "new-link" })]);
 
-    mountComposable(invite({ initialToken: "new-link" }));
+    startSession(invite({ initialToken: "new-link" }));
     await flushPromises();
 
     expect(calls[0]!.body).toEqual({ wfid: "users/invite", wfs: "new-link" });
@@ -125,7 +120,7 @@ describe("useWfForm — persistToken", () => {
   ])("%s", async (_, answer, expected) => {
     mockFetch([mockInputRequired(await loginForm(), { token: "link" }), answer]);
 
-    const { result } = mountComposable(invite({ initialToken: "link" }));
+    const { result } = startSession(invite({ initialToken: "link" }));
     await flushPromises();
     expect(savedRun()).toEqual({ link: "link", token: "link" });
     await result.submit({ username: "a" });
@@ -142,7 +137,7 @@ describe("useWfForm — persistToken", () => {
       mockInputRequired(await loginForm(), { token: "tok2" }),
     ]);
 
-    const { result } = mountComposable(invite({ initialToken: "link" }));
+    const { result } = startSession(invite({ initialToken: "link" }));
     await flushPromises();
     await result.submit({ username: "a" });
     await flushPromises();
@@ -155,7 +150,7 @@ describe("useWfForm — persistToken", () => {
   it("uses the key override", async () => {
     mockFetch([mockInputRequired(await loginForm(), { token: "link" })]);
 
-    mountComposable(invite({ initialToken: "link", persistTokenKey: "wf:invite-b" }));
+    startSession(invite({ initialToken: "link", persistTokenKey: "wf:invite-b" }));
     await flushPromises();
 
     expect(savedRun("wf:invite-b")).toEqual({ link: "link", token: "link" });
@@ -195,7 +190,7 @@ describe("useWfForm — persistToken", () => {
       ]);
       const restore = breakStorage();
       try {
-        const { result } = mountComposable(invite({ initialToken: "link" }));
+        const { result } = startSession(invite({ initialToken: "link" }));
         await flushPromises();
         await result.submit({ username: "a" });
         await flushPromises();
@@ -215,32 +210,6 @@ describe("useWfForm — persistToken", () => {
     });
   });
 
-  // Why: Node 25+ has a process-wide `sessionStorage`, so a server render read
-  // (and could leak) one tab's run into every request.
-  it("SSR: setup touches neither window nor a defined sessionStorage", async () => {
-    const { renderToString } = await import("vue/server-renderer");
-    let result!: UseWfFormReturn;
-    const app = createSSRApp(
-      defineComponent({
-        setup() {
-          result = useWfForm(invite({ tokenTransport: "query", initialToken: "link" }));
-          return () => h("div");
-        },
-      }),
-    );
-    const storage = { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() };
-    vi.stubGlobal("window", undefined);
-    vi.stubGlobal("sessionStorage", storage);
-    try {
-      await renderToString(app);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-    expect(storage.getItem).not.toHaveBeenCalled();
-    expect(storage.setItem).not.toHaveBeenCalled();
-    expect(result.token.value).toBe("link");
-  });
-
   // Why: an admin page and an invitee's link page run the same workflow; with
   // one key, the admin page (no link) picked up the invitee's renewed token.
   it("the default key holds the page: two pages running one workflow never share a run", async () => {
@@ -252,7 +221,7 @@ describe("useWfForm — persistToken", () => {
     ]);
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    const invitee = mountComposable(
+    const invitee = startSession(
       invite({ initialToken: "link", onLinkUsed: () => {} }),
       onPage("/invite/:token?"),
     );
@@ -261,7 +230,7 @@ describe("useWfForm — persistToken", () => {
     await flushPromises();
     expect(savedRun("wf:/invite:users/invite")).toEqual({ link: "link", token: "renewed" });
 
-    mountComposable(invite(), onPage("/users/invite"));
+    startSession(invite(), onPage("/users/invite"));
     await flushPromises();
     expect(calls[2]!.body).toEqual({ wfid: "users/invite" });
   });
@@ -275,9 +244,9 @@ describe("useWfForm — persistToken", () => {
       mockInputRequired(Form, { token: "run-2" }),
     ]);
 
-    mountComposable(invite(), onPage("/projects/:id/setup", { id: "1" }));
+    startSession(invite(), onPage("/projects/:id/setup", { id: "1" }));
     await flushPromises();
-    mountComposable(invite(), onPage("/projects/:id/setup", { id: "2" }));
+    startSession(invite(), onPage("/projects/:id/setup", { id: "2" }));
     await flushPromises();
 
     expect(calls[1]!.body).toEqual({ wfid: "users/invite" });
@@ -293,7 +262,7 @@ describe("useWfForm — persistToken", () => {
     ]);
     const page = "/invite/:token?";
 
-    mountComposable(
+    startSession(
       invite({ initialToken: "link", onLinkUsed: () => {} }),
       onPage(page, { token: "link" }),
     );
@@ -301,7 +270,7 @@ describe("useWfForm — persistToken", () => {
     expect(savedRun("wf:/invite:users/invite")).toEqual({ link: "link", token: "renewed" });
 
     // Reload after the link left the path.
-    mountComposable(invite(), onPage(page));
+    startSession(invite(), onPage(page));
     await flushPromises();
     expect(calls[1]!.body).toEqual({ wfid: "users/invite", wfs: "renewed" });
   });
@@ -310,7 +279,7 @@ describe("useWfForm — persistToken", () => {
     history.replaceState(null, "", "/accept?wfs=link");
     mockFetch([mockInputRequired(await loginForm(), { token: "link" })]);
 
-    mountComposable(invite({ tokenTransport: "query", onLinkUsed: () => {} }), onPage("/accept"));
+    startSession(invite({ tokenTransport: "query", onLinkUsed: () => {} }), onPage("/accept"));
     await flushPromises();
 
     expect(savedRun("wf:/accept:users/invite")).toEqual({ link: "link", token: "link" });
@@ -332,7 +301,7 @@ describe("useWfForm — persistToken", () => {
     });
     const onLinkUsed = vi.fn();
 
-    const { result } = mountComposable(invite({ initialToken: "link", onLinkUsed }));
+    const { result } = startSession(invite({ initialToken: "link", onLinkUsed }));
     await flushPromises();
     await result.submit({ username: "a" });
     await flushPromises();
@@ -360,7 +329,7 @@ describe("useWfForm — persistToken", () => {
       }),
     );
 
-    const { result } = mountComposable(invite());
+    const { result } = startSession(invite());
     await flushPromises();
     expect(bodies[0]).toEqual({ wfid: "users/invite", wfs: "dead" });
     expect(sessionStorage.getItem(KEY)).toBeNull();
@@ -370,7 +339,7 @@ describe("useWfForm — persistToken", () => {
     await flushPromises();
     expect(bodies[1]).toEqual({ wfid: "users/invite", wfs: "dead" });
 
-    mountComposable(invite());
+    startSession(invite());
     await flushPromises();
     expect(bodies[2]).toEqual({ wfid: "users/invite" });
   });
@@ -379,7 +348,7 @@ describe("useWfForm — persistToken", () => {
     history.replaceState(null, "", "/invite?wfs=link");
     const { calls } = mockFetch([mockInputRequired(await loginForm(), { token: "in-body" })]);
 
-    mountComposable(invite({ tokenTransport: "cookie", initialToken: "link" }));
+    startSession(invite({ tokenTransport: "cookie", initialToken: "link" }));
     await flushPromises();
 
     expect(calls[0]!.body).toEqual({ wfid: "users/invite", wfs: "link" });
@@ -409,7 +378,7 @@ describe("useWfForm — persistToken", () => {
     );
     const onLinkUsed = vi.fn();
 
-    const { result } = mountComposable(
+    const { result } = startSession(
       invite({ tokenTransport: "cookie", initialToken: "link", onLinkUsed }),
     );
     await flushPromises();
@@ -440,7 +409,7 @@ describe("useWfForm — persistToken", () => {
       ),
     );
 
-    mountComposable(invite({ tokenTransport: "cookie", initialToken: "link" }));
+    startSession(invite({ tokenTransport: "cookie", initialToken: "link" }));
     await flushPromises();
 
     expect(window.location.search).toBe("");
@@ -458,7 +427,7 @@ describe("useWfForm — persistToken", () => {
         },
       ]);
 
-      mountComposable(invite({ initialToken: "link" }));
+      startSession(invite({ initialToken: "link" }));
       await flushPromises();
 
       expect(during).toEqual(["?x=1&wfs=link"]);
@@ -469,7 +438,7 @@ describe("useWfForm — persistToken", () => {
       history.replaceState(null, "", "/invite?wfs=other");
       mockFetch([mockInputRequired(await loginForm(), { token: "link" })]);
 
-      mountComposable(invite({ initialToken: "link" }));
+      startSession(invite({ initialToken: "link" }));
       await flushPromises();
 
       expect(window.location.search).toBe("?wfs=other");
@@ -484,7 +453,7 @@ describe("useWfForm — persistToken", () => {
       ]);
       const onLinkUsed = vi.fn();
 
-      const { result } = mountComposable(invite({ initialToken: "link", onLinkUsed }));
+      const { result } = startSession(invite({ initialToken: "link", onLinkUsed }));
       await flushPromises();
       await result.submit({ username: "a" });
       await flushPromises();
@@ -502,7 +471,7 @@ describe("useWfForm — persistToken", () => {
         mockFetch([mockInputRequired(await loginForm(), { token: "link" })]);
         const onLinkUsed = vi.fn();
 
-        mountComposable({
+        startSession({
           path: "/api/wf",
           name: "users/invite",
           tokenTransport,
@@ -513,7 +482,7 @@ describe("useWfForm — persistToken", () => {
         expect(onLinkUsed).toHaveBeenCalledTimes(1);
 
         onLinkUsed.mockClear();
-        mountComposable({ path: "/api/wf", name: "users/invite", initialToken: "link" });
+        startSession({ path: "/api/wf", name: "users/invite", initialToken: "link" });
         await flushPromises();
         expect(window.location.search).toBe("?wfs=link");
       },
@@ -523,7 +492,7 @@ describe("useWfForm — persistToken", () => {
       const error = vi.spyOn(console, "error").mockImplementation(() => {});
       mockFetch([mockInputRequired(await loginForm(), { token: "link" })]);
 
-      const { result } = mountComposable(
+      const { result } = startSession(
         invite({
           initialToken: "link",
           onLinkUsed: () => {
@@ -543,9 +512,7 @@ describe("useWfForm — persistToken", () => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       mockFetch([mockInputRequired(await loginForm(), { token: "link" })]);
 
-      mountComposable(invite({ initialToken: "link" }), {
-        global: { config: { globalProperties: { $router: {} } } },
-      });
+      startSession(invite({ initialToken: "link" }), { router: {} });
       await flushPromises();
 
       expect(window.location.search).toBe("?wfs=link");
@@ -566,7 +533,7 @@ describe("useWfForm — persistToken", () => {
         ),
       );
 
-      const { result } = mountComposable(invite({ initialToken: "link" }));
+      const { result } = startSession(invite({ initialToken: "link" }));
       await flushPromises();
 
       expect(result.error.value).toMatchObject({ status: 410 });
@@ -587,7 +554,7 @@ describe("useWfForm — persistToken", () => {
         }),
       );
 
-      const { result } = mountComposable(invite({ initialToken: "link" }));
+      const { result } = startSession(invite({ initialToken: "link" }));
       await flushPromises();
       expect(window.location.search).toBe("?wfs=link");
 

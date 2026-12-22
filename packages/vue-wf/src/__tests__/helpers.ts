@@ -48,10 +48,6 @@ export function mockFinished(data?: Record<string, unknown>) {
   return { finished: true, ...data };
 }
 
-export function mockError(message: string, status?: number) {
-  return { error: { message, status } };
-}
-
 // ── window.location stub ─────────────────────────────────────
 
 const originalLocation = window.location;
@@ -85,24 +81,6 @@ export function mockFetch(
     const data = typeof resp === "function" ? resp() : resp;
     calls.push({ url, init, body: init?.body ? JSON.parse(init.body as string) : undefined });
     return { ok: true, json: async () => data } as Response;
-  }) as Mock;
-
-  vi.stubGlobal("fetch", fakeFetch);
-
-  return { calls, fetchMock: fakeFetch };
-}
-
-export function mockFetchError(status: number, message: string) {
-  const calls: Array<{ url: string; body: unknown }> = [];
-
-  const fakeFetch = vi.fn(async (url: string, init?: RequestInit) => {
-    calls.push({ url, body: init?.body ? JSON.parse(init.body as string) : undefined });
-    return {
-      ok: false,
-      status,
-      statusText: message,
-      json: async () => ({ message }),
-    } as unknown as Response;
   }) as Mock;
 
   vi.stubGlobal("fetch", fakeFetch);
