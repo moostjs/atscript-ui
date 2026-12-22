@@ -332,6 +332,13 @@ const apiSidebar = [
 ];
 
 export default defineConfig({
+  sitemap: { hostname: "https://ui.atscript.dev" },
+  // One address per page for search engines: the same as in the sitemap.
+  transformHead: ({ pageData }) => {
+    if (pageData.isNotFound) return [];
+    const path = pageData.relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
+    return [["link", { rel: "canonical", href: `https://ui.atscript.dev/${path}` }]];
+  },
   title: "Atscript UI",
   description:
     "Type-driven UI components for Atscript — automated forms, smart tables, and HTTP workflow forms from annotated types",
