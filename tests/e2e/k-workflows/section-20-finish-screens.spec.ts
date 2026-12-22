@@ -126,6 +126,48 @@ test.describe("Section 20 — WfFinished envelope (smoke)", () => {
     }
   });
 
+  test("20.6b multi-step — a run the server no longer knows: message and Start over, then a fresh run", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    try {
+      const page = await ctx.newPage();
+      await page.goto("/wf-demo/multi-step");
+      await page.locator('input[name="name"]').fill("Ada");
+      await page.getByRole("button", { name: /Continue/i }).click();
+      await expect(page.locator('input[name="color"][value="green"]')).toBeVisible();
+
+      // The next request carries a token the server cannot resume: a real 410.
+      await page.route(
+        "**/api/wf",
+        async (route) => {
+          const body = route.request().postDataJSON() as Record<string, unknown>;
+          await route.continue({ postData: { ...body, wfs: "encapsulated.dead" } });
+        },
+        { times: 1 },
+      );
+      await page.locator('input[name="color"][value="green"]').check();
+      const answer = page.waitForResponse("**/api/wf");
+      await page.getByRole("button", { name: /Continue/i }).click();
+      expect((await answer).status()).toBe(410);
+
+      await expect(page.getByRole("alert")).toContainText(/expired|invalid/i);
+      await expect(page.locator("form")).toHaveCount(0);
+      const startOver = page.getByRole("button", { name: "Start over" });
+      await expect(startOver).toBeFocused();
+
+      await startOver.press("Enter");
+      await expect(page.getByTestId("multi-step-indicator")).toContainText("Step 1 of 3");
+      await expect(page.locator('input[name="name"]')).toBeFocused();
+      await expect(page.locator('input[name="name"]')).toHaveValue("");
+      await page.locator('input[name="name"]').fill("Eve");
+      await page.getByRole("button", { name: /Continue/i }).click();
+      await expect(page.locator('input[name="color"][value="green"]')).toBeVisible();
+    } finally {
+      await ctx.close();
+    }
+  });
+
   test("20.7 validation-errors — server re-issues form with inline error then accepts retry", async ({
     browser,
   }) => {

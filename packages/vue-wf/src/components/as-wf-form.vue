@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, toRaw, watch, type Component } from "vue";
+import { nextTick, ref, toRaw, watch, type Component } from "vue";
+import { focusFirstButton } from "../focus-first-button";
 import { useWfForm } from "../use-wf-form";
 import type { UseWfFormOptions, WfFormError } from "../use-wf-form";
 import { AsForm, useAsBusyFocus, type TAsTypeComponents } from "@atscript/vue-form";
@@ -56,11 +57,28 @@ const wf = useWfForm(props);
 const { t } = useAsTexts();
 
 // Focus in the step when a round-trip starts comes back when it ends — on a new
-// step (a remounted `<AsForm>`) to its first field control.
+// step (a remounted `<AsForm>`), or a fresh form after "Start over", to its first
+// field control.
 const stepEl = ref<HTMLElement>();
+const errorEl = ref<HTMLElement>();
 useAsBusyFocus(
-  () => stepEl.value,
+  () => stepEl.value ?? errorEl.value,
   () => wf.loading.value,
+);
+
+// The expired screen's button takes the focus the step (or the screen before it)
+// dropped. Not at the automatic start: the page keeps its own starting point.
+let shown = false;
+watch(
+  () => wf.expired.value,
+  async (expired) => {
+    if (!expired) return;
+    const moves = shown || wf.formKey.value > 0;
+    shown = true;
+    if (!moves) return;
+    await nextTick();
+    focusFirstButton(errorEl.value);
+  },
 );
 
 // ── Emit side-effects ───────────────────────────────────────
@@ -104,8 +122,13 @@ function onAction(name: string, data?: unknown) {
   void wf.dispatchAction(name, data);
 }
 
-// Host-callable surface: a dialog host's `ref` can fire/gate actions.
-defineExpose({ action: onAction, supportsAction: wf.supportsAction });
+// Host-callable surface: a dialog host's `ref` can fire/gate actions and start over.
+defineExpose({
+  action: onAction,
+  supportsAction: wf.supportsAction,
+  expired: wf.expired,
+  restart: wf.restart,
+});
 </script>
 
 <template>
@@ -120,11 +143,13 @@ defineExpose({ action: onAction, supportsAction: wf.supportsAction });
     :state="{
       loading: wf.loading.value,
       error: wf.error.value,
+      expired: wf.expired.value,
       finished: wf.finished.value,
       response: wf.response.value,
     }"
     :actions="{
       start: wf.start,
+      restart: wf.restart,
       submit: onSubmit,
       retry: wf.retry,
       action: onAction,
@@ -139,9 +164,25 @@ defineExpose({ action: onAction, supportsAction: wf.supportsAction });
       </slot>
     </div>
 
-    <div v-else-if="wf.error.value && !wf.formDef.value">
-      <slot name="wf.error" :error="wf.error.value" :retry="wf.retry">
-        <div>{{ (wf.error.value as any)?.message ?? t("UI_ERROR") }}</div>
+    <div v-else-if="wf.error.value && !wf.formDef.value" ref="errorEl">
+      <slot
+        name="wf.error"
+        :error="wf.error.value"
+        :retry="wf.retry"
+        :expired="wf.expired.value"
+        :restart="wf.restart"
+      >
+        <template v-if="wf.expired.value">
+          <div role="alert" class="as-wf-form-error">
+            {{ (wf.error.value as { message?: string }).message ?? t("UI_ERROR") }}
+          </div>
+          <div class="as-wf-finish-actions">
+            <button type="button" class="as-wf-finish-primary" @click="wf.restart()">
+              {{ t("UI_WF_START_OVER") }}
+            </button>
+          </div>
+        </template>
+        <div v-else>{{ (wf.error.value as any)?.message ?? t("UI_ERROR") }}</div>
       </slot>
     </div>
 
@@ -179,7 +220,14 @@ defineExpose({ action: onAction, supportsAction: wf.supportsAction });
     </div>
 
     <div v-else-if="wf.formDef.value && wf.formData.value" ref="stepEl">
-      <slot v-if="wf.error.value" name="wf.error" :error="wf.error.value" :retry="wf.retry">
+      <slot
+        v-if="wf.error.value"
+        name="wf.error"
+        :error="wf.error.value"
+        :retry="wf.retry"
+        :expired="false"
+        :restart="wf.restart"
+      >
         <div role="alert" class="as-wf-form-error">
           {{ (wf.error.value as { message?: string })?.message ?? t("UI_ERROR") }}
         </div>

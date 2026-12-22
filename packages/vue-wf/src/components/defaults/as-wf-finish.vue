@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref } from "vue";
 import type { WfActionRequest, WfFinished } from "@atscript/moost-wf";
 import { createWfFinish } from "@atscript/ui-core/wf";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { focusFirstButton } from "../../focus-first-button";
 
 const props = defineProps<{
   payload: WfFinished | null;
@@ -46,18 +47,11 @@ const {
 // The primary button (else the first option) takes initial focus — unless
 // something else holds it. Not `autofocus`: a browser honours that once per page.
 const actionsEl = ref<HTMLElement>();
-function focusInitialButton(): void {
-  const el = actionsEl.value;
-  if (!el) return;
-  const active = el.ownerDocument.activeElement;
-  if (active && active !== el.ownerDocument.body) return;
-  el.querySelector<HTMLElement>("button, a[href]")?.focus();
-}
 
 let stop: (() => void) | undefined;
 onMounted(() => {
   stop = finish.start();
-  focusInitialButton();
+  focusFirstButton(actionsEl.value);
 });
 onUnmounted(() => stop?.());
 </script>

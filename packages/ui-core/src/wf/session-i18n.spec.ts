@@ -116,9 +116,6 @@ describe("createWfSession — served texts", () => {
     mockFetch([withTexts({ UI_WF_STATUS_410: "Sitzung abgelaufen." })]);
     const { wf } = wfWith({}, () => "de");
     await wf.start();
-    vi.stubGlobal("fetch", fail(410));
-    await wf.submit({ name: "x" });
-    expect((wf.error.value as { message: string }).message).toBe("Sitzung abgelaufen.");
     vi.stubGlobal("fetch", fail(404));
     await wf.submit({ name: "x" });
     expect((wf.error.value as { message: string }).message).toBe(
@@ -132,5 +129,9 @@ describe("createWfSession — served texts", () => {
     );
     await wf.submit({ name: "x" });
     expect((wf.error.value as { message: string }).message).toBe("Network error");
+    // Last: it ends the run.
+    vi.stubGlobal("fetch", fail(410));
+    await wf.submit({ name: "x" });
+    expect((wf.error.value as { message: string }).message).toBe("Sitzung abgelaufen.");
   });
 });

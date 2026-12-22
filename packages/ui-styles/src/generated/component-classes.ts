@@ -2011,6 +2011,8 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-narrow:row-span-4",
     "as-narrow:row-span-5",
     "as-narrow:row-span-6",
+    "as-wf-finish-actions",
+    "as-wf-finish-primary",
     "as-wf-form-error",
     "as-wf-form-loading",
   ],

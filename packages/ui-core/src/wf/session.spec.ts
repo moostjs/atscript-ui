@@ -447,7 +447,7 @@ describe("createWfSession — token", () => {
     const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
     const answers = [
       { ok: true, status: 200, body: mockInputRequired(LoginForm, { token: "tok1" }) },
-      { ok: false, status: 410, body: { message: "Gone", code: "WF_EXPIRED" } },
+      { ok: false, status: 409, body: { message: "Taken" } },
       { ok: false, status: 400, body: { message: "Try again", wfs: "fresh" } },
     ];
     let i = 0;
@@ -463,7 +463,7 @@ describe("createWfSession — token", () => {
     await flushPromises();
     await result.submit({ username: "a" });
     await flushPromises();
-    expect(result.error.value).toMatchObject({ status: 410 });
+    expect(result.error.value).toMatchObject({ status: 409 });
     expect(result.token.value).toBe("tok1");
 
     await result.submit({ username: "a" });

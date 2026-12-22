@@ -312,38 +312,6 @@ describe("createWfSession — persistToken", () => {
     expect(result.token.value).toBe("rotated");
   });
 
-  // Why: a run that started without a link and got a 410 kept a dead entry that
-  // every reload and start() resent for the tab's lifetime.
-  it("a 410 removes the entry of a run that did not start from a link", async () => {
-    saveRun({ token: "dead" });
-    const bodies: unknown[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_url: string, init?: RequestInit) => {
-        bodies.push(JSON.parse(init?.body as string));
-        return {
-          ok: false,
-          status: 410,
-          json: async () => ({ message: "Gone", code: "WF_EXPIRED" }),
-        } as unknown as Response;
-      }),
-    );
-
-    const { result } = startSession(invite());
-    await flushPromises();
-    expect(bodies[0]).toEqual({ wfid: "users/invite", wfs: "dead" });
-    expect(sessionStorage.getItem(KEY)).toBeNull();
-    expect(result.token.value).toBe("dead");
-
-    await result.retry();
-    await flushPromises();
-    expect(bodies[1]).toEqual({ wfid: "users/invite", wfs: "dead" });
-
-    startSession(invite());
-    await flushPromises();
-    expect(bodies[2]).toEqual({ wfid: "users/invite" });
-  });
-
   it("cookie transport: stores nothing, but drops the link from the URL", async () => {
     history.replaceState(null, "", "/invite?wfs=link");
     const { calls } = mockFetch([mockInputRequired(await loginForm(), { token: "in-body" })]);
@@ -538,7 +506,7 @@ describe("createWfSession — persistToken", () => {
 
       expect(result.error.value).toMatchObject({ status: 410 });
       expect(window.location.search).toBe("");
-      expect(savedRun()).toEqual({ link: "link", token: "link" });
+      expect(savedRun()).toBeNull();
     });
 
     it("a network error does not: the link stays and retry() resends it", async () => {

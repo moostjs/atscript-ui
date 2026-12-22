@@ -80,10 +80,11 @@ function onError(e: { status?: number; message?: string }) {
         <template #wf.loading>
           <div class="p-4 text-sm opacity-60">Loading invite…</div>
         </template>
-        <template #wf.error="{ error, retry }">
-          <div class="p-4 text-red-600 text-sm">
+        <!-- No way to start over from here: without its link there is no invitation. -->
+        <template #wf.error="{ error, retry, expired }">
+          <div class="p-4 text-red-600 text-sm" role="alert">
             <p>{{ (error as any)?.message ?? "Error" }}</p>
-            <button class="mt-2 underline" @click="retry">Retry</button>
+            <button v-if="!expired" class="mt-2 underline" @click="retry">Retry</button>
           </div>
         </template>
         <template #form.submit="{ disabled, loading, text }">

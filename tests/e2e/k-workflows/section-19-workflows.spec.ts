@@ -945,14 +945,15 @@ test.describe("Section 19 — workflows", () => {
 
       // UI surface — `useWfForm` uses raw fetch so `<WfExpiryBanner>` (wired
       // to the demo's wrapped fetch's `on410` bus) doesn't light up; the
-      // page's `#wf.error` slot renders the Retry button instead, and the
-      // InviteAcceptForm fields stay unmounted.
+      // page's `#wf.error` slot renders the message instead (without a Retry:
+      // the run is `expired`), and the InviteAcceptForm fields stay unmounted.
       const inviteeCtx = await newAnonBrowserContext(browser);
       try {
         const page = await inviteeCtx.newPage();
         await page.goto(link);
         await expect(page.locator('input[name="username"]')).toHaveCount(0);
-        await expect(page.getByRole("button", { name: /Retry/i })).toBeVisible();
+        await expect(page.getByRole("alert")).toContainText(/expired|invalid/i);
+        await expect(page.getByRole("button", { name: /Retry/i })).toHaveCount(0);
       } finally {
         await inviteeCtx.close();
       }
