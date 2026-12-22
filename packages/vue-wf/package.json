@@ -58,7 +58,8 @@
     "check": "vp check"
   },
   "dependencies": {
-    "@atscript/ui": "workspace:^"
+    "@atscript/ui": "workspace:^",
+    "@atscript/ui-core": "workspace:^"
   },
   "devDependencies": {
     "@atscript/core": "catalog:",

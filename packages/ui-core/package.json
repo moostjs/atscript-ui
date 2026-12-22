@@ -44,6 +44,11 @@
       "import": "./dist/reactivity.mjs",
       "require": "./dist/reactivity.cjs"
     },
+    "./wf": {
+      "types": "./dist/wf.d.mts",
+      "import": "./dist/wf.mjs",
+      "require": "./dist/wf.cjs"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -62,6 +67,7 @@
   "devDependencies": {
     "@atscript/core": "catalog:",
     "@atscript/db": "catalog:",
+    "@atscript/moost-wf": "workspace:^",
     "@atscript/typescript": "catalog:",
     "happy-dom": "catalog:",
     "unplugin-atscript": "catalog:",

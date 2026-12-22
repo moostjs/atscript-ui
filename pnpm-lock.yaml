@@ -389,6 +389,9 @@ importers:
       '@atscript/db':
         specifier: 'catalog:'
         version: 0.1.231(@atscript/core@0.2.48)(@atscript/typescript@0.2.48)(@uniqu/core@0.6.0)
+      '@atscript/moost-wf':
+        specifier: workspace:^
+        version: link:../moost-wf
       '@atscript/typescript':
         specifier: 'catalog:'
         version: 0.2.48(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(wooks@0.8.15)
@@ -810,6 +813,9 @@ importers:
       '@atscript/ui':
         specifier: workspace:^
         version: link:../ui
+      '@atscript/ui-core':
+        specifier: workspace:^
+        version: link:../ui-core
     devDependencies:
       '@atscript/core':
         specifier: 'catalog:'

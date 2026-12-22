@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import type { WfActionRequest, WfButton, WfFinished } from "@atscript/moost-wf";
+import { onMounted, onUnmounted, ref } from "vue";
+import type { WfActionRequest, WfFinished } from "@atscript/moost-wf";
+import { createWfFinish } from "@atscript/ui-core/wf";
 import { useAsTexts } from "@atscript/vue-form/locale";
 
 const props = defineProps<{
@@ -20,119 +21,27 @@ const emit = defineEmits<{
   (e: "action", action: WfActionRequest): void;
 }>();
 
-// ── Action execution ───────────────────────────────────────
-async function dispatchRedirect(url: string): Promise<void> {
-  if (props.navigate) {
-    await props.navigate(url);
-    return;
-  }
-  const loc = (globalThis as { location?: { assign?: (url: string) => void } }).location;
-  if (loc?.assign) {
-    loc.assign(url);
-    return;
-  }
-  // Mirrors db-client's SSR-throw posture but soft-fails in the Vue render
-  // path — crashing the finish screen is worse than a logged misconfiguration.
-  console.error(
-    `[AsWfFinish] Cannot redirect to "${url}": no \`navigate\` prop and no browser environment. ` +
-      `Pass a \`navigate\` prop to AsWfForm / AsWfFinish.`,
-  );
-}
-
-function runAction(action: WfActionRequest): void {
-  // Analytics first so consumers can log even when the action also fires
-  // navigation that unloads the page.
-  emit("action", action);
-  if (action.type === "redirect") {
-    void dispatchRedirect(action.target);
-    return;
-  }
-  if (action.type === "reload") {
-    window.location.reload();
-    return;
-  }
-  if (action.type === "dismiss") {
-    emit("dismiss");
-  }
-}
-
-// ── Derived state ──────────────────────────────────────────
 const { t } = useAsTexts();
-const next = computed(() => props.payload?.next ?? null);
-const message = computed(() => props.payload?.message ?? null);
-
-// ── Auto mode: timer + countdown ───────────────────────────
-let autoTimer: ReturnType<typeof setTimeout> | undefined;
-let countdownInterval: ReturnType<typeof setInterval> | undefined;
-let autoStartedAt = 0;
-const totalSeconds = ref(0);
-const secondsRemaining = ref(0);
-const autoCancelled = ref(false);
-
-function clearAutoTimers(): void {
-  if (autoTimer !== undefined) {
-    clearTimeout(autoTimer);
-    autoTimer = undefined;
-  }
-  if (countdownInterval !== undefined) {
-    clearInterval(countdownInterval);
-    countdownInterval = undefined;
-  }
-}
-
-function startAutoTimer(): void {
-  const n = next.value;
-  if (!n || n.trigger !== "auto") return;
-  clearAutoTimers();
-  autoCancelled.value = false;
-  autoStartedAt = Date.now();
-  totalSeconds.value = Math.ceil(n.timeoutMs / 1000);
-  secondsRemaining.value = totalSeconds.value;
-  autoTimer = setTimeout(() => {
-    clearAutoTimers();
-    runAction(n.action);
-  }, n.timeoutMs);
-  // 250ms tick — fast enough that the integer countdown updates feel
-  // responsive near second boundaries, slow enough to avoid wasting frames
-  // now that the visible progress is driven by CSS keyframes.
-  countdownInterval = setInterval(() => {
-    const elapsed = Date.now() - autoStartedAt;
-    const remainMs = Math.max(0, n.timeoutMs - elapsed);
-    const nextSec = Math.ceil(remainMs / 1000);
-    if (nextSec !== secondsRemaining.value) secondsRemaining.value = nextSec;
-  }, 250);
-}
-
-function skipAuto(): void {
-  const n = next.value;
-  if (!n || n.trigger !== "auto") return;
-  const behavior = n.skipButton?.behavior ?? "now";
-  clearAutoTimers();
-  if (behavior === "now") {
-    runAction(n.action);
-  } else {
-    // "cancel" → flow ends here; consumer must navigate themselves.
-    autoCancelled.value = true;
-  }
-}
-
-function cancelAuto(): void {
-  clearAutoTimers();
-  autoCancelled.value = true;
-}
-
-// ── Mount/unmount: drive immediate + auto modes ────────────
-function applyMode(): void {
-  const n = next.value;
-  if (!n) return;
-  if (n.trigger === "immediate") {
-    runAction(n.action);
-    return;
-  }
-  if (n.trigger === "auto") {
-    startAutoTimer();
-  }
-}
+const finish = createWfFinish({
+  payload: () => props.payload,
+  navigate: () => props.navigate,
+  onAction: (action) => emit("action", action),
+  onDismiss: () => emit("dismiss"),
+});
+const {
+  next,
+  message,
+  totalSeconds,
+  secondsRemaining,
+  autoCancelled,
+  skipScope,
+  skipAuto,
+  cancelAuto,
+  manualPrimary,
+  manualOptions,
+  triggerButton,
+  onKeydown,
+} = finish;
 
 // The primary button (else the first option) takes initial focus — unless
 // something else holds it. Not `autofocus`: a browser honours that once per page.
@@ -145,53 +54,12 @@ function focusInitialButton(): void {
   el.querySelector<HTMLElement>("button, a[href]")?.focus();
 }
 
+let stop: (() => void) | undefined;
 onMounted(() => {
-  applyMode();
+  stop = finish.start();
   focusInitialButton();
 });
-
-// Re-run if payload swaps after mount (rare, but defensive).
-watch(
-  () => props.payload,
-  (newPayload, prev) => {
-    if (newPayload === prev) return;
-    clearAutoTimers();
-    applyMode();
-  },
-);
-
-onUnmounted(() => clearAutoTimers());
-
-// ── Manual mode wiring ────────────────────────────────────
-const manualPrimary = computed<WfButton | null>(() =>
-  next.value?.trigger === "manual" ? (next.value.primary ?? null) : null,
-);
-const manualOptions = computed<WfButton[]>(() =>
-  next.value?.trigger === "manual" ? (next.value.options ?? []) : [],
-);
-
-function onKeydown(ev: KeyboardEvent): void {
-  if (ev.key !== "Enter") return;
-  // On a focused button or link, Enter is its own click.
-  if ((ev.target as Element).closest("button, a[href]")) return;
-  // Enter-key target: primary if set, else first option (round-2 delta).
-  const target = manualPrimary.value ?? manualOptions.value[0] ?? null;
-  if (!target) return;
-  ev.preventDefault();
-  runAction(target.action);
-}
-
-// Render-helpers exposed to slots so consumers can build any UI.
-function triggerButton(btn: WfButton): void {
-  runAction(btn.action);
-}
-
-const skipScope = computed(() => {
-  const n = next.value;
-  if (n?.trigger !== "auto" || !n.skipButton) return null;
-  const behavior = n.skipButton.behavior ?? "now";
-  return { label: n.skipButton.label, behavior } as const;
-});
+onUnmounted(() => stop?.());
 </script>
 
 <template>
