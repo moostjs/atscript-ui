@@ -11,6 +11,7 @@ import {
   type PresetSnapshot,
   type SystemPreset,
   STANDARD_PRESET_ID,
+  aspectsOf,
   canonicalPresetSnapshot,
   compactFieldFilters,
   fromWireSnapshot,
@@ -32,7 +33,6 @@ import {
 } from "vue";
 
 import type { DroppedFieldsReport } from "../../types";
-import { aspectsOf } from "../preset-aspect-icons";
 import type { UseLocalDraftReturn } from "../use-local-draft";
 import type { UsePresetsReturn } from "../use-presets";
 

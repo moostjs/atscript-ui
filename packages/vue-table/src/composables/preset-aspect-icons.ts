@@ -7,7 +7,3 @@ export const ASPECT_ICONS: Record<PresetAspect, string> = {
   sorters: "i-as-sorters",
   itemsPerPage: "i-as-pin",
 };
-
-// Through this file, so that every component that reaches the preset state keeps
-// the icons above in its class list (`component-classes.ts`).
-export { aspectsOf } from "@atscript/ui-table";
