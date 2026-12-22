@@ -24,6 +24,8 @@ export default defineConfig({
       "no-await-in-loop": "off",
       "no-new": "off",
       "no-unnecessary-type-assertion": "off",
+      // its autofix turns `x !== false` into `x`, also where `x` may be absent
+      "no-unnecessary-boolean-literal-compare": "off",
       "no-misused-spread": "off",
       "no-shadow": "off",
       "no-implied-eval": "off",
