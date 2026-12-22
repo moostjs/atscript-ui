@@ -268,7 +268,7 @@ interface UseWfFormReturn {
   /**
    * Start over without a page reload: with the link, unless it has itself been
    * answered with a `410`, else as a new run. `input` defaults to the `input` option.
-   * A call while a restart is under way joins it.
+   * A call while a restart is under way joins it (a different `input` is ignored).
    */
   restart: (input?: Record<string, unknown>) => Promise<void>;
   /** Submit the current form payload. */

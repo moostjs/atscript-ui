@@ -271,6 +271,8 @@ button calls `restart()`, which gives a fresh form without a page reload:
 - **Otherwise it sends no token**, so the server starts a new run.
 - **`input`** defaults to the `input` prop. Call `restart({ … })` to send
   something else.
+- **While a restart is under way**, another call joins it and sends nothing: a
+  different `input` or a changed link is ignored.
 
 `retry()` and `start()` do the same once the run is expired, so a custom
 `wf.error` slot with a Retry button keeps working.
@@ -282,9 +284,17 @@ action aborted a slow submit, the page was reloaded meanwhile, the network
 failed), the next `410` for the same token may be about a run that is back a
 moment later. It is a plain error then: the form and its input stay, and the
 user can send again. A second `410` means the run is expired. Across a reload
-this works with `persistToken`, which saves that a request is out. Without it, a
+this works only with `persistToken` in body and query transport, which saves that
+a request is out. Without it, and with cookie transport (which stores nothing), a
 link reloaded during its first load can show as expired. Opening the link again
 helps.
+
+**Restarting from a handler.** Prefer the button. If the app calls `restart()`
+by itself, react to `expired`, not to the status: a `410` can be a plain error.
+Called right in a watcher of `expired` or in `@error`, it ends by itself when the
+server refuses everything: the link is sent, then one new run, then the expired
+state stays. A handler that calls it later (after an `await` or a timer) sends one
+request per `410`, so count the attempts there.
 
 **Every error screen has a button.** Before any form has loaded, the default
 `wf.error` content shows the message with a Retry button (`UI_RETRY`), or Start
