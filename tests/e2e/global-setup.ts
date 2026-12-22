@@ -124,7 +124,9 @@ async function setupWorker(idx: number): Promise<void> {
   //    group so `globalTeardown` can kill the whole tree (pnpm wrapper +
   //    vite + moost) via `process.kill(-pid, ...)`.
   const out = openSync(logPath, "w");
-  const child = spawn("pnpm", ["--filter", "@atscript/vue-demo", "run", "dev"], {
+  //    `--bypass-lock`: Vite allows one dev server per project by default, and
+  //    the replicas (and a `demo:dev` on :3200) are separate servers of one.
+  const child = spawn("pnpm", ["--filter", "@atscript/vue-demo", "run", "dev", "--bypass-lock"], {
     stdio: ["ignore", out, out],
     detached: true,
     // `DEMO_NO_LATENCY=1` disables the 50/100 ms delays in
