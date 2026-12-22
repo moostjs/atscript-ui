@@ -172,7 +172,7 @@ const { t } = useAsTexts();
             :side-offset="4"
             class="as-multi-select-content"
           >
-            <ComboboxViewport class="as-multi-select-viewport">
+            <ComboboxViewport class="as-multi-select-viewport" tabindex="-1">
               <ComboboxItem
                 v-for="opt in options"
                 :key="optKey(opt)"

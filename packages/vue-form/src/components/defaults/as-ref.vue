@@ -114,7 +114,8 @@ const { t } = useAsTexts();
         <slot name="trailing" v-bind="slotProps()" />
 
         <ComboboxContent position="popper" side="bottom" :side-offset="4" class="as-ref-content">
-          <ComboboxViewport class="as-ref-viewport">
+          <!-- Chromium makes a scrolling box a tab stop: Tab would land in the open list. -->
+          <ComboboxViewport class="as-ref-viewport" tabindex="-1">
             <div v-if="searching" class="as-ref-status">
               <span class="as-ref-spinner" aria-hidden="true" />
             </div>

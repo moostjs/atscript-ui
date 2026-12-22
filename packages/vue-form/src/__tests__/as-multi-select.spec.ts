@@ -1,4 +1,5 @@
 import { createFormDef, isArrayField } from "@atscript/ui";
+import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
 import { mountForm } from "./helpers";
@@ -70,6 +71,17 @@ describe("AsMultiSelect", () => {
     expect(chips.length).toBe(2);
     expect(chips[0]!.text()).toContain("a");
     expect(chips[1]!.text()).toContain("c");
+  });
+
+  // WHY: as for the reference picker, Tab must not land on the scrolling list.
+  it("the list's scrolling box is out of the tab order", async () => {
+    const { LiteralUnionMultiselect } = await import("./fixtures/multiselect-forms.as");
+    const { wrapper } = mountForm(LiteralUnionMultiselect, { attachTo: document.body });
+    await wrapper.find(".as-multi-select-input").trigger("focus");
+    await flushPromises();
+    const box = document.querySelector(".as-multi-select-viewport")!;
+    expect(box.getAttribute("tabindex")).toBe("-1");
+    wrapper.unmount();
   });
 
   it("clicking a chip's remove button drops that value from the model", async () => {

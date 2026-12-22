@@ -93,6 +93,21 @@ test.describe("Section 5 (forms) — a picker narrowed by a value of the form", 
   });
 });
 
+test.describe("Section 5 (forms) — Tab from an open picker", () => {
+  test("leaves the field and closes the list, also when the list scrolls", async ({ page }) => {
+    await gotoDemo(page);
+    await page.addStyleTag({ content: ".as-ref-viewport { max-height: 3em !important; }" });
+    const input = fieldOf(page, "Value").locator(".as-ref-input");
+    await input.click();
+    const list = page.locator(".as-ref-viewport");
+    await expect(page.locator(".as-ref-item")).toHaveCount(3);
+    expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await page.keyboard.press("Tab");
+    await expect(list).toHaveCount(0);
+    await expect(input).not.toBeFocused();
+  });
+});
+
 test.describe("Section 5 (forms) — a dropdown from a dictionary", () => {
   test("lists the colours after an empty option; a choice fills the label; the empty option clears it", async ({
     page,
