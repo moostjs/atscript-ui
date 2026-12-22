@@ -1,32 +1,20 @@
 import { describe, it, expect } from "vitest";
-import { mount } from "@vue/test-utils";
-import { defineComponent, h, nextTick } from "vue";
-import { createTableState } from "../composables/use-table-state";
-import { useTableSelection, type SelectionPersistence } from "../composables/use-table-selection";
-import type { ReactiveTableState } from "../types";
-import { stubClient } from "./helpers";
+import { nextTick } from "vue";
+import { createTableSelection, type SelectionPersistence } from "./selection-persistence";
+import { startCore, stubClient } from "../__tests__/table-helpers";
 
 function setup(_mode: "none" | "single" | "multi", persistence: SelectionPersistence = "trim") {
-  let state!: ReactiveTableState;
-
-  mount(
-    defineComponent({
-      setup() {
-        ({ state } = createTableState({
-          client: stubClient(),
-          query: { queryOnMount: false },
-          selection: { rowValueFn: (r) => r.id },
-        }));
-        useTableSelection(state, { mode: persistence });
-        return () => h("div");
-      },
-    }),
-  );
+  const { state } = startCore({
+    client: stubClient(),
+    query: { queryOnMount: false },
+    selection: { rowValueFn: (r) => r.id },
+  });
+  createTableSelection(state, { mode: persistence }).start();
 
   return state;
 }
 
-describe("useTableSelection", () => {
+describe("createTableSelection", () => {
   it("selectedRows is a plain shallowRef array", () => {
     const state = setup("multi");
     expect(state.selectedRows.value).toEqual([]);

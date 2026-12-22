@@ -1,14 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { ref } from "vue";
-import { flushPromises } from "@vue/test-utils";
-import { mockColumn, mountTableState } from "./helpers";
+import { flushPromises, mockColumn, startTableState } from "../__tests__/table-helpers";
 
 // Regression: `blockQuery` used to be read once at setup, so a table mounted
 // while blocked stayed empty forever — the bootstrap watcher marked the query
 // as detected and the blocked `scheduleQuery` never retried.
 describe("blockQuery reactivity", () => {
   function setup(blocked: { value: boolean }) {
-    return mountTableState({
+    return startTableState({
       columns: [mockColumn("name")],
       queryOnMount: true,
       blockQuery: () => blocked.value,
@@ -55,7 +54,7 @@ describe("blockQuery reactivity", () => {
   });
 
   it("still accepts a plain boolean", async () => {
-    const { pagesFn } = mountTableState({
+    const { pagesFn } = startTableState({
       columns: [mockColumn("name")],
       queryOnMount: true,
       blockQuery: true,

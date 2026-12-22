@@ -1,8 +1,34 @@
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
-import type { ColumnDef, MetaResponse, TableDef } from "@atscript/ui";
+import {
+  getUiTexts,
+  type ClientFactory,
+  type ColumnDef,
+  type MetaResponse,
+  type SortControl,
+  type TableDef,
+} from "@atscript/ui";
+import type { DisplayColumnDef, UrlQuerySync } from "@atscript/ui-table";
+import type { FilterExpr } from "@uniqu/core";
 import type { Client } from "@atscript/db-client";
 import { vi } from "vitest";
+import type { MaybeRefOrGetter, Ref } from "../reactivity";
+import {
+  createStaticTableCore,
+  createTableCore,
+  type CreateStaticTableStateOptions,
+  type QueryFn,
+  type TableCoreOptions,
+  type TableSelectionOptions,
+} from "../table/table-state";
 import type { MainActionRequest, ReactiveTableState } from "../table/types";
+
+// Taken before a test installs fake timers.
+const schedule = globalThis.setImmediate;
+
+/** Lets every answered request settle, under fake timers too. */
+export function flushPromises(): Promise<void> {
+  return new Promise((resolve) => schedule(resolve));
+}
 
 /**
  * Build a simple MetaResponse for testing.
@@ -179,4 +205,146 @@ export function seedWindowCache(
     state.results.value = rows;
   }
   state.totalCount.value = totalCount;
+}
+
+export interface TableStateOptions {
+  /** The UI locale the client asks in (`locale` of the table). */
+  locale?: string;
+  /** The table's client factory (`state.clientFactory`). */
+  clientFactory?: ClientFactory;
+  data?: Record<string, unknown>[];
+  count?: number;
+  pages?: ReturnType<typeof vi.fn>;
+  client?: Client;
+  columns?: ColumnDef[];
+  /**
+   * Server-returnable field paths that are NOT columns — models
+   * `@ui.table.exclude` fields valid as `selectWith` targets. Seeded into the
+   * def's `fetchableFields` without becoming columns.
+   */
+  fetchableExtra?: string[];
+  queryOnMount?: boolean;
+  blockSize?: number;
+  blockQuery?: boolean | (() => boolean);
+  forceFilters?: MaybeRefOrGetter<FilterExpr | undefined>;
+  forceSorters?: MaybeRefOrGetter<SortControl[] | undefined>;
+  alwaysSelected?: MaybeRefOrGetter<string[] | undefined>;
+  /** The IANA zone dates are read in (`query.timeZone`). */
+  timeZone?: MaybeRefOrGetter<string | undefined>;
+  weekStart?: MaybeRefOrGetter<number | undefined>;
+  /** Configured default for the runtime relevance flag. */
+  ignoreSortersWhenSearched?: boolean;
+  queryFn?: QueryFn;
+  /** The query fn orders the whole dataset itself (the in-memory provider). */
+  preSorted?: boolean;
+  /** URL bridge: gate first query until ref is `true`. */
+  urlQueryReady?: Ref<boolean>;
+  /** URL bridge: fired with the serialized URL on every state-driven URL change. */
+  onUrlQueryChange?: (s: string) => void;
+  /** URL bridge: per-aspect opt-in/out. */
+  urlQuerySync?: UrlQuerySync;
+  /** Default page size — also used as the URL bridge's default items-per-page. */
+  limit?: number;
+  /** Selection options (notably `rowValueFn`). */
+  selection?: TableSelectionOptions;
+  /** Client-owned columns merged into the def's columns. */
+  displayColumns?: readonly DisplayColumnDef[];
+  /** The definition the table loads (`createTableDef(...)`). Default: `mockTableDef(columns)`. */
+  def?: TableDef;
+}
+
+/** The mock client `opts` describe, and its columns. */
+export function buildClient(
+  opts: TableStateOptions = {},
+  defaults: { data: Record<string, unknown>[]; count: number },
+) {
+  const cols = opts.columns ?? [mockColumn("name")];
+  const fields = [...cols.map((c) => c.path), ...(opts.fetchableExtra ?? [])];
+  const mock = createMockClient({
+    meta: createMockMeta(fields),
+    data: opts.data ?? defaults.data,
+    count: opts.count ?? defaults.count,
+  });
+  if (opts.pages) mock.client.pages = opts.pages as never;
+  return { ...mock, columns: cols };
+}
+
+/** The options of `createTableCore` for `opts`, but the client. */
+export function coreOptions(opts: TableStateOptions): Omit<TableCoreOptions, "client"> {
+  return {
+    locale: opts.locale,
+    clientFactory: opts.clientFactory,
+    limit: opts.limit,
+    selection: opts.selection,
+    displayColumns: opts.displayColumns,
+    query: {
+      queryOnMount: opts.queryOnMount,
+      blockQuery: opts.blockQuery,
+      forceFilters: opts.forceFilters,
+      forceSorters: opts.forceSorters,
+      alwaysSelected: opts.alwaysSelected,
+      timeZone: opts.timeZone,
+      weekStart: opts.weekStart,
+      ignoreSortersWhenSearched: opts.ignoreSortersWhenSearched,
+      fn: opts.queryFn,
+      preSorted: opts.preSorted,
+      urlQueryReady: opts.urlQueryReady,
+      onUrlQueryChange: opts.onUrlQueryChange,
+      urlQuerySync: opts.urlQuerySync,
+    },
+    window: { blockSize: opts.blockSize },
+  };
+}
+
+const env = { texts: getUiTexts() };
+
+/** A started table over `client`; it loads with `internals.init(def)`. */
+export function startCore({
+  client,
+  ...opts
+}: Omit<TableCoreOptions, "client"> & { client: Client }) {
+  const table = createTableCore({ ...opts, client: () => client }, env);
+  table.start();
+  return { state: table.state, internals: table.internals };
+}
+
+/** A started table over in-memory rows. */
+export function startStaticCore(opts: CreateStaticTableStateOptions): ReactiveTableState {
+  const table = createStaticTableCore(opts, env);
+  table.start();
+  return table.state;
+}
+
+interface StartedTable {
+  state: ReactiveTableState;
+  pagesFn: ReturnType<typeof vi.fn>;
+  client: Client;
+}
+
+/**
+ * A started table loaded with `mockTableDef(columns)`. Default `queryOnMount: false`: the test
+ * triggers its queries itself.
+ */
+export function startTableState(opts: TableStateOptions = {}): StartedTable {
+  const { client, pagesFn, columns } = buildClient(opts, {
+    data: [{ id: 1 }, { id: 2 }],
+    count: 10,
+  });
+  const { state, internals } = startCore({
+    ...coreOptions({ ...opts, queryOnMount: opts.queryOnMount ?? false }),
+    client: opts.client ?? client,
+  });
+  internals.init(opts.def ?? mockTableDef(columns, opts.fetchableExtra));
+  return { state, pagesFn, client };
+}
+
+/** Like `startTableState`, but it loads when the test calls `init()`. */
+export function startTableStateDeferred(
+  opts: TableStateOptions = {},
+): StartedTable & { init: (def?: TableDef) => void } {
+  const { client, pagesFn, columns } = buildClient(opts, { data: [], count: 0 });
+  const { state, internals } = startCore({ ...coreOptions(opts), client: opts.client ?? client });
+  const init = (def?: TableDef) =>
+    internals.init(def ?? mockTableDef(columns, opts.fetchableExtra));
+  return { state, pagesFn, client, init };
 }

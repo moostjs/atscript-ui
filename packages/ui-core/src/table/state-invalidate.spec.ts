@@ -1,16 +1,15 @@
 import { describe, it, expect, vi } from "vitest";
-import { mount, flushPromises } from "@vue/test-utils";
-import { defineComponent, h } from "vue";
-import { createTableState } from "../composables/use-table-state";
-import type { ReactiveTableState } from "../types";
 import {
   createMockClient,
   createMockMeta,
   deferredPages,
+  flushPromises,
   mockColumn,
   mockTableDef,
-  mountTableState,
-} from "./helpers";
+  startCore,
+  startTableState,
+} from "../__tests__/table-helpers";
+import type { ReactiveTableState } from "./types";
 
 function setup() {
   const mock = createMockClient({
@@ -18,20 +17,11 @@ function setup() {
     data: [{ id: 1 }],
     count: 100,
   });
-  let state!: ReactiveTableState;
-  mount(
-    defineComponent({
-      setup() {
-        const { state: s, internals } = createTableState({
-          client: mock.client,
-          query: { queryOnMount: false },
-        });
-        state = s;
-        internals.init(mockTableDef([mockColumn("name")]));
-        return () => h("div");
-      },
-    }),
-  );
+  const { state, internals } = startCore({
+    client: mock.client,
+    query: { queryOnMount: false },
+  });
+  internals.init(mockTableDef([mockColumn("name")]));
   return { state, pagesFn: mock.pagesFn };
 }
 
@@ -86,20 +76,11 @@ describe("state.invalidate()", () => {
     );
     const mock = createMockClient({ meta: createMockMeta(["name"]) });
     mock.client.pages = slow as never;
-    let state!: ReactiveTableState;
-    mount(
-      defineComponent({
-        setup() {
-          const { state: s, internals } = createTableState({
-            client: mock.client,
-            query: { queryOnMount: false },
-          });
-          state = s;
-          internals.init(mockTableDef([mockColumn("name")]));
-          return () => h("div");
-        },
-      }),
-    );
+    const { state, internals } = startCore({
+      client: mock.client,
+      query: { queryOnMount: false },
+    });
+    internals.init(mockTableDef([mockColumn("name")]));
     const promise = state.loadRange(0, 100);
     state.invalidate();
     resolveFetch({ data: [{ id: 1 }], count: 1, page: 1, itemsPerPage: 100, pages: 1 });
@@ -109,7 +90,7 @@ describe("state.invalidate()", () => {
 
   it("ends the loading of the query it discards", async () => {
     const { fetchFn, resolve } = deferredPages();
-    const { state } = mountTableState({ pages: fetchFn });
+    const { state } = startTableState({ pages: fetchFn });
     state.query();
     await flushPromises();
     expect(state.loading.value).toBe(true);
@@ -127,7 +108,7 @@ describe("state.invalidate()", () => {
     ["scheduled after it", (s: ReactiveTableState) => (s.invalidate(), s.query())],
   ])("keeps the loading of a query %s", async (_, run) => {
     const { fetchFn, resolve } = deferredPages();
-    const { state } = mountTableState({ pages: fetchFn });
+    const { state } = startTableState({ pages: fetchFn });
     state.query();
     await flushPromises();
 

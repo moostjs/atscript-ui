@@ -1,13 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { nextTick } from "vue";
-import { createTableState } from "../composables/use-table-state";
-import { useTableNavBridge } from "../composables/use-table-nav-bridge";
-import type { ReactiveTableState, TableNavBridge } from "../types";
-import { captureMainActions, kbd as key, mountSetup, seedWindowCache, stubClient } from "./helpers";
-
-function bridgeFor(state: ReactiveTableState): TableNavBridge {
-  return mountSetup(() => useTableNavBridge(state));
-}
+import { createNavBridge } from "./nav-bridge";
+import {
+  captureMainActions,
+  kbd as key,
+  seedWindowCache,
+  startCore,
+  stubClient,
+} from "../__tests__/table-helpers";
+import type { ReactiveTableState } from "./types";
 
 /**
  * Test convenience: state no longer tracks selection mode (mode is owned by
@@ -21,24 +22,22 @@ function setup(
   rows: Record<string, unknown>[] = [],
   totalCount = rows.length,
 ) {
-  return mountSetup(() => {
-    const { state } = createTableState({
-      client: stubClient(),
-      query: { queryOnMount: false },
-      selection: { rowValueFn: (r) => r.id },
-    });
-    seedWindowCache(state, rows, totalCount);
-    const enriched = state as ReactiveTableState & {
-      toggle: () => void;
-      nav: (
-        ev: KeyboardEvent,
-        opts?: { enterAction?: "main-action" | "toggle-select" | "passthrough" },
-      ) => void;
-    };
-    enriched.toggle = () => state.toggleActiveSelection(mode);
-    enriched.nav = (ev, opts) => state.handleNavKey(ev, { ...opts, mode });
-    return enriched;
+  const { state } = startCore({
+    client: stubClient(),
+    query: { queryOnMount: false },
+    selection: { rowValueFn: (r) => r.id },
   });
+  seedWindowCache(state, rows, totalCount);
+  const enriched = state as ReactiveTableState & {
+    toggle: () => void;
+    nav: (
+      ev: KeyboardEvent,
+      opts?: { enterAction?: "main-action" | "toggle-select" | "passthrough" },
+    ) => void;
+  };
+  enriched.toggle = () => state.toggleActiveSelection(mode);
+  enriched.nav = (ev, opts) => state.handleNavKey(ev, { ...opts, mode });
+  return enriched;
 }
 
 describe("Active-row state", () => {
@@ -426,7 +425,7 @@ describe("Skeleton-row Enter and Space are no-ops", () => {
 describe("navBridge", () => {
   it("Space NEVER consumed via bridge (typing)", () => {
     const state = setup("multi", [{ id: "a" }]);
-    const bridge = bridgeFor(state);
+    const bridge = createNavBridge(state);
     const ev = key({ key: " " });
     bridge.onKeydown(ev);
     expect(ev.defaultPrevented).toBe(false);
@@ -434,7 +433,7 @@ describe("navBridge", () => {
 
   it("printable character keys NEVER consumed via bridge", () => {
     const state = setup("none", [{ id: "x" }]);
-    const bridge = bridgeFor(state);
+    const bridge = createNavBridge(state);
     const ev = key({ key: "a" });
     bridge.onKeydown(ev);
     expect(ev.defaultPrevented).toBe(false);
@@ -442,7 +441,7 @@ describe("navBridge", () => {
 
   it("unmodified Home / End NEVER consumed via bridge", () => {
     const state = setup("none", [], 50);
-    const bridge = bridgeFor(state);
+    const bridge = createNavBridge(state);
     const evHome = key({ key: "Home" });
     bridge.onKeydown(evHome);
     expect(evHome.defaultPrevented).toBe(false);
@@ -455,7 +454,7 @@ describe("navBridge", () => {
 
   it("Cmd+ArrowDown IS consumed via bridge (jump to last)", () => {
     const state = setup("none", [], 50);
-    const bridge = bridgeFor(state);
+    const bridge = createNavBridge(state);
     const ev = key({ key: "ArrowDown", metaKey: true });
     bridge.onKeydown(ev);
     expect(ev.defaultPrevented).toBe(true);
@@ -465,7 +464,7 @@ describe("navBridge", () => {
   it("ArrowDown IS consumed via bridge", () => {
     const state = setup("none", [], 50);
     state.setActive(5);
-    const bridge = bridgeFor(state);
+    const bridge = createNavBridge(state);
     const ev = key({ key: "ArrowDown" });
     bridge.onKeydown(ev);
     expect(ev.defaultPrevented).toBe(true);

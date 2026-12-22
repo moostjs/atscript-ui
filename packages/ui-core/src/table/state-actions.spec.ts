@@ -1,18 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import { defineComponent, h, nextTick } from "vue";
-import { mount } from "@vue/test-utils";
+import { nextTick } from "vue";
 import type { Client, TDbActionInfo } from "@atscript/db-client";
-import { createTableState } from "../composables/use-table-state";
-import type { ActionResult, ReactiveTableState, TVueTableActionInfo } from "../types";
-import { mockColumn, mockTableDef } from "./helpers";
+import { mockColumn, mockTableDef, startCore } from "../__tests__/table-helpers";
+import type { TTableActionInfo } from "@atscript/ui-table";
+import type { ActionResult, ReactiveTableState } from "./types";
 
-interface MountOpts {
+interface StartOpts {
   refreshOnAction?: boolean;
   rowDelete?: boolean;
   actionImpl?: () => Promise<unknown>;
   removeImpl?: () => Promise<unknown>;
   onResolved?: (
-    action: TVueTableActionInfo,
+    action: TTableActionInfo,
     ids: unknown[],
     result: ActionResult,
     event?: KeyboardEvent | MouseEvent,
@@ -21,7 +20,7 @@ interface MountOpts {
   canRemove?: boolean;
 }
 
-function mountActionsState(opts: MountOpts = {}) {
+function startActionsState(opts: StartOpts = {}) {
   const pagesFn = vi.fn().mockResolvedValue({
     data: [],
     count: 0,
@@ -39,34 +38,27 @@ function mountActionsState(opts: MountOpts = {}) {
   } as unknown as Client;
 
   let state!: ReactiveTableState;
-  mount(
-    defineComponent({
-      setup() {
-        const refreshOnAction = opts.refreshOnAction ?? true;
-        const { state: s, internals } = createTableState({
-          client,
-          query: { queryOnMount: false },
-          actions: {
-            refreshOnAction: () => refreshOnAction,
-            onResolved: opts.onResolved,
-          },
-        });
-        state = s;
-        // `rowDelete` is renderer-owned — written via the renderer's watcher
-        // in production. Tests poke the ref directly.
-        state.rowDelete.value = opts.rowDelete ?? false;
-        const def = mockTableDef([mockColumn("id"), mockColumn("name")]);
-        if (opts.canRemove !== undefined) def.canRemove = opts.canRemove;
-        if (opts.rowActions) def.actions = { ...def.actions, row: opts.rowActions };
-        internals.init(def);
-        return () => h("div");
-      },
-    }),
-  );
+  const refreshOnAction = opts.refreshOnAction ?? true;
+  const { state: s, internals } = startCore({
+    client,
+    query: { queryOnMount: false },
+    actions: {
+      refreshOnAction: () => refreshOnAction,
+      onResolved: opts.onResolved,
+    },
+  });
+  state = s;
+  // `rowDelete` is renderer-owned — written via the renderer's watcher
+  // in production. Tests poke the ref directly.
+  state.rowDelete.value = opts.rowDelete ?? false;
+  const def = mockTableDef([mockColumn("id"), mockColumn("name")]);
+  if (opts.canRemove !== undefined) def.canRemove = opts.canRemove;
+  if (opts.rowActions) def.actions = { ...def.actions, row: opts.rowActions };
+  internals.init(def);
   return { state, actionFn, removeFn, pagesFn };
 }
 
-const backendAction: TVueTableActionInfo = {
+const backendAction: TTableActionInfo = {
   name: "block",
   label: "Block",
   level: "row",
@@ -74,7 +66,7 @@ const backendAction: TVueTableActionInfo = {
   value: "/users/actions/block",
 };
 
-const navigateAction: TVueTableActionInfo = {
+const navigateAction: TTableActionInfo = {
   name: "edit",
   label: "Edit",
   level: "row",
@@ -82,7 +74,7 @@ const navigateAction: TVueTableActionInfo = {
   value: "/users/$1/edit",
 };
 
-const customAction: TVueTableActionInfo = {
+const customAction: TTableActionInfo = {
   name: "export",
   label: "Export",
   level: "table",
@@ -92,7 +84,7 @@ const customAction: TVueTableActionInfo = {
 
 describe("state.actions.invoke", () => {
   it("backend success → result + refresh by default", async () => {
-    const { state, actionFn, pagesFn } = mountActionsState();
+    const { state, actionFn, pagesFn } = startActionsState();
     pagesFn.mockClear();
     const result = await state.actions.invoke(backendAction, { id: "user-1" });
     expect(actionFn).toHaveBeenCalledWith("block", { id: "user-1" }, undefined);
@@ -106,7 +98,7 @@ describe("state.actions.invoke", () => {
   });
 
   it("refreshOnAction=false skips post-success refresh", async () => {
-    const { state, pagesFn } = mountActionsState({ refreshOnAction: false });
+    const { state, pagesFn } = startActionsState({ refreshOnAction: false });
     pagesFn.mockClear();
     await state.actions.invoke(backendAction, { id: "user-1" });
     await new Promise((r) => queueMicrotask(() => r(null)));
@@ -114,7 +106,7 @@ describe("state.actions.invoke", () => {
   });
 
   it("opts.suppressRefresh wins over refreshOnAction=true", async () => {
-    const { state, pagesFn } = mountActionsState();
+    const { state, pagesFn } = startActionsState();
     pagesFn.mockClear();
     await state.actions.invoke(backendAction, { id: "user-1" }, { suppressRefresh: true });
     await new Promise((r) => queueMicrotask(() => r(null)));
@@ -122,7 +114,7 @@ describe("state.actions.invoke", () => {
   });
 
   it("suppressRefresh is per-call, not sticky", async () => {
-    const { state, pagesFn } = mountActionsState();
+    const { state, pagesFn } = startActionsState();
     await state.actions.invoke(backendAction, { id: "user-1" }, { suppressRefresh: true });
     pagesFn.mockClear();
     await state.actions.invoke(backendAction, { id: "user-2" });
@@ -131,7 +123,7 @@ describe("state.actions.invoke", () => {
   });
 
   it("custom resolves immediately, no client call, no refresh", async () => {
-    const { state, actionFn, pagesFn } = mountActionsState();
+    const { state, actionFn, pagesFn } = startActionsState();
     pagesFn.mockClear();
     const result = await state.actions.invoke(customAction);
     expect(actionFn).not.toHaveBeenCalled();
@@ -140,7 +132,7 @@ describe("state.actions.invoke", () => {
   });
 
   it("navigate calls client.action but does not refresh", async () => {
-    const { state, actionFn, pagesFn } = mountActionsState();
+    const { state, actionFn, pagesFn } = startActionsState();
     pagesFn.mockClear();
     const result = await state.actions.invoke(navigateAction, { id: "user-1" });
     expect(actionFn).toHaveBeenCalledWith("edit", { id: "user-1" });
@@ -150,7 +142,7 @@ describe("state.actions.invoke", () => {
   });
 
   it("error is resolved (not thrown)", async () => {
-    const { state, pagesFn } = mountActionsState({
+    const { state, pagesFn } = startActionsState({
       actionImpl: () => Promise.reject(new Error("boom")),
     });
     pagesFn.mockClear();
@@ -168,7 +160,7 @@ describe("state.actions.invoke", () => {
 
   it("concurrent invokes track per-action flight independently", async () => {
     const release: Record<string, () => void> = {};
-    const { state } = mountActionsState({
+    const { state } = startActionsState({
       actionImpl: function actionImpl(this: unknown, ...args: unknown[]) {
         const name = args[0] as string;
         return new Promise<unknown>((r) => {
@@ -194,7 +186,7 @@ describe("state.actions.invoke", () => {
   it("opts.event reference is forwarded to the onResolved bridge", async () => {
     const ev = new MouseEvent("click");
     const seen: { event?: KeyboardEvent | MouseEvent } = {};
-    const { state } = mountActionsState({
+    const { state } = startActionsState({
       onResolved: (_action, _ids, _result, event) => {
         seen.event = event;
       },
@@ -204,10 +196,10 @@ describe("state.actions.invoke", () => {
   });
 
   it("lastResult populated for both success and error", async () => {
-    const { state } = mountActionsState();
+    const { state } = startActionsState();
     await state.actions.invoke(backendAction, { id: "ok-pk" });
     expect(state.actions.lastResult.value.get("block")?.ok).toBe(true);
-    const { state: errState } = mountActionsState({
+    const { state: errState } = startActionsState({
       actionImpl: () => Promise.reject(new Error("nope")),
     });
     await errState.actions.invoke(backendAction, { id: "fail-pk" });

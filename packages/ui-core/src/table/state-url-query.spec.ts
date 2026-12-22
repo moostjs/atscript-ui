@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
-import { mountTableState, mockColumn } from "./helpers";
+import { mockColumn, startTableState } from "../__tests__/table-helpers";
 
 describe("URL query bridge — state↔URL integration", () => {
   it("does not call onUrlQueryChange when callback is not wired (zero overhead)", async () => {
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("status"), mockColumn("name")],
       queryOnMount: true,
     });
@@ -20,7 +20,7 @@ describe("URL query bridge — state↔URL integration", () => {
 
   it("emits URL on filter change with the encoded Uniquery shape", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -35,7 +35,7 @@ describe("URL query bridge — state↔URL integration", () => {
 
   it("emits URL on sorter change", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("createdAt")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -50,7 +50,7 @@ describe("URL query bridge — state↔URL integration", () => {
 
   it("emits URL on pagination change", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -66,7 +66,7 @@ describe("URL query bridge — state↔URL integration", () => {
 
   it("emits URL on searchTerm change (after debounce)", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -83,7 +83,7 @@ describe("URL query bridge — state↔URL integration", () => {
 
   it("does NOT re-emit on echo (loop guard via lastEmittedUrl)", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -101,7 +101,7 @@ describe("URL query bridge — state↔URL integration", () => {
   });
 
   it("hydrates state from a URL via state.applyUrlQuery", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("createdAt")],
       queryOnMount: false,
     });
@@ -118,7 +118,7 @@ describe("URL query bridge — state↔URL integration", () => {
   });
 
   it("hydrating populates filterFields (union, not replace)", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("name")],
       queryOnMount: false,
     });
@@ -133,7 +133,7 @@ describe("URL query bridge — state↔URL integration", () => {
   });
 
   it("hydrating with $skip preserves the URL's page (does not resetPagination)", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status")],
       queryOnMount: false,
       limit: 50,
@@ -152,7 +152,7 @@ describe("URL query bridge — state↔URL integration", () => {
 
   it("does NOT emit URL during hydration (lastEmittedUrl primed)", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -169,7 +169,7 @@ describe("URL query bridge — state↔URL integration", () => {
 
   it("emits URL after hydrate when state diverges from the hydrated baseline", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -196,7 +196,7 @@ describe("URL query bridge — state↔URL integration", () => {
     // tolerant echo check, applyUrlQuery would treat its own write as a
     // foreign URL change and re-hydrate + scheduleQuery on every keystroke.
     const onUrlQueryChange = vi.fn();
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("name")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -229,7 +229,7 @@ describe("URL query bridge — state↔URL integration", () => {
     // even though they decode to the same URL, so applyUrlQuery's echo
     // guard missed the round-trip and scheduled a redundant query.
     const onUrlQueryChange = vi.fn();
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("profile.firstName")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -256,7 +256,7 @@ describe("URL query bridge — state↔URL integration", () => {
   });
 
   it("hydrating drops filter conditions on unknown fields", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status")],
       queryOnMount: false,
     });
@@ -275,7 +275,7 @@ describe("URL query bridge — state↔URL integration", () => {
 describe("URL query bridge — first-query gate via urlQueryReady", () => {
   it("skips initial query while urlQueryReady is false", async () => {
     const urlQueryReady = ref(false);
-    const { pagesFn } = mountTableState({
+    const { pagesFn } = startTableState({
       columns: [mockColumn("name")],
       queryOnMount: true,
       urlQueryReady,
@@ -288,7 +288,7 @@ describe("URL query bridge — first-query gate via urlQueryReady", () => {
 
   it("fires initial query when urlQueryReady flips to true", async () => {
     const urlQueryReady = ref(false);
-    const { pagesFn } = mountTableState({
+    const { pagesFn } = startTableState({
       columns: [mockColumn("name")],
       queryOnMount: true,
       urlQueryReady,
@@ -306,7 +306,7 @@ describe("URL query bridge — first-query gate via urlQueryReady", () => {
   it("composes hydrate + initial query into a single fetch", async () => {
     const urlQueryReady = ref(false);
     const onUrlQueryChange = vi.fn();
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("status")],
       queryOnMount: true,
       urlQueryReady,
@@ -333,7 +333,7 @@ describe("URL query bridge — first-query gate via urlQueryReady", () => {
     // deep-link query before `applyUrlQuery` overlays on top.
     const urlQueryReady = ref(false);
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("customer")],
       queryOnMount: true,
       urlQueryReady,
@@ -361,7 +361,7 @@ describe("URL query bridge — first-query gate via urlQueryReady", () => {
   it("URL deep-link overrides preset baseline at the field level (preset's other fields preserved)", async () => {
     const urlQueryReady = ref(false);
     const onUrlQueryChange = vi.fn();
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("status"), mockColumn("customer")],
       queryOnMount: true,
       urlQueryReady,
@@ -398,7 +398,7 @@ describe("URL query bridge — first-query gate via urlQueryReady", () => {
 describe("urlQuerySync — emit gating", () => {
   it("sorters: false omits $sort from emitted URL", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("createdAt")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -415,7 +415,7 @@ describe("urlQuerySync — emit gating", () => {
 
   it("pagination: false omits $skip from emitted URL but still triggers refetch", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("name")],
       queryOnMount: true,
       onUrlQueryChange,
@@ -438,7 +438,7 @@ describe("urlQuerySync — emit gating", () => {
 
   it("filters: ['status'] only emits status entries to URL", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("name")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -457,7 +457,7 @@ describe("urlQuerySync — emit gating", () => {
 
   it("search: false omits $search from emitted URL", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -474,7 +474,7 @@ describe("urlQuerySync — emit gating", () => {
 
 describe("urlQuerySync — hydrate gating", () => {
   it("filters: false leaves state.filters untouched on applyUrlQuery", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status")],
       queryOnMount: false,
       urlQuerySync: { filters: false },
@@ -489,7 +489,7 @@ describe("urlQuerySync — hydrate gating", () => {
   });
 
   it("sorters: false leaves state.sorters untouched on applyUrlQuery", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("createdAt")],
       queryOnMount: false,
       urlQuerySync: { sorters: false },
@@ -504,7 +504,7 @@ describe("urlQuerySync — hydrate gating", () => {
   });
 
   it("search: false leaves state.searchTerm at empty on applyUrlQuery", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name")],
       queryOnMount: false,
       urlQuerySync: { search: false },
@@ -519,7 +519,7 @@ describe("urlQuerySync — hydrate gating", () => {
   });
 
   it("pagination: false leaves state.pagination at default on applyUrlQuery", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status")],
       queryOnMount: false,
       limit: 50,
@@ -539,7 +539,7 @@ describe("urlQuerySync — hydrate gating", () => {
   });
 
   it("filters: ['status'] preserves non-allowlist filter state on hydrate", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("name")],
       queryOnMount: false,
       urlQuerySync: { filters: ["status"] },
@@ -560,7 +560,7 @@ describe("urlQuerySync — hydrate gating", () => {
   });
 
   it("sorters: ['createdAt'] replaces allowlist sorter; preserves non-allowlist", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("createdAt"), mockColumn("name")],
       queryOnMount: false,
       urlQuerySync: { sorters: ["createdAt"] },
@@ -591,7 +591,7 @@ describe("urlQuerySync — echo guard symmetry (no spurious refetch)", () => {
 
   it("sorters: false — feeding back emitted URL doesn't refetch", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("createdAt"), mockColumn("status")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -615,7 +615,7 @@ describe("urlQuerySync — echo guard symmetry (no spurious refetch)", () => {
 
   it("filters: ['status'] — feeding back emitted URL doesn't refetch", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("status"), mockColumn("name")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -640,7 +640,7 @@ describe("urlQuerySync — echo guard symmetry (no spurious refetch)", () => {
 
   it("pagination: false — feeding back emitted URL doesn't refetch", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("status")],
       queryOnMount: false,
       onUrlQueryChange,
@@ -674,7 +674,7 @@ describe("applyUrlQuery — merge vs replace (history restoration)", () => {
   // or sorter the user had just added — it stayed in state and in the query.
 
   it("replace clears a filter the URL omits (Back undoes an added filter)", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("customer")],
       queryOnMount: false,
     });
@@ -694,7 +694,7 @@ describe("applyUrlQuery — merge vs replace (history restoration)", () => {
   });
 
   it("merge (default) keeps a filter the URL omits — preset baseline survives", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("customer")],
       queryOnMount: false,
     });
@@ -716,7 +716,7 @@ describe("applyUrlQuery — merge vs replace (history restoration)", () => {
   });
 
   it("replace clears a sorter the URL omits and takes the URL's ordering", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name"), mockColumn("createdAt")],
       queryOnMount: false,
     });
@@ -736,7 +736,7 @@ describe("applyUrlQuery — merge vs replace (history restoration)", () => {
 
   it("replace with an empty query clears every synced aspect", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("createdAt")],
       queryOnMount: false,
       limit: 50,
@@ -767,7 +767,7 @@ describe("applyUrlQuery — merge vs replace (history restoration)", () => {
 
   it("replace leaves non-allowlisted filters alone (a private filter is not URL-clearable)", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("customer")],
       queryOnMount: false,
       urlQuerySync: { filters: ["status"] },
@@ -792,7 +792,7 @@ describe("applyUrlQuery — merge vs replace (history restoration)", () => {
 
   it("replace leaves non-allowlisted sorters alone", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name"), mockColumn("createdAt")],
       queryOnMount: false,
       urlQuerySync: { sorters: ["createdAt"] },
@@ -816,7 +816,7 @@ describe("applyUrlQuery — merge vs replace (history restoration)", () => {
 
   it("replace honours filters: false / sorters: false (nothing synced, nothing cleared)", async () => {
     const onUrlQueryChange = vi.fn();
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("createdAt")],
       queryOnMount: false,
       urlQuerySync: { filters: false, sorters: false },
@@ -841,7 +841,7 @@ describe("applyUrlQuery — merge vs replace (history restoration)", () => {
   });
 
   it("replace re-fetches with the narrowed filter set", async () => {
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("status"), mockColumn("customer")],
       queryOnMount: true,
     });
@@ -866,7 +866,7 @@ describe("applyUrlQuery — merge vs replace (history restoration)", () => {
 
 describe("applyUrlQuery — residual filter conditions", () => {
   it("never carries a condition on a client-owned column; reports it instead", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("name")],
       displayColumns: [{ key: "badge", label: "Badge" }],
       queryOnMount: false,
@@ -889,7 +889,7 @@ describe("applyUrlQuery — residual filter conditions", () => {
 
 describe("applyUrlQuery — hand-written links", () => {
   it("applies `status=in-progress` (a hyphenated value)", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("name")],
       queryOnMount: false,
       onUrlQueryChange: () => {},
@@ -901,7 +901,7 @@ describe("applyUrlQuery — hand-written links", () => {
   });
 
   it("reports a segment that does not parse and keeps the rest of the link", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("status"), mockColumn("name")],
       queryOnMount: false,
       onUrlQueryChange: () => {},

@@ -1,13 +1,17 @@
 import { describe, it, expect, vi } from "vitest";
-import { flushPromises } from "@vue/test-utils";
-import { deferredPages, mockColumn, mountTableState } from "./helpers";
+import {
+  deferredPages,
+  flushPromises,
+  mockColumn,
+  startTableState,
+} from "../__tests__/table-helpers";
 
 function setup(overrides?: {
   data?: Record<string, unknown>[];
   count?: number;
   pages?: ReturnType<typeof vi.fn>;
 }) {
-  return mountTableState({
+  return startTableState({
     columns: [mockColumn("name"), mockColumn("age")],
     data: overrides?.data,
     count: overrides?.count,

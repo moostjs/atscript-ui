@@ -1,7 +1,11 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
-import { deferredPages, mockColumn, mountTableState } from "./helpers";
+import {
+  deferredPages,
+  flushPromises,
+  mockColumn,
+  startTableState,
+} from "../__tests__/table-helpers";
 
 function setup(overrides?: {
   data?: Record<string, unknown>[];
@@ -9,7 +13,7 @@ function setup(overrides?: {
   pages?: ReturnType<typeof vi.fn>;
   blockQuery?: boolean;
 }) {
-  return mountTableState({
+  return startTableState({
     columns: [mockColumn("name"), mockColumn("age")],
     data: overrides?.data,
     count: overrides?.count,

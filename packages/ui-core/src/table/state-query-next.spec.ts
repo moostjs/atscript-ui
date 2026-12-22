@@ -1,9 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { flushPromises } from "@vue/test-utils";
-import { mountTableState, rows } from "./helpers";
+import { flushPromises, rows, startTableState } from "../__tests__/table-helpers";
 
 function setup(opts?: { blockQuery?: boolean; pages?: ReturnType<typeof vi.fn> }) {
-  return mountTableState({
+  return startTableState({
     data: rows(0, 50),
     count: 1000,
     pages: opts?.pages,

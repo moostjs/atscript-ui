@@ -1,25 +1,25 @@
 import { setDefaultClientFactory, type ColumnDef, type TableDef } from "@atscript/ui";
 import type { Client } from "@atscript/db-client";
 import { mount, type VueWrapper } from "@vue/test-utils";
-import { defineComponent, h, type Component, type MaybeRefOrGetter, type Slots } from "vue";
+import { defineComponent, h, type Component, type Slots } from "vue";
 import { vi } from "vitest";
 import {
   createStaticTableState,
   createTableState,
   provideTableContext,
-  type QueryFn,
 } from "../composables/use-table-state";
 import { provideCellLocale, type CellLocale } from "../composables/use-cell-locale";
 import type { ReactiveTableState, TAsCellTypeComponents, TAsTableControls } from "../types";
-import type { FilterExpr } from "@uniqu/core";
 import {
+  buildClient,
+  coreOptions,
   createMockClient,
   createMockMeta,
   mockColumn,
   mockTableDef,
   seedWindowCache,
+  type TableStateOptions,
 } from "../../../ui-core/src/__tests__/table-helpers";
-import type { SortControl } from "@atscript/ui";
 
 export {
   captureMainActions,
@@ -96,71 +96,13 @@ export function dragEvent(type: string, init: Partial<DragEvent> = {}) {
   return ev;
 }
 
-type MountTableStateOptions = {
-  /** The UI locale the client asks in (`TableContext.locale`, `createTableState`'s `locale`). */
-  locale?: string;
+interface MountTableStateOptions extends TableStateOptions {
   /** Runs in a parent's setup, above the table's — e.g. the app's `provideAsLocale`. */
   parentSetup?: () => void;
-  /** The table's client factory (`state.clientFactory`). */
-  clientFactory?: import("@atscript/ui").ClientFactory;
-  data?: Record<string, unknown>[];
-  count?: number;
-  pages?: ReturnType<typeof vi.fn>;
-  client?: Client;
-  columns?: ColumnDef[];
-  /**
-   * Server-returnable field paths that are NOT columns — models
-   * `@ui.table.exclude` fields valid as `selectWith` targets. Seeded into the
-   * def's `fetchableFields` without becoming columns.
-   */
-  fetchableExtra?: string[];
-  queryOnMount?: boolean;
-  blockSize?: number;
-  blockQuery?: boolean | (() => boolean);
-  forceFilters?: MaybeRefOrGetter<FilterExpr | undefined>;
-  forceSorters?: MaybeRefOrGetter<SortControl[] | undefined>;
-  alwaysSelected?: MaybeRefOrGetter<string[] | undefined>;
-  /** The IANA zone dates are read in (`createTableState`'s `query.timeZone`). */
-  timeZone?: MaybeRefOrGetter<string | undefined>;
-  weekStart?: MaybeRefOrGetter<number | undefined>;
-  /** Configured default for the runtime relevance flag. */
-  ignoreSortersWhenSearched?: boolean;
-  queryFn?: QueryFn;
-  /** The query fn orders the whole dataset itself (the in-memory provider). */
-  preSorted?: boolean;
-  /** URL bridge: gate first query until ref is `true`. */
-  urlQueryReady?: import("vue").Ref<boolean>;
-  /** URL bridge: fired with the serialized URL on every state-driven URL change. */
-  onUrlQueryChange?: (s: string) => void;
-  /** URL bridge: per-aspect opt-in/out. */
-  urlQuerySync?: import("@atscript/ui-table").UrlQuerySync;
-  /** Default page size — also used as the URL bridge's default items-per-page. */
-  limit?: number;
-  /** Selection options (notably `rowValueFn`). */
-  selection?: import("../composables/use-table-state").TableSelectionOptions;
-  /** Client-owned columns merged into the def's columns. */
-  displayColumns?: readonly import("@atscript/ui-table").DisplayColumnDef[];
-  /** The definition the table loads (`createTableDef(...)`). Default: `mockTableDef(columns)`. */
-  def?: TableDef;
   /** Skin-slot overrides provided with the table context (`TableContext.controls`). */
   controls?: TAsTableControls;
   /** Cell-type → component map provided with the table context (`TableContext.types`). */
   types?: TAsCellTypeComponents;
-};
-
-function buildClient(
-  opts: MountTableStateOptions = {},
-  defaults: { data: Record<string, unknown>[]; count: number },
-) {
-  const cols = opts.columns ?? [mockColumn("name")];
-  const fields = [...cols.map((c) => c.path), ...(opts.fetchableExtra ?? [])];
-  const mock = createMockClient({
-    meta: createMockMeta(fields),
-    data: opts.data ?? defaults.data,
-    count: opts.count ?? defaults.count,
-  });
-  if (opts.pages) mock.client.pages = opts.pages as never;
-  return { ...mock, columns: cols };
 }
 
 function mountWith(
@@ -174,28 +116,8 @@ function mountWith(
   const Table = defineComponent({
     setup() {
       const { state: s, internals } = createTableState({
+        ...coreOptions(opts),
         client: opts.client ?? client,
-        locale: opts.locale,
-        clientFactory: opts.clientFactory,
-        limit: opts.limit,
-        selection: opts.selection,
-        displayColumns: opts.displayColumns,
-        query: {
-          queryOnMount: opts.queryOnMount,
-          blockQuery: opts.blockQuery,
-          forceFilters: opts.forceFilters,
-          forceSorters: opts.forceSorters,
-          alwaysSelected: opts.alwaysSelected,
-          timeZone: opts.timeZone,
-          weekStart: opts.weekStart,
-          ignoreSortersWhenSearched: opts.ignoreSortersWhenSearched,
-          fn: opts.queryFn,
-          preSorted: opts.preSorted,
-          urlQueryReady: opts.urlQueryReady,
-          onUrlQueryChange: opts.onUrlQueryChange,
-          urlQuerySync: opts.urlQuerySync,
-        },
-        window: { blockSize: opts.blockSize },
       });
       state = s;
       initFn(internals, s);

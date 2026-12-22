@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-import { mockColumn, mountTableState } from "./helpers";
+import { mockColumn, startTableState } from "../__tests__/table-helpers";
 
 describe("ReactiveTableState — preset surface (no presetsHandle)", () => {
   it("exposes default Standard system preset and presetsAvailable=false", () => {
-    const { state } = mountTableState();
+    const { state } = startTableState();
     expect(state.preset.systemPresets.value).toHaveLength(1);
     expect(state.preset.systemPresets.value[0].id).toBe("sys:standard");
     expect(state.preset.available.value).toBe(false);
@@ -14,7 +14,7 @@ describe("ReactiveTableState — preset surface (no presetsHandle)", () => {
   });
 
   it("captureSnapshot reads state, gated by availablePresetAspects", () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name"), mockColumn("status")],
     });
     state.columnNames.value = ["name", "status"];
@@ -34,7 +34,7 @@ describe("ReactiveTableState — preset surface (no presetsHandle)", () => {
   });
 
   it("captureSnapshot mask intersects with availablePresetAspects", () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name")],
     });
     state.columnNames.value = ["name"];
@@ -46,7 +46,7 @@ describe("ReactiveTableState — preset surface (no presetsHandle)", () => {
   });
 
   it("applyPreset is pure batched mutation — does NOT call query()", async () => {
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("name"), mockColumn("status"), mockColumn("priority")],
       queryOnMount: false,
     });
@@ -66,7 +66,7 @@ describe("ReactiveTableState — preset surface (no presetsHandle)", () => {
   });
 
   it("applyPreset writes only the aspects the preset claims (per-aspect apply)", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("a"), mockColumn("b")],
     });
     state.columnNames.value = ["a", "b"];
@@ -88,7 +88,7 @@ describe("ReactiveTableState — preset surface (no presetsHandle)", () => {
   // `@atscript/ui` — excluded fields are never pushed as columns, so every
   // column the table knows about is part of the fallback set.
   it("applyPreset(sys:standard) with empty content falls back to all columns", async () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name"), mockColumn("status"), mockColumn("notes")],
     });
     state.preset.apply("sys:standard");
@@ -97,7 +97,7 @@ describe("ReactiveTableState — preset surface (no presetsHandle)", () => {
   });
 
   it("expandDefault for columns is all columns (snapshot expansion path)", () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name"), mockColumn("status")],
     });
     state.preset.activeId.value = "sys:standard";
@@ -111,7 +111,7 @@ describe("ReactiveTableState — preset surface (no presetsHandle)", () => {
   });
 
   it("a residual condition keeps the view dirty and applying the preset clears it", () => {
-    const { state } = mountTableState({
+    const { state } = startTableState({
       columns: [mockColumn("name"), mockColumn("status")],
     });
     state.preset.apply("sys:standard");
@@ -128,20 +128,20 @@ describe("ReactiveTableState — preset surface (no presetsHandle)", () => {
   });
 
   it("isDirty defaults to false when no active preset is set", () => {
-    const { state } = mountTableState();
+    const { state } = startTableState();
     expect(state.preset.activeId.value).toBeNull();
     expect(state.preset.isDirty.value).toBe(false);
   });
 
   it("canSaveActive is false for system presets", async () => {
-    const { state } = mountTableState();
+    const { state } = startTableState();
     state.preset.activeId.value = "sys:standard";
     await nextTick();
     expect(state.preset.canSaveActive.value).toBe(false);
   });
 
   it("save / saveAs / etc. throw when presets feature is not configured", async () => {
-    const { state } = mountTableState();
+    const { state } = startTableState();
     await expect(state.preset.saveActive()).rejects.toThrow(/presets feature/);
     await expect(state.preset.saveAs("X")).rejects.toThrow(/presets feature/);
     await expect(state.preset.rename("p1", "X")).rejects.toThrow(/presets feature/);
@@ -152,7 +152,7 @@ describe("ReactiveTableState — preset surface (no presetsHandle)", () => {
   });
 
   it("clearLocalDraft is a no-op when persistence is off", () => {
-    const { state } = mountTableState();
+    const { state } = startTableState();
     expect(() => state.preset.clearLocalDraft()).not.toThrow();
   });
 });

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { mountTableState, rows } from "./helpers";
+import { rows, startTableState } from "../__tests__/table-helpers";
 
 function setup(pages?: ReturnType<typeof vi.fn>, opts?: { blockQuery?: boolean }) {
-  const { state, pagesFn, client } = mountTableState({
+  const { state, pagesFn, client } = startTableState({
     data: [],
     count: 0,
     pages,

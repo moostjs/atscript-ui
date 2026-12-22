@@ -7,8 +7,8 @@ import {
   type ColumnDef,
   type MetaResponse,
 } from "@atscript/ui";
-import { hasCellBindings } from "@atscript/ui-core/table";
-import { mountTableState } from "./helpers";
+import { hasCellBindings } from "./cell-bindings";
+import { startTableState } from "../__tests__/table-helpers";
 
 function stringProp(meta?: Record<string, unknown>) {
   const h = defineAnnotatedType().designType("string");
@@ -45,7 +45,7 @@ function runResolver(
   row: Record<string, unknown>,
   rowIndex = 0,
 ) {
-  const { state } = mountTableState({ def });
+  const { state } = startTableState({ def });
   return state.cellBindings(row, column, rowIndex);
 }
 

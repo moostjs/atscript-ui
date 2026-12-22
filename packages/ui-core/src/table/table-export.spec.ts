@@ -1,9 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Uniquery } from "@uniqu/core";
-import type { Client } from "@atscript/db-client";
-import { useTableExport, downloadExport } from "../composables/use-table-export";
-import type { ReactiveTableState } from "../types";
-import { mockColumn, mountTableState, stubClient } from "./helpers";
+import { createTableExport, downloadExport } from "./table-export";
+import { mockColumn, startTableState } from "../__tests__/table-helpers";
 
 interface Recorded {
   query: Uniquery;
@@ -33,7 +31,7 @@ function setup(
     }
     return Promise.resolve({ data, count: total, page, itemsPerPage: size, pages: 1 });
   });
-  const { state } = mountTableState({
+  const { state } = startTableState({
     columns: opts.columns ?? [mockColumn("id"), mockColumn("name"), mockColumn("secret")],
     displayColumns: opts.displayColumns,
     queryFn,
@@ -41,15 +39,11 @@ function setup(
   return { state, seen, queryFn };
 }
 
-function ctxOf(state: ReactiveTableState) {
-  return { state, client: stubClient() as Client, controls: {} };
-}
-
-describe("useTableExport", () => {
+describe("createTableExport", () => {
   it("exports the visible columns in their display order and excludes hidden ones", async () => {
     const { state, seen } = setup();
     state.columnNames.value = ["name", "id"];
-    const { exportRows } = useTableExport(ctxOf(state));
+    const { exportRows } = createTableExport(state);
 
     const result = await exportRows({ format: "rows" });
 
@@ -61,7 +55,7 @@ describe("useTableExport", () => {
 
   it("exports an explicit column list in the given order", async () => {
     const { state } = setup();
-    const { exportRows } = useTableExport(ctxOf(state));
+    const { exportRows } = createTableExport(state);
     const result = await exportRows({ format: "rows", columns: ["secret", "id"] });
     expect(result.columnPaths).toEqual(["secret", "id"]);
     expect(result.format === "rows" && result.rows[0]).toEqual(["s0", 0]);
@@ -79,7 +73,7 @@ describe("useTableExport", () => {
       ],
     });
     state.columnNames.value = ["id"];
-    const { exportRows } = useTableExport(ctxOf(state));
+    const { exportRows } = createTableExport(state);
     // an export's own columns bring their text, also when they are not visible
     const result = await exportRows({ format: "rows", columns: ["name"] });
     expect(seen[0]!.query.controls!.$select).toEqual(["name", "secret"]);
@@ -90,7 +84,7 @@ describe("useTableExport", () => {
     const { state, seen } = setup();
     state.sorters.value = [{ field: "name", direction: "desc" }];
     state.searchTerm.value = "abc";
-    const { exportRows } = useTableExport(ctxOf(state));
+    const { exportRows } = createTableExport(state);
 
     await exportRows({ format: "rows" });
 
@@ -103,7 +97,7 @@ describe("useTableExport", () => {
   it("pages through every result and reports progress", async () => {
     const { state, seen } = setup({ total: 25 });
     const onProgress = vi.fn();
-    const { exportRows, exporting } = useTableExport(ctxOf(state));
+    const { exportRows, exporting } = createTableExport(state);
 
     const result = await exportRows({ format: "rows", pageSize: 10, onProgress });
 
@@ -121,7 +115,7 @@ describe("useTableExport", () => {
   it("aborts between pages and clears the in-flight flag", async () => {
     const { state, seen } = setup({ total: 100 });
     const controller = new AbortController();
-    const { exportRows, exporting } = useTableExport(ctxOf(state));
+    const { exportRows, exporting } = createTableExport(state);
     const promise = exportRows({
       format: "rows",
       pageSize: 10,
@@ -136,7 +130,7 @@ describe("useTableExport", () => {
   it("writes RFC 4180 CSV with a normalised filename", async () => {
     const { state } = setup({ total: 2 });
     state.columnNames.value = ["id", "name"];
-    const { exportRows } = useTableExport(ctxOf(state));
+    const { exportRows } = createTableExport(state);
 
     const result = await exportRows({ filename: "orders" });
 
@@ -148,7 +142,7 @@ describe("useTableExport", () => {
   it("lets per-column formatters win over the global one", async () => {
     const { state } = setup({ total: 1 });
     state.columnNames.value = ["id", "name"];
-    const { exportRows } = useTableExport(ctxOf(state));
+    const { exportRows } = createTableExport(state);
 
     const result = await exportRows({
       format: "rows",
@@ -162,7 +156,7 @@ describe("useTableExport", () => {
   it("escapes formula-looking cells unless told not to", async () => {
     const { state } = setup({ total: 1 });
     state.columnNames.value = ["name"];
-    const { exportRows } = useTableExport(ctxOf(state));
+    const { exportRows } = createTableExport(state);
 
     const escaped = await exportRows({ formatters: { name: () => "=SUM(A1)" } });
     expect(escaped.format === "csv" && escaped.csv).toContain("'=SUM(A1)");
@@ -177,7 +171,7 @@ describe("useTableExport", () => {
   it("passes the csv block through to the writer", async () => {
     const { state } = setup({ total: 1 });
     state.columnNames.value = ["id", "name"];
-    const { exportRows } = useTableExport(ctxOf(state));
+    const { exportRows } = createTableExport(state);
 
     const result = await exportRows({ csv: { delimiter: ";", bom: true } });
     expect(result.format === "csv" && result.csv).toBe("\uFEFFid;name\r\n0;n0\r\n");
@@ -186,7 +180,7 @@ describe("useTableExport", () => {
   it("leaves client-owned columns out of the default set unless a formatter fills them", async () => {
     const displayColumns = [{ key: "score", label: "Score" }];
     const { state } = setup({ total: 1, displayColumns });
-    const { exportRows } = useTableExport(ctxOf(state));
+    const { exportRows } = createTableExport(state);
 
     const bare = await exportRows({ format: "rows" });
     expect(bare.columnPaths).not.toContain("score");
@@ -205,7 +199,7 @@ describe("useTableExport", () => {
 
   it("refuses a second run while one is in flight", async () => {
     const { state } = setup({ total: 2 });
-    const { exportRows, exporting, progress } = useTableExport(ctxOf(state));
+    const { exportRows, exporting, progress } = createTableExport(state);
 
     const first = exportRows({ format: "rows" });
     expect(exporting.value).toBe(true);
@@ -220,7 +214,7 @@ describe("useTableExport", () => {
   it("never asks the server for $actions", async () => {
     const { state, seen } = setup({ total: 1 });
     state.includeActions.value = true;
-    const { exportRows } = useTableExport(ctxOf(state));
+    const { exportRows } = createTableExport(state);
     await exportRows({ format: "rows" });
     expect(seen[0]!.query.controls!.$actions).toBeUndefined();
   });

@@ -1,8 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { flushPromises } from "@vue/test-utils";
 import { createTableDef, type MetaResponse } from "@atscript/ui";
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
-import { mountTableStateDeferred } from "./helpers";
+import { flushPromises, startTableStateDeferred } from "../__tests__/table-helpers";
 
 /**
  * A view's host-computed field (`@db.compute.host`) is a read-only column: it
@@ -42,7 +41,7 @@ describe("buildCurrentQuery — host-computed columns", () => {
     const host = def.columns.find((c) => c.path === "ownerName")!;
     expect(host).toMatchObject({ sortable: false, filterable: false });
 
-    const { state, pagesFn, init } = mountTableStateDeferred({});
+    const { state, pagesFn, init } = startTableStateDeferred({});
     init(def);
     state.query();
     await flushPromises();

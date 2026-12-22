@@ -1,8 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
-import type { ReactiveTableState } from "../types";
-import { mountTableStateDeferred, rows } from "./helpers";
+import { flushPromises, rows, startTableStateDeferred } from "../__tests__/table-helpers";
+import type { ReactiveTableState } from "./types";
 
 const BLOCK = 15;
 const FILTER_DEBOUNCE_MS = 500;
@@ -33,8 +32,8 @@ function loaded(state: ReactiveTableState, from: number, to: number): boolean {
 }
 
 /** Mount a window-mode table whose viewport is measured before the first query lands. */
-async function mountWindow(pages: ReturnType<typeof vi.fn>, viewport: number) {
-  const mounted = mountTableStateDeferred({ pages, blockSize: BLOCK });
+async function startWindow(pages: ReturnType<typeof vi.fn>, viewport: number) {
+  const mounted = startTableStateDeferred({ pages, blockSize: BLOCK });
   mounted.state.viewportRowCount.value = viewport;
   mounted.init();
   await flushPromises();
@@ -44,7 +43,7 @@ async function mountWindow(pages: ReturnType<typeof vi.fn>, viewport: number) {
 describe("window mode — read-ahead after a query lands", () => {
   it("fills a viewport taller than a block without a scroll", async () => {
     const pages = server(() => 96);
-    const { state } = await mountWindow(pages, 23);
+    const { state } = await startWindow(pages, 23);
     // The first query's block (0–14), then the gap (15–29), which also
     // covers the read-ahead buffer (23–25).
     expect(pagesOf(pages)).toEqual([1, 2]);
@@ -55,7 +54,7 @@ describe("window mode — read-ahead after a query lands", () => {
 
   it("tops up the forward buffer past the gap once", async () => {
     const pages = server(() => 96);
-    const { state } = await mountWindow(pages, 28);
+    const { state } = await startWindow(pages, 28);
     // Viewport 0–27, buffer 28–30: the gap block ends at 29, so one more.
     expect(pagesOf(pages)).toEqual([1, 2, 3]);
     expect(loaded(state, 0, 31)).toBe(true);
@@ -66,7 +65,7 @@ describe("window mode — read-ahead after a query lands", () => {
   it("does the same after a filter change", async () => {
     let total = 96;
     const pages = server(() => total);
-    const { state } = await mountWindow(pages, 23);
+    const { state } = await startWindow(pages, 23);
     pages.mockClear();
 
     vi.useFakeTimers();
@@ -86,7 +85,7 @@ describe("window mode — read-ahead after a query lands", () => {
     // The server caps pages at 10 rows: rows 10–14 of every block never arrive.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const pages = server(() => 96, 10);
-    const { state } = await mountWindow(pages, 23);
+    const { state } = await startWindow(pages, 23);
     const calls = pages.mock.calls.length;
     await flushPromises();
     // Past the drag-release debounce, too.
@@ -113,7 +112,7 @@ describe("window mode — read-ahead after a query lands", () => {
         release = () => resolve(ok(q, page, size));
       });
     });
-    const { state } = await mountWindow(pages, 23);
+    const { state } = await startWindow(pages, 23);
     holdPage1 = true;
     state.query();
     await flushPromises();
@@ -143,7 +142,7 @@ describe("window mode — read-ahead after a query lands", () => {
         });
       });
       // Rows 0–14 loaded; the gap block (page 2) is still in flight.
-      const { state } = await mountWindow(pages, 23);
+      const { state } = await startWindow(pages, 23);
       expect(release).toBeDefined();
 
       // A jump far past the cache waits out the drag-release debounce (300ms).
@@ -166,7 +165,7 @@ describe("window mode — read-ahead after a query lands", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       const pages = server(() => 1000);
-      const { state } = await mountWindow(pages, 23);
+      const { state } = await startWindow(pages, 23);
       expect(pagesOf(pages)).toEqual([1, 2]);
       // A jump far past the cache, then back to cached rows before the
       // drag-release debounce (300ms) runs out.
@@ -187,7 +186,7 @@ describe("window mode — read-ahead after a query lands", () => {
     const pages = vi.fn((q: unknown, page: number, size: number) =>
       page === 2 ? Promise.reject(new Error("boom")) : ok(q, page, size),
     );
-    const { state } = await mountWindow(pages, 23);
+    const { state } = await startWindow(pages, 23);
     await flushPromises();
     expect(pagesOf(pages)).toEqual([1, 2]);
     expect(state.errorAt(20)).not.toBeNull();

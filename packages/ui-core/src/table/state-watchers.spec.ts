@@ -1,23 +1,23 @@
 import { describe, it, expect, vi } from "vitest";
-import { mount, flushPromises } from "@vue/test-utils";
-import { defineComponent, h, nextTick } from "vue";
-import { createTableState } from "../composables/use-table-state";
-import type { ReactiveTableState } from "../types";
+import { nextTick } from "vue";
 import {
   createMockClient,
   createMockMeta,
+  flushPromises,
   mockColumn,
   mockTableDef,
-  mountTableStateDeferred,
   rows,
-} from "./helpers";
+  startCore,
+  startTableStateDeferred,
+} from "../__tests__/table-helpers";
+import type { ReactiveTableState } from "./types";
 
 function setup(opts?: {
   queryOnMount?: boolean;
   initialFilters?: Record<string, never>;
   blockSize?: number;
 }) {
-  return mountTableStateDeferred({
+  return startTableStateDeferred({
     data: rows(0, 50),
     count: 1000,
     queryOnMount: opts?.queryOnMount,
@@ -27,7 +27,7 @@ function setup(opts?: {
 
 const FILTER_DEBOUNCE_MS = 500;
 
-describe("createTableState watchers", () => {
+describe("table state watchers", () => {
   describe("auto-bootstrap", () => {
     it("fires query exactly once when tableDef + columnNames non-empty AND queryOnMount !== false", async () => {
       const { state, init, pagesFn } = setup();
@@ -178,7 +178,7 @@ describe("createTableState watchers", () => {
       ignoreSortersWhenSearched?: boolean;
       forceSorters?: { field: string; direction: "asc" | "desc" }[];
     }) {
-      const mounted = mountTableStateDeferred({
+      const mounted = startTableStateDeferred({
         data: rows(0, 50),
         count: 1000,
         ignoreSortersWhenSearched: opts?.ignoreSortersWhenSearched,
@@ -404,20 +404,11 @@ describe("createTableState watchers", () => {
         data: rows(0, 50),
         count: 1000,
       });
-      let state2!: ReactiveTableState;
-      mount(
-        defineComponent({
-          setup() {
-            const { state: s, internals } = createTableState({
-              client: mock.client,
-              query: { queryOnMount: true },
-            });
-            state2 = s;
-            internals.init(mockTableDef([mockColumn("a"), mockColumn("b")]));
-            return () => h("div");
-          },
-        }),
-      );
+      const { state: state2, internals } = startCore({
+        client: mock.client,
+        query: { queryOnMount: true },
+      });
+      internals.init(mockTableDef([mockColumn("a"), mockColumn("b")]));
       await flushPromises();
       mock.pagesFn.mockClear();
       // Reorder — same set, different order.
@@ -433,22 +424,13 @@ describe("createTableState watchers", () => {
         data: rows(0, 50),
         count: 1000,
       });
-      let state2!: ReactiveTableState;
-      mount(
-        defineComponent({
-          setup() {
-            const { state: s, internals } = createTableState({
-              client: mock.client,
-              query: { queryOnMount: true },
-            });
-            state2 = s;
-            // External columnNames seeding to start with "a","b" only.
-            s.columnNames.value = ["a", "b"];
-            internals.init(mockTableDef([mockColumn("a"), mockColumn("b"), mockColumn("c")]));
-            return () => h("div");
-          },
-        }),
-      );
+      const { state: state2, internals } = startCore({
+        client: mock.client,
+        query: { queryOnMount: true },
+      });
+      // External columnNames seeding to start with "a","b" only.
+      state2.columnNames.value = ["a", "b"];
+      internals.init(mockTableDef([mockColumn("a"), mockColumn("b"), mockColumn("c")]));
       await flushPromises();
       mock.pagesFn.mockClear();
       state2.columnNames.value = ["a", "b", "c"];
@@ -515,19 +497,12 @@ describe("createTableState watchers", () => {
       } as never;
       let state!: ReactiveTableState;
       let initRef!: () => void;
-      mount(
-        defineComponent({
-          setup() {
-            const { state: s, internals } = createTableState({
-              client,
-              window: { blockSize: opts?.blockSize },
-            });
-            state = s;
-            initRef = () => internals.init(mockTableDef([mockColumn("name")]));
-            return () => h("div");
-          },
-        }),
-      );
+      const { state: s, internals } = startCore({
+        client,
+        window: { blockSize: opts?.blockSize },
+      });
+      state = s;
+      initRef = () => internals.init(mockTableDef([mockColumn("name")]));
       return { state, init: initRef, pagesFn };
     }
 

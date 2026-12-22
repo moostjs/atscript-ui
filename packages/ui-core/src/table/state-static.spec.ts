@@ -1,22 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { flushPromises } from "@vue/test-utils";
-import { createStaticTableState } from "../composables/use-table-state";
-import type { ReactiveTableState } from "../types";
-import { mockColumn, mountSetup } from "./helpers";
+import { flushPromises, mockColumn, startStaticCore } from "../__tests__/table-helpers";
+import type { ReactiveTableState } from "./types";
 
 function setupStatic(rows: Record<string, unknown>[], searchPaths?: string[]): ReactiveTableState {
-  return mountSetup(() => {
-    const { state } = createStaticTableState({
-      rows,
-      columns: [mockColumn("label", { sortable: true, filterable: false })],
-      searchPaths,
-      selection: { rowValueFn: (r) => r.id },
-    });
-    return state;
+  return startStaticCore({
+    rows,
+    columns: [mockColumn("label", { sortable: true, filterable: false })],
+    searchPaths,
+    selection: { rowValueFn: (r) => r.id },
   });
 }
 
-describe("createStaticTableState", () => {
+describe("createStaticTableCore", () => {
   it("populates tableDef synchronously without a network fetcher", () => {
     const state = setupStatic([{ id: "a", label: "Alpha" }]);
     expect(state.loadingMetadata.value).toBe(false);
@@ -91,31 +86,28 @@ describe("createStaticTableState", () => {
   });
 });
 
-describe("createStaticTableState — remote pages", () => {
+describe("createStaticTableCore — remote pages", () => {
   it("takes each page (and its count) from `remote` instead of slicing rows; passes the search term", async () => {
     const seen: Array<[string, number, number]> = [];
-    const state = mountSetup(() => {
-      const { state } = createStaticTableState({
-        rows: [],
-        columns: [mockColumn("label", { sortable: false, filterable: false })],
-        searchPaths: ["label"],
-        limit: 2,
-        selection: { rowValueFn: (r) => r.id },
-        remote: async ({ searchTerm }, page, size) => {
-          seen.push([searchTerm, page, size]);
-          return {
-            data: [
-              { id: "a", label: `A:${searchTerm}` },
-              { id: "b", label: "B" },
-            ],
-            count: 3,
-            page,
-            itemsPerPage: size,
-            pages: 2,
-          };
-        },
-      });
-      return state;
+    const state = startStaticCore({
+      rows: [],
+      columns: [mockColumn("label", { sortable: false, filterable: false })],
+      searchPaths: ["label"],
+      limit: 2,
+      selection: { rowValueFn: (r) => r.id },
+      remote: async ({ searchTerm }, page, size) => {
+        seen.push([searchTerm, page, size]);
+        return {
+          data: [
+            { id: "a", label: `A:${searchTerm}` },
+            { id: "b", label: "B" },
+          ],
+          count: 3,
+          page,
+          itemsPerPage: size,
+          pages: 2,
+        };
+      },
     });
     await flushPromises();
     expect(seen[0]).toEqual(["", 1, 2]);

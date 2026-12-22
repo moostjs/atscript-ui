@@ -1,8 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { flushPromises } from "@vue/test-utils";
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import { createTableDef } from "@atscript/ui";
-import { mockColumn, mountTableState, mountTableStateDeferred } from "./helpers";
+import {
+  flushPromises,
+  mockColumn,
+  startTableState,
+  startTableStateDeferred,
+} from "../__tests__/table-helpers";
 
 /**
  * `selectWith` / `alwaysSelected` harvesting in `buildCurrentQuery`. The gate
@@ -19,7 +23,7 @@ describe("buildCurrentQuery selectWith / alwaysSelected", () => {
   it("unions a visible column's selectWith dep into $select", async () => {
     // Deps must resolve to paths present in `fetchableFields` — model them as
     // excluded (fetchable-but-not-column) sibling fields.
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [
         mockColumn("fullName", { selectWith: ["firstName", "lastName"] }),
         mockColumn("age"),
@@ -34,7 +38,7 @@ describe("buildCurrentQuery selectWith / alwaysSelected", () => {
   it("includes a @ui.table.exclude dep (gate uses fetchableFields, not columns)", async () => {
     // `avatar` is excluded so it never becomes a column / enters columnNames,
     // but it IS in `fetchableFields` — so the gate admits it as a selectWith dep.
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("name", { selectWith: ["avatar"] })],
       fetchableExtra: ["avatar"],
     });
@@ -51,7 +55,7 @@ describe("buildCurrentQuery selectWith / alwaysSelected", () => {
     // `secret` is declared as a dep but is NOT among fetchableFields —
     // simulating meta the caller's access scope narrowed away. It must not
     // leak into $select.
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("name", { selectWith: ["secret"] }), mockColumn("age")],
     });
     state.query();
@@ -62,7 +66,7 @@ describe("buildCurrentQuery selectWith / alwaysSelected", () => {
   });
 
   it("drops selectWith deps when their owning column is toggled out", async () => {
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("fullName", { selectWith: ["firstName"] }), mockColumn("age")],
       fetchableExtra: ["firstName"],
     });
@@ -82,7 +86,7 @@ describe("buildCurrentQuery selectWith / alwaysSelected", () => {
   });
 
   it("unions alwaysSelected paths into $select and gates absent ones", async () => {
-    const { state, pagesFn } = mountTableState({
+    const { state, pagesFn } = startTableState({
       columns: [mockColumn("name")],
       // `tenant` is fetchable (excluded field) → kept; `missing` is absent → gated out.
       fetchableExtra: ["tenant"],
@@ -127,7 +131,7 @@ describe("buildCurrentQuery selectWith / alwaysSelected", () => {
       fields: Object.fromEntries(paths.map((p) => [p, { sortable: true, filterable: true }])),
       type: serializeAnnotatedType(type as never),
     });
-    const { state, pagesFn, init } = mountTableStateDeferred({});
+    const { state, pagesFn, init } = startTableStateDeferred({});
     init(def);
     state.columnNames.value = ["id", "price.amount", "weight"];
     state.query();

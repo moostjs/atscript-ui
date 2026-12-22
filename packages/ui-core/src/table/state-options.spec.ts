@@ -1,26 +1,20 @@
 import { describe, it, expect, vi } from "vitest";
-import { mount, flushPromises } from "@vue/test-utils";
-import { defineComponent, h } from "vue";
-import { createTableState } from "../composables/use-table-state";
-import type { ReactiveTableState } from "../types";
-import { createMockClient, createMockMeta, mockColumn, mockTableDef } from "./helpers";
+import {
+  createMockClient,
+  createMockMeta,
+  flushPromises,
+  mockColumn,
+  mockTableDef,
+  startCore,
+} from "../__tests__/table-helpers";
 
-function setup(options: Parameters<typeof createTableState>[0]) {
-  let state!: ReactiveTableState;
-  mount(
-    defineComponent({
-      setup() {
-        const { state: s, internals } = createTableState(options);
-        state = s;
-        internals.init(mockTableDef([mockColumn("name")]));
-        return () => h("div");
-      },
-    }),
-  );
+function setup(options: Parameters<typeof startCore>[0]) {
+  const { state, internals } = startCore(options);
+  internals.init(mockTableDef([mockColumn("name")]));
   return state;
 }
 
-describe("createTableState options", () => {
+describe("table options", () => {
   it("forceFilters AND-merged into every fetch", async () => {
     const mock = createMockClient({ meta: createMockMeta(["name"]), data: [], count: 0 });
     const state = setup({

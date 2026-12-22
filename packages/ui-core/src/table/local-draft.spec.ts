@@ -1,13 +1,9 @@
 import type { PresetSnapshot } from "@atscript/ui-table";
-import { flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, h, ref } from "vue";
+import { ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  useLocalDraft,
-  type StorageLike,
-  type UseLocalDraftReturn,
-} from "../composables/use-local-draft";
+import { createLocalDraft, type StorageLike } from "./local-draft";
+import { flushPromises } from "../__tests__/table-helpers";
 
 class MemoryStorage implements StorageLike {
   private map = new Map<string, string>();
@@ -30,35 +26,25 @@ class MemoryStorage implements StorageLike {
 
 const ALL_ASPECTS = ["columns", "filters", "filterOps", "sorters", "itemsPerPage"] as const;
 
-function setupComposable(opts: {
+function setup(opts: {
   enabled: boolean;
   storage: MemoryStorage;
   current?: () => PresetSnapshot;
   preset?: () => PresetSnapshot;
   debounceMs?: number;
-  scope?: import("vue").Ref<string | undefined>;
+  scope?: import("../reactivity").Ref<string | undefined>;
 }) {
-  let captured: UseLocalDraftReturn | null = null;
-  const Cmp = defineComponent({
-    setup() {
-      const draft = useLocalDraft({
-        app: "demo",
-        tableKey: "products",
-        enabled: opts.enabled,
-        availableAspects: ALL_ASPECTS,
-        storage: opts.storage,
-        debounceMs: opts.debounceMs ?? 0,
-        scope: opts.scope,
-      });
-      captured = draft;
-      if (opts.current && opts.preset) {
-        draft.watchAndPersist(opts.current, opts.preset);
-      }
-      return () => h("div");
-    },
+  const draft = createLocalDraft({
+    app: "demo",
+    tableKey: "products",
+    enabled: opts.enabled,
+    availableAspects: ALL_ASPECTS,
+    storage: opts.storage,
+    debounceMs: opts.debounceMs ?? 0,
+    scope: opts.scope,
   });
-  const wrapper = mount(Cmp);
-  return { wrapper, draft: captured as unknown as UseLocalDraftReturn };
+  if (opts.current && opts.preset) draft.watchAndPersist(opts.current, opts.preset);
+  return { draft };
 }
 
 beforeEach(() => {
@@ -68,14 +54,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("useLocalDraft.hydrate", () => {
+describe("createLocalDraft.hydrate", () => {
   it("returns the applied snapshot unchanged when disabled", () => {
     const storage = new MemoryStorage();
     storage.setItem(
       "as-table-draft:demo:products",
       JSON.stringify({ columns: { columnNames: ["x"] } }),
     );
-    const { draft } = setupComposable({ enabled: false, storage });
+    const { draft } = setup({ enabled: false, storage });
     const out = draft.hydrate({ columns: { columnNames: ["a", "b"] } });
     expect(out).toEqual({ columns: { columnNames: ["a", "b"] } });
   });
@@ -86,7 +72,7 @@ describe("useLocalDraft.hydrate", () => {
       "as-table-draft:demo:products",
       JSON.stringify({ columns: { columnNames: ["x", "y"] } }),
     );
-    const { draft } = setupComposable({ enabled: true, storage });
+    const { draft } = setup({ enabled: true, storage });
     const out = draft.hydrate({
       columns: { columnNames: ["a", "b"] },
       filters: ["status"],
@@ -100,7 +86,7 @@ describe("useLocalDraft.hydrate", () => {
   it("returns input unchanged when storage entry is empty draft", () => {
     const storage = new MemoryStorage();
     storage.setItem("as-table-draft:demo:products", "{}");
-    const { draft } = setupComposable({ enabled: true, storage });
+    const { draft } = setup({ enabled: true, storage });
     const out = draft.hydrate({ columns: { columnNames: ["a"] } });
     expect(out).toEqual({ columns: { columnNames: ["a"] } });
   });
@@ -109,19 +95,19 @@ describe("useLocalDraft.hydrate", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const storage = new MemoryStorage();
     storage.setItem("as-table-draft:demo:products", "{not json");
-    const { draft } = setupComposable({ enabled: true, storage });
+    const { draft } = setup({ enabled: true, storage });
     const out = draft.hydrate({ columns: { columnNames: ["a"] } });
     expect(out).toEqual({ columns: { columnNames: ["a"] } });
     expect(warn).toHaveBeenCalled();
   });
 });
 
-describe("useLocalDraft.watchAndPersist", () => {
+describe("createLocalDraft.watchAndPersist", () => {
   it("debounces writes to localStorage", async () => {
     const storage = new MemoryStorage();
     const current = ref<PresetSnapshot>({ columns: { columnNames: ["a"] } });
     const preset = ref<PresetSnapshot>({ columns: { columnNames: ["a", "b"] } });
-    setupComposable({
+    setup({
       enabled: true,
       storage,
       current: () => current.value,
@@ -156,7 +142,7 @@ describe("useLocalDraft.watchAndPersist", () => {
     );
     const current = ref<PresetSnapshot>({ columns: { columnNames: ["a"] } });
     const preset = ref<PresetSnapshot>({ columns: { columnNames: ["a", "b"] } });
-    setupComposable({
+    setup({
       enabled: true,
       storage,
       current: () => current.value,
@@ -186,7 +172,7 @@ describe("useLocalDraft.watchAndPersist", () => {
       filterOps: { status: [{ type: "eq", value: ["active"] }] },
     });
     const preset = ref<PresetSnapshot>({ columns: { columnNames: ["b"] } });
-    setupComposable({
+    setup({
       enabled: true,
       storage,
       current: () => current.value,
@@ -207,11 +193,11 @@ describe("useLocalDraft.watchAndPersist", () => {
   });
 });
 
-describe("useLocalDraft.clear", () => {
+describe("createLocalDraft.clear", () => {
   it("removes the entry", () => {
     const storage = new MemoryStorage();
     storage.setItem("as-table-draft:demo:products", "{}");
-    const { draft } = setupComposable({ enabled: true, storage });
+    const { draft } = setup({ enabled: true, storage });
     draft.clear();
     expect(storage.has("as-table-draft:demo:products")).toBe(false);
   });
@@ -219,12 +205,12 @@ describe("useLocalDraft.clear", () => {
 
 // Regression: the draft key had no identity in it, so on a shared browser a
 // different signed-in user restored the previous user's draft.
-describe("useLocalDraft — scope", () => {
+describe("createLocalDraft — scope", () => {
   const snapshot: PresetSnapshot = { filters: ["status"] };
 
   it("keeps the unscoped key when no scope is given", () => {
     const storage = new MemoryStorage();
-    const { draft } = setupComposable({ enabled: true, storage });
+    const { draft } = setup({ enabled: true, storage });
     draft.watchAndPersist(
       () => snapshot,
       () => ({}),
@@ -239,8 +225,8 @@ describe("useLocalDraft — scope", () => {
     storage.setItem("as-table-draft:demo:alice:products", JSON.stringify({ filters: ["a"] }));
     storage.setItem("as-table-draft:demo:bob:products", JSON.stringify({ filters: ["b"] }));
 
-    const alice = setupComposable({ enabled: true, storage, scope: ref("alice") });
-    const bob = setupComposable({ enabled: true, storage, scope: ref("bob") });
+    const alice = setup({ enabled: true, storage, scope: ref("alice") });
+    const bob = setup({ enabled: true, storage, scope: ref("bob") });
 
     expect(alice.draft.hydrate({})).toEqual({ filters: ["a"] });
     expect(bob.draft.hydrate({})).toEqual({ filters: ["b"] });
@@ -253,7 +239,7 @@ describe("useLocalDraft — scope", () => {
     storage.setItem("as-table-draft:demo:alice:products", JSON.stringify({ filters: ["a"] }));
     storage.setItem("as-table-draft:demo:bob:products", JSON.stringify({ filters: ["b"] }));
     const scope = ref<string | undefined>("alice");
-    const { draft } = setupComposable({ enabled: true, storage, scope });
+    const { draft } = setup({ enabled: true, storage, scope });
 
     expect(draft.hydrate({})).toEqual({ filters: ["a"] });
     scope.value = "bob";
@@ -264,7 +250,7 @@ describe("useLocalDraft — scope", () => {
     const storage = new MemoryStorage();
     const scope = ref<string | undefined>("alice");
     const current = ref<PresetSnapshot>({});
-    const { draft } = setupComposable({
+    const { draft } = setup({
       enabled: true,
       storage,
       scope,
@@ -300,7 +286,7 @@ describe("useLocalDraft — scope", () => {
     const storage = new MemoryStorage();
     const scope = ref<string | undefined>("alice");
     const current = ref<PresetSnapshot>({});
-    setupComposable({
+    setup({
       enabled: true,
       storage,
       scope,
@@ -330,7 +316,7 @@ describe("useLocalDraft — scope", () => {
     );
     const scope = ref<string | undefined>("alice");
     const current = ref<PresetSnapshot>({});
-    setupComposable({
+    setup({
       enabled: true,
       storage,
       scope,

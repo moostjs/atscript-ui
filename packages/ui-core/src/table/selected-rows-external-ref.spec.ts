@@ -1,23 +1,19 @@
 import { describe, it, expect } from "vitest";
 import { nextTick, ref, type Ref } from "vue";
-import { createTableState } from "../composables/use-table-state";
-import { useTableSelection, type SelectionPersistence } from "../composables/use-table-selection";
-import type { ReactiveTableState } from "../types";
-import { mountSetup, stubClient } from "./helpers";
+import { createTableSelection, type SelectionPersistence } from "./selection-persistence";
+import { startCore, stubClient } from "../__tests__/table-helpers";
 
 function setup(opts: { selectedRows?: Ref<unknown[]>; persistence?: SelectionPersistence }) {
-  return mountSetup<ReactiveTableState>(() => {
-    const { state } = createTableState({
-      client: stubClient(),
-      query: { queryOnMount: false },
-      selection: {
-        rowValueFn: (r) => r.id,
-        selectedRows: opts.selectedRows,
-      },
-    });
-    useTableSelection(state, { mode: opts.persistence ?? "trim" });
-    return state;
+  const { state } = startCore({
+    client: stubClient(),
+    query: { queryOnMount: false },
+    selection: {
+      rowValueFn: (r) => r.id,
+      selectedRows: opts.selectedRows,
+    },
   });
+  createTableSelection(state, { mode: opts.persistence ?? "trim" }).start();
+  return state;
 }
 
 describe("selectedRows external ref", () => {
