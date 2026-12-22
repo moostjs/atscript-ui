@@ -6,11 +6,11 @@ catalog:
   "@aooth/arbac": ^0.2.69
   "@aooth/arbac-moost": ^0.2.69
   "@atscript/core": ^0.2.48
-  "@atscript/db": ^0.1.231
-  "@atscript/db-client": ^0.1.231
-  "@atscript/db-sql-tools": ^0.1.231
-  "@atscript/db-sqlite": ^0.1.231
-  "@atscript/moost-db": ^0.1.231
+  "@atscript/db": ^0.1.232
+  "@atscript/db-client": ^0.1.232
+  "@atscript/db-sql-tools": ^0.1.232
+  "@atscript/db-sqlite": ^0.1.232
+  "@atscript/moost-db": ^0.1.232
   "@atscript/moost-validator": ^0.2.48
   "@atscript/typescript": ^0.2.48
   "@iconify/utils": ^3.1.3
@@ -23,8 +23,8 @@ catalog:
   "@tanstack/vue-virtual": ^3.13.26
   "@tsdown/css": 0.23.10
   "@types/node": ^24
-  "@uniqu/core": ^0.6.0
-  "@uniqu/url": ^0.6.0
+  "@uniqu/core": ^0.6.1
+  "@uniqu/url": ^0.6.1
   "@unocss/cli": ^66.7.0
   "@unocss/preset-icons": ^66.7.0
   "@unocss/reset": ^66.7.0
