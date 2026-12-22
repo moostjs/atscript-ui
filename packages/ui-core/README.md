@@ -12,6 +12,8 @@ Reactive state and behaviour shared by the atscript-ui framework packages.
 
 Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. It is installed with the packages that use it, such as [`@atscript/vue-form`](../vue-form): apps import from those.
 
+The state is built on the reactivity of [Vue](https://vuejs.org), so `vue` is a peer dependency. In a Vue app it is the app's own copy: with a second one, changes would not reach the app's views.
+
 ## License
 
 MIT © Artem Maltsev
