@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createQrCode } from "@atscript/ui-core/aooth";
-import { computed, onUnmounted } from "vue";
+import { computed, onScopeDispose } from "vue";
 import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
 
@@ -34,7 +34,7 @@ const qrCode = createQrCode({
   load: () => import("qrcode"),
   t,
 });
-onUnmounted(qrCode.start());
+onScopeDispose(qrCode.start());
 const { svg, secret, error } = qrCode;
 </script>
 

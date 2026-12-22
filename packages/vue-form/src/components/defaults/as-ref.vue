@@ -10,7 +10,7 @@ import {
   ComboboxViewport,
 } from "reka-ui";
 import { createRefPicker } from "@atscript/ui-core/form";
-import { onUnmounted, ref } from "vue";
+import { onScopeDispose, ref } from "vue";
 import { useValueHelpEnvironment } from "../../composables/use-as-value-help";
 import { useFieldScope, useFormHandle } from "../../composables/use-form-context";
 import type { TAsComponentProps, TAsRefSlotProps } from "../types";
@@ -28,7 +28,7 @@ defineSlots<{
 
 const env = useValueHelpEnvironment();
 const picker = createRefPicker(useFormHandle(), useFieldScope(), props, env);
-onUnmounted(picker.start());
+onScopeDispose(picker.start());
 const { help, open, fallback, ready, selectedKey, rowKey, rowCode, rowText, pickRow } = picker;
 // `inputText` is bound so "×" can empty it: the cancel primitive only writes the element,
 // which the next render of the input would undo.

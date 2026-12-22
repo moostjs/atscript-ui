@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { createCopyText } from "@atscript/ui-core/aooth";
-import { computed, onUnmounted } from "vue";
+import { computed, onScopeDispose } from "vue";
 import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
 
@@ -26,7 +26,7 @@ const text = computed<string>(
 );
 
 const copyText = createCopyText(() => text.value, t);
-onUnmounted(copyText.start());
+onScopeDispose(copyText.start());
 const { copied, error, copy } = copyText;
 
 function onFocus(e: FocusEvent) {

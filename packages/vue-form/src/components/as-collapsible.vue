@@ -5,7 +5,7 @@ export default { inheritAttrs: false };
 </script>
 
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount } from "vue";
+import { computed, inject, onScopeDispose } from "vue";
 import { createSection } from "@atscript/ui-core/form";
 import {
   DESCENDANT_ERROR_COUNTS_KEY,
@@ -55,7 +55,7 @@ const section = createSection(
   inject(DESCENDANT_ERROR_COUNTS_KEY, undefined),
 );
 // During setup, so a server renders the section as open as the browser does.
-onBeforeUnmount(section.start());
+onScopeDispose(section.start());
 const { isOpen, errorCount } = section;
 
 // Native `<details>` toggle event also fires when browser find-in-page

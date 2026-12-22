@@ -1,5 +1,5 @@
 import { createEditingHold, type EditingHold } from "@atscript/ui-core/form";
-import { inject, onBeforeUnmount, provide, ref, type InjectionKey, type Ref } from "vue";
+import { inject, onScopeDispose, provide, ref, type InjectionKey, type Ref } from "vue";
 
 /**
  * Where the input rows of a container report that focus is in them (`createEditingHold`).
@@ -26,6 +26,6 @@ export function useEditingHold(): EditingHold {
   const container = inject(EDITING_HOLD_KEY, undefined);
   provide(EDITING_HOLD_KEY, undefined);
   const hold = createEditingHold(container);
-  onBeforeUnmount(hold.start());
+  onScopeDispose(hold.start());
   return hold;
 }

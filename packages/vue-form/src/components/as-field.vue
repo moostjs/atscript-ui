@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="TFormData = any, TFormContext = any">
 import { resolveComponent, type FormFieldDef } from "@atscript/ui";
 import { createFieldModel } from "@atscript/ui-core/form";
-import { computed, inject, onUnmounted, provide, useId, type Component } from "vue";
+import { computed, inject, onScopeDispose, provide, useId, type Component } from "vue";
 import {
   ACTION_HANDLER_KEY,
   COMPONENTS_KEY,
@@ -51,7 +51,7 @@ const model = createFieldModel(
     hideRootTitle: inject(HIDE_ROOT_TITLE_KEY, false),
   },
 );
-onUnmounted(model.start());
+onScopeDispose(model.start());
 const { fixed, shown, error, isDirty, ariaDescribedBy, scope } = model;
 
 // For what the field renders. A leaf field stays at its own position.
