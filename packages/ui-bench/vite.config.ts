@@ -6,5 +6,6 @@ import { defineConfig } from "vite";
 // their built `dist/` folders (package.json `exports`), like any consumer.
 export default defineConfig({
   server: { port: Number(process.env.PORT ?? 3300) },
-  plugins: [UnoCSS(), vue()],
+  // `as any`: comparing the plugin types can exceed TypeScript's depth limit.
+  plugins: [UnoCSS() as any, vue()],
 });
