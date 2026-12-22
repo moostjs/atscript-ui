@@ -1,4 +1,9 @@
-export { createArrayField, type ArrayField, type UseAsArrayReturn } from "./form/array-field";
+export {
+  createArrayField,
+  type ArrayField,
+  type ArrayFieldStart,
+  type UseAsArrayReturn,
+} from "./form/array-field";
 export {
   createChildFields,
   createVisibleFields,
@@ -48,7 +53,7 @@ export {
   type RenderedField,
   type UseAsFieldReturn,
 } from "./form/field";
-export { createFieldAccess, isLocked, type FieldAccess } from "./form/field-access";
+export { createFieldAccess, isLocked, LEFT_ROW, type FieldAccess } from "./form/field-access";
 export {
   createFieldModel,
   type FieldModel,
@@ -61,9 +66,13 @@ export { createFieldData, fieldDisplayText, type UseAsDataReturn } from "./form/
 export {
   createEditingHold,
   createFieldShell,
+  fieldShellView,
   type EditingHold,
   type FieldShell,
   type FieldShellProps,
+  type FieldShellState,
+  type FieldShellView,
+  type FocusLeave,
 } from "./form/field-shell";
 export {
   createBusyFocus,
@@ -134,6 +143,7 @@ export {
   type UseAsValueHelpStatus,
   type ValueHelp,
   type ValueHelpEnvironment,
+  type ValueHelpStart,
 } from "./form/value-help";
 export { createValueHelpOptions, type ValueHelpOptionList } from "./form/value-help-options";
 export type { Unit } from "./reactivity";

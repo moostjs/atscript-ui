@@ -20,6 +20,22 @@ describe("createAppTexts", () => {
   });
 });
 
+describe("createAppTexts, its revision", () => {
+  it("is another one after a switch of the locale and after served texts", () => {
+    const locale = ref("en");
+    const { texts, revision } = createAppTexts({ locale: () => locale.value });
+    const first = revision.value;
+    texts.t("UI_CANCEL");
+    expect(revision.value).toBe(first);
+    locale.value = "de";
+    const second = revision.value;
+    expect(second).not.toBe(first);
+    texts.merge("de", { UI_CANCEL: "Abbrechen" });
+    expect(revision.value).not.toBe(second);
+    expect(texts.t("UI_CANCEL")).toBe("Abbrechen");
+  });
+});
+
 describe("createUiLocaleKey", () => {
   it("follows the texts' locale and `setUiLocale` while started, and catches up on a start", async () => {
     const locale = ref("en");

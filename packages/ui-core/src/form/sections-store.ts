@@ -25,6 +25,13 @@ export interface AsNestedSectionsStore {
   allOpen: () => boolean;
 }
 
+const defaults = new WeakMap<AsNestedSectionsStore, () => boolean>();
+
+/** Whether a section that appears now starts open in `store`. */
+export function opensByDefault(store: AsNestedSectionsStore): boolean {
+  return defaults.get(store)?.() ?? false;
+}
+
 /**
  * `defaultOpen`: a section starts open when it appears — also one that appears later
  * (an added optional object, a switched variant).
@@ -37,7 +44,7 @@ export function createNestedSectionsStore(
   const open = ref<Set<string>>(new Set());
   const registered = ref<Set<string>>(new Set());
 
-  return {
+  const store: AsNestedSectionsStore = {
     open,
     register(id) {
       registered.value.add(id);
@@ -70,4 +77,6 @@ export function createNestedSectionsStore(
       return open.value.size === registered.value.size;
     },
   };
+  defaults.set(store, () => !!toValue(options.defaultOpen));
+  return store;
 }

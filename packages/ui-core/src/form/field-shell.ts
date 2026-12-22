@@ -1,6 +1,9 @@
 import { formatIndexedLabelParts, isTriState, type TOptionalMode } from "@atscript/ui";
 import { computed, ref, type ComputedRef, type Ref, type Unit } from "../reactivity";
 
+/** What {@link EditingHold.onFocusout} reads of its event. */
+export type FocusLeave = Pick<FocusEvent, "currentTarget" | "relatedTarget">;
+
 /**
  * Whether focus is in an element: an emptied input of a technical optional field commits
  * `undefined`, and an unset field shows its placeholder ("Not set", a union's "Add") — so while
@@ -11,7 +14,7 @@ export interface EditingHold extends Unit {
   editing: Ref<boolean>;
   /** The handlers for the element; they take native events. */
   onFocusin: () => void;
-  onFocusout: (e: FocusEvent) => void;
+  onFocusout: (e: FocusLeave) => void;
 }
 
 /** `container`: the same for what swaps this editor for its own placeholder (a union). */
@@ -65,73 +68,96 @@ export interface FieldShellProps {
 }
 
 /** What the shell around a control shows. */
-export interface FieldShell {
-  labelParts: ComputedRef<ReturnType<typeof formatIndexedLabelParts>>;
+export interface FieldShellView {
   /** Not disabled and not read-only: the unset / remove ×, the placeholder and the variant switch work. */
-  editable: ComputedRef<boolean>;
+  editable: boolean;
+  /**
+   * An emptied input unsets a technical optional field (the default inputs commit `undefined`).
+   * While focus is in the input row the field is "held": the input stays, the clear button stays,
+   * and the dirty marker does not turn off (typing through the empty state would flicker it)
+   * until focus leaves the row.
+   */
+  held: boolean;
   /** The editor shows, not the "Not set" placeholder. */
-  showEditor: ComputedRef<boolean>;
+  showEditor: boolean;
   /** The "Not set" placeholder takes the control's place. */
-  showPlaceholder: ComputedRef<boolean>;
-  showOptionalClear: ComputedRef<boolean>;
-  showRemove: ComputedRef<boolean>;
+  showPlaceholder: boolean;
+  showOptionalClear: boolean;
+  showRemove: boolean;
   /** The dirty marker. */
-  dirty: ComputedRef<boolean>;
-  hint: ComputedRef<string | undefined>;
-  statusId: ComputedRef<string>;
-  placeholderDescribedBy: ComputedRef<string | undefined>;
+  dirty: boolean;
+  hint: string | undefined;
+  statusId: string;
+  placeholderDescribedBy: string | undefined;
 }
 
-/** `editing`: whether focus is in the control's row ({@link createEditingHold}). */
-export function createFieldShell(props: FieldShellProps, editing: Ref<boolean>): FieldShell {
-  // Treat both undefined and null as "unset" — DB-roundtripped null (SQL NULL) renders empty placeholder.
-  const isSet = computed(() => props.model?.value != null);
+/** What {@link fieldShellView} goes by, besides the props. */
+export interface FieldShellState {
+  /** The field holds a value: neither `undefined` nor `null` (SQL's NULL, read from a database). */
+  isSet: boolean;
+  /** Focus is in the control's row ({@link createEditingHold}). */
+  editing: boolean;
+  /** The dirty marker as it was before the field was held. */
+  dirtyBefore: boolean;
+}
+
+export type FieldShell = {
+  [K in keyof FieldShellView]: ComputedRef<FieldShellView[K]>;
+} & { labelParts: ComputedRef<ReturnType<typeof formatIndexedLabelParts>> };
+
+export function fieldShellView(props: FieldShellProps, state: FieldShellState): FieldShellView {
+  const { isSet, editing, dirtyBefore } = state;
   // The tri-state chrome ("Not set" placeholder, unset ×) is the technical mode's:
   // a business optional field renders like a required one.
-  const triState = computed(() => isTriState(props));
-
-  // An emptied input unsets a technical optional field (the default inputs commit `undefined`).
-  // While focus is in the input row the field is "held": the input stays, the clear button stays,
-  // and the dirty marker does not turn off (typing through the empty state would flicker it)
-  // until focus leaves the row.
-  const held = computed(() => triState.value && editing.value && !isSet.value);
-  const showEditor = computed(() => !triState.value || isSet.value || held.value);
-  let dirtyWithValue = false;
-  const dirty = computed(() => {
-    const isDirty = !!props.isDirty;
-    if (!held.value) return (dirtyWithValue = isDirty);
-    return isDirty || dirtyWithValue;
-  });
-
-  const editable = computed(() => !props.disabled && !props.readonly);
-  const showOptionalClear = computed(
-    () =>
-      triState.value &&
-      showEditor.value &&
-      editable.value &&
-      !props.chromeless &&
-      !props.hideOptionalClear,
-  );
-  const showPlaceholder = computed(
-    () => triState.value && !showEditor.value && !props.chromeless && !props.hideEmptyPlaceholder,
-  );
-  const statusId = computed(() => props.statusId || `${props.inputId}-status`);
-
+  const triState = isTriState(props);
+  const held = triState && editing && !isSet;
+  const showEditor = !triState || isSet || held;
+  const editable = !props.disabled && !props.readonly;
+  const showPlaceholder = !showEditor && !props.chromeless && !props.hideEmptyPlaceholder;
+  const dirty = !!props.isDirty || (held && dirtyBefore);
+  const statusId = props.statusId || `${props.inputId}-status`;
   return {
-    labelParts: computed(() => formatIndexedLabelParts(props.label, props.arrayIndex)),
     editable,
+    held,
     showEditor,
     showPlaceholder,
-    showOptionalClear,
-    showRemove: computed(() => !!props.onRemove && editable.value),
+    showOptionalClear:
+      triState && showEditor && editable && !props.chromeless && !props.hideOptionalClear,
+    showRemove: !!props.onRemove && editable,
     dirty,
     // The placeholder stands for the input: without one there is no hint (help for typing).
-    hint: computed(() => (showPlaceholder.value ? undefined : props.hint)),
+    hint: showPlaceholder ? undefined : props.hint,
     statusId,
-    placeholderDescribedBy: computed(
-      () =>
-        [props.error && props.errorId, dirty.value && statusId.value].filter(Boolean).join(" ") ||
-        undefined,
-    ),
+    placeholderDescribedBy:
+      [props.error && props.errorId, dirty && statusId].filter(Boolean).join(" ") || undefined,
+  };
+}
+
+/** {@link fieldShellView} of reactive props; `editing`: see {@link FieldShellState}. */
+export function createFieldShell(props: FieldShellProps, editing: Ref<boolean>): FieldShell {
+  const isSet = computed(() => props.model?.value != null);
+  let dirtyBefore = false;
+  const view = computed(() => {
+    const now = fieldShellView(props, {
+      isSet: isSet.value,
+      editing: editing.value,
+      dirtyBefore,
+    });
+    if (!now.held) dirtyBefore = now.dirty;
+    return now;
+  });
+  const part = <K extends keyof FieldShellView>(key: K) => computed(() => view.value[key]);
+  return {
+    labelParts: computed(() => formatIndexedLabelParts(props.label, props.arrayIndex)),
+    editable: part("editable"),
+    held: part("held"),
+    showEditor: part("showEditor"),
+    showPlaceholder: part("showPlaceholder"),
+    showOptionalClear: part("showOptionalClear"),
+    showRemove: part("showRemove"),
+    dirty: part("dirty"),
+    hint: part("hint"),
+    statusId: part("statusId"),
+    placeholderDescribedBy: part("placeholderDescribedBy"),
   };
 }

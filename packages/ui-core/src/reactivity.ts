@@ -20,6 +20,7 @@ export {
   watch,
   watchEffect,
 } from "vue";
+export { plainOf } from "./plain";
 export type {
   ComputedRef,
   EffectScope,

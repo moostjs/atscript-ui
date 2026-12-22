@@ -10,6 +10,10 @@ import {
 import { computed, unref, type ComputedRef } from "../reactivity";
 import type { FieldScope, FormHandle } from "./context";
 
+/** The path segment of a row that left its array. Nothing is there, and nothing is written there. */
+export const LEFT_ROW = "-1";
+const LEFT_ROW_RE = /(?:^|\.)-1(?:\.|$)/;
+
 /** Paths, reads and writes of the fields at one position of a form. */
 export interface FieldAccess {
   /** The form-data container `{ value: domainData }`. */
@@ -22,6 +26,7 @@ export interface FieldAccess {
   buildPath: (segment: string) => string;
   /** The value at an absolute path. */
   getByPath: (path: string) => unknown;
+  /** Writes nothing below a row that left its array ({@link LEFT_ROW}). */
   setByPath: (path: string, value: unknown) => void;
   /**
    * The value the empty-form preparation (`createFormData`) gives `type`:
@@ -48,7 +53,9 @@ export function createFieldAccess(form: FormHandle, scope: FieldScope): FieldAcc
       computed(() => _joinPath(prefix.value, typeof segment === "function" ? segment() : segment)),
     buildPath: (segment) => _joinPath(prefix.value, segment),
     getByPath: (path) => _getByPath(rootFormData(), path),
-    setByPath: (path, value) => _setByPath(rootFormData(), path, value),
+    setByPath(path, value) {
+      if (!LEFT_ROW_RE.test(path)) _setByPath(rootFormData(), path, value);
+    },
     emptyValueOf(type, needsValue = false) {
       const resolver = createFormValueResolver(
         rootFormData().value as Record<string, unknown>,

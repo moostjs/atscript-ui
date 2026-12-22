@@ -1,5 +1,5 @@
 import { activateUiTexts, createUiTexts, type UiTexts, type UiTranslate } from "@atscript/ui";
-import { shallowRef, type ShallowRef, type Unit } from "../reactivity";
+import { computed, shallowRef, type ComputedRef, type ShallowRef, type Unit } from "../reactivity";
 
 /**
  * The texts the server served during a server render (`/meta` `$i18n`, …), per
@@ -28,6 +28,8 @@ export interface AppTextsOptions {
  */
 export interface AppTexts extends Unit {
   texts: UiTexts;
+  /** A new object when a text may read differently: another locale, or texts the server served. */
+  revision: ComputedRef<object>;
 }
 
 /** The UI texts of one app: what `provideAsLocale` provides. */
@@ -42,16 +44,14 @@ export function createAppTexts(opts: AppTextsOptions): AppTexts {
     : null;
   // The providers of one server render share its served texts, as the
   // hydrating browser's providers all start with the same snapshot.
-  let texts = createUiTexts({
-    locale,
-    translate: ownTranslate,
-    dicts: render?.dicts ?? shallowRef({}),
-  });
+  const dicts = render?.dicts ?? shallowRef<AsServedTexts>({});
+  let texts = createUiTexts({ locale, translate: ownTranslate, dicts });
   if (served) {
     for (const [loc, dict] of Object.entries(served)) texts.merge(loc || undefined, dict);
   }
   if (render) texts = pinUnserved(texts, render, ownTranslate);
-  return { texts, start: () => activateUiTexts(texts) };
+  const revision = computed(() => ({ locale: locale(), dicts: dicts.value }));
+  return { texts, revision, start: () => activateUiTexts(texts) };
 }
 
 /** A server render's served texts (shared by its providers), and the ids it read before they were served. */

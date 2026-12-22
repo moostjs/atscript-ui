@@ -283,6 +283,24 @@ describe("createSection", () => {
   });
 });
 
+describe("createSection before its start", () => {
+  it("says open when it will start open, by its own default or its store's", () => {
+    const props = { path: "a", level: 1 };
+    const store = createNestedSectionsStore();
+    expect(createSection(props, store).isOpen.value).toBe(false);
+    const own = createSection({ ...props, defaultOpen: true }, store);
+    expect(own.isOpen.value).toBe(true);
+    const open = createNestedSectionsStore({ defaultOpen: true });
+    expect(createSection(props, open).isOpen.value).toBe(true);
+    expect([store.open.value.size, open.open.value.size]).toEqual([0, 0]);
+
+    const stop = own.start();
+    own.setOpen(false);
+    expect(own.isOpen.value).toBe(false);
+    stop();
+  });
+});
+
 describe("createFieldShell", () => {
   it("an emptied optional field keeps its editor while focus is in it", () => {
     const model = reactive({ value: "a" as string | undefined });

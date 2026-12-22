@@ -1,5 +1,5 @@
 import { computed, watch, type ComputedRef, type Unit } from "../reactivity";
-import type { AsNestedSectionsStore } from "./sections-store";
+import { opensByDefault, type AsNestedSectionsStore } from "./sections-store";
 
 /** What a section reads (reactive ones are followed). */
 export interface SectionProps {
@@ -27,7 +27,13 @@ export function createSection(
 ): Section {
   const path = () => (props.level > 0 && props.path) || undefined;
 
-  const isOpen = computed(() => props.level <= 0 || (store?.isOpen(props.path) ?? false));
+  // Until it enters the store: what it will be there (a server render starts nothing).
+  let entered = false;
+  const isOpen = computed(() => {
+    if (props.level <= 0) return true;
+    if (!store) return false;
+    return store.isOpen(props.path) || (!entered && (!!props.defaultOpen || opensByDefault(store)));
+  });
   const errorCount = computed(() => (props.path ? (errorCounts?.value.get(props.path) ?? 0) : 0));
 
   function setOpen(open: boolean) {
@@ -43,6 +49,7 @@ export function createSection(
     store.unregister(at);
   }
   function enter(at: string | undefined) {
+    entered = true;
     if (!at || !store) return;
     store.register(at);
     if (wasOpen !== undefined) store.setOpen(at, wasOpen);

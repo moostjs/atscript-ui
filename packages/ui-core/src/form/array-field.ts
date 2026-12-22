@@ -7,7 +7,7 @@ import type {
 import { getFieldMeta, isUnionField, markUnionVariant } from "@atscript/ui";
 import { computed, reactive, watch, type ComputedRef, type Unit } from "../reactivity";
 import type { FieldScope, FormHandle } from "./context";
-import { createFieldAccess, isLocked } from "./field-access";
+import { createFieldAccess, isLocked, LEFT_ROW } from "./field-access";
 
 export interface UseAsArrayReturn {
   arrayValue: ComputedRef<unknown[]>;
@@ -25,7 +25,23 @@ export interface UseAsArrayReturn {
 }
 
 /** An array field's state; while started, its keys follow the rows. */
-export interface ArrayField extends UseAsArrayReturn, Unit {}
+export interface ArrayField extends UseAsArrayReturn, Unit {
+  /**
+   * The field of the row with `key` (one of `itemKeys`), the same object while the row lives. Its
+   * `path` is a getter: where the row is now, and nowhere ({@link LEFT_ROW}) once it left. So
+   * a field created for it reads its own row at any moment, also before the rows render again.
+   */
+  rowField: (key: string, name?: string) => FormFieldDef;
+  start: (options?: ArrayFieldStart) => () => void;
+}
+
+export interface ArrayFieldStart {
+  /**
+   * `true`: the keys follow rows the app adds or removes itself at once, not with the next flush.
+   * For rows rendered by {@link ArrayField.rowField}.
+   */
+  sync?: boolean;
+}
 
 /**
  * The array `field` whose items are at `scope`.
@@ -73,16 +89,27 @@ export function createArrayField(
     }
   }
 
+  /** Keys and rows are changed together: nothing to follow in between. */
+  let changing = false;
+  function change(keysAndRows: () => void) {
+    changing = true;
+    keysAndRows();
+    changing = false;
+  }
+
   syncKeys();
-  function start() {
+  function start({ sync = false }: ArrayFieldStart = {}) {
     // The rows may have changed since the creation or the last stop.
     syncKeys();
     // Against the keys, not the length alone: a row removed (its key too) and one the app adds in
-    // the same tick leave the length as it was. Not `sync`: until the render, an array inside a
-    // row that moved up reads at its old path, where another row's array is.
+    // the same tick leave the length as it was. By default not `sync`: until the render, an array
+    // inside a row that moved up reads at its old path, where another row's array is.
     return watch(
       () => arrayValue.value.length - itemKeys.length,
-      () => syncKeys(),
+      () => {
+        if (!changing) syncKeys();
+      },
+      { flush: sync ? "sync" : "pre" },
     );
   }
 
@@ -101,6 +128,23 @@ export function createArrayField(
     if (cached && cached.name === name) return cached;
     const fresh = { ...field.itemField, path: String(index), name };
     itemFieldCache.set(index, fresh);
+    return fresh;
+  }
+
+  const rowFieldCache = new Map<string, FormFieldDef>();
+
+  function rowField(key: string, name = ""): FormFieldDef {
+    const cached = rowFieldCache.get(key);
+    if (cached && cached.name === name) return cached;
+    const fresh = {
+      ...field.itemField,
+      name,
+      get path() {
+        const index = itemKeys.indexOf(key);
+        return index < 0 ? LEFT_ROW : String(index);
+      },
+    };
+    rowFieldCache.set(key, fresh);
     return fresh;
   }
 
@@ -126,32 +170,41 @@ export function createArrayField(
     // the variant added, which its new value may not show (`markUnionVariant`)
     if (isUnion) markUnionVariant(item, variantIndex);
     const rows = ensureArray();
-    itemKeys.push(generateKey());
-    rows.push(item);
+    change(() => {
+      itemKeys.push(generateKey());
+      rows.push(item);
+    });
     form.change("array-add", pathPrefix.value, arrayValue.value);
   }
 
   function removeItem(index: number) {
     if (!canRemove.value) return;
-    itemKeys.splice(index, 1);
+    const rows = ensureArray();
     // Cached `path` values shift with the array — invalidate from `index` up.
     for (const key of itemFieldCache.keys()) {
       if (key >= index) itemFieldCache.delete(key);
     }
-    ensureArray().splice(index, 1);
+    change(() => {
+      const [left] = itemKeys.splice(index, 1);
+      if (left !== undefined) rowFieldCache.delete(left);
+      rows.splice(index, 1);
+    });
     form.change("array-remove", pathPrefix.value, arrayValue.value);
   }
 
   function clear() {
     if (disabled.value) return;
-    itemKeys.length = 0;
-    if (isOptional) {
-      setByPath(pathPrefix.value, undefined);
-    } else {
-      const arr = getByPath(pathPrefix.value);
-      if (Array.isArray(arr)) arr.length = 0;
-    }
+    change(() => {
+      itemKeys.length = 0;
+      if (isOptional) {
+        setByPath(pathPrefix.value, undefined);
+      } else {
+        const arr = getByPath(pathPrefix.value);
+        if (Array.isArray(arr)) arr.length = 0;
+      }
+    });
     itemFieldCache.clear();
+    rowFieldCache.clear();
     form.change("array-remove", pathPrefix.value, arrayValue.value);
   }
 
@@ -163,6 +216,7 @@ export function createArrayField(
     isOptional,
     isEmpty,
     getItemField,
+    rowField,
     addItem,
     removeItem,
     clear,
