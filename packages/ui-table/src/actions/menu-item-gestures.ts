@@ -1,10 +1,5 @@
-import {
-  isActionDisabled,
-  isLinkTrigger,
-  isModClick,
-  isPlainLeftClick,
-  type TTableActionInfo,
-} from "@atscript/ui-table";
+import { isActionDisabled, isLinkTrigger, isModClick, isPlainLeftClick } from "./intent-scope";
+import type { TTableActionInfo } from "./action-types";
 
 export interface MenuItemGesturesOptions {
   action: () => TTableActionInfo;

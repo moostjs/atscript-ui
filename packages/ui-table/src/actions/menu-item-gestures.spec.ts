@@ -1,6 +1,18 @@
-import type { TTableActionInfo } from "@atscript/ui-table";
 import { describe, expect, it, vi } from "vitest";
+import type { TTableActionInfo } from "./action-types";
 import { createMenuItemGestures } from "./menu-item-gestures";
+
+/** Node has `Event`, but no `MouseEvent`. */
+function mouse(type: string, init: MouseEventInit = {}): MouseEvent {
+  const { cancelable, button = 0, ctrlKey, metaKey, shiftKey, altKey } = init;
+  return Object.assign(new Event(type, { cancelable }), {
+    button,
+    ctrlKey: !!ctrlKey,
+    metaKey: !!metaKey,
+    shiftKey: !!shiftKey,
+    altKey: !!altKey,
+  }) as MouseEvent;
+}
 
 function setup(over: Partial<TTableActionInfo> = {}, href?: string) {
   const action: TTableActionInfo = {
@@ -21,10 +33,10 @@ function setup(over: Partial<TTableActionInfo> = {}, href?: string) {
   });
   /** What a menu does on a press: pointerdown, its own select event, then the click. */
   const press = (init: MouseEventInit = {}) => {
-    item.onPointerdown(new MouseEvent("pointerdown", init) as PointerEvent);
+    item.onPointerdown(mouse("pointerdown", init) as PointerEvent);
     const select = new Event("select", { cancelable: true });
     item.onSelect(select);
-    const click = new MouseEvent("click", { cancelable: true, ...init });
+    const click = mouse("click", { cancelable: true, ...init });
     item.onClick(click);
     return { closes: !select.defaultPrevented, followsLink: !click.defaultPrevented };
   };
@@ -53,7 +65,7 @@ describe("createMenuItemGestures", () => {
   it("a link with a question asks before a new tab", () => {
     const { item, press, onSelect, onNewTab } = setup({ promptText: "Sure?" }, "/x/1");
     press({ metaKey: true });
-    const middle = new MouseEvent("auxclick", { button: 1, cancelable: true });
+    const middle = mouse("auxclick", { button: 1, cancelable: true });
     item.onAuxclick(middle);
     expect(middle.defaultPrevented).toBe(true);
     expect(onNewTab).toHaveBeenCalledTimes(2);

@@ -73,7 +73,6 @@ export { createFilterInput, type FilterInput, type FilterInputOptions } from "./
 export {
   createConditionKeys,
   createFilterDialog,
-  tabOfKey,
   type FilterDialog,
   type FilterDialogChip,
   type FilterDialogTab,
@@ -197,7 +196,6 @@ export {
   targetIdentifiers,
   type NavigateGestures,
 } from "./table/trigger-action";
-export { createMenuItemGestures, type MenuItemGesturesOptions } from "./table/menu-item-gestures";
 export {
   createSelectionBanner,
   type SelectionBanner,

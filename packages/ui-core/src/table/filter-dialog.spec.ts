@@ -2,12 +2,11 @@ import { getUiTexts } from "@atscript/ui";
 import type { FilterCondition } from "@atscript/ui-table";
 import { describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
-import { createConditionKeys, createFilterDialog, tabOfKey } from "./filter-dialog";
+import { createConditionKeys, createFilterDialog } from "./filter-dialog";
 import { createFilterBar } from "./filter-bar";
 import { createFilterValueHelp, createValueHelpToolbar, openValueHelp } from "./filter-value-help";
 import {
   flushPromises,
-  kbd,
   mockColumn,
   mockTableDef,
   startTableState,
@@ -99,18 +98,6 @@ describe("createFilterDialog", () => {
     expect(filter.conditions.value).toHaveLength(2);
     expect([0, 1].map(keyOf)).toEqual([keys[0], keys[2]]);
   });
-});
-
-it("cmd or ctrl and a digit ask for a tab that can be shown", () => {
-  const tabs = ["one", "two"] as const;
-  const ask = (init: KeyboardEventInit & { key: string }, no?: string) =>
-    tabOfKey(kbd(init), tabs, (tab) => tab !== no);
-  expect(ask({ key: "2", metaKey: true })).toBe("two");
-  expect(ask({ key: "1", ctrlKey: true })).toBe("one");
-  expect(ask({ key: "1" })).toBeUndefined();
-  expect(ask({ key: "3", metaKey: true })).toBeUndefined();
-  expect(ask({ key: "a", metaKey: true })).toBeUndefined();
-  expect(ask({ key: "2", metaKey: true }, "two")).toBeUndefined();
 });
 
 describe("createFilterValueHelp", () => {

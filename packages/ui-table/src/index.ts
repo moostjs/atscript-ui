@@ -260,6 +260,8 @@ export {
 } from "./actions/intent-scope";
 export type { RowActionsPolicy } from "./actions/row-actions-config";
 export { compileRowActionsConfig, localActionOf } from "./actions/row-actions-config";
+// Internal: shared by the action menus of the renderers.
+export { createMenuItemGestures, type MenuItemGesturesOptions } from "./actions/menu-item-gestures";
 
 // ── State types ────────────────────────────────────────────
 export type {
@@ -301,6 +303,7 @@ export { debounce } from "./utils/debounce";
 export { arraysEqual, sameColumnSet, setsEqual, sortersEqual } from "./utils/equality";
 // Internal: shared with `@atscript/vue-table`.
 export { errorMessage } from "./utils/error-message";
+export { tabOfKey } from "./utils/tab-of-key";
 export { textAround } from "./utils/text-around";
 export { weekStartOf } from "./utils/week-start";
 export type { ColumnReorderPosition } from "./utils/reorder-column-names";

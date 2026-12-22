@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { DropdownMenuItem } from "reka-ui";
-import { ariaDisabled, ariaLabelFor, isLinkTrigger } from "@atscript/ui-table";
-import { createMenuItemGestures } from "@atscript/ui-core/table";
+import {
+  ariaDisabled,
+  ariaLabelFor,
+  createMenuItemGestures,
+  isLinkTrigger,
+} from "@atscript/ui-table";
 import { intentClass } from "../../composables/state/intent-class";
 import type { TVueTableActionInfo } from "../../types";
 

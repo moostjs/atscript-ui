@@ -1,4 +1,4 @@
-import { tabOfKey } from "@atscript/ui-core/table";
+import { tabOfKey } from "@atscript/ui-table";
 import { nextTick, type Ref, type WritableComputedRef } from "vue";
 
 export interface UseDialogTabKeyboardOptions<T extends string> {
