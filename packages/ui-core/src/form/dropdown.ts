@@ -11,7 +11,7 @@ export interface Dropdown extends Unit {
 }
 
 /** `container` holds the button and the menu. */
-export function createDropdown(container: Ref<HTMLElement | null>): Dropdown {
+export function createDropdown(container: { readonly value: HTMLElement | null }): Dropdown {
   const isOpen = ref(false);
 
   function toggle() {
