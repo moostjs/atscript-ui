@@ -289,7 +289,7 @@ Two things to never do:
 - **Don't disable `installDynamicResolver()` in production while keeping
   `@ui.form.fn.*` in your `.as`** — the static resolver silently ignores
   `*.fn.*` keys and your forms will appear broken with no error.
-  :::
+:::
 
 ## Next steps
 

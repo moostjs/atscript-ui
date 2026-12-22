@@ -922,7 +922,9 @@ export function createTableState(opts: CreateTableStateOptions): {
     rows: readonly Record<string, unknown>[],
   ): Promise<void> {
     await Promise.all(
-      columns.map((c) => c.valueHelpInfo && loadTexts(c.valueHelpInfo, cellCodes(c, rows))),
+      columns.flatMap((c) =>
+        c.valueHelpInfo ? [loadTexts(c.valueHelpInfo, cellCodes(c, rows))] : [],
+      ),
     );
   }
 

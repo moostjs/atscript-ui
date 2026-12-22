@@ -116,9 +116,7 @@ vunor emits both light and dark variants of every scope color and surface tone v
 ```typescript
 // uno.config.ts — class strategy
 export default defineConfig({
-  presets: asPresetVunor({
-    /* ... */
-  }),
+  presets: asPresetVunor({/* ... */}),
   shortcuts: [vunorShortcuts(allShortcuts)],
   // omit `dark` to use the default media-query strategy, OR:
   // dark: 'class',

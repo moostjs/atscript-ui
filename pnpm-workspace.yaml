@@ -21,7 +21,7 @@ catalog:
   "@prostojs/deserialize-fn": ^0.0.6
   "@swc/core": ^1.15.40
   "@tanstack/vue-virtual": ^3.13.26
-  "@tsdown/css": ^0.21.4
+  "@tsdown/css": 0.23.10
   "@types/node": ^24
   "@uniqu/core": ^0.6.0
   "@uniqu/url": ^0.6.0
@@ -43,9 +43,9 @@ catalog:
   unocss: ^66.7.0
   unplugin-atscript: ^0.2.48
   unplugin-swc: ^1.5.9
-  vite: npm:@voidzero-dev/vite-plus-core@0.1.14
-  vite-plus: 0.1.14
-  vitest: npm:@voidzero-dev/vite-plus-test@0.1.14
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
+  vitest: 5.1.2
   vue: ^3
   vue-router: ^4
   vue-tsc: ~3.2.9
@@ -54,8 +54,8 @@ catalog:
 catalogMode: prefer
 
 overrides:
-  vite: "catalog:"
-  vitest: "catalog:"
+  vite@*: "catalog:"
+  vitest@*: "catalog:"
 
 peerDependencyRules:
   allowAny:

@@ -323,9 +323,7 @@ const wf = useWfForm({
 
 // Programmatic kick-off.
 async function login() {
-  await wf.start({
-    /* optional initial input */
-  });
+  await wf.start({/* optional initial input */});
 }
 ```
 

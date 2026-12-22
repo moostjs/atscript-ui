@@ -123,12 +123,10 @@ test.describe("Section 8.1 + 8.17 — Default row action via dblclick / main-act
 
     // dblclick on a data cell of the customer row → main-action fires the
     // default `view-orders` action.
+    const nameCell = firstRow2.locator("td").nth(await columnCellIndex(table2, "name"));
     await Promise.all([
       page.waitForURL(new RegExp(`/orders\\?customerId=${firstIdText2}(?:&|$)`, "u")),
-      firstRow2
-        .locator("td")
-        .nth(await columnCellIndex(table2, "name"))
-        .dblclick(),
+      nameCell.dblclick(),
     ]);
   });
 });

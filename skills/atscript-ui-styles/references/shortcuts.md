@@ -182,9 +182,7 @@ const consumerShortcuts = defineShortcuts({
 });
 
 export default defineConfig({
-  presets: asPresetVunor({
-    /* ... */
-  }),
+  presets: asPresetVunor({/* ... */}),
   shortcuts: [vunorShortcuts(mergeVunorShortcuts([allShortcuts, consumerShortcuts]))],
 });
 ```
@@ -372,9 +370,7 @@ import { defineConfig } from "unocss";
 import { createAsExtractor } from "@atscript/ui-styles";
 
 export default defineConfig({
-  presets: [
-    /* your own vunor preset assembly, NOT asPresetVunor */
-  ],
+  presets: [/* your own vunor preset assembly, NOT asPresetVunor */],
   extractors: [createAsExtractor({ excludeComponents: ["as-input"] })],
 });
 ```

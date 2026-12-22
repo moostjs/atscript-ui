@@ -47,7 +47,11 @@ function cellOf(
     def,
     parentSetup: () => provideAsLocale(() => "de", translate),
   });
-  return state.cellBindings(row, def.columns.find((c) => c.path === "status")!, 3);
+  return state.cellBindings(
+    row,
+    def.columns.find((c) => c.path === "status")!,
+    3,
+  );
 }
 
 describe("@ui.table.fn.* — (row, ctx, t) per cell", () => {

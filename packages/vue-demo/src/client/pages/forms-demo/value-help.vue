@@ -99,8 +99,7 @@ function onSubmit(data: unknown) {
       <pre
         data-testid="value-help-dialog-preview"
         class="layer-0 border-1 rounded-r2 p-$m text-callout overflow-auto"
-        >{{ JSON.stringify(office.formData, null, 2) }}</pre
-      >
+        >{{ JSON.stringify(office.formData, null, 2) }}</pre>
 
       <h2 class="text-h4 m-0 mt-$l">Offices</h2>
       <section data-testid="offices-table" class="flex flex-col gap-$s h-[18em] min-h-0">

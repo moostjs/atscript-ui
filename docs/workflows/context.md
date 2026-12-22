@@ -107,7 +107,7 @@ When a step's `@WfInput()` decorator (or a manual
    `wf.context.pass` annotations from the type's metadata, picks
    only matching keys off the context object.
 2. Builds the response: `{ inputRequired: { payload, transport,
-context: { email: ctx.email } } }`.
+   context: { email: ctx.email } } }`.
 3. The client form's `formContext` ref ends up as `{ email: "..." }`.
 
 Both `@WfInput()` and `useAtscriptWf().requireInput()` call

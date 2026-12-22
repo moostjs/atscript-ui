@@ -178,7 +178,7 @@ The dedicated guides below cover the same shapes in focused examples:
 
 - [Forms](/forms/) — focused one-page form examples (arrays, nested, unions, refs, dynamic, validation).
 - [Tables](/tables/) — filters, sorters, custom cells, presets, value-help.
-  :::
+:::
 
 ## Codegen quick reference
 

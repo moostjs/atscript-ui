@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { allShortcuts, asPresetVunor } from "@atscript/ui-styles";
-import { defineConfig } from "unocss";
+import { defineConfig, type UserConfig } from "unocss";
 import { vunorShortcuts } from "vunor/theme";
 
 const hereDir = fileURLToPath(new URL(".", import.meta.url));
@@ -17,4 +17,4 @@ export default defineConfig({
   // Row-action icons are painted from `/meta` values, which the static
   // extractor never sees.
   safelist: ["i-as-check", "i-as-copy", "i-as-trash", "i-as-star", "i-as-pin"],
-});
+}) as UserConfig;

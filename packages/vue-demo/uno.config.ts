@@ -5,7 +5,7 @@ import {
   defineShortcuts,
   mergeVunorShortcuts,
 } from "@atscript/ui-styles";
-import { defineConfig, presetIcons } from "unocss";
+import { defineConfig, presetIcons, type UserConfig } from "unocss";
 import { vunorShortcuts, whenCanHover, whenHover } from "vunor/theme";
 
 const hereDir = fileURLToPath(new URL(".", import.meta.url));
@@ -117,4 +117,4 @@ export default defineConfig({
     "i-ph:facebook-logo",
     "i-ph:windows-logo",
   ],
-});
+}) as UserConfig;

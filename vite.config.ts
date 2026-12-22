@@ -29,6 +29,10 @@ export default defineConfig({
       "no-misused-spread": "off",
       "no-shadow": "off",
       "no-implied-eval": "off",
+      "typescript/no-implied-eval": "off",
+      // `void x.value` reads a ref so that a computed or an effect tracks it
+      "no-meaningless-void-operator": "off",
+      "no-underscore-dangle": "off",
     },
   },
 });

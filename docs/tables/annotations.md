@@ -297,7 +297,7 @@ response or by direct introspection of the column's atscript type.
   [db.atscript.dev/relations](https://db.atscript.dev/relations).
 - The `/meta` HTTP response shape:
   [db.atscript.dev/http/crud](https://db.atscript.dev/http/crud).
-  :::
+:::
 
 ## Putting it together
 

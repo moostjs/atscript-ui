@@ -102,8 +102,7 @@ function onSubmitB(data: unknown) {
           <pre
             class="mt-$s overflow-auto text-callout"
             data-testid="custom-components-section-a-preview"
-            >{{ JSON.stringify(modelA, null, 2) }}</pre
-          >
+            >{{ JSON.stringify(modelA, null, 2) }}</pre>
         </details>
       </section>
 
@@ -136,8 +135,7 @@ function onSubmitB(data: unknown) {
           <pre
             class="mt-$s overflow-auto text-callout"
             data-testid="custom-components-section-b-preview"
-            >{{ JSON.stringify(modelB, null, 2) }}</pre
-          >
+            >{{ JSON.stringify(modelB, null, 2) }}</pre>
         </details>
       </section>
     </div>

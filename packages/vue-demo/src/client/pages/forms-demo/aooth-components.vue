@@ -147,8 +147,7 @@ function onSubmitC(data: unknown) {
           <pre
             class="mt-$s overflow-auto text-callout"
             data-testid="aooth-components-section-a-preview"
-            >{{ JSON.stringify(modelA, null, 2) }}</pre
-          >
+            >{{ JSON.stringify(modelA, null, 2) }}</pre>
         </details>
       </section>
 
@@ -182,8 +181,7 @@ function onSubmitC(data: unknown) {
           <pre
             class="mt-$s overflow-auto text-callout"
             data-testid="aooth-components-section-b-preview"
-            >{{ JSON.stringify(modelB, null, 2) }}</pre
-          >
+            >{{ JSON.stringify(modelB, null, 2) }}</pre>
         </details>
       </section>
 
@@ -232,8 +230,7 @@ function onSubmitC(data: unknown) {
           <pre
             class="mt-$s overflow-auto text-callout"
             data-testid="aooth-components-section-c-preview"
-            >{{ JSON.stringify(modelC, null, 2) }}</pre
-          >
+            >{{ JSON.stringify(modelC, null, 2) }}</pre>
         </details>
       </section>
     </div>

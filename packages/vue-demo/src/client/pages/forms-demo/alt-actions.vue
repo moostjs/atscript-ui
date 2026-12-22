@@ -85,8 +85,7 @@ function onSubmit(data: unknown) {
 @ui.form.attr 'text', 'Already have an account?'
 @ui.form.attr 'align', 'center'
 @ui.form.action 'sign-in', 'Sign in'
-signinAction: ui.action</pre
-        >
+signinAction: ui.action</pre>
       </details>
     </div>
   </div>

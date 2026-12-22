@@ -76,18 +76,18 @@ translation:
 ```
 
 ::: details Condition types and their Uniquery shape
-| UI condition | Uniquery emission |
-| ------------ | ----------------- |
-| `eq` | `{ field: value }` |
-| `ne` | `{ field: { $ne: value } }` |
-| `gt`/`gte`/`lt`/`lte` | `{ field: { $gt: value } }` (etc.) |
-| `contains` | `{ field: { $regex: "/<value>/i" } }` (escaped) |
-| `starts` | `{ field: { $regex: "/^<value>/i" } }` |
-| `ends` | `{ field: { $regex: "/<value>$/i" } }` |
-| `bw` | `{ field: { $gte: lo, $lte: hi } }` |
-| `null` | `{ field: { $exists: false } }` |
-| `notNull` | `{ field: { $exists: true } }` |
-| `regex` | `{ field: { $regex: <value> } }` |
+| UI condition          | Uniquery emission                               |
+| --------------------- | ----------------------------------------------- |
+| `eq`                  | `{ field: value }`                              |
+| `ne`                  | `{ field: { $ne: value } }`                     |
+| `gt`/`gte`/`lt`/`lte` | `{ field: { $gt: value } }` (etc.)              |
+| `contains`            | `{ field: { $regex: "/<value>/i" } }` (escaped) |
+| `starts`              | `{ field: { $regex: "/^<value>/i" } }`          |
+| `ends`                | `{ field: { $regex: "/<value>$/i" } }`          |
+| `bw`                  | `{ field: { $gte: lo, $lte: hi } }`             |
+| `null`                | `{ field: { $exists: false } }`                 |
+| `notNull`             | `{ field: { $exists: true } }`                  |
+| `regex`               | `{ field: { $regex: <value> } }`                |
 :::
 
 ## Filterable columns

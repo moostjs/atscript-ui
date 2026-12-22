@@ -37,7 +37,7 @@ step reads/writes the row.
 - Smaller tokens (just the handle).
 - Indexable: shadow columns expose context values as real DB
   columns, so an admin UI can `SELECT FROM wf_states WHERE
-inviteEmail = 'a@b.com'`.
+  inviteEmail = 'a@b.com'`.
 - Needs cleanup of expired rows.
 
 Good for: email magic links (invite + finish-account), multi-day

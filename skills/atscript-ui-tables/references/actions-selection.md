@@ -174,9 +174,7 @@ On submit, the dialog calls `state.acceptActionForm(input)`, which runs `invoke`
 ```json
 {
   "ids": { "id": 42 }, // singular `pk`
-  "input": {
-    /* form payload */
-  }
+  "input": {/* form payload */}
 }
 ```
 

@@ -79,7 +79,7 @@ Three notable design points:
 - **`publicLabel` enforces public-name uniqueness** at the DB layer.
   Stamped equal to `label` only when `type='preset' AND public=true`,
   `NULL` otherwise. The composite unique index over `(app, tableKey,
-publicLabel)` relies on `NULL ≠ NULL` semantics so private rows
+  publicLabel)` relies on `NULL ≠ NULL` semantics so private rows
   don't collide.
 - **`aspects[]` is derived** by the controller from `data.content`
   keys on every write. The picker projects this without loading
@@ -237,9 +237,7 @@ The client points at the controller's URL via the table root's
       {
         id: 'open',
         label: 'Open',
-        content: {
-          /* ... */
-        },
+        content: {/* ... */},
       },
     ],
     systemAspects: ['filterOps'],

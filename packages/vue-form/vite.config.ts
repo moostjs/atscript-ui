@@ -13,7 +13,9 @@ export default defineConfig({
     // `locale` is its own entry: other packages read the app's UI texts
     // without reaching the form components.
     entry: { ...getEntries(), locale: "src/locale.ts" },
-    dts: { vue: true, eager: true },
+    // Without the tests: their `.as` fixtures are no input of the declarations.
+    tsconfig: "tsconfig.build.json",
+    dts: { tsc: { vue: true, eager: true } },
     format: ["esm", "cjs"],
     plugins: [vue() as never],
     deps: {

@@ -103,9 +103,7 @@ import { vunorShortcuts } from "vunor/theme";
 
 export default defineConfig({
   presets: [
-    ...asPresetVunor({
-      /* options */
-    }),
+    ...asPresetVunor({/* options */}),
     presetIcons({
       collections: {
         // Iconify JSON sets — lazy-loaded at build time:

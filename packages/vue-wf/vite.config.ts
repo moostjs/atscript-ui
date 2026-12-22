@@ -11,7 +11,9 @@ export default defineConfig({
   },
   pack: {
     entry: getEntries(),
-    dts: { vue: true, eager: true },
+    // Without the tests: their `.as` fixtures are no input of the declarations.
+    tsconfig: "tsconfig.build.json",
+    dts: { tsc: { vue: true, eager: true } },
     format: ["esm"],
     plugins: [vue() as never],
     deps: {
