@@ -119,6 +119,21 @@ describe("createPresetManager", () => {
     expect([...manager.deletedIds.value]).toEqual(["b"]);
   });
 
+  it("keeps the message of a failed save until the dialog opens again", async () => {
+    const { manager, open, rename, writes, dialogOpen } = setup();
+    manager.start();
+    await open();
+    rename("a", "Taken");
+    writes.rename.mockRejectedValueOnce(new Error("name taken"));
+    await manager.save();
+    await nextTick();
+    expect(manager.errorText.value).toBe("name taken");
+    dialogOpen.value = false;
+    await nextTick();
+    await open();
+    expect(manager.errorText.value).toBe("");
+  });
+
   it("an empty or unchanged name is no rename", async () => {
     const { manager, open, rename } = setup();
     manager.start();

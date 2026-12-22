@@ -286,6 +286,7 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
       () => {
         takeFromServer();
         search.value = "";
+        errorText.value = "";
         endRename();
       },
     ),
