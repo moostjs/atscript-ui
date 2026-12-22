@@ -70,7 +70,7 @@ describe("dropdown/popover viewport caps", () => {
     const decls = allDeclarations(await parse("as-filter-field-dropdown"));
     // Nested `var()` inside `min()` must survive UnoCSS' arbitrary-value parsing.
     expect(decls["max-width"]).toBe(
-      "min(var(--as-dropdown-max-w,64em),var(--reka-popper-available-width,64em))",
+      "min(var(--as-dropdown-max-w,64em),var(--reka-popper-available-width,var(--radix-popper-available-width,64em)))",
     );
   });
 
@@ -78,7 +78,9 @@ describe("dropdown/popover viewport caps", () => {
   it("the popper-capped panels bound their height to the popper space", async () => {
     for (const token of ["as-preset-picker-menu", "as-filters-overflow"]) {
       const decls = allDeclarations(await parse(token));
-      expect(decls["max-height"]).toBe("var(--reka-popper-available-height)");
+      expect(decls["max-height"]).toBe(
+        "var(--reka-popper-available-height,var(--radix-popper-available-height))",
+      );
       expect(decls["overflow-y"]).toBe("auto");
     }
   });
@@ -88,7 +90,9 @@ describe("dropdown/popover viewport caps", () => {
   // viewport and the Cancel/Save pair can only be reached by scrolling.
   it("the save-as popover caps on the root but scrolls in the body", async () => {
     const root = allDeclarations(await parse("as-preset-picker-popover"));
-    expect(root["max-height"]).toBe("var(--reka-popper-available-height)");
+    expect(root["max-height"]).toBe(
+      "var(--reka-popper-available-height,var(--radix-popper-available-height))",
+    );
     // The shorthand, not `overflow-y` — an `overflow-auto` regression on the
     // root is exactly the bug, and it would not touch the longhand.
     expect(root.overflow).toBe("hidden");
@@ -215,7 +219,9 @@ describe("as-filters overflow shortcuts", () => {
     expect(root.position).toBe("relative");
     expect(allDeclarations(await parse("as-filters-overflow-badge")).display).toBe("inline-flex");
     const panel = allDeclarations(await parse("as-filters-overflow"));
-    expect(panel["max-height"]).toBe("var(--reka-popper-available-height)");
+    expect(panel["max-height"]).toBe(
+      "var(--reka-popper-available-height,var(--radix-popper-available-height))",
+    );
     expect(panel["overflow-y"]).toBe("auto");
   });
 });

@@ -35,7 +35,7 @@ export const asFilterFieldShortcuts = defineShortcuts({
     "[.as-filter-field:focus-within_&]:": "text-current-hl",
   },
   // Width cap: never wider than the viewport allows (`--reka-popper-available-width`,
-  // set by Reka on the popper) and never wider than `--as-dropdown-max-w`.
+  // set by reka-ui on the popper; Radix sets its own name) and never wider than `--as-dropdown-max-w`.
   // The default 64em is generous enough for dictionary columns with wide
   // `@ui.table.width` annotations; override it per-app (or per-column) by
   // declaring `--as-dropdown-max-w` on any ancestor, e.g.
@@ -46,7 +46,7 @@ export const asFilterFieldShortcuts = defineShortcuts({
   // paints it `layer-1`, the colour of a vunor 0.5.1+ `popup-card` — the
   // cursor would vanish. A selected row keeps the table's tint.
   "as-filter-field-dropdown": {
-    "": "scope-primary popup-card min-w-[max(var(--reka-popper-anchor-width,320px),320px)] max-w-[min(var(--as-dropdown-max-w,64em),var(--reka-popper-available-width,64em))] flex flex-col outline-none",
+    "": "scope-primary popup-card min-w-[max(var(--reka-popper-anchor-width,var(--radix-popper-anchor-width,320px)),320px)] max-w-[min(var(--as-dropdown-max-w,64em),var(--reka-popper-available-width,var(--radix-popper-available-width,64em)))] flex flex-col outline-none",
     [`${whenCanHover}[&_.as-table_tbody_tr:hover:not(${selectedRow})]:`]: "layer-3",
     [`[&_.as-table_tbody_tr:is([data-highlighted='']):not(${selectedRow})]:`]: "layer-3",
     [`[&_.as-table_tbody_tr:is(.as-table-row-active):not(${selectedRow})]:`]: "layer-3",

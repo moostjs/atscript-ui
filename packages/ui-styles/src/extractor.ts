@@ -65,12 +65,12 @@ export function createAsExtractor(opts: AsExtractorOptions = {}): Extractor {
       };
 
       for (const [, name] of code.matchAll(
-        /['"]@atscript\/(?:vue-form|vue-table|vue-wf|vue-aooth)\/(as-[\w-]+)['"]/g,
+        /['"]@atscript\/(?:vue|react)-(?:form|table|wf|aooth)\/(as-[\w-]+)['"]/g,
       ))
         addClassesFor(name);
 
       for (const [, names] of code.matchAll(
-        /import\s*(?:type\s*)?\{([^}]+)\}\s*from\s*['"]@atscript\/(?:vue-form|vue-table|vue-wf|vue-aooth)['"]/g,
+        /import\s*(?:type\s*)?\{([^}]+)\}\s*from\s*['"]@atscript\/(?:vue|react)-(?:form|table|wf|aooth)['"]/g,
       )) {
         for (const ident of names.split(",")) {
           const name = ident.trim().split(/\s+as\s+/)[0];

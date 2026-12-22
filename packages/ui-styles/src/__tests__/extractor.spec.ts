@@ -76,6 +76,11 @@ describe("createAsExtractor", () => {
       expectAllOf(out, componentClasses["as-wf-form"]);
     });
 
+    it("matches the React packages as the Vue ones", () => {
+      const out = run(`import { AsForm } from "@atscript/react-form/as-form";`);
+      expect(out).toEqual(run(`import AsForm from "@atscript/vue-form/as-form";`));
+    });
+
     it("rejects unrelated package subpaths", () => {
       expect(run(`import x from "@some-other/pkg/as-form";`)).toBeUndefined();
     });
@@ -114,6 +119,12 @@ describe("createAsExtractor", () => {
       expectAllOf(out, componentClasses["as-form"]);
       expectAllOf(out, componentClasses["as-table"]);
       expectAllOf(out, componentClasses["as-wf-form"]);
+    });
+
+    it("matches a named import of a React package", () => {
+      const out = run(`import { AsForm as Form, AsRef } from "@atscript/react-form";`);
+      expect(out).toEqual(run(`import { AsForm as Form, AsRef } from "@atscript/vue-form";`));
+      expectAllOf(out, componentClasses["as-ref"]);
     });
 
     it("ignores non-As identifiers (e.g. helpers, types) inside the named list", () => {

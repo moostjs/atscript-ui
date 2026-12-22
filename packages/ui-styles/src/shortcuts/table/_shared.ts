@@ -158,13 +158,14 @@ export function buildActionsIntentVariants(
 export const inlineErrorText = "scope-error text-current-hl text-caption min-w-0 break-words";
 
 /**
- * Viewport-height cap for a Reka-positioned popper panel.
- * `--reka-popper-available-height` is the space Reka measured between the
+ * Viewport-height cap for a positioned popper panel. The variable is the space
+ * reka-ui — in a React app Radix, under its own name — measured between the
  * trigger and the viewport edge; without the cap a long list (or a trigger
  * near the bottom of the screen) renders past the viewport with no way to
  * reach the rest of it.
  */
-export const popperCap = "max-h-[var(--reka-popper-available-height)]";
+export const popperCap =
+  "max-h-[var(--reka-popper-available-height,var(--radix-popper-available-height))]";
 
 /** {@link popperCap} for a panel that is ALL scrollable content. */
 export const popperCapped = `${popperCap} overflow-y-auto`;
