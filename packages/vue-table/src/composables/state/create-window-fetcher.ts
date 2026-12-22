@@ -1,4 +1,4 @@
-import { ref, shallowRef, watch, type Ref, type ShallowRef } from "vue";
+import { ref, shallowRef, type Ref, type ShallowRef } from "vue";
 import {
   blockStartFor,
   debounce,
@@ -12,6 +12,8 @@ import type { TableDef } from "@atscript/ui";
 import type { Uniquery } from "@uniqu/core";
 import type { QueryErrorKind } from "../../types";
 import type { LoadedPage } from "../use-table-state";
+import { createWatcher } from "./unit";
+import type { Unit } from "@atscript/ui-core/reactivity";
 
 type Row = Record<string, unknown>;
 
@@ -36,7 +38,8 @@ export interface WindowFetcherInputs {
   reportError: (error: Error, kind: QueryErrorKind) => void;
 }
 
-export interface WindowFetcher {
+/** Loads the rows the viewport shows while started; a stop holds back a pending jump. */
+export interface WindowFetcher extends Unit {
   windowCache: ShallowRef<Map<number, Row>>;
   windowLoading: ShallowRef<Set<number>>;
   errors: ShallowRef<Map<number, Error>>;
@@ -63,9 +66,6 @@ export interface WindowFetcher {
    * query's own response is dropped with the old cache, and the top-up must be
    * free to ask for it again. */
   forgetRequested: () => void;
-  /** Cancel pending debounced viewport dispatches. Called by orchestrator's
-   * `onScopeDispose`. */
-  disposeDebounces: () => void;
 }
 
 export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher {
@@ -311,7 +311,7 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     pendingJumpRetry = false;
   }
 
-  watch(
+  const viewportWatcher = createWatcher(
     [
       () => topIndex.value,
       () => viewportRowCount.value,
@@ -363,6 +363,14 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     clearSettlements,
     resetWindow,
     forgetRequested: () => requested.clear(),
-    disposeDebounces: cancelPendingJump,
+    start() {
+      const stop = viewportWatcher.start();
+      // A jump the last stop held back.
+      if (pendingJumpPlan !== null) debouncedJumpDispatch();
+      return () => {
+        stop();
+        debouncedJumpDispatch.cancel();
+      };
+    },
   };
 }

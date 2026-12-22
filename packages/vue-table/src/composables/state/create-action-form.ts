@@ -1,4 +1,5 @@
-import { computed, reactive, shallowRef, watch, type ComputedRef, type Ref } from "vue";
+import { computed, reactive, shallowRef, type ComputedRef, type Ref } from "vue";
+import type { Unit } from "@atscript/ui-core/reactivity";
 import type { ClientLike } from "@atscript/db-client";
 import {
   fieldText,
@@ -10,6 +11,7 @@ import {
 } from "@atscript/ui";
 import type { ActionFormRequest, ActionFormState } from "../../types";
 import { intentToScope, rowsLabel } from "@atscript/ui-table";
+import { createWatcher, startUnits } from "./unit";
 
 /** What was loaded for one request. */
 interface Loaded {
@@ -51,18 +53,18 @@ export function createActionForm(opts: {
   request: Ref<ActionFormRequest | null>;
   display: Ref<ActionFormRequest | null>;
   run: Ref<ActionFormRun | null>;
-  client: ClientLike;
+  client: () => ClientLike;
   texts: UiTexts;
   /** The UI locale the client asks in — see `CreateTableStateOptions.locale`. */
   locale: string | undefined;
   /** `state.identifierText` — how the dialog names each targeted row. */
   identifierText: (id: Record<string, unknown>) => string;
-}): ComputedRef<ActionFormState | null> {
+}): Unit & { actionForm: ComputedRef<ActionFormState | null> } {
   const { t } = opts.texts;
   const loaded = shallowRef<Loaded | null>(null);
 
   // `sync`: a request reads as loading the moment it is raised.
-  watch(
+  const load = createWatcher(
     opts.request,
     async (request) => {
       // `null` is the dialog closing: what was loaded stays for the leaving surface.
@@ -80,7 +82,7 @@ export function createActionForm(opts: {
       try {
         const { loadActionForm } = await import("./load-action-form");
         const form = await loadActionForm(
-          opts.client,
+          opts.client(),
           request.action.name,
           opts.texts,
           opts.locale,
@@ -97,7 +99,7 @@ export function createActionForm(opts: {
     { flush: "sync" },
   );
   // The surface has left: the form (and what the user typed) goes with it.
-  watch(opts.display, (display) => {
+  const release = createWatcher(opts.display, (display) => {
     if (display !== null) return;
     loaded.value = null;
     opts.run.value = null;
@@ -108,7 +110,7 @@ export function createActionForm(opts: {
     () => opts.display.value?.identifiers.map(opts.identifierText) ?? [],
   );
 
-  return computed(() => {
+  const actionForm = computed(() => {
     const request = opts.display.value;
     if (request === null) return null;
     const own = loaded.value?.request === request ? loaded.value : null;
@@ -136,4 +138,6 @@ export function createActionForm(opts: {
       scope: intentToScope(request.action.intent),
     };
   });
+
+  return { actionForm, start: () => startUnits([load, release]) };
 }

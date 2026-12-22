@@ -1,4 +1,5 @@
-import { computed, shallowRef, watch, type ComputedRef, type ShallowRef } from "vue";
+import { computed, shallowRef, type ComputedRef, type ShallowRef } from "vue";
+import type { Unit } from "@atscript/ui-core/reactivity";
 import type { ClientLike, TDbActionTargetSummary } from "@atscript/db-client";
 import { invalidateValueHelpCache, type TableDef, type UiT } from "@atscript/ui";
 import {
@@ -14,6 +15,7 @@ import {
 import { idsForAction, localActionOf } from "@atscript/ui-table";
 import { triggerAction } from "./trigger-action";
 import { actionHref } from "./resolve-row-actions";
+import { createWatcher } from "./unit";
 
 const REMOVE_NAME = REMOVE_PROCESSOR;
 
@@ -30,7 +32,7 @@ interface CreateActionsOpts {
   /** The table's UI texts (the built-in remove action's label and prompts). */
   t: UiT;
   /** Data-layer client used by `'backend'` / `'navigate'` / `'__remove'`. */
-  client: ClientLike;
+  client: () => ClientLike;
   /** Row-delete opt-in: `false` (off, default), `true` (on with defaults), or an options object. */
   rowDelete: () => boolean | RowDeleteOpt;
   /**
@@ -111,7 +113,7 @@ interface GroupsValue {
   cellRow: TVueTableActionInfo[];
 }
 
-interface CreateActionsResult {
+interface CreateActionsResult extends Unit {
   actions: TableActionsState;
   /** Computed source for `<AsTableRoot>` slot props. */
   groups: ComputedRef<GroupsValue>;
@@ -125,7 +127,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
 
   // Reset on tableDef swap so long sessions with rotating action sets don't
   // accumulate entries for actions no longer present.
-  watch(opts.tableDef, () => {
+  const defWatcher = createWatcher(opts.tableDef, () => {
     if (lastResult.value.size > 0) lastResult.value = new Map();
   });
 
@@ -171,12 +173,12 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
           break;
         }
         case "navigate": {
-          await opts.client.action(action.name, pk);
+          await opts.client().action(action.name, pk);
           result = { ok: true, kind: "navigate" };
           break;
         }
         case REMOVE_PROCESSOR: {
-          const data = await opts.client.remove(pk as never);
+          const data = await opts.client().remove(pk as never);
           result = { ok: true, kind: "remove", data };
           break;
         }
@@ -186,7 +188,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
             result = await invokeOnTarget(action, callOpts.target, callOpts);
             break;
           }
-          const data = await opts.client.action(action.name, pk, callOpts?.input);
+          const data = await opts.client().action(action.name, pk, callOpts?.input);
           result = { ok: true, kind: "backend", data, message: messageOf(data) };
           break;
         }
@@ -236,7 +238,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
   ): Promise<ActionResult> {
     let expectCount = callOpts.expectCount;
     const run = () =>
-      opts.client.actionOnQuery<unknown>(action.name, { ...target, expectCount }, callOpts.input);
+      opts.client().actionOnQuery<unknown>(action.name, { ...target, expectCount }, callOpts.input);
     let data: unknown;
     try {
       data = await run();
@@ -264,7 +266,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
     // Not an invocation: `invoking` (and its "running / finished" live
     // announcements) starts when the confirmed run does.
     try {
-      return (await opts.client.countActionTarget(action.name, target)).matched;
+      return (await opts.client().countActionTarget(action.name, target)).matched;
     } catch (err) {
       const result: ActionResult = { ok: false, kind: "error", error: toError(err) };
       setLastResult(action.name, result);
@@ -300,7 +302,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
     lastResult,
   };
 
-  return { actions, groups };
+  return { actions, groups, start: () => defWatcher.start() };
 }
 
 const EMPTY_GROUPS: GroupsValue = Object.freeze({

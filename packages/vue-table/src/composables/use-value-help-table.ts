@@ -1,4 +1,5 @@
-import { computed, shallowRef } from "vue";
+import { computed, onScopeDispose, shallowRef, type ComputedRef } from "vue";
+import type { Unit } from "@atscript/ui-core/reactivity";
 import { until } from "@vueuse/core";
 import {
   valueHelpColumns,
@@ -8,9 +9,10 @@ import {
   type ColumnDef,
   type ResolvedValueHelp,
   type ValueHelpInfo,
+  type ValueHelpSource,
 } from "@atscript/ui";
 import type { ReactiveTableState } from "../types";
-import { createTable, provideTable, type UseTableOptions } from "./use-table";
+import { createTable, provideTable, type Table, type UseTableOptions } from "./use-table";
 import { useTableContextOptional, useTableEnv, type TableEnv } from "./use-table-state";
 
 /** Options of {@link useValueHelpTable}: the picker's scope and client, and the inner table's. */
@@ -45,13 +47,29 @@ export interface UseValueHelpTableOptions extends Pick<
  * (`source` is `undefined`).
  */
 export function useValueHelpTable(info: ValueHelpInfo, opts: UseValueHelpTableOptions = {}) {
-  const { picker, client, locale } = createValueHelpTable(info, opts, {
+  const picker = createValueHelpTable(info, opts, {
     ...useTableEnv(),
     // read before the inner table provides its own context
     host: useTableContextOptional()?.state,
   });
-  provideTable(picker.state, client, { provideContext: opts.provideContext, locale });
-  return picker;
+  onScopeDispose(picker.start());
+  const { table, columns, resolve, open, search } = picker;
+  provideTable(table.state, table.client(), {
+    provideContext: opts.provideContext,
+    locale: table.locale,
+  });
+  return { state: table.state, source: picker.source(), columns, resolve, open, search };
+}
+
+/** The table behind {@link useValueHelpTable}. */
+export interface ValueHelpTable extends Unit {
+  table: Table;
+  /** The dictionary, from the first start on; `undefined` on a server. */
+  source: () => ValueHelpSource | undefined;
+  columns: ComputedRef<ColumnDef[]>;
+  resolve: () => Promise<ResolvedValueHelp | null>;
+  open: () => Promise<ResolvedValueHelp | null>;
+  search: (text: string) => Promise<void>;
 }
 
 export function createValueHelpTable(
@@ -59,22 +77,21 @@ export function createValueHelpTable(
   opts: UseValueHelpTableOptions,
   /** `host`: the table around the picker. */
   env: TableEnv & { host?: ReactiveTableState },
-) {
+): ValueHelpTable {
   const { host, texts } = env;
-  const { scope = () => info, clientFactory = host?.clientFactory, ...table } = opts;
-  const source =
-    typeof window === "undefined" ? undefined : valueHelpSource(info, { texts, clientFactory });
+  const { scope = () => info, clientFactory = host?.clientFactory, ...tableOpts } = opts;
+  let source: ValueHelpSource | undefined;
   const resolved = shallowRef<ResolvedValueHelp | null>(null);
-  const { state, client, locale } = createTable(
+  const table = createTable(
     info.url,
     {
-      ...table,
+      ...tableOpts,
       // the first query goes out with the columns clamped (`open`), not with every column
       queryOnMount: false,
       rowValueFn: (row) => row[info.targetField],
       clientFactory,
       // its rows fill the texts of the dictionary's codes too
-      queryFn: source?.pages,
+      queryFn: (query, page, size) => source!.pages(query, page, size),
       // the scope (host references apply in forms only), AND'd into every query
       forceFilters: () => scope().filter,
       alwaysSelected: () =>
@@ -82,6 +99,7 @@ export function createValueHelpTable(
     },
     env,
   );
+  const { state } = table;
   const columns = computed<ColumnDef[]>(() =>
     resolved.value
       ? valueHelpColumns(
@@ -133,7 +151,7 @@ export function createValueHelpTable(
       ({ items } = await source.search({
         text: text || undefined,
         mode: "filter",
-        limit: table.limit,
+        limit: tableOpts.limit,
         filter: scope().filter,
       }));
     } catch (err) {
@@ -146,5 +164,11 @@ export function createValueHelpTable(
     state.querying.value = false;
   }
 
-  return { picker: { state, source, columns, resolve, open, search }, client, locale };
+  function start(): () => void {
+    // A server render reads nothing.
+    if (typeof window !== "undefined") source ??= valueHelpSource(info, { texts, clientFactory });
+    return table.start();
+  }
+
+  return { table, source: () => source, columns, resolve, open, search, start };
 }

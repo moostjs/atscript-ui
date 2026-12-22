@@ -35,6 +35,7 @@ import {
   shallowRef,
 } from "vue";
 
+import type { Unit } from "@atscript/ui-core/reactivity";
 import { injectPresetsApp } from "./as-presets-app";
 import { useAsTexts } from "@atscript/vue-form/locale";
 
@@ -168,13 +169,20 @@ export interface UsePresetsReturn {
  * `userConf.defaultPresetId` resolution + Standard fallback.
  */
 export function usePresets(opts: UsePresetsOptions): UsePresetsReturn {
-  return createPresets({ ...opts, app: injectPresetsApp(opts.app) }, useAsTexts());
+  const presets = createPresets({ ...opts, app: injectPresetsApp(opts.app) }, useAsTexts());
+  const stop = presets.start();
+  // Only with a scope to unsubscribe on: a scope-less subscription would leak.
+  if (getCurrentScope()) onScopeDispose(stop);
+  else stop();
+  return presets.handle;
 }
 
-export function createPresets(
-  opts: UsePresetsOptions & { app: string },
-  texts: UiTexts,
-): UsePresetsReturn {
+/** The presets of one table: `start()` loads them once and follows the session cache. */
+export interface Presets extends Unit {
+  handle: UsePresetsReturn;
+}
+
+export function createPresets(opts: UsePresetsOptions & { app: string }, texts: UiTexts): Presets {
   const { app } = opts;
   if (!opts.tableKey) {
     throw new Error("[vue-table] usePresets: `tableKey` is required");
@@ -188,14 +196,16 @@ export function createPresets(
   // preflight messages) in it. A new locale applies to what mounts next.
   const { t } = texts;
   const locale = texts.locale();
-  const client = new PresetsClient({
-    url: opts.url,
-    app,
-    tableKey: opts.tableKey,
-    client: cached ? sharedPresetsClient(opts.url, opts.clientFactory, locale) : undefined,
-    clientFactory: opts.clientFactory,
-    locale,
-  });
+  let ownClient: PresetsClient | undefined;
+  const client = () =>
+    (ownClient ??= new PresetsClient({
+      url: opts.url,
+      app,
+      tableKey: opts.tableKey,
+      client: cached ? sharedPresetsClient(opts.url, opts.clientFactory, locale) : undefined,
+      clientFactory: opts.clientFactory,
+      locale,
+    }));
   const systemPresetsResolved = computed(() => resolveSystemPresets(opts.systemPresets, t));
 
   const presets = shallowRef<AsPresetEntryRow[]>([]);
@@ -287,11 +297,8 @@ export function createPresets(
       if (full) void loadCapabilities();
     },
   };
-  // Only with a scope to unsubscribe on: a scope-less subscription would leak.
-  if (cached && getCurrentScope()) onScopeDispose(subscribePresetsCache(cacheKey, listener));
-
   function fetchRows(force: boolean): Promise<PresetsListResult> {
-    const fetch = () => client.list({ capabilities: false });
+    const fetch = () => client().list({ capabilities: false });
     return cached ? loadPresetRows(cacheKey, fetch, { force, origin: listener }) : fetch();
   }
 
@@ -307,7 +314,7 @@ export function createPresets(
       if (!denied.value) capabilities.value = hit;
       return;
     }
-    const fetch = () => client.loadCapabilities();
+    const fetch = () => client().loadCapabilities();
     try {
       const caps = await (cached ? loadPresetCapabilities(cacheKey, fetch, listener) : fetch());
       if (!denied.value) capabilities.value = caps;
@@ -414,7 +421,7 @@ export function createPresets(
     if (!label) {
       throw new Error("[vue-table] usePresets.savePreset: existing preset has no label");
     }
-    await client.savePreset(id, label, snapshot);
+    await client().savePreset(id, label, snapshot);
     await maybeReloadAfterMutation();
   }
 
@@ -423,7 +430,7 @@ export function createPresets(
     snapshot: PresetSnapshot,
     saveOpts: { public?: boolean } = {},
   ): Promise<string> {
-    const result = await client.savePresetAs(label, snapshot, saveOpts);
+    const result = await client().savePresetAs(label, snapshot, saveOpts);
     await maybeReloadAfterMutation();
     activePresetId.value = result.id;
     return result.id;
@@ -433,7 +440,7 @@ export function createPresets(
     if (isSystemPresetId(id)) {
       throw new Error("[vue-table] usePresets.renamePreset: system presets cannot be renamed");
     }
-    await client.renamePreset(id, label);
+    await client().renamePreset(id, label);
     await maybeReloadAfterMutation();
   }
 
@@ -441,7 +448,7 @@ export function createPresets(
     if (isSystemPresetId(id)) {
       throw new Error("[vue-table] usePresets.deletePreset: system presets cannot be deleted");
     }
-    await client.deletePreset(id);
+    await client().deletePreset(id);
     if (activePresetId.value === id) {
       // Active row gone — picker falls back to Standard via the table state.
       activePresetId.value = STANDARD_PRESET_ID;
@@ -455,14 +462,13 @@ export function createPresets(
     }
     const row = presetsById.value.get(id);
     if (!row) return;
-    await client.setPublic(id, row.public !== true);
+    await client().setPublic(id, row.public !== true);
     await maybeReloadAfterMutation();
   }
 
   // The user's one row (default preset, favourites) is written one write at a time, after
   // the load that says whether it exists: the server refuses a second insert.
-  let userConfWrites: Promise<unknown> =
-    opts.autoLoad === false ? Promise.resolve() : initialLoad();
+  let userConfWrites: Promise<unknown> = Promise.resolve();
   /** Set once this instance inserted the row; its id comes with the next read. */
   let inserted = false;
 
@@ -471,7 +477,7 @@ export function createPresets(
     const written = userConfWrites.then(async () => {
       if (!userConf.value && inserted) applyResult(await fetchRows(true));
       const patch = patchOf();
-      await client.upsertUserConf(userConf.value, patch, currentUser.value ?? undefined);
+      await client().upsertUserConf(userConf.value, patch, currentUser.value ?? undefined);
       // Merged at once, so the picker's filled-in star re-renders before the trailing
       // reload settles.
       if (userConf.value) {
@@ -501,7 +507,24 @@ export function createPresets(
     return writeUserConf(() => ({ favPresetIds: ids }));
   }
 
-  return {
+  let started = false;
+
+  function start(): () => void {
+    const unsubscribe = cached ? subscribePresetsCache(cacheKey, listener) : () => {};
+    if (opts.autoLoad !== false) {
+      if (!started) userConfWrites = initialLoad();
+      else if (cached) {
+        // What other tables and tabs wrote since the last stop.
+        const hit = cachedPresetRows(cacheKey);
+        if (hit) applyRows(hit.rows);
+        else if (!loading.value) void revalidate();
+      }
+    }
+    started = true;
+    return unsubscribe;
+  }
+
+  const handle: UsePresetsReturn = {
     presets,
     presetsById,
     userConf,
@@ -528,4 +551,5 @@ export function createPresets(
     toggleFav,
     setFavorites,
   };
+  return { handle, start };
 }

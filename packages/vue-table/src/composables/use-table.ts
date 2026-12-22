@@ -5,18 +5,14 @@ import {
   resetMetaCache,
   retainMetaEntry,
   type ClientFactory,
+  type MetaCacheEntry,
   type SortControl,
   type TableDef,
 } from "@atscript/ui";
 import type { TAsTypeComponents } from "@atscript/vue-form";
+import type { Unit } from "@atscript/ui-core/reactivity";
 import type { ClientLike } from "@atscript/db-client";
-import {
-  getCurrentScope,
-  onScopeDispose,
-  type Component,
-  type MaybeRefOrGetter,
-  type Ref,
-} from "vue";
+import { onScopeDispose, type Component, type MaybeRefOrGetter, type Ref } from "vue";
 import type { FilterExpr } from "@uniqu/core";
 import type {
   ColumnWidthsMap,
@@ -43,11 +39,12 @@ import {
   type TableContext,
   type TableEnv,
 } from "./use-table-state";
-import { useTableSelection, type SelectionPersistence } from "./use-table-selection";
+import { createTableSelection, type SelectionPersistence } from "./use-table-selection";
 import { injectPresetsApp } from "./as-presets-app";
 import { useLocalDraft } from "./use-local-draft";
 import { createPresets } from "./use-presets";
 import { DEFAULT_AVAILABLE_ASPECTS } from "./state/create-preset-state";
+import { startUnits } from "./state/unit";
 
 /** Thin alias over `resetMetaCache` — retained so existing test code keeps working. */
 export function clearTableCache() {
@@ -267,12 +264,25 @@ export function provideTable(
  * @param url — Table endpoint URL (e.g. "/db/tables/products")
  */
 export function useTable(url: string, opts?: UseTableOptions): ReactiveTableState {
-  const { state, client, locale } = createTable(url, opts, {
+  const table = createTable(url, opts, {
     ...useTableEnv(),
     presetsApp: opts?.preset && injectPresetsApp(opts.preset.app),
   });
-  provideTable(state, client, { ...opts, locale });
-  return state;
+  onScopeDispose(table.start());
+  provideTable(table.state, table.client(), { ...opts, locale: table.locale });
+  return table.state;
+}
+
+/**
+ * A table over an endpoint. The first `start()` asks for its `/meta` and its presets, and the
+ * first query follows them.
+ */
+export interface Table extends Unit {
+  state: ReactiveTableState;
+  /** The data client: the one of the `/meta` cache entry, so there is none before the first start. */
+  client: () => ClientLike;
+  /** The UI locale the client asks the server in. */
+  locale: string | undefined;
 }
 
 export function createTable(
@@ -280,30 +290,16 @@ export function createTable(
   opts: UseTableOptions | undefined,
   /** `presetsApp`: the app name of the presets, needed with `opts.preset`. */
   env: TableEnv & { presetsApp?: string },
-): { state: ReactiveTableState; client: ClientLike; locale: string | undefined } {
+): Table {
   // The app's UI locale picks the entry (its client asks `/meta` in it) and
   // receives the texts `/meta` serves for it.
   const { texts } = env;
   const locale = texts.locale();
-  let client: ClientLike;
-  let defPromise: Promise<TableDef> | undefined;
-  if (typeof window !== "undefined") {
-    const entry = getMetaEntry(url, opts?.clientFactory, { metaKey: opts?.metaKey, texts });
-    // Mounted tables (and their filters' pickers) keep their entry in the cache.
-    if (getCurrentScope()) onScopeDispose(retainMetaEntry(entry));
-    client = entry.client;
-    // Its labels in the app's UI locale (one TableDef per locale).
-    defPromise = getMetaTableDef(entry, texts);
-  } else {
-    // A server render does not wait for `/meta`, so it asks nothing: the table
-    // renders loading and the browser loads its metadata after hydration. The
-    // state still gets its client, as a cache entry would.
-    client = createMetaClient(url, opts?.clientFactory, locale);
-  }
+  let client!: ClientLike;
 
   const preset = opts?.preset;
   const app = env.presetsApp ?? "";
-  const presetsHandle = preset
+  const presets = preset
     ? createPresets(
         {
           url: preset.url,
@@ -325,9 +321,9 @@ export function createTable(
       })
     : null;
 
-  const { state, internals } = createTableCore(
+  const table = createTableCore(
     {
-      client,
+      client: () => client,
       locale,
       clientFactory: opts?.clientFactory,
       limit: opts?.limit,
@@ -377,7 +373,7 @@ export function createTable(
       },
       displayColumns: opts?.displayColumns,
       preset: {
-        presetsHandle,
+        presetsHandle: presets?.handle,
         draftHandle,
         availableAspects: preset?.aspects,
         systemAspects: preset?.systemAspects,
@@ -386,18 +382,50 @@ export function createTable(
     },
     env,
   );
-  useTableSelection(state, { mode: opts?.selectionPersistence ?? "trim" });
+  const { state, internals } = table;
+  const units: Unit[] = [
+    table,
+    createTableSelection(state, { mode: opts?.selectionPersistence ?? "trim" }),
+  ];
+  // First, so the presets load before the preset bootstrap looks.
+  if (presets) units.unshift(presets);
 
-  defPromise
-    ?.then((def) => {
-      internals.init(def);
-    })
-    .catch((err) => {
-      state.metadataError.value = err instanceof Error ? err : new Error(String(err));
-    })
-    .finally(() => {
-      state.loadingMetadata.value = false;
-    });
+  let entry: MetaCacheEntry | undefined;
 
-  return { state, client, locale };
+  function start(): () => void {
+    let release: (() => void) | undefined;
+    let definition: Promise<TableDef> | undefined;
+    if (typeof window !== "undefined") {
+      if (!entry) {
+        entry = getMetaEntry(url, opts?.clientFactory, { metaKey: opts?.metaKey, texts });
+        client = entry.client;
+        // Its labels in the app's UI locale (one TableDef per locale).
+        definition = getMetaTableDef(entry, texts);
+      }
+      // Started tables (and their filters' pickers) keep their entry in the cache.
+      release = retainMetaEntry(entry);
+    } else {
+      // A server render does not wait for `/meta`, so it asks nothing: the table
+      // renders loading and the browser loads its metadata after hydration. The
+      // state still gets its client, as a cache entry would.
+      client ??= createMetaClient(url, opts?.clientFactory, locale);
+    }
+    const stop = startUnits(units);
+    definition
+      ?.then((def) => {
+        internals.init(def);
+      })
+      .catch((err) => {
+        state.metadataError.value = err instanceof Error ? err : new Error(String(err));
+      })
+      .finally(() => {
+        state.loadingMetadata.value = false;
+      });
+    return () => {
+      stop();
+      release?.();
+    };
+  }
+
+  return { state, client: () => client, locale, start };
 }

@@ -23,15 +23,18 @@ import {
 } from "@atscript/ui-table";
 import {
   type ComputedRef,
+  type EffectScope,
   type Ref,
   type ShallowRef,
   computed,
+  effectScope,
   nextTick,
   ref,
   shallowRef,
   watch,
 } from "vue";
 
+import type { Unit } from "@atscript/ui-core/reactivity";
 import type { DroppedFieldsReport } from "../../types";
 import type { UseLocalDraftReturn } from "../use-local-draft";
 import type { UsePresetsReturn } from "../use-presets";
@@ -189,11 +192,12 @@ export interface PresetStateSlice {
 }
 
 /** Internal handle for `createTableState` — holds the gate ref the bootstrap watcher reads. */
-export interface PresetStateInternals {
-  /** Bootstrap gate. False until `bootstrap()` resolves the default preset, true thereafter. */
+export interface PresetStateInternals extends Unit {
+  /** Bootstrap gate. False until `start()` resolves the default preset, true thereafter. */
   gate: Ref<boolean>;
   /**
-   * Idempotent bootstrap. Waits until `presetsHandle.loading` settles AND
+   * The bootstrap, once — a later start only persists the draft again. Waits
+   * until `presetsHandle.loading` settles AND
    * `knownFields` is available (the table definition loaded), then applies
    * the resolved default preset (overlaying the localStorage draft
    * when `persistDrafts` is on) pruned, then flips `gate` true on the next tick so
@@ -201,7 +205,7 @@ export interface PresetStateInternals {
    * `query()`. No-op when `presetsHandle` is null (gate is treated as open
    * by the bootstrap watcher in that branch).
    */
-  bootstrap: () => void;
+  start: () => () => void;
 }
 
 /**
@@ -661,50 +665,68 @@ export function createPresetState(opts: CreatePresetStateOptions): {
     return presetsById.value.has(pinned) ? pinned : STANDARD_PRESET_ID;
   }
 
-  function bootstrap(): void {
-    if (!opts.presetsHandle) return;
+  let bootstrapped = false;
+  /** Mirrors the draft to storage from the bootstrap on, while started. */
+  let draftScope: EffectScope | undefined;
+
+  function persistDraft(): void {
+    if (!opts.draftHandle || !opts.persistDrafts) return;
+    // Stopped as a scope: a write already on its way still lands.
+    draftScope = effectScope(true);
+    draftScope.run(() =>
+      opts.draftHandle!.watchAndPersist(
+        () => captureSnapshot(),
+        () => activeSnapshot.value,
+      ),
+    );
+  }
+
+  function applyDefault(): void {
+    bootstrapped = true;
+    // Compose default + persisted draft into one snapshot then apply
+    // once — halves per-aspect ref writes vs two back-to-back applies.
+    const id = resolveDefaultId();
+    const { snapshot, nextActiveId } = resolveSnapshot(id);
+    const base = isSystemPresetId(id) ? expandSystemSnapshot(snapshot, id) : snapshot;
+    const merged = opts.draftHandle && opts.persistDrafts ? opts.draftHandle.hydrate(base) : base;
+    // Pruned here so the report names the default preset (the draft
+    // lies over it); `apply` then finds nothing more to drop.
+    apply(pruneForApply(merged, nextActiveId));
+    // apply(snapshot) doesn't touch activeId; set it explicitly.
+    activeId.value = nextActiveId;
+    persistDraft();
+    // Release the gate after apply()'s writes settle.
+    void nextTick(() => {
+      gate.value = true;
+    });
+  }
+
+  function start(): () => void {
+    if (!opts.presetsHandle) return () => {};
     const handle = opts.presetsHandle;
     // Waits for the presets AND the table definition, so the default preset
     // is applied once, already pruned. Nothing reads it earlier: the first
     // query and the URL bridge both wait for this gate.
     const knownReady = () => !opts.knownFields || opts.knownFields.value !== null;
-    let done = false;
     let stop: (() => void) | undefined;
-    stop = watch(
-      () => !handle.loading.value && knownReady(),
-      (ready) => {
-        if (!ready || done) return;
-        done = true;
-        // `immediate` can fire before `stop` is assigned — stopped below then.
-        stop?.();
-        // Compose default + persisted draft into one snapshot then apply
-        // once — halves per-aspect ref writes vs two back-to-back applies.
-        const id = resolveDefaultId();
-        const { snapshot, nextActiveId } = resolveSnapshot(id);
-        const base = isSystemPresetId(id) ? expandSystemSnapshot(snapshot, id) : snapshot;
-        const draftEnabled = !!(opts.draftHandle && opts.persistDrafts);
-        const merged = draftEnabled
-          ? (opts.draftHandle as UseLocalDraftReturn).hydrate(base)
-          : base;
-        // Pruned here so the report names the default preset (the draft
-        // lies over it); `apply` then finds nothing more to drop.
-        apply(pruneForApply(merged, nextActiveId));
-        // apply(snapshot) doesn't touch activeId; set it explicitly.
-        activeId.value = nextActiveId;
-        if (draftEnabled) {
-          (opts.draftHandle as UseLocalDraftReturn).watchAndPersist(
-            () => captureSnapshot(),
-            () => activeSnapshot.value,
-          );
-        }
-        // Release the gate after apply()'s writes settle.
-        void nextTick(() => {
-          gate.value = true;
-        });
-      },
-      { immediate: true },
-    );
-    if (done) stop();
+    if (bootstrapped) persistDraft();
+    else {
+      stop = watch(
+        () => !handle.loading.value && knownReady(),
+        (ready) => {
+          if (!ready || bootstrapped) return;
+          // `immediate` can fire before `stop` is assigned — stopped below then.
+          stop?.();
+          applyDefault();
+        },
+        { immediate: true },
+      );
+      if (bootstrapped) stop();
+    }
+    return () => {
+      stop?.();
+      draftScope?.stop();
+    };
   }
 
   const slice: PresetStateSlice = {
@@ -746,7 +768,7 @@ export function createPresetState(opts: CreatePresetStateOptions): {
     lastError,
   };
 
-  return { slice, internals: { gate, bootstrap } };
+  return { slice, internals: { gate, start } };
 }
 
 function shallowEqual(a: Record<string, string>, b: Record<string, string>): boolean {

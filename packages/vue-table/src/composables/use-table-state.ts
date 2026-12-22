@@ -25,6 +25,7 @@ import {
   type UiTexts,
   type ValueHelpInfo,
 } from "@atscript/ui";
+import type { Unit } from "@atscript/ui-core/reactivity";
 import { createValueHelpTexts } from "@atscript/ui-core/locale";
 import { formatIdentifier, type ClientLike, type PageResult } from "@atscript/db-client";
 import {
@@ -102,6 +103,7 @@ import { createSelectionApi, type SelectionApiOptions } from "./state/create-sel
 import { createMainActionRegistry } from "./state/create-main-action-registry";
 import { createNavController } from "./state/create-nav-controller";
 import { createPresetState } from "./state/create-preset-state";
+import { createWatcher, startUnits } from "./state/unit";
 import { createWindowFetcher } from "./state/create-window-fetcher";
 import { resolveRowActions } from "./state/resolve-row-actions";
 import { actionRefusal, createActionForm, type ActionFormRun } from "./state/create-action-form";
@@ -409,6 +411,17 @@ export function useTableEnv(): TableEnv {
   };
 }
 
+/** {@link CreateTableStateOptions}, with the client a table may only have once it is started. */
+export interface TableCoreOptions extends Omit<CreateTableStateOptions, "client"> {
+  client: () => ClientLike;
+}
+
+/** A table: `start()` runs its queries and reactions, and its stop dismisses an open dialog. */
+export interface TableCore extends Unit {
+  state: ReactiveTableState;
+  internals: TableStateInternals;
+}
+
 /** Internal handles returned alongside the public state. */
 export interface TableStateInternals {
   /** Initialize state from a loaded table definition. */
@@ -522,17 +535,13 @@ export function createTableState(opts: CreateTableStateOptions): {
   state: ReactiveTableState;
   internals: TableStateInternals;
 } {
-  return createTableCore(opts, useTableEnv());
+  const table = createTableCore({ ...opts, client: () => opts.client }, useTableEnv());
+  onScopeDispose(table.start());
+  return { state: table.state, internals: table.internals };
 }
 
-export function createTableCore(
-  opts: CreateTableStateOptions,
-  env: TableEnv,
-): {
-  state: ReactiveTableState;
-  internals: TableStateInternals;
-} {
-  const client = opts.client;
+export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCore {
+  const { client } = opts;
   const { texts, cellLocale } = env;
   const { t } = texts;
   const modelOpts = opts.model;
@@ -542,6 +551,15 @@ export function createTableCore(
   const blockSize = windowOpts?.blockSize ?? DEFAULT_BLOCK_SIZE;
   const dragReleaseDebounceMs =
     windowOpts?.dragReleaseDebounceMs ?? DEFAULT_DRAG_RELEASE_DEBOUNCE_MS;
+
+  /** What `start()` starts, in this order: it decides which reaction to a change runs first. */
+  const units: Unit[] = [];
+  /** Runs a handler on a change while started — and in the start, on one made before it. */
+  const onChange = ((...args: Parameters<typeof createWatcher>) => {
+    const watcher = createWatcher(...args);
+    units.push(watcher);
+    return watcher;
+  }) as typeof createWatcher;
 
   // ── Reactive state owned by the orchestrator ────────────────────────────
   const tableDef = shallowRef<TableDef | null>(null);
@@ -675,7 +693,7 @@ export function createTableCore(
     knownFields,
     onFieldsDropped: reportFieldsDropped,
   });
-  presetInternals.bootstrap();
+  units.push(presetInternals);
 
   // ── Request slots: prompt + action-form dialogs ─────────────────────────
   const promptSlot = createRequestSlot<Omit<ConfirmRequest, "resolve">, boolean>(false);
@@ -920,7 +938,7 @@ export function createTableCore(
     if (queryOpts?.fn) return queryOpts.fn(query, page, size);
     const crud = tableDef.value?.crud;
     if (crud && "query" in crud && !("pages" in crud)) return queryPage(query, page, size);
-    return client.pages(query as Parameters<typeof client.pages>[0], page, size);
+    return client().pages(query as Parameters<ClientLike["pages"]>[0], page, size);
   }
 
   /**
@@ -929,10 +947,10 @@ export function createTableCore(
    */
   async function queryPage(query: Uniquery, page: number, size: number): Promise<LoadedPage> {
     const skip = (page - 1) * size;
-    const rows = (await client.query({
+    const rows = (await client().query({
       ...query,
       controls: { ...query.controls, $skip: skip, $limit: size + 1 },
-    } as Parameters<typeof client.query>[0])) as Row[];
+    } as Parameters<ClientLike["query"]>[0])) as Row[];
     const more = rows.length > size;
     const count = skip + rows.length;
     const data = more ? rows.slice(0, size) : rows;
@@ -1070,8 +1088,8 @@ export function createTableCore(
     clearSettlements,
     resetWindow,
     forgetRequested,
-    disposeDebounces,
   } = windowFetcher;
+  units.push(windowFetcher);
 
   // 2. Shared accessor used by selection + main-action.
   // `activeIndex` lives in two different index spaces depending on nav mode, so
@@ -1200,7 +1218,7 @@ export function createTableCore(
   // `holding` (not `querySelection`) gates it: excluding a row or a count
   // refresh replaces the selection object without touching the scope.
   const holdingQuerySelection = computed(() => querySelection.value !== null);
-  watch(
+  onChange(
     () => (holdingQuerySelection.value ? selectionSignature(currentSelectionQuery()) : null),
     (live) => {
       const q = querySelection.value;
@@ -1211,7 +1229,7 @@ export function createTableCore(
   );
   // Same-scope refetches refresh the match count and keep the exclusions —
   // a failed one (which zeroes `totalCount`) leaves the count alone.
-  watch([totalCount, querying], ([count, busy]) => {
+  onChange([totalCount, querying], ([count, busy]) => {
     const q = querySelection.value;
     if (!q || busy || queryError.value || count === q.total) return;
     // `invalidate()` zeroes the count before anything is loaded again.
@@ -1219,7 +1237,7 @@ export function createTableCore(
     querySelection.value = { ...q, total: count };
   });
   // An explicit selection written from outside ends a query selection.
-  watch(selectedRows, (rows) => {
+  onChange(selectedRows, (rows) => {
     if (rows.length > 0 && querySelection.value) querySelection.value = null;
   });
 
@@ -1247,6 +1265,7 @@ export function createTableCore(
     locale: opts.locale,
     identifierText,
   });
+  units.push(actionForm);
 
   // 4. Actions namespace. Built before `mainAction` so the registry's fallback
   // path can resolve `actions.default.row` and call `actions.trigger`. Refetch
@@ -1266,6 +1285,7 @@ export function createTableCore(
     onTargetSettled: clearSelection,
   });
   const { actions } = actionsNs;
+  units.push(actionsNs);
 
   // 5. Main-action registry — falls back to the row's default action when no
   // listener is registered. The default is resolved through the same per-row
@@ -1306,6 +1326,7 @@ export function createTableCore(
     toggleActiveSelection,
   });
   const { navViewportRowCount, setActive, clearActive, handleNavKey } = nav;
+  units.push(nav);
 
   const presetGateOpen = () => (opts.preset?.presetsHandle ? presetInternals.gate.value : true);
   // No rows to speak of yet: the table definition is on its way, or its first
@@ -1622,7 +1643,7 @@ export function createTableCore(
     releaseConfirm,
     actionFormRequest,
     actionFormDisplay,
-    actionForm,
+    actionForm: actionForm.actionForm,
     identifierText,
     requestActionInput,
     acceptActionForm,
@@ -1703,6 +1724,8 @@ export function createTableCore(
   // `queryRuns` when the URL, or the last change left to its hydration, landed:
   // a query run since then covers both, and the hydration sends none of its own.
   let hydrationRuns = 0;
+  /** Ends the hydration of a URL that was applied while the table was stopped. */
+  let releaseHydration: (() => void) | undefined;
   /** Whether a URL is being applied, whose hydration then sends the query for this change too. */
   function leftToHydration(): boolean {
     if (hydratingFromUrl) hydrationRuns = queryRuns;
@@ -1800,18 +1823,18 @@ export function createTableCore(
   // the overlay baseline is taken there too when no URL came in first.
   if (queryOpts?.onUrlQueryChange) {
     const gate = queryOpts.urlQueryReady;
-    if (!gate || gate.value) lastEmittedUrl = serializeStateForUrl();
-    else {
-      const stop = watch(
-        () => gate.value,
-        () => {
-          captureUrlBaseline();
-          lastEmittedUrl = serializeStateForUrl();
-          stop();
-        },
-        { flush: "sync" },
-      );
-    }
+    let primed = !gate || gate.value;
+    if (primed) lastEmittedUrl = serializeStateForUrl();
+    const prime = () => {
+      if (primed || !gate!.value) return;
+      primed = true;
+      captureUrlBaseline();
+      lastEmittedUrl = serializeStateForUrl();
+    };
+    units.push({
+      start: () =>
+        primed ? () => {} : watch(() => gate!.value, prime, { flush: "sync", immediate: true }),
+    });
   }
 
   function applyUrlQuery(urlString: string, opts?: ApplyUrlQueryOptions): void {
@@ -1961,20 +1984,25 @@ export function createTableCore(
 
     lastEmittedUrl = serializeStateForUrl();
 
-    // Release after flush so per-mutator watchers see the guard. Mount path
-    // doesn't schedule — the urlQueryReady-gate watcher owns the initial query.
-    void nextTick(() => {
+    // Release after flush so per-mutator watchers see the guard — on a stopped
+    // table, after its next start. Mount path doesn't schedule — the
+    // urlQueryReady-gate watcher owns the initial query.
+    const release = () => {
       hydratingFromUrl = false;
       // A watcher the URL does not hold back (the forced scope's, when it ran
       // before the URL landed) may have queried the applied state already.
       if (wasQueryDetected && queryRuns === hydrationRuns) scheduleQuery();
+    };
+    void nextTick(() => {
+      if (running) release();
+      else releaseHydration = release;
     });
   }
 
   // ── Watchers that schedule queries ──────────────────────────────────────
   // Filter / search are noisy — debounce the actual query but flag mustRefresh
   // + reset pagination synchronously so the pagination watcher doesn't double-fire.
-  watch([() => filters.value, () => residualFilters.value, () => searchTerm.value], () => {
+  onChange([() => filters.value, () => residualFilters.value, () => searchTerm.value], () => {
     if (leftToHydration()) return;
     if (!queryDetected) return;
     mustRefresh.value = true;
@@ -1990,26 +2018,22 @@ export function createTableCore(
   // re-created each render — is no change; an in-place edit of a reactive
   // filter is). Not `immediate`: before the first query the bootstrap watcher
   // reads the live values, so a change landing early costs no extra fetch.
-  const readScope = () => ({
-    filter: stableValueKey(forceFilters.value ?? null),
-    sorters: stableValueKey(forceSorters.value),
-    selected: (toValue(queryOpts?.alwaysSelected) ?? []).join("\0"),
-    zone: `${timeZone.value ?? ""}|${weekStart.value ?? ""}`,
-  });
-  let scope = readScope();
-  watch(
-    () => Object.values(readScope()).join("\u0001"),
-    () => {
-      const prev = scope;
-      scope = readScope();
+  onChange(
+    [
+      () => stableValueKey(forceFilters.value ?? null),
+      () => stableValueKey(forceSorters.value),
+      () => (toValue(queryOpts?.alwaysSelected) ?? []).join("\0"),
+      () => `${timeZone.value ?? ""}|${weekStart.value ?? ""}`,
+    ],
+    ([filter, sorters, selected, zone], [wasFilter, wasSorters, wasSelected, wasZone]) => {
       if (!queryDetected) return;
-      const filterChanged = scope.filter !== prev.filter;
+      const filterChanged = filter !== wasFilter;
       if (
         !filterChanged &&
-        scope.sorters === prev.sorters &&
-        scope.selected === prev.selected &&
+        sorters === wasSorters &&
+        selected === wasSelected &&
         // The zone only matters while a date filter is set.
-        (scope.zone === prev.zone || !hasFilledTemporalFilter())
+        (zone === wasZone || !hasFilledTemporalFilter())
       ) {
         return;
       }
@@ -2027,7 +2051,7 @@ export function createTableCore(
     },
   );
 
-  watch(
+  onChange(
     () => sorters.value,
     (next, prev) => {
       if (leftToHydration()) return;
@@ -2047,13 +2071,12 @@ export function createTableCore(
       }
       requestRefresh();
     },
-    { immediate: false },
   );
 
   // Rule 4: a NEW search session (empty → non-empty) resets the runtime
   // relevance flag to the configured default. Clearing the search just ends
   // the session — sorters resume being emitted, the flag is left as-is.
-  watch(
+  onChange(
     () => searchTerm.value,
     (next, prev) => {
       if (hydratingFromUrl) return;
@@ -2065,7 +2088,7 @@ export function createTableCore(
   // toolbar toggle) re-queries through this watcher. Rule-driven internal
   // flips are counter-suppressed: their triggering mutation already schedules
   // the query with the flipped flag visible (queries build state at run time).
-  watch(
+  onChange(
     () => ignoreSortersWhenSearched.value,
     () => {
       if (internalIgnoreSortersWrite) return;
@@ -2076,17 +2099,16 @@ export function createTableCore(
     },
   );
 
-  watch(
+  onChange(
     () => columnNames.value,
     (next, prev) => {
       if (!queryDetected) return;
       if (sameColumnSet(prev, next)) return;
       requestRefresh();
     },
-    { immediate: false },
   );
 
-  watch(
+  onChange(
     () => pagination.value,
     (next, prev) => {
       if (skipPaginationWatch > 0) {
@@ -2105,7 +2127,7 @@ export function createTableCore(
 
   // URL emitter runs regardless of `queryDetected` so pre-query mutations
   // (bootstrap / hydration) still reflect in the URL.
-  watch(
+  onChange(
     [
       () => filters.value,
       () => residualFilters.value,
@@ -2117,7 +2139,7 @@ export function createTableCore(
     () => emitUrlIfChanged(),
   );
 
-  watch(
+  onChange(
     () => includeActions.value,
     () => {
       if (!queryDetected) return;
@@ -2127,31 +2149,36 @@ export function createTableCore(
 
   // Each gate falls open (`?? true`) when its feature isn't wired, so the
   // bootstrap fires as soon as tableDef has loaded.
-  watch(
-    [
-      () => tableDef.value,
-      () => queryOpts?.urlQueryReady?.value ?? true,
-      presetGateOpen,
-      () => isQueryBlocked.value,
-    ],
-    ([def, urlReady, presetReady, blocked]) => {
-      if (queryDetected) return;
-      // Stay un-detected while blocked, so unblocking re-runs this bootstrap
-      // instead of leaving the table empty forever.
-      if (blocked) return;
-      if (def === null || !urlReady || !presetReady) return;
-      if (queryOpts?.queryOnMount === false) return;
-      if (allColumns.value.length === 0) return;
-      if (results.value.length !== 0) return;
-      queryDetected = true;
-      scheduleQuery("initial");
-    },
-  );
+  units.push({
+    start: () =>
+      watch(
+        [
+          () => tableDef.value,
+          () => queryOpts?.urlQueryReady?.value ?? true,
+          presetGateOpen,
+          () => isQueryBlocked.value,
+        ],
+        ([def, urlReady, presetReady, blocked]) => {
+          if (queryDetected) return;
+          // Stay un-detected while blocked, so unblocking re-runs this bootstrap
+          // instead of leaving the table empty forever.
+          if (blocked) return;
+          if (def === null || !urlReady || !presetReady) return;
+          if (queryOpts?.queryOnMount === false) return;
+          if (allColumns.value.length === 0) return;
+          if (results.value.length !== 0) return;
+          queryDetected = true;
+          scheduleQuery("initial");
+        },
+        // What it waits for may be there already.
+        { immediate: true },
+      ),
+  });
 
   // Unblocking a table that already ran at least one query replays the query
   // for whatever state changed while it was blocked. `scheduleQuery` coalesces
   // with the bootstrap watcher above, so an unblock costs exactly one fetch.
-  watch(
+  onChange(
     () => isQueryBlocked.value,
     (blocked) => {
       if (blocked || !queryDetected) return;
@@ -2160,13 +2187,28 @@ export function createTableCore(
     },
   );
 
-  onScopeDispose(() => {
-    debouncedFilterQuery.cancel();
-    disposeDebounces();
-    // Resolve any pending dialog so awaiters don't hang on teardown.
-    promptSlot.dismiss();
-    formSlot.dismiss();
-  });
+  let running = false;
+
+  function start(): () => void {
+    running = true;
+    const stop = startUnits(units);
+    releaseHydration?.();
+    releaseHydration = undefined;
+    // A change whose query the last stop cut off.
+    if (mustRefresh.value && queryDetected) scheduleQuery();
+    return () => {
+      running = false;
+      stop();
+      debouncedFilterQuery.cancel();
+      // Resolve any pending dialog so awaiters don't hang on teardown — unless the table
+      // starts again at once.
+      queueMicrotask(() => {
+        if (running) return;
+        promptSlot.dismiss();
+        formSlot.dismiss();
+      });
+    };
+  }
 
   const internals: TableStateInternals = {
     init(def: TableDef) {
@@ -2187,7 +2229,7 @@ export function createTableCore(
     resetPagination,
   };
 
-  return { state, internals };
+  return { state, internals, start };
 }
 
 export interface CreateStaticTableStateOptions {
@@ -2253,7 +2295,17 @@ export function createStaticTableState(opts: CreateStaticTableStateOptions): {
   state: ReactiveTableState;
   internals: TableStateInternals;
 } {
-  // queryFn captures `_state` by closure before `createTableState` returns.
+  const table = createStaticTableCore(opts, useTableEnv());
+  onScopeDispose(table.start());
+  return { state: table.state, internals: table.internals };
+}
+
+/** The table behind {@link createStaticTableState}; its columns are there once it is started. */
+export function createStaticTableCore(
+  opts: CreateStaticTableStateOptions,
+  env: TableEnv,
+): TableCore {
+  // queryFn captures `_state` by closure before `createTableCore` returns.
   // The real fetcher is built once, on first use — it memoizes the sorted
   // dataset, which a per-call rebuild would throw away.
   let _state: ReactiveTableState | null = null;
@@ -2266,26 +2318,29 @@ export function createStaticTableState(opts: CreateStaticTableStateOptions): {
     fetcher ??= buildStaticQueryFn(opts, _state);
     return fetcher(q, page, size);
   };
-  const result = createTableState({
-    client: {} as ClientLike,
-    clientFactory: opts.clientFactory,
-    selection: opts.selection,
-    limit: opts.limit,
-    displayColumns: opts.displayColumns,
-    model: opts.model,
-    actions: opts.actions,
-    // `preSorted`: the query function below sorts the whole dataset by every
-    // sorter, so the renderer must not re-sort the page on top of it.
-    query: {
-      fn: queryFn,
-      queryOnMount: opts.queryOnMount,
-      preSorted: true,
-      timeZone: opts.timeZone,
+  const table = createTableCore(
+    {
+      client: () => ({}) as ClientLike,
+      clientFactory: opts.clientFactory,
+      selection: opts.selection,
+      limit: opts.limit,
+      displayColumns: opts.displayColumns,
+      model: opts.model,
+      actions: opts.actions,
+      // `preSorted`: the query function below sorts the whole dataset by every
+      // sorter, so the renderer must not re-sort the page on top of it.
+      query: {
+        fn: queryFn,
+        queryOnMount: opts.queryOnMount,
+        preSorted: true,
+        timeZone: opts.timeZone,
+      },
     },
-  });
-  _state = result.state;
-  result.state.loadingMetadata.value = false;
-  result.internals.init({
+    env,
+  );
+  const { state, internals } = table;
+  _state = state;
+  const def: TableDef = {
     type: undefined as unknown as TableDef["type"],
     columns: opts.columns,
     flatMap: new Map(),
@@ -2300,8 +2355,19 @@ export function createStaticTableState(opts: CreateStaticTableStateOptions): {
     vectorSearchable: false,
     searchIndexes: [],
     relations: [],
-  });
-  return result;
+  };
+
+  let initialised = false;
+  function start(): () => void {
+    const stop = table.start();
+    if (!initialised) {
+      initialised = true;
+      state.loadingMetadata.value = false;
+      internals.init(def);
+    }
+    return stop;
+  }
+  return { state, internals, start };
 }
 
 function buildStaticQueryFn(

@@ -1,6 +1,7 @@
-import { watch } from "vue";
+import type { Unit } from "@atscript/ui-core/reactivity";
 import { trimSelection } from "@atscript/ui-table";
 import type { ReactiveTableState } from "../types";
+import { createWatcher } from "./state/unit";
 
 type Row = Record<string, unknown>;
 
@@ -25,23 +26,30 @@ export function useTableSelection(
   state: ReactiveTableState,
   opts?: { mode?: SelectionPersistence },
 ): void {
+  createTableSelection(state, opts).start();
+}
+
+export function createTableSelection(
+  state: ReactiveTableState,
+  opts?: { mode?: SelectionPersistence },
+): Unit {
   const mode: SelectionPersistence = opts?.mode ?? "trim";
 
   // Mode-transition cleanup (`multi → none` clears `selectedRows`) lives
   // in `useTableRenderer` — renderer-owned because `select` is a prop, not
   // state.
 
-  watch(
-    [() => state.results.value, () => state.resultsStart.value] as const,
+  return createWatcher(
+    [() => state.results.value, () => state.resultsStart.value],
     ([newResults, newResultsStart], [oldResults, oldResultsStart]) => {
       if (mode === "persist") return;
       // Empty selection: extension detection AND trim/clear are all no-ops.
       // Bail before walking arrays.
       if (state.selectedRows.value.length === 0) return;
 
-      const oldArr = (oldResults ?? []) as Row[];
+      const oldArr = oldResults as Row[];
       const newArr = newResults as Row[];
-      const oldStart = oldResultsStart ?? 0;
+      const oldStart = oldResultsStart;
       const delta = newArr.length - oldArr.length;
 
       if (delta > 0 && oldArr.length > 0) {

@@ -1,6 +1,8 @@
-import { ref, watch, type Ref, type ShallowRef } from "vue";
+import { ref, type Ref, type ShallowRef } from "vue";
+import type { Unit } from "@atscript/ui-core/reactivity";
 import type { SelectionMode } from "@atscript/ui-table";
 import type { EnterAction, ReactiveTableState, SelectOn } from "../../types";
+import { createWatcher } from "./unit";
 
 type Row = Record<string, unknown>;
 
@@ -82,7 +84,8 @@ function isEditable(el: Element): boolean {
   return attr !== null && attr !== "false";
 }
 
-export interface NavController {
+/** Keeps the active row among the rows there are while started. */
+export interface NavController extends Unit {
   navViewportRowCount: Ref<number>;
   setActive: (absIndex: number) => void;
   clearActive: () => void;
@@ -144,8 +147,9 @@ export function createNavController(inputs: NavControllerInputs): NavController 
     if (activeIndex.value !== -1) activeIndex.value = -1;
   }
 
-  watch([() => totalCount.value, () => results.value.length, () => navMode.value], () =>
-    setActive(activeIndex.value),
+  const clampWatcher = createWatcher(
+    [() => totalCount.value, () => results.value.length, () => navMode.value],
+    () => setActive(activeIndex.value),
   );
 
   function pageStep(): number {
@@ -270,6 +274,7 @@ export function createNavController(inputs: NavControllerInputs): NavController 
     setActive,
     clearActive,
     handleNavKey,
+    start: () => clampWatcher.start(),
   };
 }
 

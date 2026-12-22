@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, watch, watchEffect, type ComputedRef, type Ref } from "vue";
+import type { Unit } from "@atscript/ui-core/reactivity";
 import type { ColumnDef } from "@atscript/ui";
 import { reconcileColumnWidthDefaults, type SelectionMode } from "@atscript/ui-table";
 import {
@@ -53,65 +54,22 @@ export interface UseTableRendererOptions {
  * widths its `columns` set included). Returns the columns to render.
  */
 export function useTableRenderer(opts: UseTableRendererOptions): ComputedRef<ColumnDef[]> {
-  return createTableRenderer(useTableContext().state, opts);
+  const renderer = createTableRenderer(useTableContext().state, opts);
+  onScopeDispose(renderer.start());
+  return renderer.columns;
+}
+
+/** A renderer's wiring while started; `columns`: the ones to render. */
+export interface TableRenderer extends Unit {
+  columns: ComputedRef<ColumnDef[]>;
 }
 
 export function createTableRenderer(
   state: ReactiveTableState,
   opts: UseTableRendererOptions,
-): ComputedRef<ColumnDef[]> {
-  // One renderer per state: what it sets goes back to what it found.
-  const owned: Ref<unknown>[] = [
-    state.rowDelete,
-    state.rowSelectable,
-    state.selectMode,
-    state.includeActions,
-    state.navMode,
-  ];
-  const found = owned.map((r) => r.value);
-  onScopeDispose(() => {
-    owned.forEach((r, i) => {
-      r.value = found[i];
-    });
-  });
-  // Window mode: `clampActive` caps by `totalCount` (rows load on demand)
-  // instead of the loaded page.
-  if (opts.window) state.navMode.value = "window";
-
-  // The selection model owns the predicate's rule, so click / Space / Enter /
-  // select-all all gate on it.
-  watchEffect(() => {
-    state.rowDelete.value = opts.rowDelete?.() ?? false;
-    state.rowSelectable.value = opts.rowSelectable?.();
-  });
-  watch(
-    opts.select,
-    (next, prev) => {
-      // The mode also feeds `state.canSelectAllMatching` (multi only).
-      state.selectMode.value = next;
-      if (prev === undefined) return; // mount: never clobber seeded selections
-      if (next === "none" && prev !== "none") state.clearSelection();
-      // A query selection exists only in multi-select.
-      else if (next !== "multi" && state.querySelection.value) state.querySelection.value = null;
-    },
-    { immediate: true },
-  );
-
+): TableRenderer {
   const placement = () => opts.rowActionsColumn?.() || false;
   const columns = () => opts.columns?.() ?? state.columns.value;
-
-  // Default widths follow the shown columns (an empty or absent override: the
-  // table's own); `allColumns` re-runs it after a TableDef init. A resized width stays.
-  const reconcileWidths = (cols: ColumnDef[]) => {
-    const next = reconcileColumnWidthDefaults(cols, state.columnWidths.value);
-    if (next !== state.columnWidths.value) state.columnWidths.value = next;
-  };
-  watch(
-    [() => opts.columns?.(), state.allColumns],
-    ([cols, all]) => reconcileWidths(cols?.length ? cols : all),
-    { immediate: true },
-  );
-  onScopeDispose(() => reconcileWidths(state.allColumns.value));
 
   // What the cell can show before any row's gate: the row and rows-level
   // actions (rows-level ones join the per-row menu) and the `:row-actions`
@@ -128,12 +86,6 @@ export function createTableRenderer(
     const at = placement();
     if (!at || cellActions.value.length === 0) return false;
     return at !== "merge-select" || opts.select() === "none";
-  });
-
-  // `?$actions=true` follows the column, so tables without one don't pay the
-  // per-row payload cost.
-  watchEffect(() => {
-    state.includeActions.value = shown.value;
   });
 
   // Width adapts to the row-action shape so the column hugs its content:
@@ -161,9 +113,79 @@ export function createTableRenderer(
     };
   });
 
-  return computed(() => {
+  const rendered = computed(() => {
     const base = columns();
     if (!shown.value) return base;
     return placement() === "last" ? [...base, actionsCol.value] : [actionsCol.value, ...base];
   });
+
+  // Default widths follow the shown columns (an empty or absent override: the
+  // table's own); `allColumns` re-runs it after a TableDef init. A resized width stays.
+  const reconcileWidths = (cols: ColumnDef[]) => {
+    const next = reconcileColumnWidthDefaults(cols, state.columnWidths.value);
+    if (next !== state.columnWidths.value) state.columnWidths.value = next;
+  };
+
+  /** The last selection mode seen; `undefined` before the first start. */
+  let mode: SelectionMode | undefined;
+
+  function start(): () => void {
+    // One renderer per state: what it sets goes back to what it found.
+    const owned: Ref<unknown>[] = [
+      state.rowDelete,
+      state.rowSelectable,
+      state.selectMode,
+      state.includeActions,
+      state.navMode,
+    ];
+    const found = owned.map((r) => r.value);
+    // Window mode: `clampActive` caps by `totalCount` (rows load on demand)
+    // instead of the loaded page.
+    if (opts.window) state.navMode.value = "window";
+
+    const stops = [
+      // The selection model owns the predicate's rule, so click / Space / Enter /
+      // select-all all gate on it.
+      watchEffect(() => {
+        state.rowDelete.value = opts.rowDelete?.() ?? false;
+        state.rowSelectable.value = opts.rowSelectable?.();
+      }),
+      watch(
+        opts.select,
+        (next) => {
+          const prev = mode;
+          mode = next;
+          // The mode also feeds `state.canSelectAllMatching` (multi only).
+          state.selectMode.value = next;
+          // mount: never clobber seeded selections
+          if (prev === undefined || prev === next) return;
+          if (next === "none") state.clearSelection();
+          // A query selection exists only in multi-select.
+          else if (next !== "multi" && state.querySelection.value) {
+            state.querySelection.value = null;
+          }
+        },
+        { immediate: true },
+      ),
+      watch(
+        [() => opts.columns?.(), state.allColumns],
+        ([cols, all]) => reconcileWidths(cols?.length ? cols : all),
+        { immediate: true },
+      ),
+      // `?$actions=true` follows the column, so tables without one don't pay the
+      // per-row payload cost.
+      watchEffect(() => {
+        state.includeActions.value = shown.value;
+      }),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+      owned.forEach((r, i) => {
+        r.value = found[i];
+      });
+      reconcileWidths(state.allColumns.value);
+    };
+  }
+
+  return { columns: rendered, start };
 }
