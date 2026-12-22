@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
-import { useAsDate } from "./use-as-date";
+import { createDateInput as useAsDate } from "@atscript/ui-core/form";
 import { TextDateKinds } from "../__tests__/fixtures/date-input-forms.as";
 
 describe("useAsDate — date kind", () => {

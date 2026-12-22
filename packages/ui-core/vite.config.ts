@@ -6,7 +6,7 @@ export default defineConfig({
   },
   pack: {
     // One entry per subpath: there is no root export.
-    entry: ["src/reactivity.ts", "src/locale.ts"],
+    entry: ["src/reactivity.ts", "src/locale.ts", "src/form.ts"],
     // One output module per source module: an app's bundler then pulls only
     // the modules an import reaches (and splits them across chunks).
     unbundle: true,

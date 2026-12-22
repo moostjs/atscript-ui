@@ -41,7 +41,7 @@ export type {
 } from "./components/types";
 
 // Factories
-export { createAsFormDef } from "./composables/create-as-form-def";
+export { createAsFormDef } from "@atscript/ui-core/form";
 export { createDefaultTypes } from "./composables/create-default-types";
 
 // Composables — field-level
@@ -140,8 +140,8 @@ export { useAsNumber } from "./composables/use-as-number";
 export type { UseAsNumberOptions, UseAsNumberReturn } from "./composables/use-as-number";
 export { useAsDualInput } from "./composables/use-as-dual-input";
 export type { UseAsDualInputOptions, UseAsDualInputReturn } from "./composables/use-as-dual-input";
-export { useAsDate } from "./composables/use-as-date";
-export type { UseAsDateOptions, UseAsDateReturn } from "./composables/use-as-date";
+export { createDateInput as useAsDate } from "@atscript/ui-core/form";
+export type { UseAsDateOptions, UseAsDateReturn } from "@atscript/ui-core/form";
 
 // Composables — read-only context wrappers
 export { useAsPath } from "./composables/use-as-path";

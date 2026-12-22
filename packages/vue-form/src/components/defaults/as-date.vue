@@ -4,11 +4,11 @@ import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import AsAdornmentShell from "../internal/as-adornment-shell.vue";
 import AsDateControl from "../internal/as-date-control.vue";
-import { useAsDate } from "../../composables/use-as-date";
+import { createDateInput } from "@atscript/ui-core/form";
 
 const props = defineProps<TAsComponentProps<number | string | null | undefined>>();
 
-const { inputType, displayValue, setFromInput } = useAsDate({
+const { inputType, displayValue, setFromInput } = createDateInput({
   modelValue: () => props.model.value,
   kind: "date",
   prop: props.field?.prop,

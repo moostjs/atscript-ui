@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import { computed, defineComponent, h, nextTick, provide } from "vue";
 import AsForm from "../components/as-form.vue";
-import { createAsFormDef } from "../composables/create-as-form-def";
+import { createAsFormDef } from "@atscript/ui-core/form";
 import { createDefaultTypes } from "../composables/create-default-types";
 import { useAsData, type UseAsDataReturn } from "../composables/use-as-data";
 import { useAsFormPatch } from "../composables/use-as-form-patch";

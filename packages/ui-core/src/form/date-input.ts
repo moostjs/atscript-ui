@@ -1,13 +1,13 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { dateTypeOfTags, soleValueMember, toDate } from "@atscript/ui";
-import { computed, type ComputedRef } from "vue";
+import { computed, type ComputedRef } from "../reactivity";
 
 /**
  * Storage convention — atscript marks date-bearing fields with the
  * `number.timestamp` primitive (epoch-ms numbers). The default form
  * components mirror the cell-side rule: accept `Date | number | string`
  * for read, commit back as `number` (epoch-ms) when storage is numeric,
- * else commit text in the stored type's format (see `useAsDate`).
+ * else commit text in the stored type's format (see {@link createDateInput}).
  *
  * `<input type="date">` uses `YYYY-MM-DD`,
  * `<input type="datetime-local">` uses `YYYY-MM-DDTHH:mm`,
@@ -89,7 +89,7 @@ function formatTime(v: ModelValue): string {
 }
 
 /**
- * Composable backing `AsDate` / `AsDatetime` / `AsTime`. Pick the variant
+ * The state behind a date, a datetime or a time input. Pick the variant
  * via `kind`. Conversion direction:
  *
  * - `'date'`: epoch-ms ↔ `YYYY-MM-DD` (local TZ).
@@ -105,7 +105,7 @@ function formatTime(v: ModelValue): string {
  * - `'time'`: prev-string ↔ `HH:mm`. Numeric storage isn't meaningful
  *   for naked time-of-day, so we commit a string.
  */
-export function useAsDate(opts: UseAsDateOptions): UseAsDateReturn {
+export function createDateInput(opts: UseAsDateOptions): UseAsDateReturn {
   const t = opts.prop && (soleValueMember(opts.prop) ?? opts.prop).type;
   const stringStored = t?.kind === "" && t.designType === "string";
   const storedDate = stringStored ? dateTypeOfTags(t.tags) : undefined;

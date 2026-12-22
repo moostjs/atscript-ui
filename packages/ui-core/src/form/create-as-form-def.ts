@@ -5,7 +5,7 @@ import {
   createFormValueResolver,
   type CreateFormDefOptions,
 } from "@atscript/ui";
-import { reactive } from "vue";
+import { reactive } from "../reactivity";
 
 /**
  * Creates a reactive form definition and data object from an ATScript annotated type.

@@ -22,7 +22,7 @@ import { ref, watch } from "vue";
 import { ClientError, VersionMismatchError, type Client } from "@atscript/db-client";
 import AsForm from "../../components/as-form.vue";
 import type { AsFormExposed } from "../../components/types";
-import { createAsFormDef } from "../../composables/create-as-form-def";
+import { createAsFormDef } from "@atscript/ui-core/form";
 import { createDefaultTypes } from "../../composables/create-default-types";
 import { ServiceTicket } from "./canonical-ticket.as";
 import TicketPriority from "./canonical-priority.vue";

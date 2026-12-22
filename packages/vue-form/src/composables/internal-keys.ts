@@ -2,7 +2,7 @@ import type { TOptionalMode, UserTextT } from "@atscript/ui";
 import type { Component, ComputedRef, InjectionKey } from "vue";
 import type { TAsChangeType, TAsUnionContext } from "../components/types";
 import type { TFormState } from "./types";
-import type { AsFormPatchHandle } from "./use-as-form-patch";
+import type { AsFormPatchHandle } from "@atscript/ui-core/form";
 import type { AsNestedSectionsStore } from "./use-as-nested-sections-store";
 
 /**

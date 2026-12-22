@@ -10,7 +10,7 @@ import {
   writeText,
   type NumberFormat,
   type TypedNumber,
-} from "./_typed-number";
+} from "@atscript/ui-core/form";
 
 /**
  * Keyboard plumbing for the bank-UX two-input pattern (integer + decimal

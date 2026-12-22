@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
 import { provideAsLocale } from "../composables/use-as-locale";
-import { readNumberText } from "../composables/_typed-number";
+import { readNumberText } from "@atscript/ui-core/form";
 import { numberProp, objectType } from "./helpers";
 
 // The number inputs read what the `input` event left in them: a soft keyboard sends `keydown`

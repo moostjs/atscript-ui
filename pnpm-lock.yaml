@@ -383,6 +383,9 @@ importers:
         specifier: workspace:^
         version: link:../ui
     devDependencies:
+      '@atscript/typescript':
+        specifier: 'catalog:'
+        version: 0.2.48(@atscript/core@0.2.48)(@atscript/db@0.1.231)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.15)(wooks@0.8.15)
       happy-dom:
         specifier: 'catalog:'
         version: 21.0.4

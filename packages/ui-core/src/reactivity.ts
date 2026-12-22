@@ -4,7 +4,7 @@
  * the app's own `vue`. Context (`inject` / `provide`) and component lifecycle
  * stay in the framework packages.
  */
-export { computed, ref, shallowRef, watch } from "vue";
+export { computed, isProxy, isRef, reactive, ref, shallowRef, toRaw, watch } from "vue";
 export type { ComputedRef, Ref, ShallowRef } from "vue";
 
 /**

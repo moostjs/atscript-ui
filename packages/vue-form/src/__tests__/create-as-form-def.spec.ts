@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isReactive } from "vue";
-import { createAsFormDef } from "../composables/create-as-form-def";
+import { createAsFormDef } from "@atscript/ui-core/form";
 import { objectType, stringProp } from "./helpers";
 
 const paths = (def: { fields: { path: string }[] }) => def.fields.map((f) => f.path);

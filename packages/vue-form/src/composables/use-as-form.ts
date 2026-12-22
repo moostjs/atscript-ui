@@ -66,7 +66,7 @@ import {
   ROOT_DATA_KEY,
   TYPES_KEY,
 } from "./internal-keys";
-import { createAsFormPatch, type AsFormPatchHandle } from "./use-as-form-patch";
+import { createAsFormPatch, type AsFormPatchHandle } from "@atscript/ui-core/form";
 import {
   DESCENDANT_ERROR_COUNTS_KEY,
   provideAsNestedSectionsStore,
@@ -466,6 +466,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
         },
       )
     : undefined;
+  tracker?.start();
   const patch = tracker?.handle;
   // Also when off: a form inside another one must not read that one's tracker.
   provide(FORM_PATCH_KEY, patch);

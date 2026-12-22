@@ -29,6 +29,11 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./form": {
+      "types": "./dist/form.d.mts",
+      "import": "./dist/form.mjs",
+      "require": "./dist/form.cjs"
+    },
     "./locale": {
       "types": "./dist/locale.d.mts",
       "import": "./dist/locale.mjs",
@@ -55,11 +60,13 @@
     "@atscript/ui": "workspace:^"
   },
   "devDependencies": {
+    "@atscript/typescript": "catalog:",
     "happy-dom": "catalog:",
     "vitest": "catalog:",
     "vue": "catalog:"
   },
   "peerDependencies": {
+    "@atscript/typescript": "catalog:",
     "vue": "catalog:"
   }
 }

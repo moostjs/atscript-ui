@@ -10,7 +10,7 @@ import {
   readTypedText,
   typedText,
   writeText,
-} from "../../composables/_typed-number";
+} from "@atscript/ui-core/form";
 
 /**
  * Default number renderer — single input with optional leading prefix

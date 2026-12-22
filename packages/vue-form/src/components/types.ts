@@ -11,7 +11,7 @@ import type {
 } from "@atscript/ui";
 import type { Component, Ref } from "vue";
 import type { TAsFormSubmitResult } from "../composables/use-as-form";
-import type { AsFormPatchHandle } from "../composables/use-as-form-patch";
+import type { AsFormPatchHandle } from "@atscript/ui-core/form";
 
 /**
  * Shared base props available to all custom form components.
