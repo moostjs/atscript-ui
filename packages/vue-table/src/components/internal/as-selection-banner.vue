@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { nextTick, ref } from "vue";
+import { createSelectionBanner } from "@atscript/ui-core/table";
 import { useTableContext } from "../../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
 
@@ -25,27 +26,7 @@ const props = defineProps<{
 const { state } = useTableContext();
 const { t } = useAsTexts();
 
-const kind = computed<"offer" | "query" | null>(() => {
-  if (state.selectMode.value !== "multi") return null;
-  if (state.querySelection.value) return "query";
-  return state.selectAllOffer.value ? "offer" : null;
-});
-
-const loadedCount = computed(() => state.loadedEligiblePks.value.length);
-
-const offerText = computed(() => {
-  const count = loadedCount.value;
-  const page = props.scope === "page";
-  if (count === 1) return t(page ? "UI_TABLE_SELECTED_PAGE_ONE" : "UI_TABLE_SELECTED_LOADED_ONE");
-  return t(page ? "UI_TABLE_SELECTED_PAGE" : "UI_TABLE_SELECTED_LOADED", { count });
-});
-
-const queryText = computed(() => {
-  const count = state.selectedCount.value;
-  return count === 1
-    ? t("UI_TABLE_SELECTED_MATCHING_ONE")
-    : t("UI_TABLE_SELECTED_MATCHING", { count });
-});
+const { kind, loadedCount, text } = createSelectionBanner(state, { scope: () => props.scope, t });
 
 const rootRef = ref<HTMLElement | null>(null);
 const btnRef = ref<HTMLButtonElement | null>(null);
@@ -101,7 +82,7 @@ const clearSelection = keepingFocus(() => state.clearSelection());
         :loaded-count="loadedCount"
       >
         <template v-if="kind === 'offer'">
-          <span class="as-selection-banner-text">{{ offerText }}</span>
+          <span class="as-selection-banner-text">{{ text }}</span>
           <button
             ref="btnRef"
             type="button"
@@ -113,7 +94,7 @@ const clearSelection = keepingFocus(() => state.clearSelection());
           </button>
         </template>
         <template v-else>
-          <span class="as-selection-banner-text">{{ queryText }}</span>
+          <span class="as-selection-banner-text">{{ text }}</span>
           <button
             ref="btnRef"
             type="button"

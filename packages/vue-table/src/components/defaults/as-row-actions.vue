@@ -14,12 +14,11 @@
 //   as-row-actions-intent-primary
 //   as-row-actions-intent-secondary
 //   as-row-actions-btn-labelled
-import { computed, watch } from "vue";
+import { onScopeDispose } from "vue";
 import { DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
 import { useTableContext } from "../../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { extractIdentifier, identifierFieldsOf, triggerBindings } from "@atscript/ui-table";
-import { createNavigateGestures, resolveRowActions } from "@atscript/ui-core/table";
+import { createRowActions } from "@atscript/ui-core/table";
 import { intentClass } from "../../composables/state/intent-class";
 import { useLazyOverlay } from "../../composables/use-lazy-overlay";
 import AsActionMenuContent from "../internal/as-action-menu-content.vue";
@@ -40,69 +39,20 @@ const props = defineProps<{
 const { state } = useTableContext();
 const { t } = useAsTexts();
 
-// What the actions target: the row, identified by the `pk` prop when given
-// (else `trigger` / `href` build its identifier from `identifierFields`).
-const { trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } = createNavigateGestures(
-  state,
-  () => ({
-    row: props.row,
-    ids: props.pk === undefined ? undefined : [props.pk],
-  }),
-);
-
 // The `…` menu mounts on its first open; until then its button renders alone.
 const { open, mounted, closedTrigger, onTriggerMounted, onOpenAutoFocus, onRootUnmounted } =
   useLazyOverlay("menu");
 
-// A row-pool slot reused by a scroll, or a refetched page, can put another row
-// under this cell: an open menu closes rather than act on that row. A refetch
-// of the same row (a new object, the same identifier) keeps it open.
-watch(
-  () => {
-    if (props.pk !== undefined) return JSON.stringify(props.pk);
-    const id = props.row && extractIdentifier(props.row, identifierFieldsOf(state.tableDef.value));
-    return id ? JSON.stringify(Object.values(id)) : props.row;
-  },
-  () => {
+const rowActions = createRowActions(state, {
+  row: () => props.row,
+  pk: () => props.pk,
+  actions: () => props.actions,
+  onRowChange: () => {
     open.value = false;
   },
-);
-
-const view = computed(() => {
-  const explicit = props.actions;
-  // The shared per-row pipeline: the row's server gate + the root's
-  // `:row-actions` policy (an explicit `:actions` list bypasses both).
-  const resolved = explicit
-    ? { default: undefined, others: explicit, rows: [], extra: [] }
-    : resolveRowActions(state, props.row);
-  const total =
-    (resolved.default ? 1 : 0) +
-    resolved.others.length +
-    resolved.rows.length +
-    resolved.extra.length;
-  const single =
-    total === 1
-      ? (resolved.default ?? resolved.others[0] ?? resolved.rows[0] ?? resolved.extra[0])
-      : undefined;
-  const singleHref = single ? hrefFor(single) : undefined;
-
-  return {
-    total,
-    default: resolved.default,
-    single,
-    trigger: single ? triggerBindings(single, singleHref) : undefined,
-    singleLabelOnly: !!single && !single.icon,
-    singleIntentClass: single ? intentClass("as-row-actions", single) : undefined,
-    singleIsDefault: !!single && single === resolved.default,
-    singleHref,
-    menuGroups: [
-      resolved.default ? [resolved.default] : [],
-      resolved.others,
-      resolved.rows,
-      resolved.extra,
-    ],
-  };
 });
+onScopeDispose(rowActions.start());
+const { view, trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } = rowActions;
 </script>
 
 <template>
@@ -114,10 +64,10 @@ const view = computed(() => {
       v-bind="view.trigger.attrs"
       class="as-row-actions-btn"
       :class="[
-        view.singleLabelOnly ? 'as-row-actions-btn-labelled' : undefined,
-        view.singleIntentClass,
+        view.single.icon ? undefined : 'as-row-actions-btn-labelled',
+        intentClass('as-row-actions', view.single),
       ]"
-      :data-default="view.singleIsDefault || undefined"
+      :data-default="view.single === view.default || undefined"
       @click.stop="onTriggerClick(view.single, view.singleHref, $event)"
       @auxclick.stop="onTriggerAuxClick(view.single, view.singleHref, $event)"
     >

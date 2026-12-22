@@ -120,7 +120,36 @@ export {
   type RowToggleState,
 } from "./table/nav-controller";
 export { resolveRowActions } from "./table/resolve-row-actions";
-export { createNavigateGestures, selectionTarget, targetIdentifiers } from "./table/trigger-action";
+export { createMainActionListener } from "./table/main-action-registry";
+export {
+  createActionsToolbar,
+  type ActionsLevel,
+  type ActionsToolbar,
+  type ActionsToolbarOptions,
+  type ResolvedToolbar,
+  type ToolbarActions,
+} from "./table/actions-toolbar";
+export {
+  createRowActions,
+  type RowActions,
+  type RowActionsOptions,
+  type RowActionsView,
+} from "./table/row-actions";
+export {
+  createNavigateGestures,
+  selectionTarget,
+  targetIdentifiers,
+  type NavigateGestures,
+} from "./table/trigger-action";
+export { createMenuItemGestures, type MenuItemGesturesOptions } from "./table/menu-item-gestures";
+export {
+  createSelectionBanner,
+  type SelectionBanner,
+  type SelectionBannerOptions,
+} from "./table/selection-banner";
+export { createChipRow, type ChipRow, type ChipRowOptions } from "./table/chip-row";
+export { createColumnMenu, type ColumnMenu, type ColumnMenuOptions } from "./table/column-menu";
+export { fitColumnWidth } from "./table/column-fit";
 export { ROW_ACTIONS_PATH, ROW_ACTIONS_TYPE } from "./table/types";
 export type {
   ActionFormRequest,

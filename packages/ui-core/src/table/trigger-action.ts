@@ -50,6 +50,35 @@ export function collectIdentifiers(
   return out;
 }
 
+/** See {@link createNavigateGestures}. */
+export interface NavigateGestures {
+  trigger: (
+    action: TTableActionInfo,
+    event?: KeyboardEvent | MouseEvent,
+  ) => Promise<ActionResult | undefined>;
+  /** Confirm → open the action's link in a new tab. */
+  openNewTab: (action: TTableActionInfo) => void;
+  /** The action's link for the surface's row(s) — `state.actions.href`. */
+  hrefFor: (action: TTableActionInfo) => string | undefined;
+  /**
+   * Unified primary-trigger click. Anchor mode intercepts ONLY plain left
+   * clicks (preventDefault + `trigger`) and yields modified clicks to
+   * native anchor behaviour; button mode sends cmd/ctrl-click on a
+   * promptText navigate action (`href` present while not an anchor)
+   * through confirm → new tab, everything else through `trigger`.
+   */
+  onTriggerClick: (action: TTableActionInfo, href: string | undefined, event: MouseEvent) => void;
+  /**
+   * Middle click on a promptText navigate button → confirm → new tab.
+   * Anchors skip this — the browser's native middle-click handles them.
+   */
+  onTriggerAuxClick: (
+    action: TTableActionInfo,
+    href: string | undefined,
+    event: MouseEvent,
+  ) => void;
+}
+
 /**
  * Gesture handler set for an action trigger (the single CTA anchor/button
  * and the `…` menu) shared by `<AsRowActions>` and `<AsTableActions>`.
@@ -62,27 +91,18 @@ export function collectIdentifiers(
 export function createNavigateGestures(
   state: ReactiveTableState,
   opts: () => Pick<ActionTriggerOpts, "row" | "ids" | "target">,
-) {
+): NavigateGestures {
   function trigger(action: TTableActionInfo, event?: KeyboardEvent | MouseEvent) {
     return state.actions.trigger(action, { ...opts(), event });
   }
-  /** Confirm → open the action's link in a new tab. */
   function openNewTab(action: TTableActionInfo): void {
     void state.actions.trigger(action, { ...opts(), newTab: true });
   }
   return {
     trigger,
     openNewTab,
-    /** The action's link for the surface's row(s) — `state.actions.href`. */
-    hrefFor: (action: TTableActionInfo) => state.actions.href(action, opts()),
-    /**
-     * Unified primary-trigger click. Anchor mode intercepts ONLY plain left
-     * clicks (preventDefault + `trigger`) and yields modified clicks to
-     * native anchor behaviour; button mode sends cmd/ctrl-click on a
-     * promptText navigate action (`href` present while not an anchor)
-     * through confirm → new tab, everything else through `trigger`.
-     */
-    onTriggerClick(action: TTableActionInfo, href: string | undefined, event: MouseEvent): void {
+    hrefFor: (action) => state.actions.href(action, opts()),
+    onTriggerClick(action, href, event) {
       if (isLinkTrigger(action, href)) {
         if (!isPlainLeftClick(event)) return;
         event.preventDefault();
@@ -92,11 +112,7 @@ export function createNavigateGestures(
       }
       void trigger(action, event);
     },
-    /**
-     * Middle click on a promptText navigate button → confirm → new tab.
-     * Anchors skip this — the browser's native middle-click handles them.
-     */
-    onTriggerAuxClick(action: TTableActionInfo, href: string | undefined, event: MouseEvent): void {
+    onTriggerAuxClick(action, href, event) {
       if (href === undefined || isLinkTrigger(action, href) || event.button !== 1) return;
       event.preventDefault();
       openNewTab(action);

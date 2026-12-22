@@ -271,6 +271,9 @@ export type {
 
 // ── Window-mode helpers ────────────────────────────────────
 export { DEFAULT_ROW_HEIGHT_PX } from "./state/tokens";
+// Internal: shared by the renderers that render only the rows in view.
+export type { VirtualRowItem, VirtualRows, VirtualRowsOptions } from "./state/virtual-rows";
+export { planVirtualRows } from "./state/virtual-rows";
 export type { PageAlignedBlock } from "./state/window/page-aligned-blocks";
 export {
   blockStartFor,

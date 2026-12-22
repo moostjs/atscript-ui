@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import type { ColumnDef, SortControl } from "@atscript/ui";
 import type { ColumnReorderPosition, ColumnWidthsMap, FieldFilters } from "@atscript/ui-table";
+import { fitColumnWidth } from "@atscript/ui-core/table";
 import { ROW_ACTIONS_PATH, type ColumnMenuConfig, type SelectAllState } from "../../types";
 import { useColumnHeaderDragResize } from "../../composables/use-column-header-drag-resize";
 import { useTableComponent } from "../../composables/use-table-component";
@@ -99,66 +100,11 @@ const {
   fillPath: () => props.fillPath,
   onAutoFit: props.enableAutoFit
     ? (th, path) => {
-        const table = th.closest("table") as HTMLTableElement | null;
-        if (!table) return;
-        const measured = measureNaturalColumnWidth(th, table);
-        if (measured > 0) {
-          emit("resize", path, `${Math.max(Math.ceil(measured), props.columnMinWidth)}px`);
-          return;
-        }
-        // Layout-based measurement returned 0 (test environment without real
-        // layout, e.g. happy-dom). Fall back to scrollWidth across the column.
-        let fallback = th.scrollWidth;
-        const colIndex = th.cellIndex;
-        for (const tr of table.querySelectorAll("tbody tr")) {
-          const cell = tr.children[colIndex] as HTMLElement | undefined;
-          if (cell) fallback = Math.max(fallback, cell.scrollWidth);
-        }
-        emit("resize", path, `${Math.max(fallback, props.columnMinWidth)}px`);
+        const width = fitColumnWidth(th, props.columnMinWidth);
+        if (width) emit("resize", path, width);
       }
     : undefined,
 });
-
-// Measure a column's natural content width by temporarily switching the table
-// to `table-layout: auto` and letting the th size to `max-content`. The browser
-// computes the right answer across all visible rows in one synchronous reflow.
-// This is the only reliable way: scrollWidth equals clientWidth once the cell
-// is wider than its content, and the inner header button uses `w-full` so its
-// own natural width is unmeasurable from the outside.
-//
-// The table also gets `width: max-content; min-width: 0` during measurement —
-// otherwise `as-table-stretch` (`min-w-full`) keeps the table glued to its
-// container, and the target column absorbs whatever leftover space the other
-// explicit-width columns don't claim, measuring far wider than its content.
-function measureNaturalColumnWidth(th: HTMLTableCellElement, table: HTMLTableElement): number {
-  const origTableLayout = table.style.tableLayout;
-  const origTableWidth = table.style.width;
-  const origTableMinWidth = table.style.minWidth;
-  const origThWidth = th.style.width;
-  // The matching `<col>` in the `<colgroup>` pins this column's width via
-  // `table-layout: fixed`. During `auto`-layout measurement it must be
-  // neutralized too — otherwise the pinned col keeps the column from sizing
-  // to its content and we measure the pinned width back, not the natural one.
-  const path = th.dataset.columnPath;
-  const col = path
-    ? (table.querySelector(
-        `colgroup col[data-column-path="${path}"]`,
-      ) as HTMLTableColElement | null)
-    : null;
-  const origColWidth = col?.style.width;
-  table.style.tableLayout = "auto";
-  table.style.minWidth = "0";
-  table.style.width = "max-content";
-  th.style.width = "max-content";
-  if (col) col.style.width = "";
-  const measured = th.offsetWidth;
-  if (col) col.style.width = origColWidth ?? "";
-  th.style.width = origThWidth;
-  table.style.width = origTableWidth;
-  table.style.minWidth = origTableMinWidth;
-  table.style.tableLayout = origTableLayout;
-  return measured;
-}
 
 /**
  * The select-all control is a `role="checkbox"` span, not a `<button>`, so
