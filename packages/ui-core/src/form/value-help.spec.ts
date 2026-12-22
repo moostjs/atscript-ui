@@ -11,6 +11,7 @@ import {
   type Trip,
 } from "../__tests__/form-helpers";
 import type { Form } from "./create-form";
+import { focusQuietly } from "./focus";
 import { createRefPicker, type RefPickerProps } from "./ref-picker";
 import { createValueHelp } from "./value-help";
 import { createValueHelpOptions } from "./value-help-options";
@@ -198,6 +199,12 @@ describe("createRefPicker", () => {
     picker.onBlur();
     expect(picker.inputText.value).toBe("<BER>");
     expect(onBlur).toHaveBeenCalledOnce();
+    const input = document.createElement("input");
+    document.body.append(input);
+    input.addEventListener("focus", picker.onFocus);
+    focusQuietly(input);
+    expect([picker.inputText.value, picker.open.value]).toEqual(["BER", false]);
+    input.remove();
   });
 
   it("a search leaves the selected row as it was; closing drops the search", async () => {

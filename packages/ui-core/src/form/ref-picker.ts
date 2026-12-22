@@ -10,6 +10,7 @@ import {
   type WritableComputedRef,
 } from "../reactivity";
 import type { FieldScope, MaybeFormHandle } from "./context";
+import { isQuietFocus } from "./focus";
 import {
   createValueHelp,
   type UseAsValueHelpReturn,
@@ -57,8 +58,8 @@ export interface RefPicker extends Unit {
   valueText: () => string;
   /** The user typed `text`: searches for it. */
   onType: (text: string) => void;
-  /** `openList: false` for a focus given back, e.g. as a dialog closes. */
-  onFocus: (openList?: boolean) => void;
+  /** Opens the list, unless the focus is a quiet one (`focusQuietly`). */
+  onFocus: () => void;
   onBlur: () => void;
   /** Whether there is something for "×" to clear. */
   showClear: ComputedRef<boolean>;
@@ -160,10 +161,10 @@ export function createRefPicker(
     inputText.value = valueText();
   }
 
-  function onFocus(openList = true) {
+  function onFocus() {
     focused.value = true;
     if (!props.readonly) showValue();
-    if (openList) open.value = true;
+    if (!isQuietFocus()) open.value = true;
   }
   function onBlur() {
     focused.value = false;

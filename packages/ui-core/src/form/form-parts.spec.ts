@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, reactive, ref, shallowRef } from "vue";
 import { createDropdown } from "./dropdown";
 import { createEditingHold, createFieldShell, type FieldShellProps } from "./field-shell";
-import { createBusyFocus, removeRowKeepingFocus } from "./focus";
+import { createBusyFocus, isQuietFocus, removeRowKeepingFocus } from "./focus";
 import { createSection } from "./section";
 import { createNestedSectionsStore } from "./sections-store";
 
@@ -88,39 +88,59 @@ describe("createBusyFocus", () => {
 
 describe("removeRowKeepingFocus", () => {
   const ROW = '<p><input readonly><input class="edit"><button class="x"></button></p>';
-  function setup(rows: string[]) {
-    const el = render(`${rows.join("")}<button class="add"></button>`);
+  function setup(rows: string[], addDisabled = false) {
+    const el = render(
+      `${rows.join("")}<button class="add"${addDisabled ? " disabled" : ""}></button>`,
+    );
     const list = () => [...el.querySelectorAll("p")];
     const add = el.querySelector<HTMLElement>(".add")!;
+    const button = (row: Element) => row.querySelector<HTMLElement>(".x");
     const remove = (index: number) =>
-      removeRowKeepingFocus(
-        () => list()[index]!.remove(),
-        index,
-        list,
-        () => add,
-      );
-    return { list, add, remove };
+      removeRowKeepingFocus(() => list()[index]!.remove(), index, {
+        rows: list,
+        removeButton: button,
+        addButton: () => add,
+      });
+    return { list, add, button, remove };
   }
 
-  it("goes to the next row, else the one before, else the add button", async () => {
-    const { list, add, remove } = setup([ROW, ROW, ROW]);
-    const [first, , third] = list();
-    list()[1]!.querySelector<HTMLElement>(".x")!.focus();
+  it("goes to the remove button of the next row, else of the one before, else the add button", async () => {
+    const { list, add, button, remove } = setup([ROW, ROW, ROW]);
+    const [first, second, third] = list();
+    second!.querySelector<HTMLElement>(".edit")!.focus();
     await remove(1);
-    expect(document.activeElement).toBe(third!.querySelector(".edit"));
+    expect(document.activeElement).toBe(button(third!));
     await remove(1);
-    expect(document.activeElement).toBe(first!.querySelector(".edit"));
+    expect(document.activeElement).toBe(button(first!));
     await remove(0);
     expect(document.activeElement).toBe(add);
   });
 
-  it("skips a row without an editable control, and leaves a focus elsewhere alone", async () => {
-    const { list, remove } = setup([ROW, ROW, "<p><input readonly></p>"]);
-    const [first, second] = list();
-    second!.querySelector<HTMLElement>(".x")!.focus();
-    await remove(1);
-    expect(document.activeElement).toBe(first!.querySelector(".edit"));
+  it("goes to the add button while the remove buttons are disabled", async () => {
+    const { list, add, button, remove } = setup([ROW, ROW.replace("<button", "<button disabled")]);
+    button(list()[0]!)!.focus();
+    await remove(0);
+    expect(document.activeElement).toBe(add);
+  });
 
+  it("goes to the first editable control, quietly, when no button takes it", async () => {
+    const { list, button, remove } = setup(
+      [ROW, "<p><input readonly><input class='edit'></p>"],
+      true,
+    );
+    const edit = list()[1]!.querySelector<HTMLElement>(".edit")!;
+    const quiet: boolean[] = [];
+    edit.addEventListener("focus", () => quiet.push(isQuietFocus()));
+    button(list()[0]!)!.focus();
+    await remove(0);
+    expect(document.activeElement).toBe(edit);
+    edit.blur();
+    edit.focus();
+    expect(quiet).toEqual([true, false]);
+  });
+
+  it("leaves a focus elsewhere alone", async () => {
+    const { remove } = setup([ROW, ROW, ROW]);
     const other = render("<input>").querySelector("input")!;
     other.focus();
     await remove(1);

@@ -117,7 +117,7 @@ Built against `useAsArray`. Renders:
 - Header (label + count) — only when `level > 0` (root arrays use the form's chrome).
 - Item list with stable keys.
 - Add affordance (when `canAdd`).
-- Per-item remove button (when `canRemove`). Focus that was in the removed row moves to the next row's first control, else the previous row's, else Add (the default component does this; `removeItem` alone leaves focus to you).
+- Per-item remove button (when `canRemove`). Focus that was in the removed row moves to the next row's Remove button, else the previous row's, else Add; a held Enter removes one row; Clear moves focus to Add (the default component does all this; `removeItem` alone leaves focus to you). A custom row component is recognised by the Remove button of `<AsFieldShell>` as its root, else focus goes to Add.
 - Empty-state placeholder (when `isEmpty` and `isOptional` and the model is `undefined`).
 
 Swap it via `:types="{ ...createDefaultTypes(), array: MyDnDList }"` for drag-reorder / virtualization. Re-use `useAsArray` inside your custom component to inherit `addItem` / `removeItem` / `canAdd` semantics.

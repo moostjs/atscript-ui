@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TAsComponentProps } from "../types";
-import { createFieldShell } from "@atscript/ui-core/form";
+import { createFieldShell, ignoreHeldEnter } from "@atscript/ui-core/form";
 import { useAsUnionVariant } from "../../composables/use-form-context";
 import { useAsFocusFirstAfter } from "../../composables/focus-after-toggle";
 import AsNoData from "../internal/as-no-data.vue";
@@ -111,6 +111,7 @@ const { t } = useAsTexts();
           :disabled="!canRemove"
           :aria-label="t('UI_REMOVE')"
           :title="t('UI_REMOVE')"
+          @keydown="ignoreHeldEnter"
           @click="onRemove"
         >
           <span class="as-field-remove-btn-icon" aria-hidden="true" />

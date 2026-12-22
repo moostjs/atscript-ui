@@ -94,3 +94,18 @@ export interface OfficePickerForm {
     @ui.form.hidden
     headOfficeName?: string
 }
+
+/// Rows that start with a picker
+@meta.label 'Order'
+export interface OrderLinesForm {
+    @meta.label 'Order lines'
+    @ui.form.label.singular 'line'
+    lines: {
+        @meta.label 'Line size'
+        @ui.valueHelp AttributeDict, 'value', `attribute = 'size' and active = true`
+        size?: string
+
+        @meta.label 'Line note'
+        note?: string
+    }[]
+}

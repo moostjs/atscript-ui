@@ -69,8 +69,13 @@ export {
   createBusyFocus,
   focusFirstAfter,
   focusNewFocusableAfter,
+  focusQuietly,
+  ignoreHeldEnter,
+  isQuietFocus,
+  removeKeepingFocus,
   removeRowKeepingFocus,
   resetKeepingFocus,
+  type RowFocusTargets,
 } from "./form/focus";
 export {
   createAsFormPatch,

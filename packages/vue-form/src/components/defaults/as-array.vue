@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import type { FormArrayFieldDef, FormFieldDef } from "@atscript/ui";
-import { removeRowKeepingFocus } from "@atscript/ui-core/form";
+import {
+  ignoreHeldEnter,
+  removeKeepingFocus,
+  removeRowKeepingFocus,
+  type RowFocusTargets,
+} from "@atscript/ui-core/form";
 import { computed, ref, useTemplateRef } from "vue";
 import type { TAsComponentProps } from "../types";
 import { useAsUnionVariant } from "../../composables/use-form-context";
@@ -71,21 +76,28 @@ function fieldFor(idx: number): FormFieldDef {
 
 const rowsRef = useTemplateRef<{ $el: Node }[]>("rowsRef");
 const addBtnRef = useTemplateRef<HTMLElement>("addBtnRef");
-// In the order of the rows: new ones come last.
-const rowElements = () =>
-  (rowsRef.value ?? []).map(({ $el }) => ($el instanceof Element ? $el : undefined));
+const addButton = () => addBtnRef.value;
+// The roots of AsFieldShell and AsCollapsible, which hold a row's remove button.
+const CHROME = ".as-default-field, details";
+const rowFocus: RowFocusTargets = {
+  // In the order of the rows: new ones come last. A fragment (AsUnion's) starts with a text node.
+  rows: () =>
+    (rowsRef.value ?? []).map(({ $el }) =>
+      $el instanceof Element ? $el : (($el as Text).nextElementSibling ?? undefined),
+    ),
+  removeButton: (row) =>
+    [...row.querySelectorAll<HTMLElement>(".as-field-remove-btn")].find(
+      (button) => button.closest(CHROME) === row,
+    ),
+  addButton,
+};
 
 // One stable remove callback per index: an inline closure would be a new prop
 // on every render and re-render every item when one is added or removed.
 const removers: Array<() => void> = [];
 function removerFor(idx: number): () => void {
   return (removers[idx] ??= () => {
-    void removeRowKeepingFocus(
-      () => removeItem(idx),
-      idx,
-      rowElements,
-      () => addBtnRef.value,
-    );
+    void removeRowKeepingFocus(() => removeItem(idx), idx, rowFocus);
   });
 }
 
@@ -144,7 +156,7 @@ function handleEnableOptional() {
         :label="title"
         :optional="isOptional"
         :disabled="locked"
-        @clear="clear"
+        @clear="removeKeepingFocus(clear, addButton)"
       />
     </template>
 
@@ -166,6 +178,7 @@ function handleEnableOptional() {
           type="button"
           class="as-array-add-btn"
           :disabled="!canAdd"
+          @keydown="ignoreHeldEnter"
           @click="handleAdd(0)"
         >
           {{ t("UI_FORM_ADD", { item: singular }) }}
@@ -176,6 +189,7 @@ function handleEnableOptional() {
             type="button"
             class="as-array-add-btn"
             :disabled="!canAdd"
+            @keydown="ignoreHeldEnter"
             :aria-expanded="addOpen"
             @click="toggleAdd"
           >

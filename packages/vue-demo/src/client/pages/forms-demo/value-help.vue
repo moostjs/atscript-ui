@@ -2,7 +2,7 @@
 import { ref } from "vue";
 import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
 import { AsRefPicker, AsTable, AsTableRoot } from "@atscript/vue-table";
-import { OfficePickerForm, VariantPickerForm } from "./schemas/value-help.as";
+import { OfficePickerForm, OrderLinesForm, VariantPickerForm } from "./schemas/value-help.as";
 import DarkToggle from "./_dark-toggle.vue";
 import OfficesExport from "./_offices-export.vue";
 import { useMe } from "../../api/use-me";
@@ -20,6 +20,8 @@ office.formData.value = {
   headOffice: "BER",
   headOfficeName: "Berlin",
 };
+const order = createAsFormDef(OrderLinesForm);
+order.formData.value = { lines: [{ size: "S" }, { size: "M" }, { size: "L" }] };
 const officeTypes = { ...createDefaultTypes(), ref: AsRefPicker };
 // Like `TablePage`: the table mounts once the signed-in user is known (client only).
 const { loaded } = useMe();
@@ -100,6 +102,16 @@ function onSubmit(data: unknown) {
         data-testid="value-help-dialog-preview"
         class="layer-0 border-1 rounded-r2 p-$m text-callout overflow-auto"
         >{{ JSON.stringify(office.formData, null, 2) }}</pre>
+
+      <h2 class="text-h4 m-0 mt-$l">Pickers in array rows</h2>
+      <AsForm
+        data-testid="value-help-lines-form"
+        :def="order.def"
+        :form-data="order.formData"
+        :types="types"
+        hide-root-title
+      >
+      </AsForm>
 
       <h2 class="text-h4 m-0 mt-$l">Offices</h2>
       <section data-testid="offices-table" class="flex flex-col gap-$s h-[18em] min-h-0">

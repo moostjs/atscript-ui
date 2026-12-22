@@ -1,4 +1,5 @@
 import { createFormDef, isArrayField } from "@atscript/ui";
+import { focusQuietly } from "@atscript/ui-core/form";
 import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
@@ -81,6 +82,22 @@ describe("AsMultiSelect", () => {
     await flushPromises();
     const box = document.querySelector(".as-multi-select-viewport")!;
     expect(box.getAttribute("tabindex")).toBe("-1");
+    wrapper.unmount();
+  });
+
+  // WHY: a focus the form moves (a removed array row) must not open a list by itself.
+  it("a quiet focus leaves the list closed", async () => {
+    const { LiteralUnionMultiselect } = await import("./fixtures/multiselect-forms.as");
+    const { wrapper } = mountForm(LiteralUnionMultiselect, { attachTo: document.body });
+    const input = wrapper.find<HTMLInputElement>(".as-multi-select-input").element;
+    focusQuietly(input);
+    await flushPromises();
+    expect(document.activeElement).toBe(input);
+    expect(document.querySelector(".as-multi-select-viewport")).toBeNull();
+    input.blur();
+    input.focus();
+    await flushPromises();
+    expect(document.querySelector(".as-multi-select-viewport")).not.toBeNull();
     wrapper.unmount();
   });
 

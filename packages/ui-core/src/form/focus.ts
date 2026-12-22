@@ -115,28 +115,92 @@ export async function resetKeepingFocus(
 }
 
 /**
- * Runs `remove`, which takes row `index` out of `rows()` (each row's element). When that removed
- * the focused element and nothing else took focus, focus the first field control that takes it of
- * the row now at `index`, else of the row before, else `fallback()` (the add button).
+ * Runs `remove`. When that took the focused element out of the page and nothing else took focus,
+ * calls `refocus` with the check whether an element has focus again. `button`: one that stays.
  */
-export async function removeRowKeepingFocus(
+async function refocusAfter(
   remove: () => void,
-  index: number,
-  rows: () => readonly (Element | undefined)[],
-  fallback: () => HTMLElement | null | undefined,
+  button: () => HTMLElement | null | undefined,
+  refocus: (button: HTMLElement, taken: () => boolean) => void,
 ): Promise<void> {
-  const root = fallback()?.getRootNode() as Document | ShadowRoot | undefined;
+  const root = button()?.getRootNode() as Document | ShadowRoot | undefined;
   const focused = root?.activeElement;
   remove();
   await nextTick();
-  const last = fallback();
-  if (!focused || focused.isConnected || !last || !focusFree(last)) return;
-  const taken = () => !focusFree(last);
-  const now = rows();
-  for (const row of [now[index], now[index - 1]]) {
-    if (row && focusFirstTaking(row.querySelectorAll(FIELD_CONTROL_SELECTOR), taken)) return;
+  const now = button();
+  if (focused && !focused.isConnected && now && focusFree(now)) {
+    const { ownerDocument: doc } = now;
+    // `focusFree` counts `now` itself as around it.
+    refocus(now, () => (root ?? doc).activeElement === now || !focusFree(now));
   }
-  last.focus();
+}
+
+/** Runs `remove`; when that removed the focused element, `button()` gets the focus. */
+export function removeKeepingFocus(
+  remove: () => void,
+  button: () => HTMLElement | null | undefined,
+): Promise<void> {
+  return refocusAfter(remove, button, (el) => el.focus());
+}
+
+/** Where the focus can go after a row of an array is removed. */
+export interface RowFocusTargets {
+  /** Each row's element. */
+  rows: () => readonly (Element | undefined)[];
+  /** The button that removes `row`, not one of an array inside it. */
+  removeButton: (row: Element) => HTMLElement | null | undefined;
+  addButton: () => HTMLElement | null | undefined;
+}
+
+/**
+ * Runs `remove`, which takes row `index` out of `rows()`. When that removed the focused element and
+ * nothing else took focus, the focus goes to the remove button of the row now at `index`, else of
+ * the row before, else to the add button. When none of them takes it: to the first field control
+ * of those rows that does, without opening its list.
+ */
+export function removeRowKeepingFocus(
+  remove: () => void,
+  index: number,
+  { rows, removeButton, addButton }: RowFocusTargets,
+): Promise<void> {
+  return refocusAfter(remove, addButton, (add, taken) => {
+    const now = rows();
+    const near = [now[index], now[index - 1]].filter((row) => row !== undefined);
+    const buttons = [...near.map(removeButton), add].filter((el) => !!el);
+    if (focusFirstTaking(buttons, taken)) return;
+    const controls = near.flatMap((row) => [
+      ...row.querySelectorAll<HTMLElement>(FIELD_CONTROL_SELECTOR),
+    ]);
+    quietly(() => focusFirstTaking(controls, taken));
+  });
+}
+
+/**
+ * For the `keydown` of a button that adds or removes: a held Enter presses it once. Its repeats
+ * would press the button the focus moved to.
+ */
+export function ignoreHeldEnter(event: KeyboardEvent): void {
+  if (event.repeat && event.key === "Enter") event.preventDefault();
+}
+
+let quiet = false;
+function quietly(focus: () => void): void {
+  quiet = true;
+  try {
+    focus();
+  } finally {
+    quiet = false;
+  }
+}
+
+/** Focuses `el`; a picker does not open its list for it ({@link isQuietFocus}). */
+export function focusQuietly(el: HTMLElement | null | undefined): void {
+  quietly(() => el?.focus());
+}
+
+/** Whether the focus event being handled comes from a focus that opens no list. */
+export function isQuietFocus(): boolean {
+  return quiet;
 }
 
 /**

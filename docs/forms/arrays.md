@@ -28,8 +28,14 @@ Four shapes show up in practice:
    variant; switching wipes the item data.
 
 After a remove, keyboard focus that was in the row or on its button moves to
-the first control of the next row, else of the one before it, else to the Add
-button.
+the Remove button of the next row, else of the one before it, else to the Add
+button (as while `@expect.minLength` disables Remove). Pressing Enter twice
+removes two rows; holding it removes one. "Clear" moves the focus to the Add
+button too.
+
+A row your own component renders is found by the Remove button of
+`<AsFieldShell>` when that is the component's root. With a button of its own,
+the focus goes to the Add button.
 
 Plus the composition pattern: **nested arrays** — `team?: { name,
 members?: string[] }[]`.

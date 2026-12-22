@@ -9,7 +9,7 @@ import {
   ComboboxRoot,
   ComboboxViewport,
 } from "reka-ui";
-import { createRefPicker } from "@atscript/ui-core/form";
+import { createRefPicker, focusQuietly } from "@atscript/ui-core/form";
 import { onScopeDispose, ref } from "vue";
 import { useValueHelpEnvironment } from "../../composables/use-as-value-help";
 import { useFieldScope, useFormHandle } from "../../composables/use-form-context";
@@ -37,10 +37,6 @@ const results = help?.results;
 const searching = help?.searching;
 
 const inputRef = ref<{ $el: HTMLElement } | null>(null);
-let quietFocus = false;
-function onInputFocus() {
-  picker.onFocus(!quietFocus);
-}
 function onSearchInput(e: Event) {
   picker.onType((e.target as HTMLInputElement).value);
 }
@@ -54,11 +50,7 @@ function slotProps(): TAsRefSlotProps {
     scope: help!.scope.value,
     clientFactory: env.clientFactory,
     close: picker.close,
-    focus: () => {
-      quietFocus = true;
-      inputRef.value?.$el.focus();
-      quietFocus = false;
-    },
+    focus: () => focusQuietly(inputRef.value?.$el),
   };
 }
 
@@ -98,7 +90,7 @@ const { t } = useAsTexts();
             :aria-describedby="ariaDescribedBy"
             :aria-label="!label ? name : undefined"
             class="as-ref-input"
-            @focus="onInputFocus"
+            @focus="picker.onFocus"
             @input="onSearchInput"
             @blur="picker.onBlur"
           />

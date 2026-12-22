@@ -289,28 +289,134 @@ test.describe("Section 26 — array-showcase", () => {
     expect(lastBox!.x).toBeGreaterThan(firstBox!.x);
   });
 
-  test("removing a row with the keyboard moves the focus to the next row, the one before, the add button", async ({
-    page,
-  }) => {
-    await clickEmptyAdd(page, "Contacts");
-    const contacts = arraySection(page, "Contacts");
-    await inlineAddBtn(contacts, "contact").click();
-    await inlineAddBtn(contacts, "contact").click();
-    const names = contacts.getByLabel(labelRegex("First name"));
-    await expect(names).toHaveCount(3);
-    for (const [i, name] of ["A", "B", "C"].entries()) await names.nth(i).fill(name);
+  // The focus goes to a button, not to an input: a second press there would submit the form
+  // (Enter), type (Space), or open the list of a picker.
+  test.describe("focus after removing a row", () => {
+    const VALUES = ["A", "B", "C", "D"];
+    /** Header rows `A` … `D`; counts the form's submits. */
+    async function headers(page: Page) {
+      const rows = arraySection(page, "HTTP headers");
+      const add = inlineAddBtn(rows, "header");
+      const inputs = rows.locator(".as-default-field input");
+      for (const [i, value] of VALUES.entries()) {
+        await add.click();
+        await inputs.nth(i).fill(value);
+      }
+      await page.evaluate(() => {
+        const w = window as unknown as { submits: number };
+        w.submits = 0;
+        document.addEventListener("submit", () => w.submits++, true);
+      });
+      return {
+        add,
+        remove: rows.getByRole("button", { name: "Remove", exact: true }),
+        left: async () => (await readPreview(page)).headers,
+        submits: () => page.evaluate(() => (window as unknown as { submits: number }).submits),
+      };
+    }
 
-    const removeButtons = contacts.getByRole("button", { name: "Remove", exact: true });
-    await removeButtons.nth(1).press("Enter");
-    await expect(names).toHaveCount(2);
-    await expect(names.nth(1)).toBeFocused();
-    await expect(names.nth(1)).toHaveValue("C");
-    await removeButtons.nth(1).press("Space");
-    await expect(names).toHaveCount(1);
-    await expect(names.nth(0)).toBeFocused();
-    await removeButtons.nth(0).press("Enter");
-    await expect(names).toHaveCount(0);
-    await expect(inlineAddBtn(contacts, "contact")).toBeFocused();
+    for (const key of ["Enter", "Space"]) {
+      test(`${key} twice removes two rows and nothing else`, async ({ page }) => {
+        const { remove, left, submits } = await headers(page);
+        await remove.nth(0).focus();
+        await page.keyboard.press(key);
+        await expect(remove).toHaveCount(3);
+        await expect(remove.nth(0)).toBeFocused();
+        await page.keyboard.press(key);
+        await expect(remove).toHaveCount(2);
+        await expect(remove.nth(0)).toBeFocused();
+        expect(await left()).toEqual(["C", "D"]);
+        expect(await submits()).toBe(0);
+      });
+    }
+
+    test("a held Enter removes one row", async ({ page }) => {
+      const { remove, left, submits } = await headers(page);
+      await remove.nth(1).focus();
+      for (let i = 0; i < 5; i++) await page.keyboard.down("Enter");
+      await page.keyboard.up("Enter");
+      await expect(remove).toHaveCount(3);
+      await expect(remove.nth(1)).toBeFocused();
+      expect(await left()).toEqual(["A", "C", "D"]);
+      expect(await submits()).toBe(0);
+    });
+
+    test("the last row: to the one before", async ({ page }) => {
+      const { remove, left } = await headers(page);
+      await remove.nth(3).focus();
+      await page.keyboard.press("Enter");
+      await expect(remove).toHaveCount(3);
+      await expect(remove.nth(2)).toBeFocused();
+      expect(await left()).toEqual(["A", "B", "C"]);
+    });
+
+    test("at the minimum length: to the add button, where a held Enter adds nothing", async ({
+      page,
+    }) => {
+      const { add, remove, left } = await headers(page);
+      for (let i = 0; i < 2; i++) await remove.nth(0).click();
+      await expect(remove).toHaveCount(2);
+      await remove.nth(0).focus();
+      for (let i = 0; i < 5; i++) await page.keyboard.down("Enter");
+      await page.keyboard.up("Enter");
+      await expect(remove).toHaveCount(1);
+      await expect(add).toBeFocused();
+      expect(await left()).toEqual(["D"]);
+    });
+
+    test("rows in closed sections: to their Remove, and they stay closed", async ({ page }) => {
+      await clickEmptyAdd(page, "Contacts");
+      const contacts = arraySection(page, "Contacts");
+      await inlineAddBtn(contacts, "contact").click();
+      const rows = contacts.locator("details.as-collapsible-island");
+      await expect(rows).toHaveCount(2);
+      await rows.nth(1).locator("summary .as-collapsible-title-nested").click();
+      await expect(rows.nth(1)).not.toHaveAttribute("open");
+      const remove = contacts.getByRole("button", { name: "Remove", exact: true });
+      await remove.nth(0).press("Enter");
+      await expect(rows).toHaveCount(1);
+      await expect(remove).toBeFocused();
+      await expect(rows).not.toHaveAttribute("open");
+      await remove.press("Enter");
+      await expect(rows).toHaveCount(0);
+      await expect(inlineAddBtn(contacts, "contact")).toBeFocused();
+    });
+
+    test("rows of several types: to their Remove", async ({ page }) => {
+      await page.goto("/forms-demo/unions");
+      await page.waitForLoadState("networkidle");
+      const form = page.getByTestId("unions-form");
+      const remove = form.getByRole("button", { name: "Remove", exact: true });
+      for (let i = 1; i <= 2; i++) {
+        await form.locator(".as-array-add-btn").click();
+        await form.locator(".as-dropdown-item").first().click();
+        await expect(remove).toHaveCount(i);
+      }
+      await remove.nth(0).press("Enter");
+      await expect(remove).toHaveCount(1);
+      await expect(remove).toBeFocused();
+    });
+
+    test("Clear: to the add button", async ({ page }) => {
+      const { add, remove } = await headers(page);
+      await arraySection(page, "HTTP headers")
+        .getByRole("button", { name: /^Clear/ })
+        .press("Enter");
+      await expect(remove).toHaveCount(0);
+      await expect(add).toBeFocused();
+    });
+
+    test("a click with a picker in the next row opens no list", async ({ page }) => {
+      await page.goto("/forms-demo/value-help");
+      await page.waitForLoadState("networkidle");
+      const form = page.getByTestId("value-help-lines-form");
+      const remove = form.getByRole("button", { name: "Remove", exact: true });
+      await expect(form.locator(".as-ref-input")).toHaveCount(3);
+      await remove.nth(0).click();
+      await expect(remove).toHaveCount(2);
+      await expect(remove.nth(0)).toBeFocused();
+      await expect(page.locator(".as-ref-content")).toHaveCount(0);
+    });
   });
 
   test("optional object: typing firstName + email reflects in preview.contacts[0]", async ({

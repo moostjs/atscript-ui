@@ -9,6 +9,7 @@ import {
   tagItems,
   type TFormEntryOptions,
 } from "@atscript/ui";
+import { isQuietFocus } from "@atscript/ui-core/form";
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -37,6 +38,9 @@ const props = defineProps<TAsComponentProps<T[] | undefined>>();
 // The X clear button in the header takes the model back to undefined.
 
 const open = ref(false);
+function onInputFocus() {
+  if (!isQuietFocus()) open.value = true;
+}
 
 const selectedOptions = computed(() => heldOptions(props.options, props.model.value));
 
@@ -151,7 +155,7 @@ const { t } = useAsTexts();
             :aria-describedby="ariaDescribedBy"
             :aria-label="!label ? name : undefined"
             class="as-multi-select-input"
-            @focus="open = true"
+            @focus="onInputFocus"
             @blur="onBlur"
           />
           <button
