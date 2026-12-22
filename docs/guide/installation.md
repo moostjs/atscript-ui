@@ -33,8 +33,8 @@ The packages peer on the ecosystem release they were built against. The current 
 | Peer                                                                                                           | Range                |
 | -------------------------------------------------------------------------------------------------------------- | -------------------- |
 | `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                                             | `^0.2.48`            |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                                                    | `^0.1.231`           |
-| `@uniqu/core` (`@atscript/ui-table`, `@atscript/ui-core`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.6.0`             |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                                                    | `^0.1.232`           |
+| `@uniqu/core` (`@atscript/ui-table`, `@atscript/ui-core`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.6.1`             |
 | `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                                          | `^0.7.25`            |
 | `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                                              | `^0.8.15`            |
 | `vunor` (`@atscript/ui-styles`)                                                                                | `^0.5.7 \|\| ^0.6.0` |
