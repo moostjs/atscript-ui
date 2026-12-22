@@ -1,6 +1,6 @@
 {
   "name": "@atscript/ui-core",
-  "version": "0.1.235",
+  "version": "0.1.236",
   "description": "Reactive state and behaviour shared by the atscript-ui framework packages",
   "keywords": [
     "atscript",
