@@ -15,6 +15,9 @@ export const E2E_TMP = resolve(E2E_ROOT, ".tmp");
 export const WORKERS = Math.max(1, Number(process.env.E2E_WORKERS ?? 1));
 export const BASE_PORT = Number(process.env.E2E_BASE_PORT ?? 3200);
 
+/** The demo the suites run against: `vue`, or `react` for the form suites (`E2E_APP=react`). */
+export const APP = process.env.E2E_APP === "react" ? "react" : "vue";
+
 /** URL of replica 0. Hardcoded usages (auth.setup, magic-link assertions that
  *  predate the fan-out) keep using this. Per-worker tests should resolve the
  *  URL via the `baseURL` fixture in `tests/e2e/fixtures.ts`. */
@@ -126,39 +129,43 @@ async function setupWorker(idx: number): Promise<void> {
   const out = openSync(logPath, "w");
   //    `--bypass-lock`: Vite allows one dev server per project by default, and
   //    the replicas (and a `demo:dev` on :3200) are separate servers of one.
-  const child = spawn("pnpm", ["--filter", "@atscript/vue-demo", "run", "dev", "--bypass-lock"], {
-    stdio: ["ignore", out, out],
-    detached: true,
-    // `DEMO_NO_LATENCY=1` disables the 50/100 ms delays in
-    // `packages/vue-demo/src/server/interceptors/latency.ts`. Tests that
-    // actually need to observe loading states (Scenario 12.1) inject their
-    // own delay via `page.route(...)` — that's deterministic and doesn't
-    // depend on the natural latency surviving Playwright's locator polling.
-    //
-    // `DEMO_TEST_MODE=1` mounts `POST /api/_test/reset-seed` (see
-    // `packages/vue-demo/src/server/controllers/test.controller.ts`). The
-    // helper `resetSeed()` calls that endpoint instead of shelling out to
-    // `db:setup` — wiping `.data/demo.db` on disk would desync the dev
-    // server's long-lived better-sqlite3 connection and flip writes to
-    // read-only mid-flight.
-    // `DEMO_INVITE_TTL_MS=2000` shortens the invite magic-link TTL so 19.11
-    // can verify expiry without waiting real time. Read by invite.workflow.ts
-    // only when `DEMO_TEST_MODE=1`.
-    // `DEMO_DB_PATH` + `PORT` + `DEMO_BASE_URL` route this replica to its
-    // dedicated DB file and listen port. `DEMO_BASE_URL` is what the
-    // workflow email-sender stamps into magic-link URLs — must match the
-    // replica's actual listen URL so 19.11's link round-trips.
-    env: {
-      ...process.env,
-      DEMO_NO_LATENCY: "1",
-      DEMO_TEST_MODE: "1",
-      DEMO_INVITE_TTL_MS: "2000",
-      DEMO_DB_PATH: dbPath,
-      PORT: String(port),
-      DEMO_BASE_URL: url,
+  const child = spawn(
+    "pnpm",
+    ["--filter", `@atscript/${APP}-demo`, "run", "dev", "--bypass-lock"],
+    {
+      stdio: ["ignore", out, out],
+      detached: true,
+      // `DEMO_NO_LATENCY=1` disables the 50/100 ms delays in
+      // `packages/vue-demo/src/server/interceptors/latency.ts`. Tests that
+      // actually need to observe loading states (Scenario 12.1) inject their
+      // own delay via `page.route(...)` — that's deterministic and doesn't
+      // depend on the natural latency surviving Playwright's locator polling.
+      //
+      // `DEMO_TEST_MODE=1` mounts `POST /api/_test/reset-seed` (see
+      // `packages/vue-demo/src/server/controllers/test.controller.ts`). The
+      // helper `resetSeed()` calls that endpoint instead of shelling out to
+      // `db:setup` — wiping `.data/demo.db` on disk would desync the dev
+      // server's long-lived better-sqlite3 connection and flip writes to
+      // read-only mid-flight.
+      // `DEMO_INVITE_TTL_MS=2000` shortens the invite magic-link TTL so 19.11
+      // can verify expiry without waiting real time. Read by invite.workflow.ts
+      // only when `DEMO_TEST_MODE=1`.
+      // `DEMO_DB_PATH` + `PORT` + `DEMO_BASE_URL` route this replica to its
+      // dedicated DB file and listen port. `DEMO_BASE_URL` is what the
+      // workflow email-sender stamps into magic-link URLs — must match the
+      // replica's actual listen URL so 19.11's link round-trips.
+      env: {
+        ...process.env,
+        DEMO_NO_LATENCY: "1",
+        DEMO_TEST_MODE: "1",
+        DEMO_INVITE_TTL_MS: "2000",
+        DEMO_DB_PATH: dbPath,
+        PORT: String(port),
+        DEMO_BASE_URL: url,
+      },
     },
-  });
-  if (!child.pid) throw new Error(`Failed to spawn vue-demo dev server for worker ${idx}`);
+  );
+  if (!child.pid) throw new Error(`Failed to spawn ${APP}-demo dev server for worker ${idx}`);
   writeFileSync(pidPath, String(child.pid));
   child.unref();
 

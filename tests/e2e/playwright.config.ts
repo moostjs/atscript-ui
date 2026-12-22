@@ -7,9 +7,18 @@ import { defineConfig } from "@playwright/test";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { WORKERS } from "./global-setup";
+import { APP, WORKERS } from "./global-setup";
 
 const E2E_ROOT = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * What runs against the React demo: the suites of the form pages, the same files as for Vue, and
+ * those of what only React has. It has no tables, no workflows and no `@atscript/*-aooth` page.
+ */
+const REACT_SPECS = [
+  /(i-form-change-tracking|n-form-errors|o-measurements-and-dates|p-custom-components|q-dynamic-form|r-arrays|s-optional-fields|t-tuples|u-unions-demo|v-grid-layout|w-nested-collapsible|x-nested-optionals|y-dates|z-adornments|react-only)\/.*\.spec\.ts$/,
+  /b-value-help-forms\/section-5-value-help-forms\.spec\.ts$/,
+];
 
 export default defineConfig({
   testDir: E2E_ROOT,
@@ -60,7 +69,8 @@ export default defineConfig({
       // (e.g. `a-cells/`, `b-filtering/`). Phase-2 batch agents drop their
       // specs into a new dir matching this regex; no config edit required.
       name: "tests",
-      testMatch: /(smoke|[a-z]-[a-z][a-z-]*)\/.*\.spec\.ts$/,
+      testMatch: APP === "react" ? REACT_SPECS : /(smoke|[a-z]-[a-z][a-z-]*)\/.*\.spec\.ts$/,
+      testIgnore: APP === "react" ? [] : /\/react-only\//,
       dependencies: ["setup"],
       use: {
         storageState: resolve(E2E_ROOT, "../../playwright/.auth/admin.json"),

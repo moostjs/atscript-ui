@@ -19,6 +19,7 @@
 // verbatim.
 
 import { expect, test, type Locator, type Page } from "../fixtures";
+import { writeValue } from "../helpers/input";
 
 async function gotoDemo(page: Page) {
   await page.goto("/forms-demo/custom-components");
@@ -298,16 +299,9 @@ test.describe("Section 24 — custom-components customization mechanisms", () =>
     // own slider-drag commit path that the component's `@input` handler
     // listens to. Avoids Playwright's pointer-drag heuristics for ranges,
     // which can flake when sibling fields overlap the slider's hit box.
-    async function setSlider(index: number, val: number) {
-      await sliders.nth(index).evaluate((el, v) => {
-        const input = el as HTMLInputElement;
-        input.value = String(v);
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      }, val);
-    }
-    await setSlider(0, 50);
-    await setSlider(1, 100);
-    await setSlider(2, 150);
+    await writeValue(sliders.nth(0), "50");
+    await writeValue(sliders.nth(1), "100");
+    await writeValue(sliders.nth(2), "150");
 
     const value = await readValue<{ logoRgb: [number, number, number] | null }>(page, "b");
     expect(value.logoRgb).toEqual([50, 100, 150]);

@@ -1,0 +1,41 @@
+{
+  "name": "@atscript/react-demo",
+  "version": "0.1.237",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "typecheck": "asc -f dts && tsc --noEmit"
+  },
+  "dependencies": {
+    "@atscript/db-client": "catalog:",
+    "@atscript/react-form": "workspace:^",
+    "@atscript/ui": "workspace:^",
+    "@atscript/ui-fns": "workspace:^",
+    "@atscript/ui-styles": "workspace:^",
+    "@unocss/reset": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "unocss": "catalog:",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@atscript/core": "catalog:",
+    "@atscript/db": "catalog:",
+    "@atscript/moost-wf": "workspace:^",
+    "@atscript/typescript": "catalog:",
+    "@atscript/vue-demo": "workspace:^",
+    "@moostjs/event-http": "catalog:",
+    "@moostjs/event-wf": "catalog:",
+    "@moostjs/vite": "catalog:",
+    "@swc/core": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "moost": "catalog:",
+    "typescript": "catalog:",
+    "unplugin-atscript": "catalog:",
+    "unplugin-swc": "catalog:",
+    "vite": "catalog:"
+  }
+}

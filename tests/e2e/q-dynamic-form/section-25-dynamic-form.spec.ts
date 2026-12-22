@@ -12,6 +12,7 @@
 // current form state without having to scrape input values.
 
 import { expect, test, type Locator, type Page } from "../fixtures";
+import { writeValue } from "../helpers/input";
 
 async function gotoDemo(page: Page) {
   await page.goto("/forms-demo/dynamic-form");
@@ -166,11 +167,7 @@ test.describe("Section 25 — Dynamic fn-driven props", () => {
     // 501 chars — one over the 500-char ceiling enforced by the validate
     // function. Use evaluate to set the value without typing one char at a
     // time, then dispatch input so v-model picks it up.
-    await notes.evaluate((el, val: string) => {
-      const input = el as HTMLInputElement;
-      input.value = val;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    }, "x".repeat(501));
+    await writeValue(notes, "x".repeat(501));
 
     await form.locator(".as-submit-btn").click();
     // The validator's error message bubbles up into the per-field error
