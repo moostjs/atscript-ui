@@ -1,5 +1,6 @@
 import type { Client } from "@atscript/db-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { effectScope } from "vue";
 import { createAppPrefs, disposeAppPrefs, sharedAppPrefs } from "./app-prefs";
 import { countListeners } from "../__tests__/dom-helpers";
 import { flushPromises } from "../__tests__/table-helpers";
@@ -104,6 +105,27 @@ describe("createAppPrefs", () => {
     stop();
   });
 
+  it("writes nothing back of what another tab wrote", () => {
+    const { options } = setup(undefined);
+    const unit = createAppPrefs({ ...options, autoLoad: false });
+    const stop = unit.start();
+    const newest = JSON.stringify({ language: "de" });
+    localStorage.setItem(KEY, newest);
+    const written = vi.fn();
+    window.addEventListener("storage", written);
+    // The event of an older write comes late.
+    tell(KEY, JSON.stringify({ language: "fr" }));
+    expect(localStorage.getItem(KEY)).toBe(newest);
+    tell(null, null);
+    expect(localStorage.getItem(KEY)).toBe(newest);
+    tell(KEY, newest);
+    expect(unit.handle.prefs.value).toEqual({ language: "de" });
+    // The three from here: a write tells this window too.
+    expect(written).toHaveBeenCalledTimes(3);
+    window.removeEventListener("storage", written);
+    stop();
+  });
+
   it("tells the instances of the same app, with the row, while they are started", async () => {
     const a = createAppPrefs(setup({}).options);
     const other = setup(undefined, { url: "/q" });
@@ -134,5 +156,24 @@ describe("sharedAppPrefs", () => {
     expect(first.handle.prefs.value).toEqual({ appearance: "dark" });
     disposeAppPrefs("demo", "/p");
     expect(sharedAppPrefs(options).handle).not.toBe(first.handle);
+  });
+
+  it("outlives the scope it is started in", async () => {
+    const { options } = setup({});
+    const listeners = countListeners(window);
+    const scope = effectScope();
+    const prefs = scope.run(() => {
+      const shared = sharedAppPrefs(options);
+      shared.start();
+      return shared;
+    })!;
+    await flushPromises();
+    scope.stop();
+    await prefs.handle.save({ appearance: "dark" });
+    expect(stored()).toEqual({ appearance: "dark" });
+    disposeAppPrefs("demo", "/p");
+    expect(listeners()).toBe(0);
+    prefs.handle.prefs.value = { appearance: "light" };
+    expect(stored()).toEqual({ appearance: "dark" });
   });
 });

@@ -1,5 +1,6 @@
 import {
   computed,
+  effectScope,
   ref,
   shallowRef,
   watch,
@@ -285,15 +286,21 @@ function storage(): Storage | undefined {
 
 /** Keeps `value` and the `localStorage` entry `key` the same while started. */
 function createCache(key: string, value: Ref<AppConfData | null>): Unit & { remove: () => void } {
+  // What was read is not written back: the storage may hold a newer value of another tab.
+  let reading = false;
   function read(raw: string | null | undefined): void {
+    reading = true;
     try {
       value.value = raw ? (JSON.parse(raw) as AppConfData) : null;
     } catch (err) {
       console.error(err);
+    } finally {
+      reading = false;
     }
   }
   // The browser tells only the other documents of a write; this one is told here.
   function write(): void {
+    if (reading) return;
     const area = storage();
     if (!area) return;
     const newValue = value.value === null ? null : JSON.stringify(value.value);
@@ -312,7 +319,7 @@ function createCache(key: string, value: Ref<AppConfData | null>): Unit & { remo
   function onStorage(event: StorageEvent): void {
     if (event.storageArea !== storage()) return;
     // No key: the whole storage was cleared.
-    if (event.key === null) value.value = null;
+    if (event.key === null) read(null);
     else if (event.key === key && event.newValue !== JSON.stringify(value.value)) {
       read(event.newValue);
     }
@@ -368,7 +375,15 @@ export function sharedAppPrefs(opts: AppPrefsOptions): AppPrefs {
   return {
     ...own.prefs,
     start() {
-      own.stop ??= own.prefs.start();
+      if (!own.stop) {
+        // Detached: the view that starts it goes, the instance stays.
+        const scope = effectScope(true);
+        const stop = scope.run(() => own.prefs.start())!;
+        own.stop = () => {
+          stop();
+          scope.stop();
+        };
+      }
       return () => {};
     },
   };
