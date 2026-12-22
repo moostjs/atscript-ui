@@ -132,7 +132,7 @@ v-slot="{
   tableDef, loadingMetadata,
   allColumns, columnNames, columnWidths, columns,
   filterFields, filters, sorters,
-  results, querying, totalCount, loadedCount,
+  results, loading, querying, totalCount, totalCountKnown, loadedCount,
   pagination, queryError, metadataError, searchTerm,
   selectedRows, selectedCount,
   // methods

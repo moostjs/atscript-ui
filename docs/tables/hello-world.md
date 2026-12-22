@@ -105,7 +105,7 @@ const types = createDefaultCellTypes();
       url="/db/tables/products"
       :types="types"
       :limit="10"
-      v-slot="{ tableDef, loadedCount, totalCount, loadingMetadata }"
+      v-slot="{ tableDef, loadedCount, totalCount }"
     >
       <TableToolbar
         title="Products"
@@ -118,7 +118,6 @@ const types = createDefaultCellTypes();
       </div>
       <div class="table-page-body">
         <AsTable :column-menu="{ sort: true, filters: true, hide: true, resetWidth: true }" />
-        <div v-if="loadingMetadata" class="table-loading-overlay" />
       </div>
       <TablePagination mode="pagination" />
     </AsTableRoot>
@@ -154,8 +153,8 @@ The default slot exposes the full reactive state — `tableDef`,
 `allColumns`, `columns`, `columnNames`, `columnWidths`,
 `filterFields`, `filters`, `residualFilters`, `sorters`, `results`, `pagination`,
 `searchTerm`, `selectedRows`, `selectedCount`, `totalCount`,
-`loadedCount`, plus the loading/error flags (`querying`,
-`queryingNext`, `loadingMetadata`, `queryError`, `metadataError`,
+`totalCountKnown`, `loadedCount`, plus the loading/error flags (`loading`,
+`querying`, `queryingNext`, `loadingMetadata`, `queryError`, `metadataError`,
 `mustRefresh`), the keyboard nav bridge (`navBridge`), and the
 public methods (`query`, `queryNext`, `resetFilters`,
 `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`,

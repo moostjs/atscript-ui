@@ -76,17 +76,15 @@ A minimal Vue mount looks identical to the UnoCSS path — the only thing that c
 
 ```typescript
 // main.ts
-import { createApp } from "vue";
-import { AsForm } from "@atscript/vue-form";
+import { createApp, h } from "vue";
+import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
 import { User } from "./types/user.as";
 
-const app = createApp({
-  components: { AsForm },
-  data: () => ({ User, model: { name: "", email: "" } }),
-  template: `<AsForm :type="User" v-model="model" />`,
-});
+const { def, formData } = createAsFormDef(User);
 
-app.mount("#app");
+const types = createDefaultTypes();
+
+createApp({ render: () => h(AsForm, { def, formData, types }) }).mount("#app");
 ```
 
 ## Brand-color overrides without UnoCSS

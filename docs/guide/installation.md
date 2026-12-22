@@ -18,12 +18,12 @@ You only need the packages whose components you actually render.
 | Server-side preset persistence | + `@atscript/moost-ui-presets` on the server                                                         |
 | Dynamic annotations            | + `@atscript/ui-fns` (opt-in: enables `@ui.fn.*` and `@ui.form.validate`)                            |
 
-Every flavour also wants `vunor` (the internal shortcuts engine atscript-ui composes against) and `@atscript/db-client`, a table app `@uniqu/core` too, and `unocss`, `unplugin-atscript`, `unplugin-vue-components`, and `@atscript/typescript` as dev deps:
+Every flavour also wants `vunor` (the internal shortcuts engine atscript-ui composes against) and `@atscript/db-client`, a table app `@uniqu/core` too, and `unocss`, `@unocss/reset`, `unplugin-atscript`, `unplugin-vue-components`, and `@atscript/typescript` as dev deps:
 
 ```bash
 pnpm add vunor @atscript/db-client
 pnpm add @uniqu/core   # with @atscript/ui-table / @atscript/vue-table
-pnpm add -D unocss unplugin-atscript unplugin-vue-components @atscript/typescript
+pnpm add -D unocss @unocss/reset unplugin-atscript unplugin-vue-components @atscript/typescript
 ```
 
 ### Ecosystem versions
@@ -163,7 +163,7 @@ export default {
 };
 ```
 
-If you use atscript-db tables or workflow forms, add their plugins:
+If you use atscript-db tables or workflow forms, add their plugins (`@atscript/db` and `@atscript/moost-wf` must be installed):
 
 ```js
 import dbPlugin from "@atscript/db/plugin";

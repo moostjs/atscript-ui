@@ -102,6 +102,8 @@ interface AsWfFormProps {
   clientFactory?: ClientFactory;
   /** Forwarded to `<AsForm>`. Suppress the root field's title only (the description still renders). */
   hideRootTitle?: boolean;
+  /** Forwarded to `<AsForm>`. Start the form's sections open. */
+  defaultOpenSections?: boolean;
   /** Forwarded to `<AsForm>`. Suppress the default submit button. */
   hideSubmit?: boolean;
   /**

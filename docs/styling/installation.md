@@ -5,7 +5,7 @@ This page wires `@atscript/ui-styles` into a fresh Vite + Vue 3 app: the UnoCSS 
 ## Install dependencies
 
 ```bash
-pnpm add @atscript/ui-styles vunor unocss unplugin-vue-components
+pnpm add @atscript/ui-styles vunor unocss @unocss/reset unplugin-vue-components
 ```
 
 You also need the `@atscript/vue-*` packages whose components you actually use:
@@ -104,10 +104,11 @@ safelist: ["i-as-star-filled", "i-as-search"];
 
 ## CSS hookup
 
-Import UnoCSS's virtual stylesheet exactly once, at your app entry:
+Import a CSS reset and UnoCSS's virtual stylesheet exactly once, at your app entry:
 
 ```typescript
 // src/main.ts
+import "@unocss/reset/tailwind.css";
 import "virtual:uno.css";
 import { createApp } from "vue";
 import App from "./App.vue";
@@ -125,14 +126,15 @@ Mount any primary component and inspect the network panel.
 
 ```vue
 <script setup lang="ts">
+import { createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
 import { User } from "./types/user.as";
-import { ref } from "vue";
 
-const data = ref<User>({ name: "", email: "" });
+const types = createDefaultTypes();
+const { def, formData } = createAsFormDef(User);
 </script>
 
 <template>
-  <AsForm :type="User" v-model="data" />
+  <AsForm :def="def" :form-data="formData" :types="types" />
 </template>
 ```
 

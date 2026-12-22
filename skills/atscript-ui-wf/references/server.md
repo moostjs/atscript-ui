@@ -271,11 +271,11 @@ async login() {
 }
 ```
 
-| Method                | Behaviour                                                                                              |
-| --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `resolveInput(opts?)` | Validates `state.input` and returns it typed. Throws `StepRetriableError` on missing or invalid input. |
-| `resolveAction()`     | Returns the action name (or `undefined`). Throws `StepRetriableError` for unknown actions.             |
-| `requireInput(opts?)` | Builds a `StepRetriableError` carrying the schema + whitelisted context + optional field/form errors.  |
+| Method                | Behaviour                                                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `resolveInput(opts?)` | Normalizes (`@normalize.*`) and validates `state.input`, returns it typed. Throws `StepRetriableError` on missing or invalid input. |
+| `resolveAction()`     | Returns the action name (or `undefined`). Throws `StepRetriableError` for unknown actions.                                          |
+| `requireInput(opts?)` | Builds a `StepRetriableError` carrying the schema + whitelisted context + optional field/form errors.                               |
 
 Validator instances are cached per `(type, opts)` pair.
 

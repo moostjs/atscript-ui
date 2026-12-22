@@ -81,7 +81,11 @@ that:
 3. On search, sends `$search` to a `@db.index.fulltext` target, or builds an
    `$or` regex filter for non-searchable targets, plus an exact-PK match —
    typed by the fields' kinds (regex only on text, date and whole-number
-   fields, a `decimal` / `long` key matched by its text).
+   fields, a `decimal` / `long` key matched by its text), and only on fields
+   `/meta` marks `filterable` and whose `filterOps`, when listed, hold the
+   operator (`$regex`; `$eq` for the key). A `/meta` that marks no field at all
+   (a value-help controller without `@ui.dict.filterable`) limits nothing. With no
+   field left, a typed text finds nothing.
 4. Honours `$limit` (default 20).
 5. Shares identical searches on the same client: pickers mounting together
    send one request, and a result is reused for 5 s. Tune with
@@ -133,6 +137,9 @@ export interface TicketOverview {
   (`attribute = 'color'`) is constant inside the picker, so in the default
   view the table pickers drop its column and filter input. Declared
   [columns](#dialog-columns-ui-valuehelp-column) are shown as declared.
+- **A hidden field asks nothing.** The dictionary of a field with
+  `@ui.form.hidden` (or `@ui.form.fn.hidden` answering `true`) is read once
+  the field shows.
 - **The committed value is `field`**, never the label or the key head. The
   picker also fetches it when it is a unique non-key field, and the exact-match
   search runs on it.
@@ -508,7 +515,8 @@ export interface Product {
   [`@ui.valueHelp.label`](#another-field-as-the-label-ui-valuehelp-label) —
   codes show alone: the dictionary's `/meta` is read (once per session) to
   find there is no label, and no lookup follows. A picker without a declared
-  label still shows each row's first string field (else its key).
+  label still shows each row's first string field the caller can read (else
+  its key).
 - **Falls back to the code** — no error in the table or the form:
   - A code no row holds, or an empty text, shows the code alone.
   - A failed lookup (no access, no network) shows the code and asks again
@@ -642,8 +650,8 @@ export interface CustomersTable {
 | `@ui.dict.filterable` | Field appears in the picker's filter dialog                     |
 | `@ui.dict.sortable`   | Field appears in the picker's sort options                      |
 
-Without `@ui.dict.label`, the picker shows each row's first string field that
-is not a key (else the key), and codes bound to the dictionary show alone —
+Without `@ui.dict.label`, the picker shows each row's first readable string
+field that is not a key (else the key), and codes bound to the dictionary show alone —
 see [A code with its text](#a-code-with-its-text-ui-dict-label).
 
 See [atscript-db queries](https://db.atscript.dev/api/queries) for the server

@@ -167,7 +167,9 @@ const typed = parseColumnFilterInput("!<empty>", column); // { type: "notNull", 
   existence-only columns.
 - **Do** use the column-level helpers `columnDefaultCondition(column)`
   and `parseColumnFilterInput(text, column)` so the default operator and
-  typed input stay inside what the column offers. The type-level
+  typed input stay inside what the column offers: plain text is a
+  `contains` on a text column, an exact value on one that takes only `$eq`.
+  The type-level
   `defaultCondition(type)` / `parseFilterInput(text, type, nullable)`
   know nothing about existence-only columns.
 
@@ -865,6 +867,12 @@ for everything `filtersToUniqueryFilter` writes, and for:
 | `{ $or: [{ n: 1 }, { n: { $gte: 5, $lte: 9 } }] }`    | `eq 1` + `bw 5..9` on `n`               |
 | `{ $not: { status: "done" } }`                        | `ne "done"`                             |
 | `{ team: "core", $or: [...] }` (fields next to `$or`) | `team` kept alongside the `$or` result  |
+| `{ name: { $regex: "/^acme/i" } }`                    | `starts "acme"`                         |
+| `{ name: { $regex: "/^a.*z/i" } }`                    | a `regex` condition with that pattern   |
+
+A `$regex` becomes `contains` / `starts` / `ends` only when it is what that
+condition writes — a literal text, escaped. Any other pattern stays a `regex`
+condition.
 
 Anything the per-field model cannot express is **left out whole and
 reported** — never approximated (to keep those pieces instead, see

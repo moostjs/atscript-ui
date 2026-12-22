@@ -38,6 +38,8 @@ interface AsFormProps {
   errors?: Record<string, string | undefined>;
   firstValidation?: "on-change" | "touched-on-blur" | "on-blur" | "on-submit";
   hideRootTitle?: boolean;
+  /** Start the form's sections open. Default: closed. See [Sections open from the start](/forms/nested-objects#sections-open-from-the-start). */
+  defaultOpenSections?: boolean;
   /** How optional scalar fields are offered: `"business"` (plain input) or `"technical"` ("Not set" tri-state). Unset: the app-wide default ([`setDefaultOptionalMode`](/api/ui#optional-fields), else `"business"`). A field's `@ui.form.optionalMode` wins. Read when the fields mount. See [Optional fields](/forms/validation#optional-fields). */
   optionalMode?: TOptionalMode;
   hideSubmit?: boolean;
@@ -868,6 +870,8 @@ interface UseAsValueHelpOptions {
   limit?: number;
   /** While `true` (a read-only field) no rows are asked; with `open`, the first open searches. */
   readonly?: () => boolean;
+  /** While `true` nothing is asked, `/meta` included; the reads start once shown. Default: whether the enclosing `AsField` is hidden. */
+  hidden?: () => boolean;
 }
 
 interface UseAsValueHelpReturn {
@@ -993,7 +997,7 @@ function useAsDate(options: UseAsDateOptions): UseAsDateReturn;
 
 ### `useAsNumber(options)`
 
-Integer input model — handles `select-all on focus` and prefix/suffix.
+Number input model for a single input: the locale's `decimalSeparator` and `thousandsSeparator`, the value to show (`displayValue`) and `setFromInput(text)`. Commits a `number`, or `null` for an empty input.
 
 ```typescript
 function useAsNumber(options: UseAsNumberOptions): UseAsNumberReturn;
@@ -1009,7 +1013,7 @@ function useAsDecimal(options: UseAsDecimalOptions): UseAsDecimalReturn;
 
 ### `useAsDualInput(options)`
 
-Powers the merged-shell `AsDecimal` / `AsNumber` layout — two visual inputs (integer and fraction) sharing a single model.
+Powers the merged-shell `AsDecimal` layout — two visual inputs (integer and fraction) sharing a single model. It reads what the inputs' `input` events insert, so a soft keyboard, a paste and an input method edit it as a hardware keyboard does. With two inputs a typed `.` or `,` starts the decimals in every locale; a text inserted at once is read whole, with `thousandsSeparator()` as the grouping and without the field's own `prefix()` / `suffix()`, and one that is no number is refused. At scale 0 the one input holds the whole text, typed or pasted, read the same way (`1,234` is 1234 in en-US). `readonly()` keeps every key, paste and input from changing the value.
 
 ```typescript
 function useAsDualInput(options: UseAsDualInputOptions): UseAsDualInputReturn;
@@ -1193,14 +1197,23 @@ Shared collapsible-section store used by `AsObject`. Provide your own when wirin
 
 ```typescript
 interface AsNestedSectionsStore {
-  isOpen(path: string): boolean;
-  setOpen(path: string, open: boolean): void;
-  toggle(path: string): void;
-  expandAll(paths: Iterable<string>): void;
-  collapseAll(paths: Iterable<string>): void;
+  /** Paths of the open sections. */
+  open: Ref<Set<string>>;
+  register: (path: string) => void;
+  unregister: (path: string) => void;
+  isOpen: (path: string) => boolean;
+  setOpen: (path: string, open: boolean) => void;
+  toggle: (path: string) => void;
+  /** Every registered section. */
+  expandAll: () => void;
+  collapseAll: () => void;
+  allOpen: () => boolean;
 }
 
-function provideAsNestedSectionsStore(): AsNestedSectionsStore;
+function provideAsNestedSectionsStore(options?: {
+  /** A section starts open when it appears, also one that appears later. Default `false`. */
+  defaultOpen?: MaybeRefOrGetter<boolean | undefined>;
+}): AsNestedSectionsStore;
 function useAsNestedSectionsStore(): AsNestedSectionsStore | undefined;
 ```
 

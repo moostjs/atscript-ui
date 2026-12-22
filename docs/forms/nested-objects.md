@@ -340,7 +340,22 @@ const { def, formData } = createAsFormDef(NestedForm);
 ```
 
 `AsForm` will inherit the page-supplied store instead of creating its
-own.
+own. A form rendered inside another form (in a custom field, a dialog)
+keeps its own: the outer form's store reaches it only when a store is
+provided between the two.
+
+### Sections open from the start
+
+Sections start closed (array rows and required arrays aside). Set
+`default-open-sections` on the form to start them open:
+
+```vue
+<AsForm :def="def" :form-data="formData" :types="types" default-open-sections />
+```
+
+It also covers a section that appears later, such as an optional object the
+user adds. With a lifted store, say it there:
+`provideAsNestedSectionsStore({ defaultOpen: true })`.
 
 ## Custom object renderer
 

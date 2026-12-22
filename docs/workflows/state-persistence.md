@@ -327,7 +327,8 @@ console.log(`Backfilled ${updated} rows.`);
 Options:
 
 - `filter?: Record<string, unknown>` — narrow the scan (e.g. only
-  rows for one `schemaId`).
+  rows for one `schemaId`, or only rows whose new column is still empty:
+  `{ approver: null }`).
 - `batchSize?: number` — default 100.
 
 No-op when no `@wf.store.fromContext` fields are declared.

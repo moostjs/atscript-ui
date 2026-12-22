@@ -18,7 +18,7 @@ contract is identical — only the chrome and the fetch strategy differ.
 | Fetch unit                 | one page at a time                                  | block-aligned slices of `:limit` rows                      |
 | Pagination control         | external (you pair `state.pagination`)              | none — scroll is the controller                            |
 | Best for                   | CRUD admin, value-help, lists you act on row-by-row | logs, ledgers, analytics drilldowns, infinite-scroll feels |
-| Mounts the loading overlay | yes (`querying`)                                    | yes (`querying`) + per-row skeleton (`windowLoading`)      |
+| Mounts the loading overlay | yes (`loading`)                                     | yes (`loading`) + per-row skeleton (`windowLoading`)       |
 
 If you're not sure, start with `<AsTable>`. Swap to `<AsWindowTable>`
 once you actually hit row counts where loading every page is wasteful.
@@ -45,9 +45,17 @@ interface PaginationControl {
 ```
 
 Writing to it triggers the root watcher; a new query fires
-automatically. Filter / sort / search changes reset
-`state.pagination.page` back to 1 (debounced ~500ms for filters so the
-user can type freely before the page reset costs them a re-fetch).
+automatically. A filter, a search or another `itemsPerPage` resets
+`state.pagination.page` back to 1 (the query of a filter or search edit
+waits ~500ms, so the user can type freely); a sort change keeps the page.
+When the rows shrink and the current page lies past the last one, the table
+goes to the last page.
+
+A source whose `/meta` lists no `pages` in `crud` reports no total. The
+table then reads it with `query()` and pages on while rows follow:
+`state.totalCountKnown` is `false`, and `state.totalCount` counts the rows
+known so far, one more than loaded. Show it as `100+`, not as a total. Once
+the last row is reached the count is the real one.
 
 Selection, the active-row main-action, and the `level="row"` toolbar
 resolve the right row on **every page** — the active row is resolved
@@ -103,7 +111,7 @@ const types = createDefaultCellTypes();
       url="/db/tables/products"
       :types="types"
       :limit="5000"
-      v-slot="{ tableDef, loadedCount, totalCount, loadingMetadata }"
+      v-slot="{ tableDef, loadedCount, totalCount }"
     >
       <TableToolbar
         title="Virtual Scroll — 5,000 Products"
@@ -116,7 +124,6 @@ const types = createDefaultCellTypes();
       </div>
       <div class="table-page-body">
         <AsTable sticky-header :virtual-row-height="36" :virtual-overscan="10" />
-        <div v-if="loadingMetadata" class="table-loading-overlay" />
       </div>
     </AsTableRoot>
   </div>
@@ -201,17 +208,17 @@ its height) leaves no band and gets no extra row.
 
 ## State changes that invalidate
 
-Both renderers share one rule: any change that affects the result set
-re-queries from page 1 (paginated mode) or invalidates the window cache
-and re-fetches the visible range (windowed mode):
+Both renderers share one rule: any change that affects the rows
+re-queries (paginated mode) or invalidates the window cache and re-fetches
+the visible range (windowed mode):
 
 - `state.filters` / `state.residualFilters` / `state.searchTerm`
-  (debounced 500ms; the page resets at once).
-- `state.sorters`.
+  (debounced 500ms): from page 1; the page resets at once.
+- `state.pagination.itemsPerPage`: from page 1, unless the same write sets
+  the `page` too.
+- `state.sorters`: the page stays.
 - `state.columnNames` only when the underlying projection (`$select`)
-  changes.
-
-`state.pagination.itemsPerPage` change resets to page 1 as well.
+  changes: the page stays.
 
 `state.mustRefresh` flips to `true` when a state mutation lands while a
 query is in flight — surfaces a "results are stale, refresh to apply"
@@ -254,12 +261,15 @@ For live "ops" grids that re-run the current query on a timer, pass
 `{ silent: true }`. It runs the exact same query — current filters,
 sorters, search, pagination and `$actions` all respected — but does
 **not** flip `state.querying`, so no toolbar spinner, skeletons or query
-overlay appear. Rows swap in only once the response settles
+overlay appear. The view stays where it is: the current page, or in
+`<AsWindowTable>` the rows on screen, which are read again while the
+scroll position is kept. Rows swap in only once the response settles
 (keep-rows-until-settle, see below), and a failed refresh leaves the
 currently displayed rows untouched — a background refresh never blanks
 or toasts the grid. A tick that lands while a filter or search edit is
 still waiting for its debounced query runs that edit as a normal, loud
-query.
+query, and one that lands while a loud query runs takes its place, as a
+loud query.
 
 ```ts
 import { useIntervalFn } from "@vueuse/core";

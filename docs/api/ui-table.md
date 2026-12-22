@@ -178,7 +178,8 @@ function parseFilterInput(
  * column rejects fractions, a `decimal` keeps its typed text as a string,
  * a `long` takes integer text and keeps it as a string, a boolean column
  * accepts `true` / `false` only. On a column with `options` (a literal union or a boolean) an option's exact label or key
- * (case-insensitive) is its typed value: `Active` → `eq true`.
+ * (case-insensitive) is its typed value: `Active` → `eq true`. Plain text on a column
+ * without options that offers `eq` but no `contains` is an exact value: `NL` → `eq "NL"`.
  */
 function parseColumnFilterInput(raw: string, column: FilterableColumn): FilterCondition | undefined;
 

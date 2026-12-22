@@ -107,7 +107,8 @@ template ref) you get the same members:
 Each entry is a `FormFieldChange` — `{ path, kind, before, after }`, where
 `path` is the dot-path relative to the form root (`"address.city"`) and `kind`
 is `"set"` (scalar / object / union / tuple) or `"array"` (membership or item
-content). Full signature in the
+content). An edited nested object is listed by its changed leaves; a removed one
+is a single entry at its own path. Full signature in the
 [API reference](/api/ui#form-diff-engine).
 
 Use it to render a "you changed N fields" summary, a confirm-before-leave
@@ -174,9 +175,9 @@ at `path` is dirty iff some change path equals `path` **or** starts with
 
 - **scalar / leaf field** (incl. a nested leaf like `address.city`) — exact
   match.
-- **object / section container** — _prefix_ match: the container has no change
-  entry of its own, but it lights up because its changed leaves are nested under
-  it.
+- **object / section container** — _prefix_ match: it lights up because its
+  changed leaves are nested under it. A removed object has one entry at its own
+  path, and its leaves none.
 - **whole-array field** — exact match: the array diff emits a single change at
   the array root.
 - **a field rendered for an array-_item_ leaf** (e.g. `items.0.qty`) — **not
@@ -519,6 +520,10 @@ _different_ value is a conflict, and `opts.conflict` decides who wins:
 - `'theirs'` — take upstream's value and drop the local edit; the path is
   still recorded.
 
+An object the user removed stays removed, whole: it is a conflict — at the
+object's path — only when upstream changed something inside it. The same holds the
+other way round, for an object upstream removed and the user edited.
+
 Either way you get the full conflict list back, so a "kept your edits"
 (or "took the server's") toast is one line.
 
@@ -617,7 +622,7 @@ one field of `address` and the patch carries the entire `address`
 sub-object. That's the safe default. If you want changed-leaves-only
 partials (and atomic ops on nested fields), annotate the parent field
 `@db.patch.strategy 'merge'` on the `.as` type — then the diff emits just
-the touched sub-fields. See
+the touched sub-fields (the whole object when the row holds none yet). See
 [nested patch strategies](https://db.atscript.dev/api/update-patch).
 
 The diff sends a partial object only where the server applies the merge
@@ -649,6 +654,10 @@ the user adds holds `""` keys until filled in — present values, so it stays
 stays `$insert`.
 Unkeyed / primitive arrays always `$replace` (a `uniqueItems` primitive
 array may use by-value `$insert`/`$remove` instead).
+
+An optional array the user removes is sent as `null`, keyed or not; one emptied
+to `[]` keeps the operators (`$replace: []`, `$remove`). An array of related rows
+(`@db.rel.from`, `@db.rel.via`) keeps them in both cases.
 
 A `$update` item follows the array field's patch strategy — the same rule
 as nested objects (see

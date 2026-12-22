@@ -965,7 +965,7 @@ interface FormDiffOptions {
 
 ### `FormFieldChange`
 
-One field that differs between baseline and current. `kind: 'set'` is a scalar / object / union / tuple field whose whole value changed; `kind: 'array'` is an array whose membership or item content changed. `before` / `after` hold live references into the supplied containers.
+One field that differs between baseline and current. `kind: 'set'` is a scalar / object / union / tuple field whose whole value changed; `kind: 'array'` is an array whose membership or item content changed. A removed nested object is one `set` at its own path; an edited one is listed by its leaves. `before` / `after` hold live references into the supplied containers.
 
 ```typescript
 interface FormFieldChange {
@@ -979,7 +979,7 @@ interface FormFieldChange {
 
 ### `isPathDirty(changes, path)`
 
-Pure predicate over a `FormFieldChange[]`: `true` when the field at dot-path `path` changed. A field is dirty iff some change path equals `path` OR starts with `path + "."`, so a leaf matches exactly, an object/section container matches via its leaves, and a whole-array field matches at its root. The trailing dot rules out false positives (`item` never matches a change at `items`); the empty root path `''` is dirty iff there are any changes. Reuse this to mark changed fields in a non-Vue renderer; Vue's [`isDirtyPath()`](/api/vue-form#useasformpatch) / [`useAsField().isDirty`](/api/vue-form#useasfield-opts) wrap it over the reactive change list. See [Change tracking — per-field dirty](/forms/change-tracking#marking-changed-fields-per-field-dirty).
+Pure predicate over a `FormFieldChange[]`: `true` when the field at dot-path `path` changed. A field is dirty iff some change path equals `path` OR starts with `path + "."`, so a leaf matches exactly, an object/section container matches via its leaves (a removed one at its own path), and a whole-array field matches at its root. The trailing dot rules out false positives (`item` never matches a change at `items`); the empty root path `''` is dirty iff there are any changes. Reuse this to mark changed fields in a non-Vue renderer; Vue's [`isDirtyPath()`](/api/vue-form#useasformpatch) / [`useAsField().isDirty`](/api/vue-form#useasfield-opts) wrap it over the reactive change list. See [Change tracking — per-field dirty](/forms/change-tracking#marking-changed-fields-per-field-dirty).
 
 ```typescript
 function isPathDirty(changes: FormFieldChange[], path: string): boolean;
@@ -987,7 +987,7 @@ function isPathDirty(changes: FormFieldChange[], path: string): boolean;
 
 ### `buildFormRebase(def, baseline, current, upstream, opts?, diffOptions?)`
 
-Pure 3-way merge: given the baseline, the live form, and a fresh `upstream` (all WRAPPED `{ value: domainData }` containers), produces the form rewritten as `upstream` + the local diff reapplied on top. Untouched fields adopt upstream, local edits survive, both-sides edits are conflicts resolved by `opts.conflict` — unless both sides hold the same value, compared as [`deepEqual`](#deepequal-a-b-type) compares it with the field's type (a local `"36.00"` and an upstream `"36"` in a `decimal` field are no conflict). No input is mutated. `diffOptions` are forwarded to BOTH internal `buildFormDiff` passes — keep them identical to your own tracking options so the version-column / `$cas` exclusion matches on both sides. Vue's [`rebaseOnto()`](/api/vue-form#useasformpatch) is the thin reactive wrapper over this. See the [Change tracking](/forms/change-tracking#folding-in-fresh-server-data-rebaseonto) guide.
+Pure 3-way merge: given the baseline, the live form, and a fresh `upstream` (all WRAPPED `{ value: domainData }` containers), produces the form rewritten as `upstream` + the local diff reapplied on top. Untouched fields adopt upstream, local edits survive, both-sides edits are conflicts resolved by `opts.conflict` — unless both sides hold the same value, compared as [`deepEqual`](#deepequal-a-b-type) compares it with the field's type (a local `"36.00"` and an upstream `"36"` in a `decimal` field are no conflict). An object one side removed is a conflict, at its path, only when the other side changed something inside it. No input is mutated. `diffOptions` are forwarded to BOTH internal `buildFormDiff` passes — keep them identical to your own tracking options so the version-column / `$cas` exclusion matches on both sides. Vue's [`rebaseOnto()`](/api/vue-form#useasformpatch) is the thin reactive wrapper over this. See the [Change tracking](/forms/change-tracking#folding-in-fresh-server-data-rebaseonto) guide.
 
 ```typescript
 function buildFormRebase(
@@ -1368,7 +1368,8 @@ column: [`state.valuePickers.distinctPager`](/api/vue-table#value-pickers).
 
 ```typescript
 function createDistinctPager(
-  column: Pick<ColumnDef, "distinct" | "sortable" | "valueKind">,
+  column: Pick<ColumnDef, "distinct" | "sortable" | "valueKind"> &
+    Partial<Pick<ColumnDef, "nullable" | "filterOps">>, // nullable: the empty value is left out by the query
   opts?: DistinctPagerOptions,
 ): DistinctPager;
 
@@ -1423,11 +1424,15 @@ interface ResolvedValueHelp {
   primaryKeys: string[];
   /** The declared label of the codes: the binding's `@ui.valueHelp.label` (with `info`), else `@ui.dict.label`, with its arrangement; an unreadable binding label counts as absent; `undefined` when none is declared and readable. */
   label?: ValueLabel;
-  /** The picker's row text: `label.field`, else the first non-key string field, else the key. */
+  /** The picker's row text: `label.field`, else the first readable non-key string field, else the key. */
   labelField: string;
+  /** `@ui.dict.descr` / `@ui.dict.attr` fields the caller can read. */
   descrField: string | undefined;
   attrFields: string[];
+  /** The fields `/meta` lets a value filter name — a text search on a non-searchable dictionary names no other. Empty when `/meta` marks none `filterable`: the search then names every field it reads. */
   filterableFields: string[];
+  /** The operators a field takes, where `/meta` lists them — the search leaves out a field without `$regex` (the key: `$eq`). */
+  filterOps?: Record<string, string[]>;
   sortableFields: string[];
   searchable: boolean;
   targetType: TAtscriptAnnotatedType;
@@ -1737,7 +1742,7 @@ function enforceScale(
 ): string;
 /** Display text of a decimal — from its text, never through a float; `""` for an empty value, a non-number text as it is. */
 function formatDecimalForDisplay(opts: FormatDecimalOptions): string;
-/** Typed text → canonical decimal (`"1234.56"`): either separator, the locale's grouping dropped, scale not enforced; `null` when invalid. */
+/** Typed text → canonical decimal (`"1234.56"`): either separator, the locale's grouping dropped, scale not enforced; `null` when invalid. Reads what `Intl.NumberFormat` writes for the locale: Indian groups (`12,34,567.5`), native digits, the `−` sign. */
 function parseDecimalInput(raw: string, locale?: string): string | null;
 /** The currency's fraction digits (JPY 0, USD 2, KWD 3); `undefined` for a code `Intl` rejects. */
 function getCurrencyDecimals(code: string, locale?: string): number | undefined;
@@ -1746,7 +1751,7 @@ function getCurrencyDisplayParts(code: string, locale?: string): CurrencyDisplay
 function getDecimalSeparator(locale?: string): string;
 /** `","` in en-US; `""` when the locale groups with none. */
 function getThousandsSeparator(locale?: string): string;
-/** An integer digit string with the locale's grouping inserted. */
+/** An integer digit string with the locale's grouping inserted (`1,234,567`; `12,34,567` in `en-IN`). */
 function groupInteger(integer: string, locale?: string): string;
 function joinDecimalString(parts: DecimalParts): string;
 function splitDecimalString(s: string): DecimalParts;

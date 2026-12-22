@@ -95,8 +95,14 @@ it through `<AsForm>` (from `@atscript/vue-form`) and submits with the
 form data wrapped as `{ input: ... }`. The dialog is mounted lazily —
 only when an action with `@InputForm` is detected on the table.
 
+The dialog stays open while the action runs and closes when it succeeds.
+When the server refuses the input, the dialog keeps what the user typed and
+shows why: field errors on their fields, any other message at the top of the
+form. The user corrects the input and submits again.
+
 To replace the dialog, swap `controls.actionFormDialog` (Tier 2): yours
-renders `state.actionForm` — loading, error, form, title, submit text —
+renders `state.actionForm` — loading, error, form, title, submit text, and
+`busy` / `errors` of the submitted run —
 and answers with `state.acceptActionForm(input)` /
 `state.dismissActionForm()`. See [Action form](/api/vue-table#action-form).
 
@@ -196,10 +202,12 @@ the user clicks to inspect.
 <AsTable select="multi" select-on="control" />
 ```
 
-The keyboard is the same in both: Space / Enter on the active row
-toggles it, Space on a focused checkbox toggles that row. A click on
-the checkbox in `control` mode does not emit `row-click` and does not
-trigger the double-click main action.
+By keyboard Space toggles the active row, in both modes, and on a
+focused checkbox that row. Enter does what a click on the row is for: it
+toggles the active row by default, and with `select-on="control"` runs its
+[main action](#row-level-default-action), as a double-click does (with no
+main action it toggles). A click on the checkbox in `control` mode does not
+emit `row-click` and does not trigger the double-click main action.
 
 ### Custom selection controls
 
@@ -248,10 +256,12 @@ While `state.actions.invoke` is in flight, the `<AsTableActions>`
 trigger for that action carries `aria-busy="true"` and its accessible
 name gains a `", running"` suffix (the visible label never changes).
 The toolbar also renders one screen-reader-only polite live region
-that announces `"<label> running"` on start and
+that announces `"<label>, running"` on start and
 `"<label> finished"` / `"<label> failed"` on settle — it lives
 outside the default slot, so a custom toolbar keeps the
-announcements.
+announcements. The wording comes from the texts `UI_ACTION_RUNNING`,
+`UI_ACTION_FINISHED` and `UI_ACTION_FAILED`
+([Language & Translations](/guide/i18n)).
 
 ## Custom action triggers
 
@@ -285,7 +295,11 @@ await state.actions.trigger(action);
    [`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label)),
    `$N` the row count; none, no question.
 5. It then runs (`invoke`) and `trigger` resolves with the
-   `ActionResult` — `undefined` when cancelled or refused.
+   `ActionResult` — `undefined` when cancelled or refused. An input form
+   stays open until the run succeeds.
+
+While an action runs on a target, another `trigger` of it on the same
+target does nothing, so a double click runs it once.
 
 What it acts on: `ids` (identifiers, built from
 `tableDef.identifierFields`), else the `row`'s, else — for a row or rows
@@ -590,7 +604,8 @@ server set and the policy.
 
 A row action can be marked default. The framework's **main-action**
 path invokes it on `dblclick` or **Enter** when the table is in
-`select="none"` mode. Single-click is always reserved for cursor
+`select="none"` mode or selects with
+[`select-on="control"`](#row-click-vs-checkbox). Single-click is always reserved for cursor
 placement / selection — never the default action. The current
 default is exposed as `state.actions.default.row`.
 

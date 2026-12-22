@@ -22,20 +22,21 @@ Root component. Renders an HTML `<form>`, owns the form-state machine, wires pro
 
 ### Props
 
-| Prop              | Type                                  | Default        | Description                                                                                                           |
-| ----------------- | ------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `def`             | `FormDef`                             | —              | Required. The form definition.                                                                                        |
-| `formData`        | `{ value: TFormData }`                | internal `{}`  | External wrapped container.                                                                                           |
-| `formContext`     | `TFormContext`                        | `undefined`    | App-wide context for validators / dynamic fn scope.                                                                   |
-| `types`           | `TAsTypeComponents`                   | —              | Required. Built-in renderer-id → component map.                                                                       |
-| `components`      | `Record<string, Component>`           | `undefined`    | Custom-name → component map. Targeted by `@ui.form.component`.                                                        |
-| `errors`          | `Record<string, string \| undefined>` | `undefined`    | Server errors keyed by absolute path; `__form` for top-level.                                                         |
-| `firstValidation` | `TFormState['firstValidation']`       | `'on-change'`  | See [firstValidation strategies](#firstvalidation-strategies).                                                        |
-| `hideRootTitle`   | `boolean`                             | `false`        | Suppress the root field's `@meta.label` heading.                                                                      |
-| `optionalMode`    | `'business' \| 'technical'`           | app default    | How optional scalar fields render. See [Optional fields](#optional-fields).                                           |
-| `hideSubmit`      | `boolean`                             | `false`        | Suppress the default submit button. Required because an empty `<template #form.submit />` does not suppress fallback. |
-| `loading`         | `boolean`                             | `false`        | Apply `inert` to the body + paint a loading overlay; keyboard focus comes back when it ends.                          |
-| `clientFactory`   | `ClientFactory`                       | global default | Per-form factory for value-help HTTP clients.                                                                         |
+| Prop                  | Type                                  | Default        | Description                                                                                                                                             |
+| --------------------- | ------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `def`                 | `FormDef`                             | —              | Required. The form definition.                                                                                                                          |
+| `formData`            | `{ value: TFormData }`                | internal `{}`  | External wrapped container.                                                                                                                             |
+| `formContext`         | `TFormContext`                        | `undefined`    | App-wide context for validators / dynamic fn scope.                                                                                                     |
+| `types`               | `TAsTypeComponents`                   | —              | Required. Built-in renderer-id → component map.                                                                                                         |
+| `components`          | `Record<string, Component>`           | `undefined`    | Custom-name → component map. Targeted by `@ui.form.component`.                                                                                          |
+| `errors`              | `Record<string, string \| undefined>` | `undefined`    | Server errors keyed by absolute path; `__form` for top-level.                                                                                           |
+| `firstValidation`     | `TFormState['firstValidation']`       | `'on-change'`  | See [firstValidation strategies](#firstvalidation-strategies).                                                                                          |
+| `hideRootTitle`       | `boolean`                             | `false`        | Suppress the root field's `@meta.label` heading.                                                                                                        |
+| `defaultOpenSections` | `boolean`                             | `false`        | Start the form's sections open, also ones that appear later. With a store lifted above the form: `provideAsNestedSectionsStore({ defaultOpen: true })`. |
+| `optionalMode`        | `'business' \| 'technical'`           | app default    | How optional scalar fields render. See [Optional fields](#optional-fields).                                                                             |
+| `hideSubmit`          | `boolean`                             | `false`        | Suppress the default submit button. Required because an empty `<template #form.submit />` does not suppress fallback.                                   |
+| `loading`             | `boolean`                             | `false`        | Apply `inert` to the body + paint a loading overlay; keyboard focus comes back when it ends.                                                            |
+| `clientFactory`       | `ClientFactory`                       | global default | Per-form factory for value-help HTTP clients.                                                                                                           |
 
 ### Emits
 

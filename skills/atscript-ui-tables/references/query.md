@@ -163,27 +163,29 @@ The public state surface exposed via the default slot, `useTableContext().state`
 
 ### Data refs
 
-| Name              | Type                           | Notes                                                                        |
-| ----------------- | ------------------------------ | ---------------------------------------------------------------------------- |
-| `tableDef`        | `ShallowRef<TableDef \| null>` | Composed once on metadata load.                                              |
-| `loadingMetadata` | `Ref<boolean>`                 | True until `/meta` resolves or fails.                                        |
-| `columnNames`     | `ShallowRef<string[]>`         | Visible columns, in render order.                                            |
-| `columns`         | `ComputedRef<ColumnDef[]>`     | Derived from `columnNames` × `allColumns`.                                   |
-| `allColumns`      | `ShallowRef<ColumnDef[]>`      | Every column from the `TableDef`.                                            |
-| `columnWidths`    | `Ref<ColumnWidthsMap>`         | `{ [path]: { w: current, d: default } }`, deep-reactive.                     |
-| `filterFields`    | `ShallowRef<string[]>`         | Visible filter input list (display state).                                   |
-| `filters`         | `ShallowRef<FieldFilters>`     | Applied filter conditions (applied state). See [filtering.md](filtering.md). |
-| `sorters`         | `ShallowRef<SortControl[]>`    | Multi-sort supported.                                                        |
-| `pagination`      | `Ref<{ page, itemsPerPage }>`  | Window mode keeps `page=1`.                                                  |
-| `searchTerm`      | `Ref<string>`                  | Empty disables `$search`.                                                    |
-| `results`         | `ShallowRef<Row[]>`            | Current page or window island.                                               |
-| `totalCount`      | `Ref<number>`                  | From the last `data.count`.                                                  |
-| `loadedCount`     | `ComputedRef<number>`          | `results.value.length`.                                                      |
-| `queryError`      | `Ref<Error \| null>`           | Current data fetch error; cleared on success.                                |
-| `metadataError`   | `Ref<Error \| null>`           | `/meta` fetch error.                                                         |
-| `selectedRows`    | `ShallowRef<unknown[]>`        | PKs per `rowValueFn`.                                                        |
-| `preset`          | `PresetSurface`                | See [state-persistence.md](state-persistence.md).                            |
-| `actions`         | `TableActionsState`            | See [actions-selection.md](actions-selection.md).                            |
+| Name              | Type                           | Notes                                                                                                                                            |
+| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tableDef`        | `ShallowRef<TableDef \| null>` | Composed once on metadata load.                                                                                                                  |
+| `loadingMetadata` | `Ref<boolean>`                 | True until `/meta` resolves or fails.                                                                                                            |
+| `loading`         | `ComputedRef<boolean>`         | A query runs, or the first still waits for `/meta`, the URL or the presets: show loading, not an empty table.                                    |
+| `columnNames`     | `ShallowRef<string[]>`         | Visible columns, in render order.                                                                                                                |
+| `columns`         | `ComputedRef<ColumnDef[]>`     | Derived from `columnNames` × `allColumns`.                                                                                                       |
+| `allColumns`      | `ShallowRef<ColumnDef[]>`      | Every column from the `TableDef`.                                                                                                                |
+| `columnWidths`    | `Ref<ColumnWidthsMap>`         | `{ [path]: { w: current, d: default } }`, deep-reactive.                                                                                         |
+| `filterFields`    | `ShallowRef<string[]>`         | Visible filter input list (display state).                                                                                                       |
+| `filters`         | `ShallowRef<FieldFilters>`     | Applied filter conditions (applied state). See [filtering.md](filtering.md).                                                                     |
+| `sorters`         | `ShallowRef<SortControl[]>`    | Multi-sort supported.                                                                                                                            |
+| `pagination`      | `Ref<{ page, itemsPerPage }>`  | Window mode keeps `page=1`.                                                                                                                      |
+| `searchTerm`      | `Ref<string>`                  | Empty disables `$search`.                                                                                                                        |
+| `results`         | `ShallowRef<Row[]>`            | Current page or window island.                                                                                                                   |
+| `totalCount`      | `Ref<number>`                  | From the last `data.count`; a lower bound while `totalCountKnown` is `false`.                                                                    |
+| `totalCountKnown` | `Ref<boolean>`                 | `false`: no total from the source (`/meta` `crud` has no `pages`, rows come from `client.query()`) and rows follow the loaded ones. Show `100+`. |
+| `loadedCount`     | `ComputedRef<number>`          | `results.value.length`.                                                                                                                          |
+| `queryError`      | `Ref<Error \| null>`           | Current data fetch error; cleared on success.                                                                                                    |
+| `metadataError`   | `Ref<Error \| null>`           | `/meta` fetch error.                                                                                                                             |
+| `selectedRows`    | `ShallowRef<unknown[]>`        | PKs per `rowValueFn`.                                                                                                                            |
+| `preset`          | `PresetSurface`                | See [state-persistence.md](state-persistence.md).                                                                                                |
+| `actions`         | `TableActionsState`            | See [actions-selection.md](actions-selection.md).                                                                                                |
 
 ### Methods
 
@@ -225,7 +227,8 @@ Guarantees:
 - Never flips `state.querying` — no toolbar spinner, no skeletons, no query overlay.
 - **Loud-wins coalescing** — if a user-initiated (loud) query lands in the same tick as a silent one, the spinner still shows.
 - **Fails safe** — on error, displayed rows / cache / `totalCount` / error state are left untouched; a silent refresh never blanks or toasts the grid.
-- Preserves scroll position — the viewport is never snapped back to top.
+- Preserves scroll position — window mode reads the rows on screen again, never the top. The viewport moves only when its rows are gone.
+- A tick that lands while a loud query runs takes its place, as a loud query.
 - Relies on **keep-rows-until-settle**: every query (silent or not) keeps prior rows visible until the response settles, then swaps `results` + `totalCount` atomically — results are never pre-wiped. This is what makes silent refresh flicker-free.
 - `QueryOptions` (the `{ silent?: boolean }` shape) is exported from both `@atscript/vue-table` and `@atscript/ui-table`.
 

@@ -233,7 +233,7 @@ async enterCredentials(@WorkflowParam("context") ctx: LoginCtx) {
 
 The three helpers are pure and independent:
 
-- `resolveInput(opts?)` — validates `state.input` and returns it
+- `resolveInput(opts?)` — normalizes (`@normalize.*`) and validates `state.input` and returns it
   typed; throws `StepRetriableError` on missing/invalid input.
 - `resolveAction()` — returns the action name or `undefined`;
   throws `StepRetriableError` for unknown actions.

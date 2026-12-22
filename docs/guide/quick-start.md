@@ -8,7 +8,7 @@ Build a working form and a working table from `.as` schemas in about ten minutes
 
 - A Vue 3 + Vite app with `unplugin-atscript`, UnoCSS, and `AsResolver` wired up.
 - A `Contact.as` schema rendering as `<AsForm>` with labels, validation, and a submit button.
-- A `Product.as` schema rendering as `<AsTable>` against a `moost-db` REST endpoint with filtering, sort, and pagination.
+- A `Product.as` schema rendering as `<AsTable>` against a `moost-db` REST endpoint with filtering and sort.
 
 ::: info Prerequisites
 This guide assumes you already have a Vue 3 + Vite project and you're comfortable installing the atscript toolchain. If `asc` and `.as.d.ts` are new concepts, run through the [atscript Quick Start](https://atscript.dev/packages/typescript/quick-start) first — it takes five minutes and explains the compilation model that drives every page below.
@@ -18,7 +18,7 @@ This guide assumes you already have a Vue 3 + Vite project and you're comfortabl
 
 ```bash
 pnpm add @atscript/ui @atscript/ui-fns @atscript/ui-styles @atscript/vue-form @atscript/vue-table @atscript/db-client @uniqu/core vunor
-pnpm add -D @atscript/typescript unplugin-atscript unplugin-vue-components unocss
+pnpm add -D @atscript/typescript @atscript/db unplugin-atscript unplugin-vue-components unocss @unocss/reset
 ```
 
 What each package does:
@@ -29,24 +29,27 @@ What each package does:
 - **`vunor`** — the internal shortcuts/styling engine atscript-ui composes its `as-*` classes on top of.
 - **`@atscript/typescript`** + **`unplugin-atscript`** — compile `.as` files to `.as.d.ts` and `.as.js` (the bundler does this in-memory at dev time).
 - **`@atscript/ui-fns`** — opt-in dynamic resolver (we'll use it for `@ui.fn.*` and `@ui.form.validate`).
+- **`@atscript/db`** — here only its compiler plugin, for the `@db.*` annotations of the table's schema.
+- **`@unocss/reset`** — the CSS reset the styles build on.
 - **`unplugin-vue-components`** — auto-imports `<AsForm>` / `<AsTable>` etc. via `AsResolver()`.
 
 ## 2. Configure atscript
 
-Create `atscript.config.js` at the project root. Register the TypeScript plugin (so `.as` codegen runs) plus the `ui` plugin (so `@ui.*` annotation keys are recognised by the compiler):
+Create `atscript.config.js` at the project root. Register the TypeScript plugin (so `.as` codegen runs) and the plugins that teach the compiler their annotations: `@db.*`, `@ui.*` and `@ui.fn.*`. The compiler rejects a key no plugin declares:
 
 ```js
 // atscript.config.js
 import ts from "@atscript/typescript";
+import dbPlugin from "@atscript/db/plugin";
 import uiPlugin from "@atscript/ui/plugin";
 import uiFnsPlugin from "@atscript/ui-fns/plugin";
 
 export default {
-  plugins: [ts(), uiPlugin(), uiFnsPlugin()],
+  plugins: [ts(), dbPlugin(), uiPlugin(), uiFnsPlugin()],
 };
 ```
 
-If you'll also use [atscript-db](https://db.atscript.dev) tables or workflow forms, add `dbPlugin()` and `wfPlugin()` here.
+For workflow forms add `wfPlugin()` too, see [Installation](./installation#atscript-config).
 
 ## 3. Wire up Vite
 
@@ -137,14 +140,16 @@ export interface Contact {
 }
 ```
 
-Render it:
+Render it in a view:
 
 ```vue
 <!-- src/views/Contact.vue -->
 <script setup lang="ts">
-import { createAsFormDef } from "@atscript/vue-form";
+import { createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
 import { Contact } from "../forms/contact.as";
 
+// The component for each field type: the default set.
+const types = createDefaultTypes();
 // `def` describes what to render; `formData` is the wrapped container `{ value }`.
 const { def, formData } = createAsFormDef(Contact);
 
@@ -155,11 +160,24 @@ function onSubmit(data: Contact) {
 </script>
 
 <template>
-  <AsForm :def="def" :form-data="formData" @submit="onSubmit" />
+  <AsForm :def="def" :form-data="formData" :types="types" @submit="onSubmit" />
 </template>
 ```
 
-What you get out of the box:
+Show the view in the app:
+
+```vue
+<!-- src/App.vue -->
+<script setup lang="ts">
+import ContactView from "./views/Contact.vue";
+</script>
+
+<template>
+  <ContactView />
+</template>
+```
+
+Start the dev server (`pnpm dev`) and the form is on the page. What you get out of the box:
 
 - Labels and placeholders from `@meta.label` / `@ui.form.placeholder`.
 - Required + length validation from `@meta.required` / `@expect.minLength`.
@@ -173,7 +191,7 @@ The full forms guide at [/forms/](/forms/) covers arrays, nested objects, unions
 
 ## 7. Your first table
 
-Annotate a `.as` schema. If you're using [atscript-db](https://db.atscript.dev) the same file doubles as your DB table; otherwise omit the `@db.*` lines.
+Annotate a `.as` schema. With [atscript-db](https://db.atscript.dev) on the server, the same file is your DB table.
 
 ```atscript
 // src/schemas/Product.as
@@ -212,18 +230,33 @@ Render the table. `<AsTableRoot>` owns query state (filters, sort, pagination); 
 <!-- src/views/Products.vue -->
 <template>
   <AsTableRoot url="/api/products">
-    <AsFilters />
+    <AsFilters :filter-fields="['sku', 'price']" />
     <AsTable />
   </AsTableRoot>
+</template>
+```
+
+Add it to the app:
+
+```vue
+<!-- src/App.vue -->
+<script setup lang="ts">
+import ContactView from "./views/Contact.vue";
+import ProductsView from "./views/Products.vue";
+</script>
+
+<template>
+  <ContactView />
+  <ProductsView />
 </template>
 ```
 
 What this does:
 
 - `AsTableRoot` reads the table from the endpoint: it fetches `/meta`, which carries the field metadata and the serialized `Product` type, and builds a `TableDef` from it. Every annotated field becomes a column candidate.
-- `AsFilters` renders inline filter chips. The filter input for each field is inferred from its type — string → text, number → range, enum → multi-select.
-- `AsTable` renders the body. Sort is one click on the header; the page bar at the bottom is automatic.
-- The `url="/api/products"` is a [`moost-db`](https://db.atscript.dev/http/) REST endpoint. The table writes its filter/sort/page state as a [Uniquery](https://db.atscript.dev) query string and reads `{ data, total }` back.
+- `AsFilters` renders a filter input per listed field. Without `:filter-fields` it shows the fields the user adds (`state.filterFields`, empty at first). The filter input for each field is inferred from its type — string → text, number → range, enum → multi-select.
+- `AsTable` renders the header and the rows of the current page. Each column's header menu sorts and filters it. Pair it with any pagination control bound to `state.pagination`, or use `<AsWindowTable>`, which loads more as the user scrolls: see [Pagination](/tables/pagination).
+- The `url="/api/products"` is a [`moost-db`](https://db.atscript.dev/http/) REST endpoint. The table writes its filter/sort/page state as a [Uniquery](https://db.atscript.dev) query string and reads the page back as `{ data, count }`.
 
 ::: tip Don't have a server yet?
 Pass your own fetcher as `:query-fn` (the table still reads the `/meta` shape), or render rows you already have with `:rows` + `:columns` and no endpoint at all. See [Query function](/tables/query-function) for both.

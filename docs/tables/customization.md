@@ -26,7 +26,7 @@ Pick the smallest layer that does the job.
 | `#header-<colPath>` | `{ column }`             | The `<th>` for that column         |
 | `#cell-<colPath>`   | `{ value, row, column }` | The `<td>` for that column         |
 | `#empty`            | —                        | Body when results are empty        |
-| `#query-loading`    | —                        | Overlay while a query is in flight |
+| `#query-loading`    | —                        | Overlay while the table loads      |
 | `#error`            | `{ error }`              | Body when the last query failed    |
 | `#last-row`         | —                        | Pseudo-row after the last data row |
 
@@ -99,7 +99,8 @@ enforce it identically.
 (toolbar, pagination, filter bar) reads from one source: `tableDef`,
 `loadingMetadata`, `metadataError`, `allColumns`, `columnNames`,
 `columnWidths`, `columns`, `filterFields`, `filters`, `residualFilters`,
-`sorters`, `results`, `querying`, `queryingNext`, `totalCount`, `loadedCount`,
+`sorters`, `results`, `loading`, `querying`, `queryingNext`, `totalCount`,
+`totalCountKnown`, `loadedCount`,
 `pagination`, `queryError`, `mustRefresh`, `searchTerm`, `selectedRows`,
 `selectedCount`, `navBridge`, `query`, `queryNext`, `resetFilters`,
 `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`,

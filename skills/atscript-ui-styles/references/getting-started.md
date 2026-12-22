@@ -107,7 +107,7 @@ import App from "./App.vue";
 createApp(App).mount("#app");
 ```
 
-`@unocss/reset` is a peer of `unocss` (already in your deps). Pick a variant: `tailwind.css` (closest to vunor's design assumptions), `tailwind-compat.css`, `normalize.css`, or `eric-meyer.css`. The reset is **not** shipped by `@atscript/ui-styles` and is technically optional — but vunor's preflight assumes normalized defaults, so without one you'll see browser-default serif on headings, list bullets where you don't want them, etc.
+Install `@unocss/reset` yourself (`pnpm add -D @unocss/reset`): `unocss` does not bring it in for your imports. Pick a variant: `tailwind.css` (closest to vunor's design assumptions), `tailwind-compat.css`, `normalize.css`, or `eric-meyer.css`. The reset is **not** shipped by `@atscript/ui-styles` and is technically optional — but vunor's preflight assumes normalized defaults, so without one you'll see browser-default serif on headings, list bullets where you don't want them, etc.
 
 Fonts are NOT shipped by `@atscript/ui-styles`. Add your own font stack to `app.css` — vunor's typography ladder (`text-body`, `text-callout`, `text-body-l`) reads from `font-family: inherit`.
 

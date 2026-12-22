@@ -40,14 +40,15 @@ export interface SignUp {
 
 ```vue
 <script setup lang="ts">
-import { createAsFormDef } from "@atscript/vue-form";
+import { createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
 import { SignUp } from "./sign-up.as";
+const types = createDefaultTypes();
 const { def, formData } = createAsFormDef(SignUp);
 const onSubmit = (data: SignUp) => console.log(data);
 </script>
 
 <template>
-  <AsForm :def="def" :form-data="formData" @submit="onSubmit" />
+  <AsForm :def="def" :form-data="formData" :types="types" @submit="onSubmit" />
 </template>
 ```
 

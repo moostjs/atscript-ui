@@ -123,11 +123,11 @@ function useAtscriptWf<T extends TAtscriptTypeDef>(
 };
 ```
 
-| Method                | Purpose                                                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolveInput(opts?)` | Validates `state.input` against the schema and returns it typed. Throws `StepRetriableError` if input is missing or invalid. **Does not consult the action.** |
-| `resolveAction()`     | Returns the action name (or `undefined`). Throws `StepRetriableError` if the action is not declared on the schema. **Does not consult the input.**            |
-| `requireInput(opts?)` | Builder for `StepRetriableError`. `errors` is field-keyed; `formMessage` becomes the top-level `__form` error. Use it to bail out from custom branches.       |
+| Method                | Purpose                                                                                                                                                                                                                                |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolveInput(opts?)` | Normalizes `state.input` (`@normalize.*`), validates it against the schema and returns it typed; `state.input` then holds that value too. Throws `StepRetriableError` if input is missing or invalid. **Does not consult the action.** |
+| `resolveAction()`     | Returns the action name (or `undefined`). Throws `StepRetriableError` if the action is not declared on the schema. **Does not consult the input.**                                                                                     |
+| `requireInput(opts?)` | Builder for `StepRetriableError`. `errors` is field-keyed; `formMessage` becomes the top-level `__form` error. Use it to bail out from custom branches.                                                                                |
 
 Validator instances are cached per `(type, opts)` pair.
 
@@ -205,7 +205,7 @@ interface TFormActions {
 function getFormActions(type: TAtscriptAnnotatedType): TFormActions;
 ```
 
-Reads `@ui.form.action` and `@wf.action.withData`, one action per field: a field carrying both (the same id — its link label comes from `@ui.form.action`) is listed under `actionsWithData` only. Results are cached per type identity.
+Reads `@ui.form.action` and `@wf.action.withData`, on the form's fields and inside its nested objects (not in array items or navigation fields), one action per field: a field carrying both (the same id — its link label comes from `@ui.form.action`) is listed under `actionsWithData` only. Results are cached per type identity.
 
 ## Outlet helpers
 
@@ -346,7 +346,7 @@ When a field on the consumer's row schema carries `@wf.store.fromContext 'path'`
 3. On miss (or type mismatch), **optional** fields get `null` (clears stale); non-optional default-bearing fields are omitted (DB default fires on insert, prior value sticks on update).
 4. Type mismatches emit a single console warning per field per store instance.
 
-`heal()` re-applies shadows after you add a new annotation, so existing rows backfill without waiting for each workflow to next pause.
+`heal()` re-applies shadows after you add a new annotation, so existing rows backfill without waiting for each workflow to next pause. Its `filter` may name the column being filled (`{ approver: null }`).
 
 ### Subclassing
 

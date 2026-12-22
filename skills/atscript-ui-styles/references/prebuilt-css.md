@@ -134,14 +134,15 @@ The vue-_ components require Vue 3 and `@atscript/_` runtime regardless of how y
 
 ```typescript
 // main.ts
-import { createApp } from "vue";
-import { AsForm } from "@atscript/vue-form";
+import { createApp, h } from "vue";
+import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
+import { MyType } from "./types/my-type.as";
 
-createApp({
-  components: { AsForm },
-  template: `<AsForm :type="MyType" v-model="data" />`,
-  data: () => ({ data: { value: {} } }),
-}).mount("#app");
+const { def, formData } = createAsFormDef(MyType);
+
+const types = createDefaultTypes();
+
+createApp({ render: () => h(AsForm, { def, formData, types }) }).mount("#app");
 ```
 
 You still bring atscript runtime + a Vite/Rollup/esbuild step to compile the `.vue` SFCs and resolve `@atscript/*`. The pre-built CSS path only removes the UnoCSS build dependency.

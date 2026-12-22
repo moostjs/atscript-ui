@@ -142,7 +142,7 @@ Renders an HTML `<table>` with a fixed set of rows per `state.results`.
 | `virtualRowHeight` | —                     | Optional row-height hint for the internal tanstack virtualizer (DOM virtualization). |
 | `virtualOverscan`  | `5`                   | Rows rendered above/below the viewport.                                              |
 
-Pagination is **always read from `state.pagination`** (`{ page, itemsPerPage }`). The default `<AsTableRoot>` does NOT ship pagination chrome — render your own page selector (or use a Tier-2 toolbar component if you build one) that mutates `state.pagination.value = { page: nextPage, itemsPerPage }`. The watcher reacts and refetches automatically.
+Pagination is **always read from `state.pagination`** (`{ page, itemsPerPage }`). The default `<AsTableRoot>` does NOT ship pagination chrome — render your own page selector (or use a Tier-2 toolbar component if you build one) that mutates `state.pagination.value = { page: nextPage, itemsPerPage }`. The watcher reacts and refetches automatically. Another `itemsPerPage`, a filter or a search goes to page 1; a sort change keeps the page; a page past the end becomes the last one.
 
 Emits:
 

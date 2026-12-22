@@ -181,7 +181,9 @@ export interface AsNestedSectionsStore {
 }
 ```
 
-`AsForm` calls `provideAsNestedSectionsStore()` automatically. To drive Expand-all / Collapse-all from above the form, call it yourself in a parent component — `useAsForm` then re-uses your store instead of creating its own.
+`AsForm` calls `provideAsNestedSectionsStore()` automatically. To drive Expand-all / Collapse-all from above the form, call it yourself in a parent component — `useAsForm` then re-uses your store instead of creating its own. A form inside another form's tree keeps its own store and level (only a store provided BETWEEN the two reaches it).
+
+Sections start closed. `<AsForm default-open-sections>` (or `provideAsNestedSectionsStore({ defaultOpen: true })` for a lifted store) starts them open, also ones that appear later.
 
 ```vue
 <script setup lang="ts">

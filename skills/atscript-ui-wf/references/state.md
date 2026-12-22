@@ -196,7 +196,7 @@ Override these to customize without rewriting the public surface:
 - After adding a new `@wf.store.fromContext` field — existing rows have `null` / missing column → run `heal()` to backfill.
 - After changing a path on an existing annotation — old rows hold the value from the old path.
 - After observing `[AsWfStore] @wf.store.fromContext field "..." expected ... but got ...` warnings — they fire once per field per process, so you may need `heal()` once the bug is fixed.
-- Optional `filter` narrows the scan (`{ schemaId: 'auth/invite' }` to backfill only one flow).
+- Optional `filter` narrows the scan (`{ schemaId: 'auth/invite' }` to backfill only one flow; `{ approver: null }` for only the rows whose new column is still empty).
 
 `heal()` is a no-op if the schema declares no `@wf.store.fromContext` fields.
 

@@ -97,7 +97,7 @@ interface AsTableRootProps {
 
 **Live vs setup-only props.** `forceFilters`, `forceSorters` and `alwaysSelected` are live; the props that wire the table up (`url`, `queryFn`, `clientFactory`, `metaKey`, `preset`, `urlQuerySync`, `displayColumns`, `limit`, …) are read once and warn in development when changed after mount. See [Forced scope is live](/tables/filtering#forced-scope-is-live).
 
-**Slot props** (default slot, bound from `state`): `state` (the `ReactiveTableState` itself, so template-only chrome writes the models: `state.searchTerm.value`, `state.pagination.value`, `state.sorters.value`, `state.columnNames.value`, and calls `state.actions.trigger`), `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columnNames`, `columnWidths`, `columns`, `filterFields`, `filters`, `residualFilters`, `sorters`, `results`, `querying`, `queryingNext`, `totalCount`, `loadedCount`, `pagination`, `queryError`, `mustRefresh`, `searchTerm`, `selectedRows`, `selectedCount`, `selection`, `canSelectAllMatching`, `selectAllMatching`, `clearSelection`, `navBridge`, `query`, `queryNext`, `resetFilters`, `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`, `setFieldFilter`, `removeFieldFilter`, `setResidualFilters`, `removeResidualFilter`, `addFilterField`, `removeFilterField`, `actions`, `prompt`, `valueText`, `loadValueTexts`, `textOptions`, `cellText`, `cellItems` (see [value texts](#value-texts); a custom table built in the slot shows the same text the stock cells do).
+**Slot props** (default slot, bound from `state`): `state` (the `ReactiveTableState` itself, so template-only chrome writes the models: `state.searchTerm.value`, `state.pagination.value`, `state.sorters.value`, `state.columnNames.value`, and calls `state.actions.trigger`), `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columnNames`, `columnWidths`, `columns`, `filterFields`, `filters`, `residualFilters`, `sorters`, `results`, `loading`, `querying`, `queryingNext`, `totalCount`, `totalCountKnown`, `loadedCount`, `pagination`, `queryError`, `mustRefresh`, `searchTerm`, `selectedRows`, `selectedCount`, `selection`, `canSelectAllMatching`, `selectAllMatching`, `clearSelection`, `navBridge`, `query`, `queryNext`, `resetFilters`, `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`, `setFieldFilter`, `removeFieldFilter`, `setResidualFilters`, `removeResidualFilter`, `addFilterField`, `removeFilterField`, `actions`, `prompt`, `valueText`, `loadValueTexts`, `textOptions`, `cellText`, `cellItems` (see [value texts](#value-texts); a custom table built in the slot shows the same text the stock cells do).
 
 **Expose** (template ref): `{ state, navBridge }` — `state` is the table's `ReactiveTableState` (the same object [`useTable`](#usetable-url-opts) returns and the slot props are bound from), `navBridge` the [`TableNavBridge`](#usetablenavbridge) for driving the row highlight from your own input. Use it from outside the default slot:
 
@@ -1244,7 +1244,7 @@ The full reactive state object (the `ReactiveTableState` type exported by `@atsc
 - **Columns**: `columns`, `allColumns`, `columnNames`, `columnWidths`.
 - **Forced scope**: `forceFilters` (`ComputedRef<FilterExpr | undefined>`) and `forceSorters` (`ComputedRef<SortControl[]>`) — the live app-authored scope, for chrome such as a "scoped to …" badge — and `timeZone` (`ComputedRef<string | undefined>`; `undefined` = the browser's) — the zone dates are read in: the `timeZone` option, else the cell locale's (in every table). Cells, chips and date inputs all read it.
 - **Filters / sorters / search**: `filters`, `filterFields`, `residualFilters` (`ShallowRef<FilterExpr[]>` — AND-ed conditions field filters cannot hold; `setResidualFilters(exprs)`, `removeResidualFilter(index)`, cleared by `resetFilters()`; see [Custom filter conditions](/tables/filtering#custom-filter-conditions)), `sorters`, `searchTerm`, `ignoreSortersWhenSearched` (`Ref<boolean>` — suppress user sorters while searching; see [Sorting](/tables/sorting#search-relevance-sort-suppression)).
-- **Results**: `results`, `renderedResults` (`results` in the order a paginated renderer shows them, `applyLocalSort` applied; `getActiveRow()` reads it), `windowCache`, `windowLoading`, `topIndex`, `viewportRowCount`, `totalCount`, `loadedCount`, `resultsStart`.
+- **Results**: `results`, `renderedResults` (`results` in the order a paginated renderer shows them, `applyLocalSort` applied; `getActiveRow()` reads it), `windowCache`, `windowLoading`, `topIndex`, `viewportRowCount`, `totalCount`, `totalCountKnown` (`Ref<boolean>`; `false` while a source that reports no total has rows after the loaded ones — `totalCount` is then a lower bound), `loadedCount`, `resultsStart`.
 - **Pagination**: `pagination`.
 - **Selection**: `selectedRows`, `selectedCount`, `rowValueFn`, `isPkSelected`, `rowSelectable` (renderer-pushed hook ref), `isRowSelectable(row, index)`, `selectableRows(rows)`, `selectableCount(rows)`, `selectAll(rows, indexOf?)` — pre-selected ineligible pks survive select-all and the header tri-state counts eligible rows only; `deselectAll(rows)`, `toggleAll(rows)` (the header's action) and `clearSelection()`; `selectAllState(rows?, indexOf?)` (the header's `"none" | "some" | "all"` over the rows `toggleAll` acts on, with the same `indexOf`: eligible rows only, never `"none"` in a query selection; both default to the loaded rows — the window cache by absolute index in window mode, else `renderedResults` — counted once per load, `loadedEligiblePks` / `loadedSelectedCount`) and `toggleRow(row, index, mode)` (a click on a row or its checkbox: toggles that row — no-op in `"none"` and on an ineligible row, edits `excluded` in a query selection); `rowByValue` (loaded rows keyed by `rowValueFn` value — lazy, rebuilt once per fetch), `rowOf(value)` (the loaded row behind a selection value: an object is itself, a scalar is looked up; `undefined` when not loaded) and `selectedRowObjects` (the loaded rows of the selection, in order — unloaded values left out). Semantics: [Selection](/tables/actions#what-the-header-checkbox-acts-on).
 - **Query selection**: `querySelection` (`Ref<QuerySelection | null>` — "every row matching the query" minus `excluded`; while set `selectedRows` is empty, `isPkSelected` is "not excluded", `selectedCount` is `total − excluded.length` and `selectedRowObjects` lists the loaded non-excluded rows), `selection` (`ComputedRef<TableSelection>` — one value for both modes), `canSelectAllMatching`, `selectAllOffer` (offer it now: `canSelectAllMatching`, no query selection, every loaded eligible row picked; the stock banner shows its offer exactly then), `selectAllMatching()`, `allowSelectAllMatching` (`Ref<boolean>`, pushed by `<AsTableRoot :select-all-matching>`), `selectMode` (`Ref<SelectionMode>`, pushed by the renderers), `loadedEligiblePks` (keys of the loaded rows `rowSelectable` admits). `clearSelection()` ends a query selection too. Semantics: [Select All Matching Rows](/tables/select-all-matching).
@@ -1257,7 +1257,7 @@ The full reactive state object (the `ReactiveTableState` type exported by `@atsc
 - **Value pickers**: `valuePickers` — which picker a column's filter offers, the dictionaries the server declined, the distinct values' pager and the bound-select column, see [Value pickers](#value-pickers).
 - **Errors**: `queryError`, `lastError`, `mustRefresh`.
 - **Dialog exit retention**: `confirmDisplay` / `actionFormDisplay` keep the last non-null request while the dialog animates out; `releaseConfirm()` / `releaseActionForm()` clear them (bound to the content's `after-leave`) and are no-ops when a new request was raised meanwhile.
-- **Querying flags**: `querying`, `queryingNext`.
+- **Querying flags**: `querying`, `queryingNext`, and `loading` (`ComputedRef<boolean>`: a query runs, or the first one still waits for `/meta`, the URL or the presets — show loading, not an empty table).
 - **Actions namespace**: `actions: TableActionsState`.
 - **Prompt / action-form**: `confirmRequest`, `prompt`, `acceptPrompt`, `dismissPrompt`, `actionFormRequest`, `requestActionInput`, `acceptActionForm`, `dismissActionForm`, and `actionForm` (the loaded form on show, see [Action form](#action-form)), `identifierText(id)` (how an action names a targeted row: the key over `preferredId`, arranged with the label the table's rows declare, `TableDef.label`, when the loaded row holds a text — the dialog's chips and a prompt's `$1`).
 - **Presets namespace**: `preset: PresetSurface` — see [`PresetSurface`](#presetsurface).
@@ -1444,7 +1444,8 @@ interface TableActionsState {
    * Runs the action the way the stock surfaces do — see
    * [Custom action triggers](/tables/actions#custom-action-triggers).
    * Without `row` / `ids` / `target`, a row or rows action acts on the
-   * current selection. `undefined` when nothing ran.
+   * current selection. `undefined` when nothing ran — also while the same
+   * action already runs on the same target.
    */
   trigger: (
     action: TVueTableActionInfo,
@@ -1516,6 +1517,10 @@ interface ActionFormState {
   def: FormDef | null;
   /** Reactive `{ value }` container — `AsForm`'s `form-data`. */
   data: { value: Record<string, unknown> } | null;
+  /** The submitted action runs — `AsForm`'s `loading`. */
+  busy: boolean;
+  /** Why the last submit was refused — `AsForm`'s `errors`; the form stays open. */
+  errors: Record<string, string> | undefined;
   /** `@meta.label` of the form, else the action's label; a query-targeted run adds "· N rows". */
   title: string;
   /** `@ui.form.submit.text` of the form, else "Proceed". */
@@ -1525,7 +1530,7 @@ interface ActionFormState {
 }
 ```
 
-The stock dialog shows `identifierTexts` as its target chips. A `controls.actionFormDialog` replacement renders it, answers with `state.acceptActionForm(input)` (the form's submit payload) or `state.dismissActionForm()`, and calls `state.releaseActionForm()` once its surface has left:
+The stock dialog shows `identifierTexts` as its target chips. A `controls.actionFormDialog` replacement renders it, answers with `state.acceptActionForm(input)` (the form's submit payload; it runs the action, and the request ends when the run succeeds) or `state.dismissActionForm()`, and calls `state.releaseActionForm()` once its surface has left:
 
 ```vue
 <script setup lang="ts">
@@ -1555,10 +1560,14 @@ const types = createDefaultTypes();
       :def="form.def"
       :form-data="form.data"
       :types="types"
+      :errors="form.errors"
+      :loading="form.busy"
       hide-submit
       @submit="state.acceptActionForm"
     />
-    <button v-if="form?.def" type="submit" form="action-form">{{ form.submitText }}</button>
+    <button v-if="form?.def" type="submit" form="action-form" :disabled="form.busy">
+      {{ form.submitText }}
+    </button>
   </DsDialog>
 </template>
 ```
@@ -1678,8 +1687,9 @@ type SelectAllState = "none" | "some" | "all";
 /**
  * What toggles a row's selection by pointer (`:select-on`): `"row"` — a click
  * anywhere on the row (default); `"control"` — only the row's checkbox, a
- * row click just moves the active row. Space / Enter behave the same in
- * both.
+ * row click just moves the active row. By keyboard Space toggles the active
+ * row in both; Enter does too with `"row"`, and runs the row's main action
+ * with `"control"`.
  */
 type SelectOn = "row" | "control";
 ```
@@ -1795,6 +1805,8 @@ interface SelectionResetEvent {
 interface NavKeyOptions {
   enterAction?: "main-action" | "toggle-select" | "passthrough";
   mode?: SelectionMode;
+  /** `"control"`: Space selects the active row, Enter runs its main action. Default `"row"`: both select. */
+  selectOn?: SelectOn;
 }
 
 Enter and Space are always left to native handling when the

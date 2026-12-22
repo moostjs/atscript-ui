@@ -722,7 +722,8 @@ The slots on `<AsForm>` expose imperative helpers:
   per-field (touched / blur / submit / external) plus the form-level
   submit map that feeds descendant error-count badges.
 - `setErrors({ path: msg })` — push errors from outside the form (e.g.
-  after a server response).
+  after a server response). Each stays until the user edits its field; an
+  edit of another field leaves it.
 
 `clearErrors` and `setErrors` are also exposed on the `<AsForm>`
 template ref (alongside `submit`, `reset`, `revert`, and the change-tracking
