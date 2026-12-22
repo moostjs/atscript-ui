@@ -69,7 +69,7 @@ describe("createWfSession — persistToken", () => {
 
     const { result } = startSession(invite({ initialToken: "link" }));
     await flushPromises();
-    expect(seen[0]).toEqual({ link: "link", token: "link" });
+    expect(seen[0]).toEqual({ link: "link", token: "link", pending: true });
 
     await result.submit({ username: "a" });
     await flushPromises();

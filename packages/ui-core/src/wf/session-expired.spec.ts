@@ -19,12 +19,15 @@ beforeEach(() => {
 });
 afterEach(() => history.replaceState(null, "", "/"));
 
+/** `status` 0: a network error, the request got no answer. */
 type Answer = { status: number; body: unknown };
 const ok = (body: unknown): Answer => ({ status: 200, body });
 const gone = (extra?: Record<string, unknown>): Answer => ({
   status: 410,
   body: { message: "Gone", code: "WF_EXPIRED", ...extra },
 });
+
+const offline: Answer = { status: 0, body: null };
 
 async function form(token?: string): Promise<Answer> {
   const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
@@ -42,16 +45,16 @@ function server(...answers: Answer[]) {
     signals.push(init.signal!);
     const { status, body } =
       answers.shift() ?? (await new Promise<Answer>((resolve) => pending.push(resolve)));
+    if (!status) throw new Error("offline");
     return { ok: status < 400, status, json: async () => body } as Response;
   };
   return { fetch: fetch as unknown as typeof globalThis.fetch, bodies, pending, signals };
 }
 
 function sessionOf(options: Partial<UseWfFormOptions>) {
-  return createWfSession(
-    { path: "/api/wf", name: "users/invite", ...options },
-    { texts: getUiTexts() },
-  );
+  // The same object, like a component's props: a spec may change them later.
+  const own = Object.assign(options, { path: "/api/wf", name: "users/invite" });
+  return createWfSession(own, { texts: getUiTexts() });
 }
 
 async function started(options: Partial<UseWfFormOptions>) {
@@ -298,7 +301,12 @@ describe("two requests in flight (a `fetch` that ignores the abort)", () => {
     void wf.submit({});
     void wf.submit({});
     void wf.submit({});
+    // The first 410 may be about the requests before it: it takes a second one.
     api.pending[2]!(gone());
+    await flushPromises();
+    expect(wf.expired.value).toBe(false);
+    void wf.submit({});
+    api.pending[3]!(gone());
     await flushPromises();
     api.pending[0]!(await form("late"));
     await flushPromises();
@@ -312,9 +320,168 @@ describe("two requests in flight (a `fetch` that ignores the abort)", () => {
     expect(wf.token.value).toBeUndefined();
     expect(wf.formDef.value).toBeNull();
     expect(wf.loading.value).toBe(true);
-    api.pending[3]!(await form("run-2"));
+    api.pending[4]!(await form("run-2"));
     await restarted;
     expect(savedRun()).toEqual({ token: "run-2" });
+  });
+});
+
+describe("a 410 for a token whose last request got no answer", () => {
+  it.each(["body", "cookie"] as const)(
+    "%s: is a plain error the first time, and final the second",
+    async (tokenTransport) => {
+      const api = server(await form("run-1"), offline, gone(), gone());
+      const { wf } = await started({ ...persisted, tokenTransport, fetch: api.fetch });
+      const { value: def } = wf.formDef;
+      await wf.submit({ username: "a" });
+      await wf.retry();
+      expect(wf.error.value).toMatchObject({ status: 410, code: "WF_EXPIRED" });
+      expect(wf.expired.value).toBe(false);
+      expect(wf.formDef.value).toBe(def);
+      if (tokenTransport === "body") {
+        expect(wf.token.value).toBe("run-1");
+        expect(savedRun()).toEqual({ token: "run-1" });
+      }
+      await wf.retry();
+      expect(wf.expired.value).toBe(true);
+    },
+  );
+
+  it("any answer clears it", async () => {
+    const taken: Answer = { status: 409, body: { message: "Taken" } };
+    const api = server(await form("run-1"), offline, taken, gone());
+    const { wf } = await started({ fetch: api.fetch });
+    await wf.submit({});
+    await wf.submit({});
+    await wf.submit({});
+    expect(wf.expired.value).toBe(true);
+  });
+
+  it("the saved entry says so while a request is out, for the page after a reload", async () => {
+    const api = server(await form("run-1"));
+    const { wf } = await started({ ...persisted, initialToken: "link", fetch: api.fetch });
+    expect(savedRun()).toEqual({ link: "link", token: "run-1" });
+    void wf.submit({});
+    const saved = { link: "link", token: "run-1", pending: true };
+    expect(savedRun()).toEqual(saved);
+    api.pending[0]!({ status: 409, body: null });
+    await flushPromises();
+    expect(savedRun()).toEqual({ link: "link", token: "run-1" });
+
+    saveRun(saved);
+    const reloaded = server(gone(), gone(), await form("run-2"));
+    const next = await started({ ...persisted, initialToken: "link", fetch: reloaded.fetch });
+    expect(next.wf.expired.value).toBe(false);
+    expect(next.wf.error.value).toMatchObject({ status: 410 });
+    expect(savedRun()).toEqual({ link: "link", token: "run-1" });
+    expect(reloaded.bodies).toHaveLength(1);
+    // Now it is final: the link's turn.
+    await next.wf.retry();
+    expect(reloaded.bodies.slice(1)).toEqual([{ ...FRESH, wfs: "run-1" }, LINK]);
+    expect(next.wf.formDef.value).not.toBeNull();
+  });
+
+  it("the link stays: neither reported as used nor dead", async () => {
+    saveRun({ link: "link", token: "link", pending: true });
+    const api = server(gone(), await form("run-1"));
+    const onLinkUsed = vi.fn();
+    const { wf } = await started({
+      ...persisted,
+      initialToken: "link",
+      onLinkUsed,
+      fetch: api.fetch,
+    });
+    expect(onLinkUsed).not.toHaveBeenCalled();
+    await wf.start();
+    expect(api.bodies).toEqual([LINK, LINK]);
+    expect(onLinkUsed).toHaveBeenCalledTimes(1);
+    expect(wf.formDef.value).not.toBeNull();
+  });
+});
+
+describe("the edges", () => {
+  it("a link a restart went back to does not come back after a newer one", async () => {
+    const api = server(await form("run-1"), gone(), await form("run-2"), await form("run-3"));
+    const options: Partial<UseWfFormOptions> = { initialToken: "link", fetch: api.fetch };
+    const { wf } = await started(options);
+    await wf.submit({});
+    options.initialToken = undefined;
+    await wf.restart();
+    expect(api.bodies[2]).toEqual(LINK);
+    options.initialToken = "newer";
+    await wf.start();
+    expect(api.bodies[3]).toEqual({ ...FRESH, wfs: "newer" });
+    options.initialToken = undefined;
+    void wf.start();
+    expect(api.bodies[4]).toEqual({ ...FRESH, wfs: "run-3" });
+  });
+
+  it("a retry after a network error still falls back to the link", async () => {
+    saveRun({ link: "link", token: "dead" });
+    const api = server(offline, gone(), gone(), await form("run-2"));
+    const { wf } = await started({ ...persisted, initialToken: "link", fetch: api.fetch });
+    await wf.retry();
+    await wf.retry();
+    expect(api.bodies.slice(2)).toEqual([{ ...FRESH, wfs: "dead" }, LINK]);
+    expect(wf.formDef.value).not.toBeNull();
+  });
+
+  it("a start mid-run does not fall back to a link that has been answered", async () => {
+    const api = server(await form("run-1"), gone());
+    const { wf } = await started({ ...persisted, initialToken: "link", fetch: api.fetch });
+    await wf.start();
+    expect(api.bodies.slice(1)).toEqual([{ ...FRESH, wfs: "run-1" }]);
+    expect(wf.expired.value).toBe(true);
+  });
+
+  it("an event is no input (`onClick={restart}`)", async () => {
+    const api = server(await form("run-1"), gone(), await form("run-2"), await form("run-3"));
+    const { wf } = await started({ fetch: api.fetch });
+    await wf.submit({});
+    await wf.restart(new Event("click") as never);
+    await wf.start(new Event("click") as never);
+    expect(api.bodies[2]).toEqual(FRESH);
+    expect(api.bodies[3]).toEqual({ ...FRESH, wfs: "run-2" });
+  });
+
+  it.each(["body", "cookie"] as const)(
+    "%s: a restart while one is under way sends nothing",
+    async (tokenTransport) => {
+      const api = server(await form("run-1"), gone());
+      const { wf } = await started({ initialToken: "link", tokenTransport, fetch: api.fetch });
+      await wf.submit({});
+      const both = [wf.restart(), wf.restart()];
+      await flushPromises();
+      void wf.restart();
+      expect(api.bodies.slice(2)).toEqual([LINK]);
+      api.pending[0]!(gone());
+      await Promise.all(both);
+      expect(api.bodies).toHaveLength(3);
+      void wf.restart();
+      expect(api.bodies[3]).toEqual(FRESH);
+    },
+  );
+
+  it("an entry that holds another token by now is left alone", async () => {
+    saveRun({ link: "link", token: "dead" });
+    const api = server();
+    const { wf } = await started({ ...persisted, initialToken: "link", fetch: api.fetch });
+    saveRun({ link: "link", token: "other" });
+    api.pending[0]!(gone());
+    await flushPromises();
+    expect(wf.expired.value).toBe(true);
+    expect(savedRun()).toEqual({ link: "link", token: "other" });
+    expect(api.bodies).toHaveLength(1);
+  });
+
+  it("a submit after a finish (WF_MISSING) leaves it finished", async () => {
+    const missing = { status: 400, body: { message: "Missing", code: "WF_MISSING" } };
+    const api = server(await form("run-1"), ok(mockFinished()), missing);
+    const { wf } = await started({ fetch: api.fetch });
+    await wf.submit({});
+    await wf.submit({});
+    expect(wf.finished.value).toBe(true);
+    expect(wf.expired.value).toBe(false);
   });
 });
 

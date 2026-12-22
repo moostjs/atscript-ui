@@ -4,6 +4,8 @@ export interface SessionRun {
   link?: string;
   /** The token the run's next request sends. */
   token: string;
+  /** The last request sent with the token got no answer (yet): see `unanswered` in the session. */
+  pending?: true;
 }
 
 /**
@@ -21,9 +23,10 @@ export function sessionRunEntry(key: string) {
           sessionStorage.getItem(key) ?? "null",
         ) as Partial<SessionRun> | null;
         if (typeof value?.token !== "string" || !value.token) return undefined;
-        return typeof value.link === "string"
-          ? { link: value.link, token: value.token }
-          : { token: value.token };
+        const run: SessionRun = { token: value.token };
+        if (typeof value.link === "string") run.link = value.link;
+        if (value.pending === true) run.pending = true;
+        return run;
       } catch {
         return undefined;
       }

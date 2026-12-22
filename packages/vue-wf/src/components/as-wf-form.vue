@@ -66,13 +66,13 @@ useAsBusyFocus(
   () => wf.loading.value,
 );
 
-// The expired screen's button takes the focus the step (or the screen before it)
+// The error screen's button takes the focus the step (or the screen before it)
 // dropped. Not at the automatic start: the page keeps its own starting point.
 let shown = false;
 watch(
-  () => wf.expired.value,
-  async (expired) => {
-    if (!expired) return;
+  () => !!wf.error.value && !wf.formDef.value,
+  async (failed) => {
+    if (!failed) return;
     const moves = shown || wf.formKey.value > 0;
     shown = true;
     if (!moves) return;
@@ -172,17 +172,15 @@ defineExpose({
         :expired="wf.expired.value"
         :restart="wf.restart"
       >
-        <template v-if="wf.expired.value">
-          <div role="alert" class="as-wf-form-error">
-            {{ (wf.error.value as { message?: string }).message ?? t("UI_ERROR") }}
-          </div>
-          <div class="as-wf-finish-actions">
-            <button type="button" class="as-wf-finish-primary" @click="wf.restart()">
-              {{ t("UI_WF_START_OVER") }}
-            </button>
-          </div>
-        </template>
-        <div v-else>{{ (wf.error.value as any)?.message ?? t("UI_ERROR") }}</div>
+        <div role="alert" class="as-wf-form-error">
+          {{ (wf.error.value as { message?: string }).message ?? t("UI_ERROR") }}
+        </div>
+        <div class="as-wf-finish-actions">
+          <!-- `retry` of an expired run starts over. -->
+          <button type="button" class="as-wf-finish-primary" @click="wf.retry()">
+            {{ t(wf.expired.value ? "UI_WF_START_OVER" : "UI_RETRY") }}
+          </button>
+        </div>
       </slot>
     </div>
 

@@ -17,17 +17,27 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** `"step"`: the login form under a token of its own; `"gone"`: a 410. */
-async function mountWf(answers: ("step" | "gone")[], slots?: Record<string, unknown>, props = {}) {
+/** `"step"`: the login form under a token of its own; `"gone"`: a 410; `"down"`: a 503. */
+async function mountWf(
+  answers: ("step" | "gone" | "down")[],
+  slots?: Record<string, unknown>,
+  props = {},
+) {
   const { LoginForm } = await import("./fixtures/login-form.as");
   const bodies: Record<string, unknown>[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (_url: string, init: RequestInit) => {
       bodies.push(JSON.parse(init.body as string));
-      const step = answers[bodies.length - 1] === "step";
-      const body = step ? mockInputRequired(LoginForm, { token: `t${bodies.length}` }) : GONE;
-      return { ok: step, status: step ? 200 : 410, json: async () => body } as Response;
+      const answer = answers[bodies.length - 1];
+      const step = answer === "step";
+      const body = step
+        ? mockInputRequired(LoginForm, { token: `t${bodies.length}` })
+        : answer === "gone"
+          ? GONE
+          : { message: "Down" };
+      const status = step ? 200 : answer === "gone" ? 410 : 503;
+      return { ok: step, status, json: async () => body } as Response;
     }),
   );
   const wrapper = mount(AsWfForm as any, {
@@ -116,11 +126,32 @@ describe("AsWfForm — an expired run", () => {
     expect(wrapper.find("form").exists()).toBe(true);
   });
 
+  it("an error before any form has a Retry button, with the same focus rule", async () => {
+    const { wrapper, bodies, submit } = await mountWf(["down", "step", "gone", "down", "step"]);
+    expect(wrapper.find('[role="alert"]').text()).toBe("Down");
+    expect(wrapper.find("button").text()).toBe("Retry");
+    expect(document.activeElement).toBe(document.body);
+    await wrapper.find("button").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("form").exists()).toBe(true);
+
+    // A failed restart.
+    await submit();
+    await wrapper.find("button").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("button").text()).toBe("Retry");
+    expect(document.activeElement).toBe(wrapper.find("button").element);
+    await wrapper.find("button").trigger("click");
+    await flushPromises();
+    expect(bodies).toHaveLength(5);
+    expect(document.activeElement).toBe(wrapper.find("input").element);
+  });
+
   it("a custom default slot gets `state.expired` and `actions.restart`", async () => {
     const { wrapper, bodies } = await mountWf(["gone", "step"], {
       default: ({ form, state, actions }: any) =>
         state.expired
-          ? h("button", { onClick: () => actions.restart() }, "Again")
+          ? h("button", { onClick: actions.restart }, "Again")
           : form.def
             ? h("i")
             : null,
@@ -128,7 +159,7 @@ describe("AsWfForm — an expired run", () => {
     expect(wrapper.html()).toContain("Again");
     await wrapper.find("button").trigger("click");
     await flushPromises();
-    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual({ wfid: "auth/login", input: { formData: { plan: "a" } } });
     expect(wrapper.find("i").exists()).toBe(true);
   });
 });

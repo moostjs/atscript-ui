@@ -11,7 +11,7 @@ import type { TSerializedAnnotatedType } from "@atscript/typescript/utils";
 import { createAsFormDef } from "../form/create-as-form-def";
 import { ref, shallowRef, toRaw, type Ref, type ShallowRef, type Unit } from "../reactivity";
 import type { WfFinished } from "./finish-types";
-import { sessionRunEntry } from "./session-run";
+import { sessionRunEntry, type SessionRun } from "./session-run";
 
 /**
  * A status with its own friendly text (`UI_WF_STATUS_<status>`: client errors
@@ -106,7 +106,7 @@ export interface UseWfFormOptions {
   initialToken?: string;
   /**
    * `"session"`: keep the run's token in this tab's `sessionStorage` (one entry
-   * per workflow, `{ link, token }`), so a reload resumes the run while the
+   * per workflow, `{ link, token, pending? }`), so a reload resumes the run while the
    * token stays out of the URL and the history. The saved token wins over no
    * link or the same link; a different link starts from itself. A saved run that
    * turns out dead at the start gives way to the link, sent once by itself. The
@@ -189,7 +189,9 @@ export interface UseWfFormReturn {
    * The run is dead: the server answered `410` with no token to go on with (or,
    * to a submit or an action, that the request had none: `WF_MISSING`). Its
    * token, saved entry and form are gone; `error` holds the answer. `submit` and
-   * the actions send nothing until `restart()`.
+   * the actions send nothing until `restart()`. When the request before it with
+   * the same token got no answer (aborted, a reload, a network error), the server
+   * may still be at work on that one: the first `410` is then a plain error.
    */
   expired: Ref<boolean>;
   /**
@@ -208,7 +210,8 @@ export interface UseWfFormReturn {
    * and a start goes out with `input` (default: the `input` option) and the link —
    * the given one, else the one the run started from — unless that link has itself
    * been answered with a `410`; then with no token, a new run. With cookie
-   * transport a run the cookie still holds is resumed.
+   * transport a run the cookie still holds is resumed. A call while a restart is
+   * under way joins it.
    */
   restart: (input?: Record<string, unknown>) => Promise<void>;
   submit: (data: unknown) => Promise<void>;
@@ -229,6 +232,11 @@ export interface UseWfFormReturn {
   dispatchAction: (name: string, data?: unknown) => Promise<void>;
   /** Sends the last request again; once `expired`, the same as `restart()`. */
   retry: () => Promise<void>;
+}
+
+/** `onClick={restart}` hands over the event: that is no input. */
+function inputOf(input: Record<string, unknown> | undefined) {
+  return typeof input?.preventDefault === "function" ? undefined : input;
 }
 
 /** What a session takes from the app around it. */
@@ -301,6 +309,14 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   const deadTokens = new Set<unknown>();
   /** Changes as a run dies or is started over: a late answer of the old one is dropped. */
   let runId = 0;
+  /**
+   * Tokens whose last request has no answer (`""`: the cookie's). The server takes
+   * a run out of its store as a request arrives and puts it back once the step has
+   * run, whether or not the client still waits: a request in between gets a `410`.
+   */
+  const unanswered = new Set<string>();
+  /** The tokens sent again since: the next `410` for one is not final. */
+  const unsure = new Set<string>();
   /** Whether the last write of the entry went through (no entry: nothing to hold). */
   let runSaved = true;
 
@@ -308,6 +324,8 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   // Cookie transport holds none: the httpOnly cookie is the token.
   const token = ref(transport === "cookie" ? undefined : startTokenFor(readInitialToken()));
   let lastRequestBody: Record<string, unknown> | undefined;
+  /** The link that request falls back to (see `send`). */
+  let lastRequestLink: string | undefined;
   let lastPayloadJson: string | undefined;
   let abortController: AbortController | undefined;
 
@@ -347,6 +365,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     const run = entry?.load();
     if (run && (!link || run.link === link)) {
       runLink = run.link;
+      if (run.pending) unanswered.add(run.token);
       return run.token;
     }
     if (link) runLink = link;
@@ -379,8 +398,26 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   function setToken(next: unknown): void {
     if (transport === "cookie") return;
     token.value = typeof next === "string" && next ? next : undefined;
-    if (entry)
-      runSaved = entry.save(token.value ? { link: runLink, token: token.value } : undefined);
+    if (entry) runSaved = entry.save(token.value ? savedRun(token.value) : undefined);
+  }
+
+  function savedRun(saved: string, link = runLink): SessionRun {
+    return { link, token: saved, pending: unanswered.has(saved) || undefined };
+  }
+
+  /** What the entry holds, while that is still `sent` (another form of the page may share it). */
+  function entryOf(sent: string | undefined): SessionRun | undefined {
+    const run = entry?.load();
+    return run?.token === sent ? run : undefined;
+  }
+
+  /** Notes that the last request with `sent` waits for its answer, or got it. */
+  function setUnanswered(sent: string | undefined, waits: boolean): void {
+    if (sent === undefined) return;
+    if (waits) unanswered.add(sent);
+    else unanswered.delete(sent);
+    const run = entryOf(sent);
+    if (run) entry!.save(savedRun(sent, run.link));
   }
 
   /**
@@ -395,6 +432,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         pendingLink = usedLink;
       } else {
         answeredLink = usedLink;
+        restartLink = undefined;
         linkToDrop = usedLink;
       }
     }
@@ -448,14 +486,18 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
   /**
    * The run cannot go on: a `410` that hands over no token — or a submit or an
-   * action the server found no token with (the cookie went with the run that
-   * another tab finished).
+   * action of a step the server found no token with (the cookie went with the run
+   * that another tab finished).
    */
   function isGone(status: number, data: unknown, body: Record<string, unknown>): boolean {
     const answer = data as Record<string, unknown> | null;
     if (answer?.[tokenName]) return false;
     return (
-      status === 410 || (status === 400 && answer?.code === "WF_MISSING" && !(wfidName in body))
+      status === 410 ||
+      (status === 400 &&
+        answer?.code === "WF_MISSING" &&
+        !(wfidName in body) &&
+        formDef.value !== null)
     );
   }
 
@@ -573,10 +615,16 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     const { signal } = abortController;
     const sentIn = runId;
     const payload = buildBody(body);
+    const sent = payload[tokenName] as string | undefined;
+    // The token it spends, if any: a start with none, not in a cookie, spends none.
+    const spends = sent ?? (transport === "cookie" ? "" : undefined);
+    if (spends !== undefined && unanswered.has(spends)) unsure.add(spends);
+    setUnanswered(spends, true);
 
     loading.value = true;
     error.value = null;
     lastRequestBody = body;
+    lastRequestLink = link;
     // The locale this request is made in: its served texts belong to it, even
     // when the app has switched locale by the time it answers.
     const locale = texts.locale();
@@ -591,6 +639,8 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         signal,
         body: JSON.stringify(payload),
       });
+      const wasUnsure = spends !== undefined && unsure.delete(spends);
+      if (abortController.signal === signal) setUnanswered(spends, false);
       if (sentIn !== runId) return;
       const usedLink = pendingLink;
       pendingLink = undefined;
@@ -609,11 +659,15 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       // A newer request aborted this one: what shows is that request's. An answer
       // that came through a stop counts: its token is spent.
       const superseded = signal.aborted && (!data || abortController.signal !== signal);
-      const gone = !superseded && isGone(res.status, data, body);
+      const refused = isGone(res.status, data, body);
+      // The run may be back in a moment: a plain error, and the link stays, too.
+      const mayBeBack = refused && wasUnsure && res.status === 410;
+      const gone = refused && !mayBeBack && !superseded;
       if (gone) {
-        deadTokens.add(payload[tokenName]);
-        setToken(undefined);
-        if (link) {
+        deadTokens.add(sent);
+        token.value = undefined;
+        if (entryOf(sent)) runSaved = entry!.save(undefined);
+        if (link && !entry?.load()) {
           // The link has not been sent yet. Once stopped it waits for the next start.
           if (stopped || signal.aborted) {
             abort();
@@ -625,7 +679,8 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
           return;
         }
       }
-      afterAnswer(usedLink, res);
+      if (mayBeBack) pendingLink = usedLink;
+      else afterAnswer(usedLink, res);
       if (superseded) return;
       settleAuto();
 
@@ -661,10 +716,12 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     }
   }
 
-  async function start(input?: Record<string, unknown>): Promise<void> {
+  async function start(given?: Record<string, unknown>): Promise<void> {
+    const input = inputOf(given);
     if (startWaits()) await settleInFlight();
     if (expired.value) {
-      await restart(input);
+      // Not from within a restart: it would wait for itself.
+      if (!restarting) await restart(input);
       return;
     }
     const link = readInitialToken() ?? restartLink;
@@ -697,11 +754,19 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     if (startToken && transport === "cookie") body[tokenName] = startToken;
 
     // A saved run was resumed: the link itself is still to be tried.
-    const untried = startToken && startToken !== link && !deadTokens.has(link);
-    await post(body, untried ? link : undefined);
+    await post(body, startToken && startToken !== link ? pendingLink : undefined);
   }
 
-  async function restart(input = options.input): Promise<void> {
+  /** The restart under way: a second one would spend a single-use link twice. */
+  let restarting: Promise<void> | undefined;
+  function restart(input?: Record<string, unknown>): Promise<void> {
+    restarting ??= startOver(inputOf(input) ?? options.input).finally(() => {
+      restarting = undefined;
+    });
+    return restarting;
+  }
+
+  async function startOver(input: Record<string, unknown> | undefined): Promise<void> {
     runId++;
     restartLink = readInitialToken() ?? runLink;
     answeredLink = undefined;
@@ -748,7 +813,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   async function retry(): Promise<void> {
     if (lastRequestBody && wfidName in lastRequestBody && startWaits()) await settleInFlight();
     if (expired.value) await restart();
-    else if (lastRequestBody) await post(lastRequestBody);
+    else if (lastRequestBody) await post(lastRequestBody, unusedLink(lastRequestLink));
   }
 
   const abort = () => abortController?.abort();
