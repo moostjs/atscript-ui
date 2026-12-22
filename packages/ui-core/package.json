@@ -53,15 +53,18 @@
     "build": "vp pack",
     "dev": "vp pack --watch",
     "test": "vp test",
-    "typecheck": "vue-tsc --noEmit",
+    "typecheck": "asc -f dts && vue-tsc --noEmit",
     "check": "vp check"
   },
   "dependencies": {
     "@atscript/ui": "workspace:^"
   },
   "devDependencies": {
+    "@atscript/core": "catalog:",
+    "@atscript/db": "catalog:",
     "@atscript/typescript": "catalog:",
     "happy-dom": "catalog:",
+    "unplugin-atscript": "catalog:",
     "vitest": "catalog:",
     "vue": "catalog:"
   },
