@@ -113,6 +113,19 @@ describe("AsRef", () => {
     expect(input.value).toBe("Bonn (BON)");
   });
 
+  it("opens again on a click of the input that kept the focus", async () => {
+    const { input, rows } = await renderCity();
+    input.focus();
+    await settle();
+    press(input, "Escape");
+    await settle();
+    expect(rows()).toEqual([]);
+    expect(document.activeElement).toBe(input);
+    await click(input);
+    await settle();
+    expect(rows()).toHaveLength(3);
+  });
+
   it("searches once the typing has paused, and puts the value's text back when it closes", async () => {
     const { input, rows, query, data } = await renderCity({ country: "BER" });
     expect(input.value).toBe("Berlin (BER)");

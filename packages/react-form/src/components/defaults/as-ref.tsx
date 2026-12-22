@@ -81,6 +81,8 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
         placeholder={props.placeholder}
         readOnly={readonly}
         onFocus={picker.onFocus}
+        // The input keeps the focus after a pick or Escape.
+        onClick={() => setOpen(true)}
         onBlur={picker.onBlur}
       />
       {picker.canClear && (

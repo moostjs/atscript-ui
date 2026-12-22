@@ -8,6 +8,7 @@ import {
   openingSection,
 } from "@atscript/ui-core/form";
 import { useMaybeFormContext } from "./context";
+import { useOutsidePress } from "./use-outside-press";
 import { useLive, useTracked, useUnit } from "./use-tracked";
 
 /**
@@ -93,5 +94,7 @@ export function useAsDropdown<E extends HTMLElement = HTMLElement>(): UseAsDropd
   const container = useRef<E>(null);
   const dropdown = useUnit(() => createDropdown(asCoreRef(container)));
   const { toggle, close, select } = dropdown;
-  return { ref: container, isOpen: useTracked(dropdown.isOpen), toggle, close, select };
+  const isOpen = useTracked(dropdown.isOpen);
+  useOutsidePress(isOpen, (target) => !!container.current?.contains(target as Node), close);
+  return { ref: container, isOpen, toggle, close, select };
 }
