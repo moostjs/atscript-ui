@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UiT } from "@atscript/ui";
-import { textAround } from "@atscript/ui-table";
+import { textAround } from "./text-around";
 
 const plural: UiT = (_id, p) =>
   `${String(p?.count)} von ${String(p?.total)} Spalte${p?.count === 1 ? "" : "n"} sichtbar`;

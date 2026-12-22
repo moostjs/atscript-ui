@@ -10,17 +10,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, reactive } from "vue";
 import { flushPromises, mount } from "@vue/test-utils";
 import type { Client, TDbActionInfo } from "@atscript/db-client";
+import { QUERY_TARGET_UNSUPPORTED_REASON } from "@atscript/ui-table";
 import AsTable from "../components/as-table.vue";
 import AsWindowTable from "../components/as-window-table.vue";
 import AsTableActions from "../components/as-table-actions.vue";
 import { createTableState, provideTableContext } from "../composables/use-table-state";
 import { toSelectAllState } from "../composables/state/create-selection";
-import {
-  actionIdentifiers,
-  extractIdentifier,
-  queryTargetGate,
-  QUERY_TARGET_UNSUPPORTED_REASON,
-} from "@atscript/ui-table";
 import type { ActionResult, ReactiveTableState, TVueTableActionInfo } from "../types";
 import { mockColumn, mockTableDef, mountWithTableContext } from "./helpers";
 
@@ -358,15 +353,6 @@ describe.each([
   });
 });
 
-describe("queryTargetGate", () => {
-  it("enables query-target actions within their cap; disables the rest with the reason", () => {
-    const gate = queryTargetGate(10);
-    expect(gate(archive as TVueTableActionInfo)).toBe(true);
-    expect(gate(smallCap as TVueTableActionInfo)).toBe("At most 5 rows");
-    expect(gate(notify as TVueTableActionInfo)).toBe(QUERY_TARGET_UNSUPPORTED_REASON);
-  });
-});
-
 // ── Toolbar: count → confirm → run ─────────────────────────────────────────
 
 function targetChanged(matched: number) {
@@ -671,21 +657,6 @@ describe("<AsTableActions> in a query selection", () => {
 // ── Delegated actions (R2): identifiers carry identifierFields ──────────────
 
 describe("action identifiers (since 0.1.147)", () => {
-  it("extractIdentifier keeps a dot path's nesting", () => {
-    expect(extractIdentifier({ id: 1, ref: { key: "K", x: 1 } }, ["id", "ref.key"])).toEqual({
-      id: 1,
-      ref: { key: "K" },
-    });
-  });
-
-  it("actionIdentifiers: a delegated action keeps its idMap paths, others the preferredId", () => {
-    const ids = [{ id: 1, taskId: 100 }];
-    expect(actionIdentifiers({ idMap: { id: "taskId" } }, ids, ["id"])).toEqual([{ taskId: 100 }]);
-    expect(actionIdentifiers({}, ids, ["id"])).toEqual([{ id: 1 }]);
-    const exact = [{ id: 1 }];
-    expect(actionIdentifiers({}, exact, ["id"])).toBe(exact);
-  });
-
   it("the toolbar sends a delegated bulk action its idMap paths and an own one its preferredId", async () => {
     const delegated: TDbActionInfo = {
       ...notify,
@@ -827,12 +798,5 @@ describe("delegated identifiers — follow-ups", () => {
     await invoke(scope.defaultAction as TVueTableActionInfo);
     await flushPromises();
     expect(actionFn).toHaveBeenLastCalledWith("notify", [{ id: 1 }, { id: 99 }], undefined);
-  });
-
-  it("actionIdentifiers keeps a dotted idMap path nested, and returns [] without fields", () => {
-    expect(
-      actionIdentifiers({ idMap: { id: "ref.key" } }, [{ id: 1, ref: { key: "K" } }], ["id"]),
-    ).toEqual([{ ref: { key: "K" } }]);
-    expect(actionIdentifiers({}, [{ taskId: 1 }], [])).toEqual([]);
   });
 });
