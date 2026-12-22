@@ -8,7 +8,7 @@ export const asConfigTabShortcuts = defineShortcuts({
   "as-config-tab-trigger": {
     "": "scope-primary relative inline-flex items-center gap-$s min-h-fingertip-xs px-$m py-$s border-0 border-b-2 border-b-transparent bg-transparent font-500 text-current/60 cursor-pointer whitespace-nowrap outline-none transition-all duration-120",
     [whenHover]: "text-current",
-    "data-[state=active]:": "text-current [border-bottom-color:rgb(var(--current-hl))] font-600",
+    "aria-[selected=true]:": "text-current [border-bottom-color:rgb(var(--current-hl))] font-600",
   },
   "as-config-tab-icon": "inline-block size-[1em] text-[1.25em] shrink-0",
 
@@ -17,7 +17,7 @@ export const asConfigTabShortcuts = defineShortcuts({
   "as-config-tab-summary-count-num": "font-600",
   "as-config-tab-summary-hint": "as-description",
 
-  "as-config-tab-content": "flex flex-col flex-1 min-h-0 data-[state=inactive]:hidden",
+  "as-config-tab-content": "flex flex-col flex-1 min-h-0 [&[hidden]]:hidden",
 
   "as-config-tab-count": {
     "": "inline-flex items-center justify-center min-w-[18px] h-[18px] px-$xs rounded-full layer-2 text-callout text-current/70 font-500 leading-none",

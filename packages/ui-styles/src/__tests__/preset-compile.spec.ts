@@ -172,6 +172,28 @@ describe("open popup triggers", () => {
   });
 });
 
+describe("dialog tabs", () => {
+  /** The declarations of the one rule `token` compiles to under `[state]`. */
+  async function stateRule(token: string, state: string) {
+    const rules = (await parse(token)).filter((u) => u[1] === `.${token}[${state}]`);
+    expect(rules.length, token).toBeGreaterThan(0);
+    return Object.assign({}, ...rules.map((u) => parseBody(u[2] || ""))) as Record<string, string>;
+  }
+
+  it("the selected tab is painted by aria-selected", async () => {
+    const rule = await stateRule("as-config-tab-trigger", "aria-selected=true");
+    expect(rule["font-weight"]).toBe("600");
+    expect(rule["border-bottom-color"]).toBe("rgb(var(--current-hl))");
+  });
+
+  // The panels are `display: flex`, which beats the browser's own rule for `hidden`.
+  it("a panel with the hidden attribute is not displayed", async () => {
+    for (const token of ["as-config-tab-content", "as-filter-dialog-tab-content"]) {
+      expect((await stateRule(token, "hidden")).display, token).toBe("none");
+    }
+  });
+});
+
 describe("as-filters overflow shortcuts", () => {
   // `<AsFilters>` has no wrapper element any more, so there is no bare
   // `as-filters` shortcut to compile — only the `-overflow*` family.

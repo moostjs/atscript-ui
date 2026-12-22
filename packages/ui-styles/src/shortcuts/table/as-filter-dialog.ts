@@ -23,8 +23,7 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-dialog-close": "as-close-btn",
   "as-filter-dialog-body": "px-$l py-$m overflow-y-auto flex-1 flex flex-col gap-$m",
   "as-filter-dialog-tabs": "flex flex-col flex-1 min-h-0",
-  "as-filter-dialog-tab-content":
-    "flex flex-col flex-1 min-h-0 overflow-hidden data-[state=inactive]:hidden",
+  "as-filter-dialog-tab-content": "flex flex-col flex-1 min-h-0 overflow-hidden [&[hidden]]:hidden",
   "as-filter-dialog-tab-conditions": "px-$l py-$m overflow-y-auto flex-col gap-$m",
 
   "as-filter-dialog-chips-bar":
