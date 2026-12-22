@@ -90,6 +90,7 @@ const EMPTY_DATA = computed<unknown>(() => undefined);
 const NO_FORM_OPTIONAL = {
   mode: computed<TOptionalMode | undefined>(() => undefined),
   edit: computed(() => false),
+  kept: computed<ReadonlySet<string>>(() => new Set()),
 };
 
 /**

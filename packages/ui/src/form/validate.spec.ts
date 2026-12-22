@@ -25,6 +25,7 @@ import {
   createFieldValidator,
   getDefaultValidatorPlugins,
   getFormValidator,
+  keptPaths,
   setDefaultValidatorPlugins,
 } from "./validate";
 import type { UiT } from "../i18n/ui-texts";
@@ -388,14 +389,47 @@ describe("@db.writeOnly fields", () => {
     expect(Object.keys(edit({ data: { access: {}, tokens: [{}] } }))).toEqual(["tokens.0.hash"]);
   });
 
-  it("a field validator agrees with the form's", () => {
-    const prop = secret();
-    const at = (path: string) => ({ data: {}, context: {}, path });
-    expect(createFieldValidator(prop, { edit: true })(undefined, at("access.key"))).toBe(true);
-    expect(createFieldValidator(prop, { edit: true })(undefined, at("tokens.0.hash"))).not.toBe(
-      true,
-    );
-    expect(createFieldValidator(prop)(undefined, at("access.key"))).not.toBe(true);
+  // WHY: the server keeps every write-only path a patch leaves out — a read omits the whole object.
+  it("an object holding a secret, and the fields inside a secret object, may be absent", () => {
+    const nested = defineAnnotatedType("object")
+      .prop("auth", defineAnnotatedType("object").prop("token", secret()).$type)
+      .prop(
+        "cred",
+        defineAnnotatedType("object")
+          .prop("user", defineAnnotatedType().designType("string").$type)
+          .prop("pass", defineAnnotatedType().designType("string").$type)
+          .annotate("db.writeOnly" as never, true as never).$type,
+      ).$type;
+    const def = createFormDef(nested, { mode: "edit" });
+    expect([...keptPaths(def)].toSorted()).toEqual([
+      "auth",
+      "auth.token",
+      "cred",
+      "cred.pass",
+      "cred.user",
+    ]);
+    const validate = getFormValidator(def);
+    expect(validate({ data: {} })).toEqual({});
+    expect(validate({ data: { cred: { pass: "x" } } })).toEqual({});
+    expect(keptPaths(createFormDef(nested)).size).toBe(0);
+  });
+
+  it("a field validator lets an absent value pass where the form keeps the stored one", () => {
+    expect(createFieldValidator(secret(), { kept: true })(undefined)).toBe(true);
+    expect(createFieldValidator(secret())(undefined)).not.toBe(true);
+  });
+
+  // WHY: an app's own rule may ask for the secret in some cases.
+  it("the app's own rules still run on an absent one", () => {
+    const refuse: TValidatorPlugin = (ctx, _def, value) => {
+      if (ctx.path !== "password" || value !== undefined) return undefined;
+      ctx.error("Enter it again");
+      return false;
+    };
+    const validate = getFormValidator(createFormDef(type, { mode: "edit" }), {
+      plugins: [refuse],
+    });
+    expect(validate({ data: { access: {}, tokens: [] } })).toEqual({ password: "Enter it again" });
   });
 });
 

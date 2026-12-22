@@ -79,7 +79,7 @@ export function takesEmpty(prop: TAtscriptAnnotatedType, value: "" | null | unde
  * field's {@link resolveOptionalMode} (`"business"` when left out); `edit`
  * whether the form edits a stored record (`createFormDef(type, { mode: "edit" })`,
  * `FormDef.edit`; `false` when left out). Both matter for an optional field
- * only.
+ * only; `opts.kept` for a required one too.
  *
  * An optional field:
  * - `"technical"`, or a create form: `undefined` — the field is unset again and
@@ -90,14 +90,17 @@ export function takesEmpty(prop: TAtscriptAnnotatedType, value: "" | null | unde
  *   key, and text whose type rejects `""`: a pattern, an e-mail, a minimum
  *   length, `@meta.required`);
  * - a set-only field (`@db.writeOnly`): always `undefined` — an empty input
- *   keeps the stored secret. On an edit form a required one too.
+ *   keeps the stored secret.
+ *
+ * `opts.kept` (the field sits at one of the form's `keptPaths`: write-only on
+ * an edit form): `undefined`, for a required field too.
  *
  * Any other required field: `false` for a boolean, `""` for text and a string key,
  * else `null`.
  */
 export function emptiedValue(
   field: FormFieldDef,
-  opts?: { mode?: TOptionalMode; edit?: boolean },
+  opts?: { mode?: TOptionalMode; edit?: boolean; kept?: boolean },
 ): unknown {
   const prop = field.prop;
   const dt = prop.type.kind === "" ? prop.type.designType : undefined;
@@ -106,12 +109,8 @@ export function emptiedValue(
   const key = !!field.valueHelpInfo || field.type === "ref" || isForeignKey(prop);
   // An exact number as text (`decimal`, `long`) is never `""`.
   const text = TEXT.has(field.type) && !key && !isExactNumberText(prop);
-  const setOnly = prop.metadata.has(DB_WRITE_ONLY);
-  if (
-    prop.optional ? setOnly || opts?.mode === "technical" || !opts?.edit : setOnly && opts?.edit
-  ) {
-    return undefined;
-  }
+  const unset = opts?.mode === "technical" || !opts?.edit || prop.metadata.has(DB_WRITE_ONLY);
+  if (opts?.kept || (prop.optional && unset)) return undefined;
   // A checkbox is unchecked, never emptied.
   if (dt === "boolean") return false;
   if (prop.optional) return text && takesEmpty(prop, "") ? "" : null;

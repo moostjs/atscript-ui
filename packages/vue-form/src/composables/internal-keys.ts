@@ -66,6 +66,8 @@ export const HIDDEN_KEY: InjectionKey<boolean | ComputedRef<boolean>> = Symbol("
 export const FORM_OPTIONAL_KEY: InjectionKey<{
   mode: ComputedRef<TOptionalMode | undefined>;
   edit: ComputedRef<boolean>;
+  /** The paths it may leave empty (`keptPaths`). */
+  kept: ComputedRef<ReadonlySet<string>>;
 }> = Symbol("atui.form-optional");
 
 export const TYPES_KEY: InjectionKey<ComputedRef<Record<string, Component>>> = Symbol("atui.types");

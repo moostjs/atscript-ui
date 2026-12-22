@@ -1,5 +1,5 @@
 import { compareExact, exactKey } from "@atscript/db/meta";
-import { isNavRelation, mergeStrategyPaths } from "@atscript/db/validator";
+import { isNavRelation, mergeStrategyPaths, writeOnlyPaths } from "@atscript/db/validator";
 import {
   defineAnnotatedType,
   type TAtscriptAnnotatedType,
@@ -123,8 +123,8 @@ export function buildFormDiff(
   const versionColumn = findVersionColumn(def.flatMap);
 
   if (def.type.type.kind === "object") {
-    const mergePaths = mergeStrategyPaths(def.type);
-    diffFields(def.fields, "", baseline, current, changes, patch, mergePaths, versionColumn);
+    const paths = { merge: mergeStrategyPaths(def.type), writeOnly: writeOnlyPaths(def.type) };
+    diffFields(def.fields, "", baseline, current, changes, patch, paths, versionColumn);
   } else {
     diffLeafRoot(def, baseline, current, changes, patch);
   }
@@ -164,17 +164,28 @@ function isNavKey(def: FormDef, key: string): boolean {
 
 // ── Field walk ───────────────────────────────────────────────
 
+/** Form-root paths (a field's `fullPath`, no array indices) the server treats specially. */
+interface PatchPaths {
+  /**
+   * `mergeStrategyPaths` of `@atscript/db`: where the server applies the merge
+   * strategy (atscript-db "Where Merge Applies"). An object there may be sent
+   * in part, and a keyed array there merges its `$update` items; every other
+   * object is sent whole.
+   */
+  merge: ReadonlySet<string>;
+  /**
+   * `writeOnlyPaths` of `@atscript/db`: a value emptied there is left out of
+   * the patch, which keeps the stored one. An object or an array is removed
+   * explicitly, so it still goes out as `null`.
+   */
+  writeOnly: ReadonlySet<string>;
+}
+
 /**
  * Diffs a list of sibling fields. `prefix` is the dot-path of the parent
  * context relative to the form root (used only for the change list `path`);
  * patch entries are written into the local `patch` object so callers can place
  * the whole sub-object as a nested partial.
- *
- * `mergePaths` is `mergeStrategyPaths` of `@atscript/db` for the form's type:
- * the form-root paths (a field's `fullPath`, no array indices) where the
- * server applies the merge strategy (atscript-db "Where Merge Applies"). An
- * object there may be sent in part, and a keyed array there merges its
- * `$update` items; every other object is sent whole.
  *
  * `versionColumn` is the top-level `@db.column.version` field name (or
  * undefined). When set, the matching top-level field is skipped entirely — it
@@ -187,7 +198,7 @@ function diffFields(
   current: Record<string, unknown>,
   changes: FormFieldChange[],
   patch: Record<string, unknown>,
-  mergePaths: ReadonlySet<string>,
+  paths: PatchPaths,
   versionColumn?: string,
 ): void {
   for (const field of fields) {
@@ -205,36 +216,37 @@ function diffFields(
     const fullPath = prefix ? `${prefix}.${field.path}` : field.path;
 
     if (isArrayField(field)) {
-      diffArrayField(field, fullPath, baseline, current, changes, patch, mergePaths);
+      diffArrayField(field, fullPath, baseline, current, changes, patch, paths);
       continue;
     }
 
     if (isObjectField(field)) {
-      diffObjectField(field, fullPath, baseline, current, changes, patch, mergePaths);
+      diffObjectField(field, fullPath, baseline, current, changes, patch, paths);
       continue;
     }
 
     // Scalar / union / tuple / ref — compared & set as a whole value.
-    diffScalarField(field, fullPath, baseline, current, changes, patch, mergePaths);
+    diffScalarField(field, fullPath, baseline, current, changes, patch, paths);
   }
 }
 
 /** The patch key of a single-leaf root form (non-object root): its patch is `{ value }`. */
 const LEAF_ROOT_KEY = "value";
 
-/** {@link leafRootMergePaths} per root type. */
-const leafRootMergePathsByType = new WeakMap<TAtscriptAnnotatedType, ReadonlySet<string>>();
+/** {@link leafRootPaths} per root type. */
+const leafRootPathsByType = new WeakMap<TAtscriptAnnotatedType, PatchPaths>();
 
 /**
- * `mergeStrategyPaths` of a single-leaf root form, read off the `{ value }`
+ * The {@link PatchPaths} of a single-leaf root form, read off the `{ value }`
  * shape of its patch. Cached per root type: building a type invalidates the
  * type caches of `@atscript/typescript`.
  */
-function leafRootMergePaths(type: TAtscriptAnnotatedType): ReadonlySet<string> {
-  let paths = leafRootMergePathsByType.get(type);
+function leafRootPaths(type: TAtscriptAnnotatedType): PatchPaths {
+  let paths = leafRootPathsByType.get(type);
   if (!paths) {
-    paths = mergeStrategyPaths(defineAnnotatedType("object").prop(LEAF_ROOT_KEY, type).$type);
-    leafRootMergePathsByType.set(type, paths);
+    const root = defineAnnotatedType("object").prop(LEAF_ROOT_KEY, type).$type;
+    paths = { merge: mergeStrategyPaths(root), writeOnly: writeOnlyPaths(root) };
+    leafRootPathsByType.set(type, paths);
   }
   return paths;
 }
@@ -251,15 +263,15 @@ function diffLeafRoot(
   const before = getByPath(baseline, "");
   const after = getByPath(current, "");
   if (sameStored(before, after, def.type)) return;
-  const mergePaths = leafRootMergePaths(def.type);
+  const paths = leafRootPaths(def.type);
   if (isArrayField(field)) {
-    const arrayPatch = diffArray(field, before, after, mergePaths.has(LEAF_ROOT_KEY));
+    const arrayPatch = diffArray(field, before, after, paths.merge.has(LEAF_ROOT_KEY));
     if (arrayPatch === undefined) return;
     changes.push({ path: "", kind: "array", before, after });
     patch[LEAF_ROOT_KEY] = arrayPatch;
   } else {
     changes.push({ path: "", kind: "set", before, after });
-    patch[LEAF_ROOT_KEY] = wholeValue(LEAF_ROOT_KEY, before, after, mergePaths) ?? null;
+    patch[LEAF_ROOT_KEY] = wholeValue(LEAF_ROOT_KEY, before, after, paths) ?? null;
   }
 }
 
@@ -271,15 +283,20 @@ function diffScalarField(
   current: Record<string, unknown>,
   changes: FormFieldChange[],
   patch: Record<string, unknown>,
-  mergePaths: ReadonlySet<string>,
+  paths: PatchPaths,
 ): void {
   const before = getByPath(baseline, fullPath);
   const after = getByPath(current, fullPath);
-  if (sameStored(before, after, field.prop)) return;
+  if (sameStored(before, after, field.prop) || keepsStored(fullPath, before, after, paths)) return;
 
   changes.push({ path: fullPath, kind: "set", before, after });
-  const value = wholeValue(fullPath, before, after, mergePaths) ?? null;
-  setFieldPatch(field, fullPath, value, baseline, current, patch, mergePaths);
+  const value = wholeValue(fullPath, before, after, paths) ?? null;
+  setFieldPatch(field, fullPath, value, baseline, current, patch, paths);
+}
+
+/** Whether a write-only value was emptied, not removed ({@link PatchPaths.writeOnly}). */
+function keepsStored(path: string, before: unknown, after: unknown, paths: PatchPaths): boolean {
+  return after === undefined && typeof before !== "object" && paths.writeOnly.has(path);
 }
 
 /**
@@ -296,15 +313,15 @@ function setFieldPatch(
   baseline: Record<string, unknown>,
   current: Record<string, unknown>,
   patch: Record<string, unknown>,
-  mergePaths: ReadonlySet<string>,
+  paths: PatchPaths,
 ): void {
   // The current context's own path: "" or ending in ".".
   const prefix = fullPath.slice(0, fullPath.length - field.path.length);
   for (let dot = field.path.indexOf("."); dot !== -1; dot = field.path.indexOf(".", dot + 1)) {
     const ancestor = field.path.slice(0, dot);
     const path = prefix + ancestor;
-    if (sentInPart(path, baseline, current, mergePaths)) continue;
-    const whole = wholeValue(path, getByPath(baseline, path), getByPath(current, path), mergePaths);
+    if (sentInPart(path, baseline, current, paths)) continue;
+    const whole = wholeValue(path, getByPath(baseline, path), getByPath(current, path), paths);
     setPatchLeaf(patch, ancestor, whole ?? null);
     return;
   }
@@ -322,10 +339,10 @@ function sentInPart(
   path: string,
   baseline: Record<string, unknown>,
   current: Record<string, unknown>,
-  mergePaths: ReadonlySet<string>,
+  paths: PatchPaths,
 ): boolean {
   return (
-    mergePaths.has(path) &&
+    paths.merge.has(path) &&
     isPlainObject(getByPath(baseline, path)) &&
     isPlainObject(getByPath(current, path))
   );
@@ -339,21 +356,17 @@ function sentInPart(
  * as `null`. Copies only the objects it changes; the rest stays a live
  * reference into `current`.
  */
-function wholeValue(
-  path: string,
-  before: unknown,
-  after: unknown,
-  mergePaths: ReadonlySet<string>,
-): unknown {
-  if (mergePaths.size === 0 || !isPlainObject(before) || !isPlainObject(after)) return after;
-  const merge = mergePaths.has(path);
+function wholeValue(path: string, before: unknown, after: unknown, paths: PatchPaths): unknown {
+  if (paths.merge.size === 0 || !isPlainObject(before) || !isPlainObject(after)) return after;
+  const merge = paths.merge.has(path);
   let out: Record<string, unknown> | undefined;
   for (const k of Object.keys(before)) {
     const value = after[k];
+    if (keepsStored(`${path}.${k}`, before[k], value, paths)) continue;
     const sent =
       merge && value === undefined && before[k] !== undefined && before[k] !== null
         ? null
-        : wholeValue(`${path}.${k}`, before[k], value, mergePaths);
+        : wholeValue(`${path}.${k}`, before[k], value, paths);
     if (sent !== value) (out ??= { ...after })[k] = sent;
   }
   return out ?? after;
@@ -366,7 +379,7 @@ function wholeValue(
  * atscript-db's DEFAULT nested-object patch strategy is `replace` (strict —
  * every required child must be present, else 400; omitted optionals are
  * null-filled). A changed-leaves-only partial is a valid patch ONLY where the
- * merge strategy applies — the object's path is in `mergePaths`. Anywhere else
+ * merge strategy applies — the object's path is in `paths.merge`. Anywhere else
  * we emit the WHOLE current sub-object so the validator passes and no optional
  * leaf is silently nulled. An object the row does not hold yet goes out whole
  * too ({@link sentInPart}).
@@ -381,7 +394,7 @@ function diffObjectField(
   current: Record<string, unknown>,
   changes: FormFieldChange[],
   patch: Record<string, unknown>,
-  mergePaths: ReadonlySet<string>,
+  paths: PatchPaths,
 ): void {
   const beforeObj = getByPath(baseline, fullPath);
   const afterObj = getByPath(current, fullPath);
@@ -395,20 +408,20 @@ function diffObjectField(
   // clears would leave the object behind, emptied — and one `field: null`.
   if (isPlainObject(beforeObj) && (afterObj === undefined || afterObj === null)) {
     changes.push({ path: fullPath, kind: "set", before: beforeObj, after: afterObj });
-    setFieldPatch(field, fullPath, null, baseline, current, patch, mergePaths);
+    setFieldPatch(field, fullPath, null, baseline, current, patch, paths);
     return;
   }
 
   // Single recursion populates `changes` AND the changed-leaves nested partial.
   // Version exclusion never applies below the root, so omit it.
   const nested: Record<string, unknown> = {};
-  diffFields(field.objectDef.fields, fullPath, baseline, current, changes, nested, mergePaths);
+  diffFields(field.objectDef.fields, fullPath, baseline, current, changes, nested, paths);
   if (Object.keys(nested).length === 0) return; // no change
 
-  const value = sentInPart(fullPath, baseline, current, mergePaths)
+  const value = sentInPart(fullPath, baseline, current, paths)
     ? nested
-    : wholeValue(fullPath, beforeObj, afterObj, mergePaths);
-  setFieldPatch(field, fullPath, value, baseline, current, patch, mergePaths);
+    : wholeValue(fullPath, beforeObj, afterObj, paths);
+  setFieldPatch(field, fullPath, value, baseline, current, patch, paths);
 }
 
 /**
@@ -425,7 +438,7 @@ function diffArrayField(
   current: Record<string, unknown>,
   changes: FormFieldChange[],
   patch: Record<string, unknown>,
-  mergePaths: ReadonlySet<string>,
+  paths: PatchPaths,
 ): void {
   const before = getByPath(baseline, fullPath);
   const after = getByPath(current, fullPath);
@@ -435,14 +448,14 @@ function diffArrayField(
     getFieldMeta(field.prop, DB_JSON) !== undefined ||
     getFieldMeta(field.prop, DB_ENCRYPTED) !== undefined
       ? (after ?? null)
-      : diffArray(field, before, after, mergePaths.has(fullPath));
+      : diffArray(field, before, after, paths.merge.has(fullPath));
   // Guard against a no-op array patch (e.g. a keyed array missing from the
   // baseline and empty in the form: nothing to insert or remove). No real op →
   // no change recorded, no malformed `{}` emitted.
   if (value === undefined) return;
 
   changes.push({ path: fullPath, kind: "array", before, after });
-  setFieldPatch(field, fullPath, value, baseline, current, patch, mergePaths);
+  setFieldPatch(field, fullPath, value, baseline, current, patch, paths);
 }
 
 // ── Array diffing ────────────────────────────────────────────
@@ -466,7 +479,7 @@ function diffArrayField(
  * ever used for keys ABSENT from baseline; existing keys go through `$update`.
  * `$upsert` would dedupe-by-key, which we don't need given that invariant.
  *
- * `merge`: the array's path is in `mergePaths` ({@link diffKeyedArray}).
+ * `merge`: the array's path is in `paths.merge` ({@link diffKeyedArray}).
  */
 function diffArray(
   field: FormArrayFieldDef,

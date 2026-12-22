@@ -339,6 +339,8 @@ const gridClasses = buildGridClasses(
 );
 
 const formOptional = inject(FORM_OPTIONAL_KEY, undefined);
+// Write-only on an edit form: an empty input keeps the stored value.
+const kept = formOptional?.kept.value.has(absolutePath.value) === true;
 
 // ── Cached validator (created once per field) ────────────────
 const formValidate = createFieldValidator(prop, {
@@ -346,7 +348,7 @@ const formValidate = createFieldValidator(prop, {
   t,
   served: () => modelT() === undefined,
   picker: props.field.picker,
-  edit: formOptional?.edit.value,
+  kept,
 });
 
 // ── Helpers for v-model with absolute path support ──────────
@@ -366,7 +368,7 @@ const { toggle: toggleOptional } = useAsOptionalField(props.field);
 const optionalMode = props.field.prop.optional
   ? resolveOptionalMode(props.field, formOptional?.mode.value)
   : undefined;
-const emptyOpts = { mode: optionalMode, edit: formOptional?.edit.value };
+const emptyOpts = { mode: optionalMode, edit: formOptional?.edit.value, kept };
 const emptied = emptiedValue(props.field, emptyOpts);
 
 // ── Component resolution ────────────────────────────────────

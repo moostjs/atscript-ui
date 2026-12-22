@@ -368,22 +368,28 @@ The mode of an optional field: its own `@ui.form.optionalMode` ▸ `formMode` (t
 ```typescript
 function emptiedValue(
   field: FormFieldDef,
-  opts?: { mode?: TOptionalMode; edit?: boolean },
+  opts?: { mode?: TOptionalMode; edit?: boolean; kept?: boolean },
 ): unknown;
 ```
 
-The value an input of `field` writes when the user empties it — the rule, per input and form: [Emptied inputs](/forms/validation#emptied-inputs). `mode` is the field's [`resolveOptionalMode`](#resolveoptionalmode-field-formmode) (`"business"` when left out), `edit` the form's [`FormDef.edit`](#formdef) (`false` when left out); both matter for an optional field only. A required boolean empties to `false`. `<AsField>` hands it to components as `emptiedValue`.
+The value an input of `field` writes when the user empties it — the rule, per input and form: [Emptied inputs](/forms/validation#emptied-inputs). `mode` is the field's [`resolveOptionalMode`](#resolveoptionalmode-field-formmode) (`"business"` when left out), `edit` the form's [`FormDef.edit`](#formdef) (`false` when left out); both matter for an optional field only. `kept` says the field sits at one of the form's [`keptPaths`](#validators): any field empties to `undefined` there. A required boolean empties to `false`. `<AsField>` hands it to components as `emptiedValue`.
 
 ### `isFieldRequired(field, opts?)`
 
 ```typescript
 function isFieldRequired(
   field: FormFieldDef,
-  opts?: { mode?: TOptionalMode; edit?: boolean; readonly?: boolean; variant?: FormFieldDef },
+  opts?: {
+    mode?: TOptionalMode;
+    edit?: boolean;
+    kept?: boolean;
+    readonly?: boolean;
+    variant?: FormFieldDef;
+  },
 ): boolean;
 ```
 
-Whether `field` shows as required — the `*` of its label and `aria-required`: the value the field is left with once emptied is one the validator refuses — the rule, per kind of field: [The required marker](/forms/validation#the-required-marker). `mode` is the field's [`resolveOptionalMode`](#resolveoptionalmode-field-formmode), `edit` the form's [`FormDef.edit`](#formdef) (both for its [`emptiedValue`](#emptiedvalue-field-opts)), `readonly` the read-only state the field shows (`@ui.form.fn.readonly`, an enclosing field's lock; `@meta.readonly` when left out), `variant` the variant a union shows. `<AsField>` hands the result to components as `required` — `AsUnion` its variant's; call it in a form renderer of your own (below `<AsForm>`, `useAsData()` gives the form's `optionalMode` and `edit`).
+Whether `field` shows as required — the `*` of its label and `aria-required`: the value the field is left with once emptied is one the validator refuses — the rule, per kind of field: [The required marker](/forms/validation#the-required-marker). `mode` is the field's [`resolveOptionalMode`](#resolveoptionalmode-field-formmode), `edit` the form's [`FormDef.edit`](#formdef), `kept` whether its path is one of the form's [`keptPaths`](#validators) (all three for its [`emptiedValue`](#emptiedvalue-field-opts)), `readonly` the read-only state the field shows (`@ui.form.fn.readonly`, an enclosing field's lock; `@meta.readonly` when left out), `variant` the variant a union shows. `<AsField>` hands the result to components as `required` — `AsUnion` its variant's; call it in a form renderer of your own (below `<AsForm>`, `useAsData()` gives the form's `optionalMode` and `edit`).
 
 ### `normalizeLoadedEmpty(def, value, opts?)`
 
@@ -822,7 +828,7 @@ Both validators let server-managed db fields through, so a create form built fro
 
 Both validators report a required value left empty with code `REQUIRED`, `""` included on a value-help picker ([`FormFieldDef.picker`](#formfielddef)) over a foreign key — see [A required field left empty](/forms/validation#a-required-field-left-empty) and [References — in a new form](/forms/references#in-a-new-form). An absent field with a `@db.default*` of its own passes (an emptied one does not on an edit form; a create form empties it to unset). `getFormValidator` finds the pickers in the type; pass `createFieldValidator` the field's `picker`.
 
-On a form that edits a stored record (`createFormDef(type, { mode: "edit" })`) an absent `@db.writeOnly` value passes, a required one too: reads never return it, and an update that leaves it out keeps the stored one. Inside an array or a tuple it stays required. `getFormValidator` reads the mode from the def; pass `createFieldValidator` `edit: def.edit`.
+On a form that edits a stored record (`createFormDef(type, { mode: "edit" })`) an absent `@db.writeOnly` value passes, a required one too — as do the fields inside a write-only object and an object that holds one: reads never return it, and an update that leaves it out keeps the stored one. Inside an array or a tuple it stays required. `keptPaths(def)` lists these paths. `getFormValidator` reads them from the def; pass `createFieldValidator` `kept: keptPaths(def).has(path)`.
 
 `getFormValidator` also never validates any other field its def marks [`derived`](#formfielddef), and neither does `<AsField>`. `createFieldValidator` sees only the prop's annotations.
 
@@ -861,7 +867,7 @@ Field-level validator with internal `Validator` caching. Returns `true` on succe
 ```typescript
 function createFieldValidator(
   prop: TAtscriptAnnotatedType,
-  opts?: { rootOnly?: boolean; t?: UiT; served?: () => boolean; picker?: boolean; edit?: boolean }, // `t` words the fallback error; `served`: see below; `picker`: the field's `FormFieldDef.picker`; `edit`: the form's `FormDef.edit`
+  opts?: { rootOnly?: boolean; t?: UiT; served?: () => boolean; picker?: boolean; kept?: boolean }, // `t` words the fallback error; `served`: see below; `picker`: the field's `FormFieldDef.picker`; `kept`: the path is one of `keptPaths(def)`
 ): (
   value: unknown,
   externalCtx?: { data: unknown; context: unknown; t?: UiT; path?: string },

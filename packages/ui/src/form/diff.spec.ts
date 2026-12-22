@@ -1,5 +1,9 @@
 import { ClientValidationError, ClientValidator } from "@atscript/db-client/validator";
-import type { TAtscriptAnnotatedType, TAtscriptTypeObject } from "@atscript/typescript/utils";
+import {
+  defineAnnotatedType,
+  type TAtscriptAnnotatedType,
+  type TAtscriptTypeObject,
+} from "@atscript/typescript/utils";
 import { describe, expect, it } from "vitest";
 import { createFormDef } from "./create-form-def";
 import { buildFormDiff, deepEqual } from "./diff";
@@ -1981,6 +1985,47 @@ describe("buildFormDiff — a write-only leaf in a replace object", () => {
     expect(JSON.stringify(patchOf({ host: "b", password: undefined }))).toBe(
       '{"smtp":{"host":"b"}}',
     );
+  });
+
+  // WHY: after a save and `rebase()` the baseline holds the typed secret — emptying the input
+  // then sent `null` and erased it.
+  it("saved, then emptied → kept, not erased", () => {
+    const saved = wrap({ smtp: { host: "a", password: "s" } });
+    const diff = (smtp: Record<string, unknown>) => buildFormDiff(def, saved, wrap({ smtp }));
+    expect(diff({ host: "a", password: undefined })).toMatchObject({ isDirty: false, patch: {} });
+    expect(JSON.stringify(diff({ host: "b", password: undefined }).patch)).toBe(
+      '{"smtp":{"host":"b"}}',
+    );
+  });
+
+  it("saved, then emptied, at the top level and in a merge object → kept; a removed object is null", () => {
+    const text = (secret: boolean) => {
+      const t = defineAnnotatedType().designType("string").optional();
+      if (secret) t.annotate("db.writeOnly" as never, true as never);
+      return t.$type;
+    };
+    const type = defineAnnotatedType("object")
+      .prop("pw", text(true))
+      .prop(
+        "smtp",
+        defineAnnotatedType("object")
+          .prop("host", text(false))
+          .prop("key", text(true))
+          .annotate("db.patch.strategy" as never, "merge" as never)
+          .annotate("meta.label" as never, "SMTP" as never)
+          .optional().$type,
+      ).$type;
+    const mergeDef = createFormDef(type, { mode: "edit" });
+    const before = wrap({ pw: "p", smtp: { host: "a", key: "k" } });
+    const patch = (after: Record<string, unknown>) =>
+      buildFormDiff(mergeDef, before, wrap(after)).patch;
+    expect(patch({ pw: undefined, smtp: { host: "b", key: undefined } })).toEqual({
+      smtp: { host: "b" },
+    });
+    expect(patch({ pw: undefined, smtp: { host: undefined, key: undefined } })).toEqual({
+      smtp: { host: null },
+    });
+    expect(patch({ pw: "p", smtp: undefined })).toEqual({ smtp: null });
   });
 });
 

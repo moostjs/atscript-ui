@@ -14,10 +14,13 @@ import {
   VALIDATOR_MESSAGES,
   Validator,
 } from "@atscript/typescript/utils";
-import { createDbValidatorPlugin, type DbValidationContext } from "@atscript/db/validator";
+import {
+  createDbValidatorPlugin,
+  type DbValidationContext,
+  writeOnlyPaths,
+} from "@atscript/db/validator";
 import {
   DB_REL_FK,
-  DB_WRITE_ONLY,
   EXPECT_MESSAGE,
   META_DEFAULT,
   META_READONLY,
@@ -118,19 +121,18 @@ const serverManagedPlugin: TValidatorPlugin = (ctx, def, value) => {
   );
 };
 
+const NO_PATHS: ReadonlySet<string> = new Set();
+
 /**
- * On an edit form an absent `@db.writeOnly` value passes, a required one too:
- * reads never return it, and a patch that leaves it out keeps the stored one.
- * Not inside an array or a tuple: a column that holds one there is never read,
- * so the row is new and needs its value. After the rules a field declares
- * itself (`@ui.form.validate`), which may still ask for a value.
+ * The paths an edit form may leave empty although they are required: the
+ * write-only ones (`writeOnlyPaths` of `@atscript/db`: a `@db.writeOnly`
+ * field, the fields inside one, an object holding one). Reads never return
+ * them, and a patch that leaves one out keeps the stored value. Never a path
+ * inside an array: a new row needs its values. Empty for a create form.
  */
-const keptSecretPlugin: TValidatorPlugin = (ctx, def, value) => {
-  if (value !== undefined || !def.metadata.has(DB_WRITE_ONLY)) return undefined;
-  // (a field validator's paths start at its field)
-  const at = (ctx.context as { path?: string } | undefined)?.path ?? "";
-  return /(^|\.)\d+(\.|$)/.test(`${at}.${ctx.path}`) ? undefined : true;
-};
+export function keptPaths(def: FormDef): ReadonlySet<string> {
+  return def.edit ? writeOnlyPaths(def.type) : NO_PATHS;
+}
 
 /**
  * A required value left empty fails with code `REQUIRED` and its
@@ -309,6 +311,10 @@ export function getFormValidator(def: FormDef, opts?: Partial<TValidatorOptions>
   const derived = collectDerivedProps(def);
   const derivedPlugin: TValidatorPlugin = (_ctx, prop) => (derived.has(prop) ? true : undefined);
   const pickers = collectPickerProps(def.type);
+  const kept = keptPaths(def);
+  // After the rules a field declares itself, which may still ask for a value.
+  const keptPlugin: TValidatorPlugin = (ctx, _prop, value) =>
+    value === undefined && kept.has(ctx.path) ? true : undefined;
   const options: Partial<TValidatorOptions> = {
     unknownProps: "ignore",
     ...opts,
@@ -317,7 +323,7 @@ export function getFormValidator(def: FormDef, opts?: Partial<TValidatorOptions>
       serverManagedPlugin,
       ...defaultValidatorPlugins,
       ...(opts?.plugins ?? []),
-      ...(def.edit ? [keptSecretPlugin] : []),
+      ...(kept.size > 0 ? [keptPlugin] : []),
       missingValuePlugin(pickers),
     ],
   };
@@ -362,10 +368,10 @@ export interface TFieldValidatorOptions {
    */
   picker?: boolean;
   /**
-   * The field is on a form that edits a stored record (`FormDef.edit`): an
-   * absent `@db.writeOnly` value passes, as the form validator lets it.
+   * The field sits at one of the form's {@link keptPaths}: an absent value
+   * passes, as the form validator lets it.
    */
-  edit?: boolean;
+  kept?: boolean;
 }
 
 /**
@@ -377,6 +383,10 @@ export interface TFieldValidatorOptions {
  * a branch's verdict depends on its children — those keep the full walk.
  */
 const skipDescendantsPlugin: TValidatorPlugin = (ctx) => (ctx.path === "" ? undefined : true);
+
+/** An absent root value passes ({@link TFieldValidatorOptions.kept}). */
+const absentPassesPlugin: TValidatorPlugin = (ctx, _prop, value) =>
+  value === undefined && ctx.path === "" ? true : undefined;
 
 /**
  * Whether a type kind is a container that carries its own children:
@@ -439,7 +449,7 @@ export function createFieldValidator(
           ...(rootOfContainer ? [skipDescendantsPlugin] : []),
           ...fieldPlugins(prop, opts?.picker, [
             ...defaultValidatorPlugins,
-            ...(opts?.edit ? [keptSecretPlugin] : []),
+            ...(opts?.kept ? [absentPassesPlugin] : []),
           ]),
         ],
       };
@@ -467,6 +477,7 @@ const refusedCache = new WeakMap<TAtscriptAnnotatedType, Map<string, boolean>>()
 interface TFieldRequiredOptions {
   mode?: TOptionalMode;
   edit?: boolean;
+  kept?: boolean;
   readonly?: boolean;
   variant?: FormFieldDef;
 }
@@ -478,7 +489,7 @@ interface TFieldRequiredOptions {
  * `@meta.required`, a value-help picker left unpicked; not a
  * `@ui.form.validate` rule, which may read other fields. That value is
  * {@link emptiedValue} (per `opts.mode`, the field's `resolveOptionalMode`,
- * and `opts.edit`, the form's `FormDef.edit`); `[]` for a required array;
+ * `opts.edit`, the form's `FormDef.edit`, and `opts.kept`, {@link keptPaths}); `[]` for a required array;
  * for a required union, the emptied value of the variant it shows
  * (`opts.variant`), judged by the union's rules. Never for a phantom,
  * server-owned (`derived`) or read-only field, an object or a tuple, an

@@ -21,6 +21,7 @@ import {
   getDeclaredFormAction,
   setByPath,
   getFormValidator,
+  keptPaths,
   hasFieldMeta,
   isFieldHidden,
   iteratePathAncestors,
@@ -489,6 +490,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   provide(FORM_OPTIONAL_KEY, {
     mode: computed(() => options.optionalMode?.()),
     edit: computed(() => options.def().edit === true),
+    kept: computed(() => keptPaths(options.def())),
   });
 
   // ── External errors with dismissal state ────────────────────

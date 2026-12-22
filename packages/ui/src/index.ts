@@ -179,6 +179,7 @@ export type { CloneUnwrap } from "./form/clone";
 // ── Validation ──────────────────────────────────────────────
 export {
   getFormValidator,
+  keptPaths,
   createFieldValidator,
   setDefaultValidatorPlugins,
   getDefaultValidatorPlugins,
