@@ -1,4 +1,5 @@
-import { watch, type Ref, type Unit } from "../reactivity";
+import type { Ref, Unit } from "../reactivity";
+import { createAttachment } from "./attachment";
 import { INTERACTIVE_SELECTOR } from "./nav-controller";
 
 /**
@@ -25,7 +26,10 @@ export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
   }
 
   function onUp(e: PointerEvent) {
-    if (pointerId !== e.pointerId) return;
+    if (pointerId === e.pointerId) release();
+  }
+
+  function release() {
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onUp);
@@ -61,36 +65,13 @@ export function createDragScroll(el: Ref<HTMLElement | null>): Unit {
     }
   }
 
-  const attach = (node: HTMLElement) => {
+  return createAttachment(el, (node) => {
     node.addEventListener("pointerdown", onDown);
     node.addEventListener("wheel", onWheel, { passive: false });
-  };
-  const detach = (node: HTMLElement) => {
-    node.removeEventListener("pointerdown", onDown);
-    node.removeEventListener("wheel", onWheel);
-  };
-
-  return {
-    start() {
-      let attached: HTMLElement | null = null;
-      const stop = watch(
-        el,
-        (node) => {
-          if (attached) detach(attached);
-          if (node) attach(node);
-          attached = node;
-        },
-        { immediate: true },
-      );
-      return () => {
-        stop();
-        if (attached) detach(attached);
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        window.removeEventListener("pointercancel", onUp);
-        pointerId = null;
-        dragging = false;
-      };
-    },
-  };
+    return () => {
+      node.removeEventListener("pointerdown", onDown);
+      node.removeEventListener("wheel", onWheel);
+      release();
+    };
+  });
 }

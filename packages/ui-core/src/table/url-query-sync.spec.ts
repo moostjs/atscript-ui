@@ -1,0 +1,92 @@
+import { describe, expect, it, vi } from "vitest";
+import { nextTick, ref } from "vue";
+import { createUrlQuerySync } from "./url-query-sync";
+import { mockColumn, startTableStateDeferred } from "../__tests__/table-helpers";
+
+function setup(url: string | undefined) {
+  const urlQuery = ref(url);
+  const ready = ref(false);
+  const table = startTableStateDeferred({
+    columns: [mockColumn("status"), mockColumn("name")],
+    urlQueryReady: ready,
+    onUrlQueryChange: (query) => (urlQuery.value = query),
+  });
+  const apply = vi.spyOn(table.state, "applyUrlQuery");
+  return {
+    ...table,
+    urlQuery,
+    ready,
+    apply,
+    sync: createUrlQuerySync(table.state, urlQuery, ready),
+  };
+}
+
+const settle = async () => {
+  await nextTick();
+  await nextTick();
+};
+
+describe("createUrlQuerySync", () => {
+  it("reads nothing before its start, nor before the definition is there", async () => {
+    const { sync, init, apply, ready } = setup("status=active");
+    init();
+    await settle();
+    expect(apply).not.toHaveBeenCalled();
+    expect(ready.value).toBe(false);
+    sync.start();
+    expect(apply.mock.calls).toEqual([["status=active"]]);
+    expect(ready.value).toBe(true);
+  });
+
+  it("opens the first query, which carries the URL's filter", async () => {
+    const { sync, init, pagesFn } = setup("status=active");
+    sync.start();
+    await settle();
+    expect(pagesFn).not.toHaveBeenCalled();
+    init();
+    await settle();
+    expect(pagesFn).toHaveBeenCalledTimes(1);
+    expect(pagesFn.mock.calls[0]![0].filter).toEqual({ status: "active" });
+  });
+
+  it("does not read back what the table wrote", async () => {
+    const { sync, init, state, urlQuery, pagesFn } = setup("");
+    sync.start();
+    init();
+    await settle();
+    pagesFn.mockClear();
+    state.sorters.value = [{ field: "name", direction: "desc" }];
+    await settle();
+    expect(urlQuery.value).toContain("$sort=-name");
+    await settle();
+    expect(state.sorters.value).toEqual([{ field: "name", direction: "desc" }]);
+    expect(pagesFn).toHaveBeenCalledTimes(1);
+  });
+
+  it("follows Back and Forward", async () => {
+    const { sync, init, state, urlQuery } = setup("status=active&$snapshot");
+    sync.start();
+    init();
+    await settle();
+    urlQuery.value = "status=closed&$snapshot";
+    await settle();
+    expect(state.filters.value.status?.[0]?.value).toEqual(["closed"]);
+    urlQuery.value = undefined;
+    await settle();
+    expect(state.filters.value).toEqual({});
+  });
+
+  it("a stop and start again reads the same URL once, and what changed meanwhile", async () => {
+    const { sync, init, apply, urlQuery } = setup("status=active");
+    init();
+    sync.start()();
+    const stop = sync.start();
+    expect(apply).toHaveBeenCalledTimes(1);
+    stop();
+    urlQuery.value = "status=closed";
+    await settle();
+    expect(apply).toHaveBeenCalledTimes(1);
+    sync.start();
+    expect(apply).toHaveBeenLastCalledWith("status=closed");
+  });
+});

@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef } from "vue";
-import type { SortControl } from "@atscript/ui";
+import { computed, onScopeDispose } from "vue";
 import {
   DialogRoot,
   DialogPortal,
@@ -14,12 +13,12 @@ import {
   TabsTrigger,
   TabsContent,
 } from "reka-ui";
-import { arraysEqual, isColumnFilterable, sortersEqual, textAround } from "@atscript/ui-table";
+import { textAround } from "@atscript/ui-table";
+import { createConfigDraft } from "@atscript/ui-core/table";
 import type { ConfigTab } from "../../types";
 import { useTableContext } from "../../composables/use-table-state";
 import { useTableComponent } from "../../composables/use-table-component";
 import { useDialogTabKeyboard } from "../../composables/use-dialog-tab-keyboard";
-import { useSeedOnOpen } from "../../composables/use-seed-on-open";
 import AsFieldsSelector from "../internal/as-fields-selector.vue";
 import AsSortersConfig from "../internal/as-sorters-config.vue";
 import { useAsTexts } from "@atscript/vue-form/locale";
@@ -31,10 +30,17 @@ const { t } = useAsTexts();
 const FieldsSelector = useTableComponent("fieldsSelector", AsFieldsSelector);
 const SortersConfig = useTableComponent("sortersConfig", AsSortersConfig);
 
-// Copy-on-open dialog models
-const columnsModel = shallowRef<string[]>([]);
-const filtersModel = shallowRef<string[]>([]);
-const sortersModel = shallowRef<SortControl[]>([]);
+const draft = createConfigDraft(state);
+onScopeDispose(draft.start());
+const {
+  columns: columnsModel,
+  filters: filtersModel,
+  sorters: sortersModel,
+  filterableColumns,
+  summary: tabSummary,
+  apply,
+  cancel,
+} = draft;
 
 const isOpen = computed({
   get: () => state.configDialogOpen.value,
@@ -50,43 +56,7 @@ const activeTab = computed({
   },
 });
 
-// On open: shallow-copy current state into dialog models.
-useSeedOnOpen(isOpen, () => {
-  columnsModel.value = [...state.columnNames.value];
-  filtersModel.value = [...state.filterFields.value];
-  sortersModel.value = state.sorters.value.map((s) => ({ ...s }));
-});
-
-const filterableColumns = computed(() => state.allColumns.value.filter(isColumnFilterable));
-// The one sortable-column rule — the table header reads it too.
-const sortableColumns = state.sortableColumns;
-
 // The summary under the tabs: "3 of 10 columns visible" (the count in a badge) and a hint.
-const tabSummary = computed(() => {
-  switch (activeTab.value) {
-    case "columns":
-      return {
-        count: columnsModel.value.length,
-        total: state.allColumns.value.length,
-        text: "UI_TABLE_COLUMNS_VISIBLE",
-        hint: "UI_TABLE_COLUMNS_HINT",
-      };
-    case "filters":
-      return {
-        count: filtersModel.value.length,
-        total: filterableColumns.value.length,
-        text: "UI_TABLE_FILTERS_SHOWN",
-        hint: "UI_TABLE_FILTERS_HINT",
-      };
-    default:
-      return {
-        count: sortersModel.value.length,
-        total: sortableColumns.value.length,
-        text: "UI_TABLE_SORTERS_ACTIVE",
-        hint: "UI_TABLE_SORTERS_HINT",
-      };
-  }
-});
 const summaryText = computed(() =>
   textAround(t, tabSummary.value.text, "count", {
     count: tabSummary.value.count,
@@ -96,23 +66,6 @@ const summaryText = computed(() =>
 
 function filterCount(path: string): number {
   return state.filters.value[path]?.length ?? 0;
-}
-
-function onApply() {
-  if (!arraysEqual(state.columnNames.value, columnsModel.value)) {
-    state.columnNames.value = columnsModel.value;
-  }
-  if (!arraysEqual(state.filterFields.value, filtersModel.value)) {
-    state.filterFields.value = filtersModel.value;
-  }
-  if (!sortersEqual(state.sorters.value, sortersModel.value)) {
-    state.sorters.value = sortersModel.value;
-  }
-  state.configDialogOpen.value = false;
-}
-
-function onCancel() {
-  state.configDialogOpen.value = false;
 }
 
 // Focus the active tab's orderable-list search input. The composable wraps
@@ -231,7 +184,7 @@ function onOpenAutoFocus(event: Event) {
           <TabsContent value="sorters" class="as-config-tab-content">
             <component
               :is="SortersConfig"
-              :columns="sortableColumns"
+              :columns="state.sortableColumns.value"
               :force-sorters="state.forceSorters.value"
               v-model="sortersModel"
             />
@@ -261,10 +214,10 @@ function onOpenAutoFocus(event: Event) {
             {{ t("UI_CLEAR_ALL") }}
           </button>
           <div class="as-filter-dialog-footer-right">
-            <button type="button" class="as-filter-btn" @click="onCancel">
+            <button type="button" class="as-filter-btn" @click="cancel">
               {{ t("UI_CANCEL") }}
             </button>
-            <button type="button" class="as-filter-btn-apply" @click="onApply">
+            <button type="button" class="as-filter-btn-apply" @click="apply">
               {{ t("UI_APPLY") }}
             </button>
           </div>

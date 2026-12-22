@@ -1,28 +1,29 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from "vue";
-import { useResizeObserver } from "@vueuse/core";
+import { computed, ref, useSlots } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import {
-  clampTopIndex,
-  filledFilterCount,
-  getCellValue,
-  type SelectionMode,
-} from "@atscript/ui-table";
+import { filledFilterCount, getCellValue, type SelectionMode } from "@atscript/ui-table";
 import type {
   ColumnMenuConfig,
   EnterAction,
   RowAttrsHook,
   RowClassHook,
-  RowSelectableVerdict,
-  SelectAllState,
   SelectOn,
 } from "../../types";
 import { useTableContext } from "../../composables/use-table-state";
-import { createColumnHandlers, createFillColumn, hasCellBindings } from "@atscript/ui-core/table";
+import {
+  clickRow,
+  createColumnHandlers,
+  createFillColumn,
+  createWindowRows,
+  createWindowViewport,
+  doubleClickRow,
+  hasCellBindings,
+  type WindowMetrics,
+} from "@atscript/ui-core/table";
 import { useCellComponents } from "../../composables/use-cell-components";
 import { useCellText } from "../../composables/use-cell-text";
 import AsTableCellValue from "../defaults/as-table-cell-value.vue";
-import { useRafBatch } from "../../composables/use-raf-batch";
+import { useMountedUnit } from "../../composables/use-mounted-unit";
 import { ROW_POOL_CELL_STYLE } from "../../utils/row-pool";
 import AsTableColgroup from "./as-table-colgroup.vue";
 import AsTableHeader from "./as-table-header.vue";
@@ -101,10 +102,7 @@ const emit = defineEmits<{
    * that must surround them. The Tier-1 wrapper applies min/max-rows clamps
    * and writes container styles — this base does NOT own outer geometry.
    */
-  (
-    e: "viewport-metrics-change",
-    metrics: { fits: number; rowHeightPx: number; chromePx: number },
-  ): void;
+  (e: "viewport-metrics-change", metrics: WindowMetrics): void;
 }>();
 
 const slots = useSlots();
@@ -116,15 +114,6 @@ const cellComponents = useCellComponents(() => columns.value);
 // The default cell's text, rendered inline (`AsTableCellValue` without its component).
 const { cellText } = useCellText();
 
-// Drop the sort affordance on a column the one rule (`state.sortableColumns`)
-// leaves out — a client-owned column, where a local sort would do nothing here.
-const headerColumns = computed(() => {
-  const sortable = new Set(state.sortableColumns.value.map((c) => c.path));
-  return columns.value.map((c) =>
-    c.sortable && !sortable.has(c.path) ? { ...c, sortable: false } : c,
-  );
-});
-
 const hasValue = computed(() => props.select !== "none");
 
 // `@ui.table.fill`: the fill column takes the spare width — no filler column then.
@@ -135,43 +124,6 @@ const { fillPath, withFiller, tableStyle } = createFillColumn({
 });
 const hasActiveFilters = computed(() => filledFilterCount(state.filters.value) > 0);
 
-/**
- * Every row of the dataset is loaded. The header checkbox exists only then
- * (or under `cachedScope`): acting on whatever blocks happen to be cached
- * would pick rows the user never saw, so a partially loaded dataset gets no
- * select-all control at all.
- */
-const allLoaded = computed(() => {
-  if (props.select !== "multi") return false;
-  const total = state.totalCount.value;
-  const cache = state.windowCache.value;
-  if (total <= 0 || cache.size < total) return false;
-  for (let i = 0; i < total; i++) if (!cache.has(i)) return false;
-  return true;
-});
-
-/**
- * The header acts on the CACHED rows instead of the whole dataset while a
- * query selection is held (it covers unloaded rows anyway), and — for a
- * table that offers "Select all N matching" — while the dataset is only
- * partly loaded: picking the cached rows is the step before the banner's
- * offer.
- */
-const cachedScope = computed(
-  () =>
-    props.select === "multi" &&
-    (!!state.querySelection.value || (!allLoaded.value && state.canSelectAllMatching.value)),
-);
-
-// The header acts on the cached rows either way (all of them once every row
-// is loaded): `selectAllState()` / `toggleAll()` without rows — the loaded
-// ones, counted once per load (memoised), so a selection change never re-runs
-// the `rowSelectable` predicate over them.
-const hasHeaderControl = computed(() => cachedScope.value || allLoaded.value);
-const selectAllState = computed<SelectAllState | undefined>(() =>
-  hasHeaderControl.value ? state.selectAllState() : undefined,
-);
-
 const cellSlotFlags = computed(() => {
   const out: Record<string, boolean> = {};
   for (const c of columns.value) out[c.path] = !!slots[`cell-${c.path}`];
@@ -180,119 +132,36 @@ const cellSlotFlags = computed(() => {
 
 const rowStyle = computed(() => ({ height: `${props.rowHeight}px` }));
 
-/** Shared "selectable" verdict — frozen, so a hookless pool allocates nothing. */
-const SELECTABLE: RowSelectableVerdict = Object.freeze({ ok: true });
+const wrapperRef = ref<HTMLElement | null>(null);
+const poolRef = ref<HTMLElement | null>(null);
 
-/**
- * Set by `recompute` when the box leaves a band under its last whole row: the
- * band gets one more "peek" row, cut off by the wrapper's `overflow-y: hidden`.
- * Rendered only — `viewportRowCount` (scroll range, page step, keyboard nav,
- * fetch plan) stays the WHOLE rows. A box sized from its rows (`rows` /
- * `min-rows` / `max-rows`, or no definite height) has no band, so the peek row
- * never grows the box it is measured in.
- */
-const peekRow = ref(false);
-
-const visibleSlots = computed(() => {
-  const viewport = state.viewportRowCount.value;
-  if (viewport <= 0) return [];
-  const total = state.totalCount.value;
-  const top = state.topIndex.value;
-  // No peek row at the end of the data: the last row is then fully visible.
-  const count = Math.min(viewport + (peekRow.value ? 1 : 0), Math.max(total - top, 0));
-  const rowValueFn = state.rowValueFn;
-  const hasSelection = props.select !== "none";
-  // `isPkSelected` reads the memoised selection set — or, in a query
-  // selection, "not excluded".
-  const isSelected = state.isPkSelected;
-  // Same three per-row hooks as `<AsTableBase>`, resolved once per slot pass.
-  const gated = !!state.rowSelectable.value;
-  const hasHooks = gated || !!props.rowClass || !!props.rowAttrs;
-  const out: {
-    s: number;
-    abs: number;
-    /** The peek row, cut off by the box. */
-    peek: boolean;
-    row: Row | undefined;
-    pk: unknown;
-    errored: boolean;
-    selected: boolean;
-    ariaSelected: "true" | "false" | undefined;
-    selectable: RowSelectableVerdict;
-    cls: ReturnType<RowClassHook> | undefined;
-    attrs: Record<string, unknown> | undefined;
-  }[] = [];
-  for (let s = 0; s < count; s++) {
-    const abs = top + s;
-    const row = state.dataAt(abs);
-    const pk = row === undefined ? undefined : rowValueFn(row);
-    const selected = hasSelection && row !== undefined && isSelected(pk);
-    let selectable = SELECTABLE;
-    let cls: ReturnType<RowClassHook> | undefined;
-    let attrs: Record<string, unknown> | undefined;
-    if (hasHooks && row !== undefined) {
-      // `index` is the ABSOLUTE row index in window mode — that is the only
-      // index that identifies a row in an unbounded dataset.
-      const hookCtx = {
-        index: abs,
-        get selected() {
-          return selected;
-        },
-      };
-      if (gated) selectable = state.isRowSelectable(row, abs);
-      cls = props.rowClass?.(row, hookCtx);
-      attrs = props.rowAttrs?.(row, hookCtx);
-    }
-    out.push({
-      s,
-      abs,
-      peek: s === viewport,
-      row,
-      pk,
-      errored: row === undefined && state.errorAt(abs) !== null,
-      selected,
-      ariaSelected: hasSelection ? (selected ? "true" : "false") : undefined,
-      selectable,
-      cls,
-      attrs,
-    });
-  }
-  return out;
+// The base owns its DOM, so it measures it; the Tier-1 wrapper applies its rows / minRows /
+// maxRows to the result and sizes the container.
+const viewport = createWindowViewport(state, {
+  wrapper: wrapperRef,
+  pool: poolRef,
+  rowHeight: () => props.rowHeight,
+  wheelRowsPerTick: () => props.wheelRowsPerTick,
+  columns: () => columns.value,
+  onMetrics: (metrics) => emit("viewport-metrics-change", metrics),
 });
+useMountedUnit(viewport);
 
-function clamp(n: number) {
-  return clampTopIndex(n, state.totalCount.value, state.viewportRowCount.value);
-}
-
-// trackpad wheel events fire >120Hz; coalesce so planFetch + visibleSlots run once per frame.
-let pendingTopIndex: number | null = null;
-const topIndexBatch = useRafBatch<number>((next) => {
-  pendingTopIndex = null;
-  if (next !== state.topIndex.value) state.topIndex.value = next;
+const {
+  slots: visibleSlots,
+  activeRowId,
+  headerColumns,
+  selectAllState,
+  toggleAll,
+} = createWindowRows(state, {
+  columns: () => columns.value,
+  select: () => props.select,
+  hooks: () => ({ rowClass: props.rowClass, rowAttrs: props.rowAttrs }),
+  peekRow: () => viewport.peekRow.value,
 });
-
-function scheduleTopIndex(next: number) {
-  if (next === (pendingTopIndex ?? state.topIndex.value)) return;
-  pendingTopIndex = next;
-  topIndexBatch.schedule(next);
-}
-
-onBeforeUnmount(() => {
-  state.viewportRowCount.value = 0;
-});
-
-function onWheel(event: WheelEvent) {
-  // Dominantly-horizontal trackpad gestures fall through (no preventDefault)
-  // to the native horizontal scroller.
-  if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-  event.preventDefault();
-  const delta = Math.sign(event.deltaY) * props.wheelRowsPerTick;
-  const target = pendingTopIndex ?? state.topIndex.value;
-  scheduleTopIndex(clamp(target + delta));
-}
 
 function onKeydown(event: KeyboardEvent) {
-  pointerIdx = -1;
+  viewport.press(-1);
   // Enter / Space on a control inside a cell stays with that control — the
   // nav handler guards them against interactive targets (see
   // `isInteractiveKeyTarget`), walking up to the element this handler is
@@ -304,192 +173,23 @@ function onKeydown(event: KeyboardEvent) {
   });
 }
 
-/**
- * The row a click lands on (set in the capture phase, so a checkbox that stops
- * the click still counts). The watcher below counts it in view when it is the
- * peek row: moving the window would put the NEXT row under the same `<tr>`
- * (rows are keyed by slot) for a double-click's second click. Cleared by the
- * watcher and by a key press, so keyboard navigation onto the peek row scrolls.
- */
-let pointerIdx = -1;
-
-// Keep the active row inside `[topIndex, topIndex + viewportRowCount)` so
-// it stays in the DOM (aria-activedescendant requires the target to be
-// rendered). `viewportRowCount` is required as a dep — when real rows
-// replace skeletons they may measure taller, shrinking the viewport, and
-// `topIndex` chosen against the old viewport drops the active row out of
-// range.
-watch([() => state.activeIndex.value, () => state.viewportRowCount.value], ([idx, viewport]) => {
-  const inView = viewport + (idx === pointerIdx ? 1 : 0);
-  pointerIdx = -1;
-  if (idx < 0) return;
-  if (viewport <= 0) return;
-  const top = pendingTopIndex ?? state.topIndex.value;
-  if (idx < top) {
-    scheduleTopIndex(clamp(idx));
-  } else if (idx >= top + inView) {
-    scheduleTopIndex(clamp(idx - viewport + 1));
-  }
-});
-
-// Touch drags lock to one axis per gesture, on the first move past
-// `TOUCH_AXIS_SLOP_PX`: a vertical drag moves the window, a sideways one is
-// left to the browser so the wrapper scrolls horizontally — the touch twin of
-// `onWheel`'s rule. The pool's cells carry `touch-action: pan-x`
-// (`ROW_POOL_CELL_STYLE`), so the browser never pans vertically from the rows,
-// whenever it commits to a pan; cancelling a vertical move is only a fallback,
-// skipped once the browser has made the move uncancelable.
-const TOUCH_AXIS_SLOP_PX = 6;
-/** The gesture in progress: start point, start `topIndex`, and the axis once locked. */
-let gesture: { x: number; y: number; top: number; axis?: "x" | "y" } | null = null;
-
-function onTouchStart(event: TouchEvent) {
-  const touch = event.touches[0];
-  if (!touch) return;
-  gesture = { x: touch.clientX, y: touch.clientY, top: state.topIndex.value };
-}
-
-function onTouchMove(event: TouchEvent) {
-  const touch = event.touches[0];
-  if (touch === undefined || gesture === null) return;
-  if (gesture.axis === undefined) {
-    const dx = Math.abs(touch.clientX - gesture.x);
-    const dy = Math.abs(touch.clientY - gesture.y);
-    if (dx < TOUCH_AXIS_SLOP_PX && dy < TOUCH_AXIS_SLOP_PX) return;
-    gesture.axis = dx > dy ? "x" : "y";
-  }
-  if (gesture.axis === "x") return;
-  if (event.cancelable) event.preventDefault();
-  if (props.rowHeight <= 0) return;
-  const rowsDelta = Math.trunc((gesture.y - touch.clientY) / props.rowHeight);
-  state.topIndex.value = clamp(gesture.top + rowsDelta);
-}
-
-function onTouchEnd() {
-  gesture = null;
-}
-
-// `overflow-y: hidden` still scrolls by script, and the browser does so when a
-// control in the clipped peek row takes focus — shifting the header. Rows move
-// by `topIndex` only (keyboard navigation onto the peek row brings it into view
-// that way), so the vertical scroll position stays 0.
-function onWrapperScroll() {
-  const wrapper = wrapperRef.value;
-  if (wrapper && wrapper.scrollTop !== 0) wrapper.scrollTop = 0;
-}
-
-function onRowPointer(absIdx: number) {
-  pointerIdx = absIdx;
-}
-
 function onRowClick(row: Row, event: MouseEvent, absIdx: number) {
   emit("row-click", row, event);
-  state.setActive(absIdx);
-  // Single-click never fires main-action — that's reserved for double-click
-  // and Enter (per the keyboard contract). In `select="none"` click just
-  // sets the active row; in select mode click toggles.
-  // With `selectOn: "control"` only the checkbox toggles.
-  if (props.select === "none" || props.selectOn === "control") return;
-  // `toggleRow` gates on `rowSelectable` itself.
-  state.toggleRow(row, absIdx, props.select);
+  clickRow(state, row, absIdx, props);
 }
 
 function onRowDblClick(row: Row, event: MouseEvent, absIdx: number) {
   emit("row-dblclick", row, event);
-  // dblclick activates regardless of select mode; in select="none" the prior
-  // single-click already requested main-action.
-  state.setActive(absIdx);
-  state.requestMainAction(event);
-}
-
-function onToggleAll() {
-  if (hasHeaderControl.value) state.toggleAll();
+  doubleClickRow(state, absIdx, event);
 }
 
 const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClearFilters } =
   createColumnHandlers(state);
-
-// ── Viewport measurement ───────────────────────────────────────────────────
-//
-// The base owns its DOM, so it measures geometry directly via template refs
-// instead of asking the wrapper to querySelector across the boundary.
-// Emits raw `fits` (uncapped row count) + chrome + measured row stride; the
-// Tier-1 wrapper applies its rows / minRows / maxRows constraints and
-// writes container styles. This keeps min/max height policy at the user-facing
-// surface where the props live, and DOM math in the renderer that owns the DOM.
-const wrapperRef = ref<HTMLElement | null>(null);
-const poolRef = ref<HTMLElement | null>(null);
-
-let recomputeScheduled = false;
-function scheduleRecompute() {
-  if (recomputeScheduled) return;
-  recomputeScheduled = true;
-  void nextTick(() => {
-    recomputeScheduled = false;
-    recompute();
-  });
-}
-
-function recompute() {
-  const wrapper = wrapperRef.value;
-  const tbody = poolRef.value;
-  if (!wrapper) return;
-  // wrapper.clientHeight excludes the horizontal scrollbar; offsetHeight
-  // includes it.
-  const wrapperClient = wrapper.clientHeight;
-  const wrapperOffset = wrapper.offsetHeight;
-  const hScrollbar = Math.max(0, wrapperOffset - wrapperClient);
-  // Derive thead height as table.offsetHeight - tbody.offsetHeight when both
-  // are measurable. This is more robust than reading `<thead>.offsetHeight`
-  // directly, which can disagree with the actual layout (the row pool tbody
-  // is what the rendered rows live in, so anchor everything to it).
-  const tbodyHeight = tbody?.offsetHeight ?? 0;
-  const table = tbody?.parentElement as HTMLTableElement | null;
-  const tableHeight = table?.offsetHeight ?? 0;
-  const theadHeight =
-    table && tbody
-      ? Math.max(0, tableHeight - tbodyHeight)
-      : ((wrapper.querySelector("thead") as HTMLElement | null)?.offsetHeight ?? 0);
-  const chromePx = theadHeight + hScrollbar;
-  const usable = Math.max(0, wrapperClient - theadHeight);
-
-  // `height` on `<tr>` is a *minimum* in CSS table layout — cell padding,
-  // line-height, and borders can grow each row past `props.rowHeight`. If we
-  // divide by the prop, we overcount and bottom rows clip. Measure the
-  // ACTUAL rendered row stride from the tbody: average row height = tbody
-  // height / row count. More robust than reading the first row's
-  // `offsetHeight` (which can lie under `overflow: hidden`). `Math.ceil` is
-  // a safety margin so an off-by-fraction can never overcount.
-  const rowCount = tbody?.children.length ?? 0;
-  const measuredRowHeight = rowCount > 0 && tbodyHeight > 0 ? Math.ceil(tbodyHeight / rowCount) : 0;
-  const rowHeightPx = measuredRowHeight || props.rowHeight;
-  const fits = Math.max(0, Math.floor(usable / rowHeightPx));
-  // A band of a pixel or so is rounding (the stride is rounded up), not room.
-  peekRow.value = usable - fits * rowHeightPx >= 2;
-
-  emit("viewport-metrics-change", { fits, rowHeightPx, chromePx });
-}
-
-useResizeObserver(wrapperRef, scheduleRecompute);
-useResizeObserver(poolRef, scheduleRecompute);
-
-onMounted(() => {
-  void nextTick(() => recompute());
-});
-
-// Row-height prop and column visibility change chrome height without
-// resizing the wrapper itself — measure those explicitly. ResizeObservers
-// already cover layout-driven causes (column widths flipping scrollbar
-// visibility, pool reflow on first paint). `totalCount` is intentionally
-// NOT a trigger: it fires on every block settlement during scroll, and
-// each fire forces layout reads (offsetHeight/clientHeight) without
-// affecting any geometry that recompute depends on.
-watch(() => [props.rowHeight, columns.value], scheduleRecompute);
 </script>
 
 <template>
   <div class="as-window-table-scroll-area">
-    <div ref="wrapperRef" class="as-window-table-wrapper" @scroll="onWrapperScroll">
+    <div ref="wrapperRef" class="as-window-table-wrapper">
       <table
         class="as-table as-table-stretch"
         :style="tableStyle"
@@ -520,7 +220,7 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
           :with-filler="withFiller"
           :fill-path="fillPath"
           :enable-auto-fit="true"
-          :aria-rowindex="1"
+          :row-index="1"
           @sort="onSort"
           @hide="onHide"
           @filter="onFilter"
@@ -528,7 +228,7 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
           @reset-width="onResetWidth"
           @reorder="onReorder"
           @resize="state.setColumnWidth"
-          @toggle-all="onToggleAll"
+          @toggle-all="toggleAll"
         >
           <template v-for="col in columns" #[`header-${col.path}`]="scope">
             <slot :name="`header-${col.path}`" v-bind="scope" />
@@ -541,15 +241,8 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
           ref="poolRef"
           class="as-window-row-pool"
           tabindex="0"
-          :aria-activedescendant="
-            state.activeIndex.value >= 0 ? state.rowId(state.activeIndex.value) : ''
-          "
-          @wheel="onWheel"
+          :aria-activedescendant="activeRowId"
           @keydown="onKeydown"
-          @touchstart="onTouchStart"
-          @touchmove="onTouchMove"
-          @touchend="onTouchEnd"
-          @touchcancel="onTouchEnd"
         >
           <template v-for="slot in visibleSlots" :key="`slot-${slot.s}`">
             <!--
@@ -573,7 +266,7 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
               :aria-rowindex="slot.abs + 2"
               :aria-selected="slot.ariaSelected"
               :style="rowStyle"
-              @click.capture="onRowPointer(slot.abs)"
+              @click.capture="viewport.press(slot.abs)"
               @click="onRowClick(slot.row as Row, $event, slot.abs)"
               @dblclick="onRowDblClick(slot.row as Row, $event, slot.abs)"
             >

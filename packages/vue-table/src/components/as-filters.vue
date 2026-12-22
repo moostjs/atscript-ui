@@ -10,6 +10,7 @@ import { computed, watch } from "vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import type { ColumnDef } from "@atscript/ui";
 import { filterExprKey } from "@atscript/ui-table";
+import { createFilterBar } from "@atscript/ui-core/table";
 import { useTableContext } from "../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableComponent } from "../composables/use-table-component";
@@ -111,58 +112,22 @@ const { t } = useAsTexts();
 const FilterField = useTableComponent("filterField", AsFilterField);
 const ResidualFilter = useTableComponent("residualFilter", AsResidualFilter);
 
-const columnMap = computed(() => {
-  const tableDef = state.tableDef.value;
-  if (!tableDef) return new Map<string, ColumnDef>();
-  const map = new Map<string, ColumnDef>();
-  for (const col of tableDef.columns) {
-    map.set(col.path, col);
-  }
-  return map;
-});
-
-const activeColumns = computed(() => {
-  const fields = props.filterFields ?? state.filterFields.value;
-  const map = columnMap.value;
-  if (map.size === 0) return [];
-  const result: ColumnDef[] = [];
-  for (const path of fields) {
-    const col = map.get(path);
-    if (col) result.push(col);
-  }
-  return result;
-});
-
-/**
- * The inline / overflow split, in one pass. `maxVisible` unset → no split at
- * all (and `overflow` is moot), which is why `overflow` is empty rather than
- * hidden-behind-a-trigger in that case.
- */
-const split = computed(() => {
-  const all = activeColumns.value;
-  if (props.maxVisible === undefined) return { visible: all, overflow: [] as ColumnDef[] };
-  const limit = Math.max(0, props.maxVisible);
-  return { visible: all.slice(0, limit), overflow: all.slice(limit) };
+const {
+  visible,
+  overflow: overflowColumns,
+  activeOverflowCount,
+} = createFilterBar(state, {
+  fields: () => props.filterFields,
+  maxVisible: () => props.maxVisible,
 });
 
 const hasOverflowPopover = computed(
-  () => (props.overflow ?? "popover") === "popover" && split.value.overflow.length > 0,
+  () => (props.overflow ?? "popover") === "popover" && overflowColumns.value.length > 0,
 );
 // The popover unmounts with its last overflowed field; it must not come back
 // already open when fields overflow again.
 watch(hasOverflowPopover, (has) => {
   if (!has) closeOverflow();
-});
-
-// Badge count — a hidden filter that is actually narrowing the result set must
-// stay discoverable, or the table looks wrong for no visible reason.
-const activeOverflowCount = computed(() => {
-  const filters = state.filters.value;
-  let n = 0;
-  for (const col of split.value.overflow) {
-    if ((filters[col.path]?.length ?? 0) > 0) n++;
-  }
-  return n;
 });
 </script>
 
@@ -172,7 +137,7 @@ const activeOverflowCount = computed(() => {
        so this component adds no box and no layout of its own. -->
   <component
     :is="FilterField"
-    v-for="col in split.visible"
+    v-for="col in visible"
     :key="col.path"
     :column="col"
     v-bind="$attrs"
@@ -213,10 +178,10 @@ const activeOverflowCount = computed(() => {
         @open-auto-focus="emit('overflow-open-auto-focus', $event)"
         @close-auto-focus="onCloseAutoFocus"
       >
-        <slot name="overflow" :columns="split.overflow" :close="closeOverflow">
+        <slot name="overflow" :columns="overflowColumns" :close="closeOverflow">
           <component
             :is="FilterField"
-            v-for="col in split.overflow"
+            v-for="col in overflowColumns"
             :key="col.path"
             :column="col"
             v-bind="$attrs"

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch, type Ref } from "vue";
+import { onMounted, onScopeDispose, type Ref } from "vue";
 import type { FilterExpr } from "@uniqu/core";
 import type { ClientFactory, ValueHelpInfo } from "@atscript/ui";
-import { filledFilterCount, isColumnFilterable } from "@atscript/ui-table";
+import { createValueHelpToolbar, openValueHelp } from "@atscript/ui-core/table";
 import type { ReactiveTableState } from "../../types";
-import { useTableContextOptional } from "../../composables/use-table-state";
+import { useTableContext } from "../../composables/use-table-state";
 import { useValueHelpTable } from "../../composables/use-value-help-table";
 import { useTableNavBridge } from "../../composables/use-table-nav-bridge";
 import AsWindowTable from "../as-window-table.vue";
@@ -39,76 +39,41 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [row: Row] }>();
 const { t } = useAsTexts();
 
-// The table around the picker (a filter dialog's) — read before the inner state is provided.
-const outer = useTableContextOptional();
 const info = props.info;
 
-let innerState: ReactiveTableState | undefined;
-if (info) {
+function dictionaryState(binding: ValueHelpInfo): ReactiveTableState {
   // The scope, AND'd into every query; fields it pins with `=` are constant in the picker —
   // no column, no filter input. A 4xx declines the picker: a filter dialog falls back to its
   // conditions tab.
-  const dictionary = useValueHelpTable(info, {
-    scope: () => ({ filter: props.filter ?? info.filter, pinned: props.pinned ?? info.pinned }),
+  const dictionary = useValueHelpTable(binding, {
+    scope: () => ({
+      filter: props.filter ?? binding.filter,
+      pinned: props.pinned ?? binding.pinned,
+    }),
     clientFactory: props.clientFactory,
     limit: 100,
     provideContext: true,
     selectionPersistence: "persist",
     selectedRows: props.selection,
   });
-  const inner = (innerState = dictionary.state);
-  // Its columns clamped (`@ui.valueHelp.column`, else the dictionary view), the filter
-  // inputs seeded, then one fetch (the state coalesces them).
-  onMounted(async () => {
-    if (!(await dictionary.open())) return;
-    if (inner.filterFields.value.length === 0) {
-      inner.filterFields.value = dictionary.columns.value
-        .filter(isColumnFilterable)
-        .map((c) => c.path);
-    }
-    if (props.search && inner.tableDef.value?.searchable) inner.searchTerm.value = props.search;
-    inner.query();
-  });
-} else {
-  innerState = outer?.state;
+  onMounted(() => void openValueHelp(dictionary, props.search));
+  return dictionary.state;
 }
+const innerState = info ? dictionaryState(info) : useTableContext().state;
 
 // Enter: `"multi"` toggles the active row (nobody listens for the main action);
 // `"single"` picks it, as a double-click does.
-const navBridge = innerState ? useTableNavBridge(innerState) : undefined;
+const navBridge = useTableNavBridge(innerState);
 const pickListener =
   props.select === "single" ? { mainAction: (row: Row) => emit("pick", row) } : {};
 
-const searchable = computed(() => !!innerState?.tableDef.value?.searchable);
+const toolbar = createValueHelpToolbar(innerState);
+onScopeDispose(toolbar.start());
+const { searchable, showFilters, hasFilterFields, hasActiveFilters, recordCount } = toolbar;
+const { searchTerm } = innerState;
 
-const showFilters = ref(false);
-watch(
-  searchable,
-  (v) => {
-    showFilters.value = !v;
-  },
-  { immediate: true },
-);
-
-const hasFilterableFields = computed(
-  () => !!innerState && innerState.filterFields.value.length > 0,
-);
-
-/** The record count: `"100+"` while the source reports no total, none before the first answer. */
-const recordCount = computed(() => {
-  if (!innerState || innerState.loading.value) return undefined;
-  const { totalCount, totalCountKnown } = innerState;
-  return totalCountKnown.value ? totalCount.value : `${totalCount.value - 1}+`;
-});
-
-const hasActiveFilters = computed(() =>
-  innerState
-    ? filledFilterCount(innerState.filters.value) > 0 || innerState.residualFilters.value.length > 0
-    : false,
-);
-
-function clearAllFilters() {
-  innerState?.resetFilters();
+function onSearchInput(event: Event) {
+  searchTerm.value = (event.target as HTMLInputElement).value;
 }
 </script>
 
@@ -118,22 +83,18 @@ function clearAllFilters() {
       <div v-if="searchable" class="as-filter-value-help-search-wrap">
         <span class="as-filter-value-help-search-icon i-as-search" aria-hidden="true" />
         <input
-          :value="innerState?.searchTerm.value ?? ''"
+          :value="searchTerm"
           type="text"
           class="as-filter-value-help-search"
           :placeholder="t('UI_SEARCH_PLACEHOLDER')"
           autocomplete="off"
-          @input="
-            (e: Event) => {
-              if (innerState) innerState.searchTerm.value = (e.target as HTMLInputElement).value;
-            }
-          "
-          @keydown="(e: KeyboardEvent) => navBridge?.onKeydown(e)"
+          @input="onSearchInput"
+          @keydown="navBridge.onKeydown($event)"
         />
       </div>
       <span class="as-filter-value-help-count">
         <button
-          v-if="info && searchable && hasFilterableFields"
+          v-if="info && searchable && hasFilterFields"
           type="button"
           class="as-filter-value-help-filters-toggle"
           :class="{ 'as-filter-value-help-filters-toggle-active': showFilters }"
@@ -152,7 +113,7 @@ function clearAllFilters() {
         v-if="hasActiveFilters"
         type="button"
         class="as-filter-dialog-clear-all"
-        @click="clearAllFilters"
+        @click="innerState.resetFilters()"
       >
         {{ t("UI_CLEAR_ALL") }}
       </button>
@@ -161,7 +122,6 @@ function clearAllFilters() {
          parent's in-memory one, both in context. `"multi"` renders the checkbox
          column; `"single"` none — Enter or a double-click picks. -->
     <AsWindowTable
-      v-if="innerState"
       :select="select === 'multi' ? 'multi' : 'none'"
       :column-menu="{
         sort: true,

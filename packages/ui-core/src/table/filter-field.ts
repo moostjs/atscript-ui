@@ -1,0 +1,249 @@
+import { computed, ref, type ComputedRef, type Ref, type Unit } from "../reactivity";
+import type { ColumnDef } from "@atscript/ui";
+import {
+  arraysEqual,
+  debounce,
+  isFilled,
+  isSimpleEq,
+  parseColumnFilterInput,
+  pickedConditions,
+  pickedValues,
+  type FilterCondition,
+} from "@atscript/ui-table";
+import { createWatcher, startUnits } from "../units";
+import { createConditionFormat } from "./condition-format";
+import { createDistinctPicker, optionRows, valueColumn } from "./distinct-picker";
+import type { TableEnv } from "./table-state";
+import type { ReactiveTableState } from "./types";
+import { createValueHelpTable } from "./value-help-table";
+
+type Row = Record<string, unknown>;
+
+/** Values a dropdown shows; the dialog has the rest. */
+const SHOWN = 10;
+const SEARCH_DEBOUNCE_MS = 500;
+
+/** One condition of the filter, as a chip. */
+export interface FilterChip {
+  key: string;
+  label: string;
+  condition: FilterCondition;
+}
+
+/**
+ * The filter input of one column: a chip per condition, typed text that becomes a condition, and
+ * a dropdown to pick values from when the column has a picker (`state.valuePickers.mode`). It
+ * writes `state.filters` only; the table queries by itself.
+ *
+ * The picker is the one at the creation: make a new field when `state.valuePickers.mode` or the
+ * UI locale changes.
+ */
+export interface FilterField extends Unit {
+  /** Whether there is a dropdown. */
+  hasPicker: boolean;
+  /** The typed text is searched for by the server, not in the rows at hand. */
+  serverSearch: boolean;
+  chips: ComputedRef<FilterChip[]>;
+  /** The typed text; set it with `setSearch`. */
+  search: Ref<string>;
+  setSearch: (text: string) => void;
+  /** Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`); `false` when it is none. */
+  commitTyped: () => boolean;
+  removeChip: (chip: FilterChip) => void;
+  /** Backspace in the empty input takes the last chip. */
+  removeLast: () => void;
+  clear: () => void;
+  openDialog: () => void;
+
+  // ── The dropdown ──
+  /** Its first opening asks for the values. */
+  open: Ref<boolean>;
+  /** Opens it; a dictionary the user may not read gives way to typed conditions. */
+  openPicker: () => void;
+  /** The picked values. */
+  selected: Ref<unknown[]>;
+  columns: ComputedRef<ColumnDef[]>;
+  rows: ComputedRef<Row[]>;
+  /** The value a row stands for. */
+  rowValueFn: (row: Row) => unknown;
+  /** Those of `rows` that match the typed text, unless the server searches. */
+  matching: (rows: Row[]) => Row[];
+  /** The dropdown is open and nothing matches. */
+  noMatches: ComputedRef<boolean>;
+  loadingMetadata: ComputedRef<boolean>;
+  querying: ComputedRef<boolean>;
+  queryError: ComputedRef<Error | null>;
+  /** Values there are, as far as is known. */
+  count: ComputedRef<number>;
+  /** The same in words: `100+` when there are more. */
+  countLabel: ComputedRef<string>;
+}
+
+// One array: a new one at each read would look like a change of the filter.
+const NO_CONDITIONS: FilterCondition[] = [];
+
+export function createFilterField(
+  column: () => ColumnDef,
+  state: ReactiveTableState,
+  env: TableEnv,
+): FilterField {
+  const { t } = env.texts;
+  const format = createConditionFormat(state);
+  const pickerColumn = () => state.valuePickers.boundColumn(column());
+  const conditions = () => state.filters.value[column().path] ?? NO_CONDITIONS;
+  const setConditions = (next: FilterCondition[]) => state.setFieldFilter(column().path, next);
+
+  const mode = state.valuePickers.mode(column());
+  const info = mode === "dictionary" ? pickerColumn().valueHelpInfo : undefined;
+  const dictionary = info && createValueHelpTable(info, { limit: SHOWN }, { ...env, host: state });
+  const distinct = mode === "distinct" ? createDistinctPicker(pickerColumn(), state) : undefined;
+  const options = mode === "options" ? computed(() => optionRows(pickerColumn())) : undefined;
+  const serverSearch = !!info || !!distinct;
+
+  // ── Chips and picked values ───────────────────────────────
+  const chips = computed<FilterChip[]>(() =>
+    conditions()
+      .filter(isFilled)
+      .map((condition, i) => ({
+        key: `${condition.type}:${i}:${String(condition.value[0] ?? "")}`,
+        label: format.formatCondition(column(), condition),
+        condition,
+      })),
+  );
+
+  // As the picker's typed values: an old `"true"` shows picked.
+  const picked = (from: FilterCondition[]) => pickedValues(pickerColumn(), from);
+  const selected = ref<unknown[]>(mode ? picked(conditions()) : []);
+
+  const open = ref(false);
+  const search = ref("");
+  const searchServer = debounce(() => {
+    void (distinct ?? dictionary)?.search(search.value);
+  }, SEARCH_DEBOUNCE_MS);
+
+  function matching(from: Row[]): Row[] {
+    if (!options || !search.value) return from;
+    const term = search.value.toLowerCase();
+    return (from as { __key?: string; __label?: string }[]).filter(({ __key, __label }) =>
+      [__key, __label].some((text) => text?.toLowerCase().includes(term)),
+    );
+  }
+
+  const units: Unit[] = [];
+  if (dictionary) units.push(dictionary);
+  if (mode) {
+    units.push(
+      createWatcher(selected, (values) => {
+        if (arraysEqual(values, picked(conditions()))) return;
+        const others = conditions().filter((c) => !isSimpleEq(c));
+        setConditions([...pickedConditions(values), ...others]);
+      }),
+      createWatcher(conditions, (next) => {
+        const values = picked(next);
+        if (!arraysEqual(values, selected.value)) selected.value = values;
+      }),
+    );
+  }
+  if (distinct) {
+    units.push(
+      createWatcher(open, (isOpen) => {
+        if (isOpen) void distinct.search(search.value);
+      }),
+    );
+  }
+  if (dictionary) {
+    let asked = false;
+    units.push(
+      createWatcher(open, async (isOpen) => {
+        if (!isOpen || asked) return;
+        asked = true;
+        // The columns first, so that one request asks for what the dropdown shows.
+        if (await dictionary.open()) dictionary.table.state.query();
+      }),
+    );
+  }
+
+  const inner = dictionary?.table.state;
+  const columns = options || distinct ? [valueColumn(false, t)] : [];
+  const rows = computed<Row[]>(() => {
+    if (inner) return inner.results.value;
+    return distinct ? distinct.results.value.slice(0, SHOWN) : (options?.value ?? []);
+  });
+  const count = computed(() => {
+    if (inner) return inner.totalCount.value;
+    return (distinct?.results ?? options)?.value.length ?? 0;
+  });
+
+  return {
+    hasPicker: !!mode,
+    serverSearch,
+    chips,
+    search,
+    setSearch(text) {
+      search.value = text;
+      if (serverSearch) searchServer();
+    },
+    commitTyped() {
+      const parsed = parseColumnFilterInput(search.value, pickerColumn());
+      if (!parsed) return false;
+      const filled = conditions().filter(isFilled);
+      // A value already picked stays one chip.
+      const known = isSimpleEq(parsed) && picked(filled).includes(parsed.value[0]);
+      if (!known) setConditions([...filled, parsed]);
+      search.value = "";
+      return true;
+    },
+    removeChip(chip) {
+      setConditions(conditions().filter((c) => c !== chip.condition));
+    },
+    removeLast() {
+      if (search.value !== "" || chips.value.length === 0) return;
+      setConditions(conditions().filter(isFilled).slice(0, -1));
+    },
+    clear() {
+      state.removeFieldFilter(column().path);
+    },
+    openDialog() {
+      open.value = false;
+      state.openFilterDialog(column());
+    },
+    open,
+    openPicker() {
+      open.value = true;
+      void dictionary?.resolve();
+    },
+    selected,
+    columns: computed(() => dictionary?.columns.value ?? columns),
+    rows,
+    rowValueFn: (row) => (info ? row[info.targetField] : row.__value),
+    matching,
+    noMatches: computed(() => {
+      if (!open.value) return false;
+      if (distinct) {
+        return (
+          !distinct.querying.value &&
+          !distinct.queryError.value &&
+          distinct.results.value.length === 0
+        );
+      }
+      return !!options && matching(options.value).length === 0;
+    }),
+    loadingMetadata: computed(() => inner?.loadingMetadata.value ?? false),
+    querying: computed(() => (inner ?? distinct)?.querying.value ?? false),
+    queryError: computed(() => (inner ?? distinct)?.queryError.value ?? null),
+    count,
+    countLabel: computed(() => {
+      if (distinct?.more.value) return `${count.value}+`;
+      // One more than is known to be there.
+      if (inner && !inner.totalCountKnown.value) return `${count.value - 1}+`;
+      return String(count.value);
+    }),
+    start() {
+      const stop = startUnits(units);
+      return () => {
+        stop();
+        searchServer.cancel();
+      };
+    },
+  };
+}

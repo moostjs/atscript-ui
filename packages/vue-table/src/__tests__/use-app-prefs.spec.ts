@@ -420,6 +420,20 @@ describe("useAppPrefs localStorage cache", () => {
     expect(globalThis.localStorage.getItem(CACHE_KEY)).toBe(JSON.stringify({ appearance: "dark" }));
   });
 
+  it("keeps caching after the first component using it is gone", async () => {
+    const client = makeMockClient();
+    client.query.mockResolvedValue([]);
+    client.insert.mockResolvedValue({ id: "ac:alice:demo" });
+    const first = setup(client);
+    await flushPromises();
+    first.wrapper.unmount();
+    const second = setup(client);
+    await second.ret.save({ appearance: "dark" });
+    expect(JSON.parse(localStorage.getItem("as-app-prefs:demo") ?? "null")).toEqual({
+      appearance: "dark",
+    });
+  });
+
   it("rolls back cache when save fails", async () => {
     const client = makeMockClient();
     client.query.mockResolvedValue([]);

@@ -1,6 +1,6 @@
 import type { TTableActionInfo } from "@atscript/ui-table";
-import { computed, ref, type ComputedRef, type Ref } from "../reactivity";
-import type { MainActionRequest } from "./types";
+import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../reactivity";
+import type { MainActionRequest, ReactiveTableState } from "./types";
 
 type Row = Record<string, unknown>;
 
@@ -78,5 +78,33 @@ export function createMainActionRegistry(opts: CreateMainActionRegistryOpts): Ma
     hasMainActionAvailable,
     registerMainActionListener,
     requestMainAction,
+  };
+}
+
+/**
+ * Registers `listener` for the main action while started and `enabled()` — not always, because
+ * without a listener Enter falls back to the row's default action or to toggling the selection.
+ */
+export function createMainActionListener(
+  state: ReactiveTableState,
+  listener: (req: MainActionRequest) => void,
+  enabled: () => boolean,
+): Unit {
+  return {
+    start() {
+      let unregister: (() => void) | undefined;
+      const stop = watch(
+        enabled,
+        (on) => {
+          unregister?.();
+          unregister = on ? state.registerMainActionListener(listener) : undefined;
+        },
+        { immediate: true },
+      );
+      return () => {
+        stop();
+        unregister?.();
+      };
+    },
   };
 }

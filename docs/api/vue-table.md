@@ -1844,7 +1844,8 @@ type TVueTableActionInfo = Omit<TDbActionInfo, "processor"> & {
 ## Utilities
 
 ```typescript
-function getColumnWidth(column: ColumnDef, widths: ColumnWidthsMap): string;
+// the column's default width: `@ui.table.width`, else one for its type
+function getColumnWidth(column: ColumnDef): string;
 // re-exported from `@atscript/ui-table` — see its API: getCellValue, formatCellText
 function getCellValue(row: Record<string, unknown>, path: string): unknown;
 function formatCellText(

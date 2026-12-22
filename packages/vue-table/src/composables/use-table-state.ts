@@ -1,4 +1,5 @@
 import {
+  createMainActionListener,
   createStaticTableCore,
   createTableCore,
   type CreateStaticTableStateOptions,
@@ -16,7 +17,6 @@ import {
   onScopeDispose,
   provide,
   toValue,
-  watch,
   type Component,
   type MaybeRefOrGetter,
 } from "vue";
@@ -136,21 +136,5 @@ export function useRegisterMainActionListener(
   listener: (req: MainActionRequest) => void,
   enabled: MaybeRefOrGetter<boolean>,
 ): void {
-  let dispose: (() => void) | null = null;
-  const stop = watch(
-    () => toValue(enabled),
-    (on) => {
-      if (on && !dispose) dispose = state.registerMainActionListener(listener);
-      else if (!on && dispose) {
-        dispose();
-        dispose = null;
-      }
-    },
-    { immediate: true },
-  );
-  onBeforeUnmount(() => {
-    stop();
-    dispose?.();
-    dispose = null;
-  });
+  onBeforeUnmount(createMainActionListener(state, listener, () => toValue(enabled)).start());
 }

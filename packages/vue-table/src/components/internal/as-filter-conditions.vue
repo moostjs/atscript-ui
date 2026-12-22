@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ColumnDef } from "@atscript/ui";
 import { conditionLabel, type FilterCondition, type FilterConditionType } from "@atscript/ui-table";
+import { createConditionKeys } from "@atscript/ui-core/table";
 import { useTableComponent } from "../../composables/use-table-component";
 import type { TableFilterModel } from "../../composables/use-table-filter";
 import { useAsTexts } from "@atscript/vue-form/locale";
@@ -15,33 +16,11 @@ const props = defineProps<{
 // Static skin-slot resolution — `controls.filterInput ?? AsFilterInput`.
 const FilterInput = useTableComponent("filterInput", AsFilterInput);
 
-const {
-  conditions,
-  availableConditions,
-  filterType,
-  shortcuts,
-  addCondition,
-  removeCondition,
-  updateCondition,
-  applyShortcut,
-} = props.filter;
+const { conditions, availableConditions, filterType, shortcuts, addCondition, updateCondition } =
+  props.filter;
 const { t } = useAsTexts();
 
-// A key per condition: an input keeps its state (the time toggle) with its condition
-// when one above it is removed.
-let nextKey = 0;
-let keys: number[] = [];
-function keyOf(index: number): number {
-  return (keys[index] ??= nextKey++);
-}
-function remove(index: number) {
-  keys.splice(index, 1);
-  removeCondition(index);
-}
-function applyQuick(shortcut: (typeof shortcuts.value)[number]) {
-  keys = [];
-  applyShortcut(shortcut);
-}
+const { keyOf, remove, applyShortcut } = createConditionKeys(props.filter);
 </script>
 
 <template>
@@ -92,7 +71,7 @@ function applyQuick(shortcut: (typeof shortcuts.value)[number]) {
       :key="sc.id"
       type="button"
       class="as-filter-shortcut-btn"
-      @click="applyQuick(sc)"
+      @click="applyShortcut(sc)"
     >
       {{ sc.label }}
     </button>

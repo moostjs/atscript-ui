@@ -23,6 +23,8 @@ export {
   type TableStateInternals,
   type TableWindowOptions,
 } from "./table/table-state";
+export { createLocalTable, type LocalTableOptions } from "./table/local-table";
+export { createUrlQuerySync } from "./table/url-query-sync";
 export {
   createTableRenderer,
   type TableRenderer,
@@ -42,6 +44,61 @@ export {
   type UsePresetsOptions,
   type UsePresetsReturn,
 } from "./table/presets";
+export {
+  createAppPrefs,
+  disposeAppPrefs,
+  sharedAppPrefs,
+  type AppPrefs,
+  type AppPrefsOptions,
+  type UseAppPrefsOptions,
+  type UseAppPrefsReturn,
+} from "./table/app-prefs";
+export {
+  createPresetPicker,
+  type PresetPicker,
+  type PresetPickerItem,
+  type PresetPickerSection,
+  type PresetSaveAsForm,
+} from "./table/preset-picker";
+export {
+  createPresetManager,
+  type PresetManager,
+  type PresetManagerRow,
+  type PresetManagerSection,
+  type PresetRowKind,
+} from "./table/preset-manager";
+export { createSeedOnOpen } from "./table/seed-on-open";
+export { createFilterField, type FilterChip, type FilterField } from "./table/filter-field";
+export { createFilterInput, type FilterInput, type FilterInputOptions } from "./table/filter-input";
+export {
+  createConditionKeys,
+  createFilterDialog,
+  type FilterDialog,
+  type FilterDialogChip,
+  type FilterDialogTab,
+} from "./table/filter-dialog";
+export {
+  createFilterValueHelp,
+  createValueHelpToolbar,
+  openValueHelp,
+  type FilterValueHelp,
+  type ValueHelpToolbar,
+} from "./table/filter-value-help";
+export { createFilterBar, type FilterBar, type FilterBarOptions } from "./table/filter-bar";
+export {
+  createConfigDraft,
+  createSorterList,
+  type ConfigDraft,
+  type ConfigSummary,
+  type SorterList,
+  type SorterListOptions,
+} from "./table/config-draft";
+export {
+  createOrderableList,
+  type OrderableItem,
+  type OrderableList,
+  type OrderableListOptions,
+} from "./table/orderable-list";
 export { createTableFilter, type TableFilterModel } from "./table/table-filter";
 export { createConditionFormat } from "./table/condition-format";
 export {
@@ -72,6 +129,38 @@ export { createFillColumn } from "./table/fill-column";
 export { createRafBatch } from "./table/raf-batch";
 export { createDragScroll } from "./table/drag-scroll";
 export {
+  createWindowRows,
+  type WindowRows,
+  type WindowRowsOptions,
+  type WindowSlot,
+} from "./table/window-rows";
+export {
+  createWindowViewport,
+  type WindowMetrics,
+  type WindowViewport,
+  type WindowViewportOptions,
+} from "./table/window-viewport";
+export {
+  createWindowSize,
+  type WindowRowLimits,
+  type WindowSizeOptions,
+} from "./table/window-size";
+export {
+  createWindowScrollbar,
+  type WindowScrollbar,
+  type WindowScrollbarOptions,
+} from "./table/window-scrollbar";
+export { createTableScroll, type TableScrollOptions } from "./table/table-scroll";
+export { clickRow, doubleClickRow } from "./table/row-clicks";
+export {
+  hasRowHooks,
+  PLAIN_ROW_META,
+  resolveRowMeta,
+  type RowHooks,
+  type RowMeta,
+  type RowMetaState,
+} from "./table/row-meta";
+export {
   createLocalDraft,
   type StorageLike,
   type UseLocalDraftOptions,
@@ -86,7 +175,35 @@ export {
   type RowToggleState,
 } from "./table/nav-controller";
 export { resolveRowActions } from "./table/resolve-row-actions";
-export { createNavigateGestures, selectionTarget, targetIdentifiers } from "./table/trigger-action";
+export { createMainActionListener } from "./table/main-action-registry";
+export {
+  createActionsToolbar,
+  type ActionsLevel,
+  type ActionsToolbar,
+  type ActionsToolbarOptions,
+  type ResolvedToolbar,
+  type ToolbarActions,
+} from "./table/actions-toolbar";
+export {
+  createRowActions,
+  type RowActions,
+  type RowActionsOptions,
+  type RowActionsView,
+} from "./table/row-actions";
+export {
+  createNavigateGestures,
+  selectionTarget,
+  targetIdentifiers,
+  type NavigateGestures,
+} from "./table/trigger-action";
+export {
+  createSelectionBanner,
+  type SelectionBanner,
+  type SelectionBannerOptions,
+} from "./table/selection-banner";
+export { createChipRow, type ChipRow, type ChipRowOptions } from "./table/chip-row";
+export { createColumnMenu, type ColumnMenu, type ColumnMenuOptions } from "./table/column-menu";
+export { fitColumnWidth } from "./table/column-fit";
 export { ROW_ACTIONS_PATH, ROW_ACTIONS_TYPE } from "./table/types";
 export type {
   ActionFormRequest,

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { onScopeDispose, ref, watch } from "vue";
 import { useResizeObserver } from "@vueuse/core";
-import { DEFAULT_ROW_HEIGHT_PX, clampTopIndex, type SelectionMode } from "@atscript/ui-table";
+import { DEFAULT_ROW_HEIGHT_PX, type SelectionMode } from "@atscript/ui-table";
+import { createWindowSize } from "@atscript/ui-core/table";
 import type {
   ColumnMenuConfig,
   EnterAction,
@@ -180,43 +181,12 @@ useResizeObserver(
     bannerHeight.value = el?.offsetHeight ?? 0;
   },
 );
-let lastMetrics: { rowHeightPx: number; chromePx: number } | null = null;
-watch(bannerHeight, () => applyContainerSize());
-
-function applyContainerSize() {
-  const container = containerRef.value;
-  if (!container || !lastMetrics) return;
-  const minR = props.rows ?? props.minRows;
-  const maxR = props.rows ?? props.maxRows;
-  const { rowHeightPx, chromePx } = lastMetrics;
-  const px = (n: number) => `${n * rowHeightPx + chromePx + bannerHeight.value}px`;
-  container.style.minHeight = minR !== undefined ? px(minR) : "";
-  container.style.maxHeight = maxR !== undefined ? px(maxR) : "";
-}
-
-// Apply user-facing rows / minRows / maxRows constraints to the metrics
-// reported by the base, then write through to state + container styles.
-function onMetrics({
-  fits,
-  rowHeightPx,
-  chromePx,
-}: {
-  fits: number;
-  rowHeightPx: number;
-  chromePx: number;
-}) {
-  const minR = props.rows ?? props.minRows;
-  const maxR = props.rows ?? props.maxRows;
-  let target = fits;
-  if (minR !== undefined && target < minR) target = minR;
-  if (maxR !== undefined && target > maxR) target = maxR;
-  state.viewportRowCount.value = target;
-  const clamped = clampTopIndex(state.topIndex.value, state.totalCount.value, target);
-  if (clamped !== state.topIndex.value) state.topIndex.value = clamped;
-
-  lastMetrics = { rowHeightPx, chromePx };
-  applyContainerSize();
-}
+const size = createWindowSize(state, {
+  container: containerRef,
+  limits: () => ({ rows: props.rows, minRows: props.minRows, maxRows: props.maxRows }),
+  extraHeight: bannerHeight,
+});
+onScopeDispose(size.start());
 
 // Re-emit any fetch error (initial / query / queryNext / loadRange) so
 // consumers can pipe into toasts. `lastError` is only set on failures; a
@@ -253,7 +223,7 @@ watch(
       :row-attrs="rowAttrs"
       @row-click="(row: Row, ev: MouseEvent) => emit('row-click', row, ev)"
       @row-dblclick="(row: Row, ev: MouseEvent) => emit('row-dblclick', row, ev)"
-      @viewport-metrics-change="onMetrics"
+      @viewport-metrics-change="size.onMetrics"
     >
       <template v-for="(_, name) in $slots" :key="name" #[name]="slotProps">
         <slot :name="name" v-bind="slotProps ?? {}" />

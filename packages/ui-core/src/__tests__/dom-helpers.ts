@@ -1,0 +1,84 @@
+import { vi } from "vitest";
+
+/** Gives an element layout sizes (happy-dom has no layout). */
+export function sized<T extends HTMLElement>(el: T, sizes: Partial<Record<LayoutKey, number>>): T {
+  for (const key of Object.keys(sizes) as LayoutKey[]) {
+    Object.defineProperty(el, key, { value: sizes[key], configurable: true });
+  }
+  return el;
+}
+type LayoutKey = "clientHeight" | "offsetHeight" | "scrollHeight" | "offsetWidth" | "clientWidth";
+
+/** Sets an element's `top` and `height` on the screen. */
+export function placed<T extends HTMLElement>(el: T, top: number, height: number): T {
+  el.getBoundingClientRect = () => new DOMRect(0, top, 100, height);
+  return el;
+}
+
+/** Replaces `ResizeObserver`: `resize(el, height)` reports a size, `observed` holds the watched elements. */
+export function stubResizeObserver() {
+  const observed = new Map<Element, (entries: unknown[]) => void>();
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private own = new Set<Element>();
+      constructor(private report: (entries: unknown[]) => void) {}
+      observe(el: Element) {
+        this.own.add(el);
+        observed.set(el, this.report);
+      }
+      disconnect() {
+        for (const el of this.own) observed.delete(el);
+      }
+    },
+  );
+  return {
+    observed,
+    resize(el: Element, height = 0) {
+      observed.get(el)?.([{ contentRect: { height } }]);
+    },
+  };
+}
+
+/** Replaces the frames: `frame()` runs what waits for the next one. */
+export function stubFrames() {
+  let next = 0;
+  const waiting = new Map<number, FrameRequestCallback>();
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+    waiting.set(++next, cb);
+    return next;
+  });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => waiting.delete(id));
+  return {
+    waiting,
+    frame() {
+      const now = [...waiting.values()];
+      waiting.clear();
+      for (const cb of now) cb(0);
+    },
+  };
+}
+
+/** Counts the listeners an element has now. */
+export function countListeners(el: EventTarget) {
+  const live = new Set<string>();
+  let id = 0;
+  const ids = new Map<unknown, number>();
+  const keyOf = (type: string, fn: unknown) => {
+    if (!ids.has(fn)) ids.set(fn, ++id);
+    return `${type}:${ids.get(fn)}`;
+  };
+  const add = el.addEventListener.bind(el);
+  const remove = el.removeEventListener.bind(el);
+  el.addEventListener = function (type: string, fn: never, opts?: AddEventListenerOptions) {
+    const key = keyOf(type, fn);
+    live.add(key);
+    opts?.signal?.addEventListener("abort", () => live.delete(key));
+    add(type, fn, opts);
+  } as never;
+  el.removeEventListener = function (type: string, fn: never, opts?: EventListenerOptions) {
+    live.delete(keyOf(type, fn));
+    remove(type, fn, opts);
+  } as never;
+  return () => live.size;
+}
