@@ -15,10 +15,11 @@ import { computed, type ComputedRef } from "../reactivity";
  * locale-agnostic strings — we must produce them deterministically.
  */
 
-type ModelValue = number | string | Date | null | undefined;
+/** The value a date field can hold. */
+export type DateInputValue = number | string | Date | null | undefined;
 
 export interface UseAsDateOptions {
-  modelValue: () => ModelValue;
+  modelValue: () => DateInputValue;
   /** Variant: `'date'` (default), `'datetime'`, `'time'`. Drives both parse and serialize. */
   kind: "date" | "datetime" | "time";
   /**
@@ -76,7 +77,7 @@ function formatLocal(d: Date, kind: "date" | "datetime"): string {
 }
 
 /** Extract HH:mm from an epoch-ms number / Date / ISO string. */
-function formatTime(v: ModelValue): string {
+function formatTime(v: DateInputValue): string {
   // Bare "HH:mm" or "HH:mm:ss" — pass through (truncated to HH:mm): `Date` can't
   // read a time of day alone.
   if (typeof v === "string" && /^\d{1,2}:\d{2}(:\d{2})?$/.test(v)) {

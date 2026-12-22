@@ -17,7 +17,12 @@ export {
   type TAsFormValue,
   type UseAsFormReturn,
 } from "./form/create-form";
-export { createDateInput, type UseAsDateOptions, type UseAsDateReturn } from "./form/date-input";
+export {
+  createDateInput,
+  type DateInputValue,
+  type UseAsDateOptions,
+  type UseAsDateReturn,
+} from "./form/date-input";
 export {
   createExternalErrors,
   type ExternalErrors,
@@ -71,3 +76,4 @@ export type {
   TFormState,
 } from "./form/types";
 export { createUnionField, type UnionFieldProps, type UseAsUnionReturn } from "./form/union-field";
+export type { Unit } from "./reactivity";

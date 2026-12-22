@@ -7,3 +7,4 @@ export {
 } from "./locale/app-texts";
 export { createUiLocaleKey, type UiLocaleKey } from "./locale/ui-locale-key";
 export { createValueHelpTexts, type UseValueHelpTextsReturn } from "./locale/value-help-texts";
+export type { Unit } from "./reactivity";
