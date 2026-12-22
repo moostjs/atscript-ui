@@ -163,14 +163,23 @@ interface AsCollapsibleProps {
   description?: string;
   /** REQUIRED. ≤0 → root (no chrome), odd → section, even → island. */
   level: number;
-  /** When true and not enabled, the `empty` slot renders instead of the section. Default `false`. */
+  /** When true and not enabled, the empty state renders instead of the section. Default `false`. */
   optional?: boolean;
-  /** Gates the `empty` slot — shown when `optional && !optionalEnabled`. Default `false`. */
+  /** Gates the empty state — shown when `optional && !optionalEnabled`. Default `false`. */
   optionalEnabled?: boolean;
+  /**
+   * Sets the value from the built-in empty state, whose "Add …" button calls it.
+   * Without it, or with an `empty` slot, there is no built-in empty state.
+   */
+  onAdd?: () => void;
+  /** Disables the "Add …" button (a disabled / read-only field). */
+  locked?: boolean;
   /** Unique key registered with the sections store (expand/collapse + auto-open). */
   path: string;
-  /** Renders an alert row at the top of the body. */
+  /** Renders an alert row at the top of the body, or with the empty state while the value is unset. */
   error?: string;
+  /** Id of the error in the empty state; the "Add …" button refers to it. */
+  errorId?: string;
   /** Open on first mount. Defaults to `false`. */
   defaultOpen?: boolean;
   /** Hides via `v-show` — stays mounted and registered. */
@@ -298,6 +307,10 @@ carrying `statusId`, rendered only while the field is dirty. Overriding
 `status` replaces that markup wholesale — put `statusId` on your own node, or
 `aria-describedby` (which `AsField` points at `statusId` on exactly the same
 dirty condition) will reference a missing element.
+
+An unset optional field shows the `status` area under its "Not set" placeholder
+while it has an error or is dirty; the placeholder's `aria-describedby` names
+`errorId` and `statusId`. `hint` is `undefined` there, as there is no input.
 
 ## Factories
 

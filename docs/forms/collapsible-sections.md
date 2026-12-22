@@ -96,12 +96,15 @@ The fields you'll set most:
 | `path`            | Unique key registered with the sections store for expand/collapse + error-driven auto-open. Must be unique (see gotchas). |
 | `title`           | Header heading text.                                                                                                      |
 | `description`     | Sub-text under the title.                                                                                                 |
-| `error`           | Renders an alert row at the top of the body.                                                                              |
+| `error`           | Renders an alert row at the top of the body — or with the empty state, while the value is unset.                          |
+| `errorId`         | Id of that alert in the empty state (pass `props.errorId`); the built-in "Add …" button refers to it.                     |
 | `defaultOpen`     | Open on first mount. Defaults to `false`.                                                                                 |
 | `hidden`          | Hides via `v-show` — the section stays mounted and registered.                                                            |
 | `arrayIndex`      | Appends a `#N` suffix to the title.                                                                                       |
-| `optional`        | When `true` and not enabled, the `empty` slot renders instead of the section.                                             |
-| `optionalEnabled` | Gates the `empty` slot — the placeholder shows when `optional && !optionalEnabled`.                                       |
+| `optional`        | When `true` and not enabled, the empty state renders instead of the section.                                              |
+| `optionalEnabled` | Gates the empty state — it shows when `optional && !optionalEnabled`.                                                     |
+| `onAdd`           | Sets the value. With it (and no `empty` slot) the empty state is the "Add …" box `AsObject` shows.                        |
+| `locked`          | Disables that "Add …" button — pass it for a disabled / read-only field.                                                  |
 | `isDirty`         | Paints `data-dirty=""` on the section root **and** its heading, driving the change-tracking accent.                       |
 
 `level` drives both the visual variant and the heading tag:
@@ -128,7 +131,7 @@ Every header slot renders **inside `<summary>`**.
 | `badges`       | After the title row.                                                                        |
 | `actions`      | Header action buttons. ⚠ Always visible, **even when collapsed** (it lives in `<summary>`). |
 | `body`         | The section content.                                                                        |
-| `empty`        | The "enable this section" placeholder, shown when `optional && !optionalEnabled`.           |
+| `empty`        | Your own empty state, in place of the "Add …" box. The `error` shows below it.              |
 
 ## Marking a changed section
 

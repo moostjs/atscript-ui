@@ -163,7 +163,7 @@ Locked fields — mirror these in a custom component:
 
 `header`'s `optionalEnabled` = the control is shown: always, except for an unset technical optional field.
 
-Unset TECHNICAL optional field (`optionalMode === "technical"`, `model.value == null`) → the shell shows the "Not set" placeholder instead of the default slot (a business one shows the default slot like a required field) — but NOT while focus is inside the default slot's row (a window/app switch keeps it), so a control that commits `undefined` when emptied keeps the cursor; the placeholder appears on blur. While held, the clear button, `data-dirty` and the `header` / `status` slots' `optionalEnabled` / `isDirty` keep the with-value state (dirty never turns off mid-edit). Emptied → write `props.emptiedValue` (rules: [forms.md](forms.md#emptied-inputs)).
+Unset TECHNICAL optional field (`optionalMode === "technical"`, `model.value == null`) → the shell shows the "Not set" placeholder instead of the default slot (a business one shows the default slot like a required field) — but NOT while focus is inside the default slot's row (a window/app switch keeps it), so a control that commits `undefined` when emptied keeps the cursor; the placeholder appears on blur. Under the placeholder the `status` slot renders while the field has an `error` or is dirty (its `hint` is `undefined` there). While held, the clear button, `data-dirty` and the `header` / `status` slots' `optionalEnabled` / `isDirty` keep the with-value state (dirty never turns off mid-edit). Emptied → write `props.emptiedValue` (rules: [forms.md](forms.md#emptied-inputs)).
 
 ## Level 4 — Fully custom root
 

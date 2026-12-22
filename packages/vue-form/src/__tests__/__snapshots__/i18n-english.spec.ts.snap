@@ -44,6 +44,7 @@ exports[`built-in English texts are unchanged > arrays: add / remove / clear 2`]
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
   <div class="as-form-grid as-grid-item"><div class="as-object-empty as-grid-item as-grid-item"><button type="button" class="as-object-empty-add"><span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true"></span> Add Tags</button>
+      <!--v-if-->
       <!--v-if--></div></div>
   <!--v-if--><button type="submit" class="as-submit-btn">Submit</button><!-- \`@ui.form.pushDown\` fields render in their own grid below submit. -->
   <!--v-if-->
@@ -127,13 +128,15 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->
-      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div></div>
+      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
+      <!--v-if--></div>
     <div class="as-default-field as-multi-select-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->
       <div class="as-field-header-row"><div class="as-field-header-content"><span id="as-field-v-2" class="as-field-label">Roles</span><!-- Union variant picker — inline next to label -->
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->
-      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div></div></div>
+      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
+      <!--v-if--></div></div>
   <!--v-if--><button type="submit" class="as-submit-btn">Submit</button><!-- \`@ui.form.pushDown\` fields render in their own grid below submit. -->
   <!--v-if-->
   <!--v-if--></form>"
@@ -156,13 +159,15 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->
-      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div></div>
+      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
+      <!--v-if--></div>
     <div class="as-default-field as-multi-select-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->
       <div class="as-field-header-row"><div class="as-field-header-content"><span id="as-field-v-3" class="as-field-label">sizes</span><!-- Union variant picker — inline next to label -->
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->
-      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div></div></div>
+      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
+      <!--v-if--></div></div>
   <!--v-if--><button type="submit" class="as-submit-btn">Submit</button><!-- \`@ui.form.pushDown\` fields render in their own grid below submit. -->
   <!--v-if-->
   <!--v-if--></form>"
@@ -179,7 +184,8 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->
-      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div></div></div>
+      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
+      <!--v-if--></div></div>
   <!--v-if--><button type="submit" class="as-submit-btn">Submit</button><!-- \`@ui.form.pushDown\` fields render in their own grid below submit. -->
   <!--v-if-->
   <!--v-if--></form>"
@@ -221,14 +227,14 @@ exports[`built-in English texts are unchanged > the dirty status 1`] = `
       <!--v-if-->
       <div class="as-field-input-row"><input id="as-field-v-1" name="name" type="text" aria-describedby="as-field-v-1-status"></div>
       <div class="as-field-footer-row"><!-- \`status\` owns the whole error/hint/announcement area: overriding it
-             replaces the default markup wholesale (keep \`statusId\` on your own
-             node so \`aria-describedby\` still resolves). --><span class="as-error-slot" aria-hidden="true"></span>
+           replaces the default markup wholesale (keep \`statusId\` on your own
+           node so \`aria-describedby\` still resolves). --><span class="as-error-slot" aria-hidden="true"></span>
         <!-- Visually hidden: the \`data-dirty\` rail is the sighted cue, this
-               is its AT counterpart. \`role="status"\` would make it a live
-               region and re-announce on every keystroke — it is referenced
-               through \`aria-describedby\` instead, which AsField appends on
-               exactly this \`isDirty\` condition, so a clean field never points
-               at a missing node. --><span id="as-field-v-1-status" class="as-field-status">Modified</span>
+             is its AT counterpart. \`role="status"\` would make it a live
+             region and re-announce on every keystroke — it is referenced
+             through \`aria-describedby\` instead, which AsField (and the
+             "Not set" placeholder) appends on exactly this \`isDirty\` condition,
+             so a clean field never points at a missing node. --><span id="as-field-v-1-status" class="as-field-status">Modified</span>
         <!--v-if--></div></div>
     <div class="as-default-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->
       <div class="as-field-header-row"><div class="as-field-header-content"><label for="as-field-v-2" class="as-field-label">Age
@@ -289,6 +295,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
   <div class="as-form-grid as-grid-item"><div class="as-object-empty as-grid-item as-grid-item"><div class="as-dropdown"><button type="button" class="as-object-empty-add" aria-expanded="false"><span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true"></span> Add Backup contact</button>
         <!--v-if--></div>
+      <!--v-if-->
       <!--v-if--></div></div>
   <!--v-if--><button type="submit" class="as-submit-btn">Submit</button><!-- \`@ui.form.pushDown\` fields render in their own grid below submit. -->
   <!--v-if-->
@@ -380,6 +387,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
   <div class="as-form-grid as-grid-item"><div class="as-object-empty as-grid-item as-grid-item"><button type="button" class="as-object-empty-add"><span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true"></span> Add Coordinates</button>
+      <!--v-if-->
       <!--v-if--></div></div>
   <!--v-if--><button type="submit" class="as-submit-btn">Submit</button><!-- \`@ui.form.pushDown\` fields render in their own grid below submit. -->
   <!--v-if-->

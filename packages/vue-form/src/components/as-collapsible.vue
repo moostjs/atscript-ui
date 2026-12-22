@@ -101,7 +101,7 @@ const descendantErrorCount = computed(() =>
   props.path ? (descendantErrorCounts?.value.get(props.path) ?? 0) : 0,
 );
 
-// `focusFirst.rootRef` is null while the empty slot renders; it binds to `<details>`
+// `focusFirst.rootRef` is null while the empty state renders; it binds to `<details>`
 // on the next tick after `optionalEnabled` flips, so the deferred focus
 // query lands on the freshly mounted subtree.
 const focusFirst = useAsFocusFirstAfter();
@@ -112,7 +112,33 @@ const { t } = useAsTexts();
 </script>
 
 <template>
-  <slot v-if="optional && !optionalEnabled" name="empty" />
+  <template v-if="optional && !optionalEnabled">
+    <div
+      v-if="onAdd && !$slots.empty"
+      class="as-object-empty as-grid-item"
+      :class="$attrs.class as string"
+      v-show="!hidden"
+    >
+      <button
+        type="button"
+        class="as-object-empty-add"
+        :disabled="locked"
+        :aria-describedby="error ? errorId : undefined"
+        @click="onAdd()"
+      >
+        <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />
+        {{ t("UI_FORM_ADD", { item: title }) }}
+      </button>
+      <p v-if="description" class="as-collapsible-description">{{ description }}</p>
+      <div v-if="error" :id="errorId" class="as-collapsible-error" role="alert">{{ error }}</div>
+    </div>
+    <template v-else>
+      <slot name="empty" />
+      <div v-if="error" v-show="!hidden" :id="errorId" class="as-collapsible-error" role="alert">
+        {{ error }}
+      </div>
+    </template>
+  </template>
 
   <details
     v-else

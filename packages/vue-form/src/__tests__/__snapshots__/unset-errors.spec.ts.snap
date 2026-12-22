@@ -1,0 +1,60 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`what else the placeholder shows > no error: only the placeholder, as before 1`] = `
+"<form class="as-form">
+  <div class="as-form-grid as-grid-item">
+    <div class="as-default-field as-grid-item">
+      <div class="as-field-header-row">
+        <div class="as-field-header-content"><label for="as-field-v-1" class="as-field-label">Note
+          </label>
+        </div>
+      </div>
+      <div id="as-field-v-1-desc" class="as-field-description">About the note</div>
+      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
+    </div>
+    <div class="as-default-field as-grid-item">
+      <div class="as-field-header-row">
+        <div class="as-field-header-content"><label for="as-field-v-2" class="as-field-label">Memo
+          </label>
+        </div>
+      </div>
+      <div class="as-no-data-textarea" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
+    </div>
+    <div class="as-default-field as-grid-item">
+      <div class="as-field-header-row">
+        <div class="as-field-header-content"><label for="as-field-v-3" class="as-field-label">Status
+          </label>
+        </div>
+      </div>
+      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
+    </div>
+    <div class="as-default-field as-multi-select-field as-grid-item">
+      <div class="as-field-header-row">
+        <div class="as-field-header-content"><span id="as-field-v-4" class="as-field-label">Roles</span>
+        </div>
+      </div>
+      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
+    </div>
+    <div class="as-default-field as-grid-item">
+      <div class="as-field-header-row">
+        <div class="as-field-header-content"><label for="as-field-v-5" class="as-field-label">Owner
+          </label>
+        </div>
+      </div>
+      <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
+    </div>
+    <div class="as-object-empty as-grid-item as-grid-item"><button type="button" class="as-object-empty-add"><span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true"></span> Add Phones</button>
+      <p class="as-collapsible-description">Where to call</p>
+    </div>
+    <div class="as-object-empty as-grid-item as-grid-item"><button type="button" class="as-object-empty-add"><span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true"></span> Add Address</button>
+    </div>
+    <div class="as-object-empty as-grid-item as-grid-item"><button type="button" class="as-object-empty-add"><span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true"></span> Add Origin</button>
+    </div>
+    <div class="as-object-empty as-grid-item as-grid-item">
+      <div class="as-dropdown"><button type="button" class="as-object-empty-add" aria-expanded="false"><span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true"></span> Add Contact</button>
+      </div>
+    </div>
+  </div>
+  <button type="submit" class="as-submit-btn">Submit</button>
+</form>"
+`;

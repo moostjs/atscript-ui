@@ -9,7 +9,6 @@ import AsField from "../as-field.vue";
 import AsCollapsible from "../as-collapsible.vue";
 import AsArrayClearBtn from "../internal/as-array-clear-btn.vue";
 import AsVariantPicker from "../internal/as-variant-picker.vue";
-import { useAsTexts } from "../../composables/use-as-locale";
 
 const props = defineProps<TAsComponentProps>();
 
@@ -46,7 +45,6 @@ function handleEnableOptional() {
     2,
   );
 }
-const { t } = useAsTexts();
 </script>
 
 <template>
@@ -59,8 +57,11 @@ const { t } = useAsTexts();
     :level="level"
     :optional="!!optional"
     :optional-enabled="optionalEnabled"
+    :locked="locked"
+    :on-add="handleEnableOptional"
     :path="path"
     :error="error"
+    :error-id="errorId"
     :hidden="hidden"
     :is-dirty="isDirty"
     :default-open="defaultOpen"
@@ -80,21 +81,6 @@ const { t } = useAsTexts();
         :field="itemField"
         :array-index="positionLabeled[i] ? undefined : i"
       />
-    </template>
-
-    <template #empty>
-      <div class="as-object-empty as-grid-item" :class="$props.class" v-show="!hidden">
-        <button
-          type="button"
-          class="as-object-empty-add"
-          :disabled="locked"
-          @click="handleEnableOptional"
-        >
-          <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />
-          {{ t("UI_FORM_ADD", { item: title }) }}
-        </button>
-        <p v-if="description" class="as-collapsible-description">{{ description }}</p>
-      </div>
     </template>
   </AsCollapsible>
 </template>

@@ -334,8 +334,18 @@ export interface TAsCollapsibleProps {
   level: number;
   optional?: boolean;
   optionalEnabled?: boolean;
+  /**
+   * Sets the value from the built-in empty state, whose "Add …" button calls it.
+   * Without it, or with an `empty` slot, there is no built-in empty state.
+   */
+  onAdd?: () => void;
+  /** Disables the "Add …" button (a disabled / read-only field). */
+  locked?: boolean;
   path: string;
+  /** Shown at the top of the body, or with the empty state while the value is unset. */
   error?: string;
+  /** Id of the error in the empty state; the "Add …" button refers to it. */
+  errorId?: string;
   defaultOpen?: boolean;
   hidden?: boolean;
   arrayIndex?: number;

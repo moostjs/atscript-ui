@@ -86,6 +86,14 @@ const statusId = computed(() => props.statusId || `${props.inputId}-status`);
 const showEmptyPlaceholder = computed(
   () => triState.value && !chromeEnabled.value && !props.chromeless && !props.hideEmptyPlaceholder,
 );
+// The placeholder stands for the input: without one there is no hint (help for typing) and
+// no action link; an error and the "Modified" node show for an unset field too.
+const shownHint = computed(() => (showEmptyPlaceholder.value ? undefined : props.hint));
+const placeholderDescribedBy = computed(
+  () =>
+    [props.error && props.errorId, shownDirty.value && statusId.value].filter(Boolean).join(" ") ||
+    undefined,
+);
 const { t } = useAsTexts();
 </script>
 
@@ -153,61 +161,61 @@ const { t } = useAsTexts();
       {{ description }}
     </div>
 
-    <template v-if="showEmptyPlaceholder">
-      <AsNoData
-        :kind="type === 'textarea' ? 'textarea' : 'input'"
-        :on-edit="editable ? enableOptional : undefined"
-      />
-    </template>
+    <AsNoData
+      v-if="showEmptyPlaceholder"
+      :kind="type === 'textarea' ? 'textarea' : 'input'"
+      :on-edit="editable ? enableOptional : undefined"
+      :aria-describedby="placeholderDescribedBy"
+    />
     <template v-else>
       <div class="as-field-input-row" @focusin="onFocusin" @focusout="onFocusout">
         <slot :input-id="inputId" :error-id="errorId" :desc-id="descId" />
       </div>
       <slot name="after-input" :desc-id="descId" />
-      <div
-        v-if="error || hint || formAction || shownDirty || $slots.status"
-        class="as-field-footer-row"
-      >
-        <!-- `status` owns the whole error/hint/announcement area: overriding it
-             replaces the default markup wholesale (keep `statusId` on your own
-             node so `aria-describedby` still resolves). -->
-        <slot
-          name="status"
-          :is-dirty="shownDirty"
-          :error="error"
-          :hint="hint"
-          :status-id="statusId"
-          :input-id="inputId"
-        >
-          <div
-            v-if="error || hint"
-            :id="errorId"
-            class="as-error-slot"
-            :role="error ? 'alert' : undefined"
-          >
-            {{ error || hint }}
-          </div>
-          <span v-else class="as-error-slot" aria-hidden="true" />
-          <!-- Visually hidden: the `data-dirty` rail is the sighted cue, this
-               is its AT counterpart. `role="status"` would make it a live
-               region and re-announce on every keystroke — it is referenced
-               through `aria-describedby` instead, which AsField appends on
-               exactly this `isDirty` condition, so a clean field never points
-               at a missing node. -->
-          <span v-if="shownDirty" :id="statusId" class="as-field-status">{{
-            t("UI_FORM_MODIFIED")
-          }}</span>
-        </slot>
-        <button
-          v-if="formAction"
-          type="button"
-          class="as-field-action-link"
-          :disabled="disabled"
-          @click="emit('action', formAction.id)"
-        >
-          {{ formAction.label }}
-        </button>
-      </div>
     </template>
+    <div
+      v-if="error || shownDirty || (!showEmptyPlaceholder && (hint || formAction || $slots.status))"
+      class="as-field-footer-row"
+    >
+      <!-- `status` owns the whole error/hint/announcement area: overriding it
+           replaces the default markup wholesale (keep `statusId` on your own
+           node so `aria-describedby` still resolves). -->
+      <slot
+        name="status"
+        :is-dirty="shownDirty"
+        :error="error"
+        :hint="shownHint"
+        :status-id="statusId"
+        :input-id="inputId"
+      >
+        <div
+          v-if="error || shownHint"
+          :id="errorId"
+          class="as-error-slot"
+          :role="error ? 'alert' : undefined"
+        >
+          {{ error || shownHint }}
+        </div>
+        <span v-else class="as-error-slot" aria-hidden="true" />
+        <!-- Visually hidden: the `data-dirty` rail is the sighted cue, this
+             is its AT counterpart. `role="status"` would make it a live
+             region and re-announce on every keystroke — it is referenced
+             through `aria-describedby` instead, which AsField (and the
+             "Not set" placeholder) appends on exactly this `isDirty` condition,
+             so a clean field never points at a missing node. -->
+        <span v-if="shownDirty" :id="statusId" class="as-field-status">{{
+          t("UI_FORM_MODIFIED")
+        }}</span>
+      </slot>
+      <button
+        v-if="formAction && !showEmptyPlaceholder"
+        type="button"
+        class="as-field-action-link"
+        :disabled="disabled"
+        @click="emit('action', formAction.id)"
+      >
+        {{ formAction.label }}
+      </button>
+    </div>
   </div>
 </template>

@@ -119,6 +119,7 @@ const modelT = useAsModelTexts();
         class="as-object-empty-add"
         :disabled="locked"
         :aria-expanded="pickerOpen"
+        :aria-describedby="error ? errorId : undefined"
         @click="handleEmptyClick"
       >
         <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />
@@ -141,12 +142,14 @@ const modelT = useAsModelTexts();
       type="button"
       class="as-object-empty-add"
       :disabled="locked"
+      :aria-describedby="error ? errorId : undefined"
       @click="handleEmptyClick"
     >
       <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />
       {{ t("UI_FORM_ADD", { item: fieldLabel }) }}
     </button>
     <p v-if="description" class="as-collapsible-description">{{ description }}</p>
+    <div v-if="error" :id="errorId" class="as-collapsible-error" role="alert">{{ error }}</div>
   </div>
 
   <!-- Active: dispatch to variant's component, forwarding the field's @meta.label
