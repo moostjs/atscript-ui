@@ -35,7 +35,7 @@ catalog:
   "@wooksjs/event-http": ^0.8.15
   "@wooksjs/http-body": ^0.8.15
   "@wooksjs/event-wf": ^0.8.15
-  happy-dom: ^18
+  happy-dom: ^21.0.4
   "moost": ^0.7.25
   reka-ui: ^2.9.8
   sirv: ^3.0.2
