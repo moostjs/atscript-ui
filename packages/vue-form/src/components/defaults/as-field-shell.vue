@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
 import type { TAsComponentProps } from "../types";
-import { formatIndexedLabelParts, isTriState } from "@atscript/ui";
+import { createFieldShell } from "@atscript/ui-core/form";
 import { useAsUnionVariant } from "../../composables/use-form-context";
 import { useAsFocusFirstAfter } from "../../composables/focus-after-toggle";
 import AsNoData from "../internal/as-no-data.vue";
@@ -36,64 +35,26 @@ const emit = defineEmits<{
   (e: "action", name: string): void;
 }>();
 
-// Treat both undefined and null as "unset" — DB-roundtripped null (SQL NULL) renders empty placeholder.
-const optionalEnabled = computed(() => props.model?.value != null);
-// The tri-state chrome ("Not set" placeholder, unset ×) is the technical mode's:
-// a business optional field renders like a required one.
-const triState = computed(() => isTriState(props));
-
 // ── Union context (optional — present when rendered inside as-union) ──
 const unionCtx = useAsUnionVariant();
 const hasVariantPicker = unionCtx !== undefined && unionCtx.variants.length > 1;
 
-const labelParts = computed(() => formatIndexedLabelParts(props.label, props.arrayIndex));
-
 const focusFirst = useAsFocusFirstAfter(props.onToggleOptional);
 const { enableOptional } = focusFirst;
 
-// An emptied input unsets a technical optional field (the default inputs commit
-// `undefined`). While focus is in the input row the field is "held": the input
-// stays, the clear button stays, and the dirty marker does not turn off (typing
-// through the empty state would flicker it) — until focus leaves the row.
 const { editing, onFocusin, onFocusout } = useEditingHold();
-const held = computed(() => triState.value && editing.value && !optionalEnabled.value);
-// Whether the editor is shown (not the "Not set" placeholder).
-const chromeEnabled = computed(() => !triState.value || optionalEnabled.value || held.value);
-let dirtyWithValue = false;
-const shownDirty = computed<boolean>(() => {
-  const dirty = !!props.isDirty;
-  if (!held.value) return (dirtyWithValue = dirty);
-  return dirty || dirtyWithValue;
-});
-
-// A disabled or read-only field shows no unset / remove ×, no clickable "Not
-// set" placeholder and no variant switch: it cannot be edited.
-const editable = computed(() => !props.disabled && !props.readonly);
-const showOptionalClear = computed(
-  () =>
-    triState.value &&
-    chromeEnabled.value &&
-    editable.value &&
-    !props.chromeless &&
-    !props.hideOptionalClear,
-);
-const showRemove = computed(() => !!props.onRemove && editable.value);
-// AsField always supplies `statusId`; the fallback keeps the shell usable when
-// a consumer mounts it standalone (the ids are derived from `inputId` there
-// too, so the pattern stays predictable).
-const statusId = computed(() => props.statusId || `${props.inputId}-status`);
-
-const showEmptyPlaceholder = computed(
-  () => triState.value && !chromeEnabled.value && !props.chromeless && !props.hideEmptyPlaceholder,
-);
-// The placeholder stands for the input: without one there is no hint (help for typing) and
-// no action link; an error and the "Modified" node show for an unset field too.
-const shownHint = computed(() => (showEmptyPlaceholder.value ? undefined : props.hint));
-const placeholderDescribedBy = computed(
-  () =>
-    [props.error && props.errorId, shownDirty.value && statusId.value].filter(Boolean).join(" ") ||
-    undefined,
-);
+const {
+  labelParts,
+  editable,
+  showEditor,
+  showPlaceholder,
+  showOptionalClear,
+  showRemove,
+  dirty: shownDirty,
+  hint: shownHint,
+  statusId: shownStatusId,
+  placeholderDescribedBy,
+} = createFieldShell(props, editing);
 const { t } = useAsTexts();
 </script>
 
@@ -123,9 +84,9 @@ const { t } = useAsTexts();
             name="header"
             :input-id="inputId"
             :desc-id="descId"
-            :optional-enabled="chromeEnabled"
+            :optional-enabled="showEditor"
             :is-dirty="shownDirty"
-            :status-id="statusId"
+            :status-id="shownStatusId"
           />
         </template>
         <template v-else-if="!chromeless">
@@ -162,7 +123,7 @@ const { t } = useAsTexts();
     </div>
 
     <AsNoData
-      v-if="showEmptyPlaceholder"
+      v-if="showPlaceholder"
       :kind="type === 'textarea' ? 'textarea' : 'input'"
       :on-edit="editable ? enableOptional : undefined"
       :aria-describedby="placeholderDescribedBy"
@@ -174,7 +135,7 @@ const { t } = useAsTexts();
       <slot name="after-input" :desc-id="descId" />
     </template>
     <div
-      v-if="error || shownDirty || (!showEmptyPlaceholder && (hint || formAction || $slots.status))"
+      v-if="error || shownDirty || (!showPlaceholder && (hint || formAction || $slots.status))"
       class="as-field-footer-row"
     >
       <!-- `status` owns the whole error/hint/announcement area: overriding it
@@ -185,7 +146,7 @@ const { t } = useAsTexts();
         :is-dirty="shownDirty"
         :error="error"
         :hint="shownHint"
-        :status-id="statusId"
+        :status-id="shownStatusId"
         :input-id="inputId"
       >
         <div
@@ -203,12 +164,12 @@ const { t } = useAsTexts();
              through `aria-describedby` instead, which AsField (and the
              "Not set" placeholder) appends on exactly this `isDirty` condition,
              so a clean field never points at a missing node. -->
-        <span v-if="shownDirty" :id="statusId" class="as-field-status">{{
+        <span v-if="shownDirty" :id="shownStatusId" class="as-field-status">{{
           t("UI_FORM_MODIFIED")
         }}</span>
       </slot>
       <button
-        v-if="formAction && !showEmptyPlaceholder"
+        v-if="formAction && !showPlaceholder"
         type="button"
         class="as-field-action-link"
         :disabled="disabled"

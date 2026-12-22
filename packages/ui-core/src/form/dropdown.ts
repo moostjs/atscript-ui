@@ -1,0 +1,75 @@
+import { ref, type Ref, type Unit } from "../reactivity";
+import { createWatcher } from "../units";
+
+/** A menu below a button; while started, a press outside or Escape closes the open one. */
+export interface Dropdown extends Unit {
+  isOpen: Ref<boolean>;
+  toggle: () => void;
+  close: () => void;
+  /** Runs `callback` and closes. */
+  select: (callback: () => void) => void;
+}
+
+/** `container` holds the button and the menu. */
+export function createDropdown(container: Ref<HTMLElement | null>): Dropdown {
+  const isOpen = ref(false);
+
+  function toggle() {
+    isOpen.value = !isOpen.value;
+  }
+
+  function close() {
+    isOpen.value = false;
+  }
+
+  function select(callback: () => void) {
+    callback();
+    close();
+  }
+
+  function onClickOutside(event: MouseEvent) {
+    if (container.value && !container.value.contains(event.target as Node)) {
+      close();
+    }
+  }
+
+  // Escape closes the menu alone — not the dialog around it — and hands focus to its trigger.
+  function onKeydown(event: KeyboardEvent) {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    event.preventDefault();
+    close();
+    container.value?.querySelector("button")?.focus();
+  }
+
+  // Lazy listeners: only active while the dropdown is open
+  function follow(open: boolean) {
+    if (open) {
+      document.addEventListener("click", onClickOutside, true);
+      document.addEventListener("keydown", onKeydown, true);
+    } else {
+      stopListening();
+    }
+  }
+  function stopListening() {
+    document.removeEventListener("click", onClickOutside, true);
+    document.removeEventListener("keydown", onKeydown, true);
+  }
+  const opening = createWatcher(isOpen, follow);
+
+  return {
+    isOpen,
+    toggle,
+    close,
+    select,
+    start() {
+      // Open since before the last stop.
+      if (isOpen.value) follow(true);
+      const stop = opening.start();
+      return () => {
+        stop();
+        stopListening();
+      };
+    },
+  };
+}

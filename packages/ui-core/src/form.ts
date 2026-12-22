@@ -29,6 +29,7 @@ export {
   type UseAsDecimalOptions,
   type UseAsDecimalReturn,
 } from "./form/decimal";
+export { createDropdown, type Dropdown } from "./form/dropdown";
 export {
   createDualInput,
   type UseAsDualInputOptions,
@@ -49,6 +50,19 @@ export {
 export { createFieldAccess, isLocked, type FieldAccess } from "./form/field-access";
 export { createFieldData, fieldDisplayText, type UseAsDataReturn } from "./form/field-data";
 export {
+  createEditingHold,
+  createFieldShell,
+  type EditingHold,
+  type FieldShell,
+  type FieldShellProps,
+} from "./form/field-shell";
+export {
+  createBusyFocus,
+  focusFirstAfter,
+  focusNewFocusableAfter,
+  resetKeepingFocus,
+} from "./form/focus";
+export {
   createAsFormPatch,
   type AsFormPatch,
   type AsFormPatchHandle,
@@ -65,6 +79,7 @@ export { createNumber, type UseAsNumberOptions, type UseAsNumberReturn } from ".
 export { createNumberInput, type NumberInput, type NumberInputOptions } from "./form/number-input";
 export { openingSection, type UseAsOptionalAddFlowOptions } from "./form/optional-add-flow";
 export { createOptionalField, type UseAsOptionalFieldReturn } from "./form/optional-field";
+export { createSection, type Section, type SectionProps } from "./form/section";
 export { createNestedSectionsStore, type AsNestedSectionsStore } from "./form/sections-store";
 export {
   createTriStateCheckbox,
