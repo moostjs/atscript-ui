@@ -13,7 +13,7 @@ import AsArrayClearBtn from "../internal/as-array-clear-btn.vue";
 import AsVariantPicker from "../internal/as-variant-picker.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useAsModelTexts } from "../../composables/use-as-model-texts";
-import { variantLabel } from "../../composables/variant-label";
+import { variantLabel } from "@atscript/ui";
 
 const props = defineProps<TAsComponentProps>();
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { emptiedValue, isFieldRequired, resolveComponent } from "@atscript/ui";
+import { emptiedValue, isFieldRequired, resolveComponent, variantLabel } from "@atscript/ui";
 import type { TAsComponentProps, TAsUnionContext } from "../types";
 import { computed, inject, provide, ref } from "vue";
 import { useAsUnion } from "../../composables/use-as-union";
@@ -9,7 +9,6 @@ import { useAsOptionalAddFlow } from "../../composables/use-as-optional-add-flow
 import { COMPONENTS_KEY, UNION_CONTEXT_KEY } from "../../composables/internal-keys";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useAsModelTexts } from "../../composables/use-as-model-texts";
-import { variantLabel } from "../../composables/variant-label";
 import { provideEditingHold } from "../../composables/_editing-hold";
 
 const props = defineProps<TAsComponentProps>();

@@ -8,9 +8,9 @@ import {
   joinDecimalString,
   parseDecimalInput,
   splitDecimalString,
+  preserveShape,
 } from "@atscript/ui";
 import { useAsLocale } from "./use-as-locale";
-import { preserveShape } from "./_shape";
 
 export interface UseAsDecimalOptions {
   /** Read the current value. Storage shape is preserved on commit. */

@@ -1,4 +1,4 @@
-import type { TOptionalMode } from "@atscript/ui";
+import type { TOptionalMode } from "./optional-mode";
 
 /**
  * Whether an input shows the optional tri-state — the "Not set" placeholder and
@@ -18,8 +18,7 @@ export function isTriState(props: {
  * pre-existing number → number (caller opted into float; the precision
  * loss is on them).
  *
- * Shared by `useAsDecimal` and `useAsNumber`. Not exported from the
- * package barrel — internal helper, no public surface.
+ * @internal Shared with `@atscript/vue-form` (`useAsDecimal`).
  */
 export function preserveShape(
   original: string | number | null | undefined,

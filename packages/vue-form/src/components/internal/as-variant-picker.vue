@@ -4,7 +4,7 @@ import type { TAsUnionContext } from "../types";
 import { useAsDropdown } from "../../composables/use-as-dropdown";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useAsModelTexts } from "../../composables/use-as-model-texts";
-import { variantLabel } from "../../composables/variant-label";
+import { variantLabel } from "@atscript/ui";
 
 const props = defineProps<{
   unionContext: TAsUnionContext;

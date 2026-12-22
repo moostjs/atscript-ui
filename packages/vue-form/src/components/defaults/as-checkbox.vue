@@ -4,7 +4,7 @@ import type { TAsComponentProps } from "../types";
 import { useAsTriStateCheckbox } from "../../composables/use-as-tri-state-checkbox";
 import AsFieldShell from "./as-field-shell.vue";
 import AsOptionalClear from "../internal/as-optional-clear.vue";
-import { isTriState } from "../../composables/_shape";
+import { isTriState } from "@atscript/ui";
 
 const props = defineProps<TAsComponentProps<boolean | undefined>>();
 

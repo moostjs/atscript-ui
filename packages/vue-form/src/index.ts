@@ -73,7 +73,7 @@ export { useAsTuple } from "./composables/use-as-tuple";
 export type { UseAsTupleReturn } from "./composables/use-as-tuple";
 export { useAsUnion } from "./composables/use-as-union";
 export type { UseAsUnionReturn } from "./composables/use-as-union";
-export { useAsUnionVariant, formatIndexedLabelParts } from "./composables/use-form-context";
+export { useAsUnionVariant } from "./composables/use-form-context";
 
 // Composables — value help / dropdown
 export { useAsValueHelp } from "./composables/use-as-value-help";
@@ -132,7 +132,6 @@ export { useAsModelTexts } from "./composables/use-as-model-texts";
 // read them for a form; a custom root wires its own.
 export { useValueHelpTexts } from "./composables/use-value-help-texts";
 export type { UseValueHelpTextsReturn } from "./composables/use-value-help-texts";
-export { variantLabel } from "./composables/variant-label";
 
 // Composables — measurement & date inputs (companions to defaults)
 export { useAsDecimal } from "./composables/use-as-decimal";
@@ -183,6 +182,9 @@ export {
   isFieldHidden,
   isFieldDisabled,
   isFieldReadonly,
+  // Labels as the stock components word them
+  formatIndexedLabelParts,
+  variantLabel,
 } from "@atscript/ui";
 // Change-tracking value shapes — re-exported so a consumer of
 // `useAsFormPatch()` can type holding variables (`FormFieldChange[]`) and the

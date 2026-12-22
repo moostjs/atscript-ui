@@ -123,22 +123,6 @@ export function useAsUnionVariant(): TAsUnionContext | undefined {
   return unionCtx;
 }
 
-function capitalize(s: string): string {
-  return s.length === 0 ? s : s[0].toUpperCase() + s.slice(1);
-}
-
-/** Split a label into base + optional `#N` suffix for two-part rendering. */
-export function formatIndexedLabelParts(
-  label: string | undefined,
-  arrayIndex: number | undefined,
-): { base: string; suffix?: string } | undefined {
-  const base = label ? capitalize(label) : "";
-  if (arrayIndex === undefined) {
-    return base ? { base } : undefined;
-  }
-  return { base, suffix: `#${arrayIndex + 1}` };
-}
-
 /**
  * Whether the structured field being rendered is locked — disabled or read-only,
  * its own or an ancestor's: the state `<AsField>` hands to the fields inside a

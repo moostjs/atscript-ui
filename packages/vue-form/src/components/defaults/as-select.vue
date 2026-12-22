@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { listsDictionary, optKey, optLabel, optionValue } from "@atscript/ui";
+import { listsDictionary, optKey, optLabel, optionValue, isTriState } from "@atscript/ui";
 import { computed } from "vue";
 import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
-import { isTriState } from "../../composables/_shape";
 
 const props = defineProps<TAsComponentProps>();
 

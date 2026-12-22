@@ -9,10 +9,9 @@ import {
   ComboboxRoot,
   ComboboxViewport,
 } from "reka-ui";
-import { codeOf, valueHelpRowText } from "@atscript/ui";
+import { codeOf, valueHelpRowText, soleRow } from "@atscript/ui";
 import { computed, inject, ref, shallowRef, watch } from "vue";
 import { CLIENT_FACTORY_KEY, useAsValueHelp } from "../../composables/use-as-value-help";
-import { soleRow } from "../../composables/_shape";
 import type { TAsComponentProps, TAsRefSlotProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import AsInputControl from "../internal/as-input-control.vue";

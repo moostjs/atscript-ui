@@ -230,7 +230,15 @@ export {
 export type { GridSpec, GridSpanArgs } from "./form/grid";
 
 // ── Form label helpers (framework-agnostic) ─────────────────
-export { resolveSingularLabel } from "./form/labels";
+export {
+  resolveSingularLabel,
+  // Internal: shared with `@atscript/vue-form`, which exports it.
+  formatIndexedLabelParts,
+} from "./form/labels";
+// Internal: shared with `@atscript/vue-form`, which exports it.
+export { variantLabel } from "./form/variant-label";
+// Internal: shared with `@atscript/vue-form`.
+export { isTriState, preserveShape, soleRow } from "./form/shape";
 
 // ── Measurement annotations (framework-agnostic) ────────────
 export {

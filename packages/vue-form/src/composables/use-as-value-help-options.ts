@@ -5,10 +5,10 @@ import {
   valueHelpKey,
   type TFormEntryOptions,
   type ValueHelpInfo,
+  soleRow,
 } from "@atscript/ui";
 import { computed, watch, type ComputedRef, type Ref } from "vue";
 import { useAsValueHelp } from "./use-as-value-help";
-import { soleRow } from "./_shape";
 
 export interface UseAsValueHelpOptionsOptions {
   info: ValueHelpInfo;

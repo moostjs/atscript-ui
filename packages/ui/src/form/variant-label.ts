@@ -1,11 +1,8 @@
-import {
-  META_LABEL,
-  userText,
-  type FormUnionVariant,
-  type UiT,
-  type UserTextT,
-} from "@atscript/ui";
-import { AS_UI_MESSAGES } from "@atscript/ui/messages";
+import { AS_UI_MESSAGES } from "../messages";
+import { META_LABEL } from "../shared/annotation-keys";
+import { userText, type UserTextT } from "../i18n/model-texts";
+import type { UiT } from "../i18n/ui-texts";
+import type { FormUnionVariant } from "./types";
 
 /**
  * A union variant's label in the UI locale: a generated type name

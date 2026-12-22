@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { TAsComponentProps } from "../types";
-import { useAsUnionVariant, formatIndexedLabelParts } from "../../composables/use-form-context";
+import { formatIndexedLabelParts, isTriState } from "@atscript/ui";
+import { useAsUnionVariant } from "../../composables/use-form-context";
 import { useAsFocusFirstAfter } from "../../composables/focus-after-toggle";
 import AsNoData from "../internal/as-no-data.vue";
 import AsOptionalClear from "../internal/as-optional-clear.vue";
 import AsVariantPicker from "../internal/as-variant-picker.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useEditingHold } from "../../composables/_editing-hold";
-import { isTriState } from "../../composables/_shape";
 
 // AsFieldShell is a Tier-2 default — public, importable by consumers,
 // but not auto-resolved. It is normally mounted by an AsField default,

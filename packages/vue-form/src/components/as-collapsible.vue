@@ -11,7 +11,7 @@ import {
   useAsNestedSectionsStore,
 } from "../composables/use-as-nested-sections-store";
 import { useAsFocusFirstAfter } from "../composables/focus-after-toggle";
-import { formatIndexedLabelParts } from "../composables/use-form-context";
+import { formatIndexedLabelParts } from "@atscript/ui";
 import { useAsTexts } from "../composables/use-as-locale";
 import type { TAsCollapsibleProps, TAsCollapsibleSlots } from "./types";
 
