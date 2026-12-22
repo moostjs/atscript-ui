@@ -168,11 +168,14 @@ export interface AsFormPatch extends Unit {
  *                  the variant picker detects its index once at setup and won't
  *                  re-detect on a data swap. No-op for `rebase()` (which doesn't
  *                  move data).
+ * @param prepare   what the form does to loaded data when it starts: done to the first
+ *                  baseline's copy too, so that is no edit.
  */
 export function createAsFormPatch(
   def: () => FormDef,
   getData: () => Record<string, unknown>,
   onRebased?: () => void,
+  prepare?: (value: unknown) => void,
 ): AsFormPatch {
   // Deep-clone baseline snapshot. `undefined` until real (wrapped) data first
   // becomes available (async form data). A revision counter bumps the dependent
@@ -221,6 +224,7 @@ export function createAsFormPatch(
   // swap we are trying to absorb. `flush: 'sync'` keeps the new baseline
   // observable to a `getPatch()` issued in the same tick as the assignment.
   capture();
+  if (baseline) prepare?.((baseline as Record<string, unknown>).value);
   // Set while `rebaseOnto` writes: it decides that remount itself.
   let rebasing = false;
   let seen = getData().value;
@@ -242,7 +246,8 @@ export function createAsFormPatch(
     capture();
   }
   function start(): () => void {
-    // The value may have been replaced since the creation or the last stop.
+    // A value replaced since the creation or the last stop is adopted now, by the same rule —
+    // with the edits made in it until now, which nothing can tell from what was loaded.
     follow(getData().value);
     return watch(() => getData().value, follow, { flush: "sync" });
   }

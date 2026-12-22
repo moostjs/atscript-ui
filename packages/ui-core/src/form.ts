@@ -8,6 +8,15 @@ export {
 } from "./form/child-fields";
 export type { FieldScope, Flag, FormHandle, MaybeFormHandle } from "./form/context";
 export { createAsFormDef } from "./form/create-as-form-def";
+export {
+  createForm,
+  type Form,
+  type FormEnvironment,
+  type FormOptions,
+  type TAsFormSubmitResult,
+  type TAsFormValue,
+  type UseAsFormReturn,
+} from "./form/create-form";
 export { createDateInput, type UseAsDateOptions, type UseAsDateReturn } from "./form/date-input";
 export {
   createExternalErrors,

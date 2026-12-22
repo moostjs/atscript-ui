@@ -3,7 +3,8 @@ import { inject, provide, type ComputedRef, type InjectionKey, type MaybeRefOrGe
 
 export type { AsNestedSectionsStore } from "@atscript/ui-core/form";
 
-const STORE_KEY: InjectionKey<AsNestedSectionsStore> = Symbol("atui.nested-sections");
+export const SECTIONS_STORE_KEY: InjectionKey<AsNestedSectionsStore> =
+  Symbol("atui.nested-sections");
 
 /**
  * AsForm provides a `Map<absolutePath, descendantErrorCount>` so each
@@ -29,7 +30,7 @@ export function provideAsNestedSectionsStore(
   options: { defaultOpen?: MaybeRefOrGetter<boolean | undefined> } = {},
 ): AsNestedSectionsStore {
   const store = createNestedSectionsStore(options);
-  provide(STORE_KEY, store);
+  provide(SECTIONS_STORE_KEY, store);
   return store;
 }
 
@@ -39,7 +40,7 @@ export function provideAsNestedSectionsStore(
  * `undefined` if no store is in scope.
  */
 export function useAsNestedSectionsStore(): AsNestedSectionsStore | undefined {
-  return inject(STORE_KEY, undefined);
+  return inject(SECTIONS_STORE_KEY, undefined);
 }
 
 /**
