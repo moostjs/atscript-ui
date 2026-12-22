@@ -1,4 +1,4 @@
-import { computed, inject, type ComputedRef } from "vue";
+import { computed, type ComputedRef } from "vue";
 import {
   getByPath,
   joinPath,
@@ -9,14 +9,8 @@ import {
   type TFormEntryOptions,
   type TOptionalMode,
 } from "@atscript/ui";
-import {
-  CHANGE_HANDLER_KEY,
-  FORM_OPTIONAL_KEY,
-  FORM_STATE_KEY,
-  PATH_PREFIX_KEY,
-  ROOT_DATA_KEY,
-} from "./internal-keys";
-import type { TFormState } from "./types";
+import type { TFormState } from "@atscript/ui-core/form";
+import { useFieldScope, useFormHandle } from "./use-form-context";
 
 export interface UseAsDataReturn {
   /** Domain data (the unwrapped inner value of the form's `{ value }` container). */
@@ -85,12 +79,10 @@ export function fieldDisplayText(
   };
 }
 
-const EMPTY_PATH = computed(() => "");
 const EMPTY_DATA = computed<unknown>(() => undefined);
 const NO_FORM_OPTIONAL = {
   mode: computed<TOptionalMode | undefined>(() => undefined),
   edit: computed(() => false),
-  kept: computed<ReadonlySet<string>>(() => new Set()),
 };
 
 /**
@@ -102,11 +94,10 @@ const NO_FORM_OPTIONAL = {
  * other reactive primitives without an extra `computed()` wrapper.
  */
 export function useAsData(): UseAsDataReturn {
-  const wrapped = inject(ROOT_DATA_KEY, EMPTY_DATA);
-  const formState = inject(FORM_STATE_KEY, undefined);
-  const pathPrefix = inject(PATH_PREFIX_KEY, EMPTY_PATH);
-  const handleChange = inject(CHANGE_HANDLER_KEY, undefined);
-  const formOptional = inject(FORM_OPTIONAL_KEY, NO_FORM_OPTIONAL);
+  const form = useFormHandle();
+  const wrapped = form.data ?? EMPTY_DATA;
+  const formOptional = form.optional ?? NO_FORM_OPTIONAL;
+  const { path: pathPrefix } = useFieldScope();
 
   // `wrapped.value` is the form-data container `{ value: domainData }`.
   // `getByPath` already understands the wrapper, but `rootData` exposes
@@ -140,15 +131,15 @@ export function useAsData(): UseAsDataReturn {
     if (!w) return;
     setByPath(w, path, value);
     // Committed like a user edit: `AsForm` emits `change` ("update").
-    handleChange?.("update", path, value);
+    form.change?.("update", path, value);
   }
 
   function setSibling(name: string, value: unknown): void {
     setValueAt(joinPath(pathPrefix.value, name), value);
   }
 
-  const displayText: UseAsDataReturn["displayText"] = formState
-    ? fieldDisplayText(formState, readSibling)
+  const displayText: UseAsDataReturn["displayText"] = form.state
+    ? fieldDisplayText(form.state, readSibling)
     : () => "";
 
   return {

@@ -11,7 +11,7 @@ import {
   type UseAsFormReturn,
 } from "../composables/use-as-form";
 import { useAsTypeMap } from "../composables/use-as-type-map";
-import type { TAsFormError, TFormState } from "../composables/types";
+import type { TAsFormError, TFormState } from "@atscript/ui-core/form";
 import { DerivedCheckForm, RequiredForm } from "./fixtures/form-features.as";
 import { NormalizedSignup } from "./fixtures/normalized-emits.as";
 import { mountForm } from "./helpers";

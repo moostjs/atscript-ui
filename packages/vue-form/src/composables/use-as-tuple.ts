@@ -1,8 +1,7 @@
 import type { FormFieldDef, FormTupleFieldDef } from "@atscript/ui";
 import { getFieldMeta, META_LABEL } from "@atscript/ui";
-import { computed, inject, onMounted, watch, type ComputedRef } from "vue";
-import { CHANGE_HANDLER_KEY } from "./internal-keys";
-import { useFormContext, useInheritedLock } from "./use-form-context";
+import { computed, onMounted, watch, type ComputedRef } from "vue";
+import { isLocked, useFormContext } from "./use-form-context";
 
 export interface UseAsTupleReturn {
   itemFields: FormFieldDef[];
@@ -20,9 +19,10 @@ export interface UseAsTupleReturn {
  * a required one is filled when its lock lifts.
  */
 export function useAsTuple(field: FormTupleFieldDef): UseAsTupleReturn {
-  const { pathPrefix, getByPath, setByPath, emptyValueOf } = useFormContext("useAsTuple");
-  const handleChange = inject(CHANGE_HANDLER_KEY, () => {});
-  const locked = useInheritedLock();
+  const { form, scope, pathPrefix, getByPath, setByPath, emptyValueOf } =
+    useFormContext("useAsTuple");
+  const handleChange = form.change;
+  const locked = isLocked(scope);
 
   const isOptional = field.prop.optional ?? false;
 

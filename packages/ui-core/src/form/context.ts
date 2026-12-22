@@ -1,0 +1,45 @@
+import type { TOptionalMode, UiT, UserTextT } from "@atscript/ui";
+import type { ComputedRef } from "../reactivity";
+import type { AsFormPatchHandle } from "./form-patch";
+import type { TAsChangeType, TFormState } from "./types";
+
+/** A field's flag: a plain boolean when nothing can change it. */
+export type Flag = boolean | ComputedRef<boolean>;
+
+/** A form as the units inside it take it: one stable object per form, which a framework hands down through its context. */
+export interface FormHandle {
+  state: TFormState;
+  /** The form-data container `{ value: domainData }`. */
+  data: ComputedRef<unknown>;
+  /** The app's own context object of the form. */
+  context: ComputedRef<unknown>;
+  /** Reports a committed change: dismisses the errors it outdates and tells the app. */
+  change: (type: TAsChangeType, path: string, value: unknown) => void;
+  optional: {
+    /** The form's optional mode; `undefined` for the app-wide default. */
+    mode: ComputedRef<TOptionalMode | undefined>;
+    /** Whether the form edits a stored record (`FormDef.edit`). */
+    edit: ComputedRef<boolean>;
+    /** The paths it may leave empty (`keptPaths`). */
+    kept: ComputedRef<ReadonlySet<string>>;
+  };
+  /** Change tracking; `undefined` when it is off. */
+  patch?: AsFormPatchHandle;
+  /** The app's UI texts. */
+  t: UiT;
+  /** The translator of the model's own texts; none when the def's schema was served translated. */
+  modelT: () => UserTextT | undefined;
+}
+
+/** What a unit can take outside a form: the texts, and no form. */
+export type MaybeFormHandle = Partial<FormHandle> & Pick<FormHandle, "t">;
+
+/** A position in the form's tree: one stable object per structured field, which hands it to the fields inside it. */
+export interface FieldScope {
+  /** The absolute path of the position (`""` at the root): what the paths of the fields inside start with. */
+  path: ComputedRef<string>;
+  /** The disabled / read-only state of the structured fields around it. */
+  lock?: { disabled: Flag; readonly: Flag };
+  /** Whether a field around it is hidden. */
+  hidden?: Flag;
+}

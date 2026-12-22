@@ -1,9 +1,8 @@
 import type { FormFieldDef, FormUnionFieldDef } from "@atscript/ui";
 import { isUnionField, detectUnionVariant, markUnionVariant } from "@atscript/ui";
-import { computed, inject, ref, type ComputedRef, type Ref } from "vue";
-import { CHANGE_HANDLER_KEY, PATH_PREFIX_KEY } from "./internal-keys";
+import { computed, ref, type ComputedRef, type Ref } from "vue";
 import type { TAsComponentProps } from "../components/types";
-import { useFormContext, useInheritedLock } from "./use-form-context";
+import { isLocked, useFormContext } from "./use-form-context";
 
 export interface UseAsUnionReturn {
   unionField: ComputedRef<FormUnionFieldDef | undefined>;
@@ -20,13 +19,9 @@ export interface UseAsUnionReturn {
  * own or a parent's (as `useAsArray`) — keeps its variant: `changeVariant` does nothing.
  */
 export function useAsUnion(props: TAsComponentProps): UseAsUnionReturn {
-  const unionPath = inject(
-    PATH_PREFIX_KEY,
-    computed(() => ""),
-  );
-  const { emptyValueOf } = useFormContext("useAsUnion");
-  const handleChange = inject(CHANGE_HANDLER_KEY, () => {});
-  const locked = useInheritedLock();
+  const { form, scope, pathPrefix, emptyValueOf } = useFormContext("useAsUnion");
+  const handleChange = form.change;
+  const locked = isLocked(scope);
 
   const unionField = computed(() =>
     props.field && isUnionField(props.field) ? (props.field as FormUnionFieldDef) : undefined,
@@ -73,7 +68,7 @@ export function useAsUnion(props: TAsComponentProps): UseAsUnionReturn {
       markUnionVariant(value, newIndex);
       props.model.value = value;
     }
-    handleChange("union-switch", unionPath.value, props.model?.value);
+    handleChange("union-switch", pathPrefix.value, props.model?.value);
   }
 
   // Treat both undefined and null as "unset" — DB-roundtripped null (SQL NULL) must render the empty-state placeholder, not the variant picker.

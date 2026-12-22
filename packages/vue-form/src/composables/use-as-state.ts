@@ -12,7 +12,7 @@ import {
 } from "vue";
 import { displayValue, type ClientFactory } from "@atscript/ui";
 import { FORM_CONTEXT_KEY, FORM_DATA_KEY, FORM_STATE_KEY } from "./internal-keys";
-import type { TAsFormError, TFormFieldRegistration, TFormState } from "./types";
+import type { TAsFormError, TFormFieldRegistration, TFormState } from "@atscript/ui-core/form";
 import { useAsTexts } from "./use-as-locale";
 import { CLIENT_FACTORY_KEY } from "./use-as-value-help";
 import { useValueHelpTexts } from "./use-value-help-texts";

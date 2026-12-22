@@ -1,7 +1,6 @@
 import type { FormFieldDef } from "@atscript/ui";
-import { computed, inject, type ComputedRef } from "vue";
-import { CHANGE_HANDLER_KEY } from "./internal-keys";
-import { useFormContext, useInheritedLock } from "./use-form-context";
+import { computed, type ComputedRef } from "vue";
+import { isLocked, useFormContext } from "./use-form-context";
 
 export interface UseAsOptionalFieldReturn {
   /** Whether the field is declared optional in its atscript type. */
@@ -23,9 +22,10 @@ export interface UseAsOptionalFieldReturn {
  * `<AsField>` for the field.
  */
 export function useAsOptionalField(field: FormFieldDef): UseAsOptionalFieldReturn {
-  const { buildPath, getByPath, setByPath, emptyValueOf } = useFormContext("useAsOptionalField");
-  const handleChange = inject(CHANGE_HANDLER_KEY, () => {});
-  const locked = useInheritedLock();
+  const { form, scope, buildPath, getByPath, setByPath, emptyValueOf } =
+    useFormContext("useAsOptionalField");
+  const handleChange = form.change;
+  const locked = isLocked(scope);
 
   const enabled = computed(() => getByPath(buildPath(field.path)) != null);
 

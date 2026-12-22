@@ -1,3 +1,4 @@
+export type { FieldScope, Flag, FormHandle, MaybeFormHandle } from "./form/context";
 export { createAsFormDef } from "./form/create-as-form-def";
 export { createDateInput, type UseAsDateOptions, type UseAsDateReturn } from "./form/date-input";
 export {
@@ -23,3 +24,13 @@ export {
   type NumberFormat,
   type TypedNumber,
 } from "./form/typed-number";
+export type {
+  TAsChangeType,
+  TAsFormError,
+  TAsHiddenError,
+  TFormDisplayTextOptions,
+  TFormFieldCallbacks,
+  TFormFieldRegistration,
+  TFormRule,
+  TFormState,
+} from "./form/types";

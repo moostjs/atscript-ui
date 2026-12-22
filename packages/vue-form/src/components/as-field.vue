@@ -72,9 +72,9 @@ import {
   type TFormAction,
 } from "@atscript/ui";
 import { fieldDisplayText } from "../composables/use-as-data";
+import type { Flag } from "@atscript/ui-core/form";
 import { useAsValueHelpOptions } from "../composables/use-as-value-help-options";
 import { useAsLocale, useAsTexts } from "../composables/use-as-locale";
-import { useAsModelTexts } from "../composables/use-as-model-texts";
 import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
 import {
   computed,
@@ -88,12 +88,10 @@ import {
 } from "vue";
 import {
   ACTION_HANDLER_KEY,
-  CHANGE_HANDLER_KEY,
   COMPONENTS_KEY,
   DISMISS_EXTERNAL_AT_KEY,
   ERRORS_KEY,
   FORM_NORMALIZED_DATA_KEY,
-  FORM_OPTIONAL_KEY,
   HIDDEN_KEY,
   HIDE_ROOT_TITLE_KEY,
   LEVEL_KEY,
@@ -118,19 +116,15 @@ const components = inject(COMPONENTS_KEY);
 const errors = inject(ERRORS_KEY);
 const hideRootTitle = inject(HIDE_ROOT_TITLE_KEY, false);
 const handleAction = inject(ACTION_HANDLER_KEY, () => {});
-const handleChange = inject(CHANGE_HANDLER_KEY, () => {});
 const dismissExternalAt = inject(DISMISS_EXTERNAL_AT_KEY, () => {});
 const normalizedFormData = inject(FORM_NORMALIZED_DATA_KEY, undefined);
 // The app's UI texts: everything this field words (boolean labels, fallbacks)
 // is worded with them, so a server render matches the client's.
 const { t } = useAsTexts();
-// The model's own texts (label, hint, prefix, option labels, …) are translated with the app's `t`
-// too, unless the form's schema was served translated. Read where a text is shown, so a locale
-// switch re-renders it.
-const modelT = useAsModelTexts();
-
 // ── Form context ────────────────────────────────────────────
 const {
+  form,
+  scope: position,
   formState,
   rootFormData,
   formContext,
@@ -140,6 +134,11 @@ const {
   setByPath,
   buildScope,
 } = useFormContext<TFormData, TFormContext>("AsField");
+const handleChange = form.change;
+// The model's own texts (label, hint, prefix, option labels, …) are translated with the app's `t`
+// too, unless the form's schema was served translated. Read where a text is shown, so a locale
+// switch re-renders it.
+const { modelT } = form;
 const absolutePath = joinPath(() => props.field.path);
 
 // ── Structured field detection ──────────────────────────────
@@ -189,7 +188,6 @@ function maybeComputed<T>(
   return isDynamic ? computed(dynamicFn) : staticVal;
 }
 
-type Flag = boolean | ComputedRef<boolean>;
 // `own || inherited` — static whenever both are.
 function orFlag(own: Flag, inherited: Flag | undefined): Flag {
   if (own === true || !inherited) return own;
@@ -338,9 +336,8 @@ const gridClasses = buildGridClasses(
   ),
 );
 
-const formOptional = inject(FORM_OPTIONAL_KEY, undefined);
 // Write-only on an edit form: an empty input keeps the stored value.
-const kept = formOptional?.kept.value.has(absolutePath.value) === true;
+const kept = form.optional.kept.value.has(absolutePath.value) === true;
 
 // ── Cached validator (created once per field) ────────────────
 const formValidate = createFieldValidator(prop, {
@@ -364,11 +361,10 @@ function setModel(value: unknown) {
 const { toggle: toggleOptional } = useAsOptionalField(props.field);
 
 // ── Optional mode + emptied value (static per mount) ──
-// Outside `<AsForm>`: the app-wide mode and create-form semantics.
 const optionalMode = props.field.prop.optional
-  ? resolveOptionalMode(props.field, formOptional?.mode.value)
+  ? resolveOptionalMode(props.field, form.optional.mode.value)
   : undefined;
-const emptyOpts = { mode: optionalMode, edit: formOptional?.edit.value, kept };
+const emptyOpts = { mode: optionalMode, edit: form.optional.edit.value, kept };
 const emptied = emptiedValue(props.field, emptyOpts);
 
 // ── Component resolution ────────────────────────────────────
@@ -614,7 +610,7 @@ if (props.field.allStatic) {
 // through them either. The field shows `own || inherited` and hands it on to
 // the fields inside it. Its own flag alone still drives `@ui.form.fn.value`'s
 // read-only write-back and the fn scope's `entry`: a lock never writes data.
-const parentLock = inject(LOCK_KEY, undefined);
+const { lock: parentLock } = position;
 const shownDisabled = orFlag(disabled, parentLock?.disabled);
 const shownReadonly = orFlag(readonly, parentLock?.readonly);
 if (isStructured || isUnion) {
@@ -626,7 +622,7 @@ if (isStructured || isUnion) {
 // reads the flag). Provided where its own flag can be set; elsewhere the
 // enclosing field's reaches through. The field's own rule, the form
 // validator's verdict, still runs: the form's banner shows its error.
-const shownHidden = orFlag(hidden, inject(HIDDEN_KEY, undefined));
+const shownHidden = orFlag(hidden, position.hidden);
 if (hidden !== false) provide(HIDDEN_KEY, shownHidden);
 
 // ── Required marker (`isFieldRequired`) ──────

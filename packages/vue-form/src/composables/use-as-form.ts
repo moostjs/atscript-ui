@@ -66,7 +66,13 @@ import {
   ROOT_DATA_KEY,
   TYPES_KEY,
 } from "./internal-keys";
-import { createAsFormPatch, type AsFormPatchHandle } from "@atscript/ui-core/form";
+import {
+  createAsFormPatch,
+  type AsFormPatchHandle,
+  type TAsFormError,
+  type TAsHiddenError,
+  type TFormState,
+} from "@atscript/ui-core/form";
 import {
   DESCENDANT_ERROR_COUNTS_KEY,
   provideAsNestedSectionsStore,
@@ -79,7 +85,6 @@ import { emptyScope } from "./use-as-field-scope";
 import { useAsState } from "./use-as-state";
 import { fieldDisplayText, type UseAsDataReturn } from "./use-as-data";
 import { useAsTexts } from "./use-as-locale";
-import type { TAsFormError, TAsHiddenError, TFormState } from "./types";
 import type { TAsChangeType, TAsComponentProps, TAsTypeComponents } from "../components/types";
 
 /**

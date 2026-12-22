@@ -7,11 +7,15 @@ import {
   joinPath as _joinPath,
   setByPath as _setByPath,
 } from "@atscript/ui";
-import type { TFormState } from "./types";
+import type { FieldScope, FormHandle, MaybeFormHandle, TFormState } from "@atscript/ui-core/form";
 import { computed, inject, provide, unref, type ComputedRef } from "vue";
 import {
+  CHANGE_HANDLER_KEY,
   FORM_CONTEXT_KEY,
+  FORM_OPTIONAL_KEY,
+  FORM_PATCH_KEY,
   FORM_STATE_KEY,
+  HIDDEN_KEY,
   LOCK_KEY,
   PATH_PREFIX_KEY,
   ROOT_DATA_KEY,
@@ -19,38 +23,59 @@ import {
 } from "./internal-keys";
 import type { TAsUnionContext } from "../components/types";
 import { useAsTexts } from "./use-as-locale";
+import { useAsModelTexts } from "./use-as-model-texts";
 
 const EMPTY_PREFIX = computed(() => "");
 
+/** The form around the caller, put together from the injection keys; outside a form, its texts alone. */
+export function useFormHandle(): MaybeFormHandle {
+  return {
+    state: inject(FORM_STATE_KEY, undefined),
+    data: inject(ROOT_DATA_KEY, undefined),
+    context: inject(FORM_CONTEXT_KEY, undefined),
+    change: inject(CHANGE_HANDLER_KEY, undefined),
+    optional: inject(FORM_OPTIONAL_KEY, undefined),
+    // Absent when `track-changes` is off: `useAsFormPatch()` would throw.
+    patch: inject(FORM_PATCH_KEY, undefined),
+    t: useAsTexts().t,
+    modelT: useAsModelTexts(),
+  };
+}
+
+/** The caller's position in the form's tree. */
+export function useFieldScope(): FieldScope {
+  return {
+    path: inject(PATH_PREFIX_KEY, EMPTY_PREFIX),
+    lock: inject(LOCK_KEY, undefined),
+    hidden: inject(HIDDEN_KEY, undefined),
+  };
+}
+
 /**
- * Unified injection composable for as-* components. Consolidates form
- * state, root data, and path prefix into a single call with shared
- * helpers.
+ * The form context of an as-* component: the form, its position, and helpers over both.
+ * Throws outside a form.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function useFormContext<TFormData = any, TFormContext = any>(componentName: string) {
-  // ── Form state (with throw guard) ─────────────────────────
-  const _formState = inject(FORM_STATE_KEY);
-  if (!_formState) {
+  const maybeForm = useFormHandle();
+  if (!maybeForm.state) {
     throw new Error(`${componentName} must be used inside an AsForm component`);
   }
-  const formState: TFormState = _formState;
-
-  // ── Root form data ─────────────────────────────────────────
-  const rootData = inject(ROOT_DATA_KEY) as ComputedRef<TFormData> | undefined;
-  if (!rootData) {
+  if (!maybeForm.data) {
     throw new Error(`${componentName} must be used inside an AsForm component (missing root data)`);
   }
+  const form = maybeForm as FormHandle;
+  const scope = useFieldScope();
+  const formState: TFormState = form.state;
+  const rootData = form.data as ComputedRef<TFormData>;
   const rootFormData = () => rootData.value as Record<string, unknown>;
 
   // ── Path prefix ───────────────────────────────────────────
-  const pathPrefix = inject(PATH_PREFIX_KEY, EMPTY_PREFIX);
+  const pathPrefix = scope.path;
 
-  // ── Form context (separate injection — decoupled from formState) ──
-  const _formContext = inject(FORM_CONTEXT_KEY) as
-    | ComputedRef<TFormContext | undefined>
-    | undefined;
-  const formContext = computed(() => (_formContext?.value ?? {}) as Record<string, unknown>);
+  // ── Form context ──────────────────────────────────────────
+  const context = form.context as ComputedRef<TFormContext | undefined>;
+  const formContext = computed(() => (context.value ?? {}) as Record<string, unknown>);
 
   // ── Path-join utility (reactive — returns ComputedRef) ────
   function joinPath(segment: string | (() => string)): ComputedRef<string> {
@@ -90,13 +115,15 @@ export function useFormContext<TFormData = any, TFormContext = any>(componentNam
 
   // ── Scope builder ───────────────────────────────────────────
   // `t`: the app's texts (fns translate with it; their text results too).
-  const { t } = useAsTexts();
+  const { t } = form;
   function buildScope(v?: unknown, entry?: TFieldEvaluated): TFnScope {
     const rd = rootFormData();
     return { v, data: rd.value as Record<string, unknown>, context: formContext.value, entry, t };
   }
 
   return {
+    form,
+    scope,
     formState,
     rootFormData,
     pathPrefix,
@@ -124,12 +151,11 @@ export function useAsUnionVariant(): TAsUnionContext | undefined {
 }
 
 /**
- * Whether the structured field being rendered is locked — disabled or read-only,
+ * Whether the position is locked: the structured field being rendered — disabled or read-only,
  * its own or an ancestor's: the state `<AsField>` hands to the fields inside a
  * structured field. Its value cannot change through it: the one lock reader of
  * `useAsArray`, `useAsTuple`, `useAsUnion` and `useAsOptionalField`.
  */
-export function useInheritedLock(): ComputedRef<boolean> {
-  const lock = inject(LOCK_KEY, undefined);
+export function isLocked({ lock }: FieldScope): ComputedRef<boolean> {
   return computed(() => !!lock && (unref(lock.disabled) || unref(lock.readonly)));
 }

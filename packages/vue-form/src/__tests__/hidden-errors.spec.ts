@@ -8,7 +8,7 @@ import { defineComponent, h, nextTick, reactive } from "vue";
 import AsForm from "../components/as-form.vue";
 import type { AsFormExposed } from "../components/types";
 import { createDefaultTypes } from "../composables/create-default-types";
-import type { TAsHiddenError } from "../composables/types";
+import type { TAsHiddenError } from "@atscript/ui-core/form";
 import { useAsForm } from "../composables/use-as-form";
 import { fieldOf, mountForm } from "./helpers";
 import { HiddenErrorsForm } from "./fixtures/hidden-errors.as";

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { defineComponent, ref } from "vue";
 import { useAsState, type TValidatedRegistration } from "../composables/use-as-state";
-import type { TFormFieldRegistration } from "../composables/types";
+import type { TFormFieldRegistration } from "@atscript/ui-core/form";
 
 // Helper to run useAsState inside a component (provide requires setup context)
 function setupFormState(opts?: Record<string, unknown>) {

@@ -8,16 +8,10 @@ import {
   type ComputedRef,
   type WritableComputedRef,
 } from "vue";
-import {
-  FORM_CONTEXT_KEY,
-  FORM_DATA_KEY,
-  FORM_PATCH_KEY,
-  FORM_STATE_KEY,
-  HIDDEN_KEY,
-} from "./internal-keys";
-import type { TFormRule } from "./types";
+import { FORM_DATA_KEY } from "./internal-keys";
+import type { TFormRule } from "@atscript/ui-core/form";
 import type { TValidatedRegistration } from "./use-as-state";
-import { useAsTexts } from "./use-as-locale";
+import { useFieldScope, useFormHandle } from "./use-form-context";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface UseAsFieldOptions<TValue = any, TFormData = any, TContext = any> {
@@ -89,20 +83,11 @@ function fieldState<TValue = any, TFormData = any, TContext = any>(
 ): UseAsFieldReturn<TValue> {
   // A control's rules never run under a hidden field (its own flag or an
   // enclosing field's); `<AsField>`'s own verdict (`validated`) still does.
-  const hidden = validated ? undefined : inject(HIDDEN_KEY, undefined);
-  // None outside a form: read with a default, as Vue warns "injection not found" without one.
-  const formState = inject(FORM_STATE_KEY, undefined);
-  const formData = inject(FORM_DATA_KEY, undefined) as
-    | ComputedRef<TFormData | undefined>
-    | undefined;
-  const formContext = inject(FORM_CONTEXT_KEY, undefined) as
-    | ComputedRef<TContext | undefined>
-    | undefined;
-  // OPTIONAL inject — absent when `track-changes` is off. Must NOT use
-  // `useAsFormPatch()` here (it THROWS when tracking is disabled); a plain
-  // `inject(..., undefined)` keeps OFF a silent, zero-cost "never dirty".
-  const patch = inject(FORM_PATCH_KEY, undefined);
-  const { t } = useAsTexts();
+  const hidden = validated ? undefined : useFieldScope().hidden;
+  // Outside a form without a state: the field then validates on its own.
+  const { state: formState, context: formContext, patch, t } = useFormHandle();
+  // The data `useAsState` was given: a root of its own (without `useAsForm`) has no other.
+  const formData = inject(FORM_DATA_KEY, undefined);
 
   const id = Symbol("form-field");
   const submitError = ref<string>();

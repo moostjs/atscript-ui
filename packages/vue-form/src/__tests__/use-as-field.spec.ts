@@ -3,7 +3,7 @@ import { mount } from "@vue/test-utils";
 import { computed, defineComponent, h, nextTick, provide, reactive, ref, type Ref } from "vue";
 import { FORM_CONTEXT_KEY, FORM_DATA_KEY, FORM_STATE_KEY } from "../composables/internal-keys";
 import { useAsField } from "../composables/use-as-field";
-import type { TFormFieldRegistration, TFormState } from "../composables/types";
+import type { TFormFieldRegistration, TFormState } from "@atscript/ui-core/form";
 
 /**
  * Sets up useAsField inside a child component whose *parent* provides

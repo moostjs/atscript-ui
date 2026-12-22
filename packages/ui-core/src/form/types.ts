@@ -91,3 +91,13 @@ export interface TFormDisplayTextOptions {
   /** The field's `@ui.valueLabel` sibling: its text and arrangement. */
   siblingText?: DisplayValueOptions["siblingText"];
 }
+
+/**
+ * Discriminated type for the `change` event emitted by `AsForm`.
+ *
+ * - `'update'` — leaf field value committed (blur)
+ * - `'array-add'` — array item added
+ * - `'array-remove'` — array item removed
+ * - `'union-switch'` — union variant switched
+ */
+export type TAsChangeType = "update" | "array-add" | "array-remove" | "union-switch";

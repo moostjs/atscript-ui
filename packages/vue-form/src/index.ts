@@ -201,4 +201,4 @@ export type {
   TFormRule,
   TFormFieldCallbacks,
   TFormFieldRegistration,
-} from "./composables/types";
+} from "@atscript/ui-core/form";

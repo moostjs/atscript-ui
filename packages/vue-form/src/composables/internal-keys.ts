@@ -1,8 +1,7 @@
 import type { TOptionalMode, UserTextT } from "@atscript/ui";
 import type { Component, ComputedRef, InjectionKey } from "vue";
 import type { TAsChangeType, TAsUnionContext } from "../components/types";
-import type { TFormState } from "./types";
-import type { AsFormPatchHandle } from "@atscript/ui-core/form";
+import type { AsFormPatchHandle, TFormState } from "@atscript/ui-core/form";
 import type { AsNestedSectionsStore } from "./use-as-nested-sections-store";
 
 /**
@@ -31,7 +30,7 @@ import type { AsNestedSectionsStore } from "./use-as-nested-sections-store";
 //     useAsField / useAsState / useAsUnionVariant (and via the
 //     internal-only useFormContext); no standalone reader yet.
 //   LOCK_KEY -> consumed by AsField (it reaches components as their
-//     `disabled` / `readonly` props) and, through useInheritedLock, by
+//     `disabled` / `readonly` props) and, through isLocked, by
 //     useAsArray (its default lock), useAsTuple, useAsUnion and
 //     useAsOptionalField.
 //   HIDDEN_KEY -> provided by AsField, consumed by useAsField: the rules a
@@ -40,6 +39,9 @@ import type { AsNestedSectionsStore } from "./use-as-nested-sections-store";
 //   FORM_OPTIONAL_KEY -> useAsData (`optionalMode`, `edit`; useAsValueHelp
 //     reads `edit` there); also read by AsField (it reaches components as
 //     their `optionalMode` / `emptiedValue` props).
+//
+// The form as `@atscript/ui-core` takes it (`FormHandle`, `FieldScope`) is put
+// together from these keys by useFormHandle / useFieldScope.
 //
 // When adding a new key here, also add the matching public reader.
 

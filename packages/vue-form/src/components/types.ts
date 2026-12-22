@@ -278,15 +278,7 @@ export interface TAsComponentEmits<_V = unknown> {
   (e: "action", name: string): void;
 }
 
-/**
- * Discriminated type for the `change` event emitted by `AsForm`.
- *
- * - `'update'` — leaf field value committed (blur)
- * - `'array-add'` — array item added
- * - `'array-remove'` — array item removed
- * - `'union-switch'` — union variant switched
- */
-export type TAsChangeType = "update" | "array-add" | "array-remove" | "union-switch";
+export type { TAsChangeType } from "@atscript/ui-core/form";
 
 /**
  * Type-to-component map for `AsForm`. Lists the built-in field types and

@@ -12,7 +12,7 @@ import {
   FORM_STATE_KEY,
 } from "../composables/internal-keys";
 import type { AsFormPatchHandle } from "../composables/use-as-form-patch";
-import type { TFormState } from "../composables/types";
+import type { TFormState } from "@atscript/ui-core/form";
 import { createDefaultTypes } from "../composables/create-default-types";
 import { mountForm } from "./helpers";
 
