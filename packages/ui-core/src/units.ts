@@ -3,6 +3,9 @@ import { watch, type WatchOptions, type WatchSource, type Unit } from "./reactiv
 /**
  * A `watch` that can start later, stop, and start again: `start()` handles what changed since
  * the creation or the last stop, then watches. Several sources are compared one by one.
+ *
+ * In a server render `start()` does nothing, as a `watch` there: no computed is cached past a
+ * change, so one that builds a new object each time would look changed since the creation.
  */
 export function createWatcher<const T extends readonly unknown[]>(
   sources: { [K in keyof T]: WatchSource<T[K]> },
@@ -22,6 +25,7 @@ export function createWatcher(
   let seen: unknown = Array.isArray(source) ? source.map(read) : read(source);
   return {
     start() {
+      if (!setsWatchers()) return () => {};
       let starting = true;
       return watch(
         source,
@@ -36,6 +40,18 @@ export function createWatcher(
       );
     },
   };
+}
+
+/** Whether a `watch` set here watches: in a server render Vue sets none and reads no source. */
+function setsWatchers(): boolean {
+  let reads = false;
+  watch(
+    () => {
+      reads = true;
+    },
+    () => {},
+  )();
+  return reads;
 }
 
 function read(source: WatchSource<unknown>): unknown {
