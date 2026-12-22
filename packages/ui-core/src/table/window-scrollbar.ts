@@ -93,8 +93,10 @@ export function createWindowScrollbar(opts: WindowScrollbarOptions): WindowScrol
     },
     onThumbPointerEnd(event) {
       if (!drag) return;
-      (event.currentTarget as HTMLElement).releasePointerCapture?.(drag.pointerId);
+      const { pointerId } = drag;
+      // First: the release throws when the browser has taken the pointer back already.
       endDrag();
+      (event.currentTarget as HTMLElement).releasePointerCapture?.(pointerId);
     },
     onTrackClick(event) {
       const rect = opts.track.value?.getBoundingClientRect();

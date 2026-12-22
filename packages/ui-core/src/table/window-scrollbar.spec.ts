@@ -77,6 +77,20 @@ describe("createWindowScrollbar", () => {
     expect(frames.waiting.size).toBe(0);
   });
 
+  it("a pointer the browser has taken back ends the drag too", () => {
+    const { bar } = setup();
+    bar.start();
+    bar.onThumbPointerDown(pointer(10));
+    const end = pointer(10);
+    (end.currentTarget as HTMLElement).releasePointerCapture = () => {
+      throw new DOMException("no active pointer", "NotFoundError");
+    };
+    expect(() => bar.onThumbPointerEnd(end)).toThrow();
+    expect(bar.dragging.value).toBe(false);
+    bar.onThumbPointerMove(pointer(90));
+    expect(frames.waiting.size).toBe(0);
+  });
+
   it("a press on the track moves one viewport towards it", () => {
     const { bar, topIndex } = setup();
     bar.start();
