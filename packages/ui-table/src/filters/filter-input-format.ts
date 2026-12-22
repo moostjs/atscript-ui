@@ -72,6 +72,8 @@ export function parseFilterInput(
  * values are checked against the column's storage (`valueKind`): a date column
  * takes the temporal grammar, a boolean column `true` / `false`, an integer
  * column integers; anything else returns `undefined`, so no request is sent.
+ * Plain text is an exact value (`NL` as `=NL`) where the column offers no
+ * `contains`.
  * On a column with `options` (a literal union or a boolean), text that is an
  * option's label or key (case-insensitive) is that option's value: `Active` →
  * `eq true`, `!=Active` → `ne true`.
@@ -81,14 +83,11 @@ export function parseColumnFilterInput(
   column: FilterColumnInput,
 ): FilterCondition | undefined {
   const spec = columnFilter(column);
-  // The kind's own default, not the column's fallback: an operator the column does not offer is no filter.
-  return parseInput(
-    text,
-    spec.coerce,
-    defaultConditionOf(spec.kind),
-    spec.conditions,
-    optionMatcher(column.options),
-  );
+  // The kind's own default, or `eq` on a column that takes only exact values — unless it
+  // lists its values (`options`). Never another operator the column happens to offer.
+  let fallback = defaultConditionOf(spec.kind);
+  if (!spec.conditions.includes(fallback) && !column.options?.length) fallback = "eq";
+  return parseInput(text, spec.coerce, fallback, spec.conditions, optionMatcher(column.options));
 }
 
 function parseInput(

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { FilterExpr } from "@uniqu/core";
 import { filtersToUniqueryFilter } from "./filters-to-uniquery";
 import { uniqueryFilterToFieldFilters, type UnsupportedFilter } from "./uniquery-to-filters";
-import type { FieldFilters } from "./filter-types";
+import type { FieldFilters, FilterCondition, FilterConditionType } from "./filter-types";
+import { stateToUrlQueryString, urlQueryStringToState } from "../query/url-query";
 
 /** Decode with a collecting handler, so a test sees exactly what was reported. */
 function decode(expr: FilterExpr, knownFields?: string[]) {
@@ -259,6 +260,84 @@ describe("uniqueryFilterToFieldFilters — reporting", () => {
       expect(filtersToUniqueryFilter(decoded)).toEqual(encoded);
     } finally {
       warn.mockRestore();
+    }
+  });
+});
+
+describe("uniqueryFilterToFieldFilters — $regex", () => {
+  const regexOf = (pattern: string) => decode({ name: { $regex: pattern } }).filters.name;
+
+  // WHY: the ends anchor also matched an escaped `\\$`: contains "US$" came back from a shared link
+  // as ends "US\\" and matched nothing.
+  it.each([
+    ["contains", "US$"],
+    ["contains", "$"],
+    ["contains", "^a"],
+    ["contains", "a\\"],
+    ["starts", "US$"],
+    ["ends", "^a"],
+    ["ends", "a\\"],
+    ["ends", "$"],
+  ] as const)("%s %j decodes as written", (type, text) => {
+    const cond = { type, value: [text] };
+    const encoded = filtersToUniqueryFilter({ name: [cond] })!;
+    expect(decode(encoded).filters).toEqual({ name: [cond] });
+  });
+
+  // WHY: a real pattern was read as literal text (`/foo|bar/i` → contains "foo|bar").
+  it.each([
+    "/foo|bar/i",
+    "/^a.*b/i",
+    "/^abc$/i",
+    "/a\\d+/i",
+    "/^/i",
+    "/$/i",
+    "//i",
+    "/abc/",
+    "^abc",
+  ])("the pattern %s stays a regex condition", (pattern) => {
+    expect(regexOf(pattern)).toEqual([{ type: "regex", value: [pattern] }]);
+  });
+
+  it("any condition survives the URL: the same query, and the same text condition", () => {
+    // Seeded, so a failure repeats.
+    let seed = 20261221;
+    const rnd = (n: number) => {
+      seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
+      return (seed >> 8) % n;
+    };
+    const ALPHABET = [
+      ..."ab1 $^\\/.*+?()[]{}|'\"&=,~!<>%#-_:;@\n\té✓",
+      "\\$",
+      "/i",
+      "null",
+      "true",
+    ];
+    const text = () =>
+      Array.from({ length: 1 + rnd(6) }, () => ALPHABET[rnd(ALPHABET.length)]).join("");
+    const number = () => (rnd(20_000) - 10_000) / [1, 10, 100][rnd(3)]!;
+    const value = () => (rnd(4) === 0 ? number() : text());
+    const TYPES: FilterConditionType[] = [
+      ...(["eq", "ne", "gt", "gte", "lt", "lte", "bw", "null", "notNull"] as const),
+      ...(["contains", "starts", "ends", "regex"] as const),
+    ];
+    for (let i = 0; i < 6000; i++) {
+      const type = TYPES[i % TYPES.length]!;
+      const cond: FilterCondition =
+        type === "null" || type === "notNull"
+          ? { type, value: [] }
+          : type === "bw"
+            ? { type, value: [value(), value()] }
+            : { type, value: [type === "eq" || type === "ne" ? value() : text()] };
+      const filters: FieldFilters = { name: [cond] };
+      const url = stateToUrlQueryString({ filters, sorters: [] }, { defaultItemsPerPage: 20 });
+      const back = urlQueryStringToState(url, { knownFields: ["name"] });
+      const seen = JSON.stringify({ cond, url });
+      expect(back.unsupported, seen).toBeUndefined();
+      expect(filtersToUniqueryFilter(back.filters!), seen).toEqual(
+        filtersToUniqueryFilter(filters),
+      );
+      if (type !== "regex") expect(back.filters, seen).toEqual(filters);
     }
   });
 });

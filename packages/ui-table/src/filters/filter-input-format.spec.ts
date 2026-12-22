@@ -401,3 +401,42 @@ describe("parseColumnFilterInput — an option's label stands for its value (0.1
     expect(parseColumnFilterInput("A", cased)).toEqual({ type: "eq", value: ["A"] });
   });
 });
+
+// WHY: the kind's default (`contains`) is not offered on a column that takes only exact values, so
+// plain text and Enter did nothing — only `=NL` worked.
+describe("parseColumnFilterInput — a column that takes only exact values", () => {
+  const exact = {
+    type: "text",
+    valueKind: "string" as const,
+    nullable: true,
+    filterable: true,
+    filterOps: ["$eq", "$in"],
+  };
+
+  it("plain text is an exact value, as with `=`", () => {
+    expect(parseColumnFilterInput("NL", exact)).toEqual({ type: "eq", value: ["NL"] });
+    expect(parseColumnFilterInput(" NL ", exact)).toEqual(parseColumnFilterInput("=NL", exact));
+  });
+
+  it("an operator it does not offer stays no filter", () => {
+    for (const text of ["NL*", "*NL*", ">5", "!=NL", "/NL/", "a...b", "<empty>"]) {
+      expect(parseColumnFilterInput(text, exact), text).toBeUndefined();
+    }
+  });
+
+  it("with options: a label or key only", () => {
+    const status = { ...exact, options: [{ key: "open", label: "Open", value: "open" }] };
+    expect(parseColumnFilterInput("Open", status)).toEqual({ type: "eq", value: ["open"] });
+    expect(parseColumnFilterInput("foo", status)).toBeUndefined();
+  });
+
+  it("an existence-only column takes no text", () => {
+    const json = { ...exact, filterable: false, filterOps: ["$exists"] };
+    expect(parseColumnFilterInput("NL", json)).toBeUndefined();
+  });
+
+  it("a column that offers the pattern keeps it", () => {
+    const { filterOps: _, ...text } = exact;
+    expect(parseColumnFilterInput("NL", text)).toEqual({ type: "contains", value: ["NL"] });
+  });
+});

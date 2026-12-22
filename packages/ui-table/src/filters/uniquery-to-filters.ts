@@ -1,7 +1,7 @@
 import { DEV } from "@atscript/ui";
 import { hasRelationOp, isLogicalKey, type FilterExpr } from "@uniqu/core";
 import type { FieldFilters, FilterCondition, FilterConditionType } from "./filter-types";
-import { unescapeRegex } from "./escape-regex";
+import { escapeRegex, unescapeRegex } from "./escape-regex";
 import { isExclusionType } from "./filters-to-uniquery";
 import { buildUrl } from "@uniqu/url/builder";
 
@@ -99,28 +99,31 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 // Wire format the encoder emits — `/<body>/<flags>`. `s` flag treats `.` as
 // matching newlines (load-bearing: filter values may contain literal newlines).
 const REGEX_LITERAL = /^\/(.*)\/([a-z]*)$/s;
-const STARTS_ANCHOR = /^\^(.+)$/s;
-const ENDS_ANCHOR = /^(.+)\$$/s;
+
+/** The text `source` is {@link escapeRegex} of; `undefined` when it is a real pattern (or empty). */
+function literalText(source: string): string | undefined {
+  const text = unescapeRegex(source);
+  return text !== "" && escapeRegex(text) === source ? text : undefined;
+}
 
 /**
  * Decode a `$regex` value into a contains/starts/ends/regex `FilterCondition`.
- * The encoder emits case-insensitive `/…/i` wrappers for contains/starts/ends
- * shortcuts; round-trip those back. Anything else falls through as a literal
- * `regex` condition.
+ * The encoder emits case-insensitive `/…/i` wrappers around an escaped text for
+ * contains/starts/ends; only a body that re-encodes to itself is read back as
+ * one. Anything else — a hand-written pattern — stays a `regex` condition.
  */
 function regexToCondition(raw: unknown): FilterCondition | null {
   if (raw instanceof RegExp) raw = raw.toString();
   if (typeof raw !== "string") return null;
   const m = REGEX_LITERAL.exec(raw);
-  if (!m) return { type: "regex", value: [raw] };
-  const body = m[1];
-  const flags = m[2];
-  if (flags === "i") {
-    const startsM = STARTS_ANCHOR.exec(body);
-    if (startsM) return { type: "starts", value: [unescapeRegex(startsM[1])] };
-    const endsM = ENDS_ANCHOR.exec(body);
-    if (endsM) return { type: "ends", value: [unescapeRegex(endsM[1])] };
-    return { type: "contains", value: [unescapeRegex(body)] };
+  if (m?.[2] === "i") {
+    const body = m[1];
+    let text = literalText(body);
+    if (text !== undefined) return { type: "contains", value: [text] };
+    if (body.startsWith("^")) text = literalText(body.slice(1));
+    if (text !== undefined) return { type: "starts", value: [text] };
+    if (body.endsWith("$")) text = literalText(body.slice(0, -1));
+    if (text !== undefined) return { type: "ends", value: [text] };
   }
   return { type: "regex", value: [raw] };
 }
