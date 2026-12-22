@@ -672,8 +672,8 @@ export function createPresetState(opts: CreatePresetStateOptions): {
   function persistDraft(): void {
     if (!opts.draftHandle || !opts.persistDrafts) return;
     // Stopped as a scope: a write already on its way still lands.
-    draftScope = effectScope(true);
-    draftScope.run(() =>
+    const scope = (draftScope = effectScope(true));
+    scope.run(() =>
       opts.draftHandle!.watchAndPersist(
         () => captureSnapshot(),
         () => activeSnapshot.value,
@@ -725,7 +725,10 @@ export function createPresetState(opts: CreatePresetStateOptions): {
     }
     return () => {
       stop?.();
-      draftScope?.stop();
+      // After the pending flush: a change made in the same tick is still saved.
+      const scope = draftScope;
+      draftScope = undefined;
+      if (scope) void nextTick(() => scope.stop());
     };
   }
 

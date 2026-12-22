@@ -290,4 +290,36 @@ describe("a table over an endpoint", () => {
     await settle();
     expect(localStorage).toHaveLength(1);
   });
+
+  // WHY: a handler that changes the view and unmounts the table lost the change.
+  it("saves the draft of a change made in the tick it stops, and nothing later", async () => {
+    const { table } = newTable({
+      preset: { url: PRESETS_URL, tableKey: "items", persistDrafts: true },
+    });
+    const { state } = table;
+    const stop = table.start();
+    await settle();
+    state.sorters.value = [{ field: "id", direction: "asc" }];
+    stop();
+    await settle();
+    expect(localStorage).toHaveLength(1);
+    expect(localStorage.getItem(localStorage.key(0)!)).toContain('"id"');
+
+    localStorage.clear();
+    state.sorters.value = [{ field: "name", direction: "asc" }];
+    await settle();
+    expect(localStorage).toHaveLength(0);
+
+    // Stopped and started again in the tick of a change: it is saved, and so is the next one.
+    const again = table.start();
+    state.sorters.value = [];
+    again();
+    table.start();
+    await settle();
+    expect(localStorage).toHaveLength(1);
+    localStorage.clear();
+    state.sorters.value = [{ field: "id", direction: "asc" }];
+    await settle();
+    expect(localStorage).toHaveLength(1);
+  });
 });
