@@ -343,17 +343,17 @@ client state.
 is built on. They report every change of the token the next request
 sends:
 
-| When                                                                    | `token`                                                 |
-| ----------------------------------------------------------------------- | ------------------------------------------------------- |
-| An answer carries a different `wfs` (refusals too)                      | the new token                                           |
-| An answer carries the same `wfs`                                        | does not fire                                           |
-| The start token (`initialToken`, or the URL's)                          | does not fire                                           |
-| A restart that sends the link                                           | the link: storage cleared on `undefined` holds it again |
-| The run finishes                                                        | `undefined`                                             |
-| An outlet pause whose answer has no `wfs` (an email)                    | `undefined`: not yours to resume                        |
-| An outlet pause whose answer has a `wfs` (in-band)                      | that token                                              |
-| The run [expired](/workflows/client#expired-runs) (`410` with no `wfs`) | `undefined`                                             |
-| Any other refused request with no `wfs`                                 | does not fire                                           |
+| When                                                                    | `token`                          |
+| ----------------------------------------------------------------------- | -------------------------------- |
+| An answer carries a different `wfs` (refusals too)                      | the new token                    |
+| An answer carries the same `wfs`                                        | does not fire                    |
+| The start token (`initialToken`, or the URL's)                          | does not fire                    |
+| A restart that sends the link                                           | the link, so save it again       |
+| The run finishes                                                        | `undefined`                      |
+| An outlet pause whose answer has no `wfs` (an email)                    | `undefined`: not yours to resume |
+| An outlet pause whose answer has a `wfs` (in-band)                      | that token                       |
+| The run [expired](/workflows/client#expired-runs) (`410` with no `wfs`) | `undefined`                      |
+| Any other refused request with no `wfs`                                 | does not fire                    |
 
 To keep the token somewhere else, follow the option's rules. Save the start
 token yourself before the first request, because `@token` doesn't fire for
