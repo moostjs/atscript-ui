@@ -41,6 +41,11 @@ export interface PhonesArrayForm {
     items: PhoneItem[]
 }
 
+/// The add button opens a menu of the variants
+export interface UnionRowsForm {
+    items: (string | number)[]
+}
+
 // ── Tuple fixtures ──
 
 export interface RequiredTupleForm {

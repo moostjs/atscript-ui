@@ -1,8 +1,8 @@
 <script setup lang="ts" generic="TFormData = any, TFormContext = any">
 import { computed, ref, type Component } from "vue";
-import { resetKeepingFocus, useAsBusyFocus } from "../composables/focus-after-toggle";
+import { useAsBusyFocus } from "../composables/focus-after-toggle";
 import { useAsForm, type TAsFormValue } from "../composables/use-as-form";
-import type { TAsFormError, TFormState } from "@atscript/ui-core/form";
+import { resetKeepingFocus, type TAsFormError, type TFormState } from "@atscript/ui-core/form";
 import AsField from "./as-field.vue";
 import AsIterator from "./as-iterator.vue";
 import { useAsTexts } from "../composables/use-as-locale";

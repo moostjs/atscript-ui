@@ -1,4 +1,4 @@
-import { displayValue, type ClientFactory, type UiTexts } from "@atscript/ui";
+import { DEV, displayValue, type ClientFactory, type UiTexts } from "@atscript/ui";
 import { createValueHelpTexts } from "../locale/value-help-texts";
 import {
   computed,
@@ -73,6 +73,20 @@ export interface FormStateOptions {
 /** The state of a form's fields; while started, it follows a changing `firstValidation`. */
 export interface FormState extends UseAsStateReturn, Unit {}
 
+/** In development: the states created and not started, or stopped again. */
+const notStarted = new WeakSet<TFormState>();
+
+/**
+ * Reports, in development and once per form, a field that starts before its form: the form takes
+ * what the data holds at its own start as loaded, so an earlier change would go missing.
+ */
+export function checkFormStarted(state: TFormState, path: string): void {
+  if (!DEV || !notStarted.delete(state)) return;
+  console.error(
+    `[atscript-ui] The field "${path || "(root)"}" started before its form. A change made before the form starts counts as loaded data: it is missing from the form's changes and patch. Call the form's start() first, then those of its fields.`,
+  );
+}
+
 /** The state a form's fields register with: what a submit, a reset and the error counts go through. */
 export function createFormState(opts: FormStateOptions): FormState {
   const fieldsById = new Map<symbol, TValidatedRegistration>();
@@ -123,12 +137,19 @@ export function createFormState(opts: FormStateOptions): FormState {
     displayText,
   });
 
-  // Sync firstValidation from opts (may be a ref)
-  const start = () =>
-    watchEffect(() => {
+  if (DEV) notStarted.add(formState);
+  function start() {
+    notStarted.delete(formState);
+    // Sync firstValidation from opts (may be a ref)
+    const stop = watchEffect(() => {
       const v = toValue(opts.firstValidation) ?? "on-change";
       if (formState.firstValidation !== v) formState.firstValidation = v;
     });
+    return () => {
+      stop();
+      if (DEV) notStarted.add(formState);
+    };
+  }
 
   function clearErrors() {
     formState.firstSubmitHappened = false;

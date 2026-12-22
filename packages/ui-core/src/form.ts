@@ -24,6 +24,18 @@ export {
   type UseAsDateReturn,
 } from "./form/date-input";
 export {
+  createDecimal,
+  type Decimal,
+  type UseAsDecimalOptions,
+  type UseAsDecimalReturn,
+} from "./form/decimal";
+export { createDropdown, type Dropdown } from "./form/dropdown";
+export {
+  createDualInput,
+  type UseAsDualInputOptions,
+  type UseAsDualInputReturn,
+} from "./form/dual-input";
+export {
   createExternalErrors,
   type ExternalErrors,
   type UseAsExternalErrorsOptions,
@@ -33,10 +45,38 @@ export {
   createField,
   type Field,
   type UseAsFieldOptions,
+  type RenderedField,
   type UseAsFieldReturn,
 } from "./form/field";
 export { createFieldAccess, isLocked, type FieldAccess } from "./form/field-access";
+export {
+  createFieldModel,
+  type FieldModel,
+  type FieldModelEnvironment,
+  type FieldModelProps,
+  type FixedFieldProps,
+  type ShownFieldProps,
+} from "./form/field-model";
 export { createFieldData, fieldDisplayText, type UseAsDataReturn } from "./form/field-data";
+export {
+  createEditingHold,
+  createFieldShell,
+  type EditingHold,
+  type FieldShell,
+  type FieldShellProps,
+} from "./form/field-shell";
+export {
+  createBusyFocus,
+  focusFirstAfter,
+  focusNewFocusableAfter,
+  focusQuietly,
+  ignoreHeldEnter,
+  isQuietFocus,
+  removeKeepingFocus,
+  removeRowKeepingFocus,
+  resetKeepingFocus,
+  type RowFocusTargets,
+} from "./form/focus";
 export {
   createAsFormPatch,
   type AsFormPatch,
@@ -50,9 +90,19 @@ export {
   type TFormSubmitValidator,
   type UseAsStateReturn,
 } from "./form/form-state";
+export { createNumber, type UseAsNumberOptions, type UseAsNumberReturn } from "./form/number";
+export { createNumberInput, type NumberInput, type NumberInputOptions } from "./form/number-input";
 export { openingSection, type UseAsOptionalAddFlowOptions } from "./form/optional-add-flow";
 export { createOptionalField, type UseAsOptionalFieldReturn } from "./form/optional-field";
+export { createRefPicker, type RefPicker, type RefPickerProps } from "./form/ref-picker";
+export { createSection, type Section, type SectionProps } from "./form/section";
 export { createNestedSectionsStore, type AsNestedSectionsStore } from "./form/sections-store";
+export {
+  createTriStateCheckbox,
+  type TriStateCheckbox,
+  type UseAsTriStateCheckboxOptions,
+  type UseAsTriStateCheckboxReturn,
+} from "./form/tri-state-checkbox";
 export { createTupleField, type TupleField, type UseAsTupleReturn } from "./form/tuple-field";
 export {
   hasSeparator,
@@ -76,4 +126,13 @@ export type {
   TFormState,
 } from "./form/types";
 export { createUnionField, type UnionFieldProps, type UseAsUnionReturn } from "./form/union-field";
+export {
+  createValueHelp,
+  type UseAsValueHelpOptions,
+  type UseAsValueHelpReturn,
+  type UseAsValueHelpStatus,
+  type ValueHelp,
+  type ValueHelpEnvironment,
+} from "./form/value-help";
+export { createValueHelpOptions, type ValueHelpOptionList } from "./form/value-help-options";
 export type { Unit } from "./reactivity";

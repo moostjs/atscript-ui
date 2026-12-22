@@ -4,25 +4,23 @@ import {
   valueHelpDropdown,
   valueHelpKey,
   type TFormEntryOptions,
-  type ValueHelpInfo,
   soleRow,
 } from "@atscript/ui";
-import { computed, watch, type ComputedRef, type Ref } from "vue";
-import { useAsValueHelp } from "./use-as-value-help";
+import { computed, type ComputedRef, type Unit } from "../reactivity";
+import { createWatcher, startUnits } from "../units";
+import type { FieldScope, MaybeFormHandle } from "./context";
+import {
+  createValueHelp,
+  type UseAsValueHelpOptions,
+  type ValueHelpEnvironment,
+} from "./value-help";
 
-export interface UseAsValueHelpOptionsOptions {
-  info: ValueHelpInfo;
-  model: { value: unknown };
-  onBlur: () => void;
-  /** While it returns `true` (a hidden field) the dictionary is not read. */
-  hidden?: () => boolean;
-}
-
-export interface UseAsValueHelpOptionsReturn {
+/** The options of a field that lists its dictionary; started, they are read (`ValueHelp`). */
+export interface ValueHelpOptionList extends Unit {
   /** The dictionary's rows as options (the current value first when no row holds it). */
   options: ComputedRef<TFormEntryOptions[]>;
   /** The dictionary has more rows than `VALUE_HELP_OPTIONS_CAP`: show the search picker. */
-  overflow: Ref<boolean>;
+  overflow: ComputedRef<boolean>;
   /**
    * Commit a value of the list through the one pick path (`selectItem`, so
    * the binding's fills apply); an empty value clears, as the picker's "×" does.
@@ -45,11 +43,14 @@ const isEmpty = (v: unknown) => v === undefined || v === null || v === "";
  * lists them. A list longer than the cap sets `overflow` (and warns once in
  * development) until a search fits again.
  */
-export function useAsValueHelpOptions(
-  opts: UseAsValueHelpOptionsOptions,
-): UseAsValueHelpOptionsReturn {
-  const { info, model, onBlur, hidden } = opts;
-  const vh = useAsValueHelp({ info, model, onBlur, hidden, limit: VALUE_HELP_OPTIONS_CAP + 1 });
+export function createValueHelpOptions(
+  form: MaybeFormHandle,
+  scope: FieldScope,
+  opts: Pick<UseAsValueHelpOptions, "info" | "model" | "onBlur" | "hidden">,
+  env: ValueHelpEnvironment,
+): ValueHelpOptionList {
+  const { info, model } = opts;
+  const vh = createValueHelp(form, scope, { ...opts, limit: VALUE_HELP_OPTIONS_CAP + 1 }, env);
   /** The dictionary's options; `undefined` past the cap. */
   const listed = computed(() =>
     vh.resolved.value ? valueHelpDropdown(vh.results.value, vh.resolved.value, info) : [],
@@ -57,7 +58,7 @@ export function useAsValueHelpOptions(
   const overflow = computed(() => listed.value === undefined);
 
   // Every read decides: a list narrowed by a host value that fits again is a dropdown again.
-  watch(overflow, (over) => {
+  const warning = createWatcher(overflow, (over) => {
     const key = valueHelpKey(info);
     if (over && DEV && !warned.has(key)) {
       warned.add(key);
@@ -90,5 +91,5 @@ export function useAsValueHelpOptions(
     else vh.commitValue(value);
   }
 
-  return { options, overflow, pick };
+  return { options, overflow, pick, start: () => startUnits([vh, warning]) };
 }

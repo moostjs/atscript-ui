@@ -81,7 +81,7 @@ External deps each package leans on:
 | My own framework binding (React / Solid / Svelte)     | Port from `@atscript/ui` + `@atscript/ui-table`. Re-use `@atscript/ui-styles`' pre-built CSS (`@atscript/ui-styles/css/all`) or the UnoCSS preset.                     |
 | To author a new annotation namespace                  | Read the plugin guide on [atscript.dev](https://atscript.dev). atscript-ui's plugins (`@atscript/ui/plugin`, `@atscript/ui-fns/plugin`) are reference implementations. |
 
-The Vue split (`vue-form` / `vue-table` / `vue-wf`) intentionally mirrors the agnostic split (`ui` / `ui-table`). Every reactive primitive, default component, and resolver wrapper in a `vue-*` package has a corresponding pure-TS piece in the agnostic core. That's what makes the React / Solid port path realistic.
+`@atscript/ui` and `@atscript/ui-table` are plain TypeScript without a framework: the form and table definitions built from `.as` metadata, validation, value help, filters and preset snapshots. The `vue-*` packages add the components and the live state of a form, a table or a workflow, which is built on Vue's reactivity. A binding of your own can use the definitions, the validation and the pre-built CSS as they are; it brings its own state and components.
 
 ## Glossary
 

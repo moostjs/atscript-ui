@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import { isObjectField, type FormObjectFieldDef } from "@atscript/ui";
+import { ignoreHeldEnter } from "@atscript/ui-core/form";
 import type { TAsComponentEmits, TAsComponentProps } from "../types";
 import { useAsUnionVariant } from "../../composables/use-form-context";
 import { useAsOptionalAddFlow } from "../../composables/use-as-optional-add-flow";
@@ -91,6 +92,7 @@ const { t } = useAsTexts();
         :disabled="!canRemove"
         :aria-label="t('UI_REMOVE')"
         :title="t('UI_REMOVE')"
+        @keydown="ignoreHeldEnter"
         @click.stop.prevent="onRemove"
       >
         <span class="as-field-remove-btn-icon" aria-hidden="true" />

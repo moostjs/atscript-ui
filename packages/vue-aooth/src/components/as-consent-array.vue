@@ -7,7 +7,12 @@ import {
   type TAsComponentProps,
 } from "@atscript/vue-form";
 import { fieldText, META_LABEL } from "@atscript/ui";
-import { consentRule } from "../rules";
+import {
+  consentRule,
+  parseConsentText,
+  toggleConsent,
+  type ConsentSegment,
+} from "@atscript/ui-core/aooth";
 import type { AsConsentArrayItem } from "../types";
 
 const props = defineProps<
@@ -81,65 +86,13 @@ function describedBy(item: AsConsentArrayItem): string | undefined {
   return props.error ? undefined : props.ariaDescribedBy;
 }
 
-function commit(id: string, on: boolean) {
-  const current = props.model.value ?? [];
-  if (on) {
-    // Append iff missing — preserves user insertion order. We do NOT
-    // re-sort to match `pendingConsents`: the bound array reflects
-    // the user's actions.
-    if (current.indexOf(id) === -1) {
-      props.model.value = [...current, id];
-    }
-  } else {
-    const next = current.filter((v) => v !== id);
-    if (next.length !== current.length) {
-      props.model.value = next;
-    }
-  }
-}
-
 function onChange(id: string, ev: Event) {
-  commit(id, (ev.target as HTMLInputElement).checked);
+  const current = props.model.value ?? [];
+  const next = toggleConsent(current, id, (ev.target as HTMLInputElement).checked);
+  if (next !== current) props.model.value = next;
 }
 
 const isChecked = (id: string) => (props.model.value ?? []).includes(id);
-
-// Markdown-link parser for consent text. Recognizes `[label](url)` where
-// label has no `]` and url has no `)`. Anchors render only for safe
-// schemes — http(s) and mailto. Anything else falls back to plain
-// bracketed text (failing closed prevents silent stripping of dangerous
-// schemes like `javascript:` while keeping the visible label intact).
-type ConsentSegment =
-  | { kind: "text"; value: string }
-  | { kind: "link"; label: string; href: string };
-
-// `matchAll` clones the regex internally, so module-scope reuse is safe
-// across calls — no `lastIndex` reset needed.
-const MD_LINK_RE = /\[([^\]]+)\]\(([^)]+)\)/g;
-const SAFE_SCHEME_RE = /^(?:https?:\/\/|mailto:)/i;
-
-function parseConsentText(text: string): ConsentSegment[] {
-  const segments: ConsentSegment[] = [];
-  let lastIndex = 0;
-  for (const match of text.matchAll(MD_LINK_RE)) {
-    const [full, label, href] = match;
-    const idx = match.index ?? 0;
-    if (idx > lastIndex) {
-      segments.push({ kind: "text", value: text.slice(lastIndex, idx) });
-    }
-    if (SAFE_SCHEME_RE.test(href)) {
-      segments.push({ kind: "link", label, href });
-    } else {
-      // Unsafe / unknown scheme — fail closed, render the source verbatim.
-      segments.push({ kind: "text", value: full });
-    }
-    lastIndex = idx + full.length;
-  }
-  if (lastIndex < text.length) {
-    segments.push({ kind: "text", value: text.slice(lastIndex) });
-  }
-  return segments;
-}
 
 // Parse once per consent list change instead of on every render — a
 // keystroke that flips a checkbox shouldn't re-run regex over every

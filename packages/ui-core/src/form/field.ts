@@ -8,7 +8,7 @@ import {
 } from "../reactivity";
 import { createWatcher } from "../units";
 import type { FieldScope, MaybeFormHandle } from "./context";
-import type { TValidatedRegistration } from "./form-state";
+import { checkFormStarted, type TValidatedRegistration } from "./form-state";
 import type { TFormRule } from "./types";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -56,10 +56,18 @@ export interface UseAsFieldReturn<TValue = any> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface Field<TValue = any> extends UseAsFieldReturn<TValue>, Unit {}
 
+/** What a rendered field ({@link createFieldModel}) has over one a control registers itself. */
+export interface RenderedField {
+  /** Follows the field's derived value and writes it now; returns the stop. */
+  derive?: () => () => void;
+  /** Called for every edit of the value. */
+  onEdit?: () => void;
+}
+
 /**
  * A field of `form` at `scope`; outside a form (no `form.state`) it validates on its own.
  *
- * `validated`: a field whose one rule is the form validator's verdict on it, which
+ * `rendered`: its one rule is the form validator's verdict on it, which
  * a submit running that validator has already — so the submit leaves the rule out
  * ({@link TValidatedRegistration}). It runs while the field is hidden too, as the
  * form validator judges a hidden field: the form's banner shows its error.
@@ -69,11 +77,11 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
   form: MaybeFormHandle,
   scope: FieldScope,
   opts: UseAsFieldOptions<TValue, TFormData, TContext>,
-  validated = false,
+  rendered?: RenderedField,
 ): Field<TValue> {
   // A control's rules never run under a hidden field (its own flag or an
-  // enclosing field's); the form validator's verdict (`validated`) still does.
-  const hidden = validated ? undefined : scope.hidden;
+  // enclosing field's); the form validator's verdict (`rendered`) still does.
+  const hidden = rendered ? undefined : scope.hidden;
   const { state: formState, data: formData, context: formContext, patch, t } = form;
 
   const id = Symbol("form-field");
@@ -101,6 +109,7 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
     // Editing a fresh field promotes it: it now participates in live
     // validation like any field that existed at submit time.
     formState?.freshFields.delete(id);
+    rendered?.onEdit?.();
   });
 
   const isValidationActive = computed(() => {
@@ -157,7 +166,7 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
   }
 
   const registration: TValidatedRegistration = {
-    validated,
+    validated: !!rendered,
     path: opts.path,
     callbacks: {
       validate: () => {
@@ -186,12 +195,19 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
   // Whether the field had been judged by a submit when it last stopped: to the
   // form, a field that registers after a submit is a new one.
   let judged = false;
+  let started = false;
   function start() {
+    const stopDeriving = rendered?.derive?.();
+    // The derived value a new field gets is no edit of it.
+    if (stopDeriving && !started) edits.settle();
+    started = true;
+    if (formState) checkFormStarted(formState, opts.path());
     formState?.register(id, registration);
     if (judged) formState?.freshFields.delete(id);
     // After registering: an edit made since the last stop makes the field no fresh one.
     const unwatch = edits.start();
     return () => {
+      stopDeriving?.();
       unwatch();
       if (!formState) return;
       judged = formState.firstSubmitHappened && !formState.freshFields.has(id);

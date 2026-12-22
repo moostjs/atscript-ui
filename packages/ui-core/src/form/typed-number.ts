@@ -174,6 +174,16 @@ export function writeText(el: HTMLInputElement, text: string, at?: number): void
   el.setSelectionRange(at, at);
 }
 
+/**
+ * Selects a numeric input's text as it gets focus, so the next key replaces the value: typing `5`
+ * into `1` would give `15` or `51`, by where the caret landed. At once: a render of the value
+ * keeps the selection.
+ */
+export function selectAll(target: EventTarget | null | undefined): void {
+  const el = target as HTMLInputElement | null;
+  if (typeof el?.select === "function") el.select();
+}
+
 const composing = new WeakSet<EventTarget>();
 
 /**

@@ -1,5 +1,15 @@
 <script setup lang="ts" generic="T extends string | number">
-import { isArrayField, optKey, optLabel, optionValue, type TFormEntryOptions } from "@atscript/ui";
+import {
+  heldOptions,
+  isArrayField,
+  optKey,
+  optLabel,
+  optionValue,
+  tagItem,
+  tagItems,
+  type TFormEntryOptions,
+} from "@atscript/ui";
+import { isQuietFocus } from "@atscript/ui-core/form";
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -28,13 +38,11 @@ const props = defineProps<TAsComponentProps<T[] | undefined>>();
 // The X clear button in the header takes the model back to undefined.
 
 const open = ref(false);
+function onInputFocus() {
+  if (!isQuietFocus()) open.value = true;
+}
 
-const selectedOptions = computed(() => {
-  const v = props.model.value;
-  if (!Array.isArray(v) || v.length === 0) return [];
-  const set = new Set<string>(v.map((x) => String(x)));
-  return (props.options ?? []).filter((o) => set.has(optKey(o)));
-});
+const selectedOptions = computed(() => heldOptions(props.options, props.model.value));
 
 function deselect(key: string) {
   const current = Array.isArray(props.model.value) ? props.model.value : [];
@@ -64,15 +72,10 @@ const arrayDef = computed(() =>
   props.field && isArrayField(props.field) ? props.field : undefined,
 );
 
-function toItem(text: string): T {
-  const trimmed = text.trim();
-  return (arrayDef.value?.numericItems && trimmed !== "" ? Number(trimmed) : trimmed) as T;
-}
+const toItem = (text: string) => tagItem(text, arrayDef.value) as T;
 
 function onTags(values: T[]) {
-  props.model.value = values.filter(
-    (v) => v !== "" && !(typeof v === "number" && Number.isNaN(v)),
-  ) as T[];
+  props.model.value = tagItems(values);
 }
 const { t } = useAsTexts();
 </script>
@@ -152,7 +155,7 @@ const { t } = useAsTexts();
             :aria-describedby="ariaDescribedBy"
             :aria-label="!label ? name : undefined"
             class="as-multi-select-input"
-            @focus="open = true"
+            @focus="onInputFocus"
             @blur="onBlur"
           />
           <button
@@ -173,7 +176,7 @@ const { t } = useAsTexts();
             :side-offset="4"
             class="as-multi-select-content"
           >
-            <ComboboxViewport class="as-multi-select-viewport">
+            <ComboboxViewport class="as-multi-select-viewport" tabindex="-1">
               <ComboboxItem
                 v-for="opt in options"
                 :key="optKey(opt)"

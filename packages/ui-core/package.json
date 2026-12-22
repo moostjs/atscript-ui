@@ -30,6 +30,11 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./aooth": {
+      "types": "./dist/aooth.d.mts",
+      "import": "./dist/aooth.mjs",
+      "require": "./dist/aooth.cjs"
+    },
     "./form": {
       "types": "./dist/form.d.mts",
       "import": "./dist/form.mjs",

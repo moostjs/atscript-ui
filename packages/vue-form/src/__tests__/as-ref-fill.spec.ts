@@ -167,6 +167,15 @@ describe("AsRef — host values narrow the picker (since 0.1.190)", () => {
   });
 });
 
+// WHY: Chromium makes a scrolling box a tab stop, so Tab from the input landed on the open list,
+// which stayed open.
+it("the list's scrolling box is out of the tab order", async () => {
+  const { wrapper } = await mountFillForm({});
+  await fieldOf(wrapper, "City").find(".as-ref-input").trigger("focus");
+  await flushPromises();
+  expect(wrapper.find(".as-ref-viewport").attributes("tabindex")).toBe("-1");
+});
+
 describe("AsRef — a pick fills, × clears what it filled (since 0.1.190)", () => {
   it("a pick commits the value and writes the fills as tracked edits", async () => {
     const { wrapper, formData, vm } = await mountFillForm({});
