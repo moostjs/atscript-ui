@@ -1289,14 +1289,20 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     if (queryDetected) scheduleQuery();
   }, FILTER_DEBOUNCE_MS);
 
+  /** `invalidate` threw away a loud query, and nothing has loaded since. */
+  let loudDiscarded = false;
+
   async function runQuery(kind: QueryErrorKind, silentRefresh = false) {
     if (isQueryBlocked.value) return;
     // This query reads the live filters and search term, so a pending
     // debounced filter query would only repeat it. A silent refresh that
     // carries such a pending change (`mustRefresh`) runs it as the user's
     // query: loud, from the top, errors shown. So does one that replaces a loud
-    // query still running: its answer (or error) is the one the user waits for.
-    const silent = silentRefresh && !mustRefresh.value && !querying.value;
+    // query still running, or one `invalidate` threw away before any row came: its answer
+    // (or error) is the one the user waits for.
+    const awaited = querying.value || (loudDiscarded && windowCache.value.size === 0);
+    const silent = silentRefresh && !mustRefresh.value && !awaited;
+    loudDiscarded = false;
     debouncedFilterQuery.cancel();
     mustRefresh.value = false;
     // Snap viewport back to top on a non-initial query so we don't render
@@ -1467,7 +1473,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   function invalidate(): void {
     // The query in flight is discarded, and its loading with it; a scheduled one keeps its own.
     generation++;
-    if (!queryFlush) querying.value = false;
+    if (!queryFlush) {
+      loudDiscarded ||= querying.value;
+      querying.value = false;
+    }
     results.value = [];
     resetWindow();
     resultsStart.value = (pagination.value.page - 1) * pagination.value.itemsPerPage;

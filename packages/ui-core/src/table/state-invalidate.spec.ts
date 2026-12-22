@@ -25,6 +25,9 @@ function setup() {
   return { state, pagesFn: mock.pagesFn };
 }
 
+/** A page request without an answer. */
+const never = () => new Promise(() => {});
+
 describe("state.invalidate()", () => {
   it("clears all data immediately and resets resultsStart from pagination", async () => {
     const { state } = setup();
@@ -119,5 +122,57 @@ describe("state.invalidate()", () => {
     resolve({ data: [{ id: 2 }], count: 1 });
     await flushPromises();
     expect([state.loading.value, state.results.value]).toEqual([false, [{ id: 2 }]]);
+  });
+
+  // WHY: the silent refresh that replaces the discarded query is the one the user waits for: its
+  // failure left an empty table with no error.
+  describe("a silent refresh after it", () => {
+    it("shows its error when a loud query was discarded", async () => {
+      const pages = vi.fn(never);
+      const { state } = startTableState({ pages });
+      state.query();
+      await flushPromises();
+      state.invalidate();
+      pages.mockRejectedValueOnce(new Error("offline"));
+      state.query({ silent: true });
+      await flushPromises();
+      expect(state.queryError.value?.message).toBe("offline");
+      expect(state.lastError.value?.kind).toBe("query");
+      expect(state.loading.value).toBe(false);
+    });
+
+    it("shows its loading, and a later one is silent again", async () => {
+      const { fetchFn, resolve } = deferredPages();
+      const { state } = startTableState({ pages: fetchFn });
+      state.query();
+      await flushPromises();
+      state.invalidate();
+      state.query({ silent: true });
+      await flushPromises();
+      expect(state.loading.value).toBe(true);
+      resolve({ data: [{ id: 1 }], count: 1 });
+      await flushPromises();
+      expect([state.loading.value, state.results.value]).toEqual([false, [{ id: 1 }]]);
+
+      state.query({ silent: true });
+      await flushPromises();
+      expect(state.loading.value).toBe(false);
+    });
+
+    it.each([
+      ["nothing was loading", false],
+      ["rows came in between", true],
+    ])("stays silent when %s", async (_, rowsCame) => {
+      const pages = vi.fn(never);
+      const { state } = startTableState({ pages });
+      if (rowsCame) state.query();
+      await flushPromises();
+      state.invalidate();
+      if (rowsCame) state.windowCache.value = new Map([[0, { id: 1 }]]);
+      pages.mockRejectedValueOnce(new Error("offline"));
+      state.query({ silent: true });
+      await flushPromises();
+      expect(state.queryError.value).toBeNull();
+    });
   });
 });
