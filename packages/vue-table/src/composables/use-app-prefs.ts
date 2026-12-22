@@ -203,6 +203,21 @@ function createInstance(app: string, opts: UseAppPrefsOptions): AppPrefsInstance
         cache.value = value;
       },
     });
+    // The saves under way, laid over what the server holds: a load that answers meanwhile
+    // keeps them, and a refused one takes back its own change only.
+    let confirmed: AppConfData = {};
+    const pending: Partial<AppConfData>[] = [];
+    function show(): void {
+      cache.value = Object.assign({}, confirmed, ...pending);
+    }
+    function confirm(data: AppConfData | null): void {
+      confirmed = { ...data };
+      show();
+    }
+    // One write at a time, after the load that says whether the row exists: the server
+    // keeps one row per user, so a second insert is refused.
+    let loaded: Promise<void> = Promise.resolve();
+    let writes: Promise<unknown> = Promise.resolve();
     const existing = shallowRef<AsPresetEntryRow | null>(null);
     const loading = ref(false);
     const error = ref<unknown>(null);
@@ -211,7 +226,11 @@ function createInstance(app: string, opts: UseAppPrefsOptions): AppPrefsInstance
 
     const channel = createChannel(app);
 
-    async function reload(): Promise<void> {
+    function reload(): Promise<void> {
+      return (loaded = load());
+    }
+
+    async function load(): Promise<void> {
       loading.value = true;
       error.value = null;
       try {
@@ -223,7 +242,7 @@ function createInstance(app: string, opts: UseAppPrefsOptions): AppPrefsInstance
           return;
         }
         denied.value = false;
-        cache.value = { ...result.prefs };
+        confirm(result.prefs);
         existing.value = result.row;
       } catch (err) {
         if (isUnavailableError(err)) {
@@ -240,34 +259,57 @@ function createInstance(app: string, opts: UseAppPrefsOptions): AppPrefsInstance
       }
     }
 
-    async function save(patch: Partial<AppConfData>): Promise<void> {
-      const prev = { ...prefs.value };
-      cache.value = { ...prev, ...patch };
+    function save(patch: Partial<AppConfData>): Promise<void> {
+      if (pending.length === 0) confirmed = { ...prefs.value };
+      pending.push(patch);
+      show();
+      const written = writes.then(() => loaded).then(() => write(patch));
+      writes = written.catch(() => {});
+      return written;
+    }
+
+    async function write(patch: Partial<AppConfData>): Promise<void> {
+      // `reset()` dropped it
+      if (!pending.includes(patch)) return;
       try {
         const id = await client.save(existing.value, patch);
+        if (!pending.includes(patch)) return;
+        pending.splice(pending.indexOf(patch), 1);
+        confirm({ ...confirmed, ...patch });
+        // What the server holds: a save still under way may be refused.
+        const snapshot = { ...confirmed };
         if (!existing.value && id) {
           existing.value = {
             id,
             type: "appConf",
             app,
             user: "",
-            data: { ...prefs.value },
+            data: snapshot,
             createdAt: 0,
             updatedAt: 0,
           };
         }
-        const snapshot = { ...prefs.value };
         bus.emit({ app, prefs: snapshot, row: existing.value });
         channel?.postMessage({ type: "save", prefs: snapshot, row: existing.value });
       } catch (err) {
-        cache.value = prev;
+        if (pending.includes(patch)) {
+          pending.splice(pending.indexOf(patch), 1);
+          show();
+        }
         throw err;
       }
     }
 
-    function reset(): void {
+    /** Drops what this tab holds, the saves under way included. */
+    function forget(): void {
+      confirmed = {};
+      pending.length = 0;
       clearCache();
       existing.value = null;
+    }
+
+    function reset(): void {
+      forget();
       error.value = null;
       denied.value = false;
       bus.emit({ app, reset: true });
@@ -281,11 +323,10 @@ function createInstance(app: string, opts: UseAppPrefsOptions): AppPrefsInstance
     bus.on((payload) => {
       if (payload.app !== app) return;
       if ("reset" in payload) {
-        clearCache();
-        existing.value = null;
+        forget();
         return;
       }
-      cache.value = { ...payload.prefs };
+      confirm(payload.prefs);
       if (payload.row && !existing.value) existing.value = payload.row;
     });
 
@@ -295,12 +336,11 @@ function createInstance(app: string, opts: UseAppPrefsOptions): AppPrefsInstance
       const msg = e.data as ChannelMessage;
       if (!msg || typeof msg !== "object") return;
       if (msg.type === "reset") {
-        clearCache();
-        existing.value = null;
+        forget();
         return;
       }
       if (msg.type === "save") {
-        cache.value = { ...msg.prefs };
+        confirm(msg.prefs);
         if (msg.row && !existing.value) existing.value = msg.row;
       }
     });

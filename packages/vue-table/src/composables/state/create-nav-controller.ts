@@ -1,6 +1,6 @@
 import { ref, watch, type Ref, type ShallowRef } from "vue";
 import type { SelectionMode } from "@atscript/ui-table";
-import type { EnterAction, ReactiveTableState } from "../../types";
+import type { EnterAction, ReactiveTableState, SelectOn } from "../../types";
 
 type Row = Record<string, unknown>;
 
@@ -20,8 +20,8 @@ export interface NavControllerInputs {
   /**
    * True when `requestMainAction` would fire (listener registered OR a
    * default row action is available). Enter routes through `requestMainAction`
-   * only when this is true; otherwise it falls through to selection-toggle
-   * semantics in single/multi modes.
+   * only when this is true; with `selectOn: "control"` it toggles the row
+   * otherwise.
    */
   hasMainActionAvailable: Ref<boolean>;
   requestMainAction: (event: KeyboardEvent | MouseEvent) => void;
@@ -37,6 +37,7 @@ export interface NavControllerInputs {
 export interface NavKeyCallOptions {
   enterAction?: EnterAction;
   mode?: SelectionMode;
+  selectOn?: SelectOn;
 }
 
 /**
@@ -243,18 +244,15 @@ export function createNavController(inputs: NavControllerInputs): NavController 
           toggleActiveSelection(mode);
           return;
         }
-        // In any select mode (`single` or `multi`), Enter mirrors Space —
-        // selectable rows have a visible toggle affordance, so keyboard
-        // Enter pairs with the spacebar/click toggle. Main-action is
-        // reserved for `select="none"` where the row has no toggle
-        // semantics — Enter then fires the default row action (and dblclick
-        // does the same via `<AsTableBase>` / `<AsWindowTableBase>`).
-        if (mode !== "none") {
-          toggleActiveSelection(mode);
-          return;
-        }
-        if (hasMainActionAvailable.value) {
+        // Enter does what a click on the row does. In a select mode that
+        // toggles the row; with `selectOn: "control"` (only the checkbox and
+        // Space select) and with `select="none"` it runs the main action, as
+        // dblclick does via `<AsTableBase>` / `<AsWindowTableBase>`.
+        const selects = mode !== "none";
+        if (hasMainActionAvailable.value && (!selects || opts?.selectOn === "control")) {
           requestMainAction(event);
+        } else if (selects) {
+          toggleActiveSelection(mode);
         }
         return;
       }

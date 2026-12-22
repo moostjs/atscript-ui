@@ -302,6 +302,7 @@ function onKeydown(event: KeyboardEvent) {
   state.handleNavKey(event, {
     enterAction: props.enterAction,
     mode: props.select,
+    selectOn: props.selectOn,
   });
 }
 
@@ -495,7 +496,7 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
         class="as-table as-table-stretch"
         :style="tableStyle"
         role="grid"
-        :aria-rowcount="state.totalCount.value + 1"
+        :aria-rowcount="state.totalCountKnown.value ? state.totalCount.value + 1 : -1"
         :aria-multiselectable="select === 'multi' ? 'true' : undefined"
       >
         <AsTableColgroup
@@ -684,16 +685,16 @@ watch(() => [props.rowHeight, columns.value], scheduleRecompute);
       </table>
       <!-- Error / empty placeholders render INSIDE the wrapper so they cover
            the empty pool body when there's nothing to show; suppressed during
-           a `querying` refresh because the full-table overlay covers that case. -->
+           a `loading` table because the full-table overlay covers that case. -->
       <AsTableStatus
-        :query-error="state.queryError.value"
+        :query-error="state.queryError.value ?? state.metadataError.value"
         :is-empty="state.totalCount.value === 0"
-        :querying="state.querying.value"
+        :querying="state.loading.value"
         :columns="columns"
         :search-term="state.searchTerm.value"
         :has-active-filters="hasActiveFilters"
         :on-clear-filters="onClearFilters"
-        :on-retry="state.query"
+        :on-retry="state.metadataError.value ? undefined : state.query"
       >
         <template #error="scope"><slot name="error" v-bind="scope" /></template>
         <template #empty="scope"><slot name="empty" v-bind="scope" /></template>

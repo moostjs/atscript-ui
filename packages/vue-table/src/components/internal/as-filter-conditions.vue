@@ -26,10 +26,26 @@ const {
   applyShortcut,
 } = props.filter;
 const { t } = useAsTexts();
+
+// A key per condition: an input keeps its state (the time toggle) with its condition
+// when one above it is removed.
+let nextKey = 0;
+let keys: number[] = [];
+function keyOf(index: number): number {
+  return (keys[index] ??= nextKey++);
+}
+function remove(index: number) {
+  keys.splice(index, 1);
+  removeCondition(index);
+}
+function applyQuick(shortcut: (typeof shortcuts.value)[number]) {
+  keys = [];
+  applyShortcut(shortcut);
+}
 </script>
 
 <template>
-  <div v-for="(cond, index) in conditions" :key="index" class="as-filter-condition-row">
+  <div v-for="(cond, index) in conditions" :key="keyOf(index)" class="as-filter-condition-row">
     <select
       class="as-filter-condition-select"
       :value="cond.type"
@@ -59,7 +75,7 @@ const { t } = useAsTexts();
       :disabled="conditions.length <= 1"
       :style="conditions.length <= 1 ? 'visibility:hidden' : ''"
       :aria-label="t('UI_FILTER_REMOVE_CONDITION')"
-      @click="removeCondition(index)"
+      @click="remove(index)"
     >
       <span class="i-as-close" aria-hidden="true" />
     </button>
@@ -76,7 +92,7 @@ const { t } = useAsTexts();
       :key="sc.id"
       type="button"
       class="as-filter-shortcut-btn"
-      @click="applyShortcut(sc)"
+      @click="applyQuick(sc)"
     >
       {{ sc.label }}
     </button>

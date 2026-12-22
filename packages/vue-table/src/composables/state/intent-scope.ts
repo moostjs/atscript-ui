@@ -1,6 +1,6 @@
 import type { TDbActionInfo } from "@atscript/db-client";
 import { getCellValue } from "@atscript/ui-table";
-import { setByPath, getUiTexts, type TableDef, type UiT } from "@atscript/ui";
+import { setByPath, getUiTexts, stableValueKey, type TableDef, type UiT } from "@atscript/ui";
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import {
   REMOVE_PROCESSOR,
@@ -11,6 +11,7 @@ import {
   type ConfirmScope,
   type InvokeOpts,
   type ReactiveTableState,
+  type TableActionsState,
   type TVueTableActionInfo,
 } from "../../types";
 
@@ -749,13 +750,38 @@ export async function triggerAction(
     pk = pkForLevel(action.level, actionIdentifiers(action, ctx.identifiers, ctx.preferredId));
   }
   if (action.inputForm) {
-    const input = await state.requestActionInput(action, ctx);
-    if (input === null) return undefined;
-    invokeOpts.input = input;
-  } else if (!(await confirmAction(state, action, ctx))) {
-    return undefined;
+    // The dialog runs the action, so it can stay open when the run is refused. No `invokeOnce`:
+    // each form is submitted once at a time (`actionForm.busy`), and another one may hold
+    // another input.
+    const run = (input: unknown) => state.actions.invoke(action, pk, { ...invokeOpts, input });
+    let ran: Promise<ActionResult | undefined> | undefined;
+    const input = await state.requestActionInput(action, ctx, (value) => (ran = run(value)));
+    return ran ?? (input === null ? undefined : run(input));
   }
-  return state.actions.invoke(action, pk, invokeOpts);
+  if (!(await confirmAction(state, action, ctx))) return undefined;
+  return invokeOnce(state, action, pk, invokeOpts);
+}
+
+/** The runs under way per table: action name and what it runs on. */
+const inFlight = new WeakMap<TableActionsState, Set<string>>();
+
+/** Invokes the action unless the same one is already running on the same rows (a double click). */
+async function invokeOnce(
+  state: ReactiveTableState,
+  action: TVueTableActionInfo,
+  pk: Record<string, unknown> | Record<string, unknown>[] | undefined,
+  opts: InvokeOpts,
+): Promise<ActionResult | undefined> {
+  let running = inFlight.get(state.actions);
+  if (!running) inFlight.set(state.actions, (running = new Set()));
+  const key = stableValueKey([action.name, pk ?? null, opts.target ?? null]);
+  if (running.has(key)) return undefined;
+  running.add(key);
+  try {
+    return await state.actions.invoke(action, pk, opts);
+  } finally {
+    running.delete(key);
+  }
 }
 
 /**

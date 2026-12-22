@@ -453,35 +453,46 @@ export function usePresets(opts: UsePresetsOptions): UsePresetsReturn {
     await maybeReloadAfterMutation();
   }
 
-  async function setDefault(id: string | null): Promise<void> {
-    const user = currentUser.value ?? undefined;
-    await client.upsertUserConf(userConf.value, { defaultPresetId: id ?? undefined }, user);
-    await maybeReloadAfterMutation();
+  // The user's one row (default preset, favourites) is written one write at a time, after
+  // the load that says whether it exists: the server refuses a second insert.
+  let userConfWrites: Promise<unknown> =
+    opts.autoLoad === false ? Promise.resolve() : initialLoad();
+  /** Set once this instance inserted the row; its id comes with the next read. */
+  let inserted = false;
+
+  /** `patchOf` runs once the writes before it are done. */
+  function writeUserConf(patchOf: () => Partial<UserConfData>): Promise<void> {
+    const written = userConfWrites.then(async () => {
+      if (!userConf.value && inserted) applyResult(await fetchRows(true));
+      const patch = patchOf();
+      await client.upsertUserConf(userConf.value, patch, currentUser.value ?? undefined);
+      // Merged at once, so the picker's filled-in star re-renders before the trailing
+      // reload settles.
+      if (userConf.value) {
+        userConf.value = { ...userConf.value, data: { ...userConf.value.data, ...patch } };
+      } else {
+        inserted = true;
+      }
+    });
+    userConfWrites = written.catch(() => {});
+    return written.then(maybeReloadAfterMutation);
   }
 
-  async function toggleFav(id: string): Promise<void> {
-    const set = new Set(favoriteIds.value);
-    if (set.has(id)) set.delete(id);
-    else set.add(id);
-    await setFavorites([...set]);
+  function setDefault(id: string | null): Promise<void> {
+    return writeUserConf(() => ({ defaultPresetId: id ?? undefined }));
   }
 
-  async function setFavorites(ids: string[]): Promise<void> {
-    const user = currentUser.value ?? undefined;
-    await client.upsertUserConf(userConf.value, { favPresetIds: ids }, user);
-    // Optimistically merge userConf so the picker's filled-in star re-renders
-    // before the trailing reload settles.
-    if (userConf.value) {
-      userConf.value = {
-        ...userConf.value,
-        data: { ...userConf.value.data, favPresetIds: ids },
-      };
-    }
-    await maybeReloadAfterMutation();
+  function toggleFav(id: string): Promise<void> {
+    return writeUserConf(() => {
+      const set = new Set(favoriteIds.value);
+      if (set.has(id)) set.delete(id);
+      else set.add(id);
+      return { favPresetIds: [...set] };
+    });
   }
 
-  if (opts.autoLoad !== false) {
-    void initialLoad();
+  function setFavorites(ids: string[]): Promise<void> {
+    return writeUserConf(() => ({ favPresetIds: ids }));
   }
 
   return {

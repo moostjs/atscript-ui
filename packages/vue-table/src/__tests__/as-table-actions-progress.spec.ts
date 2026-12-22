@@ -75,7 +75,7 @@ describe("<AsTableActions> progress feedback", () => {
 
     void state.actions.invoke(state.actions.default.table!);
     await nextTick();
-    expect(region.textContent).toBe("Export running");
+    expect(region.textContent).toBe("Export, running");
 
     settle(true);
     await flushPromises();

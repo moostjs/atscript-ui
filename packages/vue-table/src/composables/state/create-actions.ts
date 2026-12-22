@@ -128,11 +128,13 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
     if (lastResult.value.size > 0) lastResult.value = new Map();
   });
 
+  // Runs under way per name: the same action may run on two rows at once.
+  const runs = new Map<string, number>();
   function setInvoking(name: string, on: boolean) {
-    const next = new Set(invoking.value);
-    if (on) next.add(name);
-    else next.delete(name);
-    invoking.value = next;
+    const count = (runs.get(name) ?? 0) + (on ? 1 : -1);
+    if (count > 0) runs.set(name, count);
+    else runs.delete(name);
+    if (invoking.value.has(name) !== count > 0) invoking.value = new Set(runs.keys());
   }
 
   function setLastResult(name: string, result: ActionResult) {

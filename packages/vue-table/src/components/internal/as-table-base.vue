@@ -310,7 +310,7 @@ function onTbodyKeydown(event: KeyboardEvent) {
   // nav handler guards them against interactive targets (see
   // `isInteractiveKeyTarget`); this handler is bound on the `<tbody>`, which
   // is the boundary the guard walks up to.
-  ctx.state.handleNavKey(event, { mode: props.select });
+  ctx.state.handleNavKey(event, { mode: props.select, selectOn: props.selectOn });
 }
 
 const scrollContainerRef = ref<HTMLElement | null>(null);
@@ -416,7 +416,7 @@ if (ctx) {
 
 const ariaRowCount = computed(() => {
   if (!isStandalone.value || !ctx) return undefined;
-  return ctx.state.totalCount.value + 1;
+  return ctx.state.totalCountKnown.value ? ctx.state.totalCount.value + 1 : -1;
 });
 
 const ariaActiveDescendant = computed(() => {

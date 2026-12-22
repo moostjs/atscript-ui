@@ -94,7 +94,12 @@ const hasFilterableFields = computed(
   () => !!innerState && innerState.filterFields.value.length > 0,
 );
 
-const totalCount = computed(() => innerState?.totalCount.value ?? 0);
+/** The record count: `"100+"` while the source reports no total, none before the first answer. */
+const recordCount = computed(() => {
+  if (!innerState || innerState.loading.value) return undefined;
+  const { totalCount, totalCountKnown } = innerState;
+  return totalCountKnown.value ? totalCount.value : `${totalCount.value - 1}+`;
+});
 
 const hasActiveFilters = computed(() =>
   innerState
@@ -137,7 +142,7 @@ function clearAllFilters() {
         >
           <span class="i-as-filter" aria-hidden="true" />
         </button>
-        {{ t("UI_TABLE_RECORDS", { count: totalCount }) }}
+        {{ recordCount === undefined ? "" : t("UI_TABLE_RECORDS", { count: recordCount }) }}
       </span>
     </div>
     <div v-if="info && showFilters" class="as-filter-value-help-filters">

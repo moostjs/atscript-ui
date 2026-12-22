@@ -183,7 +183,8 @@ export function useTableExport(ctx?: TableContext): UseTableExportReturn {
         fetchPage: async (q, page, size) => {
           const result = await state.fetchPage(q, page, size);
           await state.loadValueTexts(columns, result.data ?? []);
-          return result;
+          // a lower bound is no total: the export goes on until a short page
+          return result.more ? { data: result.data } : result;
         },
         mapRow: (row) => resolvers.map((resolve) => resolve(row)),
         onProgress: (done, reported) => {

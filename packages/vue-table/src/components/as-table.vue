@@ -170,9 +170,9 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
       :select="props.select"
       :select-on="props.selectOn"
       :row-value-fn="state.rowValueFn"
-      :querying="state.querying.value"
-      :query-error="state.queryError.value"
-      :on-retry="state.query"
+      :querying="state.loading.value"
+      :query-error="state.queryError.value ?? state.metadataError.value"
+      :on-retry="state.metadataError.value ? undefined : state.query"
       :sticky-header="stickyHeader"
       :headless="headless"
       :virtual-row-height="virtualRowHeight"
@@ -204,7 +204,7 @@ const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClear
         <slot :name="name" v-bind="slotProps ?? {}" />
       </template>
     </AsTableBase>
-    <div v-if="state.querying.value" class="as-table-query-overlay">
+    <div v-if="state.loading.value" class="as-table-query-overlay">
       <slot name="query-loading">
         <span class="as-table-query-overlay-icon" aria-hidden="true" />
       </slot>

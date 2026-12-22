@@ -34,6 +34,7 @@ import {
   debounce,
   DEV,
   arraysEqual,
+  blockStartFor,
   cellCodes,
   createCellTexts,
   getCellValue,
@@ -44,6 +45,7 @@ import {
   mergeDisplayColumns,
   mergeSorters,
   normalizeResidualFilters,
+  pageAlignedBlocksFor,
   prunePresetSnapshot,
   pruneResidualFilters,
   reconcileColumnWidthDefaults,
@@ -96,7 +98,7 @@ import { createNavController } from "./state/create-nav-controller";
 import { createPresetState } from "./state/create-preset-state";
 import { createWindowFetcher } from "./state/create-window-fetcher";
 import { compileRowActionsConfig, resolveRowActions } from "./state/row-actions-config";
-import { createActionForm } from "./state/create-action-form";
+import { actionRefusal, createActionForm, type ActionFormRun } from "./state/create-action-form";
 import { extractIdentifier, identifierFieldsOf, type PromptCtx } from "./state/intent-scope";
 import { useCellLocale } from "./use-cell-locale";
 import { createCellBindings } from "./state/create-cell-bindings";
@@ -168,6 +170,9 @@ export type QueryFn = (
   page: number,
   size: number,
 ) => Promise<PageResult<Record<string, unknown>>>;
+
+/** A page of rows; `more`: `count` is only a lower bound — the source reports no total, and rows follow. */
+export type LoadedPage = PageResult<Record<string, unknown>> & { more?: boolean };
 
 /** Per-call overrides for `state.buildQuery()`. */
 export interface BuildQueryOptions {
@@ -549,6 +554,7 @@ export function createTableState(opts: CreateTableStateOptions): {
   const querying = ref(false);
   const queryingNext = ref(false);
   const totalCount = ref(0);
+  const totalCountKnown = ref(true);
   const loadedCount = computed(() => results.value.length);
   const pagination = ref<PaginationControl>({
     page: 1,
@@ -652,16 +658,38 @@ export function createTableState(opts: CreateTableStateOptions): {
 
   const formSlot = createRequestSlot<Omit<ActionFormRequest, "resolve">, unknown>(null);
   const actionFormRequest = formSlot.ref;
-  function requestActionInput(action: TVueTableActionInfo, ctx: PromptCtx): Promise<unknown> {
+  const actionFormRun = shallowRef<ActionFormRun | null>(null);
+  function requestActionInput(
+    action: TVueTableActionInfo,
+    ctx: PromptCtx,
+    run?: (input: unknown) => Promise<ActionResult | undefined>,
+  ): Promise<unknown> {
     return formSlot.request({
       action,
       identifiers: ctx.identifiers,
       preferredId: ctx.preferredId,
       count: ctx.count,
+      run,
     });
   }
   const actionFormDisplay = formSlot.display;
-  const acceptActionForm = formSlot.accept;
+  // A request that runs the action itself is answered once the run succeeds: a refused one
+  // leaves the form open, with what the user typed and why it was refused.
+  function acceptActionForm(input: unknown): void {
+    const request = actionFormRequest.value;
+    if (!request?.run) return formSlot.accept(input);
+    if (actionFormRun.value?.request === request && actionFormRun.value.busy) return;
+    actionFormRun.value = { request, busy: true };
+    // The run never rejects: a failure is a result (`ok: false`).
+    void request.run(input).then((result) => {
+      if (actionFormRequest.value !== request) return;
+      if (result && !result.ok) {
+        actionFormRun.value = { request, busy: false, errors: actionRefusal(result.error) };
+      } else {
+        formSlot.accept(input);
+      }
+    });
+  }
   const dismissActionForm = formSlot.dismiss;
   const releaseActionForm = formSlot.release;
 
@@ -855,12 +883,27 @@ export function createTableState(opts: CreateTableStateOptions): {
     });
   }
 
-  function dispatchPages(query: Uniquery, page: number, size: number) {
-    const fetcher =
-      queryOpts?.fn ??
-      ((q: Uniquery, p: number, s: number) =>
-        client.pages(q as Parameters<typeof client.pages>[0], p, s));
-    return fetcher(query, page, size);
+  function dispatchPages(query: Uniquery, page: number, size: number): Promise<LoadedPage> {
+    if (queryOpts?.fn) return queryOpts.fn(query, page, size);
+    const crud = tableDef.value?.crud;
+    if (crud && "query" in crud && !("pages" in crud)) return queryPage(query, page, size);
+    return client.pages(query as Parameters<typeof client.pages>[0], page, size);
+  }
+
+  /**
+   * A page of a source that lists rows but reports no total (`/meta` `crud` without
+   * `pages`): one row more is asked for, to know whether another page follows.
+   */
+  async function queryPage(query: Uniquery, page: number, size: number): Promise<LoadedPage> {
+    const skip = (page - 1) * size;
+    const rows = (await client.query({
+      ...query,
+      controls: { ...query.controls, $skip: skip, $limit: size + 1 },
+    } as Parameters<typeof client.query>[0])) as Row[];
+    const more = rows.length > size;
+    const count = skip + rows.length;
+    const data = more ? rows.slice(0, size) : rows;
+    return { data, count, page, itemsPerPage: size, pages: Math.ceil(count / size), more };
   }
 
   // ── Texts of codes and cells ─────────────────────────────
@@ -968,6 +1011,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     dragReleaseDebounceMs,
     tableDef,
     totalCount,
+    totalCountKnown,
     results,
     resultsStart,
     queryingNext,
@@ -1090,6 +1134,8 @@ export function createTableState(opts: CreateTableStateOptions): {
       allowSelectAllMatching.value &&
       selectMode.value === "multi" &&
       !queryOpts?.fn &&
+      // The offer names the count.
+      totalCountKnown.value &&
       // More rows match than are loaded (ineligible loaded rows included —
       // they are no reason to offer more).
       totalCount.value > windowCache.value.size &&
@@ -1160,6 +1206,7 @@ export function createTableState(opts: CreateTableStateOptions): {
   const actionForm = createActionForm({
     request: actionFormRequest,
     display: actionFormDisplay,
+    run: actionFormRun,
     client,
     texts,
     locale: opts.locale,
@@ -1225,6 +1272,17 @@ export function createTableState(opts: CreateTableStateOptions): {
   });
   const { navViewportRowCount, setActive, clearActive, handleNavKey } = nav;
 
+  const presetGateOpen = () => (opts.preset?.presetsHandle ? presetInternals.gate.value : true);
+  // No rows to speak of yet: the table definition is on its way, or its first
+  // query waits for the URL or the presets.
+  const loading = computed(() => {
+    if (querying.value) return true;
+    if (metadataError.value) return false;
+    if (tableDef.value === null) return loadingMetadata.value;
+    if (queryOpts?.queryOnMount === false || isQueryBlocked.value) return false;
+    return !presetGateOpen() || queryOpts?.urlQueryReady?.value === false;
+  });
+
   // ── Query engine ────────────────────────────────────────────────────────
   const debouncedFilterQuery = debounce(() => {
     if (queryDetected) scheduleQuery();
@@ -1235,8 +1293,9 @@ export function createTableState(opts: CreateTableStateOptions): {
     // This query reads the live filters and search term, so a pending
     // debounced filter query would only repeat it. A silent refresh that
     // carries such a pending change (`mustRefresh`) runs it as the user's
-    // query: loud, from the top, errors shown.
-    const silent = silentRefresh && !mustRefresh.value;
+    // query: loud, from the top, errors shown. So does one that replaces a loud
+    // query still running: its answer (or error) is the one the user waits for.
+    const silent = silentRefresh && !mustRefresh.value && !querying.value;
     debouncedFilterQuery.cancel();
     mustRefresh.value = false;
     // Snap viewport back to top on a non-initial query so we don't render
@@ -1252,27 +1311,21 @@ export function createTableState(opts: CreateTableStateOptions): {
 
     try {
       const query = buildCurrentQuery();
-      const { page, itemsPerPage } = pagination.value;
-      const newResultsStart = (page - 1) * itemsPerPage;
-      // Window mode fetches one block; loadRange streams more as the viewport
-      // scrolls. Pure-pagination uses the user-configured page size.
-      const fetchSize = viewportRowCount.value > 0 ? blockSize : itemsPerPage;
-      const fetchPage =
-        fetchSize === itemsPerPage ? page : Math.floor(newResultsStart / fetchSize) + 1;
-
-      const { data, count } = await fetchRows(query, fetchPage, fetchSize);
-      if (thisGen !== generation) return;
-
-      const fresh = new Map<number, Row>();
-      for (let i = 0; i < data.length; i++) fresh.set(newResultsStart + i, data[i] as Row);
+      const windowed = viewportRowCount.value > 0;
+      // `null`: a newer query took over.
+      const loaded = windowed && silent ? await refreshViewport(query) : await loadPage(query);
+      if (loaded === null || thisGen !== generation) return;
+      const { data, start, count, more, cache: fresh } = loaded;
+      if (topIndex.value !== loaded.top) topIndex.value = loaded.top;
       windowCache.value = fresh;
       windowLoading.value = new Set();
       errors.value = new Map();
       // Blocks fetched while this query was in flight are gone with the old cache.
       forgetRequested();
-      results.value = data as Row[];
-      resultsStart.value = newResultsStart;
+      results.value = data;
+      resultsStart.value = start;
       totalCount.value = count;
+      totalCountKnown.value = !more;
       queryError.value = null;
     } catch (err) {
       if (thisGen !== generation) return;
@@ -1284,10 +1337,80 @@ export function createTableState(opts: CreateTableStateOptions): {
       windowLoading.value = new Set();
       forgetRequested();
       totalCount.value = 0;
+      totalCountKnown.value = true;
       reportError(error, kind);
     } finally {
       if (thisGen === generation) querying.value = false;
     }
+  }
+
+  /** What a query brought: the rows from absolute index `start`, and the viewport's top. */
+  interface LoadedRows extends Pick<LoadedPage, "count" | "more"> {
+    data: Row[];
+    start: number;
+    cache: Map<number, Row>;
+    top: number;
+  }
+
+  /**
+   * The page the pagination names — in window mode the block that holds its first row, as
+   * `loadRange` streams the rest. A page past the last one (its rows were deleted) turns to
+   * the last page.
+   */
+  async function loadPage(query: Uniquery): Promise<LoadedRows | null> {
+    const gen = generation;
+    const { page, itemsPerPage } = pagination.value;
+    const windowed = viewportRowCount.value > 0;
+    const size = windowed ? blockSize : itemsPerPage;
+    let at = size === itemsPerPage ? page : Math.floor(((page - 1) * itemsPerPage) / size) + 1;
+    let result = await fetchRows(query, at, size);
+    const last = Math.ceil(result.count / size);
+    if (!windowed && result.data.length === 0 && last > 0 && at > last && gen === generation) {
+      at = last;
+      skipPaginationWatch++;
+      pagination.value = { ...pagination.value, page: last };
+      result = await fetchRows(query, at, size);
+    }
+    if (gen !== generation) return null;
+    const data = result.data as Row[];
+    const start = (at - 1) * size;
+    const cache = new Map(data.map((row, i) => [start + i, row]));
+    return { data, start, cache, count: result.count, more: result.more, top: topIndex.value };
+  }
+
+  /**
+   * A silent refresh of a window table: the blocks the viewport shows, so its rows are
+   * replaced in place — again while the user scrolls to other blocks meanwhile, or the
+   * dataset got too short for the scroll position.
+   */
+  async function refreshViewport(query: Uniquery): Promise<LoadedRows | null> {
+    const gen = generation;
+    const shown = windowCache.value;
+    const blocks = new Map<number, Row[]>();
+    let count = Number.POSITIVE_INFINITY;
+    let more: boolean | undefined;
+    let top: number;
+    for (;;) {
+      const viewport = viewportRowCount.value;
+      top = Math.max(0, Math.min(topIndex.value, count - viewport));
+      const missing = pageAlignedBlocksFor(top, Math.max(1, viewport), blockSize).filter(
+        (b) => !blocks.has(b.firstIndex) && (b.firstIndex === 0 || b.firstIndex < count),
+      );
+      if (missing.length === 0) break;
+      const pages = await Promise.all(missing.map((b) => fetchRows(query, b.page, blockSize)));
+      if (gen !== generation) return null;
+      missing.forEach((b, i) => blocks.set(b.firstIndex, pages[i]!.data as Row[]));
+      const end = pages.reduce((a, b) => (b.count > a.count ? b : a));
+      ({ count, more } = end);
+    }
+    const cache = new Map<number, Row>();
+    // Rows that landed since (a scroll loads its blocks with the same query).
+    for (const [i, row] of windowCache.value) if (shown.get(i) !== row) cache.set(i, row);
+    for (const [first, rows] of blocks) rows.forEach((row, i) => cache.set(first + i, row));
+    const start = blockStartFor(top, blockSize);
+    const data: Row[] = [];
+    for (let i = start; cache.has(i); i++) data.push(cache.get(i)!);
+    return { data, start, cache, count, more, top };
   }
 
   // Microtask-coalesced query scheduler. Multiple `scheduleQuery` calls in
@@ -1343,6 +1466,7 @@ export function createTableState(opts: CreateTableStateOptions): {
     resetWindow();
     resultsStart.value = (pagination.value.page - 1) * pagination.value.itemsPerPage;
     totalCount.value = 0;
+    totalCountKnown.value = true;
   }
 
   // ── Mutators ────────────────────────────────────────────────────────────
@@ -1381,8 +1505,10 @@ export function createTableState(opts: CreateTableStateOptions): {
     viewportRowCount,
     navViewportRowCount,
     querying,
+    loading,
     queryingNext,
     totalCount,
+    totalCountKnown,
     loadedCount,
     pagination,
     queryError,
@@ -1921,6 +2047,9 @@ export function createTableState(opts: CreateTableStateOptions): {
       if (hydratingFromUrl) return;
       if (next.page === prev.page && next.itemsPerPage === prev.itemsPerPage) return;
       if (!queryDetected) return;
+      // The page of another size shows other rows: back to the first one, unless
+      // the writer names a page too.
+      if (next.itemsPerPage !== prev.itemsPerPage && next.page === prev.page) resetPagination();
       scheduleQuery();
     },
   );
@@ -1949,7 +2078,6 @@ export function createTableState(opts: CreateTableStateOptions): {
 
   // Each gate falls open (`?? true`) when its feature isn't wired, so the
   // bootstrap fires as soon as tableDef has loaded.
-  const presetGateOpen = () => (opts.preset?.presetsHandle ? presetInternals.gate.value : true);
   watch(
     [
       () => tableDef.value,

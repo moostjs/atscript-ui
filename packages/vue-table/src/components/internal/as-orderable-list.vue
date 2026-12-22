@@ -114,6 +114,11 @@ function drop() {
     dragOverIndex.value > dragIndex.value ? dragOverIndex.value - 1 : dragOverIndex.value;
   items.splice(targetIndex, 0, itemToMove);
   updateOrderedFields();
+  dragEnd();
+}
+
+/** Also a drag cancelled with Escape or dropped outside the list. */
+function dragEnd() {
   dragIndex.value = -1;
   dragOverIndex.value = -1;
 }
@@ -169,12 +174,15 @@ function updateModel() {
 }
 
 function selectAll() {
-  listBoxModel.value = orderedItemsWithSearch.value.map((f) => f.value);
+  // All shown: the ones a search hides keep their selection.
+  const shown = orderedItemsWithSearch.value.map((f) => f.value);
+  listBoxModel.value = [...new Set([...listBoxModel.value, ...shown])];
   updateModel();
 }
 
 function deselectAll() {
-  listBoxModel.value = (listBoxModel.value as string[]).filter((v) => disabledSet.value.has(v));
+  const shown = new Set(orderedItemsWithSearch.value.map((f) => f.value));
+  listBoxModel.value = listBoxModel.value.filter((v) => disabledSet.value.has(v) || !shown.has(v));
   updateModel();
 }
 </script>
@@ -232,6 +240,7 @@ function deselectAll() {
             :draggable="disabledSet.has(item.value) ? false : true"
             aria-hidden="true"
             @dragstart="dragStart(item.index, $event)"
+            @dragend="dragEnd"
             @click.stop.prevent
           />
           <div

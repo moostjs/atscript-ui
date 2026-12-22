@@ -259,7 +259,7 @@ watch(
         <slot :name="name" v-bind="slotProps ?? {}" />
       </template>
     </AsWindowTableBase>
-    <div v-if="state.querying.value" class="as-table-query-overlay">
+    <div v-if="state.loading.value" class="as-table-query-overlay">
       <slot name="query-loading">
         <span class="as-table-query-overlay-icon" aria-hidden="true" />
       </slot>

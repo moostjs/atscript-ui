@@ -88,6 +88,7 @@ describe("AsFilterValueHelp — distinct values", () => {
     expect(
       (client as unknown as { aggregate: ReturnType<typeof vi.fn> }).aggregate,
     ).toHaveBeenCalledWith({
+      filter: { city: { $exists: true } },
       controls: {
         $groupBy: ["city"],
         $select: ["city"],

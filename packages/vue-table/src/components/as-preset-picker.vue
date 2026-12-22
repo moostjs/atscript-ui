@@ -136,9 +136,12 @@ function cancelSaveAs() {
   saveAsOpen.value = false;
 }
 
+let saving = false;
 async function commitSaveAs() {
   const label = saveAsLabel.value.trim();
-  if (!label) return;
+  // `saving`: Enter pressed twice saves once.
+  if (!label || saving) return;
+  saving = true;
   clearError();
   try {
     await state.preset.saveAs(label, {
@@ -150,6 +153,8 @@ async function commitSaveAs() {
   } catch {
     // Keep the popover open so the user can retry or tweak the label after a
     // 409 / publish-name conflict; `errorText` says what went wrong.
+  } finally {
+    saving = false;
   }
 }
 

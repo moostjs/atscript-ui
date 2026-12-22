@@ -112,10 +112,12 @@ const seeAllCount = computed(() => {
   if (enumRows) return enumRows.value.length;
   return 0;
 });
-/** "100+" when a distinct picker has more values than its first page. */
-const seeAllLabel = computed(() =>
-  distinctPicker?.more.value ? `${seeAllCount.value}+` : String(seeAllCount.value),
-);
+/** "100+" when a distinct picker has more values than its first page, or the total is unknown. */
+const seeAllLabel = computed(() => {
+  if (distinctPicker?.more.value) return `${seeAllCount.value}+`;
+  if (innerState && !innerState.totalCountKnown.value) return `${seeAllCount.value - 1}+`;
+  return String(seeAllCount.value);
+});
 
 // ── Chip model ───────────────────────────────────────────────
 interface ChipItem {
@@ -361,6 +363,7 @@ function onF4(event: KeyboardEvent) {
                   class="as-filter-field-chip-remove"
                   role="button"
                   tabindex="-1"
+                  :aria-label="`${t('UI_REMOVE')} ${chip.label}`"
                   @click.stop.prevent="removeChip(chip)"
                 >
                   <span class="i-as-close" aria-hidden="true" />
@@ -440,6 +443,7 @@ function onF4(event: KeyboardEvent) {
               class="as-filter-field-chip-remove"
               role="button"
               tabindex="-1"
+              :aria-label="`${t('UI_REMOVE')} ${chip.label}`"
               @click.stop.prevent="removeChip(chip)"
             >
               &times;

@@ -33,11 +33,10 @@ const outer = useTableContext().state;
 const mode = outer.valuePickers.mode(props.column);
 const info = mode === "dictionary" ? props.column.valueHelpInfo : undefined;
 
-// Single backing ref. Initialized from `model` once, then handed to the
-// table state — `state.selectedRows === selectionRef` for the dialog's
-// lifetime, so user toggles flow into this ref directly. The reverse
-// direction (parent mutating `model` while the dialog is open) is not
-// honoured: the dialog is the only writer for this column's filter.
+// Single backing ref, handed to the table state —
+// `state.selectedRows === selectionRef` for the dialog's lifetime, so user
+// toggles flow into this ref directly. The dialog writes `model` too (a chip's
+// remove, "Clear all"): the two are kept the same below.
 const selectionRef = ref<unknown[]>(pickedValues(props.column, model.value));
 // Handed to the dictionary table as the ref itself (a template unwraps a top-level ref).
 const selection = { ref: selectionRef };
@@ -69,9 +68,13 @@ if (mode === "distinct") {
 // The options and distinct pickers render their in-memory state through the same table.
 if (innerState) provideTableContext({ state: innerState, client: {} as ClientLike, controls: {} });
 
+const sameAsModel = () =>
+  sameColumnSet(pickedValues(props.column, model.value), selectionRef.value);
 watch(selectionRef, (v) => {
-  if (sameColumnSet(pickedValues(props.column, model.value), v)) return;
-  model.value = pickedConditions(v);
+  if (!sameAsModel()) model.value = pickedConditions(v);
+});
+watch(model, (conditions) => {
+  if (!sameAsModel()) selectionRef.value = pickedValues(props.column, conditions);
 });
 </script>
 

@@ -1,7 +1,7 @@
 import { ClientError } from "@atscript/db-client";
 import type { Client } from "@atscript/db-client";
 import { flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, h, ref } from "vue";
+import { defineComponent, h, nextTick, ref } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activateUiTexts, createUiTexts } from "@atscript/ui";
 import { provideAsLocale } from "@atscript/vue-form";
@@ -201,6 +201,114 @@ describe("useAppPrefs", () => {
 
     await expect(ret.save({ appearance: "dark" })).rejects.toThrow("boom");
     expect(ret.prefs.value).toEqual({ appearance: "light" });
+  });
+
+  // WHY: the server keeps one row per user, so a second insert is refused and its change lost.
+  it("two first saves at once insert one row", async () => {
+    const client = makeMockClient();
+    client.query.mockResolvedValue([]);
+    client.insert.mockResolvedValue({ insertedId: "ac:alice:demo" });
+    client.update.mockResolvedValue({});
+    const { ret } = setup(client);
+    await flushPromises();
+
+    await Promise.all([ret.save({ appearance: "dark" }), ret.save({ language: "en-GB" })]);
+
+    expect(client.insert).toHaveBeenCalledOnce();
+    expect(client.update).toHaveBeenCalledWith({
+      id: "ac:alice:demo",
+      data: { language: "en-GB" },
+    });
+    expect(ret.prefs.value).toEqual({ appearance: "dark", language: "en-GB" });
+  });
+
+  it("a save during the first load waits for the row and survives the answer", async () => {
+    const client = makeMockClient();
+    let answer!: (rows: unknown[]) => void;
+    client.query.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    client.update.mockResolvedValue({});
+    const { ret } = setup(client);
+
+    const saved = ret.save({ appearance: "dark" });
+    expect(ret.prefs.value.appearance).toBe("dark");
+    answer([
+      {
+        id: "ac:alice:demo",
+        type: "appConf",
+        app: "demo",
+        user: "alice",
+        data: { appearance: "light", language: "en-GB" },
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ]);
+    await saved;
+
+    expect(client.insert).not.toHaveBeenCalled();
+    expect(client.update).toHaveBeenCalledWith({
+      id: "ac:alice:demo",
+      data: { appearance: "dark" },
+    });
+    expect(ret.prefs.value).toEqual({ appearance: "dark", language: "en-GB" });
+  });
+
+  // WHY: the save before it announced the pending change as saved, so the refusal left it.
+  it("a save refused after another one leaves nothing behind", async () => {
+    const client = makeMockClient();
+    client.query.mockResolvedValue([
+      {
+        id: "ac:alice:demo",
+        type: "appConf",
+        app: "demo",
+        user: "alice",
+        data: { appearance: "light", density: "cozy" },
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ]);
+    client.update.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("boom"));
+    const { ret } = setup(client);
+    await flushPromises();
+    const kept = ret.save({ appearance: "dark" });
+    const refused = ret.save({ density: "compact" });
+    await kept;
+    await expect(refused).rejects.toThrow("boom");
+    expect(ret.prefs.value).toEqual({ appearance: "dark", density: "cozy" });
+    await nextTick();
+    expect(JSON.parse(localStorage.getItem("as-app-prefs:demo")!)).toEqual(ret.prefs.value);
+  });
+
+  it("a save that ends after reset() writes nothing back", async () => {
+    const client = makeMockClient();
+    client.query.mockResolvedValue([]);
+    let saved!: (r: unknown) => void;
+    client.insert.mockReturnValueOnce(new Promise((resolve) => (saved = resolve)));
+    const { ret } = setup(client);
+    await flushPromises();
+    const running = ret.save({ appearance: "dark" });
+    const waiting = ret.save({ density: "compact" });
+    await flushPromises();
+    ret.reset();
+    saved({ insertedId: "ac:alice:demo" });
+    await Promise.all([running, waiting]);
+    expect(ret.prefs.value).toEqual({});
+    expect(client.insert).toHaveBeenCalledOnce();
+    expect(client.update).not.toHaveBeenCalled();
+    expect(localStorage.getItem("as-app-prefs:demo")).toBeNull();
+  });
+
+  it("a refused save takes back its own change only", async () => {
+    const client = makeMockClient();
+    client.query.mockResolvedValue([]);
+    client.insert.mockRejectedValueOnce(new Error("boom")).mockResolvedValue({ insertedId: "x" });
+    const { ret } = setup(client);
+    await flushPromises();
+
+    const refused = ret.save({ appearance: "dark" });
+    const kept = ret.save({ language: "en-GB" });
+    await expect(refused).rejects.toThrow("boom");
+    await kept;
+    expect(ret.prefs.value).toEqual({ language: "en-GB" });
   });
 
   it("reset() drops in-memory state without contacting the server", async () => {

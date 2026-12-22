@@ -71,6 +71,10 @@ const sortMap = computed(() => {
   for (const s of props.sorters) map[s.field] = s.direction;
   return map;
 });
+function ariaSort(path: string): "ascending" | "descending" | undefined {
+  const direction = sortMap.value[path];
+  return direction && (direction === "asc" ? "ascending" : "descending");
+}
 
 const {
   onHeaderDragStart,
@@ -216,6 +220,7 @@ const { t } = useAsTexts();
         v-for="col in columns"
         :key="col.path"
         :data-column-path="col.path"
+        :aria-sort="ariaSort(col.path)"
         :draggable="(reorderable && !col.fixed) || undefined"
         :class="[thClasses(col.path), col.fixed ? 'as-th-fixed' : undefined]"
         :style="widthStyle(col, fillPath)"

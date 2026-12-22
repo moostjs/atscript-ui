@@ -96,6 +96,9 @@ function onTrackClick(event: MouseEvent) {
       class="as-window-scrollbar-track"
       role="scrollbar"
       aria-orientation="vertical"
+      aria-valuemin="0"
+      :aria-valuemax="maxIndex"
+      :aria-valuenow="topIndex"
       @click="onTrackClick"
     >
       <div

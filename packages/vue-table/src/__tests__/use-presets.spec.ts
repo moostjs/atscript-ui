@@ -291,6 +291,32 @@ describe("usePresets", () => {
     }
   });
 
+  // WHY: the server keeps one such row per user, so the second insert was refused.
+  it("a star and a default set at once write one row", async () => {
+    const client = makeMockClient();
+    const rows: unknown[] = [presetRow];
+    client.query.mockImplementation(async () => [...rows]);
+    client.insert.mockImplementation(async (row: { data: object }) => {
+      rows.push({ ...userConfRow, data: row.data });
+      return {};
+    });
+    client.update.mockResolvedValue({});
+    const { ret, restoreFetch } = setup(client);
+    try {
+      // The first load still runs.
+      await Promise.all([ret.toggleFav("p1"), ret.setDefault("p1")]);
+      expect(client.insert).toHaveBeenCalledOnce();
+      expect(client.insert.mock.calls[0]![0]).toMatchObject({ data: { favPresetIds: ["p1"] } });
+      expect(client.update).toHaveBeenCalledOnce();
+      expect(client.update).toHaveBeenCalledWith({
+        id: userConfRow.id,
+        data: { defaultPresetId: "p1" },
+      });
+    } finally {
+      globalThis.fetch = restoreFetch;
+    }
+  });
+
   it("toggleFav adds then removes the id from userConf.favPresetIds", async () => {
     const client = makeMockClient();
     client.update.mockResolvedValue({});

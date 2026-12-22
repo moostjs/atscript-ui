@@ -366,6 +366,11 @@ export type EnterAction = "main-action" | "toggle-select" | "passthrough";
 export interface NavKeyOptions {
   enterAction?: EnterAction;
   mode?: SelectionMode;
+  /**
+   * With `"control"` Space selects the active row and Enter runs its main action
+   * (it selects when there is none). Default `"row"`: both select.
+   */
+  selectOn?: SelectOn;
 }
 
 /** Pending request to emit `main-action`, written by handleNavKey and click handlers. */
@@ -419,6 +424,8 @@ export interface ActionFormRequest {
    * then). The dialog shows it in the title.
    */
   count?: number;
+  /** Runs the action with the submitted input. Internal — `acceptActionForm` calls it. */
+  run?: (input: unknown) => Promise<ActionResult | undefined>;
   /** Internal — the dialog never calls this directly; use accept/dismiss. */
   resolve: (input: unknown) => void;
 }
@@ -445,6 +452,13 @@ export interface ActionFormState {
   def: FormDef | null;
   /** The form's reactive data container (`{ value }`) — `AsForm`'s `form-data`. */
   data: { value: Record<string, unknown> } | null;
+  /** `true` while the submitted action runs — `AsForm`'s `loading`. */
+  busy: boolean;
+  /**
+   * Why the last submit was refused — `AsForm`'s `errors`: the server's field errors by path,
+   * else its message at form level (`__form`). The form stays open with what was typed.
+   */
+  errors: Record<string, string> | undefined;
   /**
    * The form's label (`@meta.label`), else the action's label; a
    * query-targeted run adds its row count (`"Approve · 120 rows"`).
@@ -556,7 +570,8 @@ export type SelectAllState = "none" | "some" | "all";
  * What toggles a row's selection by pointer (`:select-on` on `<AsTable>` /
  * `<AsWindowTable>`): `"row"` — a click anywhere on the row (the default);
  * `"control"` — only the row's checkbox, a row click just moves the active
- * row. Space / Enter behave the same in both.
+ * row. By keyboard Space toggles the active row in both; Enter does too with
+ * `"row"`, and runs the row's main action with `"control"`.
  */
 export type SelectOn = "row" | "control";
 
@@ -849,8 +864,21 @@ export interface ReactiveTableState extends TableStateMethods {
    */
   navViewportRowCount: Ref<number>;
   querying: Ref<boolean>;
+  /**
+   * `true` while there is nothing to say about the rows: a query runs, or the first one
+   * waits for the table definition, the URL or the presets. Show it as loading, not as an
+   * empty table.
+   */
+  loading: ComputedRef<boolean>;
   queryingNext: Ref<boolean>;
+  /** Rows the query matches. While `totalCountKnown` is `false`: at least that many. */
   totalCount: Ref<number>;
+  /**
+   * `false` when the source reports no total (`/meta` `crud` without `pages`) and rows
+   * follow the loaded ones: `totalCount` then counts the loaded ones and one more, so paging
+   * goes on. `true` again once the last row is reached.
+   */
+  totalCountKnown: Ref<boolean>;
   loadedCount: ComputedRef<number>;
   pagination: Ref<PaginationControl>;
   queryError: Ref<Error | null>;
@@ -1250,8 +1278,13 @@ export interface ReactiveTableState extends TableStateMethods {
       /** A query-targeted run's row count. */
       count?: number;
     },
+    /**
+     * Runs the action with the submitted input while the form is open: it closes when the
+     * run succeeds, and shows why (`actionForm.errors`) when it is refused.
+     */
+    run?: (input: unknown) => Promise<ActionResult | undefined>,
   ) => Promise<unknown>;
-  /** Resolve the active form request with `input`. Internal — used by the dialog. */
+  /** Submit the active form request with `input`. Internal — used by the dialog. */
   acceptActionForm: (input: unknown) => void;
   /** Resolve the active form request with `null`. Internal — used by the dialog. */
   dismissActionForm: () => void;
@@ -1304,7 +1337,7 @@ export interface ReactiveTableState extends TableStateMethods {
     query: Uniquery,
     page: number,
     size: number,
-  ) => Promise<PageResult<Record<string, unknown>>>;
+  ) => Promise<PageResult<Record<string, unknown>> & { more?: boolean }>;
   /**
    * Paths of the client-owned (`local`) columns — the ones no server field
    * backs, so they never enter `$select`, `$sort` or filters.

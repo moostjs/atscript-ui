@@ -216,11 +216,10 @@ const { trigger, hrefFor, onTriggerClick, onTriggerAuxClick, openNewTab } = crea
 
 // ── Progress feedback ──────────────────────────────────────────────────────
 //
-// `state.actions.invoking` holds the names of the in-flight invocations. A
-// running control is only marked visually today; screen readers got nothing,
-// so the two additions here are `aria-busy` + a ", running" suffix on the
+// `state.actions.invoking` holds the names of the in-flight invocations. For
+// screen readers a running control has `aria-busy` and says so in its
 // ACCESSIBLE name (the visible label is untouched), and one polite live
-// region that narrates start and settle. The region lives outside the default
+// region narrates start and settle. The region lives outside the default
 // slot so it keeps announcing after the `…` menu — and any custom slot
 // content — is gone.
 const running = computed(() => state.actions.invoking.value);
@@ -232,7 +231,7 @@ function isRunning(action: TVueTableActionInfo | undefined): boolean {
 /** Accessible name for a trigger, suffixed while its action is in flight. */
 function triggerLabel(action: TVueTableActionInfo): string {
   const label = ariaLabelFor(action);
-  return isRunning(action) ? `${label}, running` : label;
+  return isRunning(action) ? t("UI_ACTION_RUNNING", { action: label }) : label;
 }
 
 const menuBusy = computed(
@@ -263,13 +262,14 @@ watch(running, (next, prev) => {
     if (before.has(name)) continue;
     const label = labelOfName(name);
     startedLabels.set(name, label);
-    liveMessage.value = `${label} running`;
+    liveMessage.value = t("UI_ACTION_RUNNING", { action: label });
   }
   for (const name of before) {
     if (next.has(name)) continue;
     const label = labelOfName(name);
     startedLabels.delete(name);
-    liveMessage.value = `${label} ${state.actions.lastResult.value.get(name)?.ok ? "finished" : "failed"}`;
+    const ok = state.actions.lastResult.value.get(name)?.ok;
+    liveMessage.value = t(ok ? "UI_ACTION_FINISHED" : "UI_ACTION_FAILED", { action: label });
   }
 });
 </script>

@@ -8,15 +8,15 @@ import {
   walkForwardAbsorb,
   type FetchPlan,
 } from "@atscript/ui-table";
-import type { PageResult } from "@atscript/db-client";
 import type { TableDef } from "@atscript/ui";
 import type { Uniquery } from "@uniqu/core";
 import type { QueryErrorKind } from "../../types";
+import type { LoadedPage } from "../use-table-state";
 
 type Row = Record<string, unknown>;
 
 type Settlement =
-  | { kind: "ok"; gen: number; firstIndex: number; rows: Row[]; count: number }
+  | { kind: "ok"; gen: number; firstIndex: number; page: LoadedPage }
   | { kind: "err"; gen: number; firstIndex: number; error: Error; sourceKind: QueryErrorKind };
 
 export interface WindowFetcherInputs {
@@ -24,13 +24,15 @@ export interface WindowFetcherInputs {
   dragReleaseDebounceMs: number;
   tableDef: ShallowRef<TableDef | null>;
   totalCount: Ref<number>;
+  /** `false` while `totalCount` is only a lower bound. */
+  totalCountKnown: Ref<boolean>;
   results: ShallowRef<Row[]>;
   resultsStart: Ref<number>;
   queryingNext: Ref<boolean>;
   getGeneration: () => number;
   isQueryBlocked: () => boolean;
   buildCurrentQuery: () => Uniquery;
-  dispatchPages: (query: Uniquery, page: number, size: number) => Promise<PageResult<Row>>;
+  dispatchPages: (query: Uniquery, page: number, size: number) => Promise<LoadedPage>;
   reportError: (error: Error, kind: QueryErrorKind) => void;
 }
 
@@ -72,6 +74,7 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     dragReleaseDebounceMs,
     tableDef,
     totalCount,
+    totalCountKnown,
     results,
     resultsStart,
     queryingNext,
@@ -105,8 +108,8 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     let nextCache = windowCache.value;
     let nextLoading = windowLoading.value;
     let nextErrors = errors.value;
-    let totalCountChanged = false;
     let nextTotal = totalCount.value;
+    let known = totalCountKnown.value;
 
     for (const s of settlements) {
       if (s.gen !== currentGen) continue;
@@ -118,10 +121,13 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
       }
       nextLoading.delete(s.firstIndex);
       if (s.kind === "ok") {
-        for (let i = 0; i < s.rows.length; i++) nextCache.set(s.firstIndex + i, s.rows[i]);
+        const { data, count, more } = s.page;
+        for (let i = 0; i < data.length; i++) nextCache.set(s.firstIndex + i, data[i] as Row);
         nextErrors.delete(s.firstIndex);
-        nextTotal = s.count;
-        totalCountChanged = true;
+        // A block with more rows behind it says only how many there are at least.
+        if (!more) nextTotal = count;
+        else if (!known) nextTotal = Math.max(nextTotal, count);
+        known ||= !more;
       } else {
         nextErrors.set(s.firstIndex, s.error);
         reportError(s.error, s.sourceKind);
@@ -134,7 +140,8 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     windowCache.value = nextCache;
     windowLoading.value = nextLoading;
     errors.value = nextErrors;
-    if (totalCountChanged && nextTotal !== totalCount.value) totalCount.value = nextTotal;
+    totalCount.value = nextTotal;
+    totalCountKnown.value = known;
 
     const fwd = walkForwardAbsorb(results.value, resultsStart.value, nextCache);
     const bwd = walkBackwardAbsorb(fwd.newResults, fwd.newResultsStart, nextCache);
@@ -215,14 +222,13 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
 
     const promises = missing.map(async (b) => {
       try {
-        const { data, count } = await dispatchPages(baseQuery, b.page, blockSize);
+        const page = await dispatchPages(baseQuery, b.page, blockSize);
         if (thisGen !== getGeneration()) return;
         settlements.push({
           kind: "ok",
           gen: thisGen,
           firstIndex: b.firstIndex,
-          rows: data as Row[],
-          count,
+          page,
         });
         scheduleFlush();
       } catch (err) {

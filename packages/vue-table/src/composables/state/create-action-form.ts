@@ -4,6 +4,7 @@ import {
   fieldText,
   META_LABEL,
   UI_FORM_SUBMIT_TEXT,
+  validatorErrorsToMap,
   type FormDef,
   type UiTexts,
 } from "@atscript/ui";
@@ -19,6 +20,27 @@ interface Loaded {
   data: { value: Record<string, unknown> } | null;
 }
 
+/** The run of a submitted form: under way, or refused. */
+export interface ActionFormRun {
+  request: ActionFormRequest;
+  busy: boolean;
+  errors?: Record<string, string>;
+}
+
+/**
+ * A refused run as the form's errors: the server's field errors (`errors: [{ path, message }]`
+ * on the client's error, or in its `body`), else the message at form level.
+ */
+export function actionRefusal(error: Error): Record<string, string> {
+  const { errors, body } = error as { errors?: unknown; body?: { errors?: unknown } };
+  const list = [errors, body?.errors].find((e) => Array.isArray(e) && e.length > 0);
+  return validatorErrorsToMap(
+    (list as { path: string; message: string }[] | undefined) ?? [
+      { path: "", message: error.message },
+    ],
+  );
+}
+
 /**
  * `state.actionForm`: the input form of each action-form request, loaded as
  * it is raised, shown for the request on display (`actionFormDisplay`, kept
@@ -28,6 +50,7 @@ interface Loaded {
 export function createActionForm(opts: {
   request: Ref<ActionFormRequest | null>;
   display: Ref<ActionFormRequest | null>;
+  run: Ref<ActionFormRun | null>;
   client: ClientLike;
   texts: UiTexts;
   /** The UI locale the client asks in — see `CreateTableStateOptions.locale`. */
@@ -75,7 +98,9 @@ export function createActionForm(opts: {
   );
   // The surface has left: the form (and what the user typed) goes with it.
   watch(opts.display, (display) => {
-    if (display === null) loaded.value = null;
+    if (display !== null) return;
+    loaded.value = null;
+    opts.run.value = null;
   });
 
   // Named once per request, not again on each of its load transitions.
@@ -88,6 +113,7 @@ export function createActionForm(opts: {
     if (request === null) return null;
     const own = loaded.value?.request === request ? loaded.value : null;
     const def = own?.def ?? null;
+    const run = opts.run.value?.request === request ? opts.run.value : null;
     // A form schema the server translated is shown as served; a compiled one is translated here.
     const text = def?.served ? undefined : t;
     const formText = (key: string) =>
@@ -100,6 +126,8 @@ export function createActionForm(opts: {
       error: own?.error ?? null,
       def,
       data: own?.data ?? null,
+      busy: run?.busy ?? false,
+      errors: run?.errors,
       // A query-targeted run has no ids to list: the title carries its count.
       title: request.count === undefined ? label : `${label} · ${rowsLabel(request.count, t)}`,
       // The default verb avoids colliding with "Cancel" on a negative-intent

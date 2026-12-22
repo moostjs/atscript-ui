@@ -155,6 +155,8 @@ function onSubmit(payload: unknown) {
               :id="formId"
               :def="form.def"
               :form-data="form.data"
+              :errors="form.errors"
+              :loading="form.busy"
               :types="resolvedTypes"
               :components="formComponents"
               hide-root-title
@@ -166,7 +168,13 @@ function onSubmit(payload: unknown) {
             <button type="button" class="as-action-form-cancel" @click="state.dismissActionForm()">
               {{ t("UI_CANCEL") }}
             </button>
-            <button type="submit" :form="formId" class="as-action-form-submit" :class="submitClass">
+            <button
+              type="submit"
+              :form="formId"
+              class="as-action-form-submit"
+              :class="submitClass"
+              :disabled="form.busy"
+            >
               {{ form.submitText }}
             </button>
           </footer>
