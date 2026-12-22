@@ -1471,7 +1471,9 @@ export function createTableState(opts: CreateTableStateOptions): {
   }
 
   function invalidate(): void {
+    // The query in flight is discarded, and its loading with it; a scheduled one keeps its own.
     generation++;
+    if (!queryFlush) querying.value = false;
     results.value = [];
     resetWindow();
     resultsStart.value = (pagination.value.page - 1) * pagination.value.itemsPerPage;

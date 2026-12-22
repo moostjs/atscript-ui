@@ -3,7 +3,14 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { defineComponent, h } from "vue";
 import { createTableState } from "../composables/use-table-state";
 import type { ReactiveTableState } from "../types";
-import { createMockClient, createMockMeta, mockColumn, mockTableDef } from "./helpers";
+import {
+  createMockClient,
+  createMockMeta,
+  deferredPages,
+  mockColumn,
+  mockTableDef,
+  mountTableState,
+} from "./helpers";
 
 function setup() {
   const mock = createMockClient({
@@ -98,5 +105,38 @@ describe("state.invalidate()", () => {
     resolveFetch({ data: [{ id: 1 }], count: 1, page: 1, itemsPerPage: 100, pages: 1 });
     await promise;
     expect(state.windowCache.value.size).toBe(0);
+  });
+
+  it("ends the loading of the query it discards", async () => {
+    const { fetchFn, resolve } = deferredPages();
+    const { state } = mountTableState({ pages: fetchFn });
+    state.query();
+    await flushPromises();
+    expect(state.loading.value).toBe(true);
+
+    state.invalidate();
+    expect([state.querying.value, state.loading.value]).toEqual([false, false]);
+
+    resolve({ data: [{ id: 1 }], count: 1 });
+    await flushPromises();
+    expect([state.querying.value, state.results.value]).toEqual([false, []]);
+  });
+
+  it.each([
+    ["scheduled before it", (s: ReactiveTableState) => (s.query(), s.invalidate())],
+    ["scheduled after it", (s: ReactiveTableState) => (s.invalidate(), s.query())],
+  ])("keeps the loading of a query %s", async (_, run) => {
+    const { fetchFn, resolve } = deferredPages();
+    const { state } = mountTableState({ pages: fetchFn });
+    state.query();
+    await flushPromises();
+
+    run(state);
+    await flushPromises();
+    expect(state.loading.value).toBe(true);
+
+    resolve({ data: [{ id: 2 }], count: 1 });
+    await flushPromises();
+    expect([state.loading.value, state.results.value]).toEqual([false, [{ id: 2 }]]);
   });
 });
