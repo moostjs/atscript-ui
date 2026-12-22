@@ -23,6 +23,8 @@ export {
   type TableStateInternals,
   type TableWindowOptions,
 } from "./table/table-state";
+export { createLocalTable, type LocalTableOptions } from "./table/local-table";
+export { createUrlQuerySync } from "./table/url-query-sync";
 export {
   createTableRenderer,
   type TableRenderer,

@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch, type Component, type Ref } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  onScopeDispose,
+  ref,
+  watch,
+  type Component,
+  type Ref,
+} from "vue";
 import { stableValueKey, type ColumnDef, type SortControl, type ClientFactory } from "@atscript/ui";
 import type { TAsTypeComponents } from "@atscript/vue-form";
 import type { FilterExpr, Uniquery } from "@uniqu/core";
@@ -10,7 +18,12 @@ import type {
   UrlQuerySync,
 } from "@atscript/ui-table";
 import { DEV } from "@atscript/ui-table";
-import { warnFieldsDropped, warnUnsupportedFilter } from "@atscript/ui-core/table";
+import {
+  createLocalTable,
+  createUrlQuerySync,
+  warnFieldsDropped,
+  warnUnsupportedFilter,
+} from "@atscript/ui-core/table";
 import type {
   ActionResult,
   DroppedFieldsReport,
@@ -24,11 +37,7 @@ import type {
   TVueTableActionInfo,
 } from "../types";
 import { provideTable, useTable } from "../composables/use-table";
-import { useTableSelection } from "../composables/use-table-selection";
-import {
-  createStaticTableState,
-  useRegisterMainActionListener,
-} from "../composables/use-table-state";
+import { useRegisterMainActionListener, useTableEnv } from "../composables/use-table-state";
 import { provideCellLocale, useCellLocale } from "../composables/use-cell-locale";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
 import { useTableNavBridge } from "../composables/use-table-nav-bridge";
@@ -303,7 +312,7 @@ if (!localMode && !props.url) {
 }
 
 /**
- * Build the local-mode state: a `createStaticTableState` over the `:rows`
+ * Build the local-mode state: a `createLocalTable` over the `:rows`
  * array, provided to the subtree exactly like the fetching path so cells,
  * keyboard nav, header slots, selection and the config dialog all work.
  * Features that need a client are inert here and warned about once.
@@ -326,29 +335,29 @@ function createLocalState(): ReactiveTableState {
     }
   }
 
-  const { state: localState } = createStaticTableState({
-    // Getter, not a snapshot: the local query function re-reads it, so a new
-    // array is enough to re-render.
-    rows: () => props.rows ?? [],
-    columns: props.columns ?? [],
-    searchPaths: props.searchPaths,
-    localSort: props.localSort,
-    displayColumns: props.displayColumns,
-    limit: props.limit,
-    queryOnMount: props.queryOnMount,
-    clientFactory: props.clientFactory,
-    timeZone: () => props.timeZone,
-    selection: { rowValueFn: props.rowValueFn, selectedRows, querySelection },
-    model: { filterFields, columnNames, columnWidths, sorters },
-    actions: {
-      resolveHref: props.resolveHref,
-      onResolved: (action, ids, result, event) => emit("action", action, ids, result, event),
+  const table = createLocalTable(
+    {
+      rows: () => props.rows ?? [],
+      columns: props.columns ?? [],
+      searchPaths: props.searchPaths,
+      localSort: props.localSort,
+      displayColumns: props.displayColumns,
+      limit: props.limit,
+      queryOnMount: props.queryOnMount,
+      clientFactory: props.clientFactory,
+      timeZone: () => props.timeZone,
+      selection: { rowValueFn: props.rowValueFn, selectedRows, querySelection },
+      selectionPersistence: props.selectionPersistence,
+      model: { filterFields, columnNames, columnWidths, sorters },
+      actions: {
+        resolveHref: props.resolveHref,
+        onResolved: (action, ids, result, event) => emit("action", action, ids, result, event),
+      },
     },
-  });
-
-  // Same tail as the fetching path (`useTable`): selection persistence, then
-  // the context every child injects.
-  useTableSelection(localState, { mode: props.selectionPersistence });
+    useTableEnv(),
+  );
+  onScopeDispose(table.start());
+  const localState = table.state;
   provideTable(localState, {} as ClientLike, {
     controls: props.controls,
     types: props.types,
@@ -356,10 +365,6 @@ function createLocalState(): ReactiveTableState {
     formTypes: props.formTypes,
     formComponents: props.formComponents,
   });
-  watch(
-    () => props.rows,
-    () => localState.query({ silent: true }),
-  );
   return localState;
 }
 
@@ -500,33 +505,7 @@ watch(
 );
 
 if (urlQueryActive && !localMode) {
-  // Every pass — deep-link hydration on mount, then client-side navigation
-  // and Back/Forward — hands the URL to `applyUrlQuery`, which decides by the
-  // URL itself: a `$snapshot` URL (every URL the table writes) replaces the
-  // filters and sorters, a marker-less app deep link overlays the ones the
-  // table booted with. The first pass waits for tableDef (schema-driven
-  // parsing) AND preset bootstrap, so that boot state is the preset's; it then
-  // opens `urlQueryReady`, which gates the first fetch. `preset.ready` is
-  // `true` when the feature isn't wired, so non-preset tables stay single-step.
-  //
-  // Later passes compare the query string rather than just reacting to the
-  // watcher, because the watcher also fires on tableDef and preset.ready. The
-  // echo guard inside `applyUrlQuery` cannot stand in for that: an overlay
-  // pass re-primes `lastEmittedUrl` from the overlaid state, which carries the
-  // baseline's fields and no longer equals the deep-link URL — a same-URL
-  // re-fire would sail past it.
-  let lastSeenQuery: string | undefined;
-  watch(
-    [() => state.tableDef.value, () => urlQuery.value, () => state.preset.ready.value],
-    ([def, q, presetReady]) => {
-      if (def === null || !presetReady) return;
-      const query = typeof q === "string" ? q : "";
-      if (query !== lastSeenQuery) state.applyUrlQuery(query);
-      lastSeenQuery = query;
-      urlQueryReady.value = true;
-    },
-    { immediate: true },
-  );
+  onScopeDispose(createUrlQuerySync(state, urlQuery, urlQueryReady).start());
 }
 
 useRegisterMainActionListener(
