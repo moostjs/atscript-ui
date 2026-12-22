@@ -1,6 +1,6 @@
 import { reorderColumnNames, type ColumnReorderPosition } from "@atscript/ui-table";
 import type { ColumnDef } from "@atscript/ui";
-import type { ReactiveTableState } from "../types";
+import type { ReactiveTableState } from "./types";
 
 export interface TableColumnHandlers {
   onSort: (column: ColumnDef, direction: "asc" | "desc" | null) => void;
@@ -19,7 +19,7 @@ export interface TableColumnHandlers {
  * semantics diverge meaningfully (window has no "all" state; standalone
  * vs Reka renderModes need different gating).
  */
-export function useTableColumnHandlers(state: ReactiveTableState): TableColumnHandlers {
+export function createColumnHandlers(state: ReactiveTableState): TableColumnHandlers {
   return {
     onSort(column, direction) {
       state.sorters.value = direction === null ? [] : [{ field: column.path, direction }];

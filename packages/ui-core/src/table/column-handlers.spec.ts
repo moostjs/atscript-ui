@@ -1,19 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { createTableState } from "../composables/use-table-state";
-import { useTableColumnHandlers } from "../composables/use-table-column-handlers";
-import { mockColumn, mountSetup, stubClient } from "./helpers";
+import { getUiTexts } from "@atscript/ui";
+import { createColumnHandlers } from "./column-handlers";
+import { createTableCore } from "./table-state";
+import { mockColumn, stubClient } from "../__tests__/table-helpers";
 
 function setup() {
-  return mountSetup(() => {
-    const { state } = createTableState({
-      client: stubClient(),
-      query: { queryOnMount: false },
-    });
-    return { state, handlers: useTableColumnHandlers(state) };
-  });
+  const { state } = createTableCore({ client: stubClient }, { texts: getUiTexts() });
+  return { state, handlers: createColumnHandlers(state) };
 }
 
-describe("useTableColumnHandlers", () => {
+describe("createColumnHandlers", () => {
   const colA = mockColumn("a");
   const colB = mockColumn("b");
 

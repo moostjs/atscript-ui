@@ -18,13 +18,11 @@ import type {
   SelectOn,
 } from "../../types";
 import { useTableContext } from "../../composables/use-table-state";
-import { hasCellBindings } from "@atscript/ui-core/table";
+import { createColumnHandlers, createFillColumn, hasCellBindings } from "@atscript/ui-core/table";
 import { useCellComponents } from "../../composables/use-cell-components";
 import { useCellText } from "../../composables/use-cell-text";
 import AsTableCellValue from "../defaults/as-table-cell-value.vue";
 import { useRafBatch } from "../../composables/use-raf-batch";
-import { useTableColumnHandlers } from "../../composables/use-table-column-handlers";
-import { useFillColumn } from "../../composables/use-fill-column";
 import { ROW_POOL_CELL_STYLE } from "../../utils/row-pool";
 import AsTableColgroup from "./as-table-colgroup.vue";
 import AsTableHeader from "./as-table-header.vue";
@@ -130,7 +128,7 @@ const headerColumns = computed(() => {
 const hasValue = computed(() => props.select !== "none");
 
 // `@ui.table.fill`: the fill column takes the spare width — no filler column then.
-const { fillPath, withFiller, tableStyle } = useFillColumn({
+const { fillPath, withFiller, tableStyle } = createFillColumn({
   columns: () => columns.value,
   columnWidths: () => state.columnWidths.value,
   hasSelect: () => hasValue.value,
@@ -409,7 +407,7 @@ function onToggleAll() {
 }
 
 const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClearFilters } =
-  useTableColumnHandlers(state);
+  createColumnHandlers(state);
 
 // ── Viewport measurement ───────────────────────────────────────────────────
 //

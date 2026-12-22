@@ -1,8 +1,8 @@
-import { computed, type ComputedRef } from "vue";
+import { computed, type ComputedRef } from "../reactivity";
 import type { ColumnDef } from "@atscript/ui";
 import type { ColumnWidthsMap } from "@atscript/ui-table";
-import { SELECT_COLUMN_WIDTH } from "@atscript/ui-core/table";
-import { resolveColumnWidth } from "./use-column-header-drag-resize";
+import { SELECT_COLUMN_WIDTH } from "./select-column-width";
+import { resolveColumnWidth } from "./column-drag";
 
 /**
  * The `@ui.table.fill` layout shared by `<AsTableBase>` and
@@ -18,7 +18,7 @@ import { resolveColumnWidth } from "./use-column-header-drag-resize";
  * stateless `<AsTableBase>`, such as the filter dropdown's), the spare width
  * would be split with it, so such a table keeps the filler column instead.
  */
-export function useFillColumn(opts: {
+export function createFillColumn(opts: {
   columns: () => ColumnDef[];
   columnWidths: () => ColumnWidthsMap;
   hasSelect: () => boolean;

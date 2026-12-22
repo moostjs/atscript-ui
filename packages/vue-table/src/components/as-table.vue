@@ -13,7 +13,7 @@ import {
 } from "../types";
 import { useRegisterMainActionListener, useTableContext } from "../composables/use-table-state";
 import { useHasEmitListener } from "../composables/use-has-emit-listener";
-import { useTableColumnHandlers } from "../composables/use-table-column-handlers";
+import { createColumnHandlers } from "@atscript/ui-core/table";
 import { useTableRenderer } from "../composables/use-table-renderer";
 import AsTableBase from "./internal/as-table-base.vue";
 import AsSelectionBanner from "./internal/as-selection-banner.vue";
@@ -151,7 +151,7 @@ useRegisterMainActionListener(
 );
 
 const { onSort, onHide, onFilter, onFiltersOff, onResetWidth, onReorder, onClearFilters } =
-  useTableColumnHandlers(state);
+  createColumnHandlers(state);
 </script>
 
 <template>

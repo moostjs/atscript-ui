@@ -42,6 +42,35 @@ export {
   type UsePresetsOptions,
   type UsePresetsReturn,
 } from "./table/presets";
+export { createTableFilter, type TableFilterModel } from "./table/table-filter";
+export { createConditionFormat } from "./table/condition-format";
+export {
+  createTableExport,
+  downloadExport,
+  type ExportCellFormatter,
+  type ExportProgress,
+  type ExportResult,
+  type ExportResultBase,
+  type ExportRowsOptions,
+  type UseTableExportReturn,
+} from "./table/table-export";
+export {
+  createUrlQueryBridge,
+  type TableUrlQueryRoute,
+  type TableUrlQueryRouter,
+  type UseTableUrlQueryOptions,
+} from "./table/url-query-bridge";
+export { createNavBridge, type UseTableNavBridgeOptions } from "./table/nav-bridge";
+export { createDistinctPicker, optionRows, valueColumn } from "./table/distinct-picker";
+export { createColumnHandlers, type TableColumnHandlers } from "./table/column-handlers";
+export {
+  columnWidthStyle,
+  createColumnDrag,
+  type UseColumnHeaderDragResizeOptions,
+} from "./table/column-drag";
+export { createFillColumn } from "./table/fill-column";
+export { createRafBatch } from "./table/raf-batch";
+export { createDragScroll } from "./table/drag-scroll";
 export {
   createLocalDraft,
   type StorageLike,
@@ -51,7 +80,6 @@ export {
 export { type SelectionApiOptions } from "./table/selection";
 export { hasCellBindings } from "./table/cell-bindings";
 export {
-  INTERACTIVE_SELECTOR,
   onSelectControlKeydown,
   toggleRowAt,
   type RowAt,
@@ -59,7 +87,6 @@ export {
 } from "./table/nav-controller";
 export { resolveRowActions } from "./table/resolve-row-actions";
 export { createNavigateGestures, selectionTarget, targetIdentifiers } from "./table/trigger-action";
-export { SELECT_COLUMN_WIDTH } from "./table/select-column-width";
 export { ROW_ACTIONS_PATH, ROW_ACTIONS_TYPE } from "./table/types";
 export type {
   ActionFormRequest,

@@ -1,18 +1,9 @@
-import { computed, ref, toValue, watch, type MaybeRefOrGetter } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import {
-  columnFilter,
-  isFilled,
-  isSimpleEq,
-  isTemporalKind,
-  temporalShortcuts,
-  type FilterCondition,
-  type FilterConditionType,
-  type TemporalShortcut,
-} from "@atscript/ui-table";
+import { createTableFilter, type TableFilterModel } from "@atscript/ui-core/table";
+import type { MaybeRefOrGetter } from "vue";
 import type { ReactiveTableState } from "../types";
 
-const clone = (c: FilterCondition): FilterCondition => ({ type: c.type, value: [...c.value] });
+export type { TableFilterModel } from "@atscript/ui-core/table";
 
 /**
  * The editing model of one column's filter — a cancel-safe draft of
@@ -39,101 +30,8 @@ const clone = (c: FilterCondition): FilterCondition => ({ type: c.type, value: [
 export function useTableFilter(
   column: MaybeRefOrGetter<ColumnDef | null | undefined>,
   state: ReactiveTableState,
-) {
-  const current = computed(() => toValue(column) ?? undefined);
-  const spec = computed(() => (current.value ? columnFilter(current.value) : undefined));
-  /** The column's filter kind — what its input and conditions follow. */
-  const filterType = computed(() => spec.value?.kind);
-  /** The conditions the column offers. */
-  const availableConditions = computed<readonly FilterConditionType[]>(
-    () => spec.value?.conditions ?? [],
-  );
-  /** The condition a new row starts with. */
-  const defaultCondition = computed<FilterConditionType>(
-    () => spec.value?.defaultCondition ?? "eq",
-  );
-  /** Quick temporal filters (relative: a saved filter keeps its meaning), worded in the table's texts. */
-  const shortcuts = computed<TemporalShortcut[]>(() =>
-    filterType.value && isTemporalKind(filterType.value)
-      ? temporalShortcuts(state.textOptions.value.t)
-      : [],
-  );
-  /** The column's value picker (`state.valuePickers.mode`), `undefined` without one. */
-  const pickerMode = computed(() =>
-    current.value ? state.valuePickers.mode(current.value) : undefined,
-  );
-
-  const picked = ref<FilterCondition[]>([]);
-  const conditions = ref<FilterCondition[]>([]);
-  const filledCount = computed(() => conditions.value.filter(isFilled).length);
-
-  const blank = (): FilterCondition[] => [{ type: defaultCondition.value, value: [] }];
-
-  function reset() {
-    const col = current.value;
-    const applied = (col && state.filters.value[col.path]) ?? [];
-    const withPicker = !!pickerMode.value;
-    picked.value = withPicker ? applied.filter(isSimpleEq).map(clone) : [];
-    const typed = (withPicker ? applied.filter((c) => !isSimpleEq(c)) : applied).map(clone);
-    conditions.value = typed.length > 0 ? typed : blank();
-  }
-
-  function addCondition() {
-    conditions.value = [...conditions.value, ...blank()];
-  }
-
-  function removeCondition(index: number) {
-    const next = conditions.value.filter((_, i) => i !== index);
-    conditions.value = next.length > 0 ? next : blank();
-  }
-
-  function updateCondition(index: number, update: Partial<FilterCondition>) {
-    conditions.value = conditions.value.map((c, i) => (i === index ? { ...c, ...update } : c));
-  }
-
-  function applyShortcut(shortcut: TemporalShortcut) {
-    conditions.value = shortcut.conditions.map(clone);
-  }
-
-  function clear() {
-    picked.value = [];
-    conditions.value = blank();
-  }
-
-  function apply() {
-    const col = current.value;
-    if (col)
-      state.setFieldFilter(col.path, [...picked.value, ...conditions.value.filter(isFilled)]);
-  }
-
-  reset();
-  // Another column: its own draft. A declined picker: its picks become typed conditions.
-  watch([() => current.value?.path, () => !!pickerMode.value], ([path, withPicker], [was]) => {
-    if (path !== was) reset();
-    else if (!withPicker && picked.value.length > 0) {
-      conditions.value = [...picked.value, ...conditions.value.filter(isFilled)];
-      picked.value = [];
-    }
-  });
-
-  return {
-    filterType,
-    availableConditions,
-    defaultCondition,
-    shortcuts,
-    pickerMode,
-    picked,
-    conditions,
-    filledCount,
-    addCondition,
-    removeCondition,
-    updateCondition,
-    applyShortcut,
-    reset,
-    clear,
-    apply,
-  };
+): TableFilterModel {
+  const draft = createTableFilter(column, state);
+  draft.start();
+  return draft.filter;
 }
-
-/** The model {@link useTableFilter} returns. */
-export type TableFilterModel = ReturnType<typeof useTableFilter>;

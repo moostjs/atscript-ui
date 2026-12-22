@@ -24,7 +24,8 @@ import {
 import { useConditionFormat } from "../../composables/use-condition-format";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableContext } from "../../composables/use-table-state";
-import { optionRows, useDistinctPicker, valueColumn } from "../../composables/use-value-pickers";
+import { optionRows, valueColumn } from "@atscript/ui-core/table";
+import { useDistinctPicker } from "../../composables/use-value-pickers";
 import { useValueHelpTable } from "../../composables/use-value-help-table";
 import { useDragScroll } from "../../composables/use-drag-scroll";
 import AsTableBase from "../internal/as-table-base.vue";

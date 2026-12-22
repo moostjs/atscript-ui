@@ -36,9 +36,8 @@ import {
   type AcceptableValue,
 } from "reka-ui";
 import { useTableContextOptional } from "../../composables/use-table-state";
-import { hasCellBindings } from "@atscript/ui-core/table";
+import { createFillColumn, hasCellBindings } from "@atscript/ui-core/table";
 import { useCellComponents } from "../../composables/use-cell-components";
-import { useFillColumn } from "../../composables/use-fill-column";
 import AsTableColgroup from "./as-table-colgroup.vue";
 import AsTableHeader from "./as-table-header.vue";
 import AsTableStatus from "./as-table-status.vue";
@@ -149,7 +148,7 @@ const isRekaWrapped = computed(() => isCombobox.value || isListbox.value);
 const hasValue = computed(() => isRekaWrapped.value || props.select !== "none");
 
 // `@ui.table.fill`: the fill column takes the spare width — no filler column then.
-const { fillPath, withFiller, tableStyle } = useFillColumn({
+const { fillPath, withFiller, tableStyle } = createFillColumn({
   columns: () => props.columns,
   columnWidths: () => props.columnWidths,
   hasSelect: () => hasValue.value,

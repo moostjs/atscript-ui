@@ -14,7 +14,7 @@ import {
   provideTableContext,
   useTableContext,
 } from "../../composables/use-table-state";
-import { optionRows, valueColumn } from "../../composables/use-value-pickers";
+import { optionRows, valueColumn } from "@atscript/ui-core/table";
 import AsValueHelpTable from "./as-value-help-table.vue";
 import { useAsTexts } from "@atscript/vue-form/locale";
 

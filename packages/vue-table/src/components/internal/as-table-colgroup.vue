@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ColumnDef } from "@atscript/ui";
 import type { ColumnWidthsMap } from "@atscript/ui-table";
-import { columnWidthStyle } from "../../composables/use-column-header-drag-resize";
+import { columnWidthStyle } from "@atscript/ui-core/table";
 
 defineProps<{
   columns: ColumnDef[];
