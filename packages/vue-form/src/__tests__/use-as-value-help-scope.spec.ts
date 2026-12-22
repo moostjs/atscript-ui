@@ -1,4 +1,5 @@
 import {
+  createFormDef,
   getMetaEntry,
   resetDefaultClientFactory,
   resetMetaCache,
@@ -6,12 +7,17 @@ import {
   setMetaCacheMaxEntries,
   setUiLocale,
   setValueHelpCacheTtl,
+  type FormObjectFieldDef,
 } from "@atscript/ui";
+import { installDynamicResolver } from "@atscript/ui-fns";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { defineComponent, h, nextTick, ref } from "vue";
+import { defineComponent, h, markRaw, nextTick, reactive, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import AsForm from "../components/as-form.vue";
+import { createDefaultTypes } from "../composables/create-default-types";
 import { CLIENT_FACTORY_KEY, useAsValueHelp } from "../composables/use-as-value-help";
 import { provideAsLocale } from "../composables/use-as-locale";
+import { objectType, stringProp } from "./helpers";
 
 const str = { kind: "", designType: "string", tags: [] };
 const DICT_META = {
@@ -307,5 +313,73 @@ describe("useAsValueHelp — @ui.valueHelp scope", () => {
     expect(vh.results.value.map((r) => r.value)).toEqual(["all"]);
     expect(vh.searching.value).toBe(false);
     wrapper.unmount();
+  });
+
+  // WHY: the failed text counted as searched, so the picker said "no results" until another was typed.
+  it("asks again on the next open after a failed search", async () => {
+    setValueHelpCacheTtl(0);
+    const rows = [{ attribute: "x", value: "a", label: "A" }];
+    const query = vi.fn().mockRejectedValueOnce(new Error("503")).mockResolvedValue(rows);
+    setDefaultClientFactory(
+      () => ({ meta: () => Promise.resolve(DICT_META), query, invalidateMeta: () => {} }) as never,
+    );
+    const open = ref(false);
+    let vh!: ReturnType<typeof useAsValueHelp>;
+    mount(
+      defineComponent({
+        setup() {
+          vh = useAsValueHelp({
+            info: { url: "/dict4", targetField: "value" },
+            model: { value: undefined },
+            onBlur: () => {},
+            open,
+          });
+          return () => h("span");
+        },
+      }),
+    );
+    await flushPromises();
+    expect(vh.results.value).toEqual([]);
+    open.value = true;
+    await flushPromises();
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(vh.results.value).toEqual(rows);
+  });
+});
+
+// WHY: hidden fields stay mounted (`v-show`), so every opened form read their dictionaries.
+describe("a hidden field bound to a dictionary", () => {
+  it.each(["ref", "select"])("%s: asks nothing until it shows", async (type) => {
+    installDynamicResolver();
+    const query = vi.fn().mockResolvedValue([]);
+    const meta = vi.fn().mockResolvedValue(DICT_META);
+    setDefaultClientFactory(() => ({ meta, query, invalidateMeta: () => {} }) as never);
+    const off = { "ui.form.fn.hidden": "(v, data) => !!data.off" };
+    const def = createFormDef(
+      objectType({
+        off: stringProp(),
+        own: stringProp({ "ui.form.type": type, ...off }),
+        box: objectType(
+          { inner: stringProp({ "ui.form.type": type }) },
+          { "meta.label": "Box", ...off },
+        ),
+      }),
+    );
+    const box = def.fields.find((f) => f.path === "box") as FormObjectFieldDef;
+    for (const f of [def.fields.find((x) => x.path === "own")!, box.objectDef.fields[0]!]) {
+      f.valueHelpInfo = { url: `/${f.path}`, targetField: "value" };
+    }
+    const formData = reactive({ value: { off: "yes", own: "", box: { inner: "" } } });
+    mount(AsForm, {
+      props: { def, formData, types: markRaw(createDefaultTypes()) },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    expect(meta).not.toHaveBeenCalled();
+    expect(query).not.toHaveBeenCalled();
+    formData.value.off = "";
+    await flushPromises();
+    expect(meta).toHaveBeenCalledTimes(2);
+    expect(query).toHaveBeenCalledTimes(2);
   });
 });

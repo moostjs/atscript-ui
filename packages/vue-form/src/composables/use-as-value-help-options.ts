@@ -14,6 +14,8 @@ export interface UseAsValueHelpOptionsOptions {
   info: ValueHelpInfo;
   model: { value: unknown };
   onBlur: () => void;
+  /** While it returns `true` (a hidden field) the dictionary is not read. */
+  hidden?: () => boolean;
 }
 
 export interface UseAsValueHelpOptionsReturn {
@@ -46,8 +48,8 @@ const isEmpty = (v: unknown) => v === undefined || v === null || v === "";
 export function useAsValueHelpOptions(
   opts: UseAsValueHelpOptionsOptions,
 ): UseAsValueHelpOptionsReturn {
-  const { info, model, onBlur } = opts;
-  const vh = useAsValueHelp({ info, model, onBlur, limit: VALUE_HELP_OPTIONS_CAP + 1 });
+  const { info, model, onBlur, hidden } = opts;
+  const vh = useAsValueHelp({ info, model, onBlur, hidden, limit: VALUE_HELP_OPTIONS_CAP + 1 });
   /** The dictionary's options; `undefined` past the cap. */
   const listed = computed(() =>
     vh.resolved.value ? valueHelpDropdown(vh.results.value, vh.resolved.value, info) : [],

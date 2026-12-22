@@ -24,19 +24,24 @@ import { useAsDualInput } from "../../composables/use-as-dual-input";
  */
 const props = defineProps<TAsComponentProps<string | number | null | undefined>>();
 
-const { scale, decimalSeparator, rawValue, parts, setFromInput, setFromParts } = useAsDecimal({
-  modelValue: () => props.model.value,
-  scale: () => props.scale,
-  storageScale: () => props.precisionScale,
-  onCommit: (v) => {
-    props.model.value = v === null ? (props.emptiedValue as null | undefined) : v;
-  },
-});
+const { scale, decimalSeparator, thousandsSeparator, rawValue, parts, setFromInput, setFromParts } =
+  useAsDecimal({
+    modelValue: () => props.model.value,
+    scale: () => props.scale,
+    storageScale: () => props.precisionScale,
+    onCommit: (v) => {
+      props.model.value = v === null ? (props.emptiedValue as null | undefined) : v;
+    },
+  });
 
 // `integerInput` / `decimalInput` bind to the inputs in the template.
 const dualInput = useAsDualInput({
   scale: () => scale.value,
   decimalSeparator: () => decimalSeparator.value,
+  thousandsSeparator: () => thousandsSeparator.value,
+  prefix: () => props.prefix,
+  suffix: () => props.suffix,
+  readonly: () => props.readonly,
   parts: () => parts.value,
   rawValue: () => rawValue.value,
   setFromParts,
@@ -107,7 +112,6 @@ const { t } = useAsTexts();
             inputmode="numeric"
             autocomplete="off"
             :value="decimalDisplay"
-            :maxlength="scale"
             :size="scale"
             @input="onDecimalInput"
             @keydown="onDecimalKeydown"

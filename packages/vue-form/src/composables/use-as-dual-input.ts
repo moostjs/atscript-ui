@@ -1,11 +1,26 @@
 import { type ComputedRef, type Ref, computed, nextTick, ref } from "vue";
 import { splitDecimalString } from "@atscript/ui";
+import {
+  hasSeparator,
+  readNumberText,
+  readTypedNumber,
+  readTypedText,
+  readsAfterComposition,
+  typedText,
+  writeText,
+  type NumberFormat,
+  type TypedNumber,
+} from "./_typed-number";
 
 /**
  * Keyboard plumbing for the bank-UX two-input pattern (integer + decimal
- * halves joined by a separator pill). Extracted from the original
- * AsAmount SFC so AsDecimal and any customer two-input renderer can
- * share the same arrow-bridge / digit-overwrite / paste-split behaviour.
+ * halves joined by a separator pill), shared by AsDecimal and any customer
+ * two-input renderer: arrow bridge, digit overwrite, and a typed or pasted
+ * separator that splits the number.
+ *
+ * The `input` events say what was typed — a soft keyboard, a predicted word or
+ * an input method sends no usable `keydown`; `keydown` only moves between the
+ * halves, flips the sign and overwrites decimals.
  *
  * This composable is render-agnostic — the SFC owns the layout, the
  * shell chrome and the value model wiring. The composable just exposes
@@ -15,15 +30,25 @@ import { splitDecimalString } from "@atscript/ui";
 export interface UseAsDualInputOptions {
   /** Effective scale (max digits in the decimal half). 0 → no decimal half. */
   scale: () => number;
-  /** Locale-aware decimal separator (used for bridge-key detection). */
+  /** The locale's decimal separator. A typed `.` or `,` starts the decimals too. */
   decimalSeparator: () => string;
+  /**
+   * The locale's grouping separator: a whole text inserted at once (`1,234`) is read with
+   * it. Left out: the other one of `.` and `,`.
+   */
+  thousandsSeparator?: () => string;
+  /** The field's own prefix and suffix (`$`, `kg`): a pasted text may carry them. */
+  prefix?: () => string | undefined;
+  suffix?: () => string | undefined;
+  /** While `true`, no key, paste or input changes the value; the arrow keys still move. */
+  readonly?: () => boolean | undefined;
   /** Read the current parts. The composable owns NO model state. */
   parts: () => { sign: "" | "-"; integer: string; decimal: string };
   /** Read the canonical "X.YZ" string — used by paste/bridge to know current state. */
   rawValue: () => string;
   /** Commit a fresh split. Pure callback into the parent's state machine. */
   setFromParts: (sign: "" | "-", integer: string, decimal: string) => void;
-  /** Commit a raw typed string (for paste). */
+  /** Commit a whole number text (a paste), ungrouped, with the locale's decimal separator. */
   setFromInput: (raw: string) => void;
   /** Called from `onBlurAll` after focus leaves both inputs. */
   onBlur?: () => void;
@@ -73,9 +98,34 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
   const integerCleared = ref(false);
   const integerShownEmpty = (integer: string) => integerCleared.value && /^0*$/.test(integer);
 
+  // The integer input's text where the value cannot say it, and the number it was read as: the
+  // sign of an empty or zero amount (`-`, `-0`), and all that is typed at scale 0, where this
+  // input holds the whole text (`1,234`; `13.75` in whole yen holds 13). Shown while the value
+  // still is that number, so an outside change shows instead.
+  const integerDraft = ref<{ text: string; typed: TypedNumber } | null>(null);
+  const draft = computed(() => {
+    if (!integerDraft.value) return null;
+    const { typed } = integerDraft.value;
+    const raw = opts.rawValue();
+    const p = splitDecimalString(raw);
+    const zero = /^[-0.]*$/.test(raw);
+    const holds =
+      p.integer === (typed.integer.replace(/^0+(?=\d)/, "") || "0") &&
+      (zero || p.sign === typed.sign);
+    return holds ? integerDraft.value : null;
+  });
+
+  const format = (): NumberFormat => ({
+    decimal: opts.decimalSeparator(),
+    group: opts.thousandsSeparator?.(),
+    prefix: opts.prefix?.(),
+    suffix: opts.suffix?.(),
+  });
+
   const integerDisplay = computed(() => {
     const parts = opts.parts();
     if (focusActive.value) {
+      if (draft.value) return draft.value.text;
       const raw = opts.rawValue();
       if (raw === "") return "";
       const p = splitDecimalString(raw);
@@ -105,7 +155,8 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
     // sibling decimal half: `focusInteger(true)` intentionally lands the
     // caret at end-of-value mid-typing, and select-all would override
     // that. Genuine focus (click, Tab from another field) selects.
-    if (e?.relatedTarget !== decimalInput.value) selectAllOnFocus(e?.target);
+    const bridged = !!e?.relatedTarget && e.relatedTarget === decimalInput.value;
+    if (!bridged) selectAllOnFocus(e?.target);
   }
 
   function onDecimalFocus(e?: FocusEvent): void {
@@ -141,26 +192,21 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
 
   function onBlurAll(e: FocusEvent): void {
     const next = e.relatedTarget as HTMLElement | null;
-    if (next === integerInput.value || next === decimalInput.value) return;
+    // `next` first: at scale 0 there is no decimal half, and focus may go to nothing.
+    if (next && (next === integerInput.value || next === decimalInput.value)) return;
     focusActive.value = false;
     integerCleared.value = false;
+    integerDraft.value = null;
     decimalDirty.value = false;
     decimalEdit.value = null;
     opts.onBlur?.();
   }
 
-  function commitIntegerHalf(rawInteger: string): void {
-    let sign: "" | "-" = "";
-    let body = rawInteger;
-    if (body.startsWith("-")) {
-      sign = "-";
-      body = body.slice(1);
-    }
-    const intDigits = digitsOnly(body);
+  function commitIntegerHalf({ sign, integer }: TypedNumber): void {
     // Both halves read empty (the decimal half hides its padding zeros): the field is
     // emptied, not set to zero — an optional field with no unset control relies on it.
-    const curDec = intDigits === "" && decimalDisplay.value === "" ? "" : opts.parts().decimal;
-    opts.setFromParts(sign, intDigits, curDec);
+    const curDec = integer === "" && decimalDisplay.value === "" ? "" : opts.parts().decimal;
+    opts.setFromParts(sign, integer, curDec);
   }
 
   function commitDecimalHalf(rawDecimal: string): void {
@@ -171,7 +217,17 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
       opts.setFromParts("", "", "");
       return;
     }
-    opts.setFromParts(p.sign, p.integer, decDigits);
+    opts.setFromParts(draft.value?.typed.sign ?? p.sign, p.integer, decDigits);
+  }
+
+  /** A whole number typed or pasted into either half: it replaces the value. */
+  function commitNumber(typed: TypedNumber): void {
+    integerCleared.value = false;
+    integerDraft.value = null;
+    decimalDirty.value = true;
+    decimalEdit.value = null;
+    opts.setFromInput(typedText(typed, opts.decimalSeparator()));
+    void focusDecimal(opts.scale());
   }
 
   async function focusDecimal(at?: number): Promise<void> {
@@ -218,17 +274,19 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
       void focusDecimal(0);
       return;
     }
-    if ((e.key === "." || e.key === ",") && sc > 0) {
+    if (e.key === "-" && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
-      void focusDecimal();
-      return;
-    }
-    if (e.key === "-") {
-      e.preventDefault();
-      const p = splitDecimalString(opts.rawValue());
-      const newSign: "" | "-" = p.sign === "-" ? "" : "-";
-      opts.setFromParts(newSign, p.integer, p.decimal);
-      return;
+      if (opts.readonly?.()) return;
+      const raw = opts.rawValue();
+      const p = splitDecimalString(raw);
+      if (/^[-0.]*$/.test(raw)) {
+        // no negative zero to hold: the sign waits for the first digit
+        const typed = { sign: "-", integer: "", decimal: undefined } as const;
+        integerDraft.value = draft.value?.typed.sign === "-" ? null : { text: "-", typed };
+        return;
+      }
+      integerDraft.value = null;
+      opts.setFromParts(p.sign === "-" ? "" : "-", p.integer, p.decimal);
     }
   }
 
@@ -246,6 +304,7 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
     }
     if (/^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
+      if (opts.readonly?.()) return;
       const start = el.selectionStart ?? 0;
       const end = el.selectionEnd ?? 0;
       const current = el.value;
@@ -283,55 +342,121 @@ export function useAsDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetur
   }
 
   function onIntegerInput(e: Event): void {
+    if (opts.readonly?.() || readsAfterComposition(e, onIntegerInput)) return;
     const el = e.target as HTMLInputElement;
-    let raw = el.value;
-    let sign = "";
-    if (raw.startsWith("-")) {
-      sign = "-";
-      raw = raw.slice(1);
+    if (opts.scale() === 0) {
+      onWholeInput(el, (e as InputEvent).data);
+      return;
     }
-    const cleaned = `${sign}${digitsOnly(raw)}`;
-    if (cleaned !== el.value) el.value = cleaned;
-    integerCleared.value = cleaned === "";
-    commitIntegerHalf(cleaned);
+    const formatted = hasSeparator(el.value, opts.decimalSeparator());
+    const typed = readTypedNumber(el, (e as InputEvent).data, format());
+    if (!typed) {
+      // no number: the text goes back to the value
+      writeText(el, integerDisplay.value);
+      return;
+    }
+    if (typed.decimal !== undefined) {
+      splitAtSeparator(el, typed, typed.decimal);
+      return;
+    }
+    if (formatted) {
+      // `1,234` inserted at once is the whole number, not its integer half
+      commitNumber(typed);
+      writeText(el, integerDisplay.value);
+      return;
+    }
+    const text = typedText(typed, opts.decimalSeparator());
+    writeText(el, text);
+    integerCleared.value = typed.integer === "";
+    commitIntegerHalf(typed);
+    const signLost = typed.sign === "-" && !/[1-9]/.test(typed.integer);
+    integerDraft.value = signLost ? { text, typed } : null;
+  }
+
+  /** Without a decimal half the integer input holds the whole number: read as a pasted text. */
+  function onWholeInput(el: HTMLInputElement, data: string | null | undefined): void {
+    const text = readTypedText(el, data, format());
+    writeText(el, text);
+    const typed = readNumberText(text, format());
+    if (typed) commitIntegerHalf(typed);
+    // no number (yet): the value stays
+    integerDraft.value = {
+      text,
+      typed: typed ?? { ...splitDecimalString(opts.rawValue()), decimal: undefined },
+    };
+  }
+
+  /** A separator in the integer half: what follows it are the decimals, and focus goes there. */
+  function splitAtSeparator(el: HTMLInputElement, typed: TypedNumber, decimal: string): void {
+    const { sign, integer } = typed;
+    if (decimal !== "") {
+      commitNumber(typed);
+    } else {
+      // Only a separator: on to the decimals, which stay. Typed over the whole integer (its
+      // text is selected on focus) it keeps that too.
+      const shown = integerDisplay.value;
+      if (integer !== "" && `${sign}${integer}` !== shown) {
+        integerCleared.value = false;
+        integerDraft.value = null;
+        commitIntegerHalf(typed);
+      }
+      void focusDecimal();
+    }
+    writeText(el, integerDisplay.value);
   }
 
   function onDecimalInput(e: Event): void {
+    if (opts.readonly?.() || readsAfterComposition(e, onDecimalInput)) return;
     const el = e.target as HTMLInputElement;
+    const { data } = e as InputEvent;
+    const text = el.value;
+    if (data?.length === 1) {
+      const caret = el.selectionStart ?? text.length;
+      if (!/\d/.test(data) || caret > opts.scale()) {
+        // not a digit, or one past the last decimal: as if not typed
+        writeText(el, decimalDisplay.value);
+        return;
+      }
+      // typed between digits (not over a selection), it overwrites the next one
+      const over = text.length > decimalDisplay.value.length ? 1 : 0;
+      writeDecimals(el, text.slice(0, caret) + text.slice(caret + over), caret);
+      return;
+    }
+    if (!commitWholeNumber(data ?? text)) writeDecimals(el, text);
+    else writeText(el, decimalDisplay.value);
+  }
+
+  /** The decimal half holds only digits: a text with a separator or a sign is a whole number. */
+  function commitWholeNumber(text: string): boolean {
+    const decimal = opts.decimalSeparator();
+    if (!/[-\u2212]/.test(text) && !hasSeparator(text, decimal)) return false;
+    const typed = readNumberText(text, format());
+    if (typed && typed.integer + (typed.decimal ?? "") !== "") commitNumber(typed);
+    return true;
+  }
+
+  function writeDecimals(el: HTMLInputElement, text: string, caret?: number): void {
     decimalDirty.value = true;
-    const cleaned = digitsOnly(el.value).slice(0, opts.scale());
-    if (cleaned !== el.value) el.value = cleaned;
+    const cleaned = digitsOnly(text).slice(0, opts.scale());
+    writeText(el, cleaned, caret);
     decimalEdit.value = cleaned;
     commitDecimalHalf(cleaned);
   }
 
   function onIntegerPaste(e: ClipboardEvent): void {
     const text = e.clipboardData?.getData("text") ?? "";
-    if (!text) return;
-    const sep = opts.decimalSeparator();
-    if (
-      text.includes(sep) ||
-      (sep !== "." && text.includes(".")) ||
-      (sep !== "," && text.includes(","))
-    ) {
-      e.preventDefault();
-      opts.setFromInput(text);
-      void focusDecimal(opts.scale());
-      return;
-    }
-    // No separator — let the browser paste; `onIntegerInput` sanitises.
+    // No separator — let the browser paste; `onIntegerInput` reads it.
+    if (opts.readonly?.() || !hasSeparator(text, opts.decimalSeparator())) return;
+    e.preventDefault();
+    const typed = readNumberText(text, format());
+    if (typed) commitNumber(typed);
   }
 
   function onDecimalPaste(e: ClipboardEvent): void {
     const text = e.clipboardData?.getData("text") ?? "";
-    if (!text) return;
+    if (!text || opts.readonly?.()) return;
     e.preventDefault();
-    decimalDirty.value = true;
-    const cleaned = digitsOnly(text).slice(0, opts.scale());
-    const el = e.target as HTMLInputElement;
-    el.value = cleaned;
-    decimalEdit.value = cleaned;
-    commitDecimalHalf(cleaned);
+    if (!commitWholeNumber(text)) writeDecimals(e.target as HTMLInputElement, text);
   }
 
   return {

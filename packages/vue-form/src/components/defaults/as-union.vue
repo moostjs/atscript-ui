@@ -119,6 +119,7 @@ const modelT = useAsModelTexts();
         type="button"
         class="as-object-empty-add"
         :disabled="locked"
+        :aria-expanded="pickerOpen"
         @click="handleEmptyClick"
       >
         <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />

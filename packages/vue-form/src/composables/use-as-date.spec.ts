@@ -18,6 +18,28 @@ describe("useAsDate — date kind", () => {
     expect(r.displayValue.value).toBe("2024-01-15");
   });
 
+  // WHY: Chromium fires `change` for every digit of a year being typed (0002, 0020, 0202, 2024);
+  // "202-05-05" written back is no value for the input and cleared the date.
+  it.each(["0002-05-05", "0020-05-05", "0202-05-05", "2024-05-05"])(
+    "a year being typed keeps its value: %s",
+    (day) => {
+      for (const [kind, raw] of [
+        ["date", day],
+        ["datetime", `${day}T10:30`],
+      ] as const) {
+        const live = ref<number | string | null>(new Date(2023, 4, 5, 10, 30).getTime());
+        const r = useAsDate({
+          modelValue: () => live.value,
+          kind,
+          onCommit: (v) => (live.value = v),
+        });
+        r.setFromInput(raw);
+        expect(r.displayValue.value).toBe(raw);
+        expect(typeof live.value).toBe("number");
+      }
+    },
+  );
+
   it("blanks for null / undefined / empty", () => {
     const live = ref<number | string | null | undefined>(null);
     const r = useAsDate({ modelValue: () => live.value, kind: "date", onCommit: () => {} });

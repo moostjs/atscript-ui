@@ -3,6 +3,7 @@ import type { Component, ComputedRef, InjectionKey } from "vue";
 import type { TAsChangeType, TAsUnionContext } from "../components/types";
 import type { TFormState } from "./types";
 import type { AsFormPatchHandle } from "./use-as-form-patch";
+import type { AsNestedSectionsStore } from "./use-as-nested-sections-store";
 
 /**
  * Typed Vue provide/inject keys used across the form tree.
@@ -91,7 +92,12 @@ export const UNION_CONTEXT_KEY: InjectionKey<TAsUnionContext | undefined> =
 // Change-tracking handle. Present ONLY when `track-changes` is enabled on
 // `<AsForm>` (or `trackChanges` on `useAsForm`). Public reader:
 // `useAsFormPatch()` (throws a clear error when absent).
-export const FORM_PATCH_KEY: InjectionKey<AsFormPatchHandle> = Symbol("atui.form-patch");
+export const FORM_PATCH_KEY: InjectionKey<AsFormPatchHandle | undefined> =
+  Symbol("atui.form-patch");
+
+// The sections store the enclosing form uses, so a form inside it can tell that store from
+// one provided between the two. Internal to `useAsForm`.
+export const FORM_SECTIONS_KEY: InjectionKey<AsNestedSectionsStore> = Symbol("atui.form-sections");
 
 // The domain data with the type's `@normalize.*` applied — the view a submit
 // validates. Provided by `useAsForm` (computed once per data change); field

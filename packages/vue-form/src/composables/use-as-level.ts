@@ -1,7 +1,7 @@
 import { computed, inject, provide, type ComputedRef } from "vue";
 import { LEVEL_KEY } from "./internal-keys";
 
-const ROOT_LEVEL: ComputedRef<number> = computed(() => -1);
+export const ROOT_LEVEL: ComputedRef<number> = computed(() => -1);
 
 /**
  * Reactive read-only access to the structured-field nesting level at the

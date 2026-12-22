@@ -35,6 +35,7 @@ function onSelectVariant(ctx: TAsUnionContext, index: number) {
       type="button"
       class="as-variant-trigger"
       :disabled="disabled"
+      :aria-expanded="isOpen"
       :title="t('UI_FORM_SWITCH_TYPE', { type: currentLabel })"
       @click="toggle"
     >

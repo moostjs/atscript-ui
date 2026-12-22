@@ -59,7 +59,11 @@ describe("default inputs bind their composables' element refs", () => {
     await nextTick();
     const integer = fieldOf(wrapper, "Price").find<HTMLInputElement>(".as-decimal-integer");
     integer.element.focus();
-    await integer.trigger("keydown", { key: "." });
+    integer.element.value = "4.";
+    integer.element.setSelectionRange(2, 2);
+    integer.element.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertText", data: "." }),
+    );
     await vi.waitFor(() =>
       expect(document.activeElement).toBe(
         fieldOf(wrapper, "Price").find(".as-decimal-decimal").element,

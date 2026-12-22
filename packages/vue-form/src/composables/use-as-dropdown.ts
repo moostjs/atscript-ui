@@ -22,16 +22,31 @@ export function useAsDropdown(containerRef: Ref<HTMLElement | null>) {
     }
   }
 
-  // Lazy listener: only active while the dropdown is open
+  // Escape closes the menu alone — not the dialog around it — and hands focus to its trigger.
+  function onKeydown(event: KeyboardEvent) {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    event.preventDefault();
+    close();
+    containerRef.value?.querySelector("button")?.focus();
+  }
+
+  // Lazy listeners: only active while the dropdown is open
   watch(isOpen, (open) => {
     if (open) {
       document.addEventListener("click", onClickOutside, true);
+      document.addEventListener("keydown", onKeydown, true);
     } else {
-      document.removeEventListener("click", onClickOutside, true);
+      stopListening();
     }
   });
 
-  onBeforeUnmount(() => document.removeEventListener("click", onClickOutside, true));
+  function stopListening() {
+    document.removeEventListener("click", onClickOutside, true);
+    document.removeEventListener("keydown", onKeydown, true);
+  }
+
+  onBeforeUnmount(stopListening);
 
   return { isOpen, toggle, close, select };
 }

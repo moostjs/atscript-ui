@@ -4,6 +4,13 @@ import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import AsInputControl from "../internal/as-input-control.vue";
 import { useAsNumber } from "../../composables/use-as-number";
+import {
+  readNumberText,
+  readsAfterComposition,
+  readTypedText,
+  typedText,
+  writeText,
+} from "../../composables/_typed-number";
 
 /**
  * Default number renderer — single input with optional leading prefix
@@ -24,60 +31,50 @@ import { useAsNumber } from "../../composables/use-as-number";
  */
 const props = defineProps<TAsComponentProps>();
 
-const { displayValue, rawValue, setFromInput } = useAsNumber({
+const { decimalSeparator, thousandsSeparator, displayValue, rawValue, setFromInput } = useAsNumber({
   modelValue: () => props.model.value as string | number | null | undefined,
   onCommit: (v) => {
     props.model.value = v === null ? props.emptiedValue : v;
   },
 });
 
-const focusActive = ref(false);
+// The text as typed, while focused: the number it commits cannot hold it all (`10.` on the
+// way to `10.7`, `1.0`, `1,234`, `-`). Shown while the value still is the one it committed, so an
+// outside change shows instead.
+const draft = ref<{ text: string; value: string }>();
 
-const editValue = computed(() => (focusActive.value ? rawValue.value : displayValue.value));
+const editValue = computed(() =>
+  draft.value?.value === rawValue.value ? draft.value.text : displayValue.value,
+);
 
 function onFocus(e: FocusEvent): void {
-  focusActive.value = true;
   // UX polish: numeric inputs always select-all on focus so the next
-  // keystroke replaces the existing value. Synchronous — Vue's :value
-  // re-binding (displayValue → rawValue) preserves the selection range.
+  // keystroke replaces the existing value.
   const el = e.target as HTMLInputElement | null;
   if (el && typeof el.select === "function") el.select();
 }
 
 function onBlurField(): void {
-  focusActive.value = false;
+  draft.value = undefined;
   props.onBlur();
 }
 
-/**
- * Sanitize raw decimal input to keep only chars that could form a valid
- * decimal: optional leading "-", digits, and at most one decimal separator
- * (`.` or `,` — locale handling lives in `parseDecimalInput` downstream).
- * Without this, the composable correctly rejects garbage but the DOM input
- * keeps showing the typed letters until blur.
- */
-function sanitizeDecimal(raw: string): string {
-  let s = raw;
-  let sign = "";
-  if (s.startsWith("-")) {
-    sign = "-";
-    s = s.slice(1);
-  }
-  s = s.replace(/[^0-9.,]/g, "");
-  const firstSep = s.search(/[.,]/);
-  if (firstSep !== -1) {
-    const head = s.slice(0, firstSep + 1);
-    const tail = s.slice(firstSep + 1).replace(/[.,]/g, "");
-    s = head + tail;
-  }
-  return sign + s;
-}
-
 function onInput(e: Event): void {
+  if (readsAfterComposition(e, onInput)) return;
   const el = e.target as HTMLInputElement;
-  const cleaned = sanitizeDecimal(el.value);
-  if (cleaned !== el.value) el.value = cleaned;
-  setFromInput(cleaned);
+  const decimal = decimalSeparator.value;
+  const format = {
+    decimal,
+    group: thousandsSeparator.value,
+    prefix: props.prefix,
+    suffix: props.suffix,
+  };
+  const text = readTypedText(el, (e as InputEvent).data, format);
+  writeText(el, text);
+  // no number (yet): the value stays
+  const typed = readNumberText(text, format);
+  if (typed) setFromInput(/\d/.test(text) ? typedText(typed, decimal) : "");
+  draft.value = { text, value: rawValue.value };
 }
 
 /**
@@ -85,15 +82,14 @@ function onInput(e: Event): void {
  * inside the `as-number` shell is `type="text"` (so we can paint
  * prefix/suffix pills) — that means the browser doesn't ship the
  * native `<input type="number">` arrow-key behaviour. Re-introduce a
- * minimal +/- 1 step here. Commit goes through `setFromInput` so the
- * composable's null + number-coercion logic is single-sourced.
+ * minimal +/- 1 step here.
  */
 function onKeyDown(e: KeyboardEvent): void {
   const delta = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
-  if (!delta) return;
+  if (!delta || props.readonly) return;
   e.preventDefault();
   const base = Number(rawValue.value);
-  setFromInput(String((Number.isFinite(base) ? base : 0) + delta));
+  props.model.value = (Number.isFinite(base) ? base : 0) + delta;
 }
 
 const shellTitle = computed(() => props.currencyCode ?? props.unitCode ?? undefined);

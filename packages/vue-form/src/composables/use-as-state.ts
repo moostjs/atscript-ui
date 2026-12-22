@@ -44,6 +44,8 @@ export interface UseAsStateReturn {
   reset: () => Promise<void>;
   submit: () => true | TAsFormError[];
   setErrors: (errors: Record<string, string>) => void;
+  /** Drops the message `setErrors` set on the fields at `paths`; the other fields keep theirs. */
+  clearErrorsAt: (paths: ReadonlySet<string>) => void;
   /**
    * What every registered field DISPLAYS right now, keyed by path
    * (`callbacks.getError` per field; fields without the callback are
@@ -185,6 +187,12 @@ export function useAsState<TFormData, TContext>(opts: {
     }
   }
 
+  function clearErrorsAt(paths: ReadonlySet<string>) {
+    for (const reg of fieldsById.values()) {
+      if (paths.has(reg.path())) reg.callbacks.setExternalError(undefined);
+    }
+  }
+
   // What every mounted field displays right now. Reading `getError()` inside
   // the computed subscribes it to each field's cached error computed, so it
   // recomputes exactly when a display changes (and on mount/unmount via the
@@ -212,5 +220,14 @@ export function useAsState<TFormData, TContext>(opts: {
     return paths;
   });
 
-  return { clearErrors, reset, submit, setErrors, formState, liveErrors, registeredPaths };
+  return {
+    clearErrors,
+    reset,
+    submit,
+    setErrors,
+    clearErrorsAt,
+    formState,
+    liveErrors,
+    registeredPaths,
+  };
 }

@@ -622,7 +622,8 @@ if (isStructured || isUnion) {
 // reads the flag). Provided where its own flag can be set; elsewhere the
 // enclosing field's reaches through. The field's own rule, the form
 // validator's verdict, still runs: the form's banner shows its error.
-if (hidden !== false) provide(HIDDEN_KEY, orFlag(hidden, inject(HIDDEN_KEY, undefined)));
+const shownHidden = orFlag(hidden, inject(HIDDEN_KEY, undefined));
+if (hidden !== false) provide(HIDDEN_KEY, shownHidden);
 
 // ── Required marker (`isFieldRequired`) ──────
 // The `*` and `aria-required`: the value the input writes emptied is one the
@@ -713,7 +714,12 @@ const displayText = () => textOf(props.field, model.value, unwrap(ownOptions));
 // dictionary's values. Its picks go through the value help's one pick
 // path, so the binding's fills apply; an empty value clears.
 const boundOptions = listsDictionary(props.field)
-  ? useAsValueHelpOptions({ info: valueHelp!, model, onBlur })
+  ? useAsValueHelpOptions({
+      info: valueHelp!,
+      model,
+      onBlur,
+      hidden: () => unwrap(shownHidden),
+    })
   : undefined;
 if (boundOptions) options = boundOptions.options;
 
@@ -729,7 +735,7 @@ if (!isStructured && !isUnion) {
 
 // Merged error: external errors map > prop > form composable error
 const mergedError = computed(() => {
-  const path = buildPath(props.field.path);
+  const path = absolutePath.value;
   return (path ? errors?.value?.[path] : undefined) ?? props.error ?? formError.value;
 });
 
@@ -756,8 +762,7 @@ const invariantProps = {
   prefixIcon,
   suffixIcon,
   level: isStructured || isUnion ? myLevel : undefined,
-  // Resolved-once props: annotation reads + path/ids
-  path: absolutePath.value,
+  // Resolved-once props: annotation reads + ids
   valueHelp,
   displayText,
   // Static literal precision (the storage cap — composables pad to this).
@@ -838,6 +843,8 @@ const componentProps = computed(() => {
   const err = mergedError.value;
   return {
     ...invariantProps,
+    // moves with its array row
+    path: absolutePath.value,
     ...dp,
     error: err,
     class: ["as-grid-item", { ...unwrap(classesBase), error: !!err }, gridClasses],

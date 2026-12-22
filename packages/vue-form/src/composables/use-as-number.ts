@@ -1,5 +1,5 @@
 import { type ComputedRef, computed } from "vue";
-import { getDecimalSeparator, parseDecimalInput } from "@atscript/ui";
+import { getDecimalSeparator, getThousandsSeparator, parseDecimalInput } from "@atscript/ui";
 import { useAsLocale } from "./use-as-locale";
 
 export interface UseAsNumberOptions {
@@ -13,6 +13,7 @@ export interface UseAsNumberOptions {
 
 export interface UseAsNumberReturn {
   decimalSeparator: ComputedRef<string>;
+  thousandsSeparator: ComputedRef<string>;
   /**
    * Single-input renderers: raw model value with the locale decimal
    * separator swap. No Intl grouping, no padding, no truncation — numbers
@@ -45,6 +46,7 @@ export function useAsNumber(opts: UseAsNumberOptions): UseAsNumberReturn {
   });
 
   const decimalSeparator = computed(() => getDecimalSeparator(locale.value));
+  const thousandsSeparator = computed(() => getThousandsSeparator(locale.value));
 
   const rawValue = computed<string>(() => {
     const v = opts.modelValue();
@@ -73,6 +75,7 @@ export function useAsNumber(opts: UseAsNumberOptions): UseAsNumberReturn {
 
   return {
     decimalSeparator,
+    thousandsSeparator,
     displayValue,
     rawValue,
     setFromInput,

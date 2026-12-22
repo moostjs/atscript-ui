@@ -1,4 +1,13 @@
-import { inject, provide, ref, type ComputedRef, type InjectionKey, type Ref } from "vue";
+import {
+  inject,
+  provide,
+  ref,
+  toValue,
+  type ComputedRef,
+  type InjectionKey,
+  type MaybeRefOrGetter,
+  type Ref,
+} from "vue";
 
 /**
  * Reactive open/closed registry for collapsible object sections rendered
@@ -7,7 +16,8 @@ import { inject, provide, ref, type ComputedRef, type InjectionKey, type Ref } f
  * the store via `useAsNestedSectionsStore()` to drive Expand-all /
  * Collapse-all UI without prop drilling.
  *
- * **Default state is closed.** IDs only enter `open` when explicitly
+ * **Default state is closed** (see `defaultOpen` of
+ * `provideAsNestedSectionsStore`). IDs otherwise only enter `open` when explicitly
  * expanded (user click, native `<details>` toggle, programmatic
  * `setOpen` / `expandAll`). The native `<details>` toggle event syncs
  * back via `setOpen(id, open)` (idempotent, so browser find-in-page
@@ -43,8 +53,13 @@ export const DESCENDANT_ERROR_COUNTS_KEY: InjectionKey<ComputedRef<Map<string, n
  * want to scope a separate store (e.g. multiple independent forms in one
  * page that should keep their open/closed state independent, or to drive
  * page-level Expand-all / Collapse-all UI from above the form).
+ *
+ * `defaultOpen`: a section starts open when it appears — also one that appears later
+ * (an added optional object, a switched variant).
  */
-export function provideAsNestedSectionsStore(): AsNestedSectionsStore {
+export function provideAsNestedSectionsStore(
+  options: { defaultOpen?: MaybeRefOrGetter<boolean | undefined> } = {},
+): AsNestedSectionsStore {
   // `ref(new Set())` proxies the Set so `.add` / `.delete` / `.size` are
   // reactive — no need to reassign with a fresh Set on every mutation.
   const open = ref<Set<string>>(new Set());
@@ -54,6 +69,7 @@ export function provideAsNestedSectionsStore(): AsNestedSectionsStore {
     open,
     register(id) {
       registered.value.add(id);
+      if (toValue(options.defaultOpen)) open.value.add(id);
     },
     unregister(id) {
       registered.value.delete(id);

@@ -26,6 +26,8 @@ export interface UseAsExternalErrorsReturn {
   isFormDismissed: ComputedRef<boolean>;
   /** Mark a leaf-field path as dismissed locally. Idempotent. */
   dismissAt: (path: string) => void;
+  /** Mark every path below `path` as dismissed locally (the rows of an array). Idempotent. */
+  dismissBelow: (path: string) => void;
   /** Dismiss the form-level banner. */
   dismissForm: () => void;
   /** Reset all dismissals (rarely needed; identity-change does this for you). */
@@ -93,9 +95,15 @@ export function useAsExternalErrors(
     dismissedPaths.value = next;
   }
 
+  function dismissBelow(path: string) {
+    const below = Object.keys(options.source() ?? {}).filter((p) => p.startsWith(`${path}.`));
+    if (below.every((p) => dismissedPaths.value.has(p))) return;
+    dismissedPaths.value = new Set([...dismissedPaths.value, ...below]);
+  }
+
   function dismissForm() {
     if (!formDismissed.value) formDismissed.value = true;
   }
 
-  return { effective, formError, isFormDismissed, dismissAt, dismissForm, reset };
+  return { effective, formError, isFormDismissed, dismissAt, dismissBelow, dismissForm, reset };
 }

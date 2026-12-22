@@ -5,7 +5,7 @@ export default { inheritAttrs: false };
 </script>
 
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted } from "vue";
+import { computed, inject, onBeforeUnmount, watch } from "vue";
 import {
   DESCENDANT_ERROR_COUNTS_KEY,
   useAsNestedSectionsStore,
@@ -50,15 +50,37 @@ const headingTag = computed(() => (props.level <= 1 ? "h3" : "h4"));
 
 const store = useAsNestedSectionsStore();
 
-onMounted(() => {
-  if (variant.value !== "root" && props.path) {
-    store?.register(props.path);
-    if (props.defaultOpen) store?.setOpen(props.path, true);
-  }
-});
+// During setup, so a server renders the section as open as the browser does.
+if (variant.value !== "root" && props.path) {
+  store?.register(props.path);
+  if (props.defaultOpen) store?.setOpen(props.path, true);
+}
 onBeforeUnmount(() => {
   if (variant.value !== "root" && props.path) store?.unregister(props.path);
 });
+
+// A removed array row moves the rows below it up: each section takes its open state to its
+// new path. All of them leave their old path (before the render) before any claims its new
+// one (after it), as one row's new path is another's old one.
+let movedOpen = false;
+watch(
+  () => props.path,
+  (_path, old) => {
+    if (variant.value === "root" || !old || !store) return;
+    movedOpen = store.isOpen(old);
+    store.setOpen(old, false);
+    store.unregister(old);
+  },
+);
+watch(
+  () => props.path,
+  (path) => {
+    if (variant.value === "root" || !path || !store) return;
+    store.register(path);
+    store.setOpen(path, movedOpen);
+  },
+  { flush: "post" },
+);
 
 const isOpen = computed(() =>
   variant.value === "root" ? true : (store?.isOpen(props.path) ?? false),

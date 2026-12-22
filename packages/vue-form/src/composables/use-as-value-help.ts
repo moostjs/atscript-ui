@@ -22,8 +22,10 @@ import {
   onUnmounted,
   ref,
   shallowRef,
+  unref,
   watch,
 } from "vue";
+import { HIDDEN_KEY } from "./internal-keys";
 import { useAsData } from "./use-as-data";
 import { useAsTexts, useUiLocaleKey } from "./use-as-locale";
 
@@ -47,6 +49,11 @@ export interface UseAsValueHelpOptions {
    * picker asks no rows; with `open`, the first open searches.
    */
   readonly?: () => boolean;
+  /**
+   * While it returns `true` the picker asks nothing, `/meta` included; shown, it starts.
+   * Default: whether the field around it is hidden — its own flag or an enclosing field's.
+   */
+  hidden?: () => boolean;
 }
 
 export type UseAsValueHelpStatus = "loading" | "ready" | "error";
@@ -127,7 +134,9 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
     previous?.();
     source = next;
   }
-  if (browser) bindEntry();
+  const fieldHidden = inject(HIDDEN_KEY, undefined);
+  const hidden = options.hidden ?? (() => !!unref(fieldHidden));
+  if (browser && !hidden()) bindEntry();
   if (scoped) onScopeDispose(() => release?.());
 
   const resolved = shallowRef<ResolvedValueHelp | null>(null);
@@ -170,7 +179,7 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
   // the same factory; a started resolve restarts in it, and its arrival re-runs
   // the current search.
   function followLocale(): void {
-    if (!browser) return;
+    if (!browser || !source) return;
     bindEntry();
     lastSearchedText = undefined;
     searchSeq++;
@@ -206,7 +215,10 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
       });
       if (mine === searchSeq) results.value = result.items;
     } catch {
-      if (mine === searchSeq) results.value = [];
+      if (mine !== searchSeq) return;
+      results.value = [];
+      // Not an answer: the next open or search asks again.
+      lastSearchedText = undefined;
     } finally {
       if (mine === searchSeq) searching.value = false;
     }
@@ -238,7 +250,10 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
   }
 
   onMounted(() => {
-    void kickoff();
+    if (!hidden()) void kickoff();
+  });
+  watch(hidden, (isHidden) => {
+    if (!isHidden) void kickoff();
   });
 
   function selectItem(item: Record<string, unknown>) {

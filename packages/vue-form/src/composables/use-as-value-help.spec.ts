@@ -37,6 +37,7 @@ function buildAuthorMeta() {
     fields: {
       id: { sortable: true, filterable: true },
       name: { sortable: true, filterable: true },
+      bio: { sortable: false, filterable: false },
     },
     type: serializeAnnotatedType(author.$type),
   };

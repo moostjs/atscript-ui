@@ -53,7 +53,10 @@ function onLocalClock(v: unknown): Date | undefined {
   const read = toDate(v);
   if (!read?.dateOnly) return read?.date;
   const d = read.date;
-  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  const local = new Date(2000, 0, 1);
+  // `setFullYear`: the constructor reads the years 0–99 as 19xx.
+  local.setFullYear(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  return local;
 }
 
 /**
@@ -62,7 +65,8 @@ function onLocalClock(v: unknown): Date | undefined {
  * underlying input element. Storage epoch-ms remains UTC.
  */
 function formatLocal(d: Date, kind: "date" | "datetime"): string {
-  const y = d.getFullYear();
+  // Four digits, as the input reads them: a year being typed is `0002`, then `0020`.
+  const y = String(d.getFullYear()).padStart(4, "0");
   const m = pad2(d.getMonth() + 1);
   const day = pad2(d.getDate());
   if (kind === "date") return `${y}-${m}-${day}`;

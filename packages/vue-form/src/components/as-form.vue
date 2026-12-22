@@ -36,6 +36,12 @@ export interface Props<TF, TC> {
    */
   hideRootTitle?: boolean;
   /**
+   * Start the form's sections (collapsible objects and arrays) open — also one that appears
+   * later. Default: closed, array rows and required arrays aside. With a sections store
+   * provided above the form, that store's `defaultOpen` decides.
+   */
+  defaultOpenSections?: boolean;
+  /**
    * How the form offers its optional scalar fields (`name?: T`): `"business"`
    * — a plain input, as for a required field (no unset ×, no "Not set"
    * placeholder); `"technical"` — the tri-state. Unset: the app-wide default
@@ -101,6 +107,7 @@ const form = useAsForm<TFormData, TFormContext>({
   errors: () => props.errors,
   clientFactory: () => props.clientFactory,
   hideRootTitle: () => props.hideRootTitle,
+  defaultOpenSections: () => props.defaultOpenSections,
   optionalMode: () => props.optionalMode,
   loading: () => props.loading,
   trackChanges: () => props.trackChanges,

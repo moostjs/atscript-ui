@@ -152,7 +152,13 @@ function handleEnableOptional() {
           {{ t("UI_FORM_ADD", { item: singular }) }}
         </button>
         <div v-else ref="addDropdownRef" class="as-dropdown">
-          <button type="button" class="as-array-add-btn" :disabled="!canAdd" @click="toggleAdd">
+          <button
+            type="button"
+            class="as-array-add-btn"
+            :disabled="!canAdd"
+            :aria-expanded="addOpen"
+            @click="toggleAdd"
+          >
             {{ t("UI_FORM_ADD", { item: singular }) }}
           </button>
           <div v-if="addOpen" class="as-dropdown-menu">

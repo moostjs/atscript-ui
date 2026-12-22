@@ -1,5 +1,6 @@
 import {
   computed,
+  inject,
   nextTick,
   provide,
   ref,
@@ -55,7 +56,9 @@ import {
   FORM_NORMALIZED_DATA_KEY,
   FORM_OPTIONAL_KEY,
   FORM_PATCH_KEY,
+  FORM_SECTIONS_KEY,
   HIDE_ROOT_TITLE_KEY,
+  LEVEL_KEY,
   LOCK_KEY,
   MODEL_TEXTS_KEY,
   PATH_PREFIX_KEY,
@@ -69,6 +72,7 @@ import {
   useAsNestedSectionsStore,
 } from "./use-as-nested-sections-store";
 import { CLIENT_FACTORY_KEY } from "./use-as-value-help";
+import { ROOT_LEVEL } from "./use-as-level";
 import { useAsExternalErrors } from "./use-as-external-errors";
 import { emptyScope } from "./use-as-field-scope";
 import { useAsState } from "./use-as-state";
@@ -128,6 +132,12 @@ export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
   clientFactory?: () => ClientFactory | undefined;
   /** Suppress the root field's title (use when the chrome already shows the form's label). */
   hideRootTitle?: () => boolean | undefined;
+  /**
+   * Whether the form's sections (collapsible objects and arrays) start open — also one that
+   * appears later. Default: closed, array rows and required arrays aside. Ignored with a store
+   * provided above the form (`provideAsNestedSectionsStore({ defaultOpen })` says it there).
+   */
+  defaultOpenSections?: () => boolean | undefined;
   /**
    * How the form offers its optional scalar fields (matches `Props.optionalMode`):
    * `"business"` (a plain input) or `"technical"` (the tri-state). Unset: the
@@ -400,6 +410,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     reset: resetState,
     submit,
     setErrors,
+    clearErrorsAt,
     liveErrors,
     registeredPaths,
   } = useAsState({
@@ -440,7 +451,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // ── Change tracking (opt-in) ────────────────────────────────
   // Read the flag once at setup (matches `hideRootTitle` handling). OFF means
   // zero overhead: no baseline snapshot, no deep watch, and `useAsFormPatch()`
-  // throws because FORM_PATCH_KEY is never provided.
+  // throws.
   const tracker = options.trackChanges?.()
     ? createAsFormPatch(
         () => options.def(),
@@ -455,7 +466,8 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
       )
     : undefined;
   const patch = tracker?.handle;
-  if (patch) provide(FORM_PATCH_KEY, patch);
+  // Also when off: a form inside another one must not read that one's tracker.
+  provide(FORM_PATCH_KEY, patch);
 
   // ── Provides — root data, prefix, type/component maps ───────
   provide(ROOT_DATA_KEY, data);
@@ -488,7 +500,16 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   // supplied one — a page that wants to drive Expand-all / Collapse-all UI
   // calls `provideAsNestedSectionsStore()` *above* `<AsForm>`, and the form
   // inherits that shared store instead of creating its own.
-  const sectionsStore = useAsNestedSectionsStore() ?? provideAsNestedSectionsStore();
+  // Never the enclosing form's: a form inside another one (a dialog of a custom
+  // field) has its own paths, and starts at the root level.
+  const enclosing = inject(FORM_SECTIONS_KEY, undefined);
+  const inherited = useAsNestedSectionsStore();
+  const sectionsStore =
+    inherited && inherited !== enclosing
+      ? inherited
+      : provideAsNestedSectionsStore({ defaultOpen: options.defaultOpenSections });
+  provide(FORM_SECTIONS_KEY, sectionsStore);
+  if (enclosing) provide(LEVEL_KEY, ROOT_LEVEL);
 
   // External (post-dismissal) + submit-time + LIVE field errors merged into a
   // single map. Drives the descendant-count badges, the auto-open watcher and
@@ -780,14 +801,21 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     ext.dismissAt(path);
     // Field-local watches clear scalar errors on direct edits, but a parent
     // struct/array error never sees a model identity change when a child
-    // mutates — so drop the changed path + ancestors here. Next submit
+    // mutates — so drop the submit's errors at the changed path + ancestors
+    // here (never the ones the app set on other fields). Next submit
     // re-validates.
     const errors = internalErrors.value;
-    const stale = new Set(iteratePathAncestors(path));
-    const next = omitPaths(errors, stale);
-    if (next !== errors) {
-      internalErrors.value = next;
-      setErrors(next);
+    const stale = new Set([...iteratePathAncestors(path)].filter((p) => p in errors));
+    if (stale.size > 0) {
+      internalErrors.value = omitPaths(errors, stale);
+      clearErrorsAt(stale);
+    }
+    // The rows moved up: an error kept by its index would show on another row, or count for
+    // none. A field keeps the error it shows — it moves with its row.
+    if (type === "array-remove") {
+      ext.dismissBelow(path);
+      const below = Object.keys(internalErrors.value).filter((p) => p.startsWith(`${path}.`));
+      if (below.length > 0) internalErrors.value = omitPaths(internalErrors.value, new Set(below));
     }
     options.emits?.change?.(type, path, value, domainData());
   }
