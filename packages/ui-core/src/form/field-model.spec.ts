@@ -144,3 +144,29 @@ describe("createFieldModel", () => {
     expect(form.onSubmit().ok).toBe(true);
   });
 });
+
+describe("a field that starts before its form", () => {
+  it("is reported, once per form, and not in the right order or for a restart", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const wrong = setup("traveller", {}, { trackChanges: () => true });
+    wrong.field.start();
+    wrong.form.start();
+    expect(error).toHaveBeenCalledOnce();
+    expect(error.mock.calls[0]![0]).toContain('The field "traveller" started before its form');
+
+    error.mockClear();
+    const right = setup("traveller", {}, { trackChanges: () => true });
+    let stopForm = right.form.start();
+    let stopField = right.field.start();
+    stopForm();
+    stopField();
+    stopForm = right.form.start();
+    stopField = right.field.start();
+    expect(error).not.toHaveBeenCalled();
+
+    stopForm();
+    stopField();
+    right.field.start();
+    expect(error).toHaveBeenCalledOnce();
+  });
+});

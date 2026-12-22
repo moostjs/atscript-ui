@@ -8,7 +8,7 @@ import {
 } from "../reactivity";
 import { createWatcher } from "../units";
 import type { FieldScope, MaybeFormHandle } from "./context";
-import type { TValidatedRegistration } from "./form-state";
+import { checkFormStarted, type TValidatedRegistration } from "./form-state";
 import type { TFormRule } from "./types";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -201,6 +201,7 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
     // The derived value a new field gets is no edit of it.
     if (stopDeriving && !started) edits.settle();
     started = true;
+    if (formState) checkFormStarted(formState, opts.path());
     formState?.register(id, registration);
     if (judged) formState?.freshFields.delete(id);
     // After registering: an edit made since the last stop makes the field no fresh one.
