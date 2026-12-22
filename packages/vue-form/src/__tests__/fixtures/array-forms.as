@@ -61,3 +61,16 @@ export interface OptionalTupleForm {
     @meta.label 'Coordinates'
     coords?: [number, number]
 }
+
+// ── Nested arrays ──
+
+export interface NestedRowsForm {
+    lines: {
+        title: string
+        subs: {
+            @meta.required 'Name is required'
+            name: string
+            tags: string[]
+        }[]
+    }[]
+}

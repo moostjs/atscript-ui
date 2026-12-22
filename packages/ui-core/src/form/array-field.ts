@@ -77,12 +77,12 @@ export function createArrayField(
   function start() {
     // The rows may have changed since the creation or the last stop.
     syncKeys();
-    // At once: rows removed and added in one tick may leave the length as it was. `addItem` /
-    // `removeItem` change the keys before the rows, so this finds them in line.
+    // Against the keys, not the length alone: a row removed (its key too) and one the app adds in
+    // the same tick leave the length as it was. Not `sync`: until the render, an array inside a
+    // row that moved up reads at its old path, where another row's array is.
     return watch(
-      () => arrayValue.value.length,
+      () => arrayValue.value.length - itemKeys.length,
       () => syncKeys(),
-      { flush: "sync" },
     );
   }
 
@@ -144,6 +144,7 @@ export function createArrayField(
 
   function clear() {
     if (disabled.value) return;
+    itemKeys.length = 0;
     if (isOptional) {
       setByPath(pathPrefix.value, undefined);
     } else {
