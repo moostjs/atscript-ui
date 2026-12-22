@@ -26,25 +26,27 @@ function render(html: string): HTMLElement {
   return el;
 }
 
-/** The listeners on the document that were added and not removed. */
-function documentListeners() {
+/** The listeners on `targets` that were added and not removed. */
+function listenersOn(...targets: (Document | Window)[]) {
   const on = new Set<unknown>();
-  const add = document.addEventListener.bind(document);
-  const remove = document.removeEventListener.bind(document);
-  vi.spyOn(document, "addEventListener").mockImplementation(((type: string, fn: never) => {
-    on.add(fn);
-    add(type, fn, true);
-  }) as never);
-  vi.spyOn(document, "removeEventListener").mockImplementation(((type: string, fn: never) => {
-    on.delete(fn);
-    remove(type, fn, true);
-  }) as never);
+  for (const target of targets) {
+    const add = target.addEventListener.bind(target);
+    const remove = target.removeEventListener.bind(target);
+    vi.spyOn(target, "addEventListener").mockImplementation(((type: string, fn: never) => {
+      on.add(fn);
+      add(type, fn, true);
+    }) as never);
+    vi.spyOn(target, "removeEventListener").mockImplementation(((type: string, fn: never) => {
+      on.delete(fn);
+      remove(type, fn, true);
+    }) as never);
+  }
   return on;
 }
 
 describe("createDropdown", () => {
   it("Escape and a press outside close it; it listens only while open and started", async () => {
-    const listeners = documentListeners();
+    const listeners = listenersOn(document, window);
     const el = render("<button></button><i></i>");
     const menu = createDropdown(shallowRef(el));
     menu.toggle();
@@ -56,8 +58,13 @@ describe("createDropdown", () => {
     expect(listeners.size).toBe(2);
     el.querySelector("i")!.click();
     expect(menu.isOpen.value).toBe(true);
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+    // A dialog around it listens on the document, since before the menu opened.
+    const around = vi.fn();
+    document.addEventListener("keydown", around, true);
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    document.removeEventListener("keydown", around, true);
     await nextTick();
+    expect(around).not.toHaveBeenCalled();
     expect([menu.isOpen.value, listeners.size]).toEqual([false, 0]);
     expect(document.activeElement).toBe(el.querySelector("button"));
     menu.toggle();
@@ -71,7 +78,7 @@ describe("createDropdown", () => {
 
 describe("createBusyFocus", () => {
   it("gives the focus back after the busy phase; stopped, it listens no more", async () => {
-    const listeners = documentListeners();
+    const listeners = listenersOn(document);
     const el = render("<input>");
     const input = el.querySelector("input")!;
     const busy = ref(false);

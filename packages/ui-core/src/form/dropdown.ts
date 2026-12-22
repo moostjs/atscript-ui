@@ -42,18 +42,18 @@ export function createDropdown(container: { readonly value: HTMLElement | null }
     container.value?.querySelector("button")?.focus();
   }
 
-  // Lazy listeners: only active while the dropdown is open
+  // Only while the menu is open. Keys on the window: a dialog may listen on the document.
   function follow(open: boolean) {
     if (open) {
       document.addEventListener("click", onClickOutside, true);
-      document.addEventListener("keydown", onKeydown, true);
+      window.addEventListener("keydown", onKeydown, true);
     } else {
       stopListening();
     }
   }
   function stopListening() {
     document.removeEventListener("click", onClickOutside, true);
-    document.removeEventListener("keydown", onKeydown, true);
+    window.removeEventListener("keydown", onKeydown, true);
   }
   const opening = createWatcher(isOpen, follow);
 
