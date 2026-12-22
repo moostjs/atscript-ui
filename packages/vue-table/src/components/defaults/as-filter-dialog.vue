@@ -127,7 +127,7 @@ function onCancel() {
 // Reka's `<Presence>` has a frame to mount the new TabsContent.
 function focusActiveTabContent() {
   const root = document.querySelector<HTMLElement>(
-    ".as-filter-dialog-content [role='tabpanel'][data-state='active']",
+    ".as-filter-dialog-content [role='tabpanel']:not([hidden])",
   );
   const scope = root ?? document.querySelector<HTMLElement>(".as-filter-dialog-content");
   if (!scope) return;

@@ -41,7 +41,7 @@ test.describe("Section 4.8 — Per-column filter dialog (FK Customer)", () => {
     expect(labels.map((l) => l.trim().split(/\s+/)[0])).toEqual(["Values", "Conditions"]);
 
     // Values tab active by default.
-    await expect(tabs.first()).toHaveAttribute("data-state", "active");
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   });
 });
 
@@ -224,7 +224,7 @@ test.describe("Section 4.11 — Conditions-only dialog (non-value-help)", () => 
     // A boolean is a two-value option list: the dialog opens on Values with the
     // `@ui.literalLabel` labels.
     const tabs = dialog.locator(".as-config-tab-trigger");
-    await expect(tabs.first()).toHaveAttribute("data-state", "active");
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
     // selection / filler cells carry no text
     await expect
       .poll(async () =>

@@ -163,6 +163,15 @@ describe("the 'Not set' placeholder of a disabled / read-only field is inert", (
   );
 });
 
+describe("open popup triggers", () => {
+  it("are painted by aria-expanded", async () => {
+    for (const token of ["as-filters-overflow-trigger", "as-preset-picker-trigger"]) {
+      const open = (await parse(token)).filter((u) => u[1] === `.${token}[aria-expanded=true]`);
+      expect(open.length, token).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe("as-filters overflow shortcuts", () => {
   // `<AsFilters>` has no wrapper element any more, so there is no bare
   // `as-filters` shortcut to compile — only the `-overflow*` family.

@@ -173,7 +173,7 @@ describe("lazy overlays", () => {
   it.each(overlays)("$label: a click opens it, then close and reopen work", async (o) => {
     const { wrapper } = setup();
     const closed = triggerAttrs(el(wrapper, o.trigger));
-    expect(closed).toMatchObject({ "aria-haspopup": o.popup, "data-state": "closed" });
+    expect(closed).toMatchObject({ "aria-haspopup": o.popup, "aria-expanded": "false" });
 
     el(wrapper, o.trigger).click();
     await settle();
@@ -184,7 +184,6 @@ describe("lazy overlays", () => {
     expect(opened.teleports).toBe(1);
     const trigger = el(wrapper, o.trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(trigger.getAttribute("data-state")).toBe("open");
 
     key(document.activeElement!, "Escape");
     await settle();
@@ -197,7 +196,7 @@ describe("lazy overlays", () => {
     el(wrapper, o.trigger).click();
     await settle();
     expect(document.body.querySelector(o.content)).not.toBeNull();
-    expect(el(wrapper, o.trigger).getAttribute("data-state")).toBe("open");
+    expect(el(wrapper, o.trigger).getAttribute("aria-expanded")).toBe("true");
   });
 
   it("row actions: a click on the trigger never reaches the row, closed or mounted", async () => {
@@ -276,7 +275,6 @@ describe("lazy overlays", () => {
     expect(rekaTrees(wrapper)).toEqual(NONE);
     expect(triggerAttrs(el(wrapper, ROW_MENU))).toMatchObject({
       "aria-expanded": "false",
-      "data-state": "closed",
     });
   });
 
@@ -319,7 +317,6 @@ describe("lazy overlays", () => {
     expect(rekaTrees(wrapper)).toEqual(NONE);
     expect(triggerAttrs(el(wrapper, CUSTOM))).toMatchObject({
       "aria-expanded": "false",
-      "data-state": "closed",
       "data-open": "false",
     });
   });
@@ -363,7 +360,7 @@ describe("lazy overlays", () => {
     const { wrapper } = setup({ headerCell: customHeaderCell(onSort) });
     const trigger = () => el(wrapper, CUSTOM);
     expect(trigger().getAttribute("aria-haspopup")).toBe("menu");
-    expect(trigger().getAttribute("data-state")).toBe("closed");
+    expect(trigger().getAttribute("aria-expanded")).toBe("false");
 
     trigger().click();
     await settle();

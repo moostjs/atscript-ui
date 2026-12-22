@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import AsConfigDialog from "../components/defaults/as-config-dialog.vue";
 import AsFilterDialog from "../components/defaults/as-filter-dialog.vue";
 import AsFilterField from "../components/defaults/as-filter-field.vue";
@@ -102,6 +102,38 @@ describe("the filter dialog's picked values", () => {
       { type: "eq", value: ["b"] },
       { type: "eq", value: ["d"] },
     ]);
+  });
+});
+
+describe("the active tab's focus, on open and after a Ctrl+digit switch", () => {
+  const focused = () => document.activeElement as HTMLElement;
+  const press = (key: string) =>
+    focused().dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: true, bubbles: true }));
+  /** Waits (the focus call takes a tick and a frame) until the named tab's panel holds the focus. */
+  const expectFocusIn = (tab: string) =>
+    vi.waitFor(() => {
+      const panel = focused().closest("[role='tabpanel']");
+      const trigger = document.getElementById(panel?.getAttribute("aria-labelledby") ?? "");
+      expect(trigger?.textContent).toContain(tab);
+    });
+
+  it("config dialog: the tab's own search", async () => {
+    const { state } = mountWithTableContext(AsConfigDialog, { columns: [mockColumn("id")] });
+    state.showConfigDialog("columns");
+    await expectFocusIn("Columns");
+    expect(focused().className).toContain("as-orderable-list-search");
+    press("3");
+    await expectFocusIn("Sorters");
+    expect(focused().className).toContain("as-orderable-list-search");
+  });
+
+  it("filter dialog: the values, then the conditions", async () => {
+    const status = mockColumn("status", { type: "enum", options: [{ key: "a", label: "A" }] });
+    const { state } = mountWithTableContext(AsFilterDialog, { columns: [status] });
+    state.openFilterDialog(status);
+    await expectFocusIn("Values");
+    press("2");
+    await expectFocusIn("Conditions");
   });
 });
 

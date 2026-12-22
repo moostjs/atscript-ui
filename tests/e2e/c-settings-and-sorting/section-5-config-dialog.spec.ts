@@ -19,7 +19,7 @@
 //     committed state, not the discarded preview.
 //
 // Reka's `<TabsTrigger value="...">` does NOT render `value` as an HTML
-// attribute — only `data-state`, `aria-controls`, and a synthesised `id`. We
+// attribute — only `aria-selected`, `aria-controls`, and a synthesised `id`. We
 // locate triggers by their declared positional order (`columns/filters/sorters`).
 
 import { type Locator, expect, test } from "../fixtures";
@@ -39,7 +39,7 @@ import {
 } from "../helpers";
 
 async function expectActiveTab(dialog: Locator, tab: ConfigTab): Promise<void> {
-  await expect(configTabTrigger(dialog, tab)).toHaveAttribute("data-state", "active");
+  await expect(configTabTrigger(dialog, tab)).toHaveAttribute("aria-selected", "true");
 }
 
 async function countBadge(dialog: Locator, tab: ConfigTab): Promise<number> {

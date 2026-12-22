@@ -24,9 +24,9 @@ export function configTabTrigger(dialog: Locator, tab: ConfigTab): Locator {
   return dialog.locator(".as-config-tab-trigger").nth(order.indexOf(tab));
 }
 
-/** Active tabpanel inside an open config dialog. */
+/** Active tabpanel inside an open config dialog: a role query skips the hidden panels. */
 export function configActivePanel(dialog: Locator): Locator {
-  return dialog.locator("[role='tabpanel'][data-state='active']");
+  return dialog.getByRole("tabpanel");
 }
 
 /**
@@ -64,7 +64,7 @@ export async function openConfigDialog(page: Page, tab: ConfigTab): Promise<Loca
   await page.getByTitle(TAB_TITLES[tab], { exact: true }).click();
   const dialog = configDialog(page);
   await expect(dialog).toBeVisible();
-  await expect(configTabTrigger(dialog, tab)).toHaveAttribute("data-state", "active");
+  await expect(configTabTrigger(dialog, tab)).toHaveAttribute("aria-selected", "true");
   return dialog;
 }
 

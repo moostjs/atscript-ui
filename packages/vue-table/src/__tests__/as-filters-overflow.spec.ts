@@ -71,8 +71,12 @@ describe("<AsFilters> — overflow", () => {
   it("the popover renders the remaining fields", async () => {
     const { wrapper } = setup({ maxVisible: 2 });
     expect(document.body.querySelector(".as-filters-overflow")).toBeNull();
+    // The shortcut paints the open trigger by `aria-expanded`.
+    const trigger = wrapper.find(".as-filters-overflow-trigger");
+    expect(trigger.attributes("aria-expanded")).toBe("false");
 
-    await wrapper.find(".as-filters-overflow-trigger").trigger("click");
+    await trigger.trigger("click");
+    expect(trigger.attributes("aria-expanded")).toBe("true");
 
     const panel = document.body.querySelector(".as-filters-overflow");
     expect(panel).not.toBeNull();

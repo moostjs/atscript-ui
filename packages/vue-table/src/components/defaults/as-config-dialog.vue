@@ -121,7 +121,7 @@ function onCancel() {
 // frame to mount the new TabsContent before we query.
 function focusActiveTabSearch() {
   const search = document.querySelector<HTMLElement>(
-    ".as-config-dialog-content [role='tabpanel'][data-state='active'] .as-orderable-list-search",
+    ".as-config-dialog-content [role='tabpanel']:not([hidden]) .as-orderable-list-search",
   );
   search?.focus();
 }

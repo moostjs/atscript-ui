@@ -14,7 +14,7 @@ export const asFiltersShortcuts = defineShortcuts({
   // disclosure, not a control. `relative` anchors the count badge.
   "as-filters-overflow-trigger": {
     "": "relative scope-neutral c8-chrome btn h-fingertip-s px-$s gap-$xxs shrink-0",
-    "[&[data-state=open]]:": "scope-primary c8-light",
+    "[&[aria-expanded=true]]:": "scope-primary c8-light",
   },
   "as-filters-overflow-trigger-icon": "text-[1.25em] shrink-0",
   "as-filters-overflow-chevron": "text-[1em] text-current/60 shrink-0",

@@ -296,7 +296,7 @@ Reka-UI primitives expose keyboard/selection state on DOM attributes, not classe
 | ---------------------- | ----------------------------------------------------------- |
 | `data-highlighted=""`  | Keyboard cursor / pointer focus on a menu item, listbox row |
 | `data-state="checked"` | Selected / on (combobox item, checkbox, switch)             |
-| `data-state="open"`    | Open trigger / popover                                      |
+| `aria-expanded="true"` | Trigger of an open popover / menu                           |
 | `aria-selected="true"` | Selected (used on rows that aren't combobox items)          |
 
 When extending shortcuts that target Reka-UI primitives, wrap the inner attribute selector in `:is(...)`. **Nested `[]` inside an arbitrary-variant bracket silently fails to compile in UnoCSS.**

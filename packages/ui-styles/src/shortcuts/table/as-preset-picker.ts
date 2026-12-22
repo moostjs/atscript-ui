@@ -32,7 +32,7 @@ export const asPresetPickerShortcuts = defineShortcuts({
   // a "*" indicator when dirty (rendered as a small bullet in the template).
   "as-preset-picker-trigger": {
     "": "scope-neutral c8-flat btn",
-    "[&[data-state=open]]:": "scope-primary c8-light",
+    "[&[aria-expanded=true]]:": "scope-primary c8-light",
   },
   "as-preset-picker-trigger-label": "text-body whitespace-nowrap",
   "as-preset-picker-trigger-dirty": "text-current/70 ml-[-0.25em]",

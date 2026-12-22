@@ -20,6 +20,7 @@ import { type Locator, expect, test } from "../fixtures";
 
 import {
   applyConfig,
+  configActivePanel,
   expectNoPages,
   expectSinglePages,
   gotoTable,
@@ -34,8 +35,8 @@ import {
  * (NOT `.as-orderable-list-item-label`).
  */
 async function filterableLabels(dialog: Locator): Promise<string[]> {
-  const all = await dialog
-    .locator("[role='tabpanel'][data-state='active'] .as-config-field-label-text")
+  const all = await configActivePanel(dialog)
+    .locator(".as-config-field-label-text")
     .allTextContents();
   return all.map((s) => s.trim()).filter(Boolean);
 }

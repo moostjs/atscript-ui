@@ -9,7 +9,13 @@
 
 import { type Locator, type Page, expect, test } from "../fixtures";
 
-import { addFilterPill, expectNoPages, expectSinglePages, gotoTable } from "../helpers";
+import {
+  addFilterPill,
+  configListRow,
+  expectNoPages,
+  expectSinglePages,
+  gotoTable,
+} from "../helpers";
 
 /** Pick a status enum value via the pill's inline value-help dropdown. */
 async function pickStatusEnum(page: Page, pill: Locator, value: string): Promise<void> {
@@ -138,9 +144,7 @@ test.describe("Section 4.7 — filterFields (display) and filters (applied) are 
     await page.getByTitle("Filters", { exact: true }).click();
     const cfgDialog = page.locator(".as-config-dialog-content");
     await expect(cfgDialog).toBeVisible();
-    const statusRow = cfgDialog.locator(
-      "[role='tabpanel'][data-state='active'] .as-orderable-list-item:has(.as-config-field-label-text:text-is('Status'))",
-    );
+    const statusRow = configListRow(cfgDialog, "Status");
     // Untick + apply.
     await statusRow.click();
     await cfgDialog.locator(".as-filter-btn-apply").click();
@@ -156,11 +160,7 @@ test.describe("Section 4.7 — filterFields (display) and filters (applied) are 
     // intact (value was preserved internally).
     await page.getByTitle("Filters", { exact: true }).click();
     await expect(cfgDialog).toBeVisible();
-    await cfgDialog
-      .locator(
-        "[role='tabpanel'][data-state='active'] .as-orderable-list-item:has(.as-config-field-label-text:text-is('Status'))",
-      )
-      .click();
+    await configListRow(cfgDialog, "Status").click();
     await cfgDialog.locator(".as-filter-btn-apply").click();
     await expect(cfgDialog).toHaveCount(0);
 

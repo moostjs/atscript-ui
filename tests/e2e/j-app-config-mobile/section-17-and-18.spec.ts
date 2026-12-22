@@ -581,7 +581,7 @@ test.describe("Batch J — Section 17 (useAppPrefs) + Section 18 (mobile dialogs
       // Switching tabs keeps the dialog mounted.
       const filtersTab = dialog.locator(".as-config-tab-trigger").nth(1);
       await filtersTab.click();
-      await expect(filtersTab).toHaveAttribute("data-state", "active");
+      await expect(filtersTab).toHaveAttribute("aria-selected", "true");
       expectFullscreen(await inspectDialog(page, ".as-config-dialog-content"), MOBILE_VIEWPORT);
 
       await setDesktopViewport(page);

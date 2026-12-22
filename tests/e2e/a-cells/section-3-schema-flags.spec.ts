@@ -9,7 +9,7 @@
 
 import { expect, test } from "../fixtures";
 
-import { columnCellIndex, configListLabels, gotoTable } from "../helpers";
+import { columnCellIndex, configActivePanel, configListLabels, gotoTable } from "../helpers";
 
 test.describe("Section 3 — Schema-driven flags", () => {
   test("3.1: Flat-flattened parents are not synthetic columns", async ({ page }) => {
@@ -81,8 +81,8 @@ test.describe("Section 3 — Schema-driven flags", () => {
     // so the visible class is `.as-config-field-label-text` (NOT
     // `.as-orderable-list-item-label` which only the Sorters tab inherits
     // from the default slot fallback).
-    const filterLabels = await dialog
-      .locator("[role='tabpanel'][data-state='active'] .as-config-field-label-text")
+    const filterLabels = await configActivePanel(dialog)
+      .locator(".as-config-field-label-text")
       .allTextContents();
     const trimmedFilter = filterLabels.map((l) => l.trim());
     expect(trimmedFilter).not.toContain("Address");
@@ -98,8 +98,8 @@ test.describe("Section 3 — Schema-driven flags", () => {
     // HTML attribute (the value is internal state), so we match by
     // accessible name instead.
     await dialog.getByRole("tab", { name: "Sorters" }).click();
-    const sorterLabels = await dialog
-      .locator("[role='tabpanel'][data-state='active'] .as-orderable-list-item-label")
+    const sorterLabels = await configActivePanel(dialog)
+      .locator(".as-orderable-list-item-label")
       .allTextContents();
     const trimmedSorter = sorterLabels.map((l) => l.trim());
     expect(trimmedSorter).not.toContain("Address");

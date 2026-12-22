@@ -109,6 +109,18 @@ async function submitSaveAs(label: string): Promise<void> {
   await flushPromises();
 }
 
+describe("<AsPresetPicker> — trigger", () => {
+  // The shortcut paints the open trigger by `aria-expanded`.
+  it("carries aria-expanded in both states", async () => {
+    mountWithPreset(AsPresetPicker, makePresetSurface());
+    const trigger = document.querySelector<HTMLElement>(".as-preset-picker-trigger")!;
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    trigger.click();
+    await flushPromises();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
 describe("<AsPresetPicker> — dropped fields", () => {
   it("shows a quiet note while the active preset dropped fields", async () => {
     const report = {

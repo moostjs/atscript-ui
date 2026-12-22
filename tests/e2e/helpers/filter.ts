@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { configListRow } from "./dialog";
+
 /**
  * Locator for a filter pill by its column label (exact match). Pills carry
  * `<label class="as-filter-field-label">{{ column.label }}</label>` inside
@@ -23,10 +25,7 @@ export async function addFilterPill(page: Page, label: string): Promise<Locator>
   await page.getByTitle("Filters", { exact: true }).click();
   const dialog = page.locator(".as-config-dialog-content");
   await expect(dialog).toBeVisible();
-  const row = dialog.locator(
-    `[role='tabpanel'][data-state='active'] .as-orderable-list-item:has(.as-config-field-label-text:text-is("${label}"))`,
-  );
-  await row.click();
+  await configListRow(dialog, label).click();
   await dialog.locator(".as-filter-btn-apply").click();
   await expect(dialog).toHaveCount(0);
   await expect(pill).toHaveCount(1);
