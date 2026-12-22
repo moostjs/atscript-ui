@@ -15,6 +15,8 @@ export default defineConfig({
     entry: ["src/reactivity.ts", "src/locale.ts", "src/form.ts", "src/table.ts", "src/wf.ts"],
     // Without the tests: their `.as` fixtures are no input of the declarations.
     tsconfig: "tsconfig.build.json",
+    // A module per source file, so that an app splits the table, form and workflow code over its chunks.
+    unbundle: true,
     dts: true,
     // The declarations inline the few types used of `@atscript/moost-wf`. The CJS
     // ones, which nobody reads (`exports` names the ESM ones), would inline the
