@@ -73,7 +73,10 @@ export interface RefPicker extends Unit {
   onBlur: () => void;
   /** Whether there is something for "×" to clear. */
   showClear: ComputedRef<boolean>;
-  /** Empties the field (`emptiedValue`), the search, and what the last pick filled. */
+  /**
+   * Empties the field (`emptiedValue`), the search, and what the last pick filled. An open list
+   * is {@link untouched} again.
+   */
   clear: () => void;
   /** Closes the list and puts the value's text back into the input. */
   close: () => void;
@@ -212,6 +215,9 @@ export function createRefPicker(
     return help.searchText.value !== "" || (v != null && v !== props.emptiedValue);
   });
   function clear() {
+    // What was typed or marked is over with the value: the next Enter is not for it.
+    searchedThisOpen.value = false;
+    moved.value = false;
     inputText.value = "";
     help?.clear(props.emptiedValue);
   }

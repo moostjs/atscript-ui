@@ -136,7 +136,7 @@ const { t } = useAsTexts();
           </ComboboxViewport>
           <slot name="list-end" v-bind="slotProps()" />
         </ComboboxContent>
-        <AsListMark :untouched="picker.untouched.value" />
+        <AsListMark :untouched="picker.untouched.value" :rows="results" />
         <!-- The field's value for a native form, as every other control carries it (the
              combobox's own value is the selected row's key). After the visible input. -->
         <input
