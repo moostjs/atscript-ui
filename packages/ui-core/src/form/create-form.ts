@@ -9,6 +9,7 @@ import {
   getDeclaredFormAction,
   setByPath,
   getFormValidator,
+  unionVariantChanged,
   keptPaths,
   hasFieldMeta,
   isFieldHidden,
@@ -791,13 +792,19 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     { flush: "sync" },
   );
   // A type read again that comes with other data is a form of another record: its fields are new
-  // ones, as a union picks its variant when it mounts.
+  // ones, as a union picks its variant when it mounts. So they are when the data came before and
+  // has another variant than the fields show.
+  let shownValue = loadedValue();
   const records = createWatcher(
     [() => options.def().type, loadedValue],
     ([type, value], [lastType, lastValue]) => {
-      if (type === lastType || value === lastValue) return;
-      clearErrors();
-      remountKey.value++;
+      if (type === lastType) return;
+      const isOther = value !== lastValue;
+      if (isOther) clearErrors();
+      if (isOther || unionVariantChanged(options.def(), { value: shownValue }, { value })) {
+        remountKey.value++;
+      }
+      shownValue = value;
     },
   );
 
