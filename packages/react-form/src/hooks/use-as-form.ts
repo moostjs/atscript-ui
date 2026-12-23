@@ -37,13 +37,21 @@ export interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
   value?: TValue;
   /** What `@ui.form.fn.value` reads as its context while the defaults of a new form are made. */
   context?: Record<string, unknown>;
+  /**
+   * What the data belongs to, for a type that is read again, in another language for example: with
+   * the same key as before, and the same name and fields of the type, another `type` keeps the
+   * data, with what the user typed. Left out, another `type` always starts with new data.
+   *
+   * Name the source and the record in it, such as `"https://a.example/orders/1"`: two servers can
+   * each have a "Login" with the same fields, and a password is for one of them.
+   */
+  dataKey?: string | number;
 }
 
 /**
  * The definition of a form and its data, made once for the component from a compiled `.as` type,
- * and again when `type` is another one. The type of the same form read again, in another language
- * for example, makes a new definition only: the data stays, with what the user typed. It is the same form when its name and its fields are the
- * same. `def` and `formData` go into `useAsForm` or `<AsForm>`.
+ * and again when `type` is another one: then the data is new, too, unless `dataKey` says it is
+ * that of the last type. `def` and `formData` go into `useAsForm` or `<AsForm>`.
  *
  * ```tsx
  * const { def, formData } = useAsFormDef(OrderForm, { value: order, mode: "edit" });
@@ -54,14 +62,15 @@ export function useAsFormDef<T extends TAtscriptAnnotatedType>(
   type: T,
   options: UseAsFormDefOptions<AsFormDefOf<T>["formData"]["value"]> = {},
 ): AsFormDefOf<T> {
-  const { value } = options;
+  const { value, dataKey } = options;
   const [held, setHeld] = useState(() => makeFormDef(type, options));
   let made = held;
   if (held.type !== type) {
     made = makeFormDef(type, options);
-    const { formData } = held.form;
-    if (type.id && isSameForm(held.form.def, made.form.def)) {
-      made = { type, form: { def: made.form.def, formData }, load: held.load };
+    const isKept = dataKey !== undefined && dataKey === held.dataKey;
+    if (isKept && type.id && isSameForm(held.form.def, made.form.def)) {
+      const { formData } = held.form;
+      made = { ...held, type, form: { def: made.form.def, formData } };
     }
     setHeld(made);
   }
@@ -74,7 +83,7 @@ function makeFormDef<T extends TAtscriptAnnotatedType>(
   type: T,
   options: UseAsFormDefOptions<AsFormDefOf<T>["formData"]["value"]>,
 ) {
-  const { value: initial, context, ...defOptions } = options;
+  const { value: initial, context, dataKey, ...defOptions } = options;
   const form = createAsFormDef(type, context, defOptions);
   let loaded = initial;
   function load(next: typeof initial) {
@@ -84,7 +93,7 @@ function makeFormDef<T extends TAtscriptAnnotatedType>(
     if (next !== undefined) form.formData.value = deepClone(next);
   }
   if (initial !== undefined) form.formData.value = deepClone(initial);
-  return { type, form, load };
+  return { type, dataKey, form, load };
 }
 
 export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
