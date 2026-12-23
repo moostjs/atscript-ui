@@ -7,6 +7,7 @@ export {
 export {
   createStaticTableCore,
   createTableCore,
+  DEFAULT_ITEMS_PER_PAGE,
   warnFieldsDropped,
   warnUnsupportedFilter,
   type BuildQueryOptions,
@@ -151,6 +152,11 @@ export {
   type WindowScrollbarOptions,
 } from "./table/window-scrollbar";
 export { createTableScroll, type TableScrollOptions } from "./table/table-scroll";
+export {
+  createRowVirtualizer,
+  type RowVirtualizer,
+  type RowVirtualizerOptions,
+} from "./table/row-virtualizer";
 export { clickRow, doubleClickRow } from "./table/row-clicks";
 export {
   hasRowHooks,

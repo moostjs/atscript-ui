@@ -108,7 +108,7 @@ import type { UsePresetsReturn } from "./presets";
 const FILTER_DEBOUNCE_MS = 500;
 const DEFAULT_BLOCK_SIZE = 100;
 const DEFAULT_DRAG_RELEASE_DEBOUNCE_MS = 300;
-const DEFAULT_ITEMS_PER_PAGE = 25;
+export const DEFAULT_ITEMS_PER_PAGE = 25;
 
 let _tblUid = 0;
 
@@ -163,6 +163,10 @@ export interface TableModelRefs {
   columnNames?: Ref<string[]>;
   columnWidths?: Ref<ColumnWidthsMap>;
   sorters?: Ref<SortControl[]>;
+  filters?: Ref<FieldFilters>;
+  searchTerm?: Ref<string>;
+  /** Its `itemsPerPage` wins over `limit` as the first page size. */
+  pagination?: Ref<PaginationControl>;
   /**
    * Runtime "preserve search relevance" flag (see
    * `ReactiveTableState.ignoreSortersWhenSearched`). Its initial value is the
@@ -541,7 +545,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
    */
   const rowActionsPolicy = computed(() => compileRowActionsConfig(rowActions.value));
 
-  const filters = shallowRef<FieldFilters>({});
+  const filters = modelOpts?.filters ?? shallowRef<FieldFilters>({});
   const residualFilters = shallowRef<FilterExpr[]>([]);
   const results = shallowRef<Row[]>([]);
   const resultsStart = ref(0);
@@ -550,10 +554,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const totalCount = ref(0);
   const totalCountKnown = ref(true);
   const loadedCount = computed(() => results.value.length);
-  const pagination = ref<PaginationControl>({
-    page: 1,
-    itemsPerPage: opts.limit ?? DEFAULT_ITEMS_PER_PAGE,
-  });
+  const pagination =
+    modelOpts?.pagination ??
+    ref<PaginationControl>({ page: 1, itemsPerPage: opts.limit ?? DEFAULT_ITEMS_PER_PAGE });
   const queryError = ref<Error | null>(null);
   const metadataError = ref<Error | null>(null);
   // Wrapped in a fresh `{ error, kind }` object on every assignment so deep-equal
@@ -564,7 +567,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     lastError.value = { error, kind };
   }
   const mustRefresh = ref(false);
-  const searchTerm = ref("");
+  const searchTerm = modelOpts?.searchTerm ?? ref("");
 
   // Runtime "preserve search relevance" flag — a model like `sorters`.
   // Suppression is query-time only: `sorters` itself is never mutated, so

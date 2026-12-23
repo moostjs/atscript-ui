@@ -5,6 +5,7 @@ import {
   retainMetaEntry,
   type ClientFactory,
   type MetaCacheEntry,
+  type PaginationControl,
   type SortControl,
   type TableDef,
 } from "@atscript/ui";
@@ -14,6 +15,7 @@ import type { FilterExpr } from "@uniqu/core";
 import type {
   ColumnWidthsMap,
   DisplayColumnDef,
+  FieldFilters,
   UnsupportedFilter,
   UrlQuerySync,
   TTableActionInfo,
@@ -54,6 +56,12 @@ export interface TableOptions {
   columnWidths?: Ref<ColumnWidthsMap>;
   /** External ref for sorters (from defineModel). */
   sorters?: Ref<SortControl[]>;
+  /** External ref for the applied field filters. */
+  filters?: Ref<FieldFilters>;
+  /** External ref for the search text. */
+  searchTerm?: Ref<string>;
+  /** External ref for the page and its size; the size wins over `limit`. */
+  pagination?: Ref<PaginationControl>;
   /**
    * Opt-in for relevance-ranked backends: while true AND a search term is
    * active, user sorters are omitted from the query (`forceSorters` still
@@ -261,6 +269,9 @@ export function createTable(
         columnNames: opts?.columnNames,
         columnWidths: opts?.columnWidths,
         sorters: opts?.sorters,
+        filters: opts?.filters,
+        searchTerm: opts?.searchTerm,
+        pagination: opts?.pagination,
         ignoreSortersWhenSearched:
           typeof opts?.ignoreSortersWhenSearched === "object"
             ? opts.ignoreSortersWhenSearched
