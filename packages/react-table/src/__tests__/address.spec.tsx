@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   AsTableRoot,
   useTableSearch,
@@ -88,11 +88,12 @@ describe("two tables in one address", () => {
       input(b!, b!.value + letter);
       await wait(8);
     }
-    await wait(140);
+    await vi.waitFor(() => {
+      const address = container.querySelector("#address")!.textContent;
+      expect(address).toContain("a.$search=abcdef");
+      expect(address).toContain("b.$search=abcdef");
+    });
     expect([a!.value, b!.value]).toEqual(["abcdef", "abcdef"]);
-    const address = container.querySelector("#address")!.textContent;
-    expect(address).toContain("a.$search=abcdef");
-    expect(address).toContain("b.$search=abcdef");
   });
 });
 
