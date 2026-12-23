@@ -90,6 +90,25 @@ describe("the settings", () => {
   });
 });
 
+it("Clear all empties the list of the sorters too", async () => {
+  const { table } = await page(server(), <AsTable />, {
+    defaultSorters: [{ field: "price", direction: "desc" }],
+  });
+  table.showConfigDialog("sorters");
+  const settings = await dialog();
+  await settle();
+  const chosen = () =>
+    [...settings.querySelectorAll("[role=option][aria-selected=true]")].map(
+      (option) => option.querySelector(".as-orderable-list-item-label")!.textContent,
+    );
+  expect(chosen()).toEqual(["Price"]);
+  await click(button(settings, "Clear all"));
+  expect(chosen()).toEqual([]);
+  await click(settings.querySelectorAll("[role=option]")[1]);
+  await click(button(settings, "Apply"));
+  expect(table.getState().sorters).toEqual([{ field: "name", direction: "asc" }]);
+});
+
 describe("a filter field", () => {
   const status = (container: Element) =>
     container.querySelector<HTMLInputElement>(".as-filter-field-search")!;

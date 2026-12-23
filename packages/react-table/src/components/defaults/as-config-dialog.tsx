@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Dialog, Tabs } from "radix-ui";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { textAround, type ConfigTab } from "@atscript/ui-table";
@@ -42,7 +42,6 @@ export function AsConfigDialog() {
 function Settings() {
   const { t } = useAsLocale();
   const draft = useAsConfigDialog();
-  const [cleared, setCleared] = useState(0);
   const { tab, columns, filters, sorters, summary } = draft;
   const { fieldsSelector: Fields, sortersConfig: Sorters } = useAsControls({
     fieldsSelector: FieldsSelector,
@@ -115,8 +114,6 @@ function Settings() {
         </Tabs.Content>
         <Tabs.Content value="sorters" className="as-config-tab-content">
           <Sorters
-            // It keeps what it shows itself: emptied from here, it starts again.
-            key={cleared}
             columns={sortableColumns}
             forceSorters={forceSorters}
             value={sorters}
@@ -137,10 +134,7 @@ function Settings() {
           <button
             type="button"
             className="as-filter-btn-ghost"
-            onClick={() => {
-              draft.set({ sorters: [] });
-              setCleared(cleared + 1);
-            }}
+            onClick={() => draft.set({ sorters: [] })}
           >
             {t("UI_CLEAR_ALL")}
           </button>
