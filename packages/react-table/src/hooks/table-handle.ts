@@ -16,7 +16,10 @@ export type AsRow = Record<string, unknown>;
  * What a table shows, as plain values, and the functions that read it (`cellText`, `isPkSelected`,
  * `dataAt`). Read it with `useTableState`; the children of `<AsTableRoot>` get it too.
  */
-export type AsTableState = Omit<Plain<ReactiveTableState>, "actions" | "preset"> & {
+export type AsTableState = Omit<
+  Plain<ReactiveTableState>,
+  "actions" | "preset" | "cellBindings"
+> & {
   /** The table's actions, and which are running. */
   readonly actions: Plain<TableActionsState>;
   /** The table's presets. */
@@ -50,7 +53,10 @@ export interface AsTableModels extends Partial<
  * says what is true then, and nothing renders again when that changes. What the table shows is
  * read with `useTableState`, which has the reading functions too.
  */
-export interface AsTableHandle extends Omit<FunctionsOf<ReactiveTableState>, "clientFactory"> {
+export interface AsTableHandle extends Omit<
+  FunctionsOf<ReactiveTableState>,
+  "clientFactory" | "cellBindings"
+> {
   /**
    * Writes the table's models: `table.set({ searchTerm: "bolt" })`. Never call `query` after it:
    * the table asks for the rows itself, once for all changes made together.

@@ -32,6 +32,7 @@ export {
   type AsFieldShellState,
   type AsMultiSelectProps,
   type AsRefProps,
+  type DateFieldProps,
 } from "./components/defaults";
 export { createDefaultTypes } from "./hooks/create-default-types";
 export type {
@@ -81,3 +82,25 @@ export {
   type TOptionalMode,
   type TypedClientFactory,
 } from "@atscript/ui";
+
+// The types the props and the hooks use
+export type {
+  ClientFactoryOptions,
+  CreateFormDefOptions,
+  FormUnionVariant,
+  ResolvedValueHelp,
+  TFormAction,
+  TFormEntryOptions,
+  UiT,
+  UiTextParams,
+  UiTexts,
+  UiTranslate,
+  UserTextT,
+  ValueHelpInfo,
+  ValueHelpScope,
+  ValueLabel,
+  ValueLabelArrangement,
+  ValueText,
+} from "@atscript/ui";
+export type { FieldScope, Flag } from "@atscript/ui-core/form";
+export type { TFieldEvaluated, TFnScope } from "@atscript/ui-fns";

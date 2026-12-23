@@ -16,7 +16,7 @@ export type Refused<T> = T extends unknown
     }[keyof T]
   : never;
 
-function exportsOf(url: URL) {
+function exportsOf(url: URL, more: URL[] = []) {
   const file = fileURLToPath(url);
   const { sys } = ts;
   const config = ts.findConfigFile(dirname(file), (path) => sys.fileExists(path))!;
@@ -25,15 +25,15 @@ function exportsOf(url: URL) {
     { exactOptionalPropertyTypes: true, noEmit: true },
     { ...sys, onUnRecoverableConfigFileDiagnostic: () => {} },
   )!;
-  const program = ts.createProgram([file], options);
+  const program = ts.createProgram([file, ...more.map((other) => fileURLToPath(other))], options);
   const checker = program.getTypeChecker();
-  const source = checker.getSymbolAtLocation(program.getSourceFile(file)!)!;
-  const symbols = checker
-    .getExportsOfModule(source)
-    .map((symbol) =>
-      symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol,
-    );
-  return { checker, symbols };
+  const exportsAt = (at: URL) =>
+    checker
+      .getExportsOfModule(checker.getSymbolAtLocation(program.getSourceFile(fileURLToPath(at))!)!)
+      .map((symbol) =>
+        symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol,
+      );
+  return { checker, exportsAt, symbols: exportsAt(url) };
 }
 
 /** What each type exported by the file at `url` is under `exactOptionalPropertyTypes`. */
@@ -49,7 +49,8 @@ export function exactTypesOf(url: URL): Record<string, string> {
 }
 
 /** Words of `@atscript/vue-*` that say nothing to a user of React. */
-const VUE = /\bVue\b|v-model|\bprovideAs|\bslots?\b|template ref|\bemit|composable|defineExpose/i;
+const VUE =
+  /\bVue\b|v-model|\bprovideAs|(?<!\.)\bslots?\b|template ref|\bemit|composable|defineExpose/i;
 
 /**
  * Where the docs of what the module at `url` exports, and of the props of those types, speak of
@@ -77,4 +78,60 @@ export function vueWordsOf(url: URL): string[] {
     }
   }
   return [...new Set(found)];
+}
+
+/**
+ * The types of our packages that what the module at `url` exports is made of (props, options,
+ * arguments, results), and that neither it nor the modules `alsoFrom` export: an app cannot name
+ * them.
+ */
+export function unnamedTypesOf(url: URL, alsoFrom: URL[] = []): string[] {
+  const { checker, symbols, exportsAt } = exportsOf(url, alsoFrom);
+  const known = new Set([...symbols, ...alsoFrom.flatMap(exportsAt)]);
+  const seen = new Set<ts.Type>();
+  const missing = new Map<string, string>();
+
+  const isForeign = (symbol: ts.Symbol) =>
+    !!symbol.declarations?.every((node) => /node_modules/.test(node.getSourceFile().fileName));
+
+  /** Notes a type that a module of ours exports, but not to the app. */
+  function name(symbol: ts.Symbol | undefined, at: string) {
+    if (!symbol || known.has(symbol) || missing.has(symbol.name) || isForeign(symbol)) return;
+    const isExported = symbol.declarations?.some(
+      (node) =>
+        (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) &&
+        ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Export,
+    );
+    if (isExported) missing.set(symbol.name, at);
+  }
+
+  function visit(type: ts.Type, at: string): void {
+    name(type.aliasSymbol, at);
+    if (seen.has(type)) return;
+    seen.add(type);
+    if (type.isUnionOrIntersection()) {
+      for (const part of type.types) visit(part, at);
+    }
+    if (!(type.flags & ts.TypeFlags.Object)) return;
+    for (const arg of checker.getTypeArguments(type as ts.TypeReference)) visit(arg, at);
+    name(type.symbol, at);
+    if (type.symbol && isForeign(type.symbol)) return;
+    for (const signature of type.getCallSignatures()) {
+      for (const param of signature.getParameters()) visit(checker.getTypeOfSymbol(param), at);
+      visit(signature.getReturnType(), at);
+    }
+    for (const { type: value } of checker.getIndexInfosOfType(type)) visit(value, at);
+    for (const prop of checker.getPropertiesOfType(type)) {
+      // A key that is a symbol of ours is no concern of the app.
+      if (isForeign(prop) || prop.name.startsWith("__@")) continue;
+      visit(checker.getTypeOfSymbol(prop), `${at}.${prop.name}`);
+    }
+  }
+
+  for (const symbol of symbols) {
+    const isType = symbol.flags & ts.SymbolFlags.Type;
+    const type = isType ? checker.getDeclaredTypeOfSymbol(symbol) : checker.getTypeOfSymbol(symbol);
+    visit(type, symbol.name);
+  }
+  return [...missing].map(([type, at]) => `${type} (${at})`).toSorted();
 }

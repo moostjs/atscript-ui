@@ -160,4 +160,4 @@ export {
 } from "./use-cell-locale";
 
 export { asCoreEvent } from "./native-event";
-export type { Plain, PlainModels, UnitView } from "./plain";
+export type { FunctionsOf, Plain, PlainModels, UnitView } from "./plain";
