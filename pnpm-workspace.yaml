@@ -47,7 +47,7 @@ catalog:
   radix-ui: ^1.9.1
   react: ^19
   react-dom: ^19
-  react-router: ^7
+  react-router: ^7.18.8
   reka-ui: ^2.9.8
   sirv: ^3.0.2
   typescript: ^5

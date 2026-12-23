@@ -12,12 +12,11 @@ import { APP, WORKERS } from "./global-setup";
 const E2E_ROOT = dirname(fileURLToPath(import.meta.url));
 
 /**
- * What runs against the React demo: the suites of the form and workflow pages, the same files as
- * for Vue, and those of what only React has. It has no tables.
+ * What runs against the React demo: the same files as for Vue, and those of what only React has.
  */
 const REACT_SPECS = [
   /(i-form-change-tracking|k-workflows|n-form-errors|o-aooth-components|o-measurements-and-dates|p-custom-components|q-dynamic-form|r-arrays|s-optional-fields|t-tuples|u-unions-demo|v-grid-layout|w-nested-collapsible|x-nested-optionals|y-dates|z-adornments|react-only)\/.*\.spec\.ts$/,
-  /b-value-help-forms\/section-5-value-help-forms\.spec\.ts$/,
+  /(a-cells|b-filtering|b-value-help-forms|c-settings-and-sorting|d-url-bridge|e-actions-render|f-actions-mutating|g-selection-pagination|h-presets|i-edge-forms-column-header|j-app-config-mobile|l-security)\/.*\.spec\.ts$/,
 ];
 
 export default defineConfig({
