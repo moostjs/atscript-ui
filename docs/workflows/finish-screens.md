@@ -109,10 +109,10 @@ Domain payload, no transition UI. The page gets `data` with the finish
 and is responsible for what happens next.
 
 ```ts
-import { finishWf } from "@atscript/moost-wf";
+import { finishWf, WfInput } from "@atscript/moost-wf";
 
 @Step("invoice-submit-save")
-async save(@WorkflowParam("input") input: InvoiceInput) {
+async save(@WfInput() input: InvoiceForm) {
   const id = await invoices.insertOne(input);
   finishWf({ data: { ok: true, id } });
 }

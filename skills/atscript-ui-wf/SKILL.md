@@ -92,9 +92,11 @@ export class HelloWorkflow {
 <!-- src/views/HelloFlow.vue -->
 <script setup lang="ts">
 import { createDefaultTypes } from "@atscript/vue-form";
+import type { WfFinished } from "@atscript/vue-wf";
 const types = createDefaultTypes();
-function onFinished(r: { greeting: string }) {
-  alert(r.greeting);
+function onFinished(response: unknown) {
+  // what `finishWf({ data })` was given is in `data`
+  alert((response as WfFinished<{ greeting: string }>).data!.greeting);
 }
 </script>
 
@@ -107,14 +109,14 @@ function onFinished(r: { greeting: string }) {
 
 ```
 Client → server:
-  start          { wfid, input?, wfs? }
-  submit         { wfs, input }
-  action         { wfs, action }
-  actionWithData { wfs, action, input }
+  start          { wfid, wfs?, input?: { formData } }
+  submit         { wfs, input: { formData } }
+  action         { wfs, input: { action } }
+  actionWithData { wfs, input: { action, formData } }
 
 Server → client:
   next-step      { inputRequired: { payload, transport: 'http', context }, wfs }
-  finished       { finished: true, ...response }
+  finished       { finished: true, data?, message?, next? }
   outlet pause   { sent: true } | { outlet: '<name>' }
   error          { error: { message, status? } }
 

@@ -39,10 +39,10 @@ Inject it with `@WorkflowParam("context")`:
 ```ts
 @Step("login-credentials")
 async enterCredentials(
-  @WorkflowParam("input") input: { username?: string; password?: string } | undefined,
+  @WfInput() input: LoginForm,
   @WorkflowParam("context") ctx: LoginCtx,
 ) {
-  const user = await usersTable.findOne({ filter: { username: input!.username } });
+  const user = await usersTable.findOne({ filter: { username: input.username } });
   // Mutations persist into the next step
   ctx.userId = user!.id;
   ctx.email = user!.email;

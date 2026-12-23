@@ -109,7 +109,7 @@ return handleAsOutletRequest(
     outlets: [createAsHttpOutlet(), createEmailOutlet(consoleEmailSender)],
     token: { read: ["body", "query", "cookie"], write: "body", name: "wfs" },
   },
-  deps,
+  this.wf,
 );
 ```
 

@@ -215,16 +215,16 @@ Reads `@ui.form.action` and `@wf.action.withData`, on the form's fields and insi
 
 Pre-configured HTTP outlet for `<AsWfForm>`. Wraps generic form payloads in `{ inputRequired: { payload, transport, context } }` while letting signal payloads (`finished` / `sent` / `outlet` / `error`) flow through unwrapped.
 
-### `handleAsOutletRequest(opts, deps)`
+### `handleAsOutletRequest(opts, runner)` {#handleasoutletrequest-opts-deps}
 
 Drop-in replacement for `handleWfOutletRequest` (from `@moostjs/event-wf`). Adds the `finished: true` marker that `<AsWfForm>` reads when a step calls `useWfFinished().set({ value })`.
 
 ```typescript
 import { createAsHttpOutlet, handleAsOutletRequest } from "@atscript/moost-wf";
 
+// `wf`: the `MoostWf` of the constructor. It starts and resumes the runs.
 @Post("wf")
-async handle() {
-  // ... build deps (start, resume, resolveSchemaId) — see Server Authoring ...
+handle() {
   return handleAsOutletRequest(
     {
       allow: ["auth/login"],
@@ -232,7 +232,7 @@ async handle() {
       outlets: [createAsHttpOutlet()],
       token: { read: ["body"], write: "body", name: "wfs" },
     },
-    deps,
+    this.wf,
   );
 }
 ```

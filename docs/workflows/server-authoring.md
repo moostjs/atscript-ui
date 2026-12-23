@@ -47,13 +47,13 @@ export class LoginWorkflow {
 
 Five decorators do all the work:
 
-| Decorator                            | Where          | What                                                                                                                                                   |
-| ------------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@Controller()`                      | class          | Standard Moost — makes the class DI-discoverable.                                                                                                      |
-| `@Workflow("id")`                    | method         | Declares this controller method as a workflow root. The `id` is what clients pass as `wfid` (e.g. `wfid: "auth/login"`).                               |
-| `@WorkflowSchema<Ctx>([…])`          | same method    | Lists the steps and any `condition?: (ctx) => boolean`. The engine evaluates each condition just before executing that step; false skips it.           |
-| `@Step("id")`                        | sibling method | Implements one step. The `id` matches a `WorkflowSchema` entry.                                                                                        |
-| `@WorkflowParam("input"\|"context")` | step arg       | Injects the current request input or the mutable context object. `input` is whatever the client posted under `input`; `context` is the per-flow state. |
+| Decorator                            | Where          | What                                                                                                                                                                                                                                    |
+| ------------------------------------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@Controller()`                      | class          | Standard Moost — makes the class DI-discoverable.                                                                                                                                                                                       |
+| `@Workflow("id")`                    | method         | Declares this controller method as a workflow root. The `id` is what clients pass as `wfid` (e.g. `wfid: "auth/login"`).                                                                                                                |
+| `@WorkflowSchema<Ctx>([…])`          | same method    | Lists the steps and any `condition?: (ctx) => boolean`. The engine evaluates each condition just before executing that step; false skips it.                                                                                            |
+| `@Step("id")`                        | sibling method | Implements one step. The `id` matches a `WorkflowSchema` entry.                                                                                                                                                                         |
+| `@WorkflowParam("input"\|"context")` | step arg       | Injects the current request input or the mutable context object. `input` is what the client posted, `{ action?, formData? }`: take the form's data with [`@WfInput()`](/workflows/form-input) instead; `context` is the per-flow state. |
 
 The `flow()` method that carries `@Workflow` + `@WorkflowSchema` is
 usually empty — its body is never called. The decorators just attach
@@ -213,8 +213,7 @@ useWfFinished().set({
 The helpers don't expose the `cookies` field — when you need it, build
 the envelope yourself and hand the whole thing to `useWfFinished`.
 A numeric cookie `maxAge` is in **seconds**.
-The HTTP outlet forwards the cookies (see the eventContext caveat in
-app wiring below).
+The HTTP outlet forwards the cookies.
 :::
 
 ## App wiring
@@ -242,12 +241,7 @@ A single `POST /wf` controller forwards every request to the engine:
 ```ts
 import { Controller } from "moost";
 import { Post } from "@moostjs/event-http";
-import {
-  MoostWf,
-  EncapsulatedStateStrategy,
-  createEmailOutlet,
-  type WfOutletTriggerDeps,
-} from "@moostjs/event-wf";
+import { MoostWf, EncapsulatedStateStrategy, createEmailOutlet } from "@moostjs/event-wf";
 import { createAsHttpOutlet, handleAsOutletRequest } from "@atscript/moost-wf";
 
 @Controller()
@@ -255,22 +249,7 @@ export class WorkflowsController {
   constructor(private readonly wf: MoostWf) {}
 
   @Post("wf")
-  async handle() {
-    const wfApp = this.wf.getWfApp();
-    const deps: WfOutletTriggerDeps = {
-      start: (schemaId, ctx, opts) =>
-        wfApp.start(schemaId, ctx as never, {
-          input: opts?.input,
-          eventContext: opts?.eventContext as never,
-        }),
-      resume: (state, opts) =>
-        wfApp.resume(state as never, {
-          input: opts?.input,
-          eventContext: opts?.eventContext as never,
-        }),
-      resolveSchemaId: (wfid, opts) =>
-        wfApp.resolveSchemaId(wfid, { eventContext: opts?.eventContext as never }),
-    };
+  handle() {
     return handleAsOutletRequest(
       {
         allow: ["auth/login", "auth/register"],
@@ -278,7 +257,7 @@ export class WorkflowsController {
         outlets: [createAsHttpOutlet(), createEmailOutlet(sendEmail)],
         token: { read: ["body", "query", "cookie"], write: "body", name: "wfs" },
       },
-      deps,
+      this.wf,
     );
   }
 }
@@ -297,10 +276,7 @@ A few things to know:
   It fails closed: an entry must equal the registered flow id (the
   pattern for a parametric flow), `allow: []` admits nothing, and the
   list is checked on resume too. A refused start or resume answers
-  `403` (`WF_FORBIDDEN`) and leaves the token usable. Keep `resolveSchemaId` in `deps` (as above): it lets the
-  list judge the flow a request actually runs (including parametric
-  flows). Without it the trigger logs a warning once and compares the
-  id as sent.
+  `403` (`WF_FORBIDDEN`) and leaves the token usable.
 - **`state`** — the state strategy. Pass a single `WfStateStrategy`
   instance (auto-registered as name `'default'`), or a named registry
   `{ strategies, default }` to mix strategies per flow. Two built-ins:
@@ -316,11 +292,10 @@ A few things to know:
 - **`token`** — where to read/write the state token. `body` is the
   default; `cookie` persists across reloads; `query` enables magic
   links (`?wfs=token` in URLs).
-- **`eventContext` forwarding** — the `deps.start`/`deps.resume`
-  wrappers forward the HTTP event context so the cookies-escape-hatch
-  call to `useWfFinished().set({ cookies })` actually writes
-  Set-Cookie on the response. Without this, the WF runs in an isolated
-  context and cookies are silently dropped.
+- **`this.wf`**, the second argument, starts and resumes the runs: hand over
+  `MoostWf` itself. A runner built by hand has to pass on every option it
+  gets (`input`, `eventContext`, `strategy`) and `resolveSchemaId`; without
+  them a pause fails, cookies are lost, or `allow` judges the id as sent.
 
 ## Reading the workflow context
 
@@ -330,10 +305,10 @@ mutable context object declared by `@WorkflowSchema<Ctx>`:
 ```ts
 @Step("login-credentials")
 async enterCredentials(
-  @WorkflowParam("input") input: { username?: string; password?: string } | undefined,
+  @WfInput() input: LoginForm,
   @WorkflowParam("context") ctx: LoginCtx,
 ) {
-  const user = await usersTable.findOne({ filter: { username: input!.username } });
+  const user = await usersTable.findOne({ filter: { username: input.username } });
   ctx.userId = user!.id;
   ctx.mfaEnabled = !!user!.mfaEnabled;
   // mutations persist into the next step

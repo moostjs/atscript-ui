@@ -123,7 +123,7 @@ return handleAsOutletRequest(
     outlets: [createAsHttpOutlet()],
     token: { read: ["body"], write: "body", name: "wfs" },
   },
-  deps,
+  this.wf, // the `MoostWf` of the controller
 );
 ```
 
@@ -134,13 +134,13 @@ See `outlets.md` for the bare-`createHttpOutlet` + `handleWfOutletRequest` alter
 ```vue
 <!-- src/views/HelloFlow.vue -->
 <script setup lang="ts">
-import { AsWfForm } from "@atscript/vue-wf";
+import { AsWfForm, type WfFinished } from "@atscript/vue-wf";
 import { createDefaultTypes } from "@atscript/vue-form";
 
 const types = createDefaultTypes();
 
 function onFinished(r: unknown) {
-  alert((r as { greeting: string }).greeting);
+  alert((r as WfFinished<{ greeting: string }>).data!.greeting);
 }
 </script>
 
