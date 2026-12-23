@@ -40,13 +40,13 @@ Root component. Renders an HTML `<form>`, owns the form-state machine, wires pro
 
 ### Emits
 
-| Event                | Payload                                                                | When                                                                                                                                                     |
-| -------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `submit`             | `(data: TFormData)`                                                    | Form submitted; validation passed. `data` is normalized (`@normalize.*`).                                                                                |
-| `error`              | `(errors: TAsFormError[])` — `{ path, message }[]`                     | Submit attempted; validation failed. `TAsFormError` is exported.                                                                                         |
-| `action`             | `(name: string, data: TFormData)`                                      | A `@ui.form.action` button (or `@wf.action.withData`) fires. `data` = normalized, nav-skipped, NOT validated. Exposed `action(name)` fires one.          |
-| `unsupported-action` | `(name: string, data: TFormData)`                                      | Action name dispatched but no field declares it.                                                                                                         |
-| `change`             | `(type: TAsChangeType, path: string, value: unknown, data: TFormData)` | Leaf blur / array add+remove / union switch. For dirty state + an `@atscript/db` patch of edits, see [form-change-tracking.md](form-change-tracking.md). |
+| Event                | Payload                                                                | When                                                                                                                                                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `submit`             | `(data: TFormData)`                                                    | Form submitted; validation passed. `data` is normalized (`@normalize.*`).                                                                                                                                                                         |
+| `error`              | `(errors: TAsFormError[])` — `{ path, message }[]`                     | Submit attempted; validation failed. `TAsFormError` is exported.                                                                                                                                                                                  |
+| `action`             | `(name: string, data: TFormData)`                                      | A `@ui.form.action` button (or `@wf.action.withData`) fires. `data` = normalized, nav-skipped, NOT validated. Exposed `action(name)` fires one.                                                                                                   |
+| `unsupported-action` | `(name: string, data: TFormData)`                                      | Action name dispatched but no field declares it.                                                                                                                                                                                                  |
+| `change`             | `(type: TAsChangeType, path: string, value: unknown, data: TFormData)` | Leaf blur (a multiselect / tags / custom whole-value control too: `'update'` with the whole value) / array add+remove / union switch. For dirty state + an `@atscript/db` patch of edits, see [form-change-tracking.md](form-change-tracking.md). |
 
 ### Submit outcome + template ref
 
@@ -338,7 +338,7 @@ Pass server-supplied errors keyed by absolute dotted path:
 
 - Each leaf error renders next to its field.
 - `__form` is reserved — it renders in the form-level banner slot (or default `<div role="alert">`), and never shows up at a leaf path.
-- A leaf error is **dismissed locally** when the user edits that field (model watcher in AsField). The dismissal is in-component state — it resets when a fresh `:errors` object reference arrives.
+- A leaf error is **dismissed locally** when the user edits that field (model watcher in AsField). A control that replaces a whole array / object / tuple / union value dismisses the field's error and those below it whose value changed. The dismissal is in-component state — it resets when a fresh `:errors` object reference arrives.
 - Dismissals do NOT reset on in-place mutation of the same errors object — only on identity change. Treat `errors` as immutable per server response.
 - To prune paths from a host-maintained `:errors` map, use `omitPaths(errors, paths)` from `@atscript/ui` — identity-preserving (returns the SAME object when no key matched), so a no-op prune doesn't create a fresh reference and spuriously reset the dismissals above.
 - To build `:errors` from your own atscript `Validator` (e.g. a server check), use `validatorErrorsToMap(validator.errors)` from `@atscript/ui` — the same map `getFormValidator` returns: a root-level error goes under `__form` (`FORM_ERROR_KEY`), first error per path wins.

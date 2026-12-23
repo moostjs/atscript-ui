@@ -102,3 +102,62 @@ test.describe("Section 22 — AsForm error dismissal & re-arming", () => {
     await expect(page.locator(".as-form-error-message")).toHaveText(FORM_ERROR_MSG);
   });
 });
+
+// WHY: a multiselect writes its whole array at once. Its error stayed until the next submit, and
+// the form reported no change.
+test.describe("Section 22 — a multiselect's error", () => {
+  const roles = (page: Page) => page.locator(".as-multi-select-field");
+  const changes = (page: Page) => page.getByTestId("changes").locator("li");
+
+  async function pick(page: Page, label: string) {
+    await roles(page).locator(".as-multi-select-input").click();
+    await page.getByRole("option", { name: label, exact: true }).click();
+  }
+
+  test("the submit's error goes once a value is picked", async ({ page }) => {
+    await gotoDemo(page);
+    await page.getByRole("button", { name: "Save" }).click();
+    const error = roles(page).getByText("Pick at least one role");
+    await expect(error).toBeVisible();
+    await pick(page, "Admin");
+    await expect(error).toHaveCount(0);
+  });
+
+  test("the server's error goes once a value is picked; leaving the field reports it once", async ({
+    page,
+  }) => {
+    await gotoDemo(page);
+    await page.getByTestId("trigger-roles-error").click();
+    const error = roles(page).getByText("Role not allowed");
+    await expect(error).toBeVisible();
+    await pick(page, "Admin");
+    await expect(error).toHaveCount(0);
+    await page.getByRole("option", { name: "Editor", exact: true }).click();
+    await expect(changes(page)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.getByLabel("Email").click();
+    await expect(changes(page)).toHaveText(['update roles ["admin","editor"]']);
+    await roles(page).locator(".as-multi-select-input").click();
+    await page.keyboard.press("Escape");
+    await page.getByLabel("Email").click();
+    await expect(changes(page)).toHaveCount(1);
+  });
+
+  test("a chip removed, Select all and Clear are reported at the click", async ({ page }) => {
+    await gotoDemo(page);
+    await roles(page).locator(".as-multi-select-input").click();
+    await page.getByRole("button", { name: "Select all" }).click();
+    await page.keyboard.press("Escape");
+    await page.getByLabel("Email").click();
+    await expect(changes(page)).toHaveText(['update roles ["admin","editor","viewer"]']);
+    await page.getByTestId("trigger-roles-error").click();
+    await roles(page).getByRole("button", { name: "Remove Editor" }).click();
+    await expect(roles(page).getByText("Role not allowed")).toHaveCount(0);
+    await expect(changes(page)).toHaveCount(2);
+    await expect(changes(page).last()).toHaveText('update roles ["admin","viewer"]');
+    await roles(page).locator(".as-multi-select-clear").click();
+    await expect(changes(page).last()).toHaveText("update roles []");
+    await page.getByLabel("Email").click();
+    await expect(changes(page)).toHaveCount(3);
+  });
+});

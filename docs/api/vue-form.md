@@ -87,7 +87,7 @@ interface AsFormExposed<TFormData = any> {
 - `error(errors)` — validation failed; payload is `{ path, message }[]` (`TAsFormError[]`).
 - `action(name, data)` — phantom `<AsAction>` button dispatched. `data` is what a submit would send — normalized, without the navigation fields the form leaves out — but not validated (an action is not a submit).
 - `unsupportedAction(name, data)` — action name not declared on the form's type; same `data`.
-- `change(type, path, value, data)` — granular per-field change; `type` is `TAsChangeType`.
+- `change(type, path, value, data)` — granular per-field change; `type` is `TAsChangeType`: `"update"` when a field is left with a changed value (a multiselect or a union's text input too, with its whole value), `"array-add"` / `"array-remove"` for the rows of an array, `"union-switch"` for another variant.
 
 ::: info Normalized data
 `submit` emits the **normalized** data (`@normalize.trim` / `.lowercase` /

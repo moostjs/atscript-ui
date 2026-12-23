@@ -62,7 +62,7 @@ Annotated breakdown of the props you'll touch most:
 | `canRemove`                 | Whether removal respects `minLength` constraints                                                      |
 | `removeLabel`               | Label for the remove button (`@ui.array.remove.label`)                                                |
 | `level`                     | Nesting depth (0 at root, increments per nested object/array)                                         |
-| `onBlur`                    | Call when your control blurs — triggers field validation                                              |
+| `onBlur`                    | Call when your control blurs — validates, and emits the form's `change` when the value changed        |
 
 The complete list (and forward-compat fields) is in the
 [`TAsComponentProps` reference](/api/vue-form#tascomponentprops-v).
@@ -434,6 +434,11 @@ different shape — a tag input over `string[]` rendered as a single control, or
 a stepper with `+`/`-` buttons over `number` — direct prop binding
 (`props.model.value = ...`) stays cleaner. A `TagInput` or `NumberStepper`
 typically follows that pattern.
+
+On an array, object or tuple field, assign a **new** value
+(`props.model.value = [...tags, tag]`) rather than changing the held one in
+place: the assignment is what dismisses the field's server error, and what
+`onBlur` reports as `change("update", path, value)`.
 
 ## Container renderers
 

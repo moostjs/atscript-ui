@@ -551,7 +551,10 @@ explicit dismiss button. Programmatic dismissal is available via
 
 For arrays / unions / structured fields the dismissal still works —
 any descendant mutation drops the ancestor error from the internal
-map too.
+map too. A control that replaces the whole value (a multiselect, tags, a
+custom control of an array or object field) dismisses the field's own error,
+and the errors inside it whose value changed: with `["a", "b"]` → `["a", "c"]`
+an error at `tags.0` stays, one at `tags.1` goes.
 
 A `@atscript/db` 400 lists one entry per field, with its `path` — a
 `FIELD_NOT_WRITABLE` refusal of a [field the write may not set](/api/ui#a-form-per-write-mode)

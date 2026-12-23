@@ -744,8 +744,9 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     }
     // The rows moved up: an error kept by its index would show on another row, or count for
     // none. A field keeps the error it shows — it moves with its row.
-    if (type === "array-remove") {
-      ext.dismissBelow(path);
+    if (type === "array-remove") ext.dismissBelow(path);
+    // An update of a structured value replaced it as a whole.
+    if (type === "array-remove" || type === "update") {
       const below = Object.keys(internalErrors.value).filter((p) => p.startsWith(`${path}.`));
       if (below.length > 0) internalErrors.value = omitPaths(internalErrors.value, new Set(below));
     }

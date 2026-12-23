@@ -2,7 +2,7 @@ import type { FormFieldDef, FormUnionFieldDef } from "@atscript/ui";
 import { isUnionField, detectUnionVariant, markUnionVariant } from "@atscript/ui";
 import { computed, ref, type ComputedRef, type Ref } from "../reactivity";
 import type { FieldScope, FormHandle } from "./context";
-import { createFieldAccess, isLocked } from "./field-access";
+import { createFieldAccess, isLocked, writeReported } from "./field-access";
 
 export interface UseAsUnionReturn {
   unionField: ComputedRef<FormUnionFieldDef | undefined>;
@@ -74,10 +74,13 @@ export function createUnionField(
     }
     localUnionIndex.value = newIndex;
     const variant = unionField.value?.unionVariants[newIndex];
-    if (variant && props.model) {
+    const { model } = props;
+    if (variant && model) {
       const value = variantDataStash.get(newIndex) ?? emptyValueOf(variant.type, !!props.optional);
       markUnionVariant(value, newIndex);
-      props.model.value = value;
+      writeReported(() => {
+        model.value = value;
+      });
     }
     form.change("union-switch", pathPrefix.value, props.model?.value);
   }

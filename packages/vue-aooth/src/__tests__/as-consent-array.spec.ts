@@ -14,6 +14,7 @@ import { installDynamicResolver } from "@atscript/ui-fns";
 import { AsForm, createDefaultTypes, type TAsComponentProps } from "@atscript/vue-form";
 import AsConsentArray from "../components/as-consent-array.vue";
 import type { AsConsentArrayItem } from "../types";
+import { ConsentForm } from "./fixtures/consent-form.as";
 
 // AsConsentArray's props, as its `defineProps` declares them.
 type ConsentProps = TAsComponentProps<string[]> & { pendingConsents?: AsConsentArrayItem[] };
@@ -199,5 +200,29 @@ describe("AsConsentArray in a form", () => {
       ok: false,
       errors: [{ path: "consents", message: "Terms are mandatory" }],
     });
+  });
+
+  // WHY: a ticked consent was no change the form reported, and the server's error stayed.
+  it("a ticked consent dismisses the server's error, and is reported when the checkbox is left", async () => {
+    const wrapper = mount(AsForm as any, {
+      props: {
+        def: createFormDef(ConsentForm),
+        formData: reactive({ value: { consents: ["privacy"] } }),
+        types: createDefaultTypes(),
+        components: { consent: Consent },
+        errors: { consents: "Refused" },
+      },
+    });
+    const group = wrapper.find(".as-consent-array");
+    expect(group.classes()).toContain("error");
+    const tos = wrapper.find("input");
+    await tos.setValue(true);
+    expect(group.classes()).not.toContain("error");
+    expect(wrapper.emitted("change")).toBeUndefined();
+    await tos.trigger("blur");
+    await tos.trigger("blur");
+    expect(wrapper.emitted("change")!.map((args) => args.slice(0, 3))).toEqual([
+      ["update", "consents", ["privacy", "tos"]],
+    ]);
   });
 });

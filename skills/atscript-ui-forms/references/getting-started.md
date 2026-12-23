@@ -136,13 +136,13 @@ If you omit `:form-data`, `useAsForm` falls back to a bare `ref<{}>` — no `{ v
 
 ## AsForm emits summary
 
-| Event                | Payload                                                                | Fires when                                                                                                                          |
-| -------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `submit`             | `(data: TFormData)`                                                    | `<form>` submit, validation passed. `data` is the unwrapped domain object.                                                          |
-| `error`              | `(errors: TAsFormError[])` — `{ path, message }[]`                     | `<form>` submit, validation failed. One entry per invalid field.                                                                    |
-| `action`             | `(name: string, data: TFormData)`                                      | Phantom `@ui.form.action` field invoked, OR `@wf.action.withData` field clicked. `name` is the action id.                           |
-| `unsupported-action` | `(name: string, data: TFormData)`                                      | An action name was dispatched that no field declares. Useful for shared chrome to detect mismatch.                                  |
-| `change`             | `(type: TAsChangeType, path: string, value: unknown, data: TFormData)` | Leaf blur commit, array add/remove, union switch. `type` discriminates: `'update'` `'array-add'` `'array-remove'` `'union-switch'`. |
+| Event                | Payload                                                                | Fires when                                                                                                                                                            |
+| -------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `submit`             | `(data: TFormData)`                                                    | `<form>` submit, validation passed. `data` is the unwrapped domain object.                                                                                            |
+| `error`              | `(errors: TAsFormError[])` — `{ path, message }[]`                     | `<form>` submit, validation failed. One entry per invalid field.                                                                                                      |
+| `action`             | `(name: string, data: TFormData)`                                      | Phantom `@ui.form.action` field invoked, OR `@wf.action.withData` field clicked. `name` is the action id.                                                             |
+| `unsupported-action` | `(name: string, data: TFormData)`                                      | An action name was dispatched that no field declares. Useful for shared chrome to detect mismatch.                                                                    |
+| `change`             | `(type: TAsChangeType, path: string, value: unknown, data: TFormData)` | Leaf blur commit (a multiselect's whole array too), array add/remove, union switch. `type` discriminates: `'update'` `'array-add'` `'array-remove'` `'union-switch'`. |
 
 `TAsChangeType` is exported from `@atscript/vue-form` — `'update' | 'array-add' | 'array-remove' | 'union-switch'`.
 

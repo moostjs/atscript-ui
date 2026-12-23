@@ -1,4 +1,5 @@
 import {
+  deepEqual,
   isObjectField,
   isArrayField,
   isUnionField,
@@ -74,7 +75,7 @@ import { computed, isRef, unref, watch, type ComputedRef, type Unit } from "../r
 import { emptyScope } from "./child-fields";
 import type { FieldScope, Flag, FormHandle } from "./context";
 import { createField } from "./field";
-import { createFieldAccess } from "./field-access";
+import { createFieldAccess, isReportedWrite } from "./field-access";
 import { fieldDisplayText } from "./field-data";
 import { createOptionalField } from "./optional-field";
 import type { ValueHelpEnvironment } from "./value-help";
@@ -709,7 +710,7 @@ export function createFieldModel(
     },
     {
       derive,
-      // Per keystroke; a container's changes reach the dismissal through `form.change`.
+      // Per keystroke; a container's: `writeWhole`, and `form.change` for its rows and variants.
       onEdit: isContainer
         ? undefined
         : () => {
@@ -719,18 +720,48 @@ export function createFieldModel(
   );
   const { model, error: formError, isDirty } = field;
 
-  // Leaf fields emit 'update' on blur only when value changed since last emit.
+  // A control that writes a container as a whole (a multiselect, a union's text input). What
+  // the app or a reset writes, and an edit of a row or a field inside, does not pass here.
+  // `unreported`: the value before the first write that `onBlur` has not reported yet.
+  let unreported: { before: unknown } | undefined;
+  function writeWhole(value: unknown) {
+    if (isReportedWrite()) {
+      unreported = undefined;
+      model.value = value;
+      return;
+    }
+    const path = absolutePath.value;
+    const before = model.value;
+    const inside = Object.keys(form.errors?.value ?? {})
+      .filter((p) => (path ? p.startsWith(`${path}.`) : p !== ""))
+      .map((p) => ({ path: p, value: getByPath(p) }));
+    model.value = value;
+    if (deepEqual(before, model.value)) return;
+    unreported ??= { before };
+    if (path) form.dismissError?.(path);
+    // An error inside is about the value it was raised for.
+    for (const held of inside) {
+      if (!deepEqual(getByPath(held.path), held.value)) form.dismissError?.(held.path);
+    }
+  }
+
+  // 'update' is emitted on blur, and only when the value changed since the last emit.
   let lastEmittedValue: unknown = model.value;
-  const onBlur = isContainer
-    ? field.onBlur
-    : () => {
-        field.onBlur();
-        const current = model.value;
-        if (current !== lastEmittedValue) {
-          lastEmittedValue = current;
-          form.change("update", absolutePath.value, current);
-        }
-      };
+  function takeEdited(current: unknown): boolean {
+    if (isContainer) {
+      const edited = unreported !== undefined && !deepEqual(unreported.before, current);
+      unreported = undefined;
+      return edited;
+    }
+    const edited = current !== lastEmittedValue;
+    lastEmittedValue = current;
+    return edited;
+  }
+  const onBlur = () => {
+    field.onBlur();
+    const current = model.value;
+    if (takeEdited(current)) form.change("update", absolutePath.value, current);
+  };
 
   // The value as text, where a control shows it as text (a read-only field, the reference field
   // while not focused): the form's one rule (`displayText`) with the field's own
@@ -766,6 +797,7 @@ export function createFieldModel(
       },
       set value(v: unknown) {
         if (boundOptions && !boundOptions.overflow.value) boundOptions.pick(v);
+        else if (isContainer) writeWhole(v);
         else model.value = v;
       },
     },

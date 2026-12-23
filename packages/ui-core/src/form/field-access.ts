@@ -67,6 +67,23 @@ export function createFieldAccess(form: FormHandle, scope: FieldScope): FieldAcc
   };
 }
 
+let reportedWrite = false;
+
+/** Runs `write`, a write to a field's `model` whose change the caller reports itself (`form.change`). */
+export function writeReported(write: () => void): void {
+  reportedWrite = true;
+  try {
+    write();
+  } finally {
+    reportedWrite = false;
+  }
+}
+
+/** Whether the write being made is one of {@link writeReported}. */
+export function isReportedWrite(): boolean {
+  return reportedWrite;
+}
+
 /**
  * Whether the position is locked: the structured field being rendered is
  * disabled or read-only, its own or an ancestor's — the state it hands to the

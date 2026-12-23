@@ -22,12 +22,22 @@ function triggerLeafError() {
   errors.value = { email: "Already used" };
 }
 
+function triggerRolesError() {
+  errors.value = { roles: "Role not allowed" };
+}
+
 function clearErrors() {
   errors.value = undefined;
 }
 
 function toggleLoading() {
   loading.value = !loading.value;
+}
+
+// The changes the form reported, shown below it.
+const changes = ref<string[]>([]);
+function onChange(type: string, path: string, value: unknown) {
+  changes.value.push(`${type} ${path} ${JSON.stringify(value)}`);
 }
 
 function onSubmit(data: unknown) {
@@ -81,6 +91,14 @@ const btnClass = "c8-flat h-fingertip-s px-$m rounded-base font-600 text-callout
         >
           Trigger leaf error
         </button>
+        <button
+          type="button"
+          data-testid="trigger-roles-error"
+          :class="btnClass"
+          @click="triggerRolesError"
+        >
+          Trigger roles error
+        </button>
         <button type="button" data-testid="clear-errors" :class="btnClass" @click="clearErrors">
           Clear errors
         </button>
@@ -98,8 +116,13 @@ const btnClass = "c8-flat h-fingertip-s px-$m rounded-base font-600 text-callout
         hide-root-title
         first-validation="on-submit"
         @submit="onSubmit"
+        @change="onChange"
       >
       </AsForm>
+
+      <ul data-testid="changes" class="text-callout m-0">
+        <li v-for="(change, i) in changes" :key="i">{{ change }}</li>
+      </ul>
 
       <details class="mt-$l layer-0 border-1 rounded-r2 p-$m text-callout">
         <summary class="cursor-pointer font-600 text-current-muted">Form data preview</summary>

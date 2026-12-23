@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string | number">
 import {
+  deepEqual,
   heldOptions,
   isArrayField,
   optKey,
@@ -25,7 +26,7 @@ import {
   TagsInputItemText,
   TagsInputRoot,
 } from "reka-ui";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
@@ -38,26 +39,43 @@ const props = defineProps<TAsComponentProps<T[] | undefined>>();
 // The X clear button in the header takes the model back to undefined.
 
 const open = ref(false);
+// The field is left once neither its input nor its list is in use. Not on the input's blur
+// alone: a click in the list takes its focus, and a chip's × is pressed without any.
+let typing = false;
+function leave() {
+  if (!typing && !open.value) props.onBlur();
+}
+watch(open, leave);
 function onInputFocus() {
-  if (!isQuietFocus()) open.value = true;
+  typing = true;
+  if (!tags.value && !isQuietFocus()) open.value = true;
+}
+function onInputBlur() {
+  typing = false;
+  leave();
+}
+function write(value: T[]) {
+  const edited = !deepEqual(props.model.value, value);
+  props.model.value = value;
+  if (edited) leave();
 }
 
 const selectedOptions = computed(() => heldOptions(props.options, props.model.value));
 
 function deselect(key: string) {
   const current = Array.isArray(props.model.value) ? props.model.value : [];
-  props.model.value = current.filter((v) => String(v) !== key) as T[];
+  write(current.filter((v) => String(v) !== key));
 }
 
 function clearAll() {
-  props.model.value = [] as T[];
+  write([]);
 }
 
 // The cast: an option of a multiselect is one of its items.
 const itemValue = (opt: TFormEntryOptions) => optionValue(opt) as T;
 
 function selectAll() {
-  props.model.value = (props.options ?? []).map(itemValue);
+  write((props.options ?? []).map(itemValue));
 }
 
 // ── Free entry (`tags`) ──────────────────────────────────────
@@ -75,7 +93,7 @@ const arrayDef = computed(() =>
 const toItem = (text: string) => tagItem(text, arrayDef.value) as T;
 
 function onTags(values: T[]) {
-  props.model.value = tagItems(values);
+  write(tagItems(values));
 }
 const { t } = useAsTexts();
 </script>
@@ -120,12 +138,14 @@ const { t } = useAsTexts();
           :aria-describedby="ariaDescribedBy"
           :aria-label="!label ? name : undefined"
           class="as-multi-select-input"
-          @blur="onBlur"
+          @focus="onInputFocus"
+          @blur="onInputBlur"
         />
       </TagsInputRoot>
       <ComboboxRoot
         v-else
-        v-model="model.value"
+        :model-value="model.value"
+        @update:model-value="write($event as unknown as T[])"
         v-model:open="open"
         :multiple="true"
         :disabled="disabled || readonly"
@@ -156,7 +176,7 @@ const { t } = useAsTexts();
             :aria-label="!label ? name : undefined"
             class="as-multi-select-input"
             @focus="onInputFocus"
-            @blur="onBlur"
+            @blur="onInputBlur"
           />
           <button
             v-if="selectedOptions.length > 0 && !disabled && !readonly"

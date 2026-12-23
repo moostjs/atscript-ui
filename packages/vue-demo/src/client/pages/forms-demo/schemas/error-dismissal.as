@@ -10,4 +10,11 @@ export interface ErrorDismissalForm {
     @meta.label 'Name'
     @ui.form.placeholder 'Jane'
     name?: string
+
+    @meta.label 'Roles'
+    @ui.form.options 'Admin', 'admin'
+    @ui.form.options 'Editor', 'editor'
+    @ui.form.options 'Viewer', 'viewer'
+    @expect.minLength 1, 'Pick at least one role'
+    roles: string[]
 }

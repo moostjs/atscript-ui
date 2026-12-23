@@ -49,7 +49,7 @@ const explicitLabel = computed<string | undefined>(() => {
 // the form's validator and is refused while it fails. The gating (touched /
 // blur / freshFields / firstSubmitHappened) is shared via the injected
 // formState — no local touched ref needed.
-const { error: localError, onBlur } = useAsField<string[]>({
+const { error: localError, onBlur: onRuleBlur } = useAsField<string[]>({
   getValue: () => props.model.value ?? [],
   setValue: (v) => {
     props.model.value = v;
@@ -59,6 +59,11 @@ const { error: localError, onBlur } = useAsField<string[]>({
   rules: [consentRule(consents)],
   path: () => props.path,
 });
+
+function onBlur() {
+  onRuleBlur();
+  props.onBlur();
+}
 
 // `localError.value` is the single source of truth for "validation has
 // fired against this field". It captures live rule output, submit-time
