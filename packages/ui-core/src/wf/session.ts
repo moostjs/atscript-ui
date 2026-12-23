@@ -454,11 +454,16 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         linkToDrop = usedLink;
       }
     }
-    if (linkToDrop && (transport === "cookie" || runSaved)) {
-      const link = linkToDrop;
-      linkToDrop = undefined;
-      linkUsed(link);
-    }
+    // Not from a page that is gone: its `onLinkUsed` would take the user back from the next one.
+    if (!abortController?.signal.aborted) dropLink();
+  }
+
+  function dropLink(): void {
+    if (!linkToDrop) return;
+    if (transport !== "cookie" && !runSaved) return;
+    const link = linkToDrop;
+    linkToDrop = undefined;
+    linkUsed(link);
   }
 
   /** The link is no longer needed: take it out of the URL. */
@@ -896,6 +901,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     abort,
     start() {
       stopped = false;
+      dropLink();
       if (options.autoStart !== false) void autoStart();
       return () => {
         stopped = true;
