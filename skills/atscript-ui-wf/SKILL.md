@@ -1,24 +1,30 @@
 ---
 name: atscript-ui-wf
 description: >-
-  Build HTTP round-trip multi-step workflow forms with `@atscript/vue-wf`
-  (client) + `@atscript/moost-wf` (server). Use when working with `<AsWfForm>`
-  or `useWfForm` on the client; when declaring server flows via `@Workflow` /
-  `@Step` / `@WorkflowSchema` / `@WfInput` / `@WfAction` on top of
-  `@moostjs/event-wf`; when calling `useAtscriptWf(Type)` inside step handlers;
-  when serializing forms (`serializeFormSchema`, `extractPassContext`) or
-  passing context across steps via `@wf.context.pass`; when implementing
-  action-with-data via `@wf.action.withData`; when persisting workflow state
-  via `AsWfStore` + `@wf.store.fromContext` shadow columns; when implementing
-  outlets (email magic link, webhook) with
-  resume via `initialToken` / `persistToken`; when emitting a `WfFinished` envelope via
-  `finishWf` / `abortWf`; or when overriding the `<AsWfFinish>` finish-screen
-  slots and `navigate` prop. Out of scope: plain forms (use
+  Build HTTP round-trip multi-step workflow forms with `@atscript/vue-wf` (Vue)
+  or `@atscript/react-wf` (React) on the client + `@atscript/moost-wf` (server).
+  Use when working with `<AsWfForm>`, `<AsWfRoot>`, `useWfForm` or
+  `useWfFormContext`; when declaring server flows via `@Workflow` / `@Step` /
+  `@WorkflowSchema` / `@WfInput` / `@WfAction` on top of `@moostjs/event-wf`;
+  when calling `useAtscriptWf(Type)` inside step handlers; when serializing
+  forms (`serializeFormSchema`) or passing context via `@wf.context.pass`; for
+  action-with-data via `@wf.action.withData`; when persisting workflow state via
+  `AsWfStore` + `@wf.store.fromContext` shadow columns; for outlets (email magic
+  link, webhook) with resume via `initialToken` / `persistToken`; when emitting
+  a `WfFinished` envelope via `finishWf` / `abortWf`; or when changing the
+  `<AsWfFinish>` finish screen and `navigate`. Out of scope: plain forms (use
   `atscript-ui-forms`), tables (use `atscript-ui-tables`), styling (use
   `atscript-ui-styles`).
 ---
 
 # atscript-ui-wf
+
+## Vue or React
+
+The app's own `package.json` decides (`vue` in the lockfile of a React app comes with `@atscript/react-form` and says nothing):
+
+- `@atscript/react-*` or `react` → **React**: read [references/react.md](references/react.md) for the client. The server half of this file and of the references is the same; skip the Vue client parts of Install, Quick start, Key imports and Customization.
+- `@atscript/vue-*` or `vue` → **Vue**: go on here; skip `react.md`.
 
 ## Install
 
@@ -197,6 +203,7 @@ import { StepRetriableError } from "@wooksjs/event-wf";
 
 | Domain            | File                                                | When                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ----------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React client      | [react.md](references/react.md)                     | FIRST for the client of a React app: `<AsWfForm>`, `onFinishAction`, resume from a link, own markup with `<AsWfRoot>`, Vue → React names                                                                                                                                                                                                                                                                                                                                                                        |
 | First contact     | [getting-started.md](references/getting-started.md) | Install matrix, two-step "hello" flow end-to-end, minimal client mount                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Server authoring  | [server.md](references/server.md)                   | `@Workflow` / `@Step` / `@WorkflowSchema` from `@moostjs/event-wf` (linear vs branched), `@WorkflowParam`, `@WfInput()` auto-validation, `useAtscriptWf().requireInput()` pause signal, `finishWf` / `abortWf` to complete a step, conditional steps, action handlers (`@WfAction`), error mapping                                                                                                                                                                                                              |
 | Context           | [context.md](references/context.md)                 | The workflow context object, mutation across steps, `@wf.context.pass` whitelist, `extractPassContext`, consuming `formContext` on the client, dynamic step titles via `@ui.form.fn.title` (cross-link to atscript-ui-forms dynamic-fields)                                                                                                                                                                                                                                                                     |

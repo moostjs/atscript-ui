@@ -21,7 +21,8 @@ const only = process.argv.slice(2);
 /** @returns {Block[]} */
 function blocksOf(page) {
   const lines = readFileSync(join(docs, page), "utf8").split("\n");
-  const [, own] = /^framework: (\w+)$/m.exec(lines.slice(0, 12).join("\n")) ?? [];
+  const [, own = page.startsWith("..") ? "react" : undefined] =
+    /^framework: (\w+)$/m.exec(lines.slice(0, 12).join("\n")) ?? [];
   const blocks = [];
   const containers = [];
   let block;
@@ -54,9 +55,13 @@ function isExample({ lang, words, framework, code }) {
   return framework === "react" && (lang === "tsx" || lang === "ts");
 }
 
-const pages = globSync("**/*.md", { cwd: docs, exclude: ["node_modules/**", ".vitepress/**"] })
-  .filter((page) => page !== "README.md")
-  .toSorted();
+const pages = [
+  ...globSync("**/*.md", { cwd: docs, exclude: ["node_modules/**", ".vitepress/**"] }).filter(
+    (page) => page !== "README.md",
+  ),
+  // What agents read about React.
+  ...globSync("../skills/*/references/react*.md", { cwd: docs }),
+].toSorted((a, b) => a.localeCompare(b));
 const all = pages.flatMap(blocksOf);
 const examples = all.filter(
   (block) => isExample(block) && (!only.length || only.some((part) => block.page.includes(part))),
@@ -64,7 +69,7 @@ const examples = all.filter(
 
 // ── What an example imports ─────────────────────────────────
 
-const slug = (page) => page.replace(/\.md$/, "").replaceAll("/", "-");
+const slug = (page) => page.replace(/^\.\.\/|\.md$/g, "").replaceAll("/", "-");
 const fileOf = (block) => {
   const ext = { atscript: "as", typescript: "ts" }[block.lang] ?? block.lang;
   return `${slug(block.page)}.L${block.line}.${ext}`;
@@ -81,6 +86,8 @@ const declares = {
     ),
 };
 
+const ofDocs = (block) => !block.page.startsWith("..");
+
 /** The nearest block of the page that declares all the names, else one of another page. */
 function declaring(block, names, kind) {
   const fits = (other) =>
@@ -92,7 +99,12 @@ function declaring(block, names, kind) {
     names.every((name) => declares[kind](other.code, name));
   const near = all.filter((other) => other.page === block.page && fits(other));
   near.sort((a, b) => Math.abs(a.line - block.line) - Math.abs(b.line - block.line));
-  return near[0] ?? (kind === "atscript" ? all.find(fits) : undefined);
+  return (
+    near[0] ??
+    (kind === "atscript"
+      ? all.find((other) => ofDocs(other) === ofDocs(block) && fits(other))
+      : undefined)
+  );
 }
 
 const IMPORT = /(import\s+(type\s+)?([^"';]*?)\s*from\s*)(["'])((?:\.|@\/)[^"']*)\4/g;
@@ -226,7 +238,7 @@ for (const line of stdout.split("\n")) {
   const block = pageOf.get(basename(file));
   problems.push(
     block
-      ? `docs/${block.page}:${block.line + Number(at)}:${column} ${message}`
+      ? `${join("docs", block.page)}:${block.line + Number(at)}:${column} ${message}`
       : `${relativeToDocs(file)}:${at} ${message}`,
   );
 }

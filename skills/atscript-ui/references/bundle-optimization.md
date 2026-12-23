@@ -1,4 +1,4 @@
-JS and CSS bundle trimming across `@atscript/vue-*` + `@atscript/ui-styles`. Contract: don't tag it → no JS; don't open it → no download; don't use it → no CSS.
+JS and CSS bundle trimming across `@atscript/vue-*`, `@atscript/react-*` + `@atscript/ui-styles`. For React the rules hold with these differences: no `AsResolver` (import by name or subpath), no `createDefaultControls()`, `AsActionFormDialog` is in the package itself, and a map of a few fields (`{ text: AsInput, number: AsNumber }`) in place of `createDefaultTypes()` leaves the others out. Contract: don't tag it → no JS; don't open it → no download; don't use it → no CSS.
 
 ## Quick start
 

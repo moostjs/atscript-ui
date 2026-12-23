@@ -1,23 +1,30 @@
 ---
 name: atscript-ui
 description: >-
-  atscript-ui — UI rendered from `.as` annotated types. Use for
-  `@atscript/ui`, `@atscript/ui-fns`, `@atscript/ui-table` primitives (FormDef, TableDef, FieldResolver, FilterCondition,
-  PresetSnapshot, buildTableQuery, ValueHelpClient, buildModelRoutes); the
-  full `@ui.*` / `@ui.form.*` / `@ui.table.*` / `@ui.dict.*` / `@ui.nav.*` /
-  `@ui.valueHelp*` / `@ui.literalLabel` / `@ui.type` / `@wf.*` annotation
-  reference; `installDynamicResolver()`; i18n of UI texts and
-  server-translated forms (`AS_UI_MESSAGES`, `@atscript/ui/messages`,
-  `setUiLocale`, `provideAsLocale`, `useAsLocale().t`, `registerMessages`,
-  Accept-Language, `$i18n`, `t` in fn expressions, local model texts:
-  `useAsModelTexts`, `deserializeServedType`); porting to React/Svelte; choosing the
-  forms / tables / wf / styles skill. Out of scope: `.as` syntax,
-  `@meta.*`, `@expect.*`, `asc`, `unplugin-atscript`, VSCode LSP (use
-  `atscript`); `@db.*`, DbSpace, adapters, `moost-db`, browser `Client` (use
-  `atscript-db`); Vue components (use the per-domain skill).
+  atscript-ui — UI rendered from `.as` annotated types, for Vue 3 and React 19.
+  Use for `@atscript/ui`, `@atscript/ui-fns`, `@atscript/ui-table` primitives
+  (FormDef, TableDef, FieldResolver, FilterCondition, PresetSnapshot,
+  buildTableQuery, buildModelRoutes); installing the packages in a Vue, React or
+  Next.js app ("use client", Turbopack); the full `@ui.*` / `@ui.form.*` /
+  `@ui.table.*` / `@ui.dict.*` / `@ui.nav.*` / `@ui.valueHelp*` / `@ui.type` /
+  `@wf.*` annotation reference; `installDynamicResolver()`; i18n of UI texts and
+  server-translated forms (`AS_UI_MESSAGES`, `setUiLocale`, `provideAsLocale`,
+  `AsLocaleProvider`, `useAsLocale`, `registerMessages`, `$i18n`,
+  `useAsModelTexts`, `deserializeServedType`); choosing the forms / tables / wf
+  / styles skill. Out of scope: `.as` syntax, `@meta.*`, `@expect.*`, `asc`,
+  `unplugin-atscript`, VSCode LSP (use `atscript`); `@db.*`, DbSpace, adapters,
+  `moost-db`, browser `Client` (use `atscript-db`); components (use the
+  per-domain skill).
 ---
 
 # atscript-ui
+
+## Vue or React
+
+The app's own `package.json` decides (`vue` in the lockfile of a React app comes with `@atscript/react-form` and says nothing):
+
+- `@atscript/react-*` or `react` → **React**: read [references/react.md](references/react.md) before any code, then the `react.md` of the domain skill. The files without `react` in their name hold the facts for both (annotations, filters, presets, server); their Vue examples (`:prop`, `@event`, slots, `.value`) are translated by a table in each `react.md`.
+- `@atscript/vue-*` or `vue` → **Vue**: the files as they are; skip every `react*.md`.
 
 ## Install
 
@@ -35,11 +42,15 @@ One install pulls in 5 sub-skills (`atscript-ui`, `atscript-ui-forms`, `-tables`
 @atscript/ui              framework-agnostic core: FormDef, TableDef, FieldResolver, value-help, validators, decimal helpers, model nav routes
     ├── @atscript/ui-fns       opt-in dynamic resolver for @ui.fn.* (uses new Function — trusted schemas only)
     ├── @atscript/ui-table     framework-agnostic table model: filter→Uniquery, presets, query builder, window mode
-    ├── @atscript/ui-core      internal: reactive state the vue-* packages share (installed with them; never import it)
+    ├── @atscript/ui-core      internal: state the vue-* and react-* packages share (installed with them; never import it)
     ├── @atscript/ui-styles    UnoCSS preset + AsResolver + as-* shortcut tree + baked icons
     ├── @atscript/vue-form     Vue 3 form components
     ├── @atscript/vue-table    Vue 3 table components
     ├── @atscript/vue-wf       Vue 3 HTTP workflow form
+    ├── @atscript/react-form   React 19 form components + hooks
+    ├── @atscript/react-table  React 19 table components + hooks
+    ├── @atscript/react-wf     React 19 HTTP workflow form
+    ├── @atscript/vue-aooth, @atscript/react-aooth   sign-up / sign-in field components
     ├── @atscript/moost-wf     server-side workflow (decorators + AsWfStore)
     └── @atscript/moost-ui-presets   server-side preset persistence (AsPresetsController)
 ```
@@ -267,6 +278,7 @@ import {
 
 | Domain              | File                                                        | When                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React               | [react.md](references/react.md)                             | FIRST in every React app: packages, Vite, Next.js (`"use client"`, Turbopack), styles, language, and what has to stay the same between renders                                                                                                                                                                                                                                                                                                                                                                    |
 | First contact       | [getting-started.md](references/getting-started.md)         | Install matrix per use-case, root `atscript.config.ts` (UI plugins), root `vite.config.ts` (unplugin-atscript), `installDynamicResolver()` placement, locale providers, dev-server hooks                                                                                                                                                                                                                                                                                                                          |
 | Ecosystem map       | [ecosystem.md](references/ecosystem.md)                     | Which package solves which problem, dep graph, decision table, glossary, sibling-skill routing                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `@ui.*` annotations | [annotations.md](references/annotations.md)                 | Full exhaustive reference of every `@ui.*` / `@ui.form.*` / `@ui.form.fn.*` / `@ui.table.*` / `@ui.table.fn.*` / `@ui.dict.*` / `@ui.nav.*` / `@ui.type` / `@wf.*` key — argument shape, what reads it, precedence. Also `buildModelRoutes` (model manifest → nav/route registry). The fastest grep target for "which annotation does X" queries                                                                                                                                                                  |
@@ -275,7 +287,7 @@ import {
 
 ## Customization
 
-Every `@atscript/vue-*` package follows a three-tier component layout, and the tier of a component tells you how you interact with it:
+(React: maps and render props, see the domain's `react.md`; `ClientFactory` below is for both.) Every `@atscript/vue-*` package follows a three-tier component layout, and the tier of a component tells you how you interact with it:
 
 - **Tier 1 — Primary roots.** Components you write as tags in your templates: `<AsForm>`, `<AsTable>`, `<AsTableRoot>`, `<AsWfForm>`, `<AsField>`, `<AsIterator>`. You compose and configure them; you don't swap them. If you need a completely different shell, build with the public composables (`useAsForm`, `useAsTable`, `useWfForm`) directly.
 - **Tier 2 — Defaults.** Shipped renderers you replace via prop maps — this is the customization surface. Forms expose `:types` (built-in renderer ids: `text`, `select`, `date`, …) and `:components` (custom names paired with `@ui.form.component` on the field). Tables expose the same plus `controls.configDialog` / `controls.filterDialog` / `controls.presetDialog` for dialog-level swaps. Per-domain skills (`atscript-ui-forms`, `atscript-ui-tables`, `atscript-ui-wf`) walk through each swap with code examples.

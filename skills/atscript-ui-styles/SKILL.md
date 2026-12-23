@@ -1,24 +1,30 @@
 ---
 name: atscript-ui-styles
 description: >-
-  Style atscript-ui components with `@atscript/ui-styles` — the UnoCSS preset
-  + `AsResolver` for `unplugin-vue-components` + the `as-*` shortcut tree +
-  baked icons + pre-built CSS bundles. Use when wiring `asPresetVunor()` into
-  `uno.config.ts`; registering `AsResolver()` from `@atscript/ui-styles/vite`
-  so Tier-1 components (`<AsForm>`, `<AsTable>`, `<AsWfForm>`, …)
-  auto-import; tuning palette / `layerPalette` surface tint / `baseRadius` /
+  Style atscript-ui components (Vue and React) with `@atscript/ui-styles` — the
+  UnoCSS preset + the `as-*` shortcut tree + baked icons + pre-built CSS bundles
+  + `AsResolver` for Vue templates. Use when wiring `asPresetVunor()` into
+  `uno.config.ts`; the CSS reset; registering `AsResolver()` from
+  `@atscript/ui-styles/vite`; tuning palette / `layerPalette` / `baseRadius` /
   `fingertip` / `typography` / dark mode; sizing tap targets for touch
   (`--v-fingertip-*`, `pointer: coarse`, `as-hit-area`) or writing touch-safe
   hover (`whenHover`); overriding icons via `iconOverrides` or adding them via
   `@unocss/preset-icons`; extending or overriding shortcuts with
   `mergeVunorShortcuts(allShortcuts, defineShortcuts({...}))` or
-  `replaceShortcut`; shipping without
-  UnoCSS via `@atscript/ui-styles/css/{all,form,table,wf,aooth}`; or reading
+  `replaceShortcut`; shipping without UnoCSS via
+  `@atscript/ui-styles/css/{all,form,table,wf,aooth}`; or reading
   `componentClasses` / `helperAliases` for custom builds. Out of scope: vunor
   itself (use the `vunor` skill).
 ---
 
 # atscript-ui-styles
+
+## Vue or React
+
+The app's own `package.json` decides (`vue` in the lockfile of a React app comes with `@atscript/react-form` and says nothing):
+
+- `@atscript/react-*` or `react` → **React**: the config files are in [react.md of `atscript-ui`](../atscript-ui/references/react.md) (`content.filesystem` for `.tsx`, no `AsResolver`, no `unplugin-vue-components`). Everything else here holds: the components of both frameworks have the same `as-*` classes, and the extractor finds imports by name, subpaths, tags and `createDefault…()` calls of `@atscript/react-*` too. A class goes into `className`.
+- `@atscript/vue-*` or `vue` → **Vue**: go on here.
 
 ## Install
 

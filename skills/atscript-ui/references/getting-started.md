@@ -21,7 +21,8 @@ Pick the row that matches your goal — the additional packages on the right are
 | Forms + tables + workflow forms (Vue)  | `pnpm add @atscript/ui @atscript/ui-table @atscript/vue-form @atscript/vue-table @atscript/vue-wf @atscript/ui-styles @atscript/db-client @uniqu/core` |
 | Server-side preset persistence (Moost) | `pnpm add @atscript/moost-ui-presets` (in addition to the table client)                                                                                |
 | Server-side workflow runtime (Moost)   | `pnpm add @atscript/moost-wf`                                                                                                                          |
-| Non-Vue (React/Svelte/Solid port)      | `pnpm add @atscript/ui @atscript/ui-table @atscript/ui-fns @atscript/db-client @uniqu/core` — framework-agnostic core only. Bring your own renderer.   |
+| React 19                               | [react.md](react.md)                                                                                                                                   |
+| Another framework (Svelte, Solid)      | `pnpm add @atscript/ui @atscript/ui-table @atscript/ui-fns @atscript/db-client @uniqu/core` — framework-agnostic core only. Bring your own renderer.   |
 
 The atscript compiler (`asc`) and unplugin are required at build time — see the `atscript` skill for installing those.
 

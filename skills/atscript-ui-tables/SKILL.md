@@ -1,24 +1,30 @@
 ---
 name: atscript-ui-tables
 description: >-
-  Filterable, searchable, paginated or windowed tables from `.as`
-  types with `@atscript/vue-table` + `@atscript/ui-table`. Use for
-  `<AsTableRoot>`, `<AsTable>`, `<AsWindowTable>`, `<AsFilters>`,
-  `<AsPresetPicker>`, `<AsConfigDialog>`, `<AsTableActions>`; `@ui.table.*` /
-  `@ui.table.fn.*` / `@ui.dict.*`; `queryFn` / moost-db URLs; custom cells
-  (`@ui.table.component`, `provideCellLocale`); URL state (`useTableUrlQuery`,
-  `$snapshot`) and presets (`usePresets`, `useLocalDraft`, `useAppPrefs`,
-  `@atscript/moost-ui-presets`); actions (`AsActionFormDialog`,
-  `$disabledReasons`, view `idMap`), selection (`clearSelection`,
-  `select-on`, `__select` slots, `select-all-matching` / `querySelection`),
-  `:row-actions`; custom tables (`state.actions.trigger`, `useTableRenderer`);
-  export (`useTableExport`, CSV); local rows (`:rows`),
-  `:display-columns`; `filterOps`; fields hidden by role (`@fields-dropped`);
+  Filterable, searchable, paginated or windowed tables from `.as` types with
+  `@atscript/vue-table` (Vue) or `@atscript/react-table` (React) +
+  `@atscript/ui-table`. Use for `<AsTableRoot>`, `<AsTable>`, `<AsWindowTable>`,
+  `<AsFilters>`, `<AsPresetPicker>`, `<AsTableActions>`; `@ui.table.*` /
+  `@ui.dict.*`; `queryFn` / moost-db URLs; custom cells (`@ui.table.component`,
+  `defineCells`); URL state (`useTableUrlQuery`, `$snapshot`) and presets
+  (`usePresets`, `useAppPrefs`, `@atscript/moost-ui-presets`); actions
+  (`AsActionFormDialog`, `$disabledReasons`), selection (`select-on`,
+  `select-all-matching` / `querySelection`), `row-actions`; custom tables
+  (`useTable`, `useTableState`, `useAsTable`, `useTableRenderer`,
+  `state.actions.trigger`); export (`useTableExport`, CSV); local `rows`,
+  `display-columns`; `filterOps`; fields hidden by role (`fields-dropped`);
   virtualization. Out of scope: forms (`atscript-ui-forms`), workflow forms
   (`atscript-ui-wf`), styling (`atscript-ui-styles`).
 ---
 
 # atscript-ui-tables
+
+## Vue or React
+
+The app's own `package.json` decides (`vue` in the lockfile of a React app comes with `@atscript/react-form` and says nothing):
+
+- `@atscript/react-*` or `react` → **React**: read [references/react.md](references/react.md) (table, models, cells, page around it) and, for own markup, [references/react-own-ui.md](references/react-own-ui.md). Of this file the invariants hold (`state.x` → `useTableState((s) => s.x)`, methods → the handle), except 12; skip Install, Quick start, Key imports and Customization.
+- `@atscript/vue-*` or `vue` → **Vue**: go on here; skip `react*.md`.
 
 ## Install
 
@@ -251,6 +257,8 @@ import { AsPresetsController, AsPresetEntry } from "@atscript/moost-ui-presets";
 
 | Domain                       | File                                                                              | When                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ---------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React                        | [react.md](references/react.md)                                                   | FIRST in every React app: `<AsTableRoot>`, models as `value` / `onChange`, `table.set`, cells, URL, presets, export, Vue → React names                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| React, own markup            | [react-own-ui.md](references/react-own-ui.md)                                     | In a React app that renders cards, a `<table>`, filters or dialogs itself: `useTableState`, `useAsTable` grid hooks, `controls`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | First contact                | [getting-started.md](references/getting-started.md)                               | Install matrix, `<AsTableRoot>` props, the default `:types` + `:controls` maps, slot binding contract                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Query / data wiring          | [query.md](references/query.md)                                                   | `url=` (moost-db) vs `queryFn` (custom), `buildTableQuery` Uniquery assembly, force filters/sorters, holding fetches back with a reactive `blockQuery`, meta endpoint, mutators-are-pure principle in detail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Filtering                    | [filtering.md](references/filtering.md)                                           | Filter model (`FieldFilters` / `FilterCondition` / 13 condition types), OR/AND semantics, `filtersToUniqueryFilter` translation, inline input coercion (numbers, boolean `true`/`false`), `<AsFilters>` / `<AsFilterField>` / `<AsFilterDialog>`, value-help inside filter dialogs; capping the filter row with an overflow popover (`<AsFilters :max-visible>` / `overflow` / More-filters trigger + active-count badge; `v-model:overflow-open`, `#overflow-trigger` / `#overflow` slots); decoding a Uniquery/URL filter back (`uniqueryFilterToFieldFilters`, `$in`, lossy-piece reports); residual filter conditions (`state.residualFilters`, `setResidualFilters`, `decomposeUniqueryFilter`, "Custom filter" chips, `AsResidualFilter`); JSON / existence-only columns (`filterOps`, `isColumnFilterable`, `columnFilterConditions`) |

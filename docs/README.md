@@ -59,7 +59,8 @@ counterpart: /guide/installation
 `pnpm build` first). It names the page and the line of an error. `pnpm docs:examples forms/arrays` checks
 one page.
 
-It takes the `vue` examples with a `<script setup>`, and for React every `tsx` and `ts` example. So
+It takes the `vue` examples with a `<script setup>`, and for React every `tsx` and `ts` example. The files
+`react*.md` of the skills (`skills/*/references`) are checked with them. So
 write an example that a reader can copy as a whole:
 
 - Imports of `./x.as` find the type of that name in an `atscript` example of the page, or of another page.

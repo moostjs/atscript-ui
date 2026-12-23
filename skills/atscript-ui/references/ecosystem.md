@@ -12,11 +12,11 @@ Package map, routing across sibling skills, glossary.
 
 `atscript-ui` is one of three sibling skills. Each owns a domain — load the right one for the question.
 
-| Skill         | Docs site       | Owns                                                                                                                                                  |
-| ------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `atscript`    | atscript.dev    | `.as` syntax, `@meta.*` / `@expect.*`, primitives, `asc` CLI, `atscript.config.ts`, unplugin, VSCode LSP, plugin authoring                            |
-| `atscript-db` | db.atscript.dev | `@db.*` annotations, DbSpace, adapters (sqlite/postgres/mysql/mongo), table/view CRUD, query filters, `@atscript/moost-db`, browser `Client`          |
-| `atscript-ui` | ui.atscript.dev | `@ui.*` / `@wf.*` annotations, FormDef/TableDef, framework-agnostic table state, vue-form/vue-table/vue-wf, `as-*` styles, moost-ui-presets, moost-wf |
+| Skill         | Docs site       | Owns                                                                                                                                                       |
+| ------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `atscript`    | atscript.dev    | `.as` syntax, `@meta.*` / `@expect.*`, primitives, `asc` CLI, `atscript.config.ts`, unplugin, VSCode LSP, plugin authoring                                 |
+| `atscript-db` | db.atscript.dev | `@db.*` annotations, DbSpace, adapters (sqlite/postgres/mysql/mongo), table/view CRUD, query filters, `@atscript/moost-db`, browser `Client`               |
+| `atscript-ui` | ui.atscript.dev | `@ui.*` / `@wf.*` annotations, FormDef/TableDef, framework-agnostic table state, the vue-* and react-* packages, `as-*` styles, moost-ui-presets, moost-wf |
 
 One-line route phrases:
 
@@ -30,28 +30,31 @@ One-line route phrases:
 @atscript/ui                    framework-agnostic — FormDef, TableDef, annotation keys, FieldResolver, validators, value-help
   ├─ @atscript/ui-fns           framework-agnostic — opt-in plugin for @ui.fn.* / @ui.form.validate (new Function)
   ├─ @atscript/ui-table         framework-agnostic — filter model, filter→Uniquery, presets, table state contracts
-  ├─ @atscript/ui-core          internal — reactive state and behaviour the vue-* packages share (installed with them; never import it)
-  ├─ @atscript/ui-styles        Vue-leaning — UnoCSS shortcuts (`as-*`), presets, icon loader, AsResolver()
+  ├─ @atscript/ui-core          internal — reactive state and behaviour the vue-* and react-* packages share (installed with them; never import it)
+  ├─ @atscript/ui-styles        both — UnoCSS shortcuts (`as-*`), presets, icon loader; AsResolver() for Vue templates
   ├─ @atscript/vue-form         Vue 3 — <AsForm>, <AsField>, default inputs, useAsForm
   ├─ @atscript/vue-table        Vue 3 — <AsTable>, <AsTableRoot>, virtualization, cell renderers, presets client
   ├─ @atscript/vue-wf           Vue 3 — <AsWfForm>, workflow loop (HTTP round-trip driven by atscript metadata)
+  ├─ @atscript/react-form       React 19 — the same forms: <AsForm>, <AsFormRoot>, useAsForm, useAsField
+  ├─ @atscript/react-table      React 19 — the same tables: <AsTableRoot>, <AsTable>, useTable, useAsTable
+  ├─ @atscript/react-wf         React 19 — <AsWfForm>, <AsWfRoot>, useWfForm
   ├─ @atscript/moost-wf         server-side — workflow runtime, AsWfStore, @wf.* plugin, action serialization
   └─ @atscript/moost-ui-presets server-side — Moost controller + AsPresetEntry schema for preset persistence
 ```
 
-`@atscript/ui` is **zero-framework**. Anything you build on top of `@atscript/ui` / `@atscript/ui-table` is reusable from a non-Vue runtime (React/Svelte/Solid). Anything you build on top of `@atscript/vue-*` is Vue-only.
+`@atscript/ui` is **zero-framework**. What you build on `@atscript/ui` / `@atscript/ui-table` alone runs in any framework.
 
 ## When to use which package
 
-| I want...                                               | Packages                                                                              | Skill ref                                          |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Render a form from a `.as` type                         | `@atscript/vue-form` + `@atscript/ui` + `@atscript/ui-styles`                         | `atscript-ui-forms`                                |
-| Add dynamic enable/disable/options on form fields       | + `@atscript/ui-fns`                                                                  | [annotations.md](annotations.md) (`@ui.form.fn.*`) |
-| Render a CRUD-backed table with filters/sort/pagination | `@atscript/vue-table` + `@atscript/ui-table` + `@atscript/ui` + `@atscript/ui-styles` | `atscript-ui-tables`                               |
-| Persist user-saved presets/filter views server-side     | + `@atscript/moost-ui-presets` (server)                                               | `atscript-ui-tables` → `state-persistence.md`      |
-| Build a multi-step workflow form (HTTP wizard)          | `@atscript/vue-wf` (client) + `@atscript/moost-wf` (server)                           | `atscript-ui-wf`                                   |
-| Customize theme (palette, c8/i8/layer/scope tokens)     | `@atscript/ui-styles` + vunor                                                         | `atscript-ui-styles`                               |
-| Re-use `as-*` shortcut tree without Vue                 | `@atscript/ui-styles` (UnoCSS preset)                                                 | `atscript-ui-styles`                               |
+| I want...                                               | Packages                                                                                                         | Skill ref                                          |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Render a form from a `.as` type                         | `@atscript/vue-form` or `@atscript/react-form` + `@atscript/ui` + `@atscript/ui-styles`                          | `atscript-ui-forms`                                |
+| Add dynamic enable/disable/options on form fields       | + `@atscript/ui-fns`                                                                                             | [annotations.md](annotations.md) (`@ui.form.fn.*`) |
+| Render a CRUD-backed table with filters/sort/pagination | `@atscript/vue-table` or `@atscript/react-table` + `@atscript/ui-table` + `@atscript/ui` + `@atscript/ui-styles` | `atscript-ui-tables`                               |
+| Persist user-saved presets/filter views server-side     | + `@atscript/moost-ui-presets` (server)                                                                          | `atscript-ui-tables` → `state-persistence.md`      |
+| Build a multi-step workflow form (HTTP wizard)          | `@atscript/vue-wf` or `@atscript/react-wf` (client) + `@atscript/moost-wf` (server)                              | `atscript-ui-wf`                                   |
+| Customize theme (palette, c8/i8/layer/scope tokens)     | `@atscript/ui-styles` + vunor                                                                                    | `atscript-ui-styles`                               |
+| Re-use `as-*` shortcut tree for own markup              | `@atscript/ui-styles` (UnoCSS preset)                                                                            | `atscript-ui-styles`                               |
 
 ## Glossary
 
@@ -74,15 +77,15 @@ One-line route phrases:
 | **ValueHelpInfo**                      | `{ url, targetField }` — minimal sync probe for FK columns; consumed lazily by `resolveValueHelp(url)`.                                                                                                                                                                                         |
 | **ResolvedValueHelp**                  | Resolved value-help target — adds `tableDef` to `ValueHelpInfo` after fetching the target's `/meta`.                                                                                                                                                                                            |
 | **TFormAction**                        | Form action descriptor `{ id, label }` collected from `@ui.form.action` / `@ui.form.submit.*`.                                                                                                                                                                                                  |
-| **TableStateData / TableStateMethods** | Framework-agnostic contract a Vue/React wrapper must satisfy; covers reactive arrays + mutators.                                                                                                                                                                                                |
+| **TableStateData / TableStateMethods** | Framework-agnostic contract of a table's state; covers reactive arrays + mutators.                                                                                                                                                                                                              |
 
 ## Cross-skill routing
 
-| If the question is about...                                                                                  | Load skill           |
-| ------------------------------------------------------------------------------------------------------------ | -------------------- |
-| `.as` syntax, generics, refs, `@meta.*`, `@expect.*`, primitives                                             | `atscript`           |
-| `asc` CLI, `atscript.config.ts` shape, plugin authoring, VSCode LSP                                          | `atscript`           |
-| `@db.*` annotations, DbSpace setup, adapters, query DSL, FK/index                                            | `atscript-db`        |
-| `@atscript/moost-db` REST endpoints, declarative actions, `@InputForm`, browser `Client` / `client.action()` | `atscript-db`        |
-| vunor palette tokens, `c8-*` / `i8-*` / `layer-*` / `scope-*` primitives, theme override                     | `vunor`              |
-| `@ui.*` / `@wf.*` annotations, FormDef/TableDef, `as-*` shortcuts, vue-form/table/wf, presets, moost-wf      | `atscript-ui` (this) |
+| If the question is about...                                                                                      | Load skill           |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `.as` syntax, generics, refs, `@meta.*`, `@expect.*`, primitives                                                 | `atscript`           |
+| `asc` CLI, `atscript.config.ts` shape, plugin authoring, VSCode LSP                                              | `atscript`           |
+| `@db.*` annotations, DbSpace setup, adapters, query DSL, FK/index                                                | `atscript-db`        |
+| `@atscript/moost-db` REST endpoints, declarative actions, `@InputForm`, browser `Client` / `client.action()`     | `atscript-db`        |
+| vunor palette tokens, `c8-*` / `i8-*` / `layer-*` / `scope-*` primitives, theme override                         | `vunor`              |
+| `@ui.*` / `@wf.*` annotations, FormDef/TableDef, `as-*` shortcuts, form / table / wf packages, presets, moost-wf | `atscript-ui` (this) |
