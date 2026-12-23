@@ -3,9 +3,9 @@ import { AsFieldShell, useAsLocale, type TAsComponentProps } from "@atscript/rea
 
 export interface AsPasswordRulesProps extends TAsComponentProps {
   /** The policies of the server. None: the field shows nothing. */
-  policies?: readonly AsPasswordRulesPolicy[];
+  policies?: readonly AsPasswordRulesPolicy[] | undefined;
   /** The password as it is typed. */
-  password?: string;
+  password?: string | undefined;
 }
 
 /** Which password policies the password meets, as it is typed. */

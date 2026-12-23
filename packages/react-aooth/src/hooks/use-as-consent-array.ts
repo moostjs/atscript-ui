@@ -18,7 +18,7 @@ import {
 
 export interface AsConsentArrayProps extends TAsComponentProps<string[]> {
   /** The consents to ask for. None: the field shows nothing. */
-  pendingConsents?: readonly AsConsentArrayItem[];
+  pendingConsents?: readonly AsConsentArrayItem[] | undefined;
 }
 
 /** One consent, with what its checkbox shows. */

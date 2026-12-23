@@ -4,7 +4,7 @@ import { useAsQrCode, type UseAsQrCodeOptions } from "../hooks";
 export interface AsQrCodeProps
   extends TAsComponentProps<string>, Pick<UseAsQrCodeOptions, "size" | "errorCorrection"> {
   /** Shows the `secret` of an `otpauth://` URI below the code. Default `true`. */
-  manualSecret?: boolean;
+  manualSecret?: boolean | undefined;
 }
 
 /** The field's text as a QR code. Needs the optional package `qrcode`. */

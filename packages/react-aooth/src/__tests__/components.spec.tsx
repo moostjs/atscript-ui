@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { StrictMode } from "react";
-import { button, click, settle } from "../../../react-form/src/__tests__/helpers";
+import { button, click, markupOf, settle } from "../../../react-form/src/__tests__/helpers";
 import {
   AsCopy,
   AsPasswordRules,
@@ -60,6 +60,12 @@ describe("AsCopy", () => {
     expect(container.querySelector("[role=alert]")!.textContent).toMatch(/copy/i);
   });
 
+  it("the text is in its input alone", async () => {
+    const { container } = await renderForm(TextForm, AsCopy, { value: { text: "secret-link" } });
+    expect(container.querySelector("input")!.value).toBe("secret-link");
+    expect(markupOf(container)).not.toContain("secret-link");
+  });
+
   it("selects the text when it gets the focus; its labels can be given", async () => {
     const Own = (props: AsCopyProps) => <AsCopy {...props} copyLabel="Take it" />;
     const { container } = await renderForm(TextForm, Own, { value: { text: "abc" } });
@@ -107,6 +113,14 @@ describe("AsQrCode", () => {
     expect(container.querySelector(".as-qr-code-secret")).toBeNull();
   });
 
+  it("neither the text nor its secret is in an attribute", async () => {
+    toString.mockResolvedValue("<svg></svg>");
+    const { container } = await renderForm(TextForm, AsQrCode, { value: { text: URI } });
+    container.querySelector(".as-qr-code-secret")!.remove();
+    expect(container.querySelector("svg")).not.toBeNull();
+    expect(container.outerHTML).not.toMatch(/ABC|otpauth/);
+  });
+
   it("says when it cannot draw", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     toString.mockRejectedValue(new Error("too long"));
@@ -143,6 +157,15 @@ describe("AsPasswordRules", () => {
       ["8 characters", "false"],
       ["A digit", "false"],
     ]);
+  });
+
+  it("the password is nowhere in the page", async () => {
+    const Rules = ({ value, ...props }: AsPasswordRulesProps) => (
+      <AsPasswordRules {...props} value={value} policies={policies} password={value as string} />
+    );
+    const { container } = await renderForm(TextForm, Rules, { value: { text: "hunter2-typed" } });
+    expect(passed(container)).toContainEqual(["8 characters", "true"]);
+    expect(container.outerHTML).not.toContain("hunter2-typed");
   });
 
   it("shows nothing without policies", async () => {

@@ -85,6 +85,7 @@
     "@types/qrcode": "^1.5.5",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "esbuild": "catalog:",
     "happy-dom": "catalog:",
     "qrcode": "^1.5.4",
     "react": "catalog:",

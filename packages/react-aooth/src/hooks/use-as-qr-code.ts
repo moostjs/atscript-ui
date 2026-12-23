@@ -1,14 +1,15 @@
 import { createQrCode, type QrCodeOptions } from "@atscript/ui-core/aooth";
 import { computed } from "@atscript/ui-core/reactivity";
+import { loadQrCode } from "../load-qr-code";
 import { useAsUnitTexts, useTracked, useUnit } from "@atscript/react-form";
 
 export interface UseAsQrCodeOptions {
   /** The text to encode, such as an `otpauth://` URI. */
   uri: string | undefined;
   /** Its width in pixels. Default 192. */
-  size?: number;
+  size?: number | undefined;
   /** Default `"M"`. */
-  errorCorrection?: ReturnType<QrCodeOptions["errorCorrection"]>;
+  errorCorrection?: ReturnType<QrCodeOptions["errorCorrection"]> | undefined;
 }
 
 export interface UseAsQrCodeReturn {
@@ -19,9 +20,6 @@ export interface UseAsQrCodeReturn {
   error: string | undefined;
 }
 
-// Only when a code shows; and outside the hook, as the React Compiler takes no `import()`.
-const load = () => import("qrcode");
-
 /** A text as a QR code. Needs the optional package `qrcode`, which is loaded when the first one shows. */
 export function useAsQrCode(options: UseAsQrCodeOptions): UseAsQrCodeReturn {
   const { t } = useAsUnitTexts();
@@ -30,7 +28,7 @@ export function useAsQrCode(options: UseAsQrCodeOptions): UseAsQrCodeReturn {
       uri: () => live.uri,
       size: () => live.size ?? 192,
       errorCorrection: () => live.errorCorrection ?? "M",
-      load,
+      load: loadQrCode,
       t,
     });
     const { svg, secret, error } = unit;

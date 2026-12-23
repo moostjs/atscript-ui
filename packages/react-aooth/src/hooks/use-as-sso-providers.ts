@@ -3,7 +3,7 @@ import type { TAsComponentProps } from "@atscript/react-form";
 
 export interface AsSsoProvidersProps extends TAsComponentProps<string> {
   /** The providers to choose from. None: the field shows nothing. */
-  providers?: readonly AsSsoProvider[];
+  providers?: readonly AsSsoProvider[] | undefined;
 }
 
 export interface UseAsSsoProvidersReturn {

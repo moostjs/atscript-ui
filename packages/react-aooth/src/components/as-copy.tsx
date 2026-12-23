@@ -3,9 +3,9 @@ import { useAsCopy } from "../hooks";
 
 export interface AsCopyProps extends TAsComponentProps<string> {
   /** Default: "Copied", in the app's language. */
-  copiedLabel?: string;
+  copiedLabel?: string | undefined;
   /** Default: "Copy", in the app's language. */
-  copyLabel?: string;
+  copyLabel?: string | undefined;
 }
 
 /** A text to copy, such as a link or a key: read-only, with a button. */
