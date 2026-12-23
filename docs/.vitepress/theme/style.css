@@ -83,3 +83,20 @@ html:not(.dark) .shiki .support.type.primitive.extended.atscript {
 .VPHome {
   margin-bottom: 0 !important;
 }
+
+/* The Vue / React switch: `data-framework` is set before the first paint (`../frameworks.ts`).
+   Without JavaScript both are on the page, each under its name. */
+html[data-framework="vue"] .variant-react,
+html[data-framework="react"] .variant-vue,
+html[data-framework] .variant-label,
+html[data-framework="vue"] .VPSidebarItem:has(> .item .only-react),
+html[data-framework="react"] .VPSidebarItem:has(> .item .only-vue),
+/* Until the sidebar has only the pages of the framework: the link may go to one of the other. */
+html[data-framework="react"]:not([data-framework-ready]) .prev-next {
+  display: none;
+}
+
+p.variant-label {
+  margin-bottom: 0;
+  font-weight: 600;
+}

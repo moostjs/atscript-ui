@@ -1,5 +1,16 @@
 import { defineConfig } from "vitepress";
 import llmstxtPlugin from "vitepress-plugin-llmstxt";
+import {
+  frameworkBlocks,
+  frameworkHead,
+  frameworkPage,
+  frameworkPageHead,
+  labelledBlocks,
+  react,
+  searchBoost,
+  searchSections,
+  vue,
+} from "./frameworks";
 
 const atscriptGrammar = {
   name: "atscript",
@@ -184,8 +195,11 @@ const guideSidebar = [
     items: [
       { text: "Overview", link: "/guide/" },
       { text: "Quick Start", link: "/guide/quick-start" },
-      { text: "Installation", link: "/guide/installation" },
+      vue("Installation", "/guide/installation"),
+      react("Installation", "/guide/installation-react"),
       { text: "The .as File", link: "/guide/the-as-file" },
+      react("What Stays the Same", "/guide/react-renders"),
+      react("Next.js", "/guide/nextjs"),
       { text: "Ecosystem Map", link: "/guide/ecosystem" },
       { text: "Language & Translations", link: "/guide/i18n" },
       { text: "Translations on the Server", link: "/guide/i18n-server" },
@@ -218,8 +232,11 @@ const formsSidebar = [
   {
     text: "Customization",
     items: [
-      { text: "Three Levels of Override", link: "/forms/customization" },
-      { text: "Custom Components", link: "/forms/custom-components" },
+      { text: "Four Levels of Override", link: "/forms/customization" },
+      vue("Custom Components", "/forms/custom-components"),
+      react("Custom Components", "/forms/custom-components-react"),
+      vue("Your Own UI", "/forms/own-ui"),
+      react("Your Own UI", "/forms/own-ui-react"),
       { text: "Collapsible Sections", link: "/forms/collapsible-sections" },
       { text: "Aooth Components", link: "/forms/aooth-components" },
       { text: "Locale & Currency", link: "/forms/locale" },
@@ -280,7 +297,7 @@ const workflowsSidebar = [
     ],
   },
   {
-    text: "Client (vue-wf)",
+    text: "Client",
     items: [
       { text: "AsWfForm", link: "/workflows/client" },
       { text: "Finish Screens", link: "/workflows/finish-screens" },
@@ -313,15 +330,17 @@ const apiSidebar = [
       { text: "@atscript/ui-styles", link: "/api/ui-styles" },
     ],
   },
-  {
-    text: "Vue 3",
-    items: [
-      { text: "@atscript/vue-form", link: "/api/vue-form" },
-      { text: "@atscript/vue-table", link: "/api/vue-table" },
-      { text: "@atscript/vue-wf", link: "/api/vue-wf" },
-      { text: "@atscript/vue-aooth", link: "/api/vue-aooth" },
-    ],
-  },
+  vue("Vue 3", [
+    { text: "@atscript/vue-form", link: "/api/vue-form" },
+    { text: "@atscript/vue-table", link: "/api/vue-table" },
+    { text: "@atscript/vue-wf", link: "/api/vue-wf" },
+    { text: "@atscript/vue-aooth", link: "/api/vue-aooth" },
+  ]),
+  react("React 19", [
+    { text: "@atscript/react-form", link: "/api/react-form" },
+    { text: "@atscript/react-wf", link: "/api/react-wf" },
+    { text: "@atscript/react-aooth", link: "/api/react-aooth" },
+  ]),
   {
     text: "Server (Moost)",
     items: [
@@ -335,27 +354,33 @@ export default defineConfig({
   sitemap: { hostname: "https://ui.atscript.dev" },
   // One address per page for search engines: the same as in the sitemap.
   transformHead: ({ pageData }) => {
-    if (pageData.isNotFound) return [];
+    if (pageData.isNotFound) return [frameworkPageHead(pageData)];
     const path = pageData.relativePath.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "");
-    return [["link", { rel: "canonical", href: `https://ui.atscript.dev/${path}` }]];
+    return [
+      ["link", { rel: "canonical", href: `https://ui.atscript.dev/${path}` }],
+      frameworkPageHead(pageData),
+    ];
   },
+  transformPageData: (pageData, { siteConfig }) => frameworkPage(pageData, siteConfig.srcDir),
   title: "Atscript UI",
   description:
     "Type-driven UI components for Atscript — automated forms, smart tables, and HTTP workflow forms from annotated types",
   lang: "en-US",
   lastUpdated: true,
   cleanUrls: true,
-  srcExclude: ["superpowers/**"],
+  srcExclude: ["superpowers/**", "README.md"],
 
   vite: {
     plugins: [
       llmstxtPlugin({
         hostname: "ui.atscript.dev",
+        transform: ({ page }) => ({ ...page, content: labelledBlocks(page.content) }),
       }),
     ],
   },
 
   head: [
+    frameworkHead,
     ["link", { rel: "icon", href: "/logo.svg" }],
     ["meta", { name: "theme-color", content: "#471AEC" }],
     ["meta", { property: "og:type", content: "website" }],
@@ -373,7 +398,8 @@ export default defineConfig({
   markdown: {
     theme: { light: "github-light", dark: "github-dark" },
     lineNumbers: true,
-    languages: ["typescript", "javascript", "json", "bash", "vue", atscriptGrammar as any],
+    config: frameworkBlocks,
+    languages: ["typescript", "javascript", "json", "bash", "vue", "tsx", atscriptGrammar as any],
   },
 
   themeConfig: {
@@ -402,6 +428,12 @@ export default defineConfig({
 
     search: {
       provider: "local",
+      options: {
+        miniSearch: {
+          _splitIntoSections: searchSections,
+          searchOptions: { boostDocument: searchBoost },
+        },
+      },
     },
 
     editLink: {

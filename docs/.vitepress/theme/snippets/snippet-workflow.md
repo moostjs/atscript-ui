@@ -19,8 +19,22 @@ export class LoginFlow {
 }
 ```
 
+::: vue
+
 <div class="file-sep">App.vue</div>
 
 ```vue
-<AsWfForm path="/api/wf" name="auth/login" @finished="goHome" />
+<AsWfForm path="/api/wf" name="auth/login" :types="types" @finished="goHome" />
 ```
+
+:::
+
+::: react
+
+<div class="file-sep">app.tsx</div>
+
+```tsx
+<AsWfForm path="/api/wf" name="auth/login" types={types} onFinished={goHome} />
+```
+
+:::

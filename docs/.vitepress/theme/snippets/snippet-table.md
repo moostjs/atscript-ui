@@ -25,6 +25,8 @@ export interface ProductsTable {
 }
 ```
 
+::: vue
+
 <div class="file-sep">App.vue</div>
 
 ```vue
@@ -32,3 +34,5 @@ export interface ProductsTable {
   <AsTable />
 </AsTableRoot>
 ```
+
+:::

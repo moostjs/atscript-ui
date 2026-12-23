@@ -6,8 +6,11 @@ import VPButton from "vitepress/dist/client/theme-default/components/VPButton.vu
 import SnippetForm from "./snippets/snippet-form.md";
 import SnippetTable from "./snippets/snippet-table.md";
 import SnippetWorkflow from "./snippets/snippet-workflow.md";
+import FrameworkSwitch from "./FrameworkSwitch.vue";
+import { useFrameworkOfPage } from "./framework";
 
 const { Layout } = DefaultTheme;
+useFrameworkOfPage();
 const { frontmatter } = useData();
 const route = useRoute();
 
@@ -52,6 +55,8 @@ watch(() => route.path, setupScrollAnimations);
 
 <template>
   <Layout>
+    <template #sidebar-nav-before><FrameworkSwitch place="sidebar" /></template>
+    <template #doc-before><FrameworkSwitch place="page" /></template>
     <template #home-hero-before>
       <!-- ═══════════════════ Hero ═══════════════════ -->
       <div class="custom-hero">
@@ -79,6 +84,7 @@ watch(() => route.path, setupScrollAnimations);
                 />
               </div>
             </div>
+            <FrameworkSwitch place="home" />
             <div class="hero-pills">
               <span class="hero-pill"><span class="hero-pill-dot"></span>&lt;AsForm /&gt;</span>
               <span class="hero-pill"><span class="hero-pill-dot"></span>&lt;AsTable /&gt;</span>
