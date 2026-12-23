@@ -9,7 +9,7 @@ counterpart: /api/vue-wf
 A server workflow, step by step, for React 19: the steps' forms, the requests between them, and the finish screen. The guide is [Workflows](/workflows/), with [Client](/workflows/client) for everything about the component; this page has the signatures.
 
 ```bash
-pnpm add @atscript/react-wf @atscript/react-form @atscript/ui @atscript/db-client @atscript/typescript
+pnpm add @atscript/react-wf @atscript/react-form @atscript/ui-styles @atscript/db-client @atscript/typescript
 ```
 
 Everything is exported from the package itself. The components have files of their own too: `/as-wf-form`, `/as-wf-root`, `/as-wf-finish`.

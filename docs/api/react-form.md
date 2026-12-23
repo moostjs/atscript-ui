@@ -9,7 +9,7 @@ counterpart: /api/vue-form
 Forms from annotated `.as` types, for React 19: the components, and the hooks they are made of. The guide is [Forms](/forms/); this page has the signatures.
 
 ```bash
-pnpm add @atscript/react-form @atscript/ui @atscript/db-client @atscript/typescript
+pnpm add @atscript/react-form @atscript/ui @atscript/ui-styles @atscript/db-client @atscript/typescript
 ```
 
 Everything is exported from the package itself. Each component has a file of its own too, with the same name: `import { AsInput } from "@atscript/react-form/as-input"`. The return type of a hook has the hook's name with `Return` (`UseAsPickerReturn`). Two more subpaths hold parts without components: `/locale` ([Language and texts](#language-and-texts)) and `/reactivity` ([Following the state](#following-the-state)).

@@ -217,12 +217,25 @@ the `key` of the row.
 
 ## Nested arrays
 
-Nested arrays just work — `AsArray` recurses through `AsField` →
-`AsArray`. Child fields compute their absolute paths
-automatically (`team.0.members.2`).
+An array inside the objects of another one needs nothing special: the child
+fields compute their absolute paths by themselves (`team.0.members.2`).
 Required/optional toggles cascade naturally: an optional outer array
 is collapsed until enabled; a required inner array under it starts
 with the inner constraint.
+
+**An array directly in an array (`string[][]`)** has no built-in component. Name
+one of your own with `@ui.form.component`; without it the form leaves the field
+out. Or give the rows a name: `rows: { cells: string[] }[]` needs no component.
+
+```atscript
+@meta.label 'Matrix'
+@ui.form.component 'matrix'
+matrix: number[][]
+```
+
+Rows that are tuples (`[number, number][]`), or a union with an array among its
+variants (`(string | string[])[]`), do have one: each row is a section, with the
+remove button in its header.
 
 ## Union-item arrays
 

@@ -304,6 +304,9 @@ function Tab(props: { field: FormFieldDef; active: boolean; onOpen: () => void }
   (`resolveProp`, also for annotations of your own), its value as text. They read the form as it is now, so call
   them in `useTracked` to follow it. Dynamic annotations need
   [the resolver](/forms/dynamic-fields#install-the-resolver).
+- **Read `field` while rendering.** It can be another one while your component is on the page, for example when the
+  form's type is read again in another language. Kept in `useState` or `useRef`, it has the old texts and dictionaries;
+  in `useMemo` name it as a dependency.
 - A hidden field loses no error: the banner of the form lists it
   ([Errors of hidden fields](/forms/validation#errors-of-hidden-fields)).
 

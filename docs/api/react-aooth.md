@@ -8,7 +8,7 @@ counterpart: /api/vue-aooth
 Field components for sign-up and sign-in forms, for React 19: consents, password rules, a QR code, a text to copy, sign-in providers. What each one does, and how a field asks for it, is in [Aooth components](/forms/aooth-components). They were made for [Aooth](https://aooth.moost.org), and any other server can feed them.
 
 ```bash
-pnpm add @atscript/react-aooth @atscript/react-form
+pnpm add @atscript/react-aooth @atscript/react-form @atscript/ui-fns @atscript/ui-styles @atscript/db-client @atscript/typescript
 pnpm add qrcode   # only with AsQrCode
 ```
 
