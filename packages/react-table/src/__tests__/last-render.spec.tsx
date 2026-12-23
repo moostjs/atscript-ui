@@ -1,4 +1,4 @@
-import { Component, StrictMode, useEffect, useState, type ReactNode } from "react";
+import { Component, memo, StrictMode, useEffect, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -7,12 +7,21 @@ import {
   AsWindowTable,
   createDefaultCellTypes,
   useAsActionsToolbar,
+  useAsFilterField,
+  useAsResidualFilter,
+  useAsRowActions,
   useAsTableGrid,
   useAsTableRows,
   useAsWindowTableGrid,
+  useConditionFormat,
   useTable,
+  useTableActions,
+  useTableContext,
   useTableState,
+  type AsGrid,
   type AsRow,
+  type AsRowView,
+  type AsTableHandle,
   type ColumnDef,
 } from "../index";
 import { click, input, render, settle } from "./helpers";
@@ -70,6 +79,7 @@ describe("as the review found them", () => {
     expect(renders).toBe(1);
   });
 
+  // Without a layout a window table has as many rows as `rows` says.
   it.each([
     ["a table", useAsTableGrid, {}],
     ["a window table", useAsWindowTableGrid, { rows: 3 }],
@@ -84,13 +94,15 @@ describe("as the review found them", () => {
       } as never);
       const { rows, bodyProps } = useAsTableRows(grid);
       return (
-        <table>
-          <tbody {...bodyProps}>
-            {rows.map((view) => (
-              <tr key={view.key} {...grid.getRowProps(view)} />
-            ))}
-          </tbody>
-        </table>
+        <div {...grid.containerProps}>
+          <table>
+            <tbody {...bodyProps}>
+              {rows.map((view) => (
+                <tr key={view.key} {...grid.getRowProps(view)} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       );
     }
     const { container, set } = await page("Ada", ({ state }) => (
@@ -103,7 +115,7 @@ describe("as the review found them", () => {
     set("Bob");
     await settle();
     expect(renders - first).toBeLessThan(3);
-    if (rowsOf(container).length === 0) return; // happy-dom measures no window.
+    expect(rowsOf(container)).toHaveLength(3);
     await click(rowsOf(container)[1]);
     expect(opened.mock.calls).toEqual([["Bob", "p1"]]);
   });
@@ -355,6 +367,271 @@ describe("a change shows", () => {
     set(2);
     await settle();
     expect(pages).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("what a function says shows, as what it reads changes", () => {
+  const LINKS = [
+    { name: "go", label: "Go", href: (row: AsRow) => `/item/${String(row.id)}` },
+    { name: "run", label: "Run", onInvoke: () => {} },
+  ];
+  /** The links of a row's actions, in a cell of the app. */
+  function Links({ row, table }: { row: AsRow; table?: AsTableHandle }) {
+    const { view, hrefFor } = useAsRowActions({ row }, table);
+    return view.menuGroups.flat().map((action) => (
+      <a key={action.name} href={hrefFor(action)}>
+        {action.label}
+      </a>
+    ));
+  }
+  const links = (root: ParentNode) =>
+    [...root.querySelectorAll("a[href]")].map((link) => link.getAttribute("href"));
+
+  it.each([false, true])(
+    "the link of a row that is another one (StrictMode: %s)",
+    async (strict) => {
+      const { container, set } = await page(
+        "a",
+        ({ state }) => (
+          <AsTableRoot rows={DATA} columns={COLUMNS} rowActions={{ extra: LINKS }}>
+            <Links row={{ id: state }} />
+          </AsTableRoot>
+        ),
+        strict,
+      );
+      expect(links(container)).toEqual(["/item/a"]);
+      for (const id of ["b", "c", "d"]) {
+        set(id);
+        expect(links(container)).toEqual([`/item/${id}`]);
+      }
+    },
+  );
+
+  it("the link of a row is right in the first render with it", async () => {
+    const seen: (string | undefined)[] = [];
+    function Seen({ row }: { row: AsRow }) {
+      const { view, hrefFor } = useAsRowActions({ row });
+      const href = hrefFor(view.menuGroups.flat()[0]!);
+      useEffect(() => void seen.push(`${String(row.id)} ${href}`));
+      return null;
+    }
+    const { set } = await page("a", ({ state }) => (
+      <AsTableRoot rows={DATA} columns={COLUMNS} rowActions={{ extra: LINKS }}>
+        <Holds children={<Seen row={{ id: state }} />} />
+      </AsTableRoot>
+    ));
+    seen.length = 0;
+    set("b");
+    await settle();
+    expect(seen).toEqual(["b /item/b"]);
+  });
+  /** The actions are there with its first render. */
+  function Holds({ children }: { children: ReactNode }) {
+    return useTableState((state) => state.columns.length > 0) && children;
+  }
+
+  it.each([false, true])(
+    "the link of an `href` with a state of the page (StrictMode: %s)",
+    async (strict) => {
+      const { container, set } = await page(
+        "a",
+        ({ state }) => {
+          const table = useTable({
+            rows: DATA,
+            columns: COLUMNS,
+            rowValueFn: (row) => row.id,
+            defaultSelectedRows: ["p1"],
+            rowActions: {
+              extra: [
+                { name: "go", label: "Go", href: (row) => `/${state}/${String(row.id)}` },
+                { name: "run", label: "Run", onInvoke: () => {} },
+              ],
+            },
+          });
+          return (
+            <AsTableRoot table={table}>
+              <Links row={DATA[0]!} />
+              <Toolbar />
+            </AsTableRoot>
+          );
+        },
+        strict,
+      );
+      expect(links(container)).toEqual(["/a/p0", "/a/p1"]);
+      for (const at of ["b", "c"]) {
+        set(at);
+        await settle();
+        expect(links(container)).toEqual([`/${at}/p0`, `/${at}/p1`]);
+      }
+    },
+  );
+  function Toolbar() {
+    const { resolved, hrefFor } = useAsActionsToolbar();
+    return resolved.otherActions.map((action) => <a key={action.name} href={hrefFor(action)} />);
+  }
+
+  it("the links of rows that are rendered by place, on the next page", async () => {
+    function Grid() {
+      const { rows, bodyProps } = useAsTableRows(useAsTableGrid());
+      return (
+        <table>
+          <tbody {...bodyProps}>
+            {rows.map(({ index, row }) => (
+              <tr key={index} title={String(row!.id)}>
+                <td>
+                  <Links row={row!} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
+    let table!: AsTableHandle;
+    const { container } = await render(
+      <AsTableRoot rows={products(6)} columns={COLUMNS} limit={2} rowActions={{ extra: LINKS }}>
+        <Grid />
+        <Handle use={(handle) => (table = handle)} />
+      </AsTableRoot>,
+    );
+    for (const at of [1, 2, 3, 1]) {
+      flushSync(() => table.set({ pagination: { page: at, itemsPerPage: 2 } }));
+      await settle();
+      const ids = rowsOf(container).map((row) => row.title);
+      expect(ids).toEqual([`p${at * 2 - 2}`, `p${at * 2 - 1}`]);
+      expect(links(container)).toEqual(ids.map((id) => `/item/${id}`));
+    }
+  });
+  function Handle({ use }: { use: (table: AsTableHandle) => unknown }) {
+    const table = useTableContext();
+    useEffect(() => void use(table));
+    return null;
+  }
+
+  it("the link of an action of the server, for a row that is not said, is that of the selected one", async () => {
+    const { url, clientFactory } = server(products(3), [
+      { name: "show", label: "Show", level: "row", processor: "navigate", value: "/show/$1" },
+    ] as never);
+    function Show() {
+      const { row, href } = useTableActions();
+      return row.map((action) => <a key={action.name} href={href(action)} />);
+    }
+    let table!: AsTableHandle;
+    const { container } = await render(
+      <AsTableRoot url={url} clientFactory={clientFactory} rowValueFn={(row) => row.id}>
+        <Show />
+        <Handle use={(handle) => (table = handle)} />
+      </AsTableRoot>,
+    );
+    for (const id of ["p1", "p2"]) {
+      flushSync(() => table.set({ selectedRows: [id] }));
+      expect(links(container)).toEqual([`/show/${id}`]);
+    }
+  });
+
+  it("the words of a condition, once the table is loaded", async () => {
+    const { url, clientFactory } = server();
+    function Words() {
+      const { labelOf } = useConditionFormat();
+      const { text } = useAsResidualFilter({ $or: [{ name: "a" }, { price: 2 }] }, 0);
+      return (
+        <output>
+          {labelOf("name")}|{text}
+        </output>
+      );
+    }
+    const { container } = await render(
+      <AsTableRoot url={url} clientFactory={clientFactory}>
+        <Words />
+      </AsTableRoot>,
+    );
+    await settle();
+    expect(container.querySelector("output")!.textContent).toMatch(/^Name\|.*Name.*Price/);
+  });
+
+  it("whether all rows are selected, with the rows of the same commit", async () => {
+    const seen: string[] = [];
+    const { set } = await page(DATA.slice(0, 2), ({ state }) => {
+      const table = useTable({
+        rows: state,
+        columns: COLUMNS,
+        rowValueFn: (row) => row.id,
+        defaultSelectedRows: ["p0", "p1"],
+      });
+      const { selectAllState } = useTableState(undefined, table);
+      const all = selectAllState();
+      useEffect(() => void seen.push(all));
+      return <AsTableRoot table={table} />;
+    });
+    await settle();
+    expect(seen.at(-1)).toBe("all");
+    set(DATA);
+    await settle();
+    expect(seen.at(-1)).toBe("some");
+  });
+
+  it("whether a row is selected, in a table that lets rows be selected later", async () => {
+    const Row = memo(({ grid, view }: { grid: AsGrid; view: AsRowView }) => (
+      <tr {...grid.getRowProps(view)} />
+    ));
+    function Grid({ select }: { select: "none" | "multi" }) {
+      const grid = useAsTableGrid({ select });
+      const { rows, bodyProps } = useAsTableRows(grid);
+      return (
+        <table>
+          <tbody {...bodyProps}>
+            {rows.map((view) => (
+              <Row key={view.key} grid={grid} view={view} />
+            ))}
+          </tbody>
+        </table>
+      );
+    }
+    const { container, set } = await page<"none" | "multi">("none", ({ state }) => (
+      <AsTableRoot rows={DATA} columns={COLUMNS}>
+        <Grid select={state} />
+      </AsTableRoot>
+    ));
+    const said = () => rowsOf(container)[0]!.getAttribute("aria-selected");
+    expect(said()).toBe(null);
+    set("multi");
+    await settle();
+    expect(said()).toBe("false");
+    set("none");
+    await settle();
+    expect(said()).toBe(null);
+  });
+
+  it("the values of a filter's dropdown, when its text is emptied after a pick", async () => {
+    const status = {
+      ...column("status"),
+      options: [
+        { key: "on", label: "On" },
+        { key: "off", label: "Off" },
+      ],
+    } as unknown as ColumnDef;
+    let field!: ReturnType<typeof useAsFilterField>;
+    function Field() {
+      const own = useAsFilterField(status);
+      useEffect(() => {
+        field = own;
+      });
+      return own.shown.length;
+    }
+    const { container } = await render(
+      <AsTableRoot rows={DATA} columns={[...COLUMNS, status]}>
+        <Field />
+      </AsTableRoot>,
+    );
+    const now = async (run: () => void) => {
+      run();
+      await settle();
+      return container.textContent;
+    };
+    expect(await now(() => field.setOpen(true))).toBe("2");
+    expect(await now(() => field.setSearch("of"))).toBe("1");
+    expect(await now(() => field.toggle(field.shown[0]!))).toBe("1");
+    expect(await now(() => field.setSearch(""))).toBe("2");
   });
 });
 

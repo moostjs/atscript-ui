@@ -168,6 +168,10 @@ export function viewAhead(view: AsTableState, { own, rendered }: RowsOfRender): 
     renderedResults: of("renderedResults", ({ page }) => page),
     totalCount: of("totalCount", ({ list }) => list.length),
     loadedCount: of("loadedCount", ({ page }) => page.length),
+    selectAllState: {
+      enumerable: true,
+      value: (rows = own.ahead(rendered)?.page) => view.selectAllState(rows),
+    },
     selectedRowObjects: of("selectedRowObjects", ({ page }) => own.selected!(page)),
   });
   views.set(rendered, { view, ahead });

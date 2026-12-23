@@ -78,21 +78,33 @@ export type UnitView<U> = Plain<U> & {
 
 /**
  * What `unit` says now; the component renders again when one of its values changes. `readers`: its
- * functions that tell something of these values. They are others at each change: React and its
- * compiler take a function that is the same one to say the same.
+ * functions that tell something while rendering. They are others at each change: React and its
+ * compiler take a function that is the same one to say the same. `says`: what they tell that its
+ * values do not, such as the link for a row; another answer is a change too. The same function at
+ * each render.
  */
-export function useView<U extends object>(unit: U, readers?: readonly (keyof U)[]): UnitView<U> {
+export function useView<U extends object>(
+  unit: U,
+  readers?: readonly (keyof U)[],
+  says?: (unit: U) => unknown,
+): UnitView<U> {
   const [names] = useState(readers);
   const view = useMemo(() => {
     const set = (values: PlainModels<U>) => setModels(unit, values);
-    return computed(() => {
-      const now: Record<string, unknown> = { ...plainView(unit), set };
-      for (const name of (names ?? []) as readonly unknown[] as string[]) {
-        const read = now[name] as (...args: unknown[]) => unknown;
-        now[name] = (...args: unknown[]) => read(...args);
-      }
-      return now as UnitView<U>;
-    });
-  }, [unit, names]);
-  return useTracked(view);
+    const said = computed((before) => keep(before, says?.(unit), sameParts));
+    return computed(() => ({
+      ...plainView(unit),
+      ...othersWhen(said.value, unit, names),
+      set,
+    }));
+  }, [unit, names, says]);
+  return useTracked(view) as UnitView<U>;
+}
+
+/** The functions `names` of `unit`, new at each call: for another `_reason`. */
+function othersWhen(_reason: unknown, unit: object, names: readonly PropertyKey[] = []) {
+  const source = unit as Record<PropertyKey, (...args: unknown[]) => unknown>;
+  return Object.fromEntries(
+    names.map((name) => [name, (...args: unknown[]) => source[name]!(...args)]),
+  );
 }

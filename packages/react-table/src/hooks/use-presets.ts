@@ -114,5 +114,5 @@ export function usePresets(options: UsePresetsOptions): UsePresetsReturn {
   const app = useRequiredPresetsApp(options.app);
   const texts = useAsUnitTexts();
   const presets = useUnit(() => createPresets({ ...options, app }, texts));
-  return useView(presets.handle);
+  return useView(presets.handle, ["isOwned"]);
 }

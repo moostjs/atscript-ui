@@ -13,6 +13,7 @@ import {
   type ExportResult,
   type ExportRowsOptions,
   type NavKeyOptions,
+  type TableActionsState,
 } from "@atscript/ui-core/table";
 import type {
   CellTexts,
@@ -23,7 +24,6 @@ import type {
   TemporalShortcut,
 } from "@atscript/ui-table";
 import { createCellTexts } from "@atscript/ui-table";
-import { computed } from "@atscript/ui-core/reactivity";
 import { useCoreState, useMaybeTableContext } from "./context";
 import { asCoreEvent, forReact } from "../events";
 import { setModels, useView } from "./plain";
@@ -71,8 +71,15 @@ export interface UseTableActionsReturn
 
 /** The table's actions and which are running, to build buttons of your own. */
 export function useTableActions(table?: Table): UseTableActionsReturn {
-  return forReact(useView(useCoreState("useTableActions", table).actions));
+  const { actions } = useCoreState("useTableActions", table);
+  return forReact(useView(actions, ["href"], linksOfSelected));
 }
+
+/** Without a row, an action's link is that of what is selected. */
+const linksOfSelected = ({ row, rows, href }: TableActionsState) =>
+  [...row, ...rows]
+    .filter(({ processor }) => processor === "navigate")
+    .map((action) => href(action));
 
 export interface UseTableExportReturn {
   /** Reads all pages of the query. One run at a time: another one before its end fails. */
@@ -177,25 +184,23 @@ export interface UseConditionFormatReturn {
   labelOf: (path: string) => string | undefined;
 }
 
-/** The words of filter chips, as the stock ones have them. */
+/**
+ * The words of filter chips, as the stock ones have them. The text of a code may arrive later: call
+ * the functions in `useTracked` of `@atscript/react-form` to follow it.
+ */
 export function useConditionFormat(
   options: UseConditionFormatOptions = {},
   table?: Table,
 ): UseConditionFormatReturn {
   const state = useCoreState("useConditionFormat", table);
   const { draft } = options;
-  const [format] = useState(() => createConditionFormat(state, { draft }));
-  // Other functions when a text reads differently: what was made with them is made again.
-  const source = useMemo(
-    () =>
-      computed(() => {
-        void state.textOptions.value;
-        void state.allColumns.value;
-        return { ...format };
-      }),
-    [state, format],
-  );
-  return useTracked(source);
+  const [format] = useState(() => ({
+    ...createConditionFormat(state, { draft }),
+    // What they read: they are others when one of these is.
+    columns: state.allColumns,
+    texts: state.textOptions,
+  }));
+  return useView(format, ["formatCondition", "formatValue", "labelOf"]);
 }
 
 export interface UseDistinctPickerOptions {

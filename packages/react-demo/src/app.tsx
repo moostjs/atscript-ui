@@ -27,6 +27,7 @@ const pages: Record<string, Page> = {
   // Without the token: the page drops the link from the address once the server has answered it.
   "/invite/:token?": () => import("./pages/invite-accept"),
   "/own-rows": () => import("./pages/own-rows"),
+  "/own-window": () => import("./pages/own-window"),
   "/forms-demo": () => import("./pages/hub"),
   "/forms-demo/adornments": () => import("./pages/adornments"),
   "/forms-demo/alt-actions": () => import("./pages/alt-actions"),

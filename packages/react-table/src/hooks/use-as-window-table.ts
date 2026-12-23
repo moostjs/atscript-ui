@@ -126,7 +126,7 @@ export function useAsWindowTableGrid(
     options,
     [core],
   );
-  return useGridOf(grid, table);
+  return useGridOf(grid, table, { select: options.select });
 }
 
 export interface UseAsWindowScrollbarOptions {

@@ -192,8 +192,9 @@ export interface AsColumnHandlers {
 
 /**
  * A table being rendered, from `useAsTableGrid` or `useAsWindowTableGrid`: the same object for the
- * life of its component; with `rows` of its own, or made with the handle of a table with `rows`, for
- * as long as these are the same ones. It has the props for the elements; what they show is read with `useAsTableLayout`,
+ * life of its component while `select` is the same; with `rows` of its own, or made with the handle
+ * of a table with `rows`, for as long as these are the same ones too. It has the props for the
+ * elements; what they show is read with `useAsTableLayout`,
  * `useAsTableHeader` and `useAsTableRows`, each in the component that shows it, so that a selected
  * row, for example, does not render the header.
  */
@@ -221,21 +222,32 @@ const GRID = Symbol("react-table.grid");
 const ROWS = Symbol("react-table.grid-rows");
 
 /**
- * The grid with the rows of this render: those of the options, else those of the table's handle, for
- * a component that calls the hooks with one.
+ * The grid with what is of this render: how it selects, and the rows, those of the options, else
+ * those of the table's handle, for a component that calls the hooks with one.
  */
 export function useGridOf<G extends AsGrid>(
   grid: G,
   table: AsTableHandle | undefined,
-  given?: AsRow[],
+  options: UseAsTableGridOptions,
 ): G {
+  const given = options.rows;
+  const select = selectOf(options);
   const core = gridOf(grid);
   const rendered = useRenderedRows(given && core.givenRows, given);
   const own = rendered ? core.givenRows : core.own;
   const rows = rendered ?? (table && rowsOf(table));
   return useMemo(
-    () => (own && rows ? { ...grid, [ROWS]: { own, rendered: rows } } : grid),
-    [grid, own, rows],
+    () => ({
+      ...grid,
+      getRowProps(view) {
+        const props = grid.getRowProps(view);
+        // A view does not say how the table selects, so the grid is another one with another way.
+        props["aria-selected"] = select === "none" ? undefined : view.selected;
+        return props;
+      },
+      ...(own && rows && { [ROWS]: { own, rendered: rows } }),
+    }),
+    [grid, select, own, rows],
   );
 }
 
@@ -421,14 +433,13 @@ export function createGrid(
     containerProps: measured(container),
     toggleRow,
     getRowProps(view) {
-      const { row, index, selected, selectable } = view;
+      const { row, index, selectable } = view;
       const attributes = view.attributes && onlyInside(view.attributes);
       return {
         ...attributes,
         id: view.id,
         role: "row",
         "aria-rowindex": index + 2,
-        "aria-selected": selectOf(options) === "none" ? undefined : selected,
         "data-selectable": selectable ? undefined : "false",
         onClickCapture(event: MouseEvent<HTMLTableRowElement>) {
           attributes?.onClickCapture?.(event);
@@ -640,7 +651,7 @@ export function useAsTableGrid(given: UseAsTableGridOptions = {}, table?: AsTabl
     options,
     [core],
   );
-  return useGridOf(grid, table, options.rows);
+  return useGridOf(grid, table, options);
 }
 
 /** The options, with those that say the same as in the last render as they were. */

@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { ClientFactory } from "@atscript/ui";
 import type { AsPresetEntryRow } from "@atscript/ui-table";
 import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/react-form";
@@ -9,8 +10,11 @@ import {
   AsTable,
   AsTableRoot,
   createDefaultCellTypes,
+  useAsPresetManager,
+  usePresets,
   useTable,
   type AsTableHandle,
+  type PresetManagerRow,
 } from "../index";
 import { CityForm } from "./fixtures/products.as";
 import { button, click, press, render, settle, type } from "./helpers";
@@ -70,7 +74,9 @@ async function tableWithPresets(rows: AsPresetEntryRow[]) {
       clientFactory,
       preset: { url: "/db/presets", tableKey: "products" },
     });
-    table = own;
+    useEffect(() => {
+      table = own;
+    }, [own]);
     return (
       <AsTableRoot table={own} types={types}>
         <AsPresetPicker />
@@ -89,6 +95,40 @@ async function tableWithPresets(rows: AsPresetEntryRow[]) {
 
 const names = (root: ParentNode, selector: string) =>
   [...root.querySelectorAll(selector)].map((element) => element.textContent);
+
+/** The answers of the hooks of a list of one's own, as the page shows them. */
+function Answers({ url, clientFactory }: { url: string; clientFactory: ClientFactory }) {
+  const { canTogglePublic } = useAsPresetManager();
+  const { isOwned } = usePresets({ url, clientFactory, tableKey: "products" });
+  const row = { id: "a", kind: "owned", isPublic: false } as PresetManagerRow;
+  return <output>{`${canTogglePublic(row)} ${isOwned("a")}`}</output>;
+}
+
+it("a list of one's own follows what the server lets the user do, and whose a preset is", async () => {
+  const waiting: ((response: Response) => void)[] = [];
+  vi.stubGlobal("fetch", () => new Promise((resolve) => waiting.push(resolve)));
+  const api = server();
+  const presets = { query: async () => [preset("a", "Mine")], one: async () => null };
+  const clientFactory = ((url: string, ...rest: []) =>
+    url === "/db/own" ? presets : api.clientFactory(url, ...rest)) as unknown as ClientFactory;
+  const { container } = await render(
+    <AsPresetsAppProvider app="demo">
+      <AsTableRoot
+        url={api.url}
+        clientFactory={clientFactory}
+        preset={{ url: "/db/own", tableKey: "products" }}
+      >
+        <Answers url="/db/own" clientFactory={clientFactory} />
+      </AsTableRoot>
+    </AsPresetsAppProvider>,
+  );
+  await settle();
+  expect(container.textContent).toMatch(/^true/);
+  const said = { canPublish: false, userId: "me", currentUser: "me" };
+  for (const answer of waiting) answer(Response.json(said));
+  await settle();
+  expect(container.textContent).toBe("false true");
+});
 
 describe("the presets of a table", () => {
   it("are applied from the menu, and a change of the table is marked", async () => {

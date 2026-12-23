@@ -82,14 +82,11 @@ export function useAsResidualFilter(
 ): UseAsResidualFilterReturn {
   const state = useCoreState("useAsResidualFilter", table);
   const { t } = useAsLocale();
-  const format = useConditionFormat({}, table);
+  const { labelOf, formatValue } = useConditionFormat({}, table);
+  // Followed: the text of a code may arrive later.
+  const text = useTracked(() => formatFilterExpr(expr, labelOf, formatValue, t));
   return {
-    text: formatFilterExpr(
-      expr,
-      (path) => format.labelOf(path),
-      (column, value) => format.formatValue(column, value),
-      t,
-    ),
+    text,
     remove: () => state.removeResidualFilter(index),
   };
 }
@@ -155,20 +152,20 @@ export function useAsFilterField(given: ColumnDef, table?: AsTableHandle): UseAs
   // not read the first.
   const { locale } = useAsLocale();
   const mode = useTracked(() => state.valuePickers.mode(column));
-  const field = useUnit((live) => createFilterField(() => live.column, state, env), { column }, [
-    state,
-    env,
-    locale,
-    mode,
-    column.path,
-  ]);
-  const { open, ...view } = useView(field, ["matching"]);
-  const { selected, matching, rows, rowValueFn } = view;
+  const field = useUnit(
+    (live) => {
+      const own = createFilterField(() => live.column, state, env);
+      return { ...own, shown: computed(() => own.matching(own.rows.value)) };
+    },
+    { column },
+    [state, env, locale, mode, column.path],
+  );
+  const { open, ...view } = useView(field);
+  const { selected, rowValueFn } = view;
   return {
     ...view,
     isOpen: open,
     setOpen: (next: boolean) => view.set({ open: next }),
-    shown: matching(rows),
     isPicked: (row: AsRow) => selected.includes(rowValueFn(row)),
     toggle: (row: AsRow) => {
       const value = rowValueFn(row);
