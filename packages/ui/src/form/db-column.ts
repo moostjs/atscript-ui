@@ -1,5 +1,6 @@
 import { isDefaultedOnInsert, isServerStampedOnUpdate, writableIn } from "@atscript/db/validator";
 import type { TAtscriptAnnotatedType, TAtscriptTypeComplex } from "@atscript/typescript/utils";
+import { DB_COLUMN_VERSION } from "../shared/annotation-keys";
 import { isEmptyMember } from "../value-help/extract-literals";
 
 /**
@@ -38,11 +39,12 @@ export function columnHas(
 
 /**
  * Whether the database fills the field when an insert leaves it out: its column
- * has a `@db.default*` (`@atscript/db`'s own insert rule) — see
+ * has a `@db.default*` (`@atscript/db`'s own insert rule), or is the row's
+ * version, which starts at 0 or is issued by the store — see
  * `CreateFormDefOptions.mode`.
  */
 export function isDbDefaulted(prop: TAtscriptAnnotatedType): boolean {
-  return columnHas(prop, isDefaultedOnInsert);
+  return prop.metadata.has(DB_COLUMN_VERSION) || columnHas(prop, isDefaultedOnInsert);
 }
 
 /**

@@ -220,7 +220,7 @@ import type {
 
 ## OCC-enabled edit forms
 
-For tables annotated with `@db.column.version`, the server returns `meta.versionColumn` and auto-handles compare-and-set on update. Wire the form so the version field doesn't render as an input but the value still rides the wire:
+For tables annotated with `@db.column.version`, the server returns `meta.versionColumn` and auto-handles compare-and-set on update. No form has an input for the version (`versionColumn: false` shows it); a loaded value still rides the wire, and a new row sends none:
 
 ```ts
 import { createFormDef, deserializeServedType } from "@atscript/ui";
@@ -229,7 +229,6 @@ import { VersionMismatchError } from "@atscript/db-client";
 const meta = await client.meta();
 const formDef = createFormDef(deserializeServedType(meta.type), {
   mode: "edit", // @db.onUpdate.now / .inc and @db.writable.create fields → read-only, never sent
-  versionColumn: meta.versionColumn, // logical field name — https://ui.atscript.dev/api/ui#metaresponse
   metaFields: meta.fields, // `/meta` readOnly fields → derived: read-only, never sent (references/customization.md)
 });
 

@@ -360,7 +360,7 @@ interface FormTab {
 }
 ```
 
-For a form that edits a stored row pass `{ mode: "edit" }`: server-stamped update fields become read-only, and the `@db.column.version` field is left out of `def.fields[]` (it stays in `flatMap` and form data, so the wire payload still carries it for `$cas`). See the [Edit forms with optimistic concurrency](/tables/edit-form-occ) pattern guide.
+For a form that edits a stored row pass `{ mode: "edit" }`: server-stamped update fields become read-only. The `@db.column.version` field is left out of `def.fields[]` in every mode (a loaded value stays in the form data, so the wire payload still carries it for `$cas`). See the [Edit forms with optimistic concurrency](/tables/edit-form-occ) pattern guide.
 
 ```ts
 const { def, formData } = createAsFormDef(ServiceTicket, undefined, { mode: "edit" });

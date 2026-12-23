@@ -13,7 +13,7 @@ instead of a silent data loss.
 The whole flow is three pieces:
 
 1. Your `.as` schema opts the table into OCC.
-2. Your form passes `mode: "edit"` and `meta.versionColumn` to `createFormDef`
+2. Your form passes `mode: "edit"` to `createFormDef`
    so server-managed fields don't render as editable inputs.
 3. Your submit handler catches `VersionMismatchError` from
    `@atscript/db-client` and shows the user a friendly "row changed,
@@ -62,9 +62,9 @@ is exactly what `createFormDef`'s opt is for.
 with `@db.column` needs nothing extra — see
 [`MetaResponse.versionColumn`](/api/ui#metaresponse).
 
-## 2. Hide the version field from the form
+## 2. The form without the version field
 
-Pass `meta.versionColumn` to `createFormDef`, with `mode: "edit"`:
+Build the form with `mode: "edit"`:
 
 ```ts
 import { createFormDef, deserializeServedType } from "@atscript/ui";
@@ -72,7 +72,6 @@ import { createFormDef, deserializeServedType } from "@atscript/ui";
 const meta = await client.meta();
 const formDef = createFormDef(deserializeServedType(meta.type), {
   mode: "edit",
-  versionColumn: meta.versionColumn,
   metaFields: meta.fields,
 });
 ```
@@ -97,7 +96,8 @@ of your own model stays a value the form validates and sends. See
 translated, so the form does not translate it a second time — see
 [Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
 
-The form has no input for the version then. Its value is still in the row the
+The form has no input for the version, in any mode: `versionColumn: false` would
+show it. Its value is still in the row the
 form holds, so it is sent with the update — which is how the server knows
 what the user has seen.
 
@@ -163,7 +163,6 @@ async function load() {
   const meta = await client.meta();
   formDef.value = createFormDef(deserializeServedType(meta.type), {
     mode: "edit",
-    versionColumn: meta.versionColumn,
     metaFields: meta.fields,
   });
   record.value = (await client.one(props.id as never)) as Record<string, unknown>;
@@ -219,7 +218,6 @@ async function load(client: Client, id: string | number): Promise<Loaded> {
   return {
     def: createFormDef(deserializeServedType(meta.type), {
       mode: "edit",
-      versionColumn: meta.versionColumn,
       metaFields: meta.fields,
     }),
     formData: { value: row },

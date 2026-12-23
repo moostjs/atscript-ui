@@ -175,12 +175,18 @@ describe("createFormDef", () => {
       expect(defNoOpt.fields.map((f) => f.path)).toContain("version");
     });
 
-    it("an edit form skips the @db.column.version field without opts.versionColumn", () => {
-      expect(createFormDef(RenamedVersionForm, { mode: "edit" }).fields.map((f) => f.path)).toEqual(
-        ["name", "payload.customerId", "customerId"],
-      );
-      // A create form keeps it (an insert may set the first version).
-      expect(createFormDef(RenamedVersionForm).fields.map((f) => f.path)).toContain("rev");
+    it("skips the @db.column.version field without opts.versionColumn, in every mode", () => {
+      const pathsOf = (opts?: Parameters<typeof createFormDef>[1]) =>
+        createFormDef(RenamedVersionForm, opts).fields.map((f) => f.path);
+      expect(pathsOf({ mode: "edit" })).toEqual(["name", "payload.customerId", "customerId"]);
+      expect(pathsOf()).toEqual(pathsOf({ mode: "edit" }));
+      expect(pathsOf({ versionColumn: undefined })).not.toContain("rev");
+      // `false` shows it; the database fills it when a create form leaves it empty.
+      for (const mode of ["create", "edit"] as const) {
+        const def = createFormDef(RenamedVersionForm, { mode, versionColumn: false });
+        const rev = def.fields.find((f) => f.path === "rev")!;
+        expect(rev.prop.optional ?? false).toBe(mode === "create");
+      }
       // An explicit option still wins.
       expect(
         createFormDef(RenamedVersionForm, { mode: "edit", versionColumn: "name" }).fields.map(

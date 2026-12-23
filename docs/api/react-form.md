@@ -244,7 +244,7 @@ interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
   dataKey?: string | number;
   // of CreateFormDefOptions:
   mode?: "create" | "edit";
-  versionColumn?: string;
+  versionColumn?: string | false;
   metaFields?: Record<string, { readOnly?: boolean }>;
 }
 ```

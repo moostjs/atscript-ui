@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { serializeMetaType } from "@atscript/db/meta";
 import { defineAnnotatedType, type TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { DbdCounter, DbdTicket } from "../__tests__/fixtures/db-defaults.as";
+import { RenamedVersionForm } from "../__tests__/fixtures/form-diff.as";
 import { StampedRow } from "../__tests__/fixtures/update-stamps.as";
 import { deserializeServedType } from "../i18n/model-texts";
 import { createFormDef } from "./create-form-def";
@@ -86,6 +87,16 @@ describe("create form: fields the database fills", () => {
     expect(data).toEqual({ name: "A" });
     expect(getFormValidator(def)({ data })).toEqual({});
     expect(emptiedValue(field(def, "id"))).toBeUndefined();
+  });
+
+  // WHY: a new form sent the version 0 of an input nobody filled in, and an insert stores it.
+  it("the version of the row: a new form has none, and is valid without", () => {
+    const { value } = createFormData(RenamedVersionForm);
+    expect(value).toEqual({ name: "" });
+    for (const versionColumn of [undefined, false] as const) {
+      const def = createFormDef(RenamedVersionForm, { versionColumn });
+      expect(getFormValidator(def)({ data: { name: "A" } })).toEqual({});
+    }
   });
 
   it('a prefilled "" key is dropped as the data arrives', () => {

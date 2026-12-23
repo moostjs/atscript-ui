@@ -52,11 +52,12 @@ export interface CreateFormDefOptions {
   /**
    * `meta.versionColumn` — the server-managed OCC version field (its LOGICAL
    * name; a `@db.column` rename changes only the storage column). Excluded
-   * from `fields[]`; it stays in `flatMap` so the wire payload is unchanged.
-   * Root-table concept; not propagated into nested recursive calls. With
-   * `mode: "edit"` it defaults to the top-level `@db.column.version` field.
+   * from `fields[]`; it stays in `flatMap`, and a loaded value in the data, so
+   * an update still carries it. Default: the top-level `@db.column.version`
+   * field. `false`: the form shows it, as any other field.
+   * Root-table concept; not propagated into nested recursive calls.
    */
-  versionColumn?: string;
+  versionColumn?: string | false;
   /**
    * `meta.fields` of the `/meta` the type came from — pass it for a form over
    * a served type. A field it marks `readOnly` (a field not in the endpoint's
@@ -83,8 +84,8 @@ export interface CreateFormDefOptions {
    * `@db.default.now`, or is an `@db.onUpdate.inc` counter (`0`).
    *
    * `"create"` makes a field the database fills when an insert leaves it out
-   * — a `@db.default*`, the fields `@atscript/db` makes optional on insert —
-   * an optional one: its def's `prop` is a view of the type's prop with
+   * — a `@db.default*`, the row's version (`@db.column.version`) — an
+   * optional one: its def's `prop` is a view of the type's prop with
    * `optional: true`, so it is offered, emptied and validated as an optional
    * field, and a create leaves it out when empty. At the same places as the
    * update stamps: any depth, but not a reference to another field, an array
@@ -210,8 +211,7 @@ function buildFormDef(
   const flatMap = flattenAnnotatedType(objectType, { excludePhantomTypes: false });
   const opts: CreateFormDefOptions | undefined = root && {
     ...root,
-    versionColumn:
-      root.versionColumn ?? (write === "edit" ? findVersionColumn(flatMap) : undefined),
+    versionColumn: root.versionColumn ?? findVersionColumn(flatMap),
   };
 
   const fields: FormFieldDef[] = [];

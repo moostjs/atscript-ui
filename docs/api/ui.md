@@ -244,15 +244,16 @@ Builds a `FormDef` from an annotated type. Walks props, pre-resolves structural 
 function createFormDef(type: TAtscriptAnnotatedType, opts?: CreateFormDefOptions): FormDef;
 
 interface CreateFormDefOptions {
-  versionColumn?: string;
+  /** The field with the row's version; `false`: the form shows it. Default: the `@db.column.version` field. */
+  versionColumn?: string | false;
   /** `meta.fields` of the `/meta` the type came from: a field it marks `readOnly` is `derived` unless the form writes it. */
   metaFields?: Record<string, { readOnly?: boolean }>;
-  /** `"edit"` — `@db.onUpdate.now` / `.inc` and `@db.writable.create` fields are marked `derived`, and `FormDef.edit` is set (an emptied optional field holds its empty value). Default `"create"` — a `@db.default*` field is optional, a `@db.writable.update` field `derived`. */
+  /** `"edit"` — `@db.onUpdate.now` / `.inc` and `@db.writable.create` fields are marked `derived`, and `FormDef.edit` is set (an emptied optional field holds its empty value). Default `"create"` — a `@db.default*` or `@db.column.version` field is optional, a `@db.writable.update` field `derived`. */
   mode?: "create" | "edit";
 }
 ```
 
-When `opts.versionColumn` is supplied, the matching prop is excluded from the returned `fields[]` (so `AsForm`'s renderer doesn't paint it) but remains in `flatMap` and in the form's underlying data wrapper. This is the contract OCC needs: hide the version input from users while keeping the value in the wire payload so the server can lift it into `$cas`. Pass `meta.versionColumn` directly — it is the logical field name (see [`MetaResponse`](#metaresponse)). With `mode: "edit"` it defaults to the top-level `@db.column.version` field, so an edit form built straight from the type hides it too.
+The version of the row (the top-level `@db.column.version` field) is no input of any form: it is left out of the returned `fields[]`, but remains in `flatMap`, and a loaded value in the form's data. So an update still carries it, and the server can lift it into `$cas`. A new form has no value for it, and the database starts the row's version itself. `opts.versionColumn` names another field instead, by its logical name, as `meta.versionColumn` does (see [`MetaResponse`](#metaresponse)); `versionColumn: false` shows the version as any other field.
 
 Navigation fields (`@db.rel.from` / `@db.rel.to` / `@db.rel.via` / `@db.rel.store`) are left out of the form: they hold related rows, not data the row's own form edits. Annotate one with any `@ui.form.*` (e.g. `@ui.form.order`) to include it — an included navigation object renders as a section, and its changes are nested writes to the related table. A skipped navigation field is also skipped by the [form validator](#validators), and its loaded rows are never sent: not by `buildFormDiff` (at any depth), not in `AsForm`'s `submit` data.
 

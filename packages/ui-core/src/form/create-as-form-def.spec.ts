@@ -50,13 +50,17 @@ describe("createAsFormDef", () => {
 
   it("forwards createFormDef options (mode, versionColumn) as the third argument", async () => {
     const { VersionedForm } = await import("../__tests__/fixtures/defaults-form.as");
-    expect(paths(createAsFormDef(VersionedForm).def)).toContain("version");
-    // Edit mode: the @db.column.version field is the version column by default.
+    // The @db.column.version field is the version column by default.
+    expect(paths(createAsFormDef(VersionedForm).def)).not.toContain("version");
+    const shown = createAsFormDef(VersionedForm, undefined, { versionColumn: false });
+    expect(paths(shown.def)).toContain("version");
     const edit = createAsFormDef(VersionedForm, undefined, { mode: "edit" });
     expect(paths(edit.def)).not.toContain("version");
     const explicit = createAsFormDef(VersionedForm, {}, { versionColumn: "version" });
     expect(paths(explicit.def)).not.toContain("version");
-    // The data keeps the column either way (it travels in `$cas`).
-    expect(edit.formData.value).toHaveProperty("version");
+    // A new row gets its version from the database: a create sends none.
+    for (const { formData } of [edit, explicit, shown]) {
+      expect(formData.value).not.toHaveProperty("version");
+    }
   });
 });
