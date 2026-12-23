@@ -38,6 +38,12 @@ const list = createOrderableList<T>({
 });
 onScopeDispose(list.start());
 const { search, shown, selected, isDisabled, dragIndex, dropIndex } = list;
+
+// By the value: Reka's item keeps the listeners it was made with, and the index of a moved row changes.
+function onDragOver(value: string, event: DragEvent) {
+  const item = shown.value.find((one) => one.value === value);
+  if (item) list.onDragOver(item.index, event);
+}
 </script>
 
 <template>
@@ -80,8 +86,8 @@ const { search, shown, selected, isDisabled, dragIndex, dropIndex } = list;
           'as-orderable-list-item-dragging': dragIndex === item.index,
           'as-orderable-list-item-disabled': dragIndex >= 0 && isDisabled(item.value),
         }"
-        @dragenter.prevent="list.onDragOver(item.index, $event)"
-        @dragover.prevent="list.onDragOver(item.index, $event)"
+        @dragenter.prevent="onDragOver(item.value, $event)"
+        @dragover.prevent="onDragOver(item.value, $event)"
         @drop.prevent="list.onDrop"
       >
         <!-- drop indicator -->
