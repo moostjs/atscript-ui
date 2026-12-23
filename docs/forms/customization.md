@@ -242,6 +242,41 @@ const title = computed(() => getFieldMeta(props.def.type, META_LABEL) as string 
 header label you can also render `<AsField :field="def.rootField" />`
 and let `AsForm`'s default chrome resolve the title for you.
 
+### Fields by name
+
+To put the fields where you want them, take each one by its name with
+[`fieldOf`](/api/ui#fieldof-def-path) instead of looping over `def.fields`:
+
+```vue
+<script setup lang="ts">
+import { AsField, createAsFormDef, createDefaultTypes, useAsForm } from "@atscript/vue-form";
+import { fieldOf } from "@atscript/ui";
+import { Contact } from "../forms/contact.as";
+
+const { def, formData } = createAsFormDef(Contact);
+const types = createDefaultTypes();
+const form = useAsForm({ def: () => def, formData: () => formData, types: () => types });
+</script>
+
+<template>
+  <form :key="form.remountKey.value" @submit.prevent="form.onSubmit">
+    <div class="names">
+      <AsField :field="fieldOf(def, 'firstName')" />
+      <AsField :field="fieldOf(def, 'lastName')" />
+    </div>
+    <AsField :field="fieldOf(def, 'email')" />
+    <button>Save</button>
+  </form>
+</template>
+```
+
+A misspelled name is a type error, and an error in the console that lists the
+form's fields. A field you leave out is still validated: its error blocks the
+submit, so show it (`@error`, or the form's own error) or leave out only fields
+that are optional.
+
+### Remounting the fields
+
 Bind `form.remountKey` into the fields' `key`, as above.
 `reset()` and `revert()` bump it so the fields mount afresh (with change tracking on, so
 does a data swap that lands another union variant). Without it, a union

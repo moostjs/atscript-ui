@@ -49,10 +49,14 @@ For dynamic `@ui.fn.*` and `@ui.form.validate`, also register [`@atscript/ui-fns
 Complete form definition produced by `createFormDef(type)`.
 
 ```typescript
-interface FormDef {
+/** `TData`: the type of the form's data, which `fieldOf` goes by. */
+interface FormDef<TData = unknown> {
   type: TAtscriptAnnotatedType;
   rootField: FormFieldDef;
   fields: FormFieldDef[];
+  /** `fields` above the submit button, and those with `@ui.form.pushDown` below it. */
+  mainFields: FormFieldDef[];
+  pushDownFields: FormFieldDef[];
   flatMap: Map<string, TAtscriptAnnotatedType>;
   /** `type` was served already translated (`deserializeServedType`) — a renderer does not translate its texts again. */
   served?: true;
@@ -66,7 +70,8 @@ interface FormDef {
 Thin pointer to one atscript prop. Metadata lives on `prop.metadata` and is resolved on demand.
 
 ```typescript
-interface FormFieldDef {
+/** `V`: the type of the field's value; known for a field from `fieldOf`. */
+interface FormFieldDef<V = unknown> {
   /** Dot-separated path relative to the parent data container. `""` = root. */
   path: string;
   /** The prop the field edits — on a create form an optional view of a `@db.default*` one. */
@@ -188,6 +193,21 @@ interface TFormAction {
   label: string;
 }
 ```
+
+### `fieldOf(def, path)`
+
+```typescript
+function fieldOf<TData, P extends FieldPathOf<TData>>(
+  def: FormDef<TData>,
+  path: P,
+): FormFieldDef<FieldValueAt<TData, P>>;
+```
+
+A field of a form by its path, for a form you lay out yourself: `<AsField :field="fieldOf(def, 'title')" />`. The path is `field.path`, dotted for a field of an object without a section of its own (`"address.city"`).
+
+With a def made from a compiled `.as` type a name the type does not have is a type error; at runtime it throws an error that lists the form's fields. A field without data (`ui.action`, `ui.paragraph`) is not in the type of the data: take the def as a plain one, `fieldOf(def as FormDef, "help")`.
+
+[Example: a form with a layout of its own](/forms/customization#fields-by-name)
 
 ### `getDeclaredFormActions(def)` / `getDeclaredFormAction(def, id)`
 
