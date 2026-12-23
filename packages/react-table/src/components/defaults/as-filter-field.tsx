@@ -7,6 +7,7 @@ import {
   useAsTextInput,
 } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
+import { keepTabInDialog } from "@atscript/ui-core/form";
 import { columnFilterKind, isTemporalKind } from "@atscript/ui-table";
 import { useAsDragScroll, useAsFilterField } from "../../hooks";
 import { FilterDropdown } from "../internal/filter-dropdown";
@@ -98,6 +99,8 @@ function Typed({ column, field, inputId }: ControlProps) {
         }
         onKeyDown={(event) => {
           onKey(event);
+          // The dropdown of the field before may be fading out, and has the say until then.
+          keepTabInDialog(event.nativeEvent);
           if (event.key !== "Enter" || isComposing(event)) return;
           event.preventDefault();
           field.commitTyped();

@@ -3,7 +3,13 @@ import { Slot } from "radix-ui";
 import type { ColumnDef } from "@atscript/ui";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { filterExprKey } from "@atscript/ui-table";
-import { useAsControls, useAsFilterBar, useTableState, type UseAsFilterBarReturn } from "../hooks";
+import {
+  useAsControls,
+  useAsFilterBar,
+  useTableContext,
+  useTableState,
+  type UseAsFilterBarReturn,
+} from "../hooks";
 import { AsFilterField } from "./defaults/as-filter-field";
 import { AsResidualFilter } from "./defaults/as-residual-filter";
 import { AsPopover } from "./internal/as-popover";
@@ -71,6 +77,7 @@ function Overflow(props: AsFiltersProps & { bar: UseAsFilterBarReturn }) {
   }
   // Opened from a field in it, the dialog gives the focus back to that field.
   const editing = useTableState((state) => state.filterDialogColumn !== null);
+  const table = useTableContext();
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const { activeOverflowCount: activeCount, overflow: columns } = bar;
@@ -101,7 +108,11 @@ function Overflow(props: AsFiltersProps & { bar: UseAsFilterBarReturn }) {
       </Slot.Root>
       <AsPopover
         open={open}
-        onClose={close}
+        onClose={() => {
+          // Escape, while the dialog is on its way.
+          if (table.getState().filterDialogColumn) table.closeFilterDialog();
+          else close();
+        }}
         button={button}
         id={id}
         className="as-filters-overflow"

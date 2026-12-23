@@ -18,7 +18,7 @@ import {
   type AsTableRootProps,
   type UseTableOptions,
 } from "../index";
-import { click, input, render, settle } from "./helpers";
+import { click, input, press, render, settle } from "./helpers";
 import { products, server } from "./server";
 
 afterEach(() => vi.restoreAllMocks());
@@ -282,6 +282,23 @@ it("the popover with the other filter fields has the name of its button", async 
   await click(button);
   const popover = document.querySelector("[role=dialog]")!;
   expect(popover.getAttribute("aria-label")).toBe(button.getAttribute("aria-label"));
+});
+
+it("Escape in that popover closes a filter dialog that is on its way, and not the popover", async () => {
+  const { url, clientFactory } = server();
+  const { container } = await render(
+    <AsTableRoot url={url} clientFactory={clientFactory} defaultFilterFields={["name", "price"]}>
+      <AsFilters maxVisible={1} />
+    </AsTableRoot>,
+  );
+  await click(container.querySelector(".as-filters-overflow-trigger"));
+  const field = document.querySelector<HTMLInputElement>(".as-filters-overflow input")!;
+  field.focus();
+  press(field, "F4");
+  press(field, "Escape");
+  await wait(50);
+  const open = [...document.querySelectorAll("[role=dialog]")].map((dialog) => dialog.className);
+  expect(open).toEqual(["as-filters-overflow"]);
 });
 
 it("a table that is mounted again asks for its first page once, in StrictMode too", async () => {

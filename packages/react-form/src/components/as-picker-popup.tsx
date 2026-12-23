@@ -33,13 +33,12 @@ export function AsPickerPopup(props: AsPickerPopupProps) {
   const isInside = (target: EventTarget | null) =>
     [content, anchorRef].some((part) => part.current?.contains(target as Node));
   useAsOutsidePress(open, isInside, onClose);
-  // While it is open, the dialog around it leaves Tab to it.
+  // While it is open, and until it has faded out, the dialog around it leaves Tab to it.
   useEffect(() => {
-    const input = inputRef.current;
-    if (!open || !input) return undefined;
-    input.addEventListener("keydown", keepTabInDialog);
-    return () => input.removeEventListener("keydown", keepTabInDialog);
-  }, [open, inputRef]);
+    const field = anchorRef.current;
+    field?.addEventListener("keydown", keepTabInDialog);
+    return () => field?.removeEventListener("keydown", keepTabInDialog);
+  }, [open, anchorRef]);
   const popup = (
     <Popover.Content
       ref={content}
