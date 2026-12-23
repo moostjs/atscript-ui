@@ -374,6 +374,37 @@ Headers and the rest of the props:
 Take this one when the cell is for one table, and a component (Pattern A or
 B) when it repeats across tables.
 
+## A cell with state of its own
+
+An input that is being typed into, a detail that is open: this is state of the
+cell, not of the row.
+
+::: vue
+
+The table keeps the elements of its rows and shows other rows in them: after a
+sort, on another page, while a long table scrolls. The state of a cell stays
+at its place then, and would be shown with another row. Give what holds the
+state the row's key, and it starts anew with another row:
+
+```vue
+<!-- cells/NoteCell.vue -->
+<script setup lang="ts">
+import NoteEditor from "./NoteEditor.vue";
+
+defineProps<{ row: Record<string, unknown> }>();
+</script>
+
+<template>
+  <td>
+    <NoteEditor :key="String(row.id)" :row="row" />
+  </td>
+</template>
+```
+
+What has to outlast that belongs in a store of the page, by the row's key.
+
+:::
+
 ## Worked example: status badge
 
 A reusable cell that paints a coloured pill using the `scope-good` /

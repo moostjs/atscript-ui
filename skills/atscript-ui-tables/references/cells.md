@@ -228,6 +228,8 @@ const types = { ...createDefaultCellTypes(), enum: MyEnumCell };
 
 Use `getCellValue(row, column.path)` for nested-path support (`"address.city"` etc.). Use `const { cellText, cellItems } = useCellText()` (in setup) for the stock texts — labels, `Yes`/`No`, money, dates, a code with its dictionary text; `cellItems` for chips of an array.
 
+**State inside a cell** (an input, an open detail) stays with the row's PLACE, not with the row: the table shows other rows in the same elements after a sort, on another page, on a scroll. Key what holds the state by the row: `<td><NoteEditor :key="String(row.id)" :row="row" /></td>`.
+
 For numeric cells, write `cellText(row, column)` so currency / precision / unit annotations keep working.
 
 ## Per-column slot API on AsTable
