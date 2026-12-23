@@ -191,8 +191,7 @@ defineEmits<{
 ```
 
 - `navigate` prop — receives targets of the page's OWN origin only, as the
-  server sent them. Send a path (`/home`) for pages of the app, never a full
-  address: Vue Router and React Router read that as a path and find no page. Another origin (SSO), `mailto:`, `myapp://` →
+  server sent them. Another origin (SSO), `mailto:`, `myapp://` →
   `window.location.assign`, without a call; `javascript:` is refused. Wire to
   your router, no check of the origin needed:
   ```ts
@@ -202,7 +201,8 @@ defineEmits<{
   handler covers both workflow redirects and DB `processor: 'navigate'`
   actions. Omitted, throwing or rejecting → `window.location.assign(url)`
   (a failure is logged). Send PATHS (`/home`) from the server for pages of the
-  app: a router adds its own base.
+  app, never a full address: Vue Router and React Router read one as a path and
+  find no page.
 - `@dismiss` — fires on `action.type === 'dismiss'`. Use to close modals or
   reset state — `AsWfFinish` does not navigate.
 - `@action` — fires on every action (redirect / reload / dismiss). Analytics
