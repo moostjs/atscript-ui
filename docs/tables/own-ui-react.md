@@ -22,10 +22,10 @@ is up to you: our components, yours, or both. A table without `<AsTable>` is a *
 
 There are two sides to a table:
 
-- **The handle** does things: `table.set({ searchTerm: "bolt" })`, `table.query()`, `table.clearSelection()`. It is
-  the same object at every render, so it is safe in the dependencies of an effect. In a table with `rows`, the one
-  `useTable` returns is another object when the rows are others: `useTableContext()` has the same one for good. Get it with `useTableContext()`
-  inside `<AsTableRoot>`.
+- **The handle** does things: `table.set({ searchTerm: "bolt" })`, `table.query()`, `table.clearSelection()`. Get
+  it with `useTableContext()` inside `<AsTableRoot>`: the same object at every render, so it is safe in the
+  dependencies of an effect. So is the one `useTable` returns, but for a table with `rows`: that is another object
+  when the rows are others.
 - **The state** is what the table shows. Read it with `useTableState`; with a function that selects a part, the
   component renders again only when that part changes.
 

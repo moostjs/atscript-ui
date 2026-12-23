@@ -183,10 +183,11 @@ export interface AsColumnHandlers {
 }
 
 /**
- * A table being rendered, from `useAsTableGrid` or `useAsWindowTableGrid`: the same object for the life of
- * its component. It has the props for the elements; what they show is read with
- * `useAsTableLayout`, `useAsTableHeader` and `useAsTableRows`, each in the component that shows it,
- * so that a selected row, for example, does not render the header.
+ * A table being rendered, from `useAsTableGrid` or `useAsWindowTableGrid`: the same object for the
+ * life of its component, made with the handle of a table with `rows` for as long as these are the
+ * same ones. It has the props for the elements; what they show is read with `useAsTableLayout`,
+ * `useAsTableHeader` and `useAsTableRows`, each in the component that shows it, so that a selected
+ * row, for example, does not render the header.
  */
 export interface AsGrid {
   /** For the element around the table that scrolls. */
