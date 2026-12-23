@@ -99,6 +99,7 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
           aria-label={label ? t("UI_FORM_CLEAR_FIELD", { field: label }) : t("UI_CLEAR")}
           onClick={() => {
             picker.clear();
+            list.markSelected();
             input.current?.focus();
           }}
         >

@@ -60,8 +60,8 @@ export interface FieldScope {
   /** Whether a field around it is hidden. */
   hidden?: Flag;
   /**
-   * Whether the data has another shape here by now, until the framework unmounts the fields: what
-   * they compute (`@ui.form.fn.value`) is not written any more.
+   * Whether the data has another shape here by now, or nothing (an optional object switched off),
+   * until the framework unmounts the fields: what they compute (`@ui.form.fn.value`) is not written any more.
    */
   gone?: Flag;
 }

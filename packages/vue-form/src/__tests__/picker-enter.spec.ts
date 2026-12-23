@@ -65,12 +65,15 @@ async function enter(input: Element, init: KeyboardEventInit = {}) {
 }
 
 /** A reference field, open; `answers` are the searches under way, to be answered by hand. */
-async function openOwner(value: { owner?: string; country?: string } = {}) {
+async function openOwner(value: { owner?: string; country?: string; without?: string } = {}) {
   const answers: { asked: string; ok: () => void; fail: () => void }[] = [];
   const query = (request: unknown) => {
     const asked = JSON.stringify(request);
     return new Promise<unknown[]>((resolve, reject) => {
-      const found = USERS.filter((user) => !/ber/i.test(asked) || user.code === "BER");
+      const without = /"name":"(\w+)"/.exec(asked)?.[1];
+      const found = USERS.filter((user) =>
+        without ? user.name !== without : !/ber/i.test(asked) || user.code === "BER",
+      );
       answers.push({ asked, ok: () => resolve(found), fail: () => reject(new Error("offline")) });
     });
   };
@@ -80,6 +83,8 @@ async function openOwner(value: { owner?: string; country?: string } = {}) {
     url: "/users",
     targetField: "code",
     fill: [{ local: "country", target: "name" }],
+    // The rows are all but the one with this name.
+    hostFilter: [{ target: "name", local: "without" }],
   };
   const formData = reactive({ value });
   const props = { def, formData, types: createDefaultTypes(), clientFactory };
@@ -219,4 +224,77 @@ it("a row under the pointer is marked, and so is the first of a search", async (
   expect(marked()).toContain("ANN");
   await enter(input.element);
   expect(formData.value.owner).toBe("ANN");
+});
+
+// WHY: Reka marked the first row again, which was the marked one already, so it stayed marked.
+it.each(["×", "the app"])("cleared by %s in the open list, no row is marked", async (by) => {
+  const { formData, input, wrapper } = await openOwner({ owner: "ANN" });
+  expect(marked()).toContain("ANN");
+  if (by === "×") {
+    await wrapper.find(".as-ref-clear").trigger("click");
+    await flushPromises();
+  } else formData.value.owner = undefined;
+  await flushPromises();
+  await nextTick();
+  expect(marked()).toBe("none");
+  expect(await enter(input.element)).toBe(false);
+  expect(formData.value).toEqual({});
+  expect(wrapper.findAll(".as-ref-item")).toHaveLength(3);
+  await press(input, "ArrowDown");
+  await enter(input.element);
+  expect(formData.value).toEqual({ owner: "ANN", country: "Ann" });
+});
+
+it("after a move or a search, × leaves no row marked either", async () => {
+  const { formData, input, wrapper, answer } = await openOwner({ owner: "BER" });
+  await press(input, "ArrowUp");
+  expect(marked()).toContain("ANN");
+  await wrapper.find(".as-ref-clear").trigger("click");
+  await flushPromises();
+  await nextTick();
+  expect(marked()).toBe("none");
+  await input.setValue("ber");
+  await enter(input.element);
+  await answer();
+  expect(marked()).toContain("BER");
+  await wrapper.find(".as-ref-clear").trigger("click");
+  await flushPromises();
+  await answer();
+  expect(wrapper.findAll(".as-ref-item")).toHaveLength(3);
+  expect(marked()).toBe("none");
+  await enter(input.element);
+  expect(formData.value).toEqual({});
+});
+
+it("another value written by the app moves the mark of the open list to its row", async () => {
+  const { formData, input } = await openOwner({ owner: "ANN" });
+  for (const [owner, row] of [
+    ["CAT", "CAT"],
+    ["ZOE", "none"],
+    ["BER", "BER"],
+  ]) {
+    formData.value.owner = owner;
+    await flushPromises();
+    await nextTick();
+    expect(marked()).toContain(row);
+    if (row === "none") await enter(input.element);
+    expect(formData.value.owner).toBe(owner);
+  }
+});
+
+it("the rows of the open list change: the mark is on the stored row, if it is there", async () => {
+  const { formData, input, answer, wrapper } = await openOwner({ owner: "BER" });
+  for (const [without, row] of [
+    ["Ann", "BER"],
+    ["Bert", "none"],
+    ["Cat", "BER"],
+  ]) {
+    formData.value.without = without;
+    await flushPromises();
+    await answer();
+    expect(wrapper.findAll(".as-ref-item")).toHaveLength(2);
+    expect(marked()).toContain(row);
+  }
+  await enter(input.element);
+  expect(formData.value).toEqual({ owner: "BER", without: "Cat" });
 });

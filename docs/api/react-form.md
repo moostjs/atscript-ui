@@ -738,6 +738,8 @@ interface UseAsPickerReturn<T> {
   getOptionProps: (item: T, index: number) => AsPickerOptionProps;
   /** Marks the first option again, when the search has changed. */
   markFirst: () => void;
+  /** Marks the selected option, or none, as an opened list does: for a button that clears the value. */
+  markSelected: () => void;
 }
 ```
 

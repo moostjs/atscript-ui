@@ -220,6 +220,56 @@ describe("AsRef", () => {
     expect(shell.querySelector(".as-ref-clear")).toBeNull();
   });
 
+  it.each(["×", "the app"])("cleared by %s in the open list, marks no row", async (by) => {
+    const { input, data, shell, rows } = await renderCity({ country: "BER", title: "my own" });
+    input.focus();
+    await settle();
+    if (by === "×") await click(button(shell, "Clear Country"));
+    else data.country = undefined;
+    await settle();
+    expect(rows()).toHaveLength(3);
+    expect(shell.querySelector("[data-highlighted]")).toBeNull();
+    expect(press(input, "Enter").defaultPrevented).toBe(true);
+    await settle();
+    expect([data.country, data.title]).toEqual([undefined, "my own"]);
+  });
+
+  // WHY: Enter after "×" wrote the row that was marked before it.
+  it.each(["a move", "a search"])("cleared after %s, marks no row either", async (how) => {
+    const { input, data, shell, rows } = await renderCity({ country: "BON", title: "my own" });
+    input.focus();
+    await settle();
+    if (how === "a move") press(input, "ArrowUp");
+    else {
+      await type(input, "bon");
+      await search();
+    }
+    await settle();
+    expect(shell.querySelector("[data-highlighted]")).not.toBeNull();
+    await click(button(shell, "Clear Country"));
+    await settle();
+    expect(rows()).toHaveLength(3);
+    press(input, "Enter");
+    await settle();
+    expect([data.country, data.title]).toEqual([undefined, "my own"]);
+  });
+
+  it("marks the row of a value the app writes while the list is open", async () => {
+    const { input, data, shell } = await renderCity({ country: "BER" });
+    const marked = () => shell.querySelector("[data-highlighted] .as-ref-item-id")?.textContent;
+    input.focus();
+    await settle();
+    for (const [country, row] of [
+      ["LYO", "LYO"],
+      ["ZOE", undefined],
+      ["BON", "BON"],
+    ]) {
+      data.country = country;
+      await settle();
+      expect(marked()).toBe(row);
+    }
+  });
+
   it("is a text input when its dictionary cannot be read", async () => {
     const { container, data } = await renderCity({}, { broken: true });
     const plain = control(container, "Country");
