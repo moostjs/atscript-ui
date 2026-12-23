@@ -115,8 +115,8 @@ export interface SorterListOptions {
 
 /** The sorters of a table to edit: which fields, in which order and direction. */
 export interface SorterList {
-  /** The fields, the app's first. */
-  selected: ComputedRef<string[]>;
+  /** The fields, the app's first. Written, it does what `setSelected` does. */
+  selected: Ref<string[]>;
   setSelected: (fields: string[]) => void;
   /** Fields the user cannot change. */
   forced: ComputedRef<string[] | undefined>;
@@ -133,12 +133,15 @@ export function createSorterList({ model, forceSorters }: SorterListOptions): So
   /** The order the user made, with the app's fields in it: `model` does not have those. */
   const arranged = shallowRef<string[]>([]);
   const isOwn = (field: string) => !locked.has(field);
-  const selected = computed(() => {
-    const fields = [...new Set(model.value.map((s) => s.field).filter(isOwn))];
-    // Written from elsewhere, such as emptied, the model has other fields than the arrangement.
-    return arraysEqual(arranged.value.filter(isOwn), fields) && arranged.value.length > 0
-      ? arranged.value
-      : [...locked.keys(), ...fields];
+  const selected = computed({
+    get() {
+      const fields = [...new Set(model.value.map((s) => s.field).filter(isOwn))];
+      // Written from elsewhere, such as emptied, the model has other fields than the arrangement.
+      return arraysEqual(arranged.value.filter(isOwn), fields) && arranged.value.length > 0
+        ? arranged.value
+        : [...locked.keys(), ...fields];
+    },
+    set: setSelected,
   });
   /** Of the fields taken out: chosen again, they are sorted as before. */
   const last = new Map<string, "asc" | "desc">();
@@ -147,14 +150,15 @@ export function createSorterList({ model, forceSorters }: SorterListOptions): So
     model.value.find((s) => s.field === field)?.direction ??
     last.get(field) ??
     "asc";
+  function setSelected(fields: string[]) {
+    for (const { field, direction } of model.value) last.set(field, direction);
+    const next = fields.filter(isOwn).map((field) => ({ field, direction: directionOf(field) }));
+    arranged.value = fields;
+    model.value = next;
+  }
   return {
     selected,
-    setSelected(fields) {
-      for (const { field, direction } of model.value) last.set(field, direction);
-      const next = fields.filter(isOwn).map((field) => ({ field, direction: directionOf(field) }));
-      arranged.value = fields;
-      model.value = next;
-    },
+    setSelected,
     forced: computed(() => forceSorters()?.map((s) => s.field)),
     isForced: (field) => locked.has(field),
     directionOf,
