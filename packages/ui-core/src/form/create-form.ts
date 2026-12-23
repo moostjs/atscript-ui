@@ -52,7 +52,7 @@ import {
 import { createWatcher } from "../units";
 import { emptyScope } from "./child-fields";
 import type { FormHandle } from "./context";
-import { hasComputedFields, writeComputedValues } from "./derived-values";
+import { defaultErrors, hasComputedFields, writeComputedValues } from "./derived-values";
 import { createExternalErrors } from "./external-errors";
 import { fieldDisplayText, type UseAsDataReturn } from "./field-data";
 import { createAsFormPatch, type AsFormPatchHandle } from "./form-patch";
@@ -317,7 +317,7 @@ export interface Form<TFormData = unknown, TFormContext = unknown>
 }
 
 /** What a form takes from around it. */
-export interface FormEnvironment {
+export interface FormEnvironment extends Pick<FormHandle, "onError"> {
   /** The app's UI texts. */
   texts: UiTexts;
   /** A client factory provided above the form, for one without its own. */
@@ -606,7 +606,8 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     await writeFields(
       createFormData(
         options.def().type,
-        createFormValueResolver({}, (formContext.value ?? {}) as Record<string, unknown>),
+        createFormValueResolver(undefined, (formContext.value ?? {}) as Record<string, unknown>),
+        { onError: defaultErrors(env.onError) },
       ),
     );
     await resetState();
@@ -913,6 +914,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
       normalizedData,
       errors: ext.effective,
       dismissError,
+      onError: env.onError,
       t,
       modelT,
     },

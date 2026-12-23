@@ -10,14 +10,18 @@ import {
   isTupleField,
   isUnionField,
   joinPath,
+  logValueError,
   resolveFieldProp,
   setByPath,
   META_DEFAULT,
+  META_READONLY,
   UI_FORM_FN_VALUE,
   type FormDef,
   type FormFieldDef,
 } from "@atscript/ui";
+import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { buildFieldEntry, type TBuildFieldEntryOpts, type TFnScope } from "@atscript/ui-fns";
+import type { FormHandle } from "./context";
 
 /** Whether the form writes `field`'s value itself while it is read-only (`@ui.form.fn.value`). */
 export const isComputedField = (field: FormFieldDef): boolean =>
@@ -26,6 +30,17 @@ export const isComputedField = (field: FormFieldDef): boolean =>
 /** The value `field` writes, read in `scope` (with its `entry`). */
 export const computedValueOf = (field: FormFieldDef, scope: TFnScope): unknown =>
   resolveFieldProp(field.prop, UI_FORM_FN_VALUE, META_DEFAULT, scope);
+
+/**
+ * What to do with what the functions throw while defaults are made, for the value at `at`:
+ * `onError` gets it, else the console. Not that of a read-only field: the field computes its value
+ * itself once it is on the page, with all there is to read, and tells what it throws there.
+ */
+export const defaultErrors =
+  (onError: FormHandle["onError"] = logValueError, at = "") =>
+  (error: unknown, path: string, prop: TAtscriptAnnotatedType): void => {
+    if (!hasFieldMeta(prop, META_READONLY)) onError(error, joinPath(at, path));
+  };
 
 const withComputed = new WeakMap<FormDef, boolean>();
 

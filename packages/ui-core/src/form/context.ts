@@ -42,6 +42,8 @@ export interface FormHandle {
   errors?: ComputedRef<Record<string, string | undefined> | undefined>;
   /** Dismisses the one of {@link errors} at a path. */
   dismissError?: (path: string) => void;
+  /** Gets what the `@ui.form.fn.value` of the field at `path` threw. Default: the console. */
+  onError?: (error: unknown, path: string) => void;
   /** The translator of the model's own texts; none when the def's schema was served translated. */
   modelT: () => UserTextT | undefined;
 }

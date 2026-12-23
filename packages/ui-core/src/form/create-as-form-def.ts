@@ -6,6 +6,7 @@ import {
   type CreateFormDefOptions,
 } from "@atscript/ui";
 import { reactive } from "../reactivity";
+import { defaultErrors } from "./derived-values";
 
 /**
  * The definition and the data of a form for an ATScript annotated type.
@@ -24,7 +25,7 @@ export function createAsFormDef<T extends TAtscriptAnnotatedType>(
   opts?: CreateFormDefOptions,
 ) {
   const def = createFormDef(type, opts);
-  const resolver = context ? createFormValueResolver({}, context) : undefined;
-  const formData = reactive(createFormData(type, resolver));
+  const resolver = createFormValueResolver(undefined, context);
+  const formData = reactive(createFormData(type, resolver, { onError: defaultErrors() }));
   return { def, formData };
 }

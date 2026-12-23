@@ -53,11 +53,23 @@ use the full `(v, data, context, entry, t)` signature.
 
 A function runs with the data as it is just then, which may not have everything
 yet: write `data.address?.city`. When the `@ui.form.fn.value` of a field throws,
-the field keeps the value it has and the error goes to the console.
+the rest of the form works, and the console names the field and the error, once:
+
+- A read-only field keeps the value it has, and gets the computed one as soon as
+  the data has what the function reads. That may be the value of another computed
+  field, in any order.
+- A field the user can edit takes its value from the function only when a form is
+  new or reset, and when a row, an optional object or a variant is added. If the
+  function throws then, the field starts empty.
+
+While the defaults of a new form are made, `data` is empty and there is no
+`entry`. A function that throws for want of data runs again once the other
+defaults are there, so `data.lines.length` is `0` in a new form.
 
 ::: vue
 
-With an `app.config.errorHandler`, the error goes there instead.
+With an `app.config.errorHandler`, the error goes there instead, except for the
+defaults `createAsFormDef` makes: they are no part of an app yet.
 
 :::
 

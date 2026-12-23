@@ -25,6 +25,7 @@ import {
   resolveMeasurement,
   refText,
   EXPECT_MAX_LENGTH,
+  logValueError,
   META_DEFAULT,
   META_DESCRIPTION,
   META_LABEL,
@@ -69,7 +70,7 @@ import {
   type ValueHelpInfo,
 } from "@atscript/ui";
 import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
-import { computed, ref, unref, watch, type ComputedRef, type Unit } from "../reactivity";
+import { computed, nextTick, ref, unref, watch, type ComputedRef, type Unit } from "../reactivity";
 import { emptyScope } from "./child-fields";
 import type { FieldScope, Flag, FormHandle } from "./context";
 import { computedValueOf, isComputedField } from "./derived-values";
@@ -104,8 +105,6 @@ export interface FieldModelEnvironment extends ValueHelpEnvironment {
   locale: () => string | undefined;
   /** Leaves out the title of the root field. */
   hideRootTitle?: boolean;
-  /** Gets what a `@ui.form.fn.value` of the field throws. Default: the console. */
-  onError?: (error: unknown) => void;
 }
 
 /** The props of a field's component that never change. */
@@ -416,6 +415,37 @@ export function createFieldModel(
     return validator.validate;
   }
 
+  // ── `@ui.form.fn.value` ─────────────────────────────────────
+  /**
+   * The value `read` gives; none while it throws, as the data may not have what it reads yet. What
+   * it throws is told once, and only when it still throws with the data settled: a field below may
+   * compute what it reads.
+   */
+  function computedValue(read: () => unknown): ComputedRef<unknown> {
+    let thrown: { error: unknown } | undefined;
+    let told: string | undefined;
+    const value = computed(() => {
+      try {
+        const result = read();
+        thrown = told = undefined;
+        return result;
+      } catch (error) {
+        if (!thrown) void nextTick().then(nextTick).then(tell);
+        thrown = { error };
+        return undefined;
+      }
+    });
+    function tell() {
+      void value.value;
+      const last = thrown;
+      thrown = undefined;
+      if (!last || String(last.error) === told) return;
+      told = String(last.error);
+      (form.onError ?? logValueError)(last.error, absolutePath.value);
+    }
+    return value;
+  }
+
   // What a computed field shows until it has written it.
   let unwritten: ComputedRef<unknown> | undefined;
   function getModel() {
@@ -632,31 +662,18 @@ export function createFieldModel(
 
     // ── Phantom value (paragraph, action display) ──────────────
     phantomValue = props.field.phantom
-      ? maybeComputed(
-          hasFn.has("value"),
-          () => computedValueOf(props.field, fs.value),
-          getFieldMeta(prop, META_DEFAULT),
-        )
+      ? hasFn.has("value")
+        ? computedValue(() => computedValueOf(props.field, fs.value))
+        : getFieldMeta(prop, META_DEFAULT)
       : undefined;
 
     // ── Computed derived fields ────────────────────────────────
     if (isComputedField(props.field)) {
-      // A function that throws leaves the value as it is: the data may not be what it expects yet.
-      const value = computed(() => {
-        try {
-          const isWritten = unref(readonly) && !unref(position.gone);
-          return isWritten ? computedValueOf(props.field, fs.value) : undefined;
-        } catch (error) {
-          if (env.onError) env.onError(error);
-          else {
-            console.error(
-              `[atscript-ui] The computed value of the field "${absolutePath.value}" threw.`,
-              error,
-            );
-          }
-          return undefined;
-        }
-      });
+      const value = computedValue(() =>
+        unref(readonly) && !unref(position.gone)
+          ? computedValueOf(props.field, fs.value)
+          : undefined,
+      );
       const written = ref(false);
       unwritten = computed(() => (written.value ? undefined : value.value));
       derive = () => {

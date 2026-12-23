@@ -6,6 +6,7 @@ import {
   type FormDef,
   type UiTexts,
 } from "@atscript/ui";
+import { defaultErrors } from "../form/derived-values";
 
 /**
  * Load an action's input form. Imported on demand by the table state
@@ -32,6 +33,8 @@ export async function loadActionForm(
   if (served !== undefined) markServedType(annotated);
   return {
     def: createFormDef(annotated),
-    data: createFormData(annotated) as { value: Record<string, unknown> },
+    data: createFormData(annotated, undefined, { onError: defaultErrors() }) as {
+      value: Record<string, unknown>;
+    },
   };
 }

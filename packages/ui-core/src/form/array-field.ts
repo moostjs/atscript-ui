@@ -8,6 +8,7 @@ import {
   fieldText,
   getFieldMeta,
   isUnionField,
+  joinPath,
   markUnionVariant,
   UI_ARRAY_ADD_LABEL,
   UI_ARRAY_REMOVE_LABEL,
@@ -210,10 +211,10 @@ export function createArrayField(
     if (!canAdd.value) return;
     const itemType = isUnion ? unionVariants[variantIndex]?.type : toValue(source).itemType;
     if (!itemType) return;
-    const item = emptyValueOf(itemType, isUnion);
+    const rows = ensureArray();
+    const item = emptyValueOf(itemType, joinPath(pathPrefix.value, `${rows.length}`), isUnion);
     // the variant added, which its new value may not show (`markUnionVariant`)
     if (isUnion) markUnionVariant(item, variantIndex);
-    const rows = ensureArray();
     change(() => {
       itemKeys.push(generateKey());
       rows.push(item);

@@ -31,7 +31,7 @@ export function createOptionalField(
   function toggle(on: boolean) {
     if (locked.value) return;
     const path = buildPath(field.path);
-    setByPath(path, on ? emptyValueOf(field.prop, true) : undefined);
+    setByPath(path, on ? emptyValueOf(field.prop, path, true) : undefined);
     form.change("update", path, getByPath(path));
   }
 

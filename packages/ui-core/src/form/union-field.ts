@@ -140,7 +140,8 @@ export function createUnionField(
     if (model?.value != null) left.set(last, model.value);
     const variant = unionField.value?.unionVariants[newIndex];
     if (variant && model) {
-      const value = left.get(newIndex) ?? emptyValueOf(variant.type, !!props.optional);
+      const value =
+        left.get(newIndex) ?? emptyValueOf(variant.type, pathPrefix.value, !!props.optional);
       markUnionVariant(value, newIndex);
       held = hold(toRaw(value), newIndex, left);
       writeReported(() => {

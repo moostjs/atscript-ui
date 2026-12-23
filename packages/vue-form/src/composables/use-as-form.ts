@@ -24,6 +24,7 @@ import {
 import type { TAsComponentProps, TAsTypeComponents } from "../components/types";
 import { ROOT_LEVEL } from "./use-as-level";
 import { useAsTexts } from "./use-as-locale";
+import { useErrorHandler } from "./use-form-context";
 import {
   DESCENDANT_ERROR_COUNTS_KEY,
   SECTIONS_STORE_KEY,
@@ -98,6 +99,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     texts: useAsTexts(),
     clientFactory: inject(CLIENT_FACTORY_KEY, null) ?? undefined,
     sections: inherited === enclosing ? undefined : inherited,
+    onError: useErrorHandler(),
   });
   form.start();
   const { handle, sections, data } = form;

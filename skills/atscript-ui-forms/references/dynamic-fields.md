@@ -206,7 +206,9 @@ unitPrice: number
 total: number
 ```
 
-`readonly === true` AND `@ui.form.fn.value` set → AsField writes the computed value into `data.total` whenever inputs change. A function that throws writes nothing: the field keeps its value, and the error is logged (Vue: `app.config.errorHandler`, when set). Guard late data: `data.address?.city`.
+`readonly === true` AND `@ui.form.fn.value` set → AsField writes the computed value into `data.total` whenever inputs change. A function that throws writes nothing: the field keeps its value, the error is logged once with the field's path (Vue: `app.config.errorHandler`, when set), and the value is computed as soon as the data has what the function reads, another computed field's value included (any order). Guard late data: `data.address?.city`.
+
+Defaults (new form, `reset()`, added row / optional object / variant): `data` is `{}` for a new form and there is no `entry`; a function that throws is asked again once the other defaults are there (`data.lines.length` → `0`), else the field starts unset. An editable field is not computed later.
 
 ## Function-string syntax
 

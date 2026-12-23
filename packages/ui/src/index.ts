@@ -169,6 +169,8 @@ export {
   deleteByPath,
   createFormValueResolver,
   createFormData,
+  // Internal: shared with `@atscript/ui-core`.
+  logValueError,
   detectUnionVariant,
   // Internal: shared with `@atscript/vue-form`.
   markUnionVariant,
