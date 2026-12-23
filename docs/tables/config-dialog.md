@@ -11,7 +11,7 @@ table asks for new rows if it has to.
 ## Opening it
 
 `<AsTableRoot>` brings the dialog. Open it from a button of yours, with the
-tab to show; without one it opens on the tab used last:
+tab to show; without one it opens on the columns:
 
 ::: vue
 

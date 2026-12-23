@@ -168,11 +168,11 @@ Wire the toggle however your app does state. The shortcut tree already includes 
 
 Rough numbers for the published bundles (post-gzip, varies by version):
 
-- `css/all` — ~32 KB.
-- `css/form` — ~22 KB.
-- `css/table` — ~24 KB.
-- `css/wf` — ~16 KB.
-- `css/aooth` — ~12 KB.
+- `css/all` — ~37 KB.
+- `css/form` — ~12 KB.
+- `css/table` — ~34 KB.
+- `css/wf` — ~13 KB.
+- `css/aooth` — ~14 KB.
 
 Compare this against an equivalent UnoCSS-generated bundle, which typically lands around 12–18 KB because the extractor strips unused classes. The pre-built path costs you bundle size for the convenience of skipping the build.
 
