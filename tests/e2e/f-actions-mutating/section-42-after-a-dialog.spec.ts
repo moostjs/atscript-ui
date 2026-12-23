@@ -64,3 +64,18 @@ test("42.3 a double click on Delete does not open the row under the dialog", asy
   await rows.nth(1).locator("td").nth(1).dblclick();
   await expect(page).toHaveURL(/\/products\/.+\/edit/);
 });
+
+test("42.4 the rows have the focus after the last of them is deleted", async ({ page }) => {
+  await gotoTable(page, "products?sku=SKU-00031", { apiPath: "products" });
+  const rows = page.locator("table[data-as-main-table] tbody tr[id]");
+  await expect(rows).toHaveCount(1);
+  await rows.first().locator(MORE).focus();
+  await page.keyboard.press("Enter");
+  await page.locator(".as-row-actions-menu-item").filter({ hasText: "Delete" }).focus();
+  await page.keyboard.press("Enter");
+  await page.locator(".as-confirm-dialog-confirm").focus();
+  await page.keyboard.press("Enter");
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(page.locator("table[data-as-main-table] tbody")).toBeFocused();
+});

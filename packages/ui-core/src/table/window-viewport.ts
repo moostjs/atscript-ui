@@ -4,6 +4,7 @@ import { clampTopIndex } from "@atscript/ui-table";
 import type { ReactiveTableState } from "./types";
 import { createWatcher, startUnits } from "../units";
 import { createAttachment, observeSize } from "./attachment";
+import { keepRowFocus } from "./row-focus";
 import { createRafBatch } from "./raf-batch";
 
 /** What a window table's box has room for. */
@@ -177,6 +178,7 @@ export function createWindowViewport(
         unobserve();
       };
     }),
+    createAttachment(opts.wrapper, keepRowFocus),
     createAttachment(opts.pool, (node) => {
       const listeners = new AbortController();
       const { signal } = listeners;

@@ -4,6 +4,7 @@ import { DEFAULT_ROW_HEIGHT_PX } from "@atscript/ui-table";
 import type { ReactiveTableState } from "./types";
 import { createWatcher, startUnits } from "../units";
 import { createAttachment, observeSize } from "./attachment";
+import { keepRowFocus } from "./row-focus";
 
 export interface TableScrollOptions {
   /** The scroll box around the table; the header sticks to its top. */
@@ -83,6 +84,7 @@ export function createTableScroll(state: ReactiveTableState, opts: TableScrollOp
       void nextTick(countRows);
       return observeSize(node, countRows);
     }),
+    createAttachment(opts.container, keepRowFocus),
     createWatcher(opts.virtualRowHeight, countRows),
     createWatcher(opts.columns, () => void nextTick(countRows)),
   ];
