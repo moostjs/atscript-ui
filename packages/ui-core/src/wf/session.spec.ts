@@ -349,6 +349,27 @@ describe("createWfSession", () => {
     expect(result.finishedPayload.value).toBeNull();
   });
 
+  // WHY: the finish of the run before stayed next to the step of the new one, and a finish screen
+  // of the app's own still showed it.
+  it("a new run has neither the response nor the finish of the last one", async () => {
+    const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
+    const step = mockInputRequired(LoginForm, { token: "tok" });
+    mockFetch([mockFinished(), step, mockFinished(), step]);
+    const { result } = startSession({ path: "/api/wf", name: "auth/login" });
+    await flushPromises();
+    expect(result.finishedPayload.value).not.toBeNull();
+
+    const restarted = result.restart();
+    expect([result.response.value, result.finishedPayload.value]).toEqual([null, null]);
+    await restarted;
+
+    await result.submit({});
+    expect(result.finishedPayload.value).not.toBeNull();
+    await result.start();
+    expect(result.formDef.value).not.toBeNull();
+    expect([result.response.value, result.finishedPayload.value]).toEqual([null, null]);
+  });
+
   it("custom fetch override is used instead of global fetch", async () => {
     const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
     const globalSpy = vi.fn();

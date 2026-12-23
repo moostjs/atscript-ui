@@ -530,6 +530,13 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     lastPayloadJson = undefined;
   }
 
+  /** The run goes on, or a new one begins. */
+  function dropFinish(): void {
+    finished.value = false;
+    response.value = null;
+    finishedPayload.value = null;
+  }
+
   /** The run is over for this client: a finish, or an outlet pause. */
   function endRun(data: Record<string, unknown>, payload: WfFinished | null): void {
     finished.value = true;
@@ -606,7 +613,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
     formContext.value = remainingCtx;
     errors.value = (serverErrors as Record<string, string>) ?? {};
-    finished.value = false;
+    dropFinish();
     error.value = null;
   }
 
@@ -715,7 +722,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         runId++;
         diedWith = sent;
         expired.value = true;
-        finished.value = false;
+        dropFinish();
         dropForm();
       }
       if (!res.ok) {
@@ -804,7 +811,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     setToken(undefined);
     dropForm();
     expired.value = false;
-    finished.value = false;
+    dropFinish();
     error.value = null;
     // A stop before the answer: the next start sends it again.
     restartInput = input;
