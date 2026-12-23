@@ -35,7 +35,10 @@ import { createPresets } from "./presets";
 import { DEFAULT_AVAILABLE_ASPECTS } from "./preset-state";
 import { startUnits } from "../units";
 
-/** The options of a table over an endpoint. */
+/**
+ * The options of a table over an endpoint. Of the refs, replace the value: one changed in place
+ * (`pagination.value.page = 2`) shows the change and asks for nothing.
+ */
 export interface TableOptions {
   /** Default page size. */
   limit?: number;
