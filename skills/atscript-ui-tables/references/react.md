@@ -130,6 +130,7 @@ export function Pages() {
 | 10  | **`disabledReason` disables your button, not `action.disabled`** (the text of the server's rule, on every row).                                                                                                                                                                                                          |
 | 11  | **Dialogs come with `<AsTableRoot>`.** `controls={{ configDialog: null }}` leaves one out. Nothing opens the settings by itself: `table.showConfigDialog("columns")` from a button of yours.                                                                                                                             |
 | 12  | **Presets need an app name** (`<AsPresetsAppProvider app>` or `preset.app`), else they throw. `draftScope` is a string: the user's id, and another user needs another `key`.                                                                                                                                             |
+| 13  | **State inside a cell** (an input, an open detail) goes with its row, which the table knows by `@meta.id` or `rowValueFn`. Without either it stays at the place: set `rowValueFn` for `rows` of your own. A row that leaves the page loses it.                                                                           |
 
 ## A cell component
 

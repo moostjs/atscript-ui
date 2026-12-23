@@ -405,6 +405,19 @@ What has to outlast that belongs in a store of the page, by the row's key.
 
 :::
 
+::: react
+
+The state goes with its row: a row that a sort or an insert puts elsewhere
+keeps it, and its focus. The table needs to know which row is which, by
+`@meta.id` of the model or by `rowValueFn` of `<AsTableRoot>`. Without either
+the state stays at its place, and is shown with another row after a sort.
+
+A row that is gone from the page, or scrolled out of a long table, takes the
+state of its cells with it. What has to outlast that belongs in a state of the
+page, by the row's key.
+
+:::
+
 ## Worked example: status badge
 
 A reusable cell that paints a coloured pill using the `scope-good` /
