@@ -61,8 +61,9 @@ import {
 import type { AsSelectHeader } from "../components/types";
 import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
-import { asCoreEvent } from "./native-event";
+import { asCoreEvent, isInside } from "../events";
 import { useAhead, useRowsAround, type OwnRows, type RenderedRows } from "./own-rows";
+import { createRowKeys } from "./row-key";
 import { rowsOf, type AsRow, type AsTableCore, type AsTableHandle } from "./table-handle";
 import { together } from "./use-table";
 
@@ -124,6 +125,11 @@ export interface UseAsTableOptions extends AsGridOptions {
 
 /** A row as it is shown. The same object for as long as it says the same. */
 export interface AsRowView {
+  /**
+   * The `key` to render it with when its cells may have state of their own, such as an input: that
+   * of the row, wherever it stands. A row the table has no key for has that of its place.
+   */
+  key: string | number;
   /** `undefined` in a window table, while the row is loading. */
   row: AsRow | undefined;
   /** Its place on the page; in a window table, in all rows. */
@@ -139,7 +145,10 @@ export interface AsRowView {
   className: string | undefined;
   /** What `rowAttrs` gave. */
   attributes: AsRowAttributes | undefined;
-  /** In a window table: its place in the window, the `key` to render it with. */
+  /**
+   * In a window table: its place in the window. The `key` for rows with nothing but text: a scroll
+   * then changes what the elements show, and makes none.
+   */
   slot?: number;
   /** In a window table: the box cuts it off, so nothing in it is a tab stop. */
   clipped?: boolean;
@@ -242,10 +251,6 @@ export const measured = (el: Ref<HTMLElement | null>): AsMeasuredProps => ({
 const DEFAULT_MENU: ColumnMenuConfig = { sort: true, filters: true, hide: true, resetWidth: true };
 export const selectOf = (options: AsGridOptions): SelectionMode => options.select ?? "none";
 const NO_SPACERS = { top: 0, bottom: 0 };
-
-/** Not from a menu or a dialog of a cell: React sends their events to the cell too. */
-const isInside = (event: MouseEvent | KeyboardEvent) =>
-  event.currentTarget.contains(event.target as Node);
 
 const isForRow = (event: MouseEvent) => isInside(event) && !isStrayClick(asCoreEvent(event));
 
@@ -508,16 +513,19 @@ function createPageRows(
   });
 
   const keep = createKeepSame<AsRowView>((view) => view.index, ["attributes"]);
+  const keysOf = createRowKeys(state);
   function viewsOf(page: AsRow[], shown: number[]): AsRowView[] {
     const hooks = { rowClass: options.rowClass, rowAttrs: options.rowAttrs as never };
     const asks = hasRowHooks(state, hooks);
     const active = state.activeIndex.value;
+    const keys = keysOf(shown.map((index) => ({ row: page[index], place: index })));
     return keep(
-      shown.map((index) => {
+      shown.map((index, i) => {
         const row = page[index]!;
         const isSelected = () => state.isPkSelected(state.rowValueFn(row));
         const meta = asks ? resolveRowMeta(state, hooks, row, index, isSelected) : PLAIN_ROW_META;
         return {
+          key: keys[i]!,
           row,
           index,
           id: state.rowId(index),

@@ -30,7 +30,7 @@ import type { FilterExpr } from "@uniqu/core";
 import type { QuerySelection } from "@atscript/ui-core/table";
 import { useMaybeTableContext, useTableContext } from "./context";
 import { useModel } from "./model";
-import { nativeOf } from "./native-event";
+import { nativeOf } from "../events";
 import { createOwnRows, useRenderedRows, useRowsAround, viewAhead } from "./own-rows";
 import {
   coreOf,

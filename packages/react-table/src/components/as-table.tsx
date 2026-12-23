@@ -1,4 +1,11 @@
-import { useMemo, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type ComponentPropsWithRef,
+  type FocusEvent,
+  type ReactNode,
+} from "react";
 import { cx } from "../class-names";
 import {
   useAsCellComponents,
@@ -12,6 +19,9 @@ import {
   type UseAsSelectionBannerReturn,
   type UseAsTableOptions,
 } from "../hooks";
+import { isInside } from "../events";
+import { mayHaveState } from "./internal/own-cells";
+import { hasNoFocus } from "./internal/as-popover";
 import {
   SelectionBanner,
   TableColumns,
@@ -117,20 +127,50 @@ export function Table(props: { grid: AsGrid; className: string; children: ReactN
 }
 
 /** How the cells are rendered: the same object while columns and components are. */
-export function useCellRenderers(grid: AsGrid, cells: AsCells | undefined): CellRenderers {
+export function useCellRenderers(
+  grid: AsGrid,
+  { cells, renderSelectCell }: Pick<AsTableRenderProps, "cells" | "renderSelectCell">,
+): CellRenderers {
   const { columns } = useAsTableLayout(grid);
   const components = useAsCellComponents(columns);
   const custom = useStableMap(cells);
   useColumnCheck("cells", custom, columns);
+  const ownSelect = !!renderSelectCell;
   return useMemo(
     () => ({
       columns,
       custom,
       components,
       withText: ({ path }) => !custom[path] && STOCK.has(components[path]!),
+      keyed: ownSelect || columns.some((column) => mayHaveState(column, custom, components)),
     }),
-    [columns, custom, components],
+    [columns, custom, components, ownSelect],
   );
+}
+
+/**
+ * The props of a `<tbody>` whose rows may go and take the focus with them: the body has it then,
+ * so the keys go on working. For rows that are `keyed`; others stay and show something else.
+ */
+export function useBodyWithFocus<P extends ComponentPropsWithRef<"tbody">>(
+  props: P,
+  keyed: boolean,
+): P {
+  /** The body, while the focus is in it. */
+  const focused = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (keyed && focused.current && hasNoFocus()) focused.current.focus({ preventScroll: true });
+  });
+  return {
+    ...props,
+    onFocus(event: FocusEvent<HTMLElement>) {
+      if (isInside(event)) focused.current = event.currentTarget;
+    },
+    // Not told for an element that is taken away.
+    onBlur(event: FocusEvent<HTMLElement>) {
+      if (!event.currentTarget.contains(event.relatedTarget)) focused.current = null;
+    },
+  };
 }
 
 interface BodyProps extends Pick<AsTableRenderProps, "cells" | "renderSelectCell"> {
@@ -141,13 +181,13 @@ interface BodyProps extends Pick<AsTableRenderProps, "cells" | "renderSelectCell
 function Body({ grid, cells, renderSelectCell, height }: BodyProps) {
   const { select, withFiller } = useAsTableLayout(grid);
   const { rows, spaceAbove, spaceBelow, bodyProps } = useAsTableRows(grid);
-  const renderers = useCellRenderers(grid, cells);
+  const renderers = useCellRenderers(grid, { cells, renderSelectCell });
   return (
-    <tbody {...bodyProps}>
+    <tbody {...useBodyWithFocus(bodyProps, renderers.keyed)}>
       {spaceAbove > 0 && <Space height={spaceAbove} />}
       {rows.map((view) => (
         <TableRow
-          key={view.index}
+          key={renderers.keyed ? view.key : view.index}
           grid={grid}
           view={view as typeof view & { row: AsRow }}
           renderers={renderers}

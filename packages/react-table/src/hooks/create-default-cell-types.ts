@@ -7,13 +7,14 @@ import { AsCellUnion } from "../components/defaults/as-cell-union";
 import { AsRowActions } from "../components/defaults/as-row-actions";
 import { AsTableCellValue } from "../components/defaults/as-table-cell-value";
 import type { AsCellTypeComponents } from "../components/types";
+import { markOurs } from "../components/internal/own-cells";
 
 /**
  * Our component for the cells of every type, for the `types` of `<AsTableRoot>`. Make it once,
  * outside your components, and add your own: `{ ...createDefaultCellTypes(), status: Badge }`.
  */
 export function createDefaultCellTypes(): AsCellTypeComponents {
-  return {
+  const types: AsCellTypeComponents = {
     text: AsTableCellValue,
     number: AsCellNumber,
     boolean: AsTableCellValue,
@@ -27,4 +28,6 @@ export function createDefaultCellTypes(): AsCellTypeComponents {
     ref: AsTableCellValue,
     [ROW_ACTIONS_TYPE]: AsRowActions,
   };
+  markOurs(Object.values(types));
+  return types;
 }

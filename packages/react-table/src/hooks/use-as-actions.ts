@@ -16,7 +16,7 @@ import {
 } from "@atscript/ui-table";
 import { shallowRef } from "@atscript/ui-core/reactivity";
 import { useCoreState } from "./context";
-import { asCoreEvent } from "./native-event";
+import { asCoreEvent } from "../events";
 import { useView, type Plain } from "./plain";
 import type { AsRow, AsTableHandle } from "./table-handle";
 import { useLatest } from "./use-latest";

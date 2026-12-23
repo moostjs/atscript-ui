@@ -9,6 +9,7 @@ import {
   type AsRow,
   type AsRowView,
 } from "../../hooks";
+import { markOurs } from "./own-cells";
 import { AsCellDate } from "../defaults/as-cell-date";
 import { AsCellNumber } from "../defaults/as-cell-number";
 import { AsTableCellValue } from "../defaults/as-table-cell-value";
@@ -23,6 +24,8 @@ export interface CellRenderers {
   components: Readonly<Record<string, AsCellComponent>>;
   /** Whether the row works out the text of the column's cell: for the components in `STOCK`. */
   withText: (column: ColumnDef) => boolean;
+  /** A cell is the app's: a row keeps its elements wherever it goes (`view.key`). */
+  keyed: boolean;
 }
 
 /** Cells rendered as part of their row: a table has too many for a component each. */
@@ -31,6 +34,7 @@ export const STOCK: ReadonlySet<AsCellComponent> = new Set([
   AsCellNumber,
   AsCellDate,
 ]);
+markOurs(STOCK);
 
 export interface TableRowProps {
   grid: AsGrid;

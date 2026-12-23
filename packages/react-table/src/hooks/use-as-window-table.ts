@@ -14,7 +14,8 @@ import { computed, shallowRef } from "@atscript/ui-core/reactivity";
 import { DEFAULT_ROW_HEIGHT_PX } from "@atscript/ui-table";
 import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
-import { asCoreEvent } from "./native-event";
+import { asCoreEvent } from "../events";
+import { createRowKeys } from "./row-key";
 import type { AsTableHandle } from "./table-handle";
 import {
   createGrid,
@@ -47,8 +48,8 @@ export interface AsWindowGrid extends AsGrid {
 
 /**
  * Renders the rows in view of a table of any length, with elements of your own: `<AsWindowTable>`
- * without its markup. Rows are loaded as they scroll into view. The rows are to be rendered with
- * `key={view.slot}`: a scroll then changes what the elements show, and makes none.
+ * without its markup. Rows are loaded as they scroll into view. Render them with `key={view.slot}`,
+ * which reuses the elements, or with `key={view.key}` when a cell has state of its own.
  */
 export function useAsWindowTable(
   options: UseAsWindowTableOptions = {},
@@ -83,9 +84,12 @@ export function useAsWindowTable(
           peekRow: () => viewport.peekRow.value,
         });
         const keep = createKeepSame<AsRowView>((view) => view.slot, ["attributes"]);
-        const viewsOf = (slots: WindowSlot[]) =>
-          keep(
-            slots.map((slot) => ({
+        const keysOf = createRowKeys(state);
+        const viewsOf = (slots: WindowSlot[]) => {
+          const keys = keysOf(slots.map(({ row, s }) => ({ row, place: s })));
+          return keep(
+            slots.map((slot, i) => ({
+              key: keys[i]!,
               row: slot.row,
               index: slot.abs,
               id: state.rowId(slot.abs),
@@ -100,6 +104,7 @@ export function useAsWindowTable(
               failed: slot.errored,
             })),
           );
+        };
         return {
           ...window,
           selectAll: window.selectAllState,

@@ -10,7 +10,7 @@ import {
   type AsRow,
   type UseAsWindowTableOptions,
 } from "../hooks";
-import { Table, useCellRenderers, type AsTableRenderProps } from "./as-table";
+import { Table, useBodyWithFocus, useCellRenderers, type AsTableRenderProps } from "./as-table";
 import {
   SelectionBanner,
   TableColumns,
@@ -83,14 +83,14 @@ interface PoolProps extends Pick<AsTableRenderProps, "cells" | "renderSelectCell
 function Pool({ grid, cells, renderSelectCell, height }: PoolProps) {
   const { columns, select, withFiller } = useAsTableLayout(grid);
   const { rows, bodyProps } = useAsTableRows(grid);
-  const renderers = useCellRenderers(grid, cells);
+  const renderers = useCellRenderers(grid, { cells, renderSelectCell });
   const hasSelect = select !== "none";
   return (
-    <tbody {...bodyProps} className="as-window-row-pool">
+    <tbody {...useBodyWithFocus(bodyProps, renderers.keyed)} className="as-window-row-pool">
       {rows.map((view) =>
         view.row ? (
           <TableRow
-            key={view.slot}
+            key={renderers.keyed ? view.key : view.slot}
             grid={grid}
             view={view as typeof view & { row: AsRow }}
             renderers={renderers}

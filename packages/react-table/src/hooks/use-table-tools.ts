@@ -18,7 +18,7 @@ import type { CellTexts, SelectionMode } from "@atscript/ui-table";
 import { createCellTexts } from "@atscript/ui-table";
 import { computed } from "@atscript/ui-core/reactivity";
 import { useCoreState, useMaybeTableContext } from "./context";
-import { asCoreEvent } from "./native-event";
+import { asCoreEvent } from "../events";
 import { setModels, useView, type UnitView } from "./plain";
 import { coreOf, type AsRow, type AsTableHandle } from "./table-handle";
 import { useCellLocaleRefs } from "./use-cell-locale";
