@@ -94,7 +94,7 @@ export interface PositionOption {
    * `position` of `useAsField(field)`, for a component that calls both. Left out: the position
    * around the component, which is the field's below its `<AsField>` or `<AsFieldScope>`.
    */
-  position?: AsFieldPosition;
+  position?: AsFieldPosition | undefined;
 }
 
 /** The form, and the position inside `field`, which has to be that of a field with others in it. */

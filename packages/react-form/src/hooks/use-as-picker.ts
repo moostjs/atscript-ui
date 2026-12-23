@@ -22,7 +22,7 @@ export interface UseAsPickerOptions<T> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Several options can be picked: the list stays open. */
-  multiple?: boolean;
+  multiple?: boolean | undefined;
 }
 
 export interface UseAsPickerReturn<T> {

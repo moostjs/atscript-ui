@@ -26,19 +26,19 @@ export interface AsFieldShellProps extends Omit<
   /** The input. */
   children?: ReactNode;
   /** A class for the root element, next to `className`. */
-  fieldClass?: string;
+  fieldClass?: string | undefined;
   /** Leaves out the label, the description, the unset button and "Not set": the input has its own. */
-  chromeless?: boolean;
+  chromeless?: boolean | undefined;
   /** Shows the input of a field that is not set, instead of "Not set". */
-  hideEmptyPlaceholder?: boolean;
+  hideEmptyPlaceholder?: boolean | undefined;
   /** Leaves out the unset button: the input has its own. */
-  hideOptionalClear?: boolean;
+  hideOptionalClear?: boolean | undefined;
   /** Leaves out the switch between the variants of a union, for a component that shows its own. */
-  hideVariantPicker?: boolean;
+  hideVariantPicker?: boolean | undefined;
   /** Instead of the label. */
-  renderHeader?: (state: AsFieldShellState) => ReactNode;
+  renderHeader?: ((state: AsFieldShellState) => ReactNode) | undefined;
   /** Instead of the error, the hint and the "modified" of a screen reader below the input. */
-  renderStatus?: (state: AsFieldShellState) => ReactNode;
+  renderStatus?: ((state: AsFieldShellState) => ReactNode) | undefined;
   /** Below the input. */
   afterInput?: ReactNode;
 }

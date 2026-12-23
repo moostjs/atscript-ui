@@ -5,14 +5,14 @@ import { PositionContext, useAsPosition, type AsFieldPosition } from "../hooks/c
 
 export interface AsFieldScopeProps {
   /** `position` of `useAsField`, for the field whose fields are inside. Default: the one around. */
-  position?: AsFieldPosition;
+  position?: AsFieldPosition | undefined;
   /** Where the fields inside are below it, when their own paths do not say it. */
-  pathPrefix?: string;
+  pathPrefix?: string | undefined;
   /**
    * How many nesting levels the markup around the fields stands for, when it replaces the section
    * of an object (a tab, a pane): the sections inside then look as they do inside a section.
    */
-  levels?: number;
+  levels?: number | undefined;
   children?: ReactNode;
 }
 

@@ -84,6 +84,7 @@ export {
 } from "@atscript/ui";
 
 // The types the props and the hooks use
+export type { OrUndefined } from "./or-undefined";
 export type {
   ClientFactoryOptions,
   CreateFormDefOptions,

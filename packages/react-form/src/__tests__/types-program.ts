@@ -16,7 +16,8 @@ export type Refused<T> = T extends unknown
     }[keyof T]
   : never;
 
-function exportsOf(url: URL, more: URL[] = []) {
+/** `text`: of a file at `url` that is not on the disk. */
+function exportsOf(url: URL, more: URL[] = [], text?: string) {
   const file = fileURLToPath(url);
   const { sys } = ts;
   const config = ts.findConfigFile(dirname(file), (path) => sys.fileExists(path))!;
@@ -25,7 +26,18 @@ function exportsOf(url: URL, more: URL[] = []) {
     { exactOptionalPropertyTypes: true, noEmit: true },
     { ...sys, onUnRecoverableConfigFileDiagnostic: () => {} },
   )!;
-  const program = ts.createProgram([file, ...more.map((other) => fileURLToPath(other))], options);
+  const host = ts.createCompilerHost(options, true);
+  if (text !== undefined) {
+    const disk = { ...host };
+    host.fileExists = (path) => path === file || disk.fileExists(path);
+    host.readFile = (path) => (path === file ? text : disk.readFile(path));
+    host.getSourceFile = (path, ...rest) =>
+      path === file
+        ? ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
+        : disk.getSourceFile(path, ...rest);
+  }
+  const files = [file, ...more.map((other) => fileURLToPath(other))];
+  const program = ts.createProgram(files, options, host);
   const checker = program.getTypeChecker();
   const exportsAt = (at: URL) =>
     checker
@@ -37,9 +49,9 @@ function exportsOf(url: URL, more: URL[] = []) {
 }
 
 /** What each type exported by the file at `url` is under `exactOptionalPropertyTypes`. */
-export function exactTypesOf(url: URL): Record<string, string> {
-  const { checker, symbols } = exportsOf(url);
-  const flags = ts.TypeFormatFlags.InTypeAlias;
+export function exactTypesOf(url: URL, text?: string): Record<string, string> {
+  const { checker, symbols } = exportsOf(url, [], text);
+  const flags = ts.TypeFormatFlags.InTypeAlias | ts.TypeFormatFlags.NoTruncation;
   return Object.fromEntries(
     symbols.map((type) => [
       type.name,
@@ -80,6 +92,9 @@ export function vueWordsOf(url: URL): string[] {
   return [...new Set(found)];
 }
 
+const isForeign = (symbol: ts.Symbol) =>
+  !!symbol.declarations?.every((node) => /node_modules/.test(node.getSourceFile().fileName));
+
 /**
  * The types of our packages that what the module at `url` exports is made of (props, options,
  * arguments, results), and that neither it nor the modules `alsoFrom` export: an app cannot name
@@ -90,9 +105,6 @@ export function unnamedTypesOf(url: URL, alsoFrom: URL[] = []): string[] {
   const known = new Set([...symbols, ...alsoFrom.flatMap(exportsAt)]);
   const seen = new Set<ts.Type>();
   const missing = new Map<string, string>();
-
-  const isForeign = (symbol: ts.Symbol) =>
-    !!symbol.declarations?.every((node) => /node_modules/.test(node.getSourceFile().fileName));
 
   /** Notes a type that a module of ours exports, but not to the app. */
   function name(symbol: ts.Symbol | undefined, at: string) {
@@ -134,4 +146,44 @@ export function unnamedTypesOf(url: URL, alsoFrom: URL[] = []): string[] {
     visit(type, symbol.name);
   }
   return [...missing].map(([type, at]) => `${type} (${at})`).toSorted();
+}
+
+/**
+ * The optional props that take no `undefined` under `exactOptionalPropertyTypes`, of every props
+ * and options type the module at `url` exports: `UseAsTagsOptions.max`.
+ */
+export function refusedPropsOf(url: URL): string[] {
+  const { checker, symbols } = exportsOf(url);
+  const source = dirname(fileURLToPath(url));
+  const lines = symbols
+    .filter(
+      ({ name, flags, declarations }) =>
+        flags & ts.SymbolFlags.Type &&
+        /(Props|Options|Controls|Maps|Models)$/.test(name) &&
+        // Of the package itself: those of the core are the same for every framework.
+        declarations?.every((node) => node.getSourceFile().fileName.startsWith(source)),
+    )
+    .map((symbol) => {
+      const { name } = symbol;
+      const type = checker.getDeclaredTypeOfSymbol(symbol) as ts.InterfaceType;
+      const params = type.typeParameters ?? type.aliasTypeArguments ?? [];
+      const args = params.length > 0 ? `<${params.map(() => "any").join(", ")}>` : "";
+      return `export type ${name} = Refused<All.${name}${args}>;`;
+    });
+  const here = fileURLToPath(import.meta.url).replace(/\.ts$/, "");
+  const asked = new URL("./__refused.ts", url);
+  const text = [
+    `import type * as All from "./${fileURLToPath(url).split("/").at(-1)!.replace(/\.ts$/, "")}";`,
+    `import type { Refused } from "${here}";`,
+    ...lines,
+    // That the check finds one.
+    `export type Control = Refused<{ a?: string; b?: string | undefined; c: string }>;`,
+  ].join("\n");
+  const { Control, ...types } = exactTypesOf(asked, text);
+  if (Control !== '"a"') throw new Error(`The check does not work: ${Control}`);
+  return Object.entries(types)
+    .filter(([, refused]) => refused !== "never")
+    .flatMap(([name, refused]) =>
+      refused.split(" | ").map((prop) => `${name}.${prop.replaceAll('"', "")}`),
+    );
 }

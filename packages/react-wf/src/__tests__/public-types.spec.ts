@@ -2,6 +2,7 @@
 import { expect, it } from "vitest";
 import {
   exactTypesOf,
+  refusedPropsOf,
   unnamedTypesOf,
   vueWordsOf,
 } from "../../../react-form/src/__tests__/types-program";
@@ -21,4 +22,8 @@ it("the docs of what is exported do not speak of Vue", { timeout: 60_000 }, () =
 it("every type the props and the hooks use can be imported", { timeout: 60_000 }, () => {
   const form = new URL("../../../react-form/src/index.ts", import.meta.url);
   expect(unnamedTypesOf(new URL("../index.ts", import.meta.url), [form])).toEqual([]);
+});
+
+it("every optional prop and option takes `undefined`", { timeout: 60_000 }, () => {
+  expect(refusedPropsOf(new URL("../index.ts", import.meta.url))).toEqual([]);
 });

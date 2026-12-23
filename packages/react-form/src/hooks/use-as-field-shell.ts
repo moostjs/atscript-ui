@@ -7,12 +7,13 @@ import {
   type FieldShellView,
 } from "@atscript/ui-core/form";
 import type { TAsComponentProps } from "../components/types";
+import type { OrUndefined } from "../or-undefined";
 import { useAsPosition } from "./context";
 import { useTracked, useUnit } from "./use-tracked";
 
 /** What the shell of a field goes by: some of the props of its component. */
 export interface UseAsFieldShellOptions
-  extends Omit<FieldShellProps, "model">, Pick<TAsComponentProps, "isSet"> {}
+  extends OrUndefined<Omit<FieldShellProps, "model">>, Pick<TAsComponentProps, "isSet"> {}
 
 export interface UseAsFieldShellReturn extends FieldShellView {
   /** The label, and the `#2` of a row. */

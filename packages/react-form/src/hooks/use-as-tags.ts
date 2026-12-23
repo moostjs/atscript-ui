@@ -14,9 +14,9 @@ type Tag = string | number;
 
 export interface UseAsTagsOptions extends ValueProps<Tag[]> {
   /** The field of the array: whether it takes each tag once, and whether they are numbers. */
-  field?: FormFieldDef;
+  field?: FormFieldDef | undefined;
   /** The user left the input, or removed a tag without being in it. */
-  onBlur?: () => void;
+  onBlur?: (() => void) | undefined;
 }
 
 export interface UseAsTagsReturn {

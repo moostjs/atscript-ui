@@ -11,15 +11,15 @@ export interface AsPickerPopupProps {
   anchorRef: RefObject<HTMLElement | null>;
   /** The input: it keeps the focus while the list opens, and has it again after Escape in the list. */
   inputRef: RefObject<HTMLElement | null>;
-  className?: string;
+  className?: string | undefined;
   /** Which side of a list wider than the input lines up with it. Default `"center"`. */
-  align?: "start" | "center" | "end";
+  align?: "start" | "center" | "end" | undefined;
   /**
    * The element to put the popup at the end of, for an input in a box that cuts off what is
    * larger. Left out, the popup is in the page where the input is: then it lies above a dialog the
    * input is in and scrolls there, and Tab goes from the input to the buttons below the list.
    */
-  container?: HTMLElement | null;
+  container?: HTMLElement | null | undefined;
   children: ReactNode;
 }
 
@@ -36,7 +36,7 @@ export function AsPickerPopup(props: AsPickerPopupProps) {
   // While it is open, the dialog around it leaves Tab to it.
   useEffect(() => {
     const input = inputRef.current;
-    if (!open || !input) return;
+    if (!open || !input) return undefined;
     input.addEventListener("keydown", keepTabInDialog);
     return () => input.removeEventListener("keydown", keepTabInDialog);
   }, [open, inputRef]);
