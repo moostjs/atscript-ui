@@ -104,6 +104,8 @@ export interface FieldModelEnvironment extends ValueHelpEnvironment {
   locale: () => string | undefined;
   /** Leaves out the title of the root field. */
   hideRootTitle?: boolean;
+  /** Gets what a `@ui.form.fn.value` of the field throws. Default: the console. */
+  onError?: (error: unknown) => void;
 }
 
 /** The props of a field's component that never change. */
@@ -639,9 +641,21 @@ export function createFieldModel(
 
     // ── Computed derived fields ────────────────────────────────
     if (isComputedField(props.field)) {
-      const value = computed(() =>
-        unref(readonly) ? computedValueOf(props.field, fs.value) : undefined,
-      );
+      // A function that throws leaves the value as it is: the data may not be what it expects yet.
+      const value = computed(() => {
+        try {
+          return unref(readonly) ? computedValueOf(props.field, fs.value) : undefined;
+        } catch (error) {
+          if (env.onError) env.onError(error);
+          else {
+            console.error(
+              `[atscript-ui] The computed value of the field "${absolutePath.value}" threw.`,
+              error,
+            );
+          }
+          return undefined;
+        }
+      });
       const written = ref(false);
       unwritten = computed(() => (written.value ? undefined : value.value));
       derive = () => {

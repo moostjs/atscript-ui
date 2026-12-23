@@ -8,6 +8,7 @@ import {
 } from "@atscript/ui-core/form";
 import {
   computed,
+  getCurrentInstance,
   inject,
   onBeforeUpdate,
   onScopeDispose,
@@ -54,12 +55,16 @@ const handle = {
   errors: inject(ERRORS_KEY, undefined),
   dismissError: inject(DISMISS_EXTERNAL_AT_KEY, undefined),
 };
+const instance = getCurrentInstance()!;
+const { errorHandler } = instance.appContext.config;
 const env = {
   ...useValueHelpEnvironment(),
   id: `as-field-${useId()}`,
   level: inject(LEVEL_KEY, ROOT_LEVEL).value,
   locale: useLocaleOr(),
   hideRootTitle: inject(HIDE_ROOT_TITLE_KEY, false),
+  onError:
+    errorHandler && ((error: unknown) => errorHandler(error, instance.proxy, "@ui.form.fn.value")),
 };
 const create = (before?: FieldModelState) => createFieldModel(handle, position, props, env, before);
 
