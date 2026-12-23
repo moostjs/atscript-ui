@@ -85,6 +85,7 @@ export {
 export {
   clearKeepingFocus,
   createBusyFocus,
+  enterInOpenList,
   focusFirstAfter,
   focusNewFocusableAfter,
   focusQuietly,

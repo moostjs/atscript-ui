@@ -100,6 +100,10 @@ export interface ValueHelpEnvironment {
  * searches it as the text and the scope change, and follows the locale.
  */
 export interface ValueHelp extends UseAsValueHelpReturn, Unit {
+  /** Whether `results` are not those of `searchText` yet: it waits to be searched for, or is. */
+  pending: ComputedRef<boolean>;
+  /** Searches for `searchText` at once, unless it did: also again, after a search that failed. */
+  searchNow: () => void;
   start: (options?: ValueHelpStart) => () => void;
 }
 
@@ -153,6 +157,9 @@ export function createValueHelp(
   const searchText = ref("");
   const results: ShallowRef<Record<string, unknown>[]> = shallowRef([]);
   const searching = ref(false);
+  /** The text `results` are for; `undefined` before the first ones. */
+  const searchedText = ref<string>();
+  const pending = computed(() => searching.value || searchText.value !== searchedText.value);
 
   /** The text whose search waits for the typing to end. */
   let waiting: string | undefined;
@@ -219,15 +226,24 @@ export function createValueHelp(
         // selects what the binding needs (the committed field, its columns and fill targets)
         filter: searchScope.value.filter,
       });
-      if (mine === searchSeq) results.value = result.items;
+      if (mine !== searchSeq) return;
+      results.value = result.items;
+      searchedText.value = text;
     } catch {
       if (mine !== searchSeq) return;
       results.value = [];
+      searchedText.value = text;
       // Not an answer: the next open or search asks again.
       lastSearchedText = undefined;
     } finally {
       if (mine === searchSeq) searching.value = false;
     }
+  }
+
+  function searchNow() {
+    clearTimeout(debounceTimer);
+    waiting = undefined;
+    void doSearch(searchText.value);
   }
 
   const localeKey = createUiLocaleKey(env.texts);
@@ -326,6 +342,8 @@ export function createValueHelp(
     searchText,
     results,
     searching,
+    pending,
+    searchNow,
     kickoff,
     selectItem,
     clear,

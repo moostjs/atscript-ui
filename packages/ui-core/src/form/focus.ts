@@ -252,6 +252,29 @@ export function ignoreHeldEnter(event: KeyboardEvent): void {
   if (event.repeat && event.key === "Enter") event.preventDefault();
 }
 
+/**
+ * For the `keydown` in the input of a list, in the capture phase: before the list itself, which
+ * picks the marked option with Enter. While the list is `open`, Enter does not submit the form;
+ * while its options are not those of the typed text yet (`pending`), it does not get to the list.
+ * Returns whether it is such an Enter.
+ */
+export function enterInOpenList(
+  event: KeyboardEvent,
+  { open, pending = false }: { open: boolean; pending?: boolean },
+): boolean {
+  if (event.key !== "Enter" || !open) return false;
+  // A button next to the input keeps its Enter.
+  if ((event.target as Element).tagName !== "INPUT") return false;
+  // An input method confirms its text with it. Safari tells by the `keyCode` alone.
+  if (event.isComposing || event.keyCode === 229) {
+    event.stopPropagation();
+    return false;
+  }
+  event.preventDefault();
+  if (pending) event.stopPropagation();
+  return true;
+}
+
 const isPress = ({ key }: KeyboardEvent) => key === "Enter" || key === " ";
 
 let ignoringEnter: AbortController | undefined;

@@ -12,6 +12,7 @@ import {
 } from "@atscript/ui";
 import {
   createControlUse,
+  enterInOpenList,
   isQuietFocus,
   keepTabInDialog,
   pressKeepingFocus,
@@ -169,7 +170,12 @@ const { t } = useAsTexts();
         :name="name"
         class="as-multi-select-root"
       >
-        <ComboboxAnchor ref="anchorRef" class="as-multi-select-anchor" @click="open = true">
+        <ComboboxAnchor
+          ref="anchorRef"
+          class="as-multi-select-anchor"
+          @click="open = true"
+          @keydown.capture="enterInOpenList($event, { open })"
+        >
           <span v-for="(opt, i) in selectedOptions" :key="optKey(opt)" class="as-multi-select-chip">
             <span class="as-multi-select-chip-label">{{ optLabel(opt) }}</span>
             <!-- Not a stop of Tab, as those of tags: the list, which Tab opens, takes an option back. -->

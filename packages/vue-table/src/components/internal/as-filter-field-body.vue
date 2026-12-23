@@ -9,7 +9,7 @@ import {
   ComboboxContent,
   ComboboxViewport,
 } from "reka-ui";
-import { keepTabInDialog } from "@atscript/ui-core/form";
+import { enterInOpenList, keepTabInDialog } from "@atscript/ui-core/form";
 import { createFilterField } from "@atscript/ui-core/table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableContext, useTableEnv } from "../../composables/use-table-state";
@@ -35,6 +35,7 @@ const {
   chips,
   search,
   setSearch,
+  pending,
   commitTyped,
   removeChip,
   removeLast,
@@ -90,6 +91,13 @@ function onSearchInput(event: Event) {
 function onPickerFocus() {
   openPicker();
   scrollChipsToEnd();
+}
+
+// Before Reka, which would pick a row of an earlier text: until the rows are those of the typed
+// text, Enter takes the text itself.
+function onKeydownFirst(event: KeyboardEvent) {
+  const early = pending.value;
+  if (enterInOpenList(event, { open: open.value, pending: early }) && early) commitTyped();
 }
 
 const dropdownBodyEl = ref<HTMLElement | null>(null);
@@ -154,7 +162,7 @@ function onBackspace(event: KeyboardEvent) {
         as-child
       >
         <ComboboxAnchor as-child>
-          <div class="as-filter-field-input" @click="openPicker">
+          <div class="as-filter-field-input" @click="openPicker" @keydown.capture="onKeydownFirst">
             <div ref="chipsScrollEl" class="as-filter-field-chips">
               <span v-for="chip in chips" :key="chip.key" class="as-filter-field-chip">
                 {{ chip.label }}

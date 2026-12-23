@@ -47,6 +47,8 @@ export interface FilterField extends Unit {
   /** The typed text; set it with `setSearch`. A pick empties it, and the dropdown stays as it is. */
   search: Ref<string>;
   setSearch: (text: string) => void;
+  /** Whether `rows` are not those of the typed text yet: it waits to be searched for, or is. */
+  pending: ComputedRef<boolean>;
   /** Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`); `false` when it is none. */
   commitTyped: () => boolean;
   removeChip: (chip: FilterChip) => void;
@@ -120,9 +122,15 @@ export function createFilterField(
   /** The text a pick has taken out of the input: the dropdown goes on listing its matches. */
   const picking = ref("");
   const listedFor = () => search.value || picking.value;
-  const searchServer = debounce(() => {
-    void (distinct ?? dictionary)?.search(listedFor());
-  }, SEARCH_DEBOUNCE_MS);
+  /** The text the server's rows are for. */
+  const answeredText = ref("");
+  let searches = 0;
+  async function ask(text: string) {
+    const mine = ++searches;
+    await (distinct ?? dictionary)?.search(text);
+    if (mine === searches) answeredText.value = text;
+  }
+  const searchServer = debounce(() => void ask(listedFor()), SEARCH_DEBOUNCE_MS);
   function setSearch(text: string) {
     search.value = text;
     picking.value = "";
@@ -160,7 +168,7 @@ export function createFilterField(
         (isOpen) => {
           if (!isOpen || !picking.value) return;
           picking.value = "";
-          void dictionary?.search("");
+          if (dictionary) void ask("");
         },
         { flush: "sync" },
       ),
@@ -169,7 +177,7 @@ export function createFilterField(
   if (distinct) {
     units.push(
       createWatcher(open, (isOpen) => {
-        if (isOpen) void distinct.search(search.value);
+        if (isOpen) void ask(search.value);
       }),
     );
   }
@@ -202,6 +210,7 @@ export function createFilterField(
     chips,
     search,
     setSearch,
+    pending: computed(() => serverSearch && listedFor() !== answeredText.value),
     commitTyped() {
       const parsed = parseColumnFilterInput(search.value, pickerColumn());
       if (!parsed) return false;

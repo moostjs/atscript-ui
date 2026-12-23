@@ -546,6 +546,9 @@ Keys in the field: the arrows walk its dropdown and <kbd>Enter</kbd> picks,
 <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Backspace</kbd> every chip (the dropdown's
 **Reset**), <kbd>F4</kbd> opens the filter dialog (its **See all**).
 <kbd>Tab</kbd> closes the dropdown and goes to the next field.
+<kbd>Enter</kbd> picks a value only when the dropdown shows the ones for the
+typed text. Where the server searches them and has not answered yet, the typed
+text itself becomes the condition, as it does when no value matches.
 
 ### `<AsFilterDialog>` — per-column condition builder
 

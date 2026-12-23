@@ -184,7 +184,8 @@ sizes: string[]                             // explicit tag (same renderer)
 ```
 
 The × of a selected value is no Tab stop. With the keyboard, Tab to the field
-opens the list, and Enter on a selected option takes it back.
+opens the list, and Enter on a selected option takes it back. While the list
+is open Enter does not submit the form, also when no option matches.
 
 Value model is the array itself (`T[]`) — no wrapping, no positional
 sentinel. Swap the default `AsMultiSelect` through the `types` map
