@@ -17,7 +17,7 @@ export interface UseAsPickerOptions<T> {
   items: readonly T[];
   getKey: (item: T) => string;
   isSelected: (item: T) => boolean;
-  /** An option was clicked, or Enter pressed on the marked one. */
+  /** An option was clicked, or Enter pressed on the one the user marked. */
   onPick: (item: T) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -71,8 +71,10 @@ type Mark = { key: string } | "selected" | "first";
 /**
  * The keyboard and the ARIA of a text input with a list of options below it (a combobox),
  * without markup. The arrows open the list and move the mark in it, Home and End go to its ends,
- * Enter picks the marked option. An open list marks the selected option, else the first. While it
- * is open, Enter never submits the form.
+ * Enter picks the marked option. An open list marks the selected option; when there is none it
+ * marks no option, with `multiple` the first. Until the user types or moves the mark, Enter
+ * changes nothing in a list of one value: it closes the one that marks the selected option. While
+ * the list is open, Enter never submits the form.
  *
  * What it does not do: filter the options, place the list and close it on a press outside. Our
  * pickers use a Radix popover for the last two.
@@ -94,7 +96,8 @@ export function useAsPicker<T>(options: UseAsPickerOptions<T>): UseAsPickerRetur
   if (open && items.length > 0) {
     if (typeof mark === "object") marked = items.findIndex((item) => getKey(item) === mark.key);
     else if (mark === "selected") marked = items.findIndex(isSelected);
-    marked = Math.max(marked, 0);
+    // Of one value, the first is no choice yet: Enter would write it over the value.
+    if (mark !== "selected" || multiple) marked = Math.max(marked, 0);
   }
   const optionId = (index: number) => `${id}-${index}`;
 
@@ -120,7 +123,7 @@ export function useAsPicker<T>(options: UseAsPickerOptions<T>): UseAsPickerRetur
         options.onEnter?.();
         return;
       }
-      onPick(items[marked]!);
+      if (multiple || mark !== "selected") onPick(items[marked]!);
       if (!multiple) onOpenChange(false);
       return;
     }

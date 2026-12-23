@@ -97,6 +97,23 @@ describe("computed fields before the form starts", () => {
     expect(form.patch!.changes.value.map((change) => change.path)).toEqual(["sum"]);
   });
 
+  // WHY: a record without the computed values counted as edited, so the next one was compared with
+  // it, and a save sent the version of the one before.
+  it("are no edit of the user's: another record is loaded as in a form without edits", () => {
+    const row = { price: 3, quantity: 4, lines: [], payment: { card: "1", fee: "" } };
+    const { form, data, field } = invoice(row, true);
+    form.start();
+    field("sum").start();
+    field("total").start();
+    expect(form.patch!.isDirty.value).toBe(true);
+    data.value = { ...row, price: 5 };
+    expect(form.patch!.isDirty.value).toBe(false);
+    // An edit is one.
+    data.value.quantity = 7;
+    data.value = { ...row, price: 6 };
+    expect(form.patch!.changes.value.map((change) => change.path)).toEqual(["price"]);
+  });
+
   it("a form without any shows its data itself", () => {
     const { def, formData } = createAsFormDef(PlainInvoiceForm);
     const form = createForm({ def: () => def, formData: () => formData }, { texts });

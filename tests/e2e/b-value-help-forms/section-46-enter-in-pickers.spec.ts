@@ -51,6 +51,55 @@ test.describe("Section 46 — Enter in pickers", () => {
     expect(await submits()).toBe(1);
   });
 
+  test("Tab into a filled reference marks its row, or none, and Enter changes nothing", async ({
+    page,
+  }) => {
+    await page.goto("/forms-demo/value-help");
+    await page.waitForLoadState("networkidle");
+    const submits = await countSubmits(page);
+    const preview = page.getByTestId("value-help-preview");
+    const field = (label: string) =>
+      page.getByTestId("value-help-form").locator(".as-default-field", {
+        has: page.locator(".as-field-label", { hasText: new RegExp(`^${label}$`) }),
+      });
+    const attribute = field("Attribute").locator("select");
+    const items = page.locator(".as-ref-item");
+    const marked = page.locator(".as-ref-item[data-highlighted]");
+    await field("Value").locator(".as-ref-input").click();
+    await items.filter({ hasText: "Small" }).click();
+    await expect(preview).toContainText('"value": "S"');
+    // Not the pick's any more: another pick would write it again.
+    await field("Value label").locator("input").fill("my own");
+
+    await attribute.focus();
+    await page.keyboard.press("Tab");
+    await expect(marked).toContainText("Small");
+    // The first one is another row.
+    await expect(items.first()).not.toContainText("Small");
+    await page.keyboard.press("Enter");
+    await expect(items).toHaveCount(0);
+    await expect(preview).toContainText('"value": "S"');
+    await expect(preview).toContainText('"valueLabel": "my own"');
+    expect(await submits()).toBe(0);
+    await page.keyboard.press("Enter");
+    expect(await submits()).toBe(1);
+
+    // The colours have no such value.
+    await attribute.selectOption("color");
+    await attribute.focus();
+    await page.keyboard.press("Tab");
+    await expect(items).toHaveCount(4);
+    await expect(marked).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(items).toHaveCount(4);
+    await expect(preview).toContainText('"value": "S"');
+    expect(await submits()).toBe(1);
+    await page.keyboard.press("ArrowDown");
+    await expect(items.first()).toHaveAttribute("data-highlighted", "");
+    await page.keyboard.press("Enter");
+    await expect(preview).not.toContainText('"value": "S"');
+  });
+
   test("a multiselect without a match does not submit", async ({ page }) => {
     await page.goto("/forms-demo/array-showcase");
     await page.waitForLoadState("networkidle");

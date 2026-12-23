@@ -9,7 +9,7 @@ import { createDataFromAnnotatedType, detectDiscriminator } from "@atscript/type
 import type { FormDef, FormFieldDef, FormUnionVariant } from "./types";
 import { isArrayField, isObjectField, isTupleField, isUnionField } from "./types";
 import { META_DEFAULT, UI_FORM_FN_VALUE } from "../shared/annotation-keys";
-import { resolveFieldProp } from "../shared/field-resolver";
+import { hasFieldMeta, resolveFieldProp } from "../shared/field-resolver";
 import { isExactNumberText } from "../shared/exact-number";
 import { isValueHelpPicker } from "../value-help/extract-ref";
 import { isDbDefaulted, soleValueMember, unwritable } from "./db-column";
@@ -124,6 +124,13 @@ export function deleteByPath(obj: Record<string, unknown>, path: string): void {
 
 // ── createFormData ──────────────────────────────────────────
 
+/** The data path of one of the walk below, whose paths in a tuple at the root start with a dot (`.0`). */
+const pathOf = (walked: string) => (walked.startsWith(".") ? walked.slice(1) : walked);
+
+/** Whether the walk below takes `value` as a default of `prop`. */
+const isValueOf = (prop: TAtscriptAnnotatedType, value: unknown): boolean =>
+  prop.validator({ unknownProps: "ignore" }).validate(value, true);
+
 function parseStaticDefault(raw: unknown, prop: TAtscriptAnnotatedType): unknown {
   if (typeof raw !== "string") return raw;
   // A text value is kept as written (a decimal's `"12.50"` stays `"12.50"`).
@@ -136,22 +143,34 @@ function parseStaticDefault(raw: unknown, prop: TAtscriptAnnotatedType): unknown
   }
 }
 
-/** Value resolver function type — created once per form, reused across calls. */
-export type TFormValueResolver = (prop: TAtscriptAnnotatedType, path: string) => unknown;
+/**
+ * Value resolver function type — created once per form, reused across calls. `built`: the new
+ * data so far, when a function that threw without it is asked again.
+ */
+export type TFormValueResolver = (
+  prop: TAtscriptAnnotatedType,
+  path: string,
+  built?: Record<string, unknown>,
+) => unknown;
 
 /** Cached default resolver — reused when no resolver is provided. */
 const defaultValueResolver: TFormValueResolver = createFormValueResolver();
 
+/**
+ * What `createFormData` starts the fields with: `@ui.form.fn.value`, else `@meta.default`.
+ * `data`: what the functions read, the form's data for a value added to it. Left out, for a new
+ * form, there is none, and a function that throws for that is asked again with the new data.
+ */
 export function createFormValueResolver(
-  data: Record<string, unknown> = {},
+  data?: Record<string, unknown>,
   context: Record<string, unknown> = {},
 ): TFormValueResolver {
-  return (prop, _path) => {
+  return (prop, _path, built = {}) => {
     return resolveFieldProp(
       prop,
       UI_FORM_FN_VALUE,
       META_DEFAULT,
-      { v: undefined, data, context, entry: undefined },
+      { v: undefined, data: data ?? built, context, entry: undefined },
       { transform: (raw) => parseStaticDefault(raw, prop) },
     );
   };
@@ -179,6 +198,15 @@ function primitiveInitFallback(prop: TAtscriptAnnotatedType): unknown {
   return isExactNumberText(prop) ? "0" : undefined;
 }
 
+/**
+ * Tells the console which field's `@ui.form.fn.value` threw.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function logValueError(error: unknown, path: string): void {
+  console.error(`[atscript-ui] The @ui.form.fn.value of the field "${path}" threw.`, error);
+}
+
 export function createFormData<T extends TAtscriptAnnotatedType>(
   type: T,
   resolver?: TFormValueResolver,
@@ -189,6 +217,13 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
      * time input starts unset, as such a property does.
      */
     added?: boolean;
+    /**
+     * Gets what the `@ui.form.fn.value` of the field at `path` threw, once per field; the field
+     * starts unset. Default: the console.
+     *
+     * @internal Shared with `@atscript/ui-core`.
+     */
+    onError?: (error: unknown, path: string, prop: TAtscriptAnnotatedType) => void;
   },
 ): { value: TAtscriptDataType<T> } {
   const resolve = resolver ?? defaultValueResolver;
@@ -206,15 +241,27 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
   const startEmpty = new Map<string, { prop: TAtscriptAnnotatedType; empty: null | undefined }>();
   if (opts?.added && isDateInput(type)) startEmpty.set("", { prop: type, empty: undefined });
   const unset: string[] = [];
+  // What threw, by path.
+  const failed = new Map<string, { prop: TAtscriptAnnotatedType; error: unknown }>();
   // Paths of the tuples and unions of several types built here.
   const ambiguous: string[] = [];
   const filledAt = (path: string) =>
     !ambiguous.some((a) => a === "" || path === a || path.startsWith(`${a}.`));
   let value = createDataFromAnnotatedType(type, {
     mode: (prop, path) => {
-      const resolved = resolve(prop, path);
-      if (resolved !== undefined) return resolved;
       const kind = prop.type.kind;
+      let resolved: unknown;
+      try {
+        resolved = resolve(prop, path);
+      } catch (error) {
+        if (!hasFieldMeta(prop, UI_FORM_FN_VALUE)) throw error;
+        // Not of a value that stays unset anyway.
+        if (unset.some((p) => path === p || path.startsWith(`${p}.`))) return undefined;
+        failed.set(path, { prop, error });
+        // `type` itself has to be there, a scalar aside that a form adds.
+        if (path || (opts?.added && kind === "")) unset.push(path);
+      }
+      if (resolved !== undefined) return resolved;
       const start = startEmpty.get(path);
       if (start?.prop === prop) {
         if (start.empty === null) return null;
@@ -257,13 +304,31 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
   }
   const data = { value: value as TAtscriptDataType<T> };
   // Unset: an object's property is removed, a tuple's position holds `undefined`.
-  // The walk's paths below a tuple at the root start with a dot (`.0`).
   for (const walked of unset) {
-    const path = walked.startsWith(".") ? walked.slice(1) : walked;
+    const path = pathOf(walked);
     const parent = getByPath(data, path.slice(0, Math.max(path.lastIndexOf("."), 0)));
     if (Array.isArray(parent)) setByPath(data, path, undefined);
     else deleteByPath(data, path);
   }
+  // Those that threw, now that there is data to read: again while one of them got its value, as
+  // the next may read that one.
+  for (let left = 0; left !== failed.size;) {
+    left = failed.size;
+    for (const [path, failure] of failed) {
+      const { prop } = failure;
+      try {
+        const resolved = resolve(prop, path, data.value as Record<string, unknown>);
+        failed.delete(path);
+        if (resolved !== undefined && isValueOf(prop, resolved)) {
+          setByPath(data, pathOf(path), resolved);
+        }
+      } catch (error) {
+        failure.error = error;
+      }
+    }
+  }
+  const tell = opts?.onError ?? logValueError;
+  for (const [path, { prop, error }] of failed) tell(error, pathOf(path), prop);
   return data;
 }
 

@@ -328,7 +328,7 @@ function buildUnionVariants(type: TAtscriptAnnotatedType): FormUnionVariant[];
 
 ### `createFormData(type, resolver?, opts?)` {#createformdata-type-resolver}
 
-Creates the wrapped data container `{ value: domainData }` populated from atscript defaults and `@meta.default`. The optional `resolver` (`TFormValueResolver`) overrides the per-field defaulting strategy.
+Creates the wrapped data container `{ value: domainData }` populated from atscript defaults and `@meta.default`. The optional `resolver` (`TFormValueResolver`) overrides the per-field defaulting strategy. A field whose `@ui.form.fn.value` throws is left unset, and the console names it; see [Scope passed to every function](/forms/dynamic-fields#scope-passed-to-every-function).
 
 A scalar property of an object in `type` that the form renders as a value-help picker (`@db.rel.FK`, `@ui.valueHelp`) is left unset unless the resolver gives it a value — a plain field's `0` / `""` is no valid key. `type` itself, array items, tuple positions and union-typed fields keep their structural value. See [References — in a new form](/forms/references#in-a-new-form).
 
@@ -346,10 +346,14 @@ function createFormData<T extends TAtscriptAnnotatedType>(
 
 ### `createFormValueResolver(data?, context?)`
 
-Returns a value resolver that reads `@meta.default` or `@ui.form.fn.value`, given a scope.
+Returns a value resolver that reads `@meta.default` or `@ui.form.fn.value`, given a scope. Pass `data` for a value added to a form: its data. Leave it out for a new form: `createFormData` then asks a function that threw again, with the new data (`built`).
 
 ```typescript
-type TFormValueResolver = (prop: TAtscriptAnnotatedType, path: string) => unknown;
+type TFormValueResolver = (
+  prop: TAtscriptAnnotatedType,
+  path: string,
+  built?: Record<string, unknown>,
+) => unknown;
 
 function createFormValueResolver(
   data?: Record<string, unknown>,

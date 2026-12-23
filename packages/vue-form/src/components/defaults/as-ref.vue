@@ -16,6 +16,7 @@ import { useFieldScope, useFormHandle } from "../../composables/use-form-context
 import type { TAsComponentProps, TAsRefSlotProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import AsInputControl from "../internal/as-input-control.vue";
+import AsListMark from "../internal/as-list-mark.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 
 const props = defineProps<TAsComponentProps>();
@@ -119,6 +120,7 @@ const { t } = useAsTexts();
                 :key="rowKey(item)"
                 :value="rowKey(item)"
                 class="as-ref-item"
+                @pointermove="picker.onMove"
                 @select="pickRow(item)"
               >
                 <span class="as-ref-item-id">{{ rowCode(item) }}</span>
@@ -134,6 +136,7 @@ const { t } = useAsTexts();
           </ComboboxViewport>
           <slot name="list-end" v-bind="slotProps()" />
         </ComboboxContent>
+        <AsListMark :untouched="picker.untouched.value" />
         <!-- The field's value for a native form, as every other control carries it (the
              combobox's own value is the selected row's key). After the visible input. -->
         <input

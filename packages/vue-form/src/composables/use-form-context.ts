@@ -29,9 +29,20 @@ export function useFormHandle(): MaybeFormHandle {
     optional: inject(FORM_OPTIONAL_KEY, undefined),
     // Absent when `track-changes` is off: `useAsFormPatch()` would throw.
     patch: inject(FORM_PATCH_KEY, undefined),
+    onError: useErrorHandler(),
     t: useAsTexts().t,
     modelT: useAsModelTexts(),
   };
+}
+
+/** The app's error handler, if it has one, for what a `@ui.form.fn.value` throws. */
+export function useErrorHandler(): FormHandle["onError"] {
+  const instance = getCurrentInstance();
+  const handler = instance?.appContext.config.errorHandler;
+  return (
+    handler &&
+    ((error, path) => handler(error, instance.proxy, `@ui.form.fn.value of the field "${path}"`))
+  );
 }
 
 /** The caller's position in the form's tree. */

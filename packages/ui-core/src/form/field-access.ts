@@ -9,6 +9,7 @@ import {
 } from "@atscript/ui";
 import { computed, unref, type ComputedRef } from "../reactivity";
 import type { FieldScope, FormHandle } from "./context";
+import { defaultErrors } from "./derived-values";
 
 /** The path segment of a row that left its array. Nothing is there, and nothing is written there. */
 export const LEFT_ROW = "-1";
@@ -40,8 +41,9 @@ export interface FieldAccess {
    * (`added`). `needsValue`: only the value shows what was added — an
    * optional field switched on, an optional union's variant, an array's
    * union item (its variant is read off the value) — so a date keeps its `0`.
+   * `at`: where the value goes, for what a function throws.
    */
-  emptyValueOf: (type: TAtscriptAnnotatedType, needsValue?: boolean) => unknown;
+  emptyValueOf: (type: TAtscriptAnnotatedType, at: string, needsValue?: boolean) => unknown;
   /** The scope a `@ui.form.fn.*` runs in, for the value `v`. */
   buildScope: (v?: unknown, entry?: TFieldEvaluated) => TFnScope;
 }
@@ -63,12 +65,13 @@ export function createFieldAccess(form: FormHandle, scope: FieldScope): FieldAcc
     setByPath(path, value) {
       if (!isInLeftRow(path)) _setByPath(rootFormData(), path, value);
     },
-    emptyValueOf(type, needsValue = false) {
+    emptyValueOf(type, at, needsValue = false) {
       const resolver = createFormValueResolver(
-        rootFormData().value as Record<string, unknown>,
+        (rootFormData().value ?? {}) as Record<string, unknown>,
         formContext.value,
       );
-      return createFormData(type, resolver, { added: !needsValue }).value;
+      const onError = defaultErrors(form.onError, at);
+      return createFormData(type, resolver, { added: !needsValue, onError }).value;
     },
     // `t`: the app's texts (fns translate with it; their text results too).
     buildScope: (v, entry) => ({

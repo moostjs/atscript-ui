@@ -1,5 +1,5 @@
 import type { FormFieldDef, FormTupleFieldDef } from "@atscript/ui";
-import { getFieldMeta, META_LABEL } from "@atscript/ui";
+import { getFieldMeta, joinPath, META_LABEL } from "@atscript/ui";
 import {
   computed,
   toValue,
@@ -66,7 +66,7 @@ export function createTupleField(
     const tail = getByPath(pathPrefix.value) as unknown[];
     if (tail.length >= itemFields.length) return;
     for (let i = tail.length; i < itemFields.length; i++) {
-      tail.push(emptyValueOf(itemsOf()[i]!.prop));
+      tail.push(emptyValueOf(itemsOf()[i]!.prop, joinPath(pathPrefix.value, `${i}`)));
     }
     form.change("array-add", pathPrefix.value, tail);
   }

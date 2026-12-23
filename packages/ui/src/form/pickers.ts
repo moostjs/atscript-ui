@@ -4,7 +4,8 @@ import type { FormArrayFieldDef, TFormEntryOptions } from "./types";
 
 /**
  * Where a key moves the mark in a list of `count` options, from the one at `at`: the arrows by
- * one, Home and End to the ends, and it stops there. `undefined` for a key that does not move it.
+ * one, Home and End to the ends, and it stops there; with none marked (`-1`) ArrowUp goes to the
+ * last. `undefined` for a key that does not move it.
  */
 export function moveInList(key: string, at: number, count: number): number | undefined {
   const last = count - 1;
@@ -13,7 +14,7 @@ export function moveInList(key: string, at: number, count: number): number | und
     case "ArrowDown":
       return Math.min(at + 1, last);
     case "ArrowUp":
-      return Math.max(at - 1, 0);
+      return at < 0 ? last : Math.max(at - 1, 0);
     case "Home":
       return 0;
     case "End":

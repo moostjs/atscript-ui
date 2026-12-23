@@ -140,7 +140,7 @@ const current = getByPath(formData, "address.street"); // unwraps `.value` autom
 setByPath(formData, "contacts.0.email", "new@example.com");
 ```
 
-`createFormValueResolver(data, context)` returns a `(prop, path) => unknown` resolver suited to `createFormData(type, resolver)` — it folds `@ui.form.fn.value` (when ui-fns is installed) and `@meta.default` so new wrappers start with their declared defaults.
+`createFormValueResolver(data, context)` returns a `(prop, path) => unknown` resolver suited to `createFormData(type, resolver)` — it folds `@ui.form.fn.value` (when ui-fns is installed) and `@meta.default` so new wrappers start with their declared defaults. New form: `createFormValueResolver(undefined, context)`, so that a function that throws without data is asked again with the new data.
 
 ## Default type map
 
