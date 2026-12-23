@@ -472,7 +472,7 @@ export function Actions() {
       key={action.name}
       disabled={!!action.disabledReason || isRunning(action)}
       title={action.disabledReason}
-      onClick={(event) => void trigger(action, event.nativeEvent)}
+      onClick={(event) => void trigger(action, event)}
     >
       {action.label}
     </button>
@@ -484,7 +484,7 @@ Everywhere else there is `trigger` of the table:
 
 ```ts fragment
 // A row's action: its identifier is built from the row.
-await table.actions.trigger(action, { row, event: event.nativeEvent });
+await table.actions.trigger(action, { row, event });
 // Without options: the current selection.
 await table.actions.trigger(action);
 ```

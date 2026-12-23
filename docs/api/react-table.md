@@ -312,7 +312,7 @@ What it tells you:
 | `onFieldsDropped`     | `(report)`: [fields the user may not read](/tables/hidden-fields#the-report)                                            |
 | `onSelectionReset`    | `({ reason })`: [the selection of all matching rows](/tables/select-all-matching#when-it-is-dropped) was dropped        |
 
-The events are native ones (`event.nativeEvent` of React).
+`event` is React's, as in `onRowClick`: an `AsTableEvent`, of the mouse or of a key.
 
 ### `AsTableHandle`
 
@@ -528,7 +528,6 @@ interface UseAsSelectionBannerReturn {
 | `useTableNavBridge({ mode }?, table?)` | `onKeyDown` for an input outside the table: the arrows move the active row, Enter opens it                                                       |
 | `useTableRenderer(options, table?)`    | For rows rendered without `useAsTable`: tells the table how they are selected and about the row actions, and returns the columns                 |
 | `useStableMap(map)`                    | The same object while a map has the same values                                                                                                  |
-| `asCoreEvent(event)`                   | The native event of a React event, for the functions of the handle that take one                                                                 |
 
 ## Search and filters
 

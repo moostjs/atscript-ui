@@ -30,7 +30,7 @@ import type { FilterExpr } from "@uniqu/core";
 import type { QuerySelection } from "@atscript/ui-core/table";
 import { useCore, useTableContext } from "./context";
 import { useModel } from "./model";
-import { nativeOf } from "../events";
+import { reactEventOf, type AsTableEvent } from "../events";
 import { createOwnRows, useRenderedRows, useRowsAround, viewAhead } from "./own-rows";
 import {
   coreOf,
@@ -46,8 +46,6 @@ import { useCellLocaleRefs } from "./use-cell-locale";
 import { useLatest } from "./use-latest";
 import { usePresetsApp } from "./presets-app";
 import { sameQuery } from "./same-query";
-
-type TableEvent = KeyboardEvent | MouseEvent;
 
 /**
  * The parts of a table an app can hold itself. **None is strictly controlled:** the table owns its
@@ -161,9 +159,9 @@ export interface UseTableOptions extends CoreOptions, TableModelProps {
   rows?: AsRow[] | undefined;
   /** The columns of `rows`. Read once. */
   columns?: ColumnDef[] | undefined;
-  /** With `rows`: the fields the search text is looked for in. */
+  /** With `rows`: the fields the search text is looked for in. Read once. */
   searchPaths?: string[] | undefined;
-  /** With `rows`: sorts them by the sorters. Default `true`. */
+  /** With `rows`: sorts them by the sorters. Default `true`. Read once. */
   localSort?: boolean | undefined;
   /** A filter the user neither sees nor changes. Another one asks for the rows again. */
   forceFilters?: FilterExpr | undefined;
@@ -200,10 +198,15 @@ export interface UseTableOptions extends CoreOptions, TableModelProps {
    */
   onError?: ((error: Error, kind: AsTableErrorKind) => void) | undefined;
   /** A row was opened: a double click, or Enter. Without it the row's default action runs. */
-  onMainAction?: ((row: AsRow, index: number, event: TableEvent) => void) | undefined;
+  onMainAction?: ((row: AsRow, index: number, event: AsTableEvent) => void) | undefined;
   /** An action ran or was refused; one of the app (`processor: "custom"`) is run here. */
   onAction?:
-    | ((action: TTableActionInfo, ids: unknown[], result: ActionResult, event?: TableEvent) => void)
+    | ((
+        action: TTableActionInfo,
+        ids: unknown[],
+        result: ActionResult,
+        event?: AsTableEvent,
+      ) => void)
     | undefined;
 }
 
@@ -303,7 +306,7 @@ export function useTable(options: UseTableOptions): AsTableHandle {
       timeZone: () => live.timeZone,
     };
     const onActionResolved: TableOptions["onActionResolved"] = (action, ids, result, event) =>
-      handlers.current.onAction?.(action, ids, result, event && nativeOf(event));
+      handlers.current.onAction?.(action, ids, result, reactEventOf(event));
 
     const reportError = (error: Error, kind: AsTableErrorKind) => {
       const { onError } = handlers.current;
@@ -424,7 +427,8 @@ function policies(
 ): Unit {
   const mainAction = createMainActionListener(
     state,
-    ({ row, absIndex, event }) => handlers.current.onMainAction?.(row, absIndex, nativeOf(event)),
+    ({ row, absIndex, event }) =>
+      handlers.current.onMainAction?.(row, absIndex, reactEventOf(event)),
     () => live.onMainAction !== undefined,
   );
   return together(
@@ -475,6 +479,12 @@ const READ_ONCE = [
   "url",
   "limit",
   "columns",
+  "searchPaths",
+  "localSort",
+  "queryOnMount",
+  "blockSize",
+  "dragReleaseDebounceMs",
+  "selectionPersistence",
   "queryFn",
   "rowValueFn",
   "resolveHref",
@@ -530,7 +540,11 @@ function createSetupOnlyCheck(first: UseTableOptions) {
 function contentKey(value: unknown): string {
   if (typeof value === "function") return "function";
   if (Array.isArray(value)) {
-    return value.map((c: { key?: string; path?: string }) => c.key ?? c.path).join("\0");
+    return value
+      .map((c: string | { key?: string; path?: string }) =>
+        typeof c === "string" ? c : (c.key ?? c.path),
+      )
+      .join("\0");
   }
   try {
     return stableValueKey(value ?? null);

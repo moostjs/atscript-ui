@@ -168,7 +168,7 @@ function RowActions({ row }: { row: AsRow }) {
       title={action.disabledReason}
       onClick={(event) => {
         event.stopPropagation(); // else the click also selects the row
-        void trigger(action, event.nativeEvent);
+        void trigger(action, event);
       }}
     >
       {action.label}

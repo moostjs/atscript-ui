@@ -11,7 +11,10 @@ export {
 } from "./use-table";
 export { useTableContext } from "./context";
 export type {
+  AsActionInvokeOptions,
+  AsActionTriggerOptions,
   AsRow,
+  AsTableActionsHandle,
   AsTableErrorKind,
   AsTableHandle,
   AsTableModels,
@@ -88,9 +91,11 @@ export {
   useAsActionItem,
   useAsRowActions,
   useAsTableActions,
+  type AsActionTriggers,
   type UseAsActionItemOptions,
   type UseAsActionItemReturn,
   type UseAsRowActionsOptions,
+  type UseAsRowActionsReturn,
   type UseAsTableActionsOptions,
   type UseAsTableActionsReturn,
 } from "./use-as-actions";
@@ -164,5 +169,5 @@ export {
   type UseCellLocaleReturn,
 } from "./use-cell-locale";
 
-export { asCoreEvent } from "../events";
+export { asCoreEvent, type AsTableEvent } from "../events";
 export type { FunctionsOf, Plain, PlainModels, UnitView } from "./plain";

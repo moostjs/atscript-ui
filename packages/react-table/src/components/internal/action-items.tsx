@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type MouseEvent, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import type { TTableActionInfo } from "@atscript/ui-table";
 import { cx } from "../../class-names";
@@ -20,7 +20,7 @@ export interface ActionItemsProps {
   defaultAction?: TTableActionInfo;
   classes: ActionClasses;
   hrefFor: (action: TTableActionInfo) => string | undefined;
-  onSelect: (action: TTableActionInfo, event: Event) => void;
+  onSelect: (action: TTableActionInfo, event?: MouseEvent) => void;
   onNewTab: (action: TTableActionInfo) => void;
   /** In place of icon and label. */
   renderItem?: (action: TTableActionInfo) => ReactNode;

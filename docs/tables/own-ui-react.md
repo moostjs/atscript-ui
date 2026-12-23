@@ -116,12 +116,12 @@ const table = useTable({
 
 ### Which options follow the last render
 
-| Option                                                                                                                                                | A new value                                                                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `forceFilters`, `forceSorters`, `alwaysSelected`, `rows`, `blockQuery`, `rowActions`, `selectAllMatching`, `timeZone`, `weekStart`, `refreshOnAction` | is used at once                                                                                 |
-| every `on…` function                                                                                                                                  | is called from then on; it may be a new function at every render                                |
-| `queryFn`, `rowValueFn`, `resolveHref`                                                                                                                | the same, for a table that had the option at its first render. One that comes later is not used |
-| `url`, `limit`, `columns`, `preset`, `displayColumns`, `clientFactory`, `metaKey`, `urlQuerySync`                                                     | is not read: they belong to the table. Give `<AsTableRoot>` another `key`                       |
+| Option                                                                                                                                                                                                      | A new value                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `forceFilters`, `forceSorters`, `alwaysSelected`, `rows`, `blockQuery`, `rowActions`, `selectAllMatching`, `timeZone`, `weekStart`, `refreshOnAction`                                                       | is used at once                                                                                 |
+| every `on…` function                                                                                                                                                                                        | is called from then on; it may be a new function at every render                                |
+| `queryFn`, `rowValueFn`, `resolveHref`                                                                                                                                                                      | the same, for a table that had the option at its first render. One that comes later is not used |
+| `url`, `limit`, `columns`, `searchPaths`, `localSort`, `queryOnMount`, `blockSize`, `dragReleaseDebounceMs`, `selectionPersistence`, `preset`, `displayColumns`, `clientFactory`, `metaKey`, `urlQuerySync` | is not read: they belong to the table. Give `<AsTableRoot>` another `key`                       |
 
 In development the console says when one of the last row has changed, or when a function of the row above it comes later or goes.
 
@@ -296,7 +296,7 @@ function RowActions({ row }: { row: AsRow }) {
       title={action.disabledReason}
       onClick={(event) => {
         event.stopPropagation();
-        void trigger(action, event.nativeEvent);
+        void trigger(action, event);
       }}
     >
       {action.label}
@@ -313,7 +313,6 @@ function RowActions({ row }: { row: AsRow }) {
   `attr` say. For a cell with a component, pass a function that says `false` for its column (define it outside, as
   `always` here), and take the component from `useAsCellComponents(columns)`.
 - **`trigger`** runs an action as our cell does: it asks, shows the form of an action with an input, follows a link.
-  It takes the native event.
 - **`useAsTableActions()`** has the actions for a toolbar: `resolved.defaultAction` and `resolved.otherActions`
   follow the selection.
 

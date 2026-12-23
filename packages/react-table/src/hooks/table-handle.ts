@@ -1,13 +1,19 @@
 import type { ClientLike } from "@atscript/db-client";
 import type { OrUndefined } from "@atscript/react-form";
 import { DEV } from "@atscript/ui";
+import type { TTableActionInfo } from "@atscript/ui-table";
 import type {
+  ActionQueryTarget,
+  ActionResult,
+  ActionTriggerOpts,
+  InvokeOpts,
   PresetSurface,
   QueryErrorKind,
   ReactiveTableState,
   TableActionsState,
 } from "@atscript/ui-core/table";
 import type { Unit } from "@atscript/ui-core/reactivity";
+import { forReact, type AsTableEvent } from "../events";
 import type { OwnRows, RenderedRows } from "./own-rows";
 import { functionsOf, plainView, setModels, type FunctionsOf, type Plain } from "./plain";
 
@@ -54,6 +60,46 @@ export interface AsTableModels extends OrUndefined<
   >
 > {}
 
+/** What an action is run on. Left out: what is selected. */
+export interface AsActionTriggerOptions extends OrUndefined<Omit<ActionTriggerOpts, "event">> {
+  /** The user's event, handed on to `onAction`. */
+  event?: AsTableEvent | undefined;
+}
+
+export interface AsActionInvokeOptions extends OrUndefined<Omit<InvokeOpts, "event">> {
+  /** The user's event, handed on to `onAction`. */
+  event?: AsTableEvent | undefined;
+}
+
+/** `actions` of a table's handle. */
+export interface AsTableActionsHandle {
+  /**
+   * Runs an action as our buttons do: it asks, shows the form of one with an input, follows a link.
+   * `undefined`: nothing ran.
+   */
+  trigger: (
+    action: TTableActionInfo,
+    options?: AsActionTriggerOptions,
+  ) => Promise<ActionResult | undefined>;
+  /** Runs an action without a question, on `pk`: a row's identifier, or an array of them. Never throws. */
+  invoke: (
+    action: TTableActionInfo,
+    pk?: Record<string, unknown> | Record<string, unknown>[],
+    options?: AsActionInvokeOptions,
+  ) => Promise<ActionResult>;
+  /** The link of an action for a row, else for what is selected; `undefined`: it has none. */
+  href: (
+    action: TTableActionInfo,
+    options?: Pick<AsActionTriggerOptions, "row" | "ids">,
+  ) => string | undefined;
+  /** How many rows a run on every row that matches would cover now; `undefined`: counting failed. */
+  countTarget: (
+    action: TTableActionInfo,
+    target: ActionQueryTarget,
+    event?: AsTableEvent,
+  ) => Promise<number | undefined>;
+}
+
 /**
  * A table, from `useTable`: what to do with it. The object is the same for the life of the
  * component that made it. Its functions are for events and effects: one called while rendering
@@ -72,7 +118,7 @@ export interface AsTableHandle extends Omit<
   /** What the table shows now. For an event handler; while rendering, `useTableState`. */
   readonly getState: () => AsTableState;
   /** Runs the table's actions. */
-  readonly actions: FunctionsOf<TableActionsState>;
+  readonly actions: AsTableActionsHandle;
   /** Applies, saves and resets the table's presets. */
   readonly preset: FunctionsOf<PresetSurface>;
   /** @internal */
@@ -151,7 +197,7 @@ export function createTableHandle(
       setModels(state, Object.fromEntries(given));
     },
     getState: () => view,
-    actions: functionsOf(state.actions),
+    actions: forReact(functionsOf(state.actions)),
     preset: functionsOf(state.preset),
     [CORE]: {
       ...core,

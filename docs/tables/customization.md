@@ -646,7 +646,7 @@ export function DesignSystemRowActions({ row, pk, actions, cellProps }: AsRowAct
           label={single.label}
           disabled={!!single.disabledReason}
           title={single.disabledReason}
-          onClick={(event) => void trigger(single, event.nativeEvent)}
+          onClick={(event) => void trigger(single, event)}
         />
       ) : (
         <DsMenu open={open} onOpenChange={setOpen} icon="more-vertical">

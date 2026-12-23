@@ -218,6 +218,44 @@ describe("in development the console says", () => {
     expect(said()[0]).toContain("`limit` changed after the table was made");
   });
 
+  it("which other options are read once, and nothing of arrays with the same content", async () => {
+    const said = warnings();
+    const first: UseTableOptions = {
+      rows: products(1),
+      columns: [],
+      searchPaths: ["name"],
+      localSort: true,
+      blockSize: 10,
+      dragReleaseDebounceMs: 5,
+      queryOnMount: true,
+      selectionPersistence: "trim",
+    };
+    const { rerender } = await render(page(first));
+    await rerender(page({ ...first, searchPaths: ["name"] }));
+    expect(said()).toEqual([]);
+    await rerender(
+      page({
+        ...first,
+        searchPaths: ["status"],
+        localSort: false,
+        blockSize: 20,
+        dragReleaseDebounceMs: 6,
+        queryOnMount: false,
+        selectionPersistence: "persist",
+      }),
+    );
+    expect(new Set(said().map((text) => /`(\w+)` changed/.exec(text)?.[1]))).toEqual(
+      new Set([
+        "blockSize",
+        "dragReleaseDebounceMs",
+        "localSort",
+        "queryOnMount",
+        "searchPaths",
+        "selectionPersistence",
+      ]),
+    );
+  });
+
   it("which function came or went after the table was made, and what the table does then", async () => {
     const { url, clientFactory } = server();
     const said = warnings();

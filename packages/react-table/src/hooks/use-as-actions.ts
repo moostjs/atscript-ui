@@ -4,8 +4,10 @@ import { useUnit } from "@atscript/react-form/reactivity";
 import {
   createActionsToolbar,
   createRowActions,
+  type ActionResult,
   type ActionsLevel,
-  type NavigateGestures,
+  type ResolvedToolbar,
+  type RowActionsView,
 } from "@atscript/ui-core/table";
 import {
   ariaDisabled,
@@ -16,10 +18,31 @@ import {
 } from "@atscript/ui-table";
 import { shallowRef } from "@atscript/ui-core/reactivity";
 import { useCoreState } from "./context";
-import { asCoreEvent } from "../events";
-import { useView, type Plain } from "./plain";
+import { asCoreEvent, forReact, type AsTableEvent } from "../events";
+import { useView } from "./plain";
 import type { AsRow, AsTableHandle } from "./table-handle";
 import { useLatest } from "./use-latest";
+
+/** What the buttons and the menu of a group of actions do. */
+export interface AsActionTriggers {
+  /** Runs an action: it asks, shows its form, follows its link. `undefined`: nothing ran. */
+  trigger: (action: TTableActionInfo, event?: AsTableEvent) => Promise<ActionResult | undefined>;
+  /** Asks, then opens the action's link in a new tab. */
+  openNewTab: (action: TTableActionInfo) => void;
+  /** The action's link; `undefined` when it has none. */
+  hrefFor: (action: TTableActionInfo) => string | undefined;
+  /**
+   * For the click on an action's button or link. On a link (`<a href>`) a plain click runs the
+   * action and any other is the browser's; on a button Ctrl or Cmd opens the link in a new tab.
+   */
+  onTriggerClick: (action: TTableActionInfo, href: string | undefined, event: MouseEvent) => void;
+  /** For its `onAuxClick`: a middle click on a button opens the link in a new tab. */
+  onTriggerAuxClick: (
+    action: TTableActionInfo,
+    href: string | undefined,
+    event: MouseEvent,
+  ) => void;
+}
 
 export interface UseAsRowActionsOptions {
   row?: AsRow | undefined;
@@ -29,11 +52,19 @@ export interface UseAsRowActionsOptions {
   actions?: TTableActionInfo[] | undefined;
 }
 
-/**
- * The actions of one row, for its cell: a button when there is one, a menu for more. `open` is that
- * of the menu, which closes when the cell shows another row.
- */
-export function useAsRowActions(options: UseAsRowActionsOptions, table?: AsTableHandle) {
+export interface UseAsRowActionsReturn extends AsActionTriggers {
+  /** The actions of the row, sorted for a cell. */
+  view: RowActionsView;
+  /** Whether the menu is open. It closes when the cell shows another row. */
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}
+
+/** The actions of one row, for its cell: a button when there is one, a menu for more. */
+export function useAsRowActions(
+  options: UseAsRowActionsOptions,
+  table?: AsTableHandle,
+): UseAsRowActionsReturn {
   const state = useCoreState("useAsRowActions", table);
   const actions = useUnit(
     (live) => {
@@ -52,7 +83,7 @@ export function useAsRowActions(options: UseAsRowActionsOptions, table?: AsTable
     options,
     [state],
   );
-  return useView(actions, ["hrefFor"]);
+  return forReact(useView(actions, ["hrefFor"]));
 }
 
 export interface UseAsTableActionsOptions {
@@ -63,33 +94,49 @@ export interface UseAsTableActionsOptions {
   level?: ActionsLevel | "auto" | undefined;
 }
 
+export interface UseAsTableActionsReturn extends AsActionTriggers {
+  /** The actions for what is selected now, the default one apart. */
+  resolved: ResolvedToolbar;
+  /** There is one at least. */
+  hasAny: boolean;
+  /** The names of the actions that are running. */
+  running: ReadonlySet<string>;
+  isRunning: (action: TTableActionInfo | undefined) => boolean;
+  /** An action of the menu is running. */
+  menuBusy: boolean;
+  /** Accessible name of an action's button: it says when the action is running. */
+  triggerLabel: (action: TTableActionInfo) => string;
+  /** What a screen reader is told of the actions: for an element with `role="status"`. */
+  liveMessage: string;
+}
+
 /** The actions for the table or for what is selected, for a toolbar. */
-export function useAsTableActions(options: UseAsTableActionsOptions = {}, table?: AsTableHandle) {
+export function useAsTableActions(
+  options: UseAsTableActionsOptions = {},
+  table?: AsTableHandle,
+): UseAsTableActionsReturn {
   const state = useCoreState("useAsTableActions", table);
   const { t } = useAsUnitTexts();
   const toolbar = useUnit(
     (live) => ({
       ...createActionsToolbar(state, { level: () => live.level ?? "auto", t }),
-      /** The names of the actions that are running. */
       running: state.actions.invoking,
     }),
     options,
     [state, t],
   );
-  return useView(toolbar, ["hrefFor", "isRunning", "triggerLabel"]);
+  return forReact(useView(toolbar, ["hrefFor", "isRunning", "triggerLabel"]));
 }
-
-export type UseAsTableActionsReturn = ReturnType<typeof useAsTableActions>;
 
 /** The handlers of a button or a link that runs `action`. */
 export function actionTriggerProps(
-  gestures: Pick<Plain<NavigateGestures>, "onTriggerClick" | "onTriggerAuxClick">,
+  triggers: Pick<AsActionTriggers, "onTriggerClick" | "onTriggerAuxClick">,
   action: TTableActionInfo,
   href: string | undefined,
 ) {
   return {
-    onClick: (event: MouseEvent) => gestures.onTriggerClick(action, href, asCoreEvent(event)),
-    onAuxClick: (event: MouseEvent) => gestures.onTriggerAuxClick(action, href, asCoreEvent(event)),
+    onClick: (event: MouseEvent) => triggers.onTriggerClick(action, href, event),
+    onAuxClick: (event: MouseEvent) => triggers.onTriggerAuxClick(action, href, event),
   };
 }
 
@@ -97,7 +144,8 @@ export interface UseAsActionItemOptions {
   action: TTableActionInfo;
   /** The action's link, of `hrefFor`. */
   href: string | undefined;
-  onSelect: (action: TTableActionInfo, event: Event) => void;
+  /** Runs the action: `trigger`. The click is there for a choice by key too. */
+  onSelect: (action: TTableActionInfo, event?: MouseEvent) => void;
   /** Asks, then opens the link in a new tab. */
   onNewTab: (action: TTableActionInfo) => void;
 }
@@ -107,7 +155,7 @@ export interface UseAsActionItemReturn {
   isLink: boolean;
   /** For the element. */
   itemProps: ComponentPropsWithoutRef<"a">;
-  /** For the menu item around it, of Radix. */
+  /** For `onSelect` of the menu item around it, of Radix: with its event. */
   onSelect: (event: Event) => void;
 }
 
@@ -115,14 +163,23 @@ export interface UseAsActionItemReturn {
 export function useAsActionItem(options: UseAsActionItemOptions): UseAsActionItemReturn {
   const { action, href } = options;
   const latest = useLatest(options);
-  const [gestures] = useState(() =>
-    createMenuItemGestures({
+  const [gestures] = useState(() => {
+    // The menu's own event follows a click on the item, by key too, and says nothing of it.
+    let click: MouseEvent | undefined;
+    const item = createMenuItemGestures({
       action: () => latest.current.action,
       href: () => latest.current.href,
-      onSelect: (event) => latest.current.onSelect(latest.current.action, event),
+      onSelect: () => latest.current.onSelect(latest.current.action, click),
       onNewTab: () => latest.current.onNewTab(latest.current.action),
-    }),
-  );
+    });
+    return {
+      ...item,
+      onClick(event: MouseEvent) {
+        click = event;
+        item.onClick(asCoreEvent(event));
+      },
+    };
+  });
   const isLink = isLinkTrigger(action, href);
   return {
     isLink,
@@ -131,7 +188,7 @@ export function useAsActionItem(options: UseAsActionItemOptions): UseAsActionIte
       "aria-label": ariaLabelFor(action),
       "aria-disabled": ariaDisabled(action),
       onPointerDown: (event: PointerEvent) => gestures.onPointerdown(asCoreEvent(event)),
-      onClick: (event: MouseEvent) => gestures.onClick(asCoreEvent(event)),
+      onClick: (event: MouseEvent) => gestures.onClick(event),
       onAuxClick: (event: MouseEvent) => gestures.onAuxclick(asCoreEvent(event)),
     },
     onSelect: (event) => gestures.onSelect(event),
