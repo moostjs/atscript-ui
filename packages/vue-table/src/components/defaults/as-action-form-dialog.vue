@@ -6,7 +6,8 @@
 //   as-action-form-submit-primary
 //   as-action-form-submit-secondary
 //   as-action-form-submit-neutral
-import { computed, onScopeDispose, ref, useId } from "vue";
+import { computed, onScopeDispose, ref, useId, watch } from "vue";
+import { focusFirstField } from "@atscript/ui-core/form";
 import { createChipRow } from "@atscript/ui-core/table";
 import {
   DialogClose,
@@ -57,6 +58,21 @@ const chips = createChipRow({
 onScopeDispose(chips.start());
 const { measured, visible, hiddenCount } = chips;
 
+// The first field has the focus, not the close button. A form that takes a moment to load gets it
+// then, unless the user has gone elsewhere: until then the dialog itself has it.
+let dialog: HTMLElement | undefined;
+function onOpenAutoFocus(event: Event) {
+  event.preventDefault();
+  dialog = event.currentTarget as HTMLElement;
+  dialog.focus({ preventScroll: true });
+  focusFirstField(dialog);
+}
+watch(
+  () => form.value?.def,
+  (def) => def && focusFirstField(dialog),
+  { flush: "post" },
+);
+
 function onSubmit(payload: unknown) {
   state.acceptActionForm(payload);
 }
@@ -66,7 +82,11 @@ function onSubmit(payload: unknown) {
   <DialogRoot v-model:open="open">
     <DialogPortal>
       <DialogOverlay class="as-action-form-overlay" />
-      <DialogContent class="as-action-form-content" @after-leave="state.releaseActionForm()">
+      <DialogContent
+        class="as-action-form-content"
+        @open-auto-focus="onOpenAutoFocus"
+        @after-leave="state.releaseActionForm()"
+      >
         <template v-if="form">
           <header class="as-action-form-header">
             <DialogTitle class="as-action-form-title">{{ form.title }}</DialogTitle>

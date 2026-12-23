@@ -86,6 +86,7 @@ export {
   clearKeepingFocus,
   createBusyFocus,
   focusFirstAfter,
+  focusFirstField,
   focusNewFocusableAfter,
   focusQuietly,
   keepTabInDialog,

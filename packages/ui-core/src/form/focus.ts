@@ -313,6 +313,30 @@ export function keepTabInDialog(event: KeyboardEvent): void {
   to?.focus();
 }
 
+/**
+ * For a dialog whose form has arrived: focuses the first field the user can edit, without opening
+ * its list, else the submit button. Focus that is on something in the dialog already stays there;
+ * the dialog itself has it while there is nothing to edit yet. A field that is still loading
+ * (`aria-busy`, a picker) is waited for.
+ */
+export function focusFirstField(dialog: HTMLElement | null | undefined): void {
+  if (!dialog || !focusFree(dialog)) return;
+  const first = dialog.querySelector(`${FIELD_CONTROL_SELECTOR},[aria-busy=true]`);
+  if (first?.matches("[aria-busy=true]")) {
+    const loaded = new MutationObserver(() => {
+      if (first.isConnected && first.matches("[aria-busy=true]")) return;
+      loaded.disconnect();
+      focusFirstField(dialog);
+    });
+    loaded.observe(dialog, { subtree: true, childList: true, attributeFilter: ["aria-busy"] });
+    return;
+  }
+  const controls = [FIELD_CONTROL_SELECTOR, "[type=submit]"].flatMap((selector) => [
+    ...dialog.querySelectorAll<HTMLElement>(selector),
+  ]);
+  if (controls.length > 0) quietly(() => focusFirstTaking(controls, () => !focusFree(dialog)));
+}
+
 let quiet = false;
 function quietly(focus: () => void): void {
   quiet = true;

@@ -1,6 +1,8 @@
 // Action @InputForm payloads. One file so the moost-db `getActionForm()`
 // endpoint can serialise these schemas alongside the table types.
 
+import { CitiesTable } from './cities'
+
 @meta.label 'Suspend users'
 @ui.form.submit.text 'Suspend'
 export interface SuspendUsersInput {
@@ -19,6 +21,10 @@ export interface SuspendUsersInput {
 @meta.label 'Resend invitation'
 @ui.form.submit.text 'Send'
 export interface ResendInviteInput {
+    @meta.label 'City to start in'
+    @ui.valueHelp CitiesTable, 'code'
+    city?: string
+
     @meta.label 'Custom message (optional)'
     @ui.form.placeholder 'Add a personal note to the invitation email…'
     @ui.type 'textarea'

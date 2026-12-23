@@ -62,7 +62,7 @@ const { t } = useAsTexts();
     <template #default="{ inputId }">
       <AsInputControl v-if="fallback" v-bind="$props" type="text" :input-id="inputId" />
 
-      <div v-else-if="!ready" class="as-ref-loading">
+      <div v-else-if="!ready" class="as-ref-loading" aria-busy="true">
         <span class="as-ref-spinner" aria-hidden="true" />
       </div>
 

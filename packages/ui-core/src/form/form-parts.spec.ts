@@ -7,6 +7,7 @@ import {
   clearKeepingFocus,
   createBusyFocus,
   focusFirstAfter,
+  focusFirstField,
   focusNewFocusableAfter,
   focusQuietly,
   ignoreEnterUntilReleased,
@@ -307,6 +308,47 @@ describe("clearKeepingFocus", () => {
       other.focus();
     }, field);
     expect(document.activeElement).toBe(other);
+  });
+});
+
+describe("focusFirstField", () => {
+  function dialog(html: string) {
+    const el = render(html);
+    el.tabIndex = -1;
+    el.focus();
+    return el;
+  }
+
+  it("the first field that can be edited, quietly, else the submit button", () => {
+    const el = dialog(
+      "<button></button><input readonly><input disabled><input type=checkbox><button type=submit></button>",
+    );
+    const box = el.querySelector<HTMLElement>("[type=checkbox]")!;
+    let quietly: boolean | undefined;
+    box.addEventListener("focus", () => (quietly = isQuietFocus()));
+    focusFirstField(el);
+    expect(document.activeElement).toBe(box);
+    expect(quietly).toBe(true);
+    box.remove();
+    focusFirstField(el);
+    expect(document.activeElement).toBe(el.querySelector("[type=submit]"));
+  });
+
+  it("leaves the focus where the user has put it", () => {
+    const el = dialog("<button></button><input>");
+    const button = el.querySelector("button")!;
+    button.focus();
+    focusFirstField(el);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("waits for a field that is loading", async () => {
+    const el = dialog("<p><span aria-busy=true></span></p><input>");
+    focusFirstField(el);
+    expect(document.activeElement).toBe(el);
+    el.querySelector("p")!.innerHTML = "<input class=picker>";
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.activeElement).toBe(el.querySelector(".picker"));
   });
 });
 
