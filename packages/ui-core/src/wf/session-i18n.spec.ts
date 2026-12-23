@@ -51,6 +51,26 @@ describe("createWfSession — locale", () => {
     expect(headers["Accept-Language"]).toBeUndefined();
   });
 
+  it("sends the headers as they are at each request", async () => {
+    const { calls } = mockFetch([mockInputRequired(Form), {}]);
+    const options: Partial<UseWfFormOptions> = { fetchOptions: { headers: { "x-key": "1" } } };
+    const { texts } = createAppTexts({ locale: () => undefined });
+    const { wf } = createWfSession(
+      {
+        path: "/wf",
+        name: "flow",
+        get fetchOptions() {
+          return options.fetchOptions;
+        },
+      },
+      { texts },
+    );
+    await wf.start();
+    options.fetchOptions = { headers: { "x-key": "2" } };
+    await wf.submit({});
+    expect(calls.map((c) => headersOf(c.init)["x-key"])).toEqual(["1", "2"]);
+  });
+
   it("sends no Accept-Language without a locale", async () => {
     const { calls } = mockFetch([mockInputRequired(Form)]);
     const { wf } = wfWith({});

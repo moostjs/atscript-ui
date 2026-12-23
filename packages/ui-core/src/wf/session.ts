@@ -332,22 +332,26 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   let lastPayloadJson: string | undefined;
   let abortController: AbortController | undefined;
 
-  // Pre-compute static fetch config once
-  const { headers: extraHeaders, ...restFetchOpts } = options.fetchOptions ?? {};
-  const mergedHeaders: Record<string, string> = {
-    "Content-Type": "application/json",
-    ...(extraHeaders instanceof Headers || Array.isArray(extraHeaders)
-      ? Object.fromEntries(extraHeaders)
-      : (extraHeaders as Record<string, string> | undefined)),
-  };
-  // The app's own `Accept-Language` wins over the provided locale.
-  const sendsLanguage = new Headers(mergedHeaders).has("accept-language");
-  const baseFetchOpts: RequestInit = {
-    method: "POST",
-    headers: mergedHeaders,
-    ...(transport === "cookie" ? { credentials: "include" as RequestCredentials } : {}),
-    ...restFetchOpts,
-  };
+  /** The app's fetch options as they are now, and the headers of a request. */
+  function fetchInit(locale: string | undefined): { init: RequestInit; ownLanguage: boolean } {
+    const { headers: extraHeaders, ...rest } = options.fetchOptions ?? {};
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      ...(extraHeaders instanceof Headers || Array.isArray(extraHeaders)
+        ? Object.fromEntries(extraHeaders)
+        : (extraHeaders as Record<string, string> | undefined)),
+    };
+    // The app's own `Accept-Language` wins over the provided locale.
+    const ownLanguage = new Headers(headers).has("accept-language");
+    if (locale && !ownLanguage) headers["Accept-Language"] = locale;
+    const init: RequestInit = {
+      method: "POST",
+      headers,
+      ...(transport === "cookie" ? { credentials: "include" as RequestCredentials } : {}),
+      ...rest,
+    };
+    return { init, ownLanguage };
+  }
 
   function readInitialToken(): string | undefined {
     // Explicit prop wins — lets callers seed from path params / app state.
@@ -631,14 +635,12 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     // The locale this request is made in: its served texts belong to it, even
     // when the app has switched locale by the time it answers.
     const locale = texts.locale();
-    const headers =
-      locale && !sendsLanguage ? { ...mergedHeaders, "Accept-Language": locale } : mergedHeaders;
+    const { init, ownLanguage } = fetchInit(locale);
 
     try {
       const doFetch = options.fetch ?? fetch;
       const res = await doFetch(options.path, {
-        ...baseFetchOpts,
-        headers,
+        ...init,
         signal,
         body: JSON.stringify(payload),
       });
@@ -651,7 +653,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       const data = await res.json().catch(() => null);
       if (sentIn !== runId) return;
       // Served for the locale this request asked for — not when the app sent its own.
-      if (!sendsLanguage) texts.merge(locale, servedTexts(data));
+      if (!ownLanguage) texts.merge(locale, servedTexts(data));
 
       // Always extract token first: a 4xx may carry a fresh wfs handle
       // (HandleStateStrategy single-use handles). Discarding it leaves the
@@ -744,8 +746,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
           `[useWfForm] URL contains ?${tokenName}=… but no \`initialToken\` ` +
             `was passed and \`tokenTransport\` is "${transport}". ` +
             `Workflow will start fresh instead of resuming the magic-link flow. ` +
-            `Pass \`initial-token="route.query.${tokenName}"\` or set ` +
-            `\`tokenTransport: "query"\`.`,
+            `Pass the token as \`initialToken\` or set \`tokenTransport: "query"\`.`,
         );
       }
     }

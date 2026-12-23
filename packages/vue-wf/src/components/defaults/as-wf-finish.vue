@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
 import type { WfActionRequest, WfFinished } from "@atscript/moost-wf";
-import { createWfFinish } from "@atscript/ui-core/wf";
+import { createWfFinish, focusFirstButton } from "@atscript/ui-core/wf";
 import { useAsTexts } from "@atscript/vue-form/locale";
-import { focusFirstButton } from "../../focus-first-button";
 
 const props = defineProps<{
   payload: WfFinished | null;

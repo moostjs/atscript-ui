@@ -1,4 +1,4 @@
-import { nextTick, type Unit } from "../reactivity";
+import { nextTick, type Unit, type WatchOptions } from "../reactivity";
 import { createWatcher } from "../units";
 
 // Excludes checkbox/radio/buttons/<summary>: those should be reached via Tab, not auto-focused.
@@ -278,10 +278,14 @@ export function isQuietFocus(): boolean {
  * Safari does not focus the button it lands on) — gets focus back once `busy()`
  * is false and focus is free, else the first field control that takes it, an
  * `aria-invalid="true"` one first. Started once `root` is mounted.
+ *
+ * `flush: "sync"` for a busy phase whose first render already replaces `root`: the element with
+ * the focus is then read as `busy()` changes. It has to turn false after a render.
  */
 export function createBusyFocus(
   root: () => HTMLElement | null | undefined,
   busy: () => boolean | undefined,
+  options?: Pick<WatchOptions, "flush">,
 ): Unit {
   // The element of `root` focused last, kept while focus is free and
   // forgotten once an element outside `root` takes focus.
@@ -291,7 +295,7 @@ export function createBusyFocus(
     if (el) last = focusedIn(el) ?? (focusFree(el) ? last : undefined);
   };
   let held: Element | undefined;
-  const phases = createWatcher(busy, async (isBusy) => {
+  const handle = async (isBusy: boolean | undefined) => {
     if (isBusy) {
       const el = root();
       held = el
@@ -315,7 +319,8 @@ export function createBusyFocus(
     const controls = [...now.querySelectorAll<HTMLElement>(FIELD_CONTROL_SELECTOR)];
     const invalid = controls.filter((el) => el.getAttribute("aria-invalid") === "true");
     focusFirstTaking([...invalid, ...controls], taken);
-  });
+  };
+  const phases = createWatcher(busy, handle, options);
 
   return {
     start() {

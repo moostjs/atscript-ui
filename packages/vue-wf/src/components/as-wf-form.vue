@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { nextTick, ref, toRaw, watch, type Component } from "vue";
-import { focusFirstButton } from "../focus-first-button";
+import { onScopeDispose, ref, toRaw, type Component } from "vue";
+import { createWfErrorFocus, createWfEvents } from "@atscript/ui-core/wf";
 import { useWfForm } from "../use-wf-form";
 import type { UseWfFormOptions, WfFormError } from "../use-wf-form";
 import { AsForm, useAsBusyFocus, type TAsTypeComponents } from "@atscript/vue-form";
@@ -66,44 +66,16 @@ useAsBusyFocus(
   () => wf.loading.value,
 );
 
-// The error screen's button takes the focus the step (or the screen before it)
-// dropped. Not at the automatic start: the page keeps its own starting point.
-let shown = false;
-watch(
-  () => !!wf.error.value && !wf.formDef.value,
-  async (failed) => {
-    if (!failed) return;
-    const moves = shown || wf.formKey.value > 0;
-    shown = true;
-    if (!moves) return;
-    await nextTick();
-    focusFirstButton(errorEl.value);
-  },
-);
+onScopeDispose(createWfErrorFocus(wf, () => errorEl.value).start());
 
-// ── Emit side-effects ───────────────────────────────────────
-watch(
-  () => wf.loading.value,
-  (v) => emit("loading", v),
-);
-watch(
-  () => wf.finished.value,
-  (v) => {
-    if (v) emit("finished", wf.response.value);
-  },
-);
-watch(
-  () => wf.error.value,
-  (v) => {
-    if (v) emit("error", v as WfFormError);
-  },
-);
-watch([() => wf.formDef.value, () => wf.formContext.value], ([def, ctx]) => {
-  if (def) emit("form", def, ctx);
-});
-watch(
-  () => wf.token.value,
-  (v) => emit("token", v),
+onScopeDispose(
+  createWfEvents(wf, {
+    loading: (isLoading) => emit("loading", isLoading),
+    finished: (response) => emit("finished", response),
+    error: (error) => emit("error", error),
+    form: (def, context) => emit("form", def, context),
+    token: (token) => emit("token", token),
+  }).start(),
 );
 
 // ── Event handlers ──────────────────────────────────────────
