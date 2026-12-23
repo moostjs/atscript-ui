@@ -533,8 +533,9 @@ function createPageRows(
  *
  * ```tsx
  * const grid = useAsTable({ select: "multi" });
- * const { columns, tableProps } = useAsTableLayout(grid);
+ * const { columns } = useAsTableLayout(grid);
  * const { rows, bodyProps } = useAsTableRows(grid);
+ * return <table {...useAsTableProps(grid)}>…</table>;
  * ```
  */
 export function useAsTable(options: UseAsTableOptions = {}, table?: AsTableHandle): AsGrid {
