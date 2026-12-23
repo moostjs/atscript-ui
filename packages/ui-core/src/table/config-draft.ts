@@ -39,9 +39,15 @@ export interface ConfigDraft extends Unit {
 }
 
 export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
-  const columns = shallowRef<string[]>([]);
-  const filters = shallowRef<string[]>([]);
-  const sorters = shallowRef<SortControl[]>([]);
+  const columnsNow = () => [...state.columnNames.value];
+  const filtersNow = () => [...state.filterFields.value];
+  const sortersNow = () =>
+    state.sorters.value.map(({ field, direction }) => ({ field, direction }));
+  // Made for a dialog that is open already: whoever reads it before the start finds the copies.
+  const isOpen = state.configDialogOpen.value;
+  const columns = shallowRef(isOpen ? columnsNow() : []);
+  const filters = shallowRef(isOpen ? filtersNow() : []);
+  const sorters = shallowRef(isOpen ? sortersNow() : []);
   const filterableColumns = computed(() => state.allColumns.value.filter(isColumnFilterable));
 
   const summary = computed<ConfigSummary>(() => {
@@ -73,9 +79,9 @@ export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
   const seed = createSeedOnOpen(
     () => state.configDialogOpen.value,
     () => {
-      columns.value = [...state.columnNames.value];
-      filters.value = [...state.filterFields.value];
-      sorters.value = state.sorters.value.map(({ field, direction }) => ({ field, direction }));
+      columns.value = columnsNow();
+      filters.value = filtersNow();
+      sorters.value = sortersNow();
     },
   );
   const cancel = () => {

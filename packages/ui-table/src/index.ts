@@ -205,6 +205,7 @@ export type {
 export { stateToUrlQueryRecord, urlQueryRecordToString } from "./query/url-query-record";
 // Internal: the bridge behind `useTableUrlQuery` in `@atscript/vue-table`.
 export { leadingKey, mergeUrlQueryRecord, urlQueryStringToRecord } from "./query/url-query-record";
+export { parseSearch, stringifySearch } from "./query/search-string";
 export {
   URL_SNAPSHOT_KEY,
   gateOwns,

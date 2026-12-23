@@ -151,6 +151,7 @@ export {
   type WindowScrollbar,
   type WindowScrollbarOptions,
 } from "./table/window-scrollbar";
+export { createElementHeight } from "./table/attachment";
 export { createTableScroll, type TableScrollOptions } from "./table/table-scroll";
 export {
   createRowVirtualizer,

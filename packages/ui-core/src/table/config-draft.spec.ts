@@ -37,6 +37,14 @@ describe("createConfigDraft", () => {
     expect(draft.columns.value).toEqual(["a", "b", "c"]);
   });
 
+  it("has the copies at once when it is made for an open dialog", () => {
+    const { state } = setup();
+    state.sorters.value = [desc("c")];
+    state.configDialogOpen.value = true;
+    const draft = createConfigDraft(state);
+    expect([draft.columns.value, draft.sorters.value]).toEqual([["a", "b", "c"], [desc("c")]]);
+  });
+
   it("apply writes only what changed; cancel writes nothing", async () => {
     const { state, draft, open } = setup();
     draft.start();

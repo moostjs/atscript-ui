@@ -1,4 +1,4 @@
-import { watch, type Ref, type Unit } from "../reactivity";
+import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../reactivity";
 
 /**
  * Runs `attach` on the element in `el` while started; what it returns undoes it when the element
@@ -38,4 +38,23 @@ export function observeSize(
   );
   observer.observe(node);
   return () => observer.disconnect();
+}
+
+/** The height of the element in `el` while started; `0` without one. */
+export function createElementHeight(
+  el: Ref<HTMLElement | null>,
+): Unit & { height: ComputedRef<number> } {
+  const height = ref(0);
+  const box = createAttachment(el, (node) => {
+    const measure = () => {
+      height.value = node.offsetHeight;
+    };
+    measure();
+    const stop = observeSize(node, measure);
+    return () => {
+      stop();
+      height.value = 0;
+    };
+  });
+  return { height: computed(() => height.value), start: () => box.start() };
 }
