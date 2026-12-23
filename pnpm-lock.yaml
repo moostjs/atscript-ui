@@ -532,6 +532,82 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@24.12.0)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.5(@types/node@24.12.0)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0))
 
+  packages/react-table:
+    dependencies:
+      '@atscript/react-form':
+        specifier: workspace:^
+        version: link:../react-form
+      '@atscript/ui':
+        specifier: workspace:^
+        version: link:../ui
+      '@atscript/ui-core':
+        specifier: workspace:^
+        version: link:../ui-core
+      '@atscript/ui-table':
+        specifier: workspace:^
+        version: link:../ui-table
+      '@uniqu/core':
+        specifier: 'catalog:'
+        version: 0.6.1
+      radix-ui:
+        specifier: 'catalog:'
+        version: 1.9.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      vue:
+        specifier: 'catalog:'
+        version: 3.5.30(typescript@5.9.3)
+    devDependencies:
+      '@atscript/core':
+        specifier: 'catalog:'
+        version: 0.2.49
+      '@atscript/db':
+        specifier: 'catalog:'
+        version: 0.1.235(@atscript/core@0.2.49)(@atscript/typescript@0.2.49)(@uniqu/core@0.6.1)
+      '@atscript/db-client':
+        specifier: 'catalog:'
+        version: 0.1.235(@atscript/db@0.1.235)(@atscript/typescript@0.2.49)
+      '@atscript/typescript':
+        specifier: 'catalog:'
+        version: 0.2.49(@atscript/core@0.2.49)(@atscript/db@0.1.235)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.16)(wooks@0.8.16)
+      '@atscript/ui-fns':
+        specifier: workspace:^
+        version: link:../ui-fns
+      '@babel/core':
+        specifier: 'catalog:'
+        version: 7.29.21
+      '@types/babel__core':
+        specifier: 'catalog:'
+        version: 7.20.5
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.4)
+      '@uniqu/url':
+        specifier: 'catalog:'
+        version: 0.6.1
+      babel-plugin-react-compiler:
+        specifier: 'catalog:'
+        version: 1.0.0
+      happy-dom:
+        specifier: 'catalog:'
+        version: 21.0.4
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      unplugin-atscript:
+        specifier: 'catalog:'
+        version: 0.2.49(@atscript/core@0.2.49)(@atscript/typescript@0.2.49)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@24.12.0)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.5(@types/node@24.12.0)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0))
+
   packages/react-wf:
     dependencies:
       '@atscript/ui':

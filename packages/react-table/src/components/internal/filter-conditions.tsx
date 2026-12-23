@@ -1,0 +1,78 @@
+import type { ColumnDef } from "@atscript/ui";
+import { useAsLocale } from "@atscript/react-form/locale";
+import { conditionLabel, type FilterConditionType } from "@atscript/ui-table";
+import { useAsControls, type AsConditionKeys, type TableFilterDraft } from "../../hooks";
+import { AsFilterInput } from "../defaults/as-filter-input";
+
+export interface FilterConditionsProps {
+  column: ColumnDef;
+  filter: TableFilterDraft;
+  keys: AsConditionKeys;
+}
+
+/** The conditions of a filter, each an operator and a value. */
+export function FilterConditions({ column, filter, keys }: FilterConditionsProps) {
+  const { t } = useAsLocale();
+  const { filterInput: Input } = useAsControls({ filterInput: AsFilterInput });
+  const { conditions, availableConditions, filterType, shortcuts } = filter;
+  if (!filterType) return null;
+  const only = conditions.length <= 1;
+  return (
+    <>
+      {conditions.map((condition, index) => (
+        <div key={keys.keyOf(index)} className="as-filter-condition-row">
+          <select
+            className="as-filter-condition-select"
+            value={condition.type}
+            onChange={(event) =>
+              filter.updateCondition(index, {
+                type: event.target.value as FilterConditionType,
+                value: [],
+              })
+            }
+          >
+            {availableConditions.map((type) => (
+              <option key={type} value={type}>
+                {conditionLabel(type, filterType, t)}
+              </option>
+            ))}
+          </select>
+          <Input
+            column={column}
+            condition={condition}
+            filterType={filterType}
+            onChange={(next) => filter.updateCondition(index, next)}
+          />
+          <button
+            type="button"
+            className="as-filter-condition-remove"
+            disabled={only}
+            style={only ? { visibility: "hidden" } : undefined}
+            aria-label={t("UI_FILTER_REMOVE_CONDITION")}
+            onClick={() => keys.remove(index)}
+          >
+            <span className="i-as-close" aria-hidden="true" />
+          </button>
+        </div>
+      ))}
+      <button type="button" className="as-filter-add-condition" onClick={filter.addCondition}>
+        {t("UI_FILTER_ADD_CONDITION")}
+      </button>
+      {shortcuts.length > 0 && (
+        <div className="as-filter-shortcuts">
+          <span className="as-filter-shortcuts-label">{t("UI_FILTER_QUICK")}</span>
+          {shortcuts.map((shortcut) => (
+            <button
+              key={shortcut.id}
+              type="button"
+              className="as-filter-shortcut-btn"
+              onClick={() => keys.applyShortcut(shortcut)}
+            >
+              {shortcut.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

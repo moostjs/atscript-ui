@@ -1,0 +1,779 @@
+import {
+  useMemo,
+  useState,
+  type ComponentPropsWithoutRef,
+  type ComponentPropsWithRef,
+  type CSSProperties,
+  type DragEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+} from "react";
+import type { ColumnDef } from "@atscript/ui";
+import { useAsLocale } from "@atscript/react-form/locale";
+import { useTracked, useUnit } from "@atscript/react-form/reactivity";
+import {
+  clickRow,
+  columnWidthStyle,
+  createColumnDrag,
+  createColumnHandlers,
+  createFillColumn,
+  createRowVirtualizer,
+  createSelectionBanner,
+  createTableRenderer,
+  createTableScroll,
+  doubleClickRow,
+  fitColumnWidth,
+  hasRowHooks,
+  onSelectControlKeydown,
+  PLAIN_ROW_META,
+  resolveRowMeta,
+  ROW_ACTIONS_PATH,
+  toggleRowAt,
+  type ColumnMenuConfig,
+  type EnterAction,
+  type QuerySelection,
+  type ReactiveTableState,
+  type RowActionsColumnPlacement,
+  type RowDeleteOpt,
+  type RowHookContext,
+  type RowSelectableHook,
+  type SelectAllState,
+  type SelectOn,
+} from "@atscript/ui-core/table";
+import {
+  computed,
+  shallowRef,
+  type ComputedRef,
+  type Ref,
+  type Unit,
+} from "@atscript/ui-core/reactivity";
+import {
+  textAround,
+  filledFilterCount,
+  type ColumnReorderPosition,
+  type ColumnWidthEntry,
+  type FilterCondition,
+  type SelectionMode,
+} from "@atscript/ui-table";
+import type { AsSelectHeader } from "../components/types";
+import { useCoreState } from "./context";
+import { createKeepSame } from "./keep-same";
+import { asCoreEvent } from "./native-event";
+import type { AsRow, AsTableHandle } from "./table-handle";
+import { together } from "./use-table";
+
+interface AsDataAttributes {
+  [name: `data-${string}`]: unknown;
+}
+
+/** Attributes for a row's `<tr>`. */
+export type AsRowAttributes = ComponentPropsWithoutRef<"tr"> & AsDataAttributes;
+
+/** What `<AsTable>` and `<AsWindowTable>` have in common. */
+export interface AsGridOptions {
+  /** The columns to render in place of the table's own, such as with other labels. */
+  columns?: ColumnDef[];
+  /**
+   * How rows are selected. `"multi"` adds a column with checkboxes, and a click on a row toggles
+   * it. `"none"` (default) has neither, and leaves the selection as it is.
+   */
+  select?: SelectionMode;
+  /** `"control"`: only the checkbox selects, not a click on the row. Default `"row"`. */
+  selectOn?: SelectOn;
+  /** Whether a row can be selected: `false`, or a text that says why not. */
+  rowSelectable?: RowSelectableHook;
+  /** Offers to delete a row, when the server lets the user: `true`, or how it is called. */
+  rowDelete?: boolean | RowDeleteOpt;
+  /**
+   * Where the column with each row's actions goes. `"merge-select"`: in front, and only while
+   * `select` is `"none"`, for a table that is switched between the two.
+   */
+  rowActionsColumn?: RowActionsColumnPlacement | false;
+  /** A class for the row's element. */
+  rowClass?: (row: AsRow, context: RowHookContext) => string | undefined;
+  /** Attributes for the row's element. `id`, `role`, `aria-…` and `data-…` of the table win. */
+  rowAttrs?: (row: AsRow, context: RowHookContext) => AsRowAttributes | undefined;
+  /** A row was clicked. */
+  onRowClick?: (row: AsRow, event: MouseEvent) => void;
+  /** A row was double-clicked. What opens a row is `onMainAction` of the table: Enter does it too. */
+  onRowDoubleClick?: (row: AsRow, event: MouseEvent) => void;
+  /** What the menu of a column offers. Left out: all of it. */
+  columnMenu?: ColumnMenuConfig;
+  /** Columns can be moved by dragging their headers. Default `true`. */
+  reorderable?: boolean;
+  /** Columns can be made wider and narrower. Default `true`. */
+  resizable?: boolean;
+  /** Smallest width of a column, in px. Default 48. */
+  columnMinWidth?: number;
+  /** What Enter does. Default: opens the row, or selects it in a table without anything to open. */
+  enterAction?: EnterAction;
+}
+
+export interface UseAsTableOptions extends AsGridOptions {
+  /** Rows to show in place of the page the table loaded. */
+  rows?: AsRow[];
+  /** Height of a row, in px: only the rows in view are rendered then. */
+  virtualRowHeight?: number;
+  /** With `virtualRowHeight`: rows rendered past each end of the box. Default 5. */
+  virtualOverscan?: number;
+}
+
+/** A row as it is shown. The same object for as long as it says the same. */
+export interface AsRowView {
+  /** `undefined` in a window table, while the row is loading. */
+  row: AsRow | undefined;
+  /** Its place on the page; in a window table, in all rows. */
+  index: number;
+  /** Of its element. */
+  id: string;
+  active: boolean;
+  selected: boolean;
+  selectable: boolean;
+  /** Why it cannot be selected. */
+  reason: string | undefined;
+  /** What `rowClass` gave. */
+  className: string | undefined;
+  /** What `rowAttrs` gave. */
+  attributes: AsRowAttributes | undefined;
+  /** In a window table: its place in the window, the `key` to render it with. */
+  slot?: number;
+  /** In a window table: the box cuts it off, so nothing in it is a tab stop. */
+  clipped?: boolean;
+  /** In a window table: loading it failed. */
+  failed?: boolean;
+}
+
+/** A column's header cell as it is shown. The same object for as long as it says the same. */
+export interface AsHeaderCellView {
+  column: ColumnDef;
+  sort: "asc" | "desc" | null;
+  filters: FilterCondition[] | undefined;
+  width: ColumnWidthEntry | undefined;
+  style: CSSProperties | undefined;
+  /** It is being dragged to another place. */
+  dragging: boolean;
+  /** Where the dragged column goes when it is dropped here. */
+  drop: ColumnReorderPosition | undefined;
+  resizing: boolean;
+}
+
+/** What a header cell can do. */
+export interface AsColumnHandlers {
+  onSort: (direction: "asc" | "desc" | null) => void;
+  onHide: () => void;
+  onFilter: () => void;
+  onFiltersOff: () => void;
+  onResetWidth: () => void;
+}
+
+/**
+ * A table being rendered, from `useAsTable` or `useAsWindowTable`: the same object for the life of
+ * its component. It has the props for the elements; what they show is read with
+ * `useAsTableLayout`, `useAsTableHeader` and `useAsTableRows`, each in the component that shows it,
+ * so that a selected row, for example, does not render the header.
+ */
+export interface AsGrid {
+  /** For the element around the table that scrolls. */
+  containerProps: AsMeasuredProps;
+  /** For a `<tr>`. With a memoized component for a row, only the rows that changed render. */
+  getRowProps: (view: AsRowView) => AsRowAttributes;
+  /** For the control that selects a row, with `role="checkbox"`. */
+  getSelectProps: (view: AsRowView) => ComponentPropsWithoutRef<"span">;
+  /** Selects the row, or takes it out. */
+  toggleRow: (view: AsRowView) => void;
+  /** For a `<th>`: reordering by drag, and its width. */
+  getHeaderProps: (view: AsHeaderCellView) => ComponentPropsWithoutRef<"th">;
+  /** For the handle in the `<th>` that changes the width. */
+  resizeProps: ComponentPropsWithoutRef<"div">;
+  getColumnHandlers: (column: ColumnDef) => AsColumnHandlers;
+  /** @internal */
+  readonly [GRID]: GridCore;
+}
+
+const GRID = Symbol("react-table.grid");
+export const gridOf = (grid: Pick<AsGrid, typeof GRID>): GridCore => grid[GRID];
+
+export interface GridCore extends Unit {
+  state: ReactiveTableState;
+  options: AsGridOptions;
+  columns: ComputedRef<ColumnDef[]>;
+  layout: ComputedRef<AsTableLayout>;
+  header: ComputedRef<AsHeaderCellView[]>;
+  rows: ComputedRef<AsRowView[]>;
+  /** Heights of the rows left out above and below, in px. */
+  spacers: ComputedRef<{ top: number; bottom: number }>;
+  activeRowId: ComputedRef<string | undefined>;
+  selectAll: ComputedRef<SelectAllState | undefined>;
+  toggleAll: () => void;
+  onBodyKeyDown: (event: KeyboardEvent) => void;
+  bodyRef: ((element: HTMLElement | null) => void) | undefined;
+}
+
+/** For an element the table measures or scrolls. */
+export interface AsMeasuredProps {
+  ref: (element: HTMLElement | null) => void;
+}
+
+export const measured = (el: Ref<HTMLElement | null>): AsMeasuredProps => ({
+  ref(element) {
+    el.value = element;
+  },
+});
+
+const DEFAULT_MENU: ColumnMenuConfig = { sort: true, filters: true, hide: true, resetWidth: true };
+export const selectOf = (options: AsGridOptions): SelectionMode => options.select ?? "none";
+const NO_SPACERS = { top: 0, bottom: 0 };
+
+/** Not from a menu or a dialog of a cell: React sends their events to the cell too. */
+const isInside = (event: MouseEvent | KeyboardEvent) =>
+  event.currentTarget.contains(event.target as Node);
+
+/** The rows of a renderer, for {@link createGrid}. */
+export interface GridRows extends Unit {
+  rows: ComputedRef<AsRowView[]>;
+  spacers?: GridCore["spacers"];
+  bodyRef?: GridCore["bodyRef"];
+  activeRowId: GridCore["activeRowId"];
+  selectAll: GridCore["selectAll"];
+  toggleAll: () => void;
+  /** The columns of the header, when they are not those of the rows. */
+  headerColumns?: ComputedRef<ColumnDef[]>;
+  /** A row was clicked, before anything else; `-1`: a key was pressed. */
+  press?: (index: number) => void;
+}
+
+const rowAt = (view: AsRowView) => ({ row: view.row!, index: view.index });
+
+/** The grid around the rows `makeRows` gives. */
+export function createGrid(
+  state: ReactiveTableState,
+  options: AsGridOptions,
+  window: boolean,
+  makeRows: (columns: ComputedRef<ColumnDef[]>, container: Ref<HTMLElement | null>) => GridRows,
+): AsGrid & Unit {
+  const container = shallowRef<HTMLElement | null>(null);
+  const renderer = createTableRenderer(state, {
+    select: () => selectOf(options),
+    rowActionsColumn: () => options.rowActionsColumn,
+    rowDelete: () => options.rowDelete,
+    rowSelectable: () => options.rowSelectable,
+    columns: () => options.columns,
+    window,
+  });
+  const { columns } = renderer;
+  const rows = makeRows(columns, container);
+  const fill = createFillColumn({
+    columns: () => columns.value,
+    columnWidths: () => state.columnWidths.value,
+    hasSelect: () => selectOf(options) !== "none",
+  });
+  const keepLayout = createKeepSame<AsTableLayout>(() => 0, ["tableStyle"]);
+  const layout = computed(
+    () =>
+      keepLayout([
+        {
+          columns: columns.value,
+          select: selectOf(options),
+          withFiller: fill.withFiller.value,
+          fillPath: fill.fillPath.value,
+          tableStyle: fill.tableStyle.value,
+        },
+      ])[0]!,
+  );
+
+  const reorderable = () => options.reorderable !== false;
+  const resizable = () => options.resizable !== false;
+  const minWidth = () => options.columnMinWidth ?? 48;
+  const handlers = createColumnHandlers(state);
+  const setWidth = (path: string, width: string) => state.setColumnWidth(path, width);
+  const drag = createColumnDrag({
+    reorderable,
+    resizable,
+    columnMinWidth: minWidth,
+    columnWidths: () => state.columnWidths.value,
+    onReorder: handlers.onReorder,
+    onResize: setWidth,
+    fillPath: () => fill.fillPath.value,
+    onAutoFit(th, path) {
+      const width = fitColumnWidth(th, minWidth());
+      if (width) setWidth(path, width);
+    },
+  });
+
+  const keepHeader = createKeepSame<AsHeaderCellView>((view) => view.column.path, ["style"]);
+  const header = computed(() => {
+    const sorters = new Map(state.sorters.value.map((s) => [s.field, s.direction]));
+    const filters = state.filters.value;
+    const widths = state.columnWidths.value;
+    const target = drag.dropTarget.value;
+    return keepHeader(
+      (rows.headerColumns ?? columns).value.map((column) => {
+        const { path } = column;
+        return {
+          column,
+          sort: sorters.get(path) ?? null,
+          filters: filters[path],
+          width: widths[path],
+          style: columnWidthStyle(widths, column, fill.fillPath.value),
+          dragging: drag.dragSourcePath.value === path,
+          drop: target?.path === path ? target.position : undefined,
+          resizing: drag.resizingPath.value === path,
+        };
+      }),
+    );
+  });
+
+  const toggleRow = (view: AsRowView) => {
+    if (view.row) toggleRowAt(rowAt(view), selectOf(options), state);
+  };
+  const core: GridCore = {
+    state,
+    options,
+    columns,
+    layout,
+    header,
+    rows: rows.rows,
+    spacers: rows.spacers ?? computed(() => NO_SPACERS),
+    activeRowId: rows.activeRowId,
+    selectAll: rows.selectAll,
+    toggleAll: rows.toggleAll,
+    bodyRef: rows.bodyRef,
+    onBodyKeyDown(event) {
+      if (!isInside(event)) return;
+      rows.press?.(-1);
+      state.handleNavKey(asCoreEvent(event), {
+        enterAction: options.enterAction,
+        mode: selectOf(options),
+        selectOn: options.selectOn ?? "row",
+      });
+    },
+    start: () =>
+      together(renderer, rows, {
+        // A step of a resize that waits for its frame.
+        start: () => drag.dispose,
+      }).start(),
+  };
+
+  return {
+    [GRID]: core,
+    start: () => core.start(),
+    containerProps: measured(container),
+    toggleRow,
+    getRowProps(view) {
+      const { row, index, attributes, selected, selectable } = view;
+      return {
+        ...attributes,
+        id: view.id,
+        role: "row",
+        "aria-rowindex": index + 2,
+        "aria-selected": selectOf(options) === "none" ? undefined : selected,
+        "data-selectable": selectable ? undefined : "false",
+        onClickCapture: rows.press && (() => rows.press!(index)),
+        onClick(event: MouseEvent<HTMLTableRowElement>) {
+          attributes?.onClick?.(event);
+          if (row && isInside(event)) {
+            options.onRowClick?.(row, event);
+            clickRow(state, row, index, {
+              select: selectOf(options),
+              selectOn: options.selectOn ?? "row",
+            });
+          }
+        },
+        onDoubleClick(event: MouseEvent<HTMLTableRowElement>) {
+          attributes?.onDoubleClick?.(event);
+          if (!row || !isInside(event)) return;
+          options.onRowDoubleClick?.(row, event);
+          doubleClickRow(state, index, asCoreEvent(event));
+        },
+      };
+    },
+    getSelectProps(view) {
+      const { selected, selectable, reason, clipped } = view;
+      return {
+        role: "checkbox",
+        tabIndex: selectable ? (clipped ? -1 : 0) : undefined,
+        "aria-checked": selected,
+        "aria-disabled": selectable ? undefined : true,
+        title: reason,
+        // With `selectOn: "row"` the click goes on to the row, which toggles.
+        onClick(event) {
+          if (options.selectOn !== "control") return;
+          event.stopPropagation();
+          toggleRow(view);
+        },
+        onDoubleClick(event) {
+          if (options.selectOn === "control") event.stopPropagation();
+        },
+        onKeyDown(event) {
+          if (!view.row) return;
+          onSelectControlKeydown(asCoreEvent(event), rowAt(view), selectOf(options), state);
+        },
+      };
+    },
+    getHeaderProps({ column, sort, style }) {
+      const { fixed } = column;
+      const path: AsDataAttributes = { "data-column-path": column.path };
+      return {
+        ...path,
+        style,
+        "aria-sort": sort ? (sort === "asc" ? "ascending" : "descending") : undefined,
+        ...(!fixed && {
+          draggable: reorderable() || undefined,
+          onDragStart: (event: DragEvent) => drag.onHeaderDragStart(asCoreEvent(event)),
+          onDragOver: (event: DragEvent) => drag.onHeaderDragOver(asCoreEvent(event)),
+          onDrop: (event: DragEvent) => drag.onHeaderDrop(asCoreEvent(event)),
+          onDragEnd: drag.onHeaderDragEnd,
+        }),
+      };
+    },
+    resizeProps: {
+      draggable: false,
+      onDragStart(event) {
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      onPointerDown(event: PointerEvent) {
+        event.stopPropagation();
+        drag.onResizeHandlePointerDown(asCoreEvent(event));
+      },
+      onPointerMove: (event) => drag.onResizeHandlePointerMove(asCoreEvent(event)),
+      onPointerUp: drag.onResizeHandleEnd,
+      onPointerCancel: drag.onResizeHandleEnd,
+      onDoubleClick(event) {
+        event.stopPropagation();
+        drag.onResizeHandleDoubleClick(asCoreEvent(event));
+      },
+    },
+    getColumnHandlers: (column) => ({
+      onSort: (direction) => handlers.onSort(column, direction),
+      onHide: () => handlers.onHide(column),
+      onFilter: () => handlers.onFilter(column),
+      onFiltersOff: () => handlers.onFiltersOff(column),
+      onResetWidth: () => handlers.onResetWidth(column),
+    }),
+  };
+}
+
+/** The rows of the page, those in view of a long one. */
+function createPageRows(
+  state: ReactiveTableState,
+  options: UseAsTableOptions,
+  columns: ComputedRef<ColumnDef[]>,
+  container: Ref<HTMLElement | null>,
+): GridRows {
+  const all = computed<AsRow[]>(() =>
+    options.rows ? state.applyLocalSort(options.rows) : state.renderedResults.value,
+  );
+  const scroll = createTableScroll(state, {
+    container,
+    virtualRowHeight: () => options.virtualRowHeight,
+    rowCount: () => all.value.length,
+    columns: () => columns.value,
+  });
+  const virtual = createRowVirtualizer({
+    container,
+    count: () => (options.virtualRowHeight ? all.value.length : 0),
+    rowHeight: () => options.virtualRowHeight ?? 1,
+    overscan: () => options.virtualOverscan ?? 5,
+  });
+  const failed = computed(() => !!(state.queryError.value ?? state.metadataError.value));
+  const indexes = computed(() => {
+    if (failed.value) return [];
+    return options.virtualRowHeight ? virtual.plan.value.indexes : all.value.map((_, i) => i);
+  });
+
+  const keep = createKeepSame<AsRowView>((view) => view.index, ["attributes"]);
+  const rows = computed(() => {
+    const hooks = { rowClass: options.rowClass, rowAttrs: options.rowAttrs as never };
+    const asks = hasRowHooks(state, hooks);
+    const active = state.activeIndex.value;
+    return keep(
+      indexes.value.map((index) => {
+        const row = all.value[index]!;
+        const isSelected = () => state.isPkSelected(state.rowValueFn(row));
+        const meta = asks ? resolveRowMeta(state, hooks, row, index, isSelected) : PLAIN_ROW_META;
+        return {
+          row,
+          index,
+          id: state.rowId(index),
+          active: index === active,
+          selected: isSelected(),
+          selectable: meta.selectable.ok,
+          reason: meta.selectable.reason,
+          className: meta.cls as string | undefined,
+          attributes: meta.attrs as AsRowAttributes | undefined,
+        };
+      }),
+    );
+  });
+
+  return {
+    rows,
+    spacers: computed(() => {
+      if (!options.virtualRowHeight || failed.value) return NO_SPACERS;
+      const { paddingTop, paddingBottom } = virtual.plan.value;
+      return { top: paddingTop, bottom: paddingBottom };
+    }),
+    activeRowId: computed(() => {
+      const active = state.activeIndex.value;
+      return indexes.value.includes(active) ? state.rowId(active) : undefined;
+    }),
+    selectAll: computed(() =>
+      options.select === "multi" ? state.selectAllState(all.value) : undefined,
+    ),
+    toggleAll: () => state.toggleAll(all.value),
+    start: () => together(scroll, virtual).start(),
+  };
+}
+
+/**
+ * Renders the rows of the table, page by page, with elements of your own: `<AsTable>` without its
+ * markup. One per table.
+ *
+ * ```tsx
+ * const grid = useAsTable({ select: "multi" });
+ * const { columns, tableProps } = useAsTableLayout(grid);
+ * const { rows, bodyProps } = useAsTableRows(grid);
+ * ```
+ */
+export function useAsTable(options: UseAsTableOptions = {}, table?: AsTableHandle): AsGrid {
+  const state = useCoreState("useAsTable", table);
+  return useUnit(
+    (live) =>
+      createGrid(state, live, false, (columns, container) =>
+        createPageRows(state, live, columns, container),
+      ),
+    options,
+    [state],
+  );
+}
+
+export interface AsTableLayout {
+  /** The columns to render, with the one for the rows' actions when the table has it. */
+  columns: ColumnDef[];
+  /** Not `"none"`: a column for the controls that select comes first. */
+  select: SelectionMode;
+  /** An empty column at the end takes the width the others leave. */
+  withFiller: boolean;
+  /** The column that takes that width instead (`@ui.table.fill`). */
+  fillPath: string | undefined;
+  /** For the `<table>`, with a column that fills. */
+  tableStyle: CSSProperties | undefined;
+}
+
+/** The columns of a table and how they share its width. */
+export function useAsTableLayout(grid: AsGrid): AsTableLayout {
+  return useTracked(gridOf(grid).layout);
+}
+
+/** For the `<table>`: its role, and how many rows there are in all. */
+export function useAsTableProps(grid: AsGrid): ComponentPropsWithoutRef<"table"> {
+  const { state, options, layout } = gridOf(grid);
+  const rowCount = useTracked(() =>
+    state.totalCountKnown.value ? state.totalCount.value + 1 : -1,
+  );
+  const multiple = useTracked(() => options.select === "multi");
+  const style = useTracked(() => layout.value.tableStyle);
+  return {
+    role: "grid",
+    "aria-rowcount": rowCount,
+    "aria-multiselectable": multiple || undefined,
+    style,
+  };
+}
+
+/** The width of each column, for its `<col>`: the table keeps it without a header too. */
+export function useAsColumnStyles(grid: AsGrid): (CSSProperties | undefined)[] {
+  const { state, layout } = gridOf(grid);
+  const styles = useMemo(
+    () =>
+      computed(() => {
+        const { columns, fillPath } = layout.value;
+        return columns.map((c) => columnWidthStyle(state.columnWidths.value, c, fillPath));
+      }),
+    [state, layout],
+  );
+  return useTracked(styles);
+}
+
+export interface UseAsTableHeaderReturn {
+  cells: AsHeaderCellView[];
+  /** What the menu of a column offers. */
+  columnMenu: ColumnMenuConfig;
+  reorderable: boolean;
+  resizable: boolean;
+}
+
+/** The header of a table. */
+export function useAsTableHeader(grid: AsGrid): UseAsTableHeaderReturn {
+  const { header, options } = gridOf(grid);
+  return {
+    cells: useTracked(header),
+    columnMenu: useTracked(() => options.columnMenu) ?? DEFAULT_MENU,
+    reorderable: useTracked(() => options.reorderable) !== false,
+    resizable: useTracked(() => options.resizable) !== false,
+  };
+}
+
+export interface UseAsSelectAllReturn extends AsSelectHeader {
+  /** For the control, with `role="checkbox"`. */
+  controlProps: ComponentPropsWithoutRef<"span">;
+}
+
+/** The control in the header that selects every loaded row, or none. */
+export function useAsSelectAll(grid: AsGrid): UseAsSelectAllReturn {
+  const { t } = useAsLocale();
+  const core = gridOf(grid);
+  const { state } = core;
+  const all = useTracked(core.selectAll);
+  const selectedCount = useTracked(state.selectedCount);
+  const byQuery = useTracked(() => state.querySelection.value !== null);
+  const canSelectAllMatching = useTracked(state.canSelectAllMatching);
+  const toggle = () => {
+    if (all) core.toggleAll();
+  };
+  return {
+    state: all,
+    toggle,
+    selectedCount,
+    mode: byQuery ? "query" : "ids",
+    canSelectAllMatching,
+    selectAllMatching: state.selectAllMatching,
+    controlProps: {
+      role: "checkbox",
+      tabIndex: 0,
+      "aria-label": t("UI_TABLE_SELECT_ALL_ROWS"),
+      "aria-checked": all === "some" ? "mixed" : all === "all",
+      onClick: toggle,
+      onKeyDown(event) {
+        if (!all || (event.key !== " " && event.key !== "Enter")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        toggle();
+      },
+    },
+  };
+}
+
+export interface UseAsTableRowsReturn {
+  rows: AsRowView[];
+  /** Heights of the rows left out above and below, in px: for an empty row of each, when not 0. */
+  spaceAbove: number;
+  spaceBelow: number;
+  /** For the `<tbody>`: it has the focus, the active row moves with the arrows. */
+  bodyProps: ComponentPropsWithRef<"tbody">;
+}
+
+/** The rows of a table to render. */
+export function useAsTableRows(grid: AsGrid): UseAsTableRowsReturn {
+  const core = gridOf(grid);
+  const rows = useTracked(core.rows);
+  const activeRowId = useTracked(core.activeRowId);
+  const spaceAbove = useTracked(() => core.spacers.value.top);
+  const spaceBelow = useTracked(() => core.spacers.value.bottom);
+  return {
+    rows,
+    spaceAbove,
+    spaceBelow,
+    bodyProps: {
+      tabIndex: 0,
+      "aria-activedescendant": activeRowId,
+      onKeyDown: core.onBodyKeyDown,
+      ...(core.bodyRef && { ref: core.bodyRef }),
+    },
+  };
+}
+
+export interface UseAsTableStatusReturn {
+  /** Why there are no rows to show; `undefined`: there are, or they are loading. */
+  kind: "error" | "empty" | undefined;
+  error: Error | null;
+  /** Asks again; `undefined` when that cannot help. */
+  retry: (() => void) | undefined;
+  searchTerm: string;
+  /** What to say of a search without a match: the text before the words, them, the text after. */
+  noMatchText: [before: string, words: string, after: string];
+  hasActiveFilters: boolean;
+  /** Takes away the filters and the search text. */
+  clearFilters: () => void;
+}
+
+/** What a table without rows says: that loading failed, or that nothing matches. */
+export function useAsTableStatus(grid: AsGrid): UseAsTableStatusReturn {
+  const { t } = useAsLocale();
+  const { state, rows, columns } = gridOf(grid);
+  const [handlers] = useState(() => createColumnHandlers(state));
+  const error = useTracked(() => state.queryError.value ?? state.metadataError.value);
+  const canRetry = useTracked(() => !state.metadataError.value);
+  const empty = useTracked(
+    () => rows.value.length === 0 && !state.loading.value && columns.value.length > 0,
+  );
+  // Nothing renders for a letter typed into the search while there are rows.
+  const searchTerm = useTracked(() =>
+    rows.value.length === 0 && !state.loading.value ? state.searchTerm.value : "",
+  );
+  const hasActiveFilters = useTracked(() => filledFilterCount(state.filters.value) > 0);
+  const noMatchText = textAround(t, "UI_TABLE_NO_MATCH_SEARCH", "term", {
+    term: searchTerm,
+  });
+  return {
+    kind: error ? "error" : empty ? "empty" : undefined,
+    error,
+    retry: canRetry ? () => void state.query() : undefined,
+    searchTerm,
+    noMatchText,
+    hasActiveFilters,
+    clearFilters: handlers.onClearFilters,
+  };
+}
+
+export interface UseAsSelectionBannerReturn {
+  /**
+   * `"offer"`: every loaded row is selected, and there are more. `"query"`: every row that matches
+   * is. `undefined`: nothing to say.
+   */
+  kind: "offer" | "query" | undefined;
+  /** The table selects several rows: what announces the banner has to be there before it. */
+  live: boolean;
+  text: string;
+  /** Rows that match. */
+  totalCount: number;
+  loadedCount: number;
+  selection: QuerySelection | null;
+  canSelectAllMatching: boolean;
+  selectAllMatching: () => void;
+  clearSelection: () => void;
+}
+
+/** The offer to select every row that matches, once every loaded one is selected. */
+export function useAsSelectionBanner(
+  /** What the table shows: a page, or what it has loaded so far. */
+  scope: "page" | "loaded",
+  table?: AsTableHandle,
+): UseAsSelectionBannerReturn {
+  const state = useCoreState("useAsSelectionBanner", table);
+  const { t } = useAsLocale();
+  const banner = useMemo(
+    () => createSelectionBanner(state, { scope: () => scope, t }),
+    [state, scope, t],
+  );
+  const kind = useTracked(banner.kind) ?? undefined;
+  return {
+    kind,
+    live: useTracked(() => state.selectMode.value === "multi"),
+    text: useTracked(() => (banner.kind.value ? banner.text.value : "")),
+    totalCount: useTracked(state.totalCount),
+    loadedCount: useTracked(banner.loadedCount),
+    selection: useTracked(state.querySelection),
+    canSelectAllMatching: useTracked(state.canSelectAllMatching),
+    selectAllMatching: state.selectAllMatching,
+    clearSelection: state.clearSelection,
+  };
+}
+
+/** The label of a header cell that shows none: the column with the rows' actions. */
+export function useAsHeaderLabel(column: ColumnDef): string | undefined {
+  const { t } = useAsLocale();
+  return column.fixed && column.path === ROW_ACTIONS_PATH ? t("UI_TABLE_ACTIONS") : undefined;
+}

@@ -1,0 +1,125 @@
+import type { ClientLike } from "@atscript/db-client";
+import { DEV } from "@atscript/ui";
+import type { PresetSurface, ReactiveTableState, TableActionsState } from "@atscript/ui-core/table";
+import type { Unit } from "@atscript/ui-core/reactivity";
+import { functionsOf, plainView, setModels, type FunctionsOf, type Plain } from "./plain";
+
+/** A row of a table, as its source gives it. */
+export type AsRow = Record<string, unknown>;
+
+/**
+ * What a table shows, as plain values, and the functions that read it (`cellText`, `isPkSelected`,
+ * `dataAt`). Read it with `useTableState`; the children of `<AsTableRoot>` get it too.
+ */
+export type AsTableState = Omit<Plain<ReactiveTableState>, "actions" | "preset"> & {
+  /** The table's actions, and which are running. */
+  readonly actions: Plain<TableActionsState>;
+  /** The table's presets. */
+  readonly preset: Plain<PresetSurface>;
+};
+
+/** What `table.set` writes. The table does the rest itself: it goes back to the first page, asks for the rows. */
+export interface AsTableModels extends Partial<
+  Pick<
+    { -readonly [K in keyof AsTableState]: AsTableState[K] },
+    | "filters"
+    | "residualFilters"
+    | "filterFields"
+    | "sorters"
+    | "columnNames"
+    | "columnWidths"
+    | "pagination"
+    | "searchTerm"
+    | "ignoreSortersWhenSearched"
+    | "selectedRows"
+    | "querySelection"
+    | "topIndex"
+    | "configDialogOpen"
+    | "configTab"
+  >
+> {}
+
+/**
+ * A table, from `useTable`: what to do with it. The object is the same for the life of the
+ * component that made it. Its functions are for events and effects: one called while rendering
+ * says what is true then, and nothing renders again when that changes. What the table shows is
+ * read with `useTableState`, which has the reading functions too.
+ */
+export interface AsTableHandle extends Omit<FunctionsOf<ReactiveTableState>, "clientFactory"> {
+  /**
+   * Writes the table's models: `table.set({ searchTerm: "bolt" })`. Never call `query` after it:
+   * the table asks for the rows itself, once for all changes made together.
+   */
+  readonly set: (models: AsTableModels) => void;
+  /** What the table shows now. For an event handler; while rendering, `useTableState`. */
+  readonly getState: () => AsTableState;
+  /** Runs the table's actions. */
+  readonly actions: FunctionsOf<TableActionsState>;
+  /** Applies, saves and resets the table's presets. */
+  readonly preset: FunctionsOf<PresetSurface>;
+  /** @internal */
+  readonly [CORE]: AsTableCore;
+}
+
+const CORE = Symbol("react-table.core");
+
+/** What the hooks of a table use, and the app does not get. */
+export interface AsTableCore {
+  id: number;
+  state: ReactiveTableState;
+  /** Runs the table, while `<AsTableRoot>` is on the page. */
+  unit: Unit;
+  /** None before the first start. */
+  client: () => ClientLike | undefined;
+  /** {@link AsTableHandle.getState}: each property reads the table when it is read. */
+  view: AsTableState;
+}
+
+export const coreOf = (table: Pick<AsTableHandle, typeof CORE>): AsTableCore => table[CORE];
+
+let lastId = 0;
+
+export function createTableHandle(
+  core: Pick<AsTableCore, "state" | "unit" | "client">,
+): AsTableHandle {
+  const { state, unit } = core;
+  const view = Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(plainView(state)),
+      actions: { enumerable: true, value: plainView(state.actions) },
+      preset: { enumerable: true, value: plainView(state.preset) },
+    },
+  ) as AsTableState;
+  let running = 0;
+  return {
+    ...functionsOf(state),
+    set: (models) => setModels(state, models),
+    getState: () => view,
+    actions: functionsOf(state.actions),
+    preset: functionsOf(state.preset),
+    [CORE]: {
+      ...core,
+      id: ++lastId,
+      view,
+      unit: {
+        start() {
+          warnTwice(++running);
+          const stop = unit.start();
+          return () => {
+            running--;
+            stop();
+          };
+        },
+      },
+    },
+  };
+}
+
+function warnTwice(running: number): void {
+  if (!DEV || running < 2) return;
+  console.error(
+    "[react-table] One table is on the page twice: a handle of `useTable` belongs to one " +
+      "<AsTableRoot>. Call `useTable` once for each.",
+  );
+}

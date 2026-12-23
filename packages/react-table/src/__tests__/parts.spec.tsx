@@ -1,0 +1,271 @@
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  AsFilters,
+  AsTable,
+  AsTableActions,
+  AsTableRoot,
+  AsWindowTable,
+  createDefaultCellTypes,
+  useTable,
+  useTableUrlQuery,
+  type AsTableHandle,
+  type AsTableRootProps,
+  type UseTableOptions,
+} from "../index";
+import { button, click, press, render, settle, type } from "./helpers";
+import { products, server } from "./server";
+
+afterEach(() => vi.restoreAllMocks());
+const types = createDefaultCellTypes();
+
+/** A page with a table, and the table's handle. */
+async function page(
+  api: ReturnType<typeof server>,
+  children: AsTableRootProps["children"],
+  options: UseTableOptions = {},
+) {
+  let table!: AsTableHandle;
+  function Page() {
+    const own = useTable({ url: api.url, clientFactory: api.clientFactory, limit: 5, ...options });
+    table = own;
+    return (
+      <AsTableRoot table={own} types={types}>
+        {children}
+      </AsTableRoot>
+    );
+  }
+  const view = await render(<Page />);
+  return { ...view, table };
+}
+
+/** A dialog is loaded when it is needed first. */
+const dialog = (role = "dialog") =>
+  vi.waitFor(() => {
+    const found = document.querySelector<HTMLElement>(`[role=${role}]`);
+    if (!found) throw new Error(`There is no ${role}.`);
+    return found;
+  });
+
+describe("the menu of a column", () => {
+  it("is not rendered before it is opened, goes to its first entry by key, and gives the focus back", async () => {
+    const { container, table } = await page(server(), <AsTable />);
+    expect(document.querySelector("[role=menu]")).toBeNull();
+    const header = container.querySelector<HTMLElement>(".as-th-btn")!;
+    header.focus();
+    press(header, "ArrowDown");
+    await settle();
+    const items = [...document.querySelectorAll("[role=menuitem]")];
+    expect(
+      items.map((item) => item.querySelector(".as-column-menu-item-hint")!.textContent),
+    ).toEqual(["A", "D", "F", "H"]);
+    expect(document.activeElement).toBe(items[0]);
+    press(document.activeElement!, "Escape");
+    await settle();
+    expect(document.querySelector("[role=menu]")).toBeNull();
+    expect(document.activeElement).toBe(header);
+    // Its first letter does an entry.
+    await click(header);
+    press(document.activeElement!, "d");
+    await settle();
+    expect(table.getState().sorters).toEqual([{ field: "name", direction: "desc" }]);
+    expect(container.querySelector("th")!.getAttribute("aria-sort")).toBe("descending");
+  });
+});
+
+describe("the settings", () => {
+  it("are loaded when they are opened, and written by Apply alone", async () => {
+    const { container, table } = await page(server(), <AsTable />);
+    table.showConfigDialog("columns");
+    const settings = await dialog();
+    await settle();
+    const options = [...settings.querySelectorAll("[role=option]")];
+    expect(options.map((o) => o.getAttribute("aria-selected"))).toEqual(Array(4).fill("true"));
+    await click(options[1]);
+    expect(table.getState().columnNames).toHaveLength(4);
+    await click(button(settings, "Apply"));
+    expect(table.getState().columnNames).toEqual(["name", "status", "tags"]);
+    expect(container.querySelectorAll("th[data-column-path]")).toHaveLength(3);
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+  });
+});
+
+describe("a filter field", () => {
+  const status = (container: Element) =>
+    container.querySelector<HTMLInputElement>(".as-filter-field-search")!;
+
+  it("lists the options of its column, picks with Enter, and takes chips with Backspace", async () => {
+    const api = server();
+    const { container, table } = await page(api, <AsFilters />, {
+      defaultFilterFields: ["status"],
+    });
+    const input = status(container);
+    input.focus();
+    await settle();
+    const list = container.querySelector("[role=listbox]")!;
+    expect(input.getAttribute("aria-controls")).toBe(list.id);
+    expect([...list.children].map((o) => o.getAttribute("role"))).toEqual(["option", "option"]);
+    press(input, "Enter");
+    await settle();
+    expect(table.getState().filters).toEqual({ status: [{ type: "eq", value: ["on"] }] });
+    expect(container.querySelector(".as-filter-field-chip")!.textContent).toBe("On sale");
+    await click(list.children[1]);
+    expect(container.querySelectorAll(".as-filter-field-chip")).toHaveLength(2);
+    press(input, "Backspace");
+    await settle();
+    expect(table.getState().filters.status).toHaveLength(1);
+    await click(list.children[1]);
+    press(input, "Backspace", { ctrlKey: true });
+    await settle();
+    expect(table.getState().filters.status).toBeUndefined();
+  });
+
+  it("takes an operator that is typed", async () => {
+    const { container, table } = await page(server(), <AsFilters />, {
+      defaultFilterFields: ["price"],
+    });
+    const input = status(container);
+    await type(input, ">5");
+    press(input, "Enter");
+    await settle();
+    expect(table.getState().filters.price).toEqual([{ type: "gt", value: [5] }]);
+    expect(input.value).toBe("");
+  });
+
+  it("opens the filter dialog with F4, which edits a copy", async () => {
+    const { container, table } = await page(server(), <AsFilters />, {
+      defaultFilterFields: ["name"],
+    });
+    const input = status(container);
+    input.focus();
+    press(input, "F4");
+    const filter = await dialog();
+    await settle();
+    await type(filter.querySelector<HTMLInputElement>("input.as-filter-input")!, "bolt");
+    expect(table.getState().filters.name).toBeUndefined();
+    expect(filter.querySelector(".as-filter-dialog-chip")!.textContent).toContain("bolt");
+    await click(button(filter, "Apply"));
+    await settle();
+    expect(table.getState().filters.name).toEqual([{ type: "contains", value: ["bolt"] }]);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("lists the values in the dialog as a table to pick from", async () => {
+    const { table } = await page(server(), <AsFilters />, { defaultFilterFields: ["status"] });
+    table.openFilterDialog(table.getState().allColumns.find((c) => c.path === "status")!);
+    const filter = await dialog();
+    await settle();
+    expect(filter.querySelectorAll("[role=tab]")).toHaveLength(2);
+    expect(filter.querySelector("[role=grid]")).not.toBeNull();
+  });
+});
+
+describe("a window table", () => {
+  it("renders and loads the rows in view", async () => {
+    const api = server(products(500));
+    const { container, table } = await page(api, <AsWindowTable rows={8} />, { blockSize: 100 });
+    // Nothing is laid out here, so what would be measured is set.
+    table.set({ topIndex: 0 });
+    expect(container.querySelector(".as-window-row-pool")).not.toBeNull();
+    const rows = container.querySelectorAll("tbody tr");
+    expect(rows.length).toBeLessThan(20);
+    expect(table.getState().totalCount).toBe(500);
+  });
+});
+
+describe("actions", () => {
+  const actions = [
+    {
+      name: "retire",
+      label: "Retire",
+      level: "row",
+      processor: "backend",
+      value: "retire",
+      promptText: "Retire $1?",
+    },
+  ] as never;
+
+  it("ask before they run, and say nothing to the app when that is refused", async () => {
+    const onAction = vi.fn();
+    const { container, table } = await page(
+      server(undefined, actions),
+      <>
+        <AsTableActions />
+        <AsTable select="multi" rowActionsColumn="last" />
+      </>,
+      { onAction },
+    );
+    await click(container.querySelector("tbody tr:nth-child(2)"));
+    expect(table.getState().selectedCount).toBe(1);
+    await click(container.querySelector(".as-table-actions-btn"));
+    const question = await dialog("alertdialog");
+    expect(question.textContent).toContain("Retire p1?");
+    await click(button(question, "Cancel"));
+    await vi.waitFor(() => expect(document.querySelector("[role=alertdialog]")).toBeNull());
+    expect(onAction).not.toHaveBeenCalled();
+    expect(table.getState().confirmDisplay).toBeNull();
+  });
+});
+
+describe("the address", () => {
+  it("restores the table, follows its changes and Back, and keeps the keys of the page", async () => {
+    const api = server();
+    let go!: (search: string) => void;
+    let address = "?tab=2&$sort=-price&name=Product 1";
+    function Page() {
+      const [search, setSearch] = useState(address);
+      address = search;
+      go = setSearch;
+      const urlQuery = useTableUrlQuery({ search, replace: setSearch });
+      return (
+        <AsTableRoot url={api.url} clientFactory={api.clientFactory} limit={5} {...urlQuery}>
+          {(state) => (
+            <>
+              <output>{state.sorters.map((s) => `${s.field} ${s.direction}`).join()}</output>
+              <AsTable />
+            </>
+          )}
+        </AsTableRoot>
+      );
+    }
+    const { container } = await render(<Page />);
+    const sorted = () => container.querySelector("output")!.textContent;
+    expect(sorted()).toBe("price desc");
+    expect(api.pages).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(api.pages.mock.calls[0]![0])).toContain("Product 1");
+    await click(container.querySelector(".as-th-btn"));
+    await click(document.querySelector("[role=menuitem]"));
+    expect(sorted()).toBe("name asc");
+    expect(address).toContain("$sort=name");
+    expect(address).toContain("tab=2");
+    go("?tab=2&$sort=-price&name=Product 1");
+    await settle();
+    expect(sorted()).toBe("price desc");
+  });
+});
+
+it("a table of rows the app has asks nobody", async () => {
+  const columns = [
+    {
+      path: "name",
+      label: "Name",
+      type: "text",
+      sortable: true,
+      filterable: true,
+      nullable: false,
+      order: 0,
+    },
+  ];
+  const { container, rerender } = await render(
+    <AsTableRoot rows={products(3)} columns={columns}>
+      <AsTable />
+    </AsTableRoot>,
+  );
+  expect(container.querySelectorAll("tbody tr")).toHaveLength(3);
+  await rerender(
+    <AsTableRoot rows={products(4)} columns={columns}>
+      <AsTable />
+    </AsTableRoot>,
+  );
+  expect(container.querySelectorAll("tbody tr")).toHaveLength(4);
+});

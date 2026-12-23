@@ -1,0 +1,148 @@
+import { useMemo, useState } from "react";
+import type { ClientFactory, ColumnDef, ValueHelpInfo } from "@atscript/ui";
+import { useLive, useTracked, useUnit } from "@atscript/react-form/reactivity";
+import {
+  createFilterValueHelp,
+  createMainActionListener,
+  createValueHelpTable,
+  createValueHelpToolbar,
+  openValueHelp,
+  type ReactiveTableState,
+  type TableEnv,
+} from "@atscript/ui-core/table";
+import { computed, type Ref } from "@atscript/ui-core/reactivity";
+import type { FilterCondition } from "@atscript/ui-table";
+import type { FilterExpr } from "@uniqu/core";
+import { useCoreState, useMaybeTableContext } from "./context";
+import { useView } from "./plain";
+import { useTableEnv } from "./table-env";
+import { coreOf, createTableHandle, type AsRow, type AsTableHandle } from "./table-handle";
+import { modelOf } from "./use-as-dialogs";
+import { together } from "./use-table";
+
+export interface UseValueHelpTableOptions {
+  /** The scope of the picker, added to every request. Default: the binding's own. */
+  filter?: FilterExpr;
+  /** Fields the scope pins to one value: no column for them. Default: the binding's own. */
+  pinned?: string[];
+  /** Text to search for first, when the dictionary can be searched. */
+  search?: string;
+  /** Rows per request. Default 100. */
+  limit?: number;
+  /** Default: that of the table around, else the app's. */
+  clientFactory?: ClientFactory;
+  /** A row was opened: a double click, or Enter. */
+  onPick?: (row: AsRow) => void;
+}
+
+interface Dictionary {
+  info: ValueHelpInfo;
+  live: UseValueHelpTableOptions;
+  env: TableEnv;
+  /** The table around. */
+  host: ReactiveTableState | undefined;
+  selectedRows?: Ref<unknown[]>;
+}
+
+/** The table of a dictionary. It asks for its rows when it is started first. */
+function createDictionaryTable({ info, live, env, host, selectedRows }: Dictionary) {
+  const { limit = 100, clientFactory } = live;
+  const scope = () => ({
+    filter: live.filter ?? info.filter,
+    pinned: live.pinned ?? info.pinned,
+  });
+  const dictionary = createValueHelpTable(
+    info,
+    { scope, clientFactory, limit, selectionPersistence: "persist", selectedRows },
+    { ...env, host },
+  );
+  const { state, client } = dictionary.table;
+  let opened = false;
+  const opener = {
+    start() {
+      if (!opened) {
+        opened = true;
+        const { open, columns } = dictionary;
+        void openValueHelp({ open, columns, state }, live.search);
+      }
+      return () => {};
+    },
+  };
+  const picking = createMainActionListener(
+    state,
+    ({ row }) => live.onPick?.(row),
+    () => live.onPick !== undefined,
+  );
+  return createTableHandle({ state, client, unit: together(dictionary, opener, picking) });
+}
+
+/**
+ * The rows of a dictionary (`@ui.valueHelp`, a foreign key) as a table to pick from, with the
+ * columns the model gives it: `<AsTableRoot table={useValueHelpTable(info)}>`. `info` is read
+ * once.
+ */
+export function useValueHelpTable(
+  info: ValueHelpInfo,
+  options: UseValueHelpTableOptions = {},
+): AsTableHandle {
+  const env = useTableEnv();
+  const live = useLive(options);
+  const around = useMaybeTableContext()?.table;
+  const [table] = useState(() =>
+    createDictionaryTable({ info, live, env, host: around && coreOf(around).state }),
+  );
+  return table;
+}
+
+export interface UseAsFilterValuesOptions {
+  column: ColumnDef;
+  /** The picked values, as conditions. */
+  value: FilterCondition[];
+  onChange: (picked: FilterCondition[]) => void;
+}
+
+/**
+ * The values of a column as a table to pick from, for its filter: a dictionary's rows, the
+ * column's options, or the values it has. The selected rows are the picked values. `column` is
+ * read once.
+ */
+export function useAsFilterValues(
+  options: UseAsFilterValuesOptions,
+  table?: AsTableHandle,
+): { table: AsTableHandle; isDictionary: boolean } {
+  const host = useCoreState("useAsFilterValues", table);
+  const env = useTableEnv();
+  const live = useLive(options);
+  const [values] = useState(() => {
+    const picker = createFilterValueHelp(options.column, modelOf(live), host, env);
+    const { info, selection } = picker;
+    const own = info
+      ? coreOf(createDictionaryTable({ info, live: {}, env, host, selectedRows: selection }))
+      : { state: picker.table!.state, client: () => undefined, unit: { start: () => () => {} } };
+    return {
+      isDictionary: !!info,
+      table: createTableHandle({ ...own, unit: together(picker, own.unit) }),
+    };
+  });
+  return values;
+}
+
+/** What is around the rows of a table to pick from: its search, its filters, how many there are. */
+export function useAsValueHelpToolbar(table?: AsTableHandle) {
+  const state = useCoreState("useAsValueHelpToolbar", table);
+  const toolbar = useUnit(() => createValueHelpToolbar(state), {}, [state]);
+  return useView(toolbar);
+}
+
+/** The picker that lists a column's values (`mode`), and the column to pick with; neither without a column. */
+export function useAsValuePicker(column: ColumnDef | null, table?: AsTableHandle) {
+  const { valuePickers } = useCoreState("useAsValuePicker", table);
+  const source = useMemo(
+    () => ({
+      mode: computed(() => (column ? valuePickers.mode(column) : undefined)),
+      column: computed(() => (column ? valuePickers.boundColumn(column) : null)),
+    }),
+    [valuePickers, column],
+  );
+  return { mode: useTracked(source.mode), column: useTracked(source.column) };
+}

@@ -1,0 +1,195 @@
+import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from "react";
+import type { TAtscriptAnnotatedType, TAtscriptDataType } from "@atscript/typescript/utils";
+import type { ColumnDef, FieldPathOf, FieldValueAt, SortControl } from "@atscript/ui";
+import type { TAsFieldComponents, TAsTypeComponents } from "@atscript/react-form";
+import type { ColumnMenuConfig, SelectAllState } from "@atscript/ui-core/table";
+import type {
+  ColumnFilterType,
+  ColumnWidthEntry,
+  FilterCondition,
+  TTableActionInfo,
+} from "@atscript/ui-table";
+import type { FilterExpr } from "@uniqu/core";
+import type { AsRow } from "../hooks/table-handle";
+
+/** One cell, for a function of `cells`. */
+export interface AsCell<TRow = AsRow, TValue = unknown> {
+  row: TRow;
+  /** The row's value in this column. */
+  value: TValue;
+  column: ColumnDef;
+}
+
+/** What a header cell shows, for a function of `headers`. */
+export interface AsHeader {
+  column: ColumnDef;
+}
+
+/**
+ * What goes into the cells of single columns, by column path: `cells={{ status: ({ value }) =>
+ * <Badge>{value}</Badge> }}`. `defineCells` types them from the table's model. A function that is
+ * another one at every render renders its cells each time the component around the table does:
+ * define the object outside it, or in `useMemo`.
+ */
+export type AsCells = Readonly<Record<string, ((cell: AsCell) => ReactNode) | undefined>>;
+
+/** The same for header cells: what goes into the `<th>`, in place of label and menu. */
+export type AsHeaders = Readonly<Record<string, ((header: AsHeader) => ReactNode) | undefined>>;
+
+/** `AsCells` for the rows of a model. */
+export type AsCellsOf<T extends TAtscriptAnnotatedType> = {
+  readonly [P in FieldPathOf<TAtscriptDataType<T>>]?: (
+    cell: AsCell<TAtscriptDataType<T>, FieldValueAt<TAtscriptDataType<T>, P>>,
+  ) => ReactNode;
+};
+
+/** `cells` with rows and values typed from the table's model: `defineCells<typeof Product>({ … })`. */
+export const defineCells = <T extends TAtscriptAnnotatedType>(cells: AsCellsOf<T>): AsCells =>
+  cells as AsCells;
+
+/** A cell component gets these. It renders the `<td>` itself and spreads `cellProps` on it. */
+export interface AsCellComponentProps extends AsCell {
+  /** `role`, and what `@ui.table.classes`, `styles` and `attr` say. */
+  cellProps: ComponentPropsWithoutRef<"td">;
+}
+
+export type AsCellComponent = ComponentType<AsCellComponentProps>;
+
+/**
+ * The cell components by cell type. `createDefaultCellTypes()` has ours; a type of your own
+ * (`@ui.table.type`) is one more name.
+ */
+export type AsCellTypeComponents = Readonly<Record<string, AsCellComponent | undefined>>;
+
+export interface AsTableHeaderCellProps {
+  column: ColumnDef;
+  sortDirection: "asc" | "desc" | null;
+  filters: FilterCondition[] | undefined;
+  columnMenu: ColumnMenuConfig;
+  widthEntry: ColumnWidthEntry | undefined;
+  /** `null` takes the sorter away. */
+  onSort: (direction: "asc" | "desc" | null) => void;
+  onHide: () => void;
+  onFilter: () => void;
+  onFiltersOff: () => void;
+  onResetWidth: () => void;
+}
+
+export interface AsColumnMenuProps extends Omit<
+  AsTableHeaderCellProps,
+  "sortDirection" | "columnMenu"
+> {
+  order: "asc" | "desc" | null;
+  config: ColumnMenuConfig;
+  /** The button that opens the menu, one element. */
+  children: (state: { open: boolean; hasMenu: boolean }) => React.ReactElement;
+}
+
+export interface AsRowActionsProps extends Partial<AsCellComponentProps> {
+  /** The row's identifier. Default: built from the row. */
+  pk?: Record<string, unknown>;
+  /** Exactly these actions, without the row's gate and the screen's `rowActions`. */
+  actions?: TTableActionInfo[];
+}
+
+export interface AsFilterFieldProps {
+  column: ColumnDef;
+}
+
+export interface AsFilterInputProps {
+  column: ColumnDef;
+  condition: FilterCondition;
+  /** What the column is filtered by: `text`, `number`, `date`, … */
+  filterType: ColumnFilterType;
+  onChange: (condition: FilterCondition) => void;
+}
+
+export interface AsFilterValueHelpProps {
+  column: ColumnDef;
+  /** The picked values, as conditions. */
+  value: FilterCondition[];
+  onChange: (picked: FilterCondition[]) => void;
+}
+
+export interface AsResidualFilterProps {
+  expr: FilterExpr;
+  /** Its place in the table's `residualFilters`. */
+  index: number;
+}
+
+export interface AsFieldsSelectorProps {
+  columns: ColumnDef[];
+  value: string[];
+  onChange: (paths: string[]) => void;
+  renderLabel?: (item: { label: string; value: string }) => ReactNode;
+}
+
+export interface AsSortersConfigProps {
+  columns: ColumnDef[];
+  forceSorters?: SortControl[];
+  value: SortControl[];
+  onChange: (sorters: SortControl[]) => void;
+}
+
+/**
+ * The parts of a table to replace. What is left out is ours. `null` for a dialog leaves it out:
+ * for a table that never opens it, or an app that shows its own elsewhere.
+ */
+export interface AsTableControls {
+  /** Inside a `<th>`: the label and the button of the menu. */
+  headerCell?: ComponentType<AsTableHeaderCellProps>;
+  columnMenu?: ComponentType<AsColumnMenuProps>;
+  /** The cell with a row's actions. */
+  rowActions?: ComponentType<AsRowActionsProps>;
+  filterField?: ComponentType<AsFilterFieldProps>;
+  /** The value of one condition in the filter dialog. */
+  filterInput?: ComponentType<AsFilterInputProps>;
+  /** The values tab of the filter dialog. */
+  filterValueHelp?: ComponentType<AsFilterValueHelpProps>;
+  /** A chip for a condition no field filter can hold. */
+  residualFilter?: ComponentType<AsResidualFilterProps>;
+  /** The lists of columns and of filter fields in the settings. */
+  fieldsSelector?: ComponentType<AsFieldsSelectorProps>;
+  sortersConfig?: ComponentType<AsSortersConfigProps>;
+  filterDialog?: ComponentType | null;
+  configDialog?: ComponentType | null;
+  confirmDialog?: ComponentType | null;
+  actionFormDialog?: ComponentType | null;
+  presetDialog?: ComponentType | null;
+}
+
+/** The components a table and what is inside it use. */
+export interface AsTableMaps {
+  controls?: AsTableControls;
+  /** The cells, by cell type: ours are `createDefaultCellTypes()`. Left out, each cell shows its text. */
+  types?: AsCellTypeComponents;
+  /** Cells by the name `@ui.table.component` gives. */
+  components?: AsCellTypeComponents;
+  /** The components of an action's form, by field type. Default `createDefaultTypes()` of react-form. */
+  formTypes?: TAsTypeComponents;
+  /** Components of an action's form by the name `@ui.form.component` gives. */
+  formComponents?: TAsFieldComponents;
+}
+
+/** What `renderSelectHeader` gets. */
+export interface AsSelectHeader {
+  /** `undefined`: there is nothing to select here. */
+  state: SelectAllState | undefined;
+  toggle: () => void;
+  selectedCount: number;
+  /** `"query"` while every row that matches is selected. */
+  mode: "ids" | "query";
+  canSelectAllMatching: boolean;
+  selectAllMatching: () => void;
+}
+
+/** What `renderSelectCell` gets. */
+export interface AsSelectCell {
+  row: AsRow;
+  index: number;
+  selected: boolean;
+  selectable: boolean;
+  /** Why the row cannot be selected. */
+  reason: string | undefined;
+  toggle: () => void;
+}

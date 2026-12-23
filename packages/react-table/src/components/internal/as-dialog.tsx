@@ -1,0 +1,78 @@
+import { useEffect, useRef, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
+import { AlertDialog, Dialog } from "radix-ui";
+import { useAsLocale } from "@atscript/react-form/locale";
+
+export interface AsDialogProps {
+  open: boolean;
+  onClose: () => void;
+  /** It asks something that has to be answered: a press beside it does nothing. */
+  alert?: boolean;
+  overlayClassName: string;
+  className: string;
+  /** Finds what gets the focus when it opens. Left out: the first control. */
+  firstFocus?: () => HTMLElement | null | undefined;
+  onKeyDown?: (event: KeyboardEvent) => void;
+  /** It is closed, and out of the page. */
+  onLeft?: () => void;
+  children: ReactNode;
+}
+
+/** A dialog over the page. The control that had the focus has it again when it closes. */
+export function AsDialog(props: AsDialogProps) {
+  const { open, onClose, alert, overlayClassName, className, firstFocus, onKeyDown, onLeft } =
+    props;
+  const Parts = alert ? AlertDialog : Dialog;
+  const opener = useRef<HTMLElement | null>(null);
+  return (
+    <Parts.Root open={open} onOpenChange={(next) => next || onClose()}>
+      <Parts.Portal>
+        <Parts.Overlay className={overlayClassName} />
+        <Parts.Content
+          className={className}
+          onKeyDown={onKeyDown}
+          onOpenAutoFocus={(event) => {
+            opener.current = openerOf(document.activeElement);
+            if (!firstFocus) return;
+            event.preventDefault();
+            // What has the focus may be rendered a moment later, such as the panel of a tab.
+            (event.currentTarget as HTMLElement).focus({ preventScroll: true });
+            requestAnimationFrame(() => firstFocus()?.focus());
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (opener.current?.isConnected) opener.current.focus();
+          }}
+        >
+          {onLeft && <Left onLeft={onLeft} />}
+          {props.children}
+        </Parts.Content>
+      </Parts.Portal>
+    </Parts.Root>
+  );
+}
+
+/** The control to go back to: for an entry of a menu, which is gone by then, the menu's button. */
+function openerOf(element: Element | null): HTMLElement | null {
+  const button = element?.closest("[role=menu]")?.getAttribute("aria-labelledby");
+  return (button ? document.getElementById(button) : element) as HTMLElement | null;
+}
+
+/** Tells when the content is taken out of the page: Radix has no event for the end of the animation. */
+function Left({ onLeft }: { onLeft: () => void }): null {
+  const latest = useRef(onLeft);
+  useEffect(() => {
+    latest.current = onLeft;
+  });
+  useEffect(() => () => latest.current(), []);
+  return null;
+}
+
+/** The button in the corner that closes the dialog. */
+export function CloseButton({ className }: { className: string }): ReactElement {
+  const { t } = useAsLocale();
+  return (
+    <Dialog.Close className={className} aria-label={t("UI_CLOSE")}>
+      <span className="i-as-close" aria-hidden="true" />
+    </Dialog.Close>
+  );
+}

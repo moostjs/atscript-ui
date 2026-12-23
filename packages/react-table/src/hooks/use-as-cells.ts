@@ -1,0 +1,102 @@
+import { useMemo, type ComponentPropsWithoutRef } from "react";
+import { resolveComponent, type ColumnDef } from "@atscript/ui";
+import { useTracked } from "@atscript/react-form/reactivity";
+import { hasCellBindings, ROW_ACTIONS_TYPE } from "@atscript/ui-core/table";
+import { computed } from "@atscript/ui-core/reactivity";
+import type { AsCellComponent, AsTableControls, AsTableMaps } from "../components/types";
+import { AsRowActions } from "../components/defaults/as-row-actions";
+import { AsTableCellValue } from "../components/defaults/as-table-cell-value";
+import { useMaybeTableContext, useRequiredContext } from "./context";
+import { createKeepSame } from "./keep-same";
+import { reactAttributes } from "./react-attributes";
+import { coreOf, type AsRow } from "./table-handle";
+
+const NO_MAPS: AsTableMaps = {};
+const NO_CONTROLS: AsTableControls = {};
+
+/** The maps of the table around, or empty ones. */
+export function useAsTableMaps(): AsTableMaps {
+  const maps = useMaybeTableContext()?.maps;
+  return useTracked(useMemo(() => maps ?? computed(() => NO_MAPS), [maps]));
+}
+
+/** A component for each of the parts `K`. */
+export type AsControlsOf<K extends keyof AsTableControls> = {
+  readonly [N in K]: NonNullable<AsTableControls[N]>;
+};
+
+/**
+ * The components for parts of the table: the app's (`controls` of `<AsTableRoot>`), else those
+ * given: `const { filterField: Field } = useAsControls({ filterField: AsFilterField })`.
+ */
+export function useAsControls<K extends keyof AsTableControls>(
+  defaults: AsControlsOf<K>,
+): AsControlsOf<K> {
+  const controls = useAsTableMaps().controls ?? NO_CONTROLS;
+  const own = Object.keys(defaults).map((name) => [
+    name,
+    controls[name as K] ?? defaults[name as K],
+  ]);
+  return Object.fromEntries(own) as AsControlsOf<K>;
+}
+
+/**
+ * The component of each column's cells, by path: the one `@ui.table.component` names, else the one
+ * of the cell type, else the one that shows the cell's text.
+ */
+export function useAsCellComponents(
+  columns: readonly ColumnDef[],
+): Readonly<Record<string, AsCellComponent>> {
+  const { types, components, controls } = useAsTableMaps();
+  return useMemo(() => {
+    const found: Record<string, AsCellComponent> = {};
+    for (const column of columns) {
+      found[column.path] =
+        column.type === ROW_ACTIONS_TYPE
+          ? ((controls?.rowActions ?? types?.[ROW_ACTIONS_TYPE] ?? AsRowActions) as AsCellComponent)
+          : (resolveComponent(column, { components, types }) ?? AsTableCellValue);
+    }
+    return found;
+  }, [columns, types, components, controls]);
+}
+
+/** What a row has to know of one of its cells. */
+export interface AsCellView {
+  path: string;
+  /** What the table shows for it; `undefined` for a column with a component of its own. */
+  text: string | undefined;
+  /** The class, the style and the attributes of `@ui.table.classes`, `styles` and `attr`. */
+  attributes: ComponentPropsWithoutRef<"td"> | undefined;
+}
+
+/**
+ * The cells of one row: its texts, for the columns `withText` says, and their attributes. It
+ * renders again when one of them changes, such as a name that arrives from its dictionary.
+ */
+export function useAsRowCells(
+  row: AsRow,
+  index: number,
+  columns: readonly ColumnDef[],
+  withText: (column: ColumnDef) => boolean,
+): AsCellView[] {
+  const { state } = coreOf(useRequiredContext("useAsRowCells").table);
+  const cells = useMemo(() => {
+    const keep = createKeepSame<AsCellView>((cell) => cell.path, ["attributes"]);
+    return computed(() => {
+      const bound = hasCellBindings(state.tableDef.value);
+      return keep(
+        columns.map((column) => ({
+          path: column.path,
+          text: withText(column) ? state.cellText(row, column) : undefined,
+          attributes: bound ? attributesOf(state.cellBindings(row, column, index)) : undefined,
+        })),
+      );
+    });
+  }, [state, row, index, columns, withText]);
+  return useTracked(cells);
+}
+
+function attributesOf(bindings: Record<string, unknown>) {
+  for (const _ in bindings) return reactAttributes(bindings);
+  return undefined;
+}

@@ -1,0 +1,490 @@
+import { useCallback, useEffect, useState } from "react";
+import { deepEqual, stableValueKey, type ColumnDef, type PaginationControl } from "@atscript/ui";
+import { useAsUnitTexts } from "@atscript/react-form/locale";
+import { useLive, useTracked } from "@atscript/react-form/reactivity";
+import {
+  createLocalTable,
+  createMainActionListener,
+  createTable,
+  createUrlQuerySync,
+  DEFAULT_ITEMS_PER_PAGE,
+  warnFieldsDropped,
+  warnUnsupportedFilter,
+  type ActionResult,
+  type ReactiveTableState,
+  type TableOptions,
+} from "@atscript/ui-core/table";
+import { computed, ref, watch, type Ref, type Unit } from "@atscript/ui-core/reactivity";
+import {
+  arraysEqual,
+  DEV,
+  type ColumnWidthsMap,
+  type FieldFilters,
+  type RowActionsConfig,
+  type TTableActionInfo,
+} from "@atscript/ui-table";
+import type { SortControl } from "@atscript/ui";
+import type { FilterExpr } from "@uniqu/core";
+import type { QueryErrorKind, QuerySelection } from "@atscript/ui-core/table";
+import { useMaybeTableContext, useTableContext } from "./context";
+import { useModel } from "./model";
+import { nativeOf } from "./native-event";
+import {
+  coreOf,
+  createTableHandle,
+  type AsRow,
+  type AsTableHandle,
+  type AsTableState,
+} from "./table-handle";
+import { useCellLocaleRefs } from "./use-cell-locale";
+import { useLatest } from "./use-latest";
+import { usePresetsApp } from "./presets-app";
+
+type TableEvent = KeyboardEvent | MouseEvent;
+
+/**
+ * The parts of a table an app can hold itself. **None is strictly controlled:** the table owns its
+ * state and changes at once, `on…Change` tells after the fact. Ignoring it undoes nothing; to take
+ * a change back, pass another value. Passing the same value again, or a new array with the same
+ * content, does nothing.
+ */
+export interface TableModelProps {
+  /** The applied field filters, by column path. Not strictly controlled, see {@link TableModelProps}. */
+  filters?: FieldFilters;
+  /** The filters to start with. */
+  defaultFilters?: FieldFilters;
+  /** The filters changed. The table has applied them already: ignoring it undoes nothing. */
+  onFiltersChange?: (filters: FieldFilters) => void;
+  /** The fields with an input in the filter bar. Not strictly controlled, see {@link TableModelProps}. */
+  filterFields?: string[];
+  /** The filter fields to start with. */
+  defaultFilterFields?: string[];
+  /** The filter fields changed, already: ignoring it undoes nothing. */
+  onFilterFieldsChange?: (fields: string[]) => void;
+  /** The sorters, the first one first. Not strictly controlled, see {@link TableModelProps}. */
+  sorters?: SortControl[];
+  /** The sorters to start with. */
+  defaultSorters?: SortControl[];
+  /** The sorters changed, already: ignoring it undoes nothing. */
+  onSortersChange?: (sorters: SortControl[]) => void;
+  /** The paths of the visible columns, in order. Not strictly controlled, see {@link TableModelProps}. */
+  columnNames?: string[];
+  /** The columns to start with. Left out, or empty: every column of the table. */
+  defaultColumnNames?: string[];
+  /** The columns changed, already: also when the table filled them in on load. Ignoring it undoes nothing. */
+  onColumnNamesChange?: (names: string[]) => void;
+  /** The width of each column, `{ w, d }`: now and by default. Not strictly controlled, see {@link TableModelProps}. */
+  columnWidths?: ColumnWidthsMap;
+  /** The widths to start with. */
+  defaultColumnWidths?: ColumnWidthsMap;
+  /** The widths changed, already: also when the table worked them out on load. Ignoring it undoes nothing. */
+  onColumnWidthsChange?: (widths: ColumnWidthsMap) => void;
+  /** The page shown, from 1, and the rows per page. Not strictly controlled, see {@link TableModelProps}. */
+  pagination?: PaginationControl;
+  /** The page to start with. Its `itemsPerPage` wins over `limit`. */
+  defaultPagination?: PaginationControl;
+  /** The page changed, already: a new filter goes back to the first one. Ignoring it undoes nothing. */
+  onPaginationChange?: (pagination: PaginationControl) => void;
+  /** The text searched for in the whole table. Not strictly controlled, see {@link TableModelProps}. */
+  searchTerm?: string;
+  /** The search text to start with. */
+  defaultSearchTerm?: string;
+  /** The search text changed, already: ignoring it undoes nothing. */
+  onSearchTermChange?: (text: string) => void;
+  /**
+   * While a text is searched for, leaves out the user's sorters, so that the best matches come
+   * first. A new sorter turns it off for this search. Not strictly controlled, see
+   * {@link TableModelProps}.
+   */
+  ignoreSortersWhenSearched?: boolean;
+  /** Its value to start with, and at each new search. Default `false`. */
+  defaultIgnoreSortersWhenSearched?: boolean;
+  /** It changed, already: ignoring it undoes nothing. */
+  onIgnoreSortersWhenSearchedChange?: (ignore: boolean) => void;
+  /** The selected rows, each as `rowValueFn` gives it. Not strictly controlled, see {@link TableModelProps}. */
+  selectedRows?: unknown[];
+  /** The rows selected to start with. */
+  defaultSelectedRows?: unknown[];
+  /** The selection changed, already: ignoring it undoes nothing. */
+  onSelectedRowsChange?: (rows: unknown[]) => void;
+  /**
+   * The selection of every row that matches the query, or `null`: with `selectAllMatching`. Not
+   * strictly controlled, see {@link TableModelProps}.
+   */
+  querySelection?: QuerySelection | null;
+  /** The query selection to start with. */
+  defaultQuerySelection?: QuerySelection | null;
+  /** The query selection changed, already: ignoring it undoes nothing. */
+  onQuerySelectionChange?: (selection: QuerySelection | null) => void;
+}
+
+type CoreOptions = Pick<
+  TableOptions,
+  | "limit"
+  | "rowValueFn"
+  | "selectionPersistence"
+  | "queryFn"
+  | "queryOnMount"
+  | "blockSize"
+  | "dragReleaseDebounceMs"
+  | "clientFactory"
+  | "metaKey"
+  | "resolveHref"
+  | "urlQuerySync"
+  | "onUnsupportedFilter"
+  | "onFieldsDropped"
+  | "onSelectionReset"
+  | "preset"
+  | "displayColumns"
+>;
+
+export interface UseTableOptions extends CoreOptions, TableModelProps {
+  /** The table's endpoint, such as `/db/tables/products`. Read once; another table needs another `key`. */
+  url?: string;
+  /** Rows the app has already, instead of `url`: no requests. New ones are taken over. Needs `columns`. */
+  rows?: AsRow[];
+  /** The columns of `rows`. Read once. */
+  columns?: ColumnDef[];
+  /** With `rows`: the fields the search text is looked for in. */
+  searchPaths?: string[];
+  /** With `rows`: sorts them by the sorters. Default `true`. */
+  localSort?: boolean;
+  /** A filter the user neither sees nor changes. Another one asks for the rows again. */
+  forceFilters?: FilterExpr;
+  /** Sorters that come before the user's. */
+  forceSorters?: SortControl[];
+  /** Fields to ask for whether or not they are shown. */
+  alwaysSelected?: string[];
+  /** The time zone dates are read in: where "today" starts. Default: the cell locale's. */
+  timeZone?: string;
+  /** The first day of a week for `week` filters, 1 for Monday to 7. Default: the locale's. */
+  weekStart?: number;
+  /** Holds back every request while it is `true`. */
+  blockQuery?: boolean;
+  /** Asks for the rows again after an action. Default `true`. */
+  refreshOnAction?: boolean;
+  /** Which actions the rows of this screen offer: left out, renamed, or added. */
+  rowActions?: RowActionsConfig;
+  /** Offers to select every row that matches the query, not only the loaded ones. */
+  selectAllMatching?: boolean;
+  /**
+   * The table's part of the address, from `useTableUrlQuery`. Another one is read into the table:
+   * Back, Forward, a link.
+   */
+  urlQuery?: string;
+  /** The table's part of the address changed. Turns the address sync on when it is there at the start. */
+  onUrlQueryChange?: (query: string) => void;
+  /** A request for rows failed: each failure once, also of a block a window table loads. */
+  onError?: (error: Error, kind: QueryErrorKind) => void;
+  /** A row was opened: a double click, or Enter. Without it the row's default action runs. */
+  onMainAction?: (row: AsRow, index: number, event: TableEvent) => void;
+  /** An action ran or was refused; one of the app (`processor: "custom"`) is run here. */
+  onAction?: (
+    action: TTableActionInfo,
+    ids: unknown[],
+    result: ActionResult,
+    event?: TableEvent,
+  ) => void;
+}
+
+const sameRows = (a: unknown[], b: unknown[]) => a === b || arraysEqual(a, b);
+
+/**
+ * Makes a table and returns its handle, the same object on every render. `<AsTableRoot
+ * table={table}>` runs it while it is on the page, and hands it to the components and hooks inside.
+ *
+ * ```tsx
+ * const table = useTable({ url: "/db/tables/products", limit: 50 });
+ * return (
+ *   <AsTableRoot table={table}>
+ *     <AsTable select="multi" />
+ *   </AsTableRoot>
+ * );
+ * ```
+ */
+export function useTable(options: UseTableOptions): AsTableHandle {
+  const live = useLive(options);
+  const handlers = useLatest(options);
+  const texts = useAsUnitTexts();
+  const cellLocale = useCellLocaleRefs();
+  const presetsApp = usePresetsApp(options.preset);
+  useSetupOnlyCheck(options);
+
+  const models = {
+    filters: useModel(
+      options.filters,
+      () => options.defaultFilters ?? {},
+      options.onFiltersChange,
+      deepEqual,
+    ),
+    filterFields: useModel(
+      options.filterFields,
+      () => options.defaultFilterFields ?? [],
+      options.onFilterFieldsChange,
+      deepEqual,
+    ),
+    sorters: useModel(
+      options.sorters,
+      () => options.defaultSorters ?? [],
+      options.onSortersChange,
+      deepEqual,
+    ),
+    columnNames: useModel(
+      options.columnNames,
+      () => options.defaultColumnNames ?? [],
+      options.onColumnNamesChange,
+      deepEqual,
+    ),
+    columnWidths: useModel(
+      options.columnWidths,
+      () => options.defaultColumnWidths ?? {},
+      options.onColumnWidthsChange,
+      deepEqual,
+    ),
+    pagination: useModel(
+      options.pagination,
+      () =>
+        options.defaultPagination ?? {
+          page: 1,
+          itemsPerPage: options.limit ?? DEFAULT_ITEMS_PER_PAGE,
+        },
+      options.onPaginationChange,
+      deepEqual,
+    ),
+    searchTerm: useModel(
+      options.searchTerm,
+      () => options.defaultSearchTerm ?? "",
+      options.onSearchTermChange,
+      Object.is,
+    ),
+    ignoreSortersWhenSearched: useModel(
+      options.ignoreSortersWhenSearched,
+      () => options.defaultIgnoreSortersWhenSearched ?? false,
+      options.onIgnoreSortersWhenSearchedChange,
+      Object.is,
+    ),
+  };
+  const selectedRows = useModel(
+    options.selectedRows,
+    () => options.defaultSelectedRows ?? [],
+    options.onSelectedRowsChange,
+    sameRows,
+  );
+  const querySelection = useModel<QuerySelection | null>(
+    options.querySelection,
+    () => options.defaultQuerySelection ?? null,
+    options.onQuerySelectionChange,
+    deepEqual,
+  );
+
+  const [table] = useState(() => {
+    const env = { texts, cellLocale, presetsApp, removeIcon: "i-as-trash" };
+    const common = {
+      limit: options.limit,
+      queryOnMount: options.queryOnMount,
+      clientFactory: options.clientFactory,
+      selectionPersistence: options.selectionPersistence,
+      displayColumns: options.displayColumns,
+      timeZone: () => live.timeZone,
+    };
+    const onActionResolved: TableOptions["onActionResolved"] = (action, ids, result, event) =>
+      handlers.current.onAction?.(action, ids, result, event && nativeOf(event));
+
+    const { url, rows } = options;
+    if (rows !== undefined) {
+      const local = createLocalTable(
+        {
+          ...common,
+          rows: () => live.rows ?? [],
+          columns: options.columns ?? [],
+          searchPaths: options.searchPaths,
+          localSort: options.localSort,
+          selection: { rowValueFn: options.rowValueFn, selectedRows, querySelection },
+          model: models,
+          actions: { resolveHref: options.resolveHref, onResolved: onActionResolved },
+        },
+        env,
+      );
+      return createTableHandle({
+        state: local.state,
+        unit: together(local, policies(local.state, live, handlers)),
+        client: () => undefined,
+      });
+    }
+    if (!url) throw new Error("[react-table] A table needs a `url`, or `rows` with `columns`.");
+
+    const syncsUrl = options.onUrlQueryChange !== undefined;
+    const urlQueryReady = ref(!syncsUrl);
+    const remote = createTable(
+      url,
+      {
+        ...common,
+        ...models,
+        selectedRows,
+        querySelection,
+        rowValueFn: options.rowValueFn,
+        queryFn: options.queryFn,
+        blockSize: options.blockSize,
+        dragReleaseDebounceMs: options.dragReleaseDebounceMs,
+        metaKey: options.metaKey,
+        resolveHref: options.resolveHref,
+        preset: options.preset,
+        urlQuerySync: options.urlQuerySync,
+        forceFilters: () => live.forceFilters,
+        forceSorters: () => live.forceSorters,
+        alwaysSelected: () => live.alwaysSelected,
+        weekStart: () => live.weekStart,
+        blockQuery: () => live.blockQuery === true,
+        refreshOnAction: () => live.refreshOnAction !== false,
+        onActionResolved,
+        onSelectionReset: (event) => handlers.current.onSelectionReset?.(event),
+        onUnsupportedFilter: (issue) =>
+          (handlers.current.onUnsupportedFilter ?? warnUnsupportedFilter)(issue),
+        onFieldsDropped: (report) =>
+          (handlers.current.onFieldsDropped ?? warnFieldsDropped)(report),
+        urlQueryReady: syncsUrl ? urlQueryReady : undefined,
+        onUrlQueryChange: syncsUrl
+          ? (query) => handlers.current.onUrlQueryChange?.(query)
+          : undefined,
+      },
+      env,
+    );
+    const { state } = remote;
+    const units = [remote, policies(state, live, handlers)];
+    if (syncsUrl) {
+      const urlQuery = computed(() => live.urlQuery) as Ref<string | undefined>;
+      units.push(createUrlQuerySync(state, urlQuery, urlQueryReady));
+    }
+    return createTableHandle({ state, unit: together(...units), client: remote.client });
+  });
+  return table;
+}
+
+/** What the props say about the rows' actions and the selection, and the listener of the main action. */
+function policies(
+  state: ReactiveTableState,
+  live: UseTableOptions,
+  handlers: { readonly current: UseTableOptions },
+): Unit {
+  const mainAction = createMainActionListener(
+    state,
+    ({ row, absIndex, event }) => handlers.current.onMainAction?.(row, absIndex, nativeOf(event)),
+    () => live.onMainAction !== undefined,
+  );
+  return together(
+    {
+      start: () =>
+        watch(
+          () => live.rowActions,
+          (config) => {
+            state.rowActions.value = config;
+          },
+          { immediate: true },
+        ),
+    },
+    {
+      start: () =>
+        watch(
+          () => live.selectAllMatching === true,
+          (allowed) => {
+            state.allowSelectAllMatching.value = allowed;
+            if (!allowed && state.querySelection.value) state.clearSelection();
+          },
+          { immediate: true },
+        ),
+    },
+    {
+      start: () =>
+        watch(state.lastError, (failure) => {
+          if (failure) handlers.current.onError?.(failure.error, failure.kind);
+        }),
+    },
+    mainAction,
+  );
+}
+
+/** Units that start and stop as one, in order. */
+export function together(...units: Unit[]): Unit {
+  return {
+    start() {
+      const stops = units.map((unit) => unit.start());
+      return () => {
+        for (const stop of stops) stop();
+      };
+    },
+  };
+}
+
+const READ_ONCE = [
+  "url",
+  "columns",
+  "queryFn",
+  "preset",
+  "urlQuerySync",
+  "displayColumns",
+  "clientFactory",
+  "metaKey",
+] as const;
+
+/** In development: says when a prop that is read once has changed. */
+function useSetupOnlyCheck(options: UseTableOptions): void {
+  const [check] = useState(() => createSetupOnlyCheck(options));
+  useEffect(() => {
+    if (DEV) check(options);
+  });
+}
+
+function createSetupOnlyCheck(first: UseTableOptions) {
+  const warned = new Set<string>();
+  return (now: UseTableOptions) => {
+    for (const name of READ_ONCE) {
+      if (now[name] === first[name] || warned.has(name)) continue;
+      if (contentKey(now[name]) === contentKey(first[name])) continue;
+      warned.add(name);
+      console.warn(
+        `[react-table] \`${name}\` changed after the table was made; it is read once. Give ` +
+          "<AsTableRoot>, or the component that calls `useTable`, another `key` for another table.",
+      );
+    }
+  };
+}
+
+/** Functions and columns with render functions are other objects at every render: only their being there counts. */
+function contentKey(value: unknown): string {
+  if (typeof value === "function") return "function";
+  if (Array.isArray(value)) {
+    return value.map((c: { key?: string; path?: string }) => c.key ?? c.path).join("\0");
+  }
+  try {
+    return stableValueKey(value ?? null);
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * What a table shows, as plain values. With `select` the component renders again only when the
+ * selected value changes:
+ *
+ * ```tsx
+ * const total = useTableState((state) => state.totalCount);
+ * ```
+ *
+ * A `select` that calls a function of the state (`state.cellText(row, column)`) follows what that
+ * reads. `table`: its handle; left out, the table around the component.
+ */
+export function useTableState(select?: undefined, table?: AsTableHandle): AsTableState;
+export function useTableState<R>(select: (state: AsTableState) => R, table?: AsTableHandle): R;
+export function useTableState(
+  select?: (state: AsTableState) => unknown,
+  table?: AsTableHandle,
+): unknown {
+  const around = useMaybeTableContext()?.table;
+  const handle = table ?? around;
+  if (!handle) throw new Error("useTableState needs a table: pass its handle, or call it inside.");
+  const { view } = coreOf(handle);
+  const read = useCallback(() => (select ? select(view) : { ...view }), [select, view]);
+  return useTracked(read);
+}
+
+export { useTableContext };
