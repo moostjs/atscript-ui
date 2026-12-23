@@ -466,6 +466,8 @@ A `@ui.form.component` on a **structured (object) field** replaces that field's 
 
 AsField already provides two things to the custom component's subtree: the object's **absolute path** (`useAsPath()`) and its **level** (`useAsLevel()`). So an `AsIterator` with no `:path-prefix` / `:levels` re-renders the object's own direct children exactly as `AsObject` would.
 
+**Read `props.field` reactively.** It can change while the component is mounted (the form's metadata read again in another language): `const objectDef = computed(() => (props.field as FormObjectFieldDef).objectDef)`, or read it in the template. `const objectDef = props.field.objectDef` in `setup` keeps the old texts and dictionaries. `useAsArray(props.field)` / `useAsTuple(props.field)` / `useAsUnion(props)` follow the change by themselves.
+
 Primitives (all exported from `@atscript/vue-form`):
 
 | Primitive                          | Signature / returns                                                              | Use                                                                                                                                                                                                |

@@ -77,6 +77,7 @@ describe("AsMultiSelect", () => {
     const { LiteralUnionMultiselect } = await import("./fixtures/multiselect-forms.as");
     const dialog = document.createElement("div");
     dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
     document.body.append(dialog);
     const { wrapper } = mountForm(LiteralUnionMultiselect, { attachTo: dialog });
     const input = wrapper.find<HTMLInputElement>(".as-multi-select-input");

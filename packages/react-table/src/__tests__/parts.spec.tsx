@@ -134,9 +134,36 @@ describe("a filter field", () => {
     await settle();
     expect(table.getState().filters.status).toHaveLength(1);
     await click(list.children[1]);
+    press(input, "Backspace", { ctrlKey: true, repeat: true });
+    await settle();
+    expect(table.getState().filters.status).toHaveLength(2);
     press(input, "Backspace", { ctrlKey: true });
     await settle();
     expect(table.getState().filters.status).toBeUndefined();
+  });
+
+  it("keeps the list after a pick, and empties the input", async () => {
+    const { container, table } = await page(server(), <AsFilters />, {
+      defaultFilterFields: ["status"],
+    });
+    const input = status(container);
+    const listed = () =>
+      [...container.querySelectorAll("[role=option]")].map((o) => o.textContent!.trim());
+    input.focus();
+    await settle();
+    await type(input, "sale");
+    expect(listed()).toEqual(["On sale"]);
+    press(input, "Enter");
+    await settle();
+    expect([input.value, listed()]).toEqual(["", ["On sale"]]);
+    press(input, "Enter");
+    await settle();
+    expect(table.getState().filters.status).toBeUndefined();
+    // Opened again, it lists all.
+    press(input, "Escape");
+    await settle();
+    await click(input);
+    expect(listed()).toHaveLength(2);
   });
 
   it("takes an operator that is typed", async () => {

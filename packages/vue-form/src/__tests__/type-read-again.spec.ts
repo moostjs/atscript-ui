@@ -382,6 +382,25 @@ describe("a def made again", () => {
     const addresses = wrapper.findAll<HTMLInputElement>("input[name=address]");
     expect(addresses.map((input) => input.element.value)).toEqual(["x", "x@y.z"]);
   });
+
+  // WHY: the union showed the variant of the data before.
+  it("after its data was replaced shows the variant of that data", async () => {
+    const { wrapper, formData, readAgain } = await mountOrder(defOf(read(OrderAgain)));
+    const title = () => wrapper.find("input[name=title]").element;
+    const before = title();
+    formData.value = RECORD();
+    await nextTick();
+    await readAgain(defOf(read(OrderAgain, "de")));
+    expect(title()).toBe(before);
+    formData.value = { ...RECORD(), contact: { address: "x@y.z" } };
+    await nextTick();
+    await readAgain(defOf(read(OrderAgain)));
+    const valuesOf = (name: string) =>
+      wrapper
+        .findAll<HTMLInputElement>(`input[name=${name}]`)
+        .map((control) => control.element.value);
+    expect([valuesOf("number"), valuesOf("address")]).toEqual([[], ["x", "x@y.z"]]);
+  });
 });
 
 describe("another form", () => {

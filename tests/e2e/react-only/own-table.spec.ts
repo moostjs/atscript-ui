@@ -6,6 +6,7 @@ import { expect, test, type Page } from "../fixtures";
 import { resetSeed } from "../helpers";
 
 test.beforeAll(resetSeed);
+test.afterAll(resetSeed);
 
 async function open(page: Page) {
   await page.goto("/own-table");

@@ -144,6 +144,22 @@ describe("the type of the form is read again, in another language", () => {
     expect(errorsOf(container)).toEqual(["Owner is needed de", "Note is needed de"]);
   });
 
+  // WHY: the union showed the variant of the data before.
+  it("after its data was replaced shows the variant of that data", async () => {
+    function Order({ of, value }: { of: TAtscriptAnnotatedType; value: object }) {
+      const { def, formData } = useAsFormDef(of, { value, dataKey: "orders/1" });
+      return <AsForm def={def} formData={formData as object} types={types} />;
+    }
+    const value = { ...RECORD, contact: { address: "x@y.z" } };
+    const [first, again] = [read(OrderAgain), read(OrderAgain, "de")];
+    const { container, rerender } = await render(<Order of={first} value={RECORD} />);
+    await rerender(<Order of={first} value={value} />);
+    await rerender(<Order of={again} value={value} />);
+    const valuesOf = (name: string) =>
+      [...container.querySelectorAll<HTMLInputElement>(`input[name=${name}]`)].map((c) => c.value);
+    expect([valuesOf("number"), valuesOf("address")]).toEqual([[], ["x", "x@y.z"]]);
+  });
+
   it("keeps a touched field of a layout of one's own", async () => {
     function Title({ def }: { def: FormDef }) {
       const { value, onChange, error, label } = useAsField<string>(def.fields[0]!);

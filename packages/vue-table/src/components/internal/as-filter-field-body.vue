@@ -87,11 +87,6 @@ function onSearchInput(event: Event) {
   setSearch((event.target as HTMLInputElement).value);
 }
 
-// Reka's input. It resets its text at the start, too, which is no search.
-function onPickerSearch(text: string) {
-  if (text !== search.value) setSearch(text);
-}
-
 function onPickerFocus() {
   openPicker();
   scrollChipsToEnd();
@@ -134,7 +129,9 @@ function onF4(event: KeyboardEvent) {
 }
 
 function onBackspace(event: KeyboardEvent) {
-  removeLast(event.ctrlKey || event.metaKey);
+  const all = event.ctrlKey || event.metaKey;
+  // Held down to delete the typed words, it leaves the chips.
+  if (!(all && event.repeat)) removeLast(all);
 }
 </script>
 
@@ -152,6 +149,7 @@ function onBackspace(event: KeyboardEvent) {
         v-model:open="open"
         :multiple="true"
         :reset-search-term-on-blur="false"
+        :reset-search-term-on-select="false"
         :ignore-filter="true"
         as-child
       >
@@ -172,7 +170,7 @@ function onBackspace(event: KeyboardEvent) {
               </span>
             </div>
 
-            <ComboboxInput as-child :model-value="search" @update:model-value="onPickerSearch">
+            <ComboboxInput as-child :model-value="search" @update:model-value="setSearch">
               <input
                 :id="inputId"
                 class="as-filter-field-search"

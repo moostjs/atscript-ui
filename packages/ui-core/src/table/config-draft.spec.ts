@@ -111,6 +111,14 @@ describe("createSorterList", () => {
     expect([list.directionOf("d"), list.directionOf("c")]).toEqual(["desc", "asc"]);
   });
 
+  it("writes its model when `selected` is written", () => {
+    const model = ref([asc("b"), desc("c")]);
+    const { selected } = createSorterList({ model, forceSorters: () => [desc("a")] });
+    selected.value = ["c", "a", "d"];
+    expect(selected.value).toEqual(["c", "a", "d"]);
+    expect(model.value).toEqual([desc("c"), asc("d")]);
+  });
+
   it("does not write a direction that is set already", () => {
     const model = ref([asc("b")]);
     const before = model.value;

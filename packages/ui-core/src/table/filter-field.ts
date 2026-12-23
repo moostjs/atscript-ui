@@ -1,5 +1,5 @@
 import { computed, ref, type ComputedRef, type Ref, type Unit } from "../reactivity";
-import type { ColumnDef } from "@atscript/ui";
+import { matchingOptions, type ColumnDef } from "@atscript/ui";
 import {
   arraysEqual,
   debounce,
@@ -44,7 +44,7 @@ export interface FilterField extends Unit {
   /** The typed text is searched for by the server, not in the rows at hand. */
   serverSearch: boolean;
   chips: ComputedRef<FilterChip[]>;
-  /** The typed text; set it with `setSearch`. */
+  /** The typed text; set it with `setSearch`. A pick empties it, and the dropdown stays as it is. */
   search: Ref<string>;
   setSearch: (text: string) => void;
   /** Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`); `false` when it is none. */
@@ -117,15 +117,23 @@ export function createFilterField(
 
   const open = ref(false);
   const search = ref("");
+  /** The text a pick has taken out of the input: the dropdown goes on listing its matches. */
+  const picking = ref("");
+  const listedFor = () => search.value || picking.value;
   const searchServer = debounce(() => {
-    void (distinct ?? dictionary)?.search(search.value);
+    void (distinct ?? dictionary)?.search(listedFor());
   }, SEARCH_DEBOUNCE_MS);
+  function setSearch(text: string) {
+    search.value = text;
+    picking.value = "";
+    if (serverSearch) searchServer();
+  }
 
   function matching(from: Row[]): Row[] {
-    if (!options || !search.value) return from;
-    const term = search.value.toLowerCase();
-    return (from as { __key?: string; __label?: string }[]).filter(({ __key, __label }) =>
-      [__key, __label].some((text) => text?.toLowerCase().includes(term)),
+    const text = listedFor();
+    if (!options || !text) return from;
+    return (from as { __key: string; __label: string }[]).filter(
+      ({ __key, __label }) => matchingOptions([__key, __label], text).length > 0,
     );
   }
 
@@ -134,6 +142,10 @@ export function createFilterField(
   if (mode) {
     units.push(
       createWatcher(selected, (values) => {
+        if (search.value) {
+          picking.value = search.value;
+          search.value = "";
+        }
         if (arraysEqual(values, picked(conditions()))) return;
         const others = conditions().filter((c) => !isSimpleEq(c));
         setConditions([...pickedConditions(values), ...others]);
@@ -142,6 +154,16 @@ export function createFilterField(
         const values = picked(next);
         if (!arraysEqual(values, selected.value)) selected.value = values;
       }),
+      // Opened again, it lists every value. `sync`: a render sees both at once.
+      createWatcher(
+        open,
+        (isOpen) => {
+          if (!isOpen || !picking.value) return;
+          picking.value = "";
+          void dictionary?.search("");
+        },
+        { flush: "sync" },
+      ),
     );
   }
   if (distinct) {
@@ -179,10 +201,7 @@ export function createFilterField(
     serverSearch,
     chips,
     search,
-    setSearch(text) {
-      search.value = text;
-      if (serverSearch) searchServer();
-    },
+    setSearch,
     commitTyped() {
       const parsed = parseColumnFilterInput(search.value, pickerColumn());
       if (!parsed) return false;
@@ -190,7 +209,7 @@ export function createFilterField(
       // A value already picked stays one chip.
       const known = isSimpleEq(parsed) && picked(filled).includes(parsed.value[0]);
       if (!known) setConditions([...filled, parsed]);
-      search.value = "";
+      setSearch("");
       return true;
     },
     removeChip(chip) {
