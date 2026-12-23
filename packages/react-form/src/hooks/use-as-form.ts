@@ -21,7 +21,7 @@ import {
 import { reactive } from "@atscript/ui-core/reactivity";
 import { FormContext, useFormContext } from "./context";
 import { coreOf, createFormHandle, type AsFormHandle, type AsFormState } from "./form-handle";
-import { refuseFrozen, useSaysWhenNew } from "./dev-checks";
+import { refuseFrozen, sayWhenEdited, useKnowsEdits, useSaysWhenNew } from "./dev-checks";
 import { useAsUnitTexts } from "./use-as-locale";
 import { storeOf, type AsNestedSectionsStore } from "./sections-store";
 import type { OrUndefined } from "../or-undefined";
@@ -129,7 +129,9 @@ function makeFormDef<T extends TAtscriptAnnotatedType>(
     // One with the same content is no other data: `value={{ … }}` makes one at every render.
     if (next === loaded || deepEqual(next, loaded)) return;
     loaded = next;
-    if (next !== undefined) form.formData.value = deepClone(next);
+    if (next === undefined) return;
+    form.formData.value = deepClone(next);
+    sayWhenEdited(form.formData);
   }
   return { type, dataKey, defOptions, form, load };
 }
@@ -255,6 +257,8 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
       },
     ),
   );
+  const [isDirty] = useState(() => () => handle.getState().isDirty);
+  useKnowsEdits(formData as object | undefined, isDirty);
   return handle;
 }
 

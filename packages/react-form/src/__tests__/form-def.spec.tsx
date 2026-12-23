@@ -1,9 +1,12 @@
+import { useEffect, useState } from "react";
 import type { CreateFormDefOptions, FormDef } from "@atscript/ui";
-import { expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { AsForm, useAsForm, useAsFormDef, type AsFormHandle } from "../index";
 import { GreedyForm, TicketForm } from "./fixtures/forms.as";
 import { types } from "./form-helpers";
 import { control, render, settle, type } from "./helpers";
+
+afterEach(() => vi.restoreAllMocks());
 
 type Ticket = { id?: string; title: string; note?: string; total?: number; version?: number };
 
@@ -66,4 +69,44 @@ it("given a record, makes no defaults", async () => {
   }
   const { container } = await render(<Greedy />);
   expect(control(container, "City").value).toBe("Rome");
+});
+
+describe("a record that is read again", () => {
+  // WHY: the form took the saved row for edits, and the next save sent the version from before.
+  it("after a save goes to `rebaseOnto`: the form is clean, and has the new version", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    let form!: AsFormHandle;
+    function Edit({ row, onForm }: { row: Ticket; onForm: (own: AsFormHandle) => void }) {
+      const [first] = useState(row);
+      const { def, formData } = useAsFormDef(TicketForm, { value: first as never, mode: "edit" });
+      const own = useAsForm({ def, formData, trackChanges: true });
+      useEffect(() => {
+        own.rebaseOnto({ value: row });
+      }, [own, row]);
+      onForm(own as AsFormHandle);
+      return <AsForm form={own} types={types} />;
+    }
+    const page = (row: Ticket) => <Edit row={row} onForm={(own) => void (form = own)} />;
+    const { container, rerender } = await render(page(ROW));
+    await type(control(container, "Title"), "B");
+    const sent = form.getState().data;
+    // Typed while the save runs.
+    await type(control(container, "Note"), "Later");
+    form.rebase(sent as never);
+    await rerender(page({ ...ROW, title: "B", version: 4 }));
+    expect(form.getPatch()).toEqual({ note: "Later", $cas: { version: 4 } });
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("as `value` of a form with edits is reported", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container, rerender } = await render(<Page row={ROW} mode="edit" />);
+    await rerender(<Page row={{ ...ROW, title: "B" }} mode="edit" />);
+    expect(log).not.toHaveBeenCalled();
+    await type(control(container, "Title"), "C");
+    await rerender(<Page row={{ ...ROW, title: "C", version: 4 }} mode="edit" />);
+    expect(log.mock.calls.map(([message]) => message)).toEqual([
+      expect.stringContaining("form.rebaseOnto"),
+    ]);
+  });
 });

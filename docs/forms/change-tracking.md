@@ -786,6 +786,55 @@ with the stored row, after it.
 
 :::
 
+::: react
+
+### A row from a query library {#a-row-from-a-query-library}
+
+TanStack Query, SWR and the like read the row again by themselves: after a save, when
+the window gets the focus back. Hand the form the first row, and each later one to
+`rebaseOnto()`:
+
+```tsx fragment
+export function EditProduct({ id }: { id: number }) {
+  const { data } = useQuery({ queryKey: ["products", id], queryFn: () => products.one(id) });
+  return data ? <ProductForm key={id} product={data} /> : <p>Loading…</p>;
+}
+
+function ProductForm({ product }: { product: ProductCard }) {
+  const [first] = useState(product);
+  const { def, formData } = useAsFormDef(ProductCard, { value: first, mode: "edit" });
+  const form = useAsForm({ def, formData, trackChanges: true, onSubmit: () => save.mutate() });
+
+  useEffect(() => {
+    form.rebaseOnto({ value: product }); // the user's edits stay on top
+  }, [form, product]);
+
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: async () => {
+      const patch = form.getPatch();
+      const sent = form.getState().data;
+      await products.updateOne({ id: product.id, ...patch });
+      form.rebase(sent); // before the row is read again
+      await queryClient.invalidateQueries({ queryKey: ["products", product.id] });
+    },
+  });
+
+  return (
+    <AsForm form={form} types={types} renderSubmit={() => <SaveButton saving={save.isPending} />} />
+  );
+}
+```
+
+`<SaveButton>` is a component of yours, disabled while the save runs.
+
+Don't give `useAsFormDef` every new row as `value`: on a form with edits it replaces them,
+and the form goes on comparing with the row from before. The saved row then counts as
+an edit, and the next save sends the old version and is refused (409). In development
+the console says so.
+
+:::
+
 `reset()` re-baselines too, but with the form's fields **emptied**, not
 back to the loaded row (see
 [What `reset()` does](/forms/validation#what-reset-does)); the version

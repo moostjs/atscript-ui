@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { DEV } from "@atscript/ui";
 
 /** So many renders in a row with another value are no change of the app's data any more. */
@@ -20,6 +20,29 @@ function createCheck(first: unknown): (value: unknown) => boolean {
     last = value;
     return changes === LIMIT;
   };
+}
+
+/** The forms on the page by their data: whether one has edits. */
+const editedForms = new WeakMap<object, () => boolean>();
+
+/** In development: lets {@link sayWhenEdited} find the form of `formData`. */
+export function useKnowsEdits(formData: object | undefined, isDirty: () => boolean): void {
+  useLayoutEffect(() => {
+    if (!DEV || !formData) return undefined;
+    editedForms.set(formData, isDirty);
+    return () => void editedForms.delete(formData);
+  }, [formData, isDirty]);
+}
+
+/** In development, once other data is in the form: says so when it had unsaved edits. */
+export function sayWhenEdited(formData: object): void {
+  if (!DEV || !editedForms.get(formData)?.()) return;
+  console.error(
+    "[react-form] `useAsFormDef` got other data while the form had edits. It replaced them, and " +
+      "the form still compares with the data from before, so the next save fails when it sends a " +
+      "version. For a row that is read again, hand it to `form.rebaseOnto`; for another record, " +
+      "give the component a `key`.",
+  );
 }
 
 /** In development: refuses data the form cannot edit in place. */

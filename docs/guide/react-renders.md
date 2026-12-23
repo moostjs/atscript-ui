@@ -64,7 +64,7 @@ export function EditContact({ contact, save }: { contact: Contact; save: (c: Con
 
 It also replaces what the user has typed since. For another record, let React start a new form:
 `<EditContact key={contact.id} contact={contact} />`. To take over a newer version and keep the edits of
-the user, use [`rebaseOnto`](/forms/change-tracking).
+the user, use `rebaseOnto`: see [a row from a query library](/forms/change-tracking#a-row-from-a-query-library).
 
 The form edits its container in place, `formData.value`. So it is not state of React, and frozen state of
 Redux or Immer cannot take its place: `useAsFormDef` makes a copy of it.
