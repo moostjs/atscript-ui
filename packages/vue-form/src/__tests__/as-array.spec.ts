@@ -1,6 +1,7 @@
+import { flushPromises } from "@vue/test-utils";
 import { describe, it, expect } from "vitest";
 import { nextTick } from "vue";
-import { mountForm, objectType, arrayType, stringProp } from "./helpers";
+import { mountForm, objectType, arrayType, sectionOf, stringProp } from "./helpers";
 
 describe("AsArray", () => {
   it("renders add button", () => {
@@ -88,6 +89,74 @@ describe("AsArray", () => {
     const { wrapper } = mountForm(SingularLabelArray);
     const addBtn = wrapper.find(".as-array-add-btn");
     expect(addBtn.text()).toBe("Add tag");
+  });
+
+  // WHY: nothing read the two annotations, though they were declared and documented.
+  it("the buttons are named by @ui.array.add.label and @ui.array.remove.label", async () => {
+    const { ArrayButtonsForm } = await import("./fixtures/array-forms.as");
+    const { wrapper } = mountForm(ArrayButtonsForm, {
+      initialValue: { words: ["a", "b"], people: [{ name: "Ann" }], codes: [1], notes: ["x"] },
+    });
+    const adds = wrapper.findAll(".as-array-add-btn").map((button) => button.text());
+    expect(adds).toEqual(["New word", "Add item", "New code", "Add note"]);
+    const removes = wrapper.findAll(".as-field-remove-btn").map((button) => button.attributes());
+    const names = ["Remove word", "Remove word", "Remove person", "Remove code", "Remove"];
+    expect(removes.map((button) => button["aria-label"])).toEqual(names);
+    expect(removes.map((button) => button.title)).toEqual(names);
+  });
+
+  // WHY: a row that is an array or a tuple could not be removed.
+  it("rows that are arrays or tuples have the remove button of the other rows", async () => {
+    const { RowsOfRowsForm } = await import("./fixtures/array-forms.as");
+    const { wrapper, formData } = mountForm(RowsOfRowsForm, {
+      initialValue: {
+        points: [
+          [1, 2],
+          [3, 4],
+        ],
+        mixed: ["x", ["y"]],
+        fixed: [[5, 6]],
+      },
+      attachTo: document.body,
+    });
+    const removes = (title: string) => [
+      ...sectionOf(wrapper, title).element.querySelectorAll<HTMLButtonElement>(
+        ":scope > .as-collapsible-body > details > summary .as-field-remove-btn",
+      ),
+    ];
+    const press = async (button: HTMLButtonElement | undefined) => {
+      button!.focus();
+      button!.click();
+      await flushPromises();
+    };
+    const names = (title: string) =>
+      removes(title).map((button) => button.getAttribute("aria-label"));
+    expect(names("Points")).toEqual(["Remove point", "Remove point"]);
+    expect(names("Mixed")).toEqual(["Remove"]);
+    expect(names("Fixed")).toEqual([]);
+
+    await press(removes("Points")[0]);
+    expect(formData.value.points).toEqual([[3, 4]]);
+    // `@expect.minLength 1`: the last one stays, and its section is as open as before.
+    const [last] = removes("Points");
+    expect(last!.disabled).toBe(true);
+    expect(last!.closest("details")!.open).toBe(true);
+    expect(document.activeElement!.textContent).toBe("Add item");
+    await press(removes("Mixed")[0]);
+    expect(formData.value.mixed).toEqual(["x"]);
+    wrapper.unmount();
+  });
+
+  it("as the form itself (level 0) is a card with its title and buttons, and starts open", async () => {
+    const { NamesForm } = await import("./fixtures/array-forms.as");
+    const { wrapper, formData } = mountForm(NamesForm, { initialValue: ["a"] });
+    const card = wrapper.find<HTMLDetailsElement>("details");
+    expect(card.attributes("data-object-level")).toBe("0");
+    expect(card.classes()).toContain("as-collapsible-island");
+    expect(card.element.open).toBe(true);
+    expect(card.find("h3").text()).toBe("Names");
+    await card.find(".as-array-add-btn").trigger("click");
+    expect(formData.value).toEqual(["a", ""]);
   });
 
   it("optional empty placeholder reads 'Add <label>' (uses @meta.label, not singular)", async () => {

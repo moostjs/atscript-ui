@@ -1,0 +1,53 @@
+<p align="center">
+  <a href="https://ui.atscript.dev" target="_blank" rel="noopener">
+    <img src="https://ui.atscript.dev/logo.svg" alt="Atscript UI" height="96" />
+  </a>
+</p>
+
+# @atscript/react-table
+
+📚 **Documentation:** [ui.atscript.dev](https://ui.atscript.dev)
+
+Type-driven tables for React 19: sorting, filters, column settings, presets, selection and row actions, all from an atscript-annotated `.as` type that your server serves.
+
+Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. Forms are in [`@atscript/react-form`](../react-form).
+
+## What it provides
+
+- `<AsTableRoot>` runs a table and has no markup; `<AsTable>`, `<AsWindowTable>` (only the rows in view are in the page), `<AsFilters>`, `<AsTableActions>` and `<AsPresetPicker>` go inside it
+- Cell renderers and dialogs (`AsCellDate`, `AsFilterDialog`, `AsConfigDialog`, …), which you can replace one by one through `types`, `components` and `controls`; each is also at `@atscript/react-table/as-*`
+- Hooks for a table with markup of your own: `useTable`, `useTableState`, `useAsTable`, `useAsTableRows`, …
+
+## Install
+
+```sh
+pnpm add @atscript/react-table @atscript/ui-styles @atscript/db-client @atscript/typescript
+```
+
+Peer requirements: `react@^19`, `react-dom@^19`, `@atscript/db-client`, `@atscript/typescript`.
+
+## Use
+
+```tsx
+import "@atscript/ui-styles/css/table";
+import { AsFilters, AsTable, AsTableRoot, createDefaultCellTypes } from "@atscript/react-table";
+
+const types = createDefaultCellTypes();
+
+export function Products() {
+  return (
+    <AsTableRoot url="/db/tables/products" types={types} defaultFilterFields={["name", "status"]}>
+      <AsFilters />
+      <AsTable select="multi" />
+    </AsTableRoot>
+  );
+}
+```
+
+`url` is the endpoint of a table or view served by `@atscript/moost-db`. For rows the app already has, give `rows` and `columns` instead.
+
+The styles build on a CSS reset, such as `@unocss/reset/tailwind.css`. An app with UnoCSS uses the preset of [`@atscript/ui-styles`](../ui-styles) in place of the CSS file.
+
+## License
+
+MIT © Artem Maltsev

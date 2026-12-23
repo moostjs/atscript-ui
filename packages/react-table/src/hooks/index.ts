@@ -2,7 +2,13 @@
 // nowhere else, so an app's own can do what they do.
 
 // The table
-export { useTable, useTableState, type TableModelProps, type UseTableOptions } from "./use-table";
+export {
+  useTable,
+  useTableState,
+  type PresetConfig,
+  type TableModelProps,
+  type UseTableOptions,
+} from "./use-table";
 export { useTableContext } from "./context";
 export type {
   AsRow,

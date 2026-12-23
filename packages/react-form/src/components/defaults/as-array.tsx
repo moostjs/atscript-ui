@@ -11,7 +11,7 @@ import {
 import { AsField } from "../as-field";
 import { AsStructure, lockedOf } from "../internal/as-structure";
 import { VariantMenu } from "../internal/as-variant-picker";
-import { AsArrayClear, AsOptionalClear } from "../internal/header-buttons";
+import { AsArrayClear, AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";
 import type { TAsComponentProps } from "../types";
 
 /** An array: a section with its rows, each with a button to remove it, and one to add another. */
@@ -20,7 +20,7 @@ export function AsArray(props: TAsComponentProps) {
   const { t } = useAsLocale();
   const itemName = props.singularLabel ?? t("UI_ITEM");
   const array = useAsArray(field, { itemName });
-  const { rows, variants, isOptional, canAdd, canRemove, addItem } = array;
+  const { rows, variants, isOptional, canAdd, canRemove, removeLabel, addItem } = array;
   const { rootRef, runAndFocusNew } = useAsFocusFirstAfter<HTMLDetailsElement>();
   const { openingSection } = useAsOptionalAddFlow({ path });
   const {
@@ -52,7 +52,7 @@ export function AsArray(props: TAsComponentProps) {
       onKeyDown={(event) => ignoreHeldEnter(event.nativeEvent)}
       onClick={ofUnion ? toggle : () => add()}
     >
-      {t("UI_FORM_ADD", { item: itemName })}
+      {array.addLabel || t("UI_FORM_ADD", { item: itemName })}
     </button>
   );
   return (
@@ -67,13 +67,16 @@ export function AsArray(props: TAsComponentProps) {
         </span>
       }
       actions={
-        isOptional
-          ? !locked && <AsOptionalClear label={title} onClear={clear} />
-          : !array.isEmpty && <AsArrayClear label={title} disabled={locked} onClear={clear} />
+        <>
+          {isOptional
+            ? !locked && <AsOptionalClear label={title} onClear={clear} />
+            : !array.isEmpty && <AsArrayClear label={title} disabled={locked} onClear={clear} />}
+          {props.onRemove && !locked && <AsRemoveButton {...props} />}
+        </>
       }
     >
       {rows.map(({ key, ...row }) => (
-        <Row key={key} {...row} canRemove={canRemove} addRow={addRow} />
+        <Row key={key} {...row} canRemove={canRemove} removeLabel={removeLabel} addRow={addRow} />
       ))}
       <div ref={addRow} className="as-array-add-row">
         {ofUnion ? (
@@ -94,10 +97,11 @@ AsArray.readsValue = false;
 
 interface RowProps extends Omit<AsArrayRow, "key"> {
   canRemove: boolean;
+  removeLabel: string | undefined;
   addRow: RefObject<HTMLElement | null>;
 }
 
-const Row = memo(function Row({ field, index, remove, canRemove, addRow }: RowProps) {
+const Row = memo(function Row({ field, index, remove, canRemove, removeLabel, addRow }: RowProps) {
   const removeAndFocus = useCallback(() => {
     void removeRowKeepingFocus(remove, index, {
       rows: () => rowsOf(addRow),
@@ -106,7 +110,13 @@ const Row = memo(function Row({ field, index, remove, canRemove, addRow }: RowPr
     });
   }, [remove, index, addRow]);
   return (
-    <AsField field={field} arrayIndex={index} onRemove={removeAndFocus} canRemove={canRemove} />
+    <AsField
+      field={field}
+      arrayIndex={index}
+      onRemove={removeAndFocus}
+      canRemove={canRemove}
+      removeLabel={removeLabel}
+    />
   );
 });
 

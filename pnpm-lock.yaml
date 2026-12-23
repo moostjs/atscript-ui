@@ -685,12 +685,6 @@ importers:
       '@atscript/ui-fns':
         specifier: workspace:^
         version: link:../ui-fns
-      '@babel/core':
-        specifier: 'catalog:'
-        version: 7.29.21
-      '@types/babel__core':
-        specifier: 'catalog:'
-        version: 7.20.5
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.4
@@ -700,9 +694,6 @@ importers:
       '@uniqu/url':
         specifier: 'catalog:'
         version: 0.6.1
-      babel-plugin-react-compiler:
-        specifier: 'catalog:'
-        version: 1.0.0
       happy-dom:
         specifier: 'catalog:'
         version: 21.0.4

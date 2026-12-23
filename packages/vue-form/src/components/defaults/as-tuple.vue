@@ -9,6 +9,7 @@ import { useAsOptionalAddFlow } from "../../composables/use-as-optional-add-flow
 import AsField from "../as-field.vue";
 import AsCollapsible from "../as-collapsible.vue";
 import AsArrayClearBtn from "../internal/as-array-clear-btn.vue";
+import AsRemoveBtn from "../internal/as-remove-btn.vue";
 import AsVariantPicker from "../internal/as-variant-picker.vue";
 
 const props = defineProps<TAsComponentProps>();
@@ -72,8 +73,15 @@ function handleEnableOptional() {
       <AsVariantPicker v-if="hasVariantPicker" :union-context="unionCtx!" :disabled="locked" />
     </template>
 
-    <template v-if="isOptional && optionalEnabled && !locked" #actions>
+    <template v-if="!locked" #actions>
+      <AsRemoveBtn
+        v-if="onRemove"
+        :label="removeLabel"
+        :can-remove="canRemove"
+        @click.stop.prevent="onRemove"
+      />
       <AsArrayClearBtn
+        v-else-if="isOptional && optionalEnabled"
         :optional="true"
         :label="title"
         @clear="clearKeepingFocus(clear, collapsibleRef?.$el)"

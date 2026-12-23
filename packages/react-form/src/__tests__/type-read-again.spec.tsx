@@ -22,6 +22,7 @@ import {
   useAsFormDef,
   type TAsComponentProps,
 } from "../index";
+import { ArrayButtonsForm } from "./fixtures/forms.as";
 import { OrderAgain, OtherOrder } from "./fixtures/read-again-forms.as";
 import { submit, types } from "./form-helpers";
 import { button, click, control, field, render, type, unmountAll } from "./helpers";
@@ -271,6 +272,23 @@ describe("the same form with an input changed, and another form", () => {
     await readAgain(defOf(withChief, "/users"));
     expect(control(container, "Title de")).toBe(title);
     expect(chips()).toEqual(["Chief"]);
+  });
+
+  it("the buttons of an array say what the new texts say", async () => {
+    const value = { words: ["a"], people: [], codes: [], notes: [] };
+    const page = (language: string) => (
+      <AsForm
+        def={createFormDef(read(ArrayButtonsForm, language))}
+        formData={formData}
+        types={types}
+      />
+    );
+    const formData = { value };
+    const { container, rerender } = await render(page("de"));
+    const remove = button(container, "Remove word de");
+    await rerender(page("fr"));
+    expect(button(container, "Remove word fr")).toBe(remove);
+    expect(button(container, "New word fr")).toBeDefined();
   });
 
   // WHY: a def made at every render rendered every control, and took the error of its own rule.

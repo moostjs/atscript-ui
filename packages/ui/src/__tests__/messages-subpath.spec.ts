@@ -11,19 +11,22 @@ import { describe, expect, it } from "vitest";
  */
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const pkg = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")) as {
-  exports: Record<string, Record<string, string>>;
+  exports: Record<string, Partial<Record<Format, { types: string; default: string }>>>;
 };
+type Format = "import" | "require";
 const entry = pkg.exports["./messages"] ?? {};
-const file = (condition: string) => path.join(root, entry[condition] ?? `<no ${condition}>`);
+const file = (format: Format, condition: "types" | "default" = "default") =>
+  path.join(root, entry[format]?.[condition] ?? `<no ${format}>`);
 /** The file's code without its comments (the doc example shows imports). */
-const code = (condition: string) =>
-  readFileSync(file(condition), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+const code = (path: string) => readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
 
 describe("the ./messages subpath", () => {
   it("ships types, ESM and CJS builds that import nothing", () => {
-    for (const condition of ["types", "import", "require"]) {
-      expect(existsSync(file(condition)), `${condition} (run the build first)`).toBe(true);
-      expect(code(condition), condition).not.toMatch(/\bfrom\s+["']|\brequire\(|\bimport\(/);
+    for (const format of ["import", "require"] as const) {
+      for (const built of [file(format), file(format, "types")]) {
+        expect(existsSync(built), `${built} (run the build first)`).toBe(true);
+        expect(code(built), built).not.toMatch(/\bfrom\s+["']|\brequire\(|\bimport\(/);
+      }
     }
   });
 

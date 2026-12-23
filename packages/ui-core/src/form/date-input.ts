@@ -35,9 +35,9 @@ export interface UseAsDateOptions {
 export interface UseAsDateReturn {
   /** HTML5 input type — `'date' | 'datetime-local' | 'time'`. */
   inputType: "date" | "datetime-local" | "time";
-  /** Bind to `<input :value>`. Empty string when no model. */
+  /** The `value` of the input: empty while the field is not set. */
   displayValue: ComputedRef<string>;
-  /** Bind to `@change` / `@input`. Parses the HTML5 string into the storage type. */
+  /** Takes the input's text at its `change` or `input` event, and commits it as the field stores it. */
   setFromInput: (raw: string) => void;
 }
 

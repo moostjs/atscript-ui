@@ -1,5 +1,5 @@
 import { use, useCallback, useLayoutEffect, useState } from "react";
-import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import type { TAtscriptAnnotatedType, TAtscriptDataType } from "@atscript/typescript/utils";
 import {
   deepClone,
   deepEqual,
@@ -9,10 +9,9 @@ import {
   type TOptionalMode,
 } from "@atscript/ui";
 import {
-  createAsFormDef,
+  createAsFormDef as createCoreFormDef,
   createForm,
   isSameForm,
-  type AsNestedSectionsStore,
   type TAsChangeType,
   type TAsFormError,
   type TAsFormValue,
@@ -23,12 +22,30 @@ import { FormContext, useFormContext } from "./context";
 import { coreOf, createFormHandle, type AsFormHandle, type AsFormState } from "./form-handle";
 import { refuseFrozen, useSaysWhenNew } from "./dev-checks";
 import { useAsUnitTexts } from "./use-as-locale";
+import { storeOf, type AsNestedSectionsStore } from "./sections-store";
 import type { OrUndefined } from "../or-undefined";
 import { useLatest } from "./use-latest";
 import { useLive, useTracked } from "./use-tracked";
 
 /** `createAsFormDef`'s result for a type: the form's definition, and its data in a container. */
-export type AsFormDefOf<T extends TAtscriptAnnotatedType> = ReturnType<typeof createAsFormDef<T>>;
+export interface AsFormDefOf<T extends TAtscriptAnnotatedType> {
+  def: ReturnType<typeof createCoreFormDef<T>>["def"];
+  formData: { value: TAtscriptDataType<T> };
+}
+
+/**
+ * The definition of a form and its data, for a compiled `.as` type: `formData.value` has the
+ * defaults of a new form. The form edits `formData` in place, so make both once, outside of the
+ * component or in its state. In a component `useAsFormDef` does it.
+ *
+ * `context`: what `@ui.form.fn.value` reads as its context while the defaults are made. `options`:
+ * those of `createFormDef`, such as `mode: "edit"` for a form that edits a stored record.
+ */
+export const createAsFormDef = createCoreFormDef as <T extends TAtscriptAnnotatedType>(
+  type: T,
+  context?: Record<string, unknown>,
+  options?: CreateFormDefOptions,
+) => AsFormDefOf<T>;
 
 export interface UseAsFormDefOptions<TValue> extends OrUndefined<CreateFormDefOptions> {
   /**
@@ -208,7 +225,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
         {
           texts,
           clientFactory: enclosing?.clientFactory,
-          sections: options.sections,
+          sections: storeOf(options.sections),
         },
       ),
       {

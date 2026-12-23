@@ -22,7 +22,7 @@ export const ROW_ACTIONS_TYPE = "__actions";
 
 /**
  * Where a renderer places the synthesised row-actions column
- * (`:row-actions-column` on `<AsTable>` / `<AsWindowTable>`).
+ * (`rowActionsColumn` of `<AsTable>` / `<AsWindowTable>`).
  */
 export type RowActionsColumnPlacement = "first" | "last" | "merge-select";
 
@@ -30,10 +30,10 @@ export type RowActionsColumnPlacement = "first" | "last" | "merge-select";
 export interface InvokeOpts {
   /**
    * Skip the post-success `state.query()` refresh for this call. Default:
-   * respect the `:refreshOnAction` root prop.
+   * what `refreshOnAction` of the table says.
    */
   suppressRefresh?: boolean;
-  /** Originating user event — bridged to the AsTableRoot @action emit. */
+  /** The user's event, which the table's `action` event passes on. */
   event?: KeyboardEvent | MouseEvent;
   /**
    * `@InputForm` payload for actions whose `inputForm` field is set. Wrapped
@@ -196,7 +196,7 @@ export type ActionResult =
 /** Reactive table-actions namespace exposed under `state.actions`. */
 export interface TableActionsState {
   table: TTableActionInfo[];
-  /** Includes the synthesised `__remove` when `:rowDelete` is opted in. */
+  /** Includes the synthesised `__remove` when `rowDelete` is on. */
   row: TTableActionInfo[];
   rows: TTableActionInfo[];
   default: {
@@ -256,8 +256,8 @@ export interface TableActionsState {
    * How many rows a query-targeted run of `action` would cover right now
    * (`client.countActionTarget` — a dry run, the handler does not run).
    * Resolves `undefined` when the count failed; that failure is settled as
-   * the action's error result (`lastResult` + the `@action` emit), like an
-   * invoke.
+   * the action's error result (`lastResult`, and the table's `action` event), as
+   * when the action runs.
    */
   countTarget: (
     action: TTableActionInfo,
@@ -270,7 +270,7 @@ export interface TableActionsState {
   lastResult: ShallowRef<Map<string, ActionResult>>;
 }
 
-/** Built-in row-delete configuration accepted by `<AsTableRoot :rowDelete>`. */
+/** How rows are deleted: `rowDelete` of `<AsTable>` and `<AsWindowTable>`. */
 export interface RowDeleteOpt {
   label?: string;
   icon?: string;
@@ -286,10 +286,8 @@ export interface RowDeleteOpt {
 export type EnterAction = "main-action" | "toggle-select" | "passthrough";
 
 /**
- * Per-call options for the keyboard-nav handler / bridge. `mode` is passed
- * by the caller because selection mode lives on the renderer's `:select`
- * prop, not on state — the renderer's keydown closes over `props.select`,
- * the search-input bridge passes the mode reader its consumer supplied.
+ * Per-call options for the keyboard-nav handler / bridge. `mode` is the `select`
+ * mode of the renderer, which its caller knows.
  */
 export interface NavKeyOptions {
   enterAction?: EnterAction;
@@ -323,9 +321,8 @@ export interface ConfirmOptions {
 }
 
 /**
- * Internal pending-request shape held in `state.confirmRequest`. The default
- * `AsConfirmDialog` watches this ref; setting it opens the dialog,
- * resolving (via `state.acceptPrompt` / `state.dismissPrompt`) clears it.
+ * A question the table has asked (`prompt`), in `confirmRequest` while it is open:
+ * the confirm dialog shows it, and answers with `acceptPrompt` / `dismissPrompt`.
  */
 export interface ConfirmRequest extends ConfirmOptions {
   message: string;
@@ -438,18 +435,17 @@ import type {
 } from "@atscript/ui-table";
 
 /**
- * Preset feature configuration passed to `useTable({ preset })` /
- * `<AsTableRoot :preset>`. Presence of this object enables the feature;
- * omit it entirely to disable. `app` defaults to `inject(AS_PRESETS_APP)`.
+ * Turns on the presets of a table: `preset` of `<AsTableRoot>` or `useTable`. Without it there are
+ * none.
  */
 export interface PresetConfig {
   /** Preset controller URL, e.g. `"/api/db/_presets"`. */
   url: string;
   /** Per-table identifier — scopes preset rows under `(app, tableKey)`. */
   tableKey: string;
-  /** Optional override; defaults to `inject(AS_PRESETS_APP)`. */
+  /** The name of the app the presets belong to. Default: the one the app provides. */
   app?: string;
-  /** Consumer-supplied synthetic system presets (`sys:*` namespace, never persisted). */
+  /** Presets the app itself brings along (`sys:*`); they are not stored. */
   systemPresets?: SystemPresetInput[];
   /**
    * App-declared aspect set — render gate for picker checkboxes / dialog
@@ -489,7 +485,7 @@ export type QueryErrorKind = "initial" | "query" | "queryNext" | "loadRange";
 export type SelectAllState = "none" | "some" | "all";
 
 /**
- * What toggles a row's selection by pointer (`:select-on` on `<AsTable>` /
+ * What toggles a row's selection by pointer (`selectOn` of `<AsTable>` /
  * `<AsWindowTable>`): `"row"` — a click anywhere on the row (the default);
  * `"control"` — only the row's checkbox, a row click just moves the active
  * row. By keyboard Space toggles the active row in both; Enter does too with
@@ -556,8 +552,8 @@ export interface ColumnMenuConfig {
 /**
  * What the table left out because it names a field outside the columns this
  * caller can use — a field hidden from their role, or gone from the schema.
- * Sent to `onFieldsDropped` / `@fields-dropped` once per apply, only when
- * something was dropped. `fields` lists the unavailable paths; the other
+ * The table reports it (`onFieldsDropped`, the `fields-dropped` event) once per
+ * apply, only when something was dropped. `fields` lists the unavailable paths; the other
  * lists hold the dropped entries themselves.
  *
  * - `"preset"` — a preset applied (picker switch, reset, raw snapshot, and
@@ -628,8 +624,8 @@ export interface TableValuePickers {
 
 /**
  * A cell's `@ui.table.classes` / `@ui.table.styles` / `@ui.table.attr`
- * (static or `@ui.table.fn.*`), flat for `v-bind`: `class`, `style` and every
- * attribute. (`class` is typed as `HTMLAttributes["class"]`, which every Vue 3
+ * (static or `@ui.table.fn.*`) as attributes of its element: `class`, `style` and every
+ * other. (`class` is typed as `HTMLAttributes["class"]`, which every Vue 3
  * exports; `ClassValue` needs Vue 3.5.29.)
  */
 export type CellBindings = {
@@ -638,11 +634,8 @@ export type CellBindings = {
 } & Record<string, unknown>;
 
 /**
- * Reactive table state — Vue implementation of the framework-agnostic
- * TableStateData + TableStateMethods interfaces.
- *
- * Arrays/objects use ShallowRef (replaced wholesale, no deep reactivity).
- * Scalars use Ref for fine-grained updates.
+ * The state of a table and what changes it. Arrays and objects are replaced as a whole: write a
+ * new one, a change inside one is not seen.
  */
 export interface ReactiveTableState extends TableStateMethods {
   tableDef: ShallowRef<TableDef | null>;
@@ -657,7 +650,7 @@ export interface ReactiveTableState extends TableStateMethods {
    * the map (a new object), never an entry in place. Default is the
    * `@ui.table.width` annotation when present, otherwise derived from the type,
    * `@expect.maxLength` and the header label (see `computeDefaultColumnWidth`).
-   * A renderer's `columns` override (`<AsTable :columns>`, `useTableRenderer`)
+   * A renderer's own `columns` (of `<AsTable>` or `useTableRenderer`)
    * sets the default from its own `label` and `width` while it is shown.
    */
   columnWidths: Ref<ColumnWidthsMap>;
@@ -731,11 +724,9 @@ export interface ReactiveTableState extends TableStateMethods {
   queryError: Ref<Error | null>;
   metadataError: Ref<Error | null>;
   /**
-   * Most recent fetch error of any kind, tagged with `kind` so consumers
-   * can format toasts differently per source. Wrapped in a fresh
-   * `{ error, kind }` object on every assignment so watchers fire even
-   * when consecutive failures share an Error reference. Fire-and-forget:
-   * a successful retry does NOT clear this; it just stops re-firing.
+   * The last failed request, with its `kind`, for a message to the user: a new
+   * object for each failure, also when the error is the same one. A later success
+   * does NOT clear it.
    */
   lastError: Ref<{ error: Error; kind: QueryErrorKind } | null>;
   mustRefresh: Ref<boolean>;
@@ -836,8 +827,7 @@ export interface ReactiveTableState extends TableStateMethods {
    */
   cellItems: (row: Record<string, unknown>, column: ColumnDef) => string[] | undefined;
   /**
-   * The bindings of `column`'s cell in `row` (`v-bind` them on the cell
-   * element): its `@ui.table.classes` / `@ui.table.styles` / `@ui.table.attr`,
+   * The attributes for the element of `column`'s cell in `row`: its `@ui.table.classes` / `@ui.table.styles` / `@ui.table.attr`,
    * a `@ui.table.fn.*` one called with `{ row, ctx: { searchTerm, filters,
    * sorters, rowIndex }, t }` (`index` is `rowIndex`: the row's position as
    * the renderer renders it). A frozen empty object for a column without
@@ -855,42 +845,35 @@ export interface ReactiveTableState extends TableStateMethods {
    */
   resolveHref: (url: string) => string;
   /**
-   * Row-delete opt-in — writable ref owned by the renderer. `<AsTable>` and
-   * `<AsWindowTable>` push their `:row-delete` prop into this ref via a
-   * watcher; `createActions` reads `.value` inside its computed `groups`,
-   * so the synthesised `__remove` action appears/disappears live without
-   * remounting.
+   * Whether rows can be deleted. The renderer writes it: `rowDelete` of
+   * `<AsTable>` / `<AsWindowTable>`. While it is on, the row actions have a
+   * `__remove` one.
    */
   rowDelete: Ref<boolean | RowDeleteOpt>;
   /**
-   * Per-screen row-action policy — writable ref owned by `<AsTableRoot>`,
-   * like {@link rowDelete}. `<AsRowActions>` reads it from the context, so a
-   * standalone `<AsRowActions>` inside the table honours it too (an explicit
-   * `:actions` prop on that component wins).
+   * Which actions the rows of this screen offer: `rowActions` of
+   * `<AsTableRoot>`, which writes it. `<AsRowActions>` goes by it wherever it
+   * stands in the table; its own `actions` win.
    */
   rowActions: Ref<RowActionsConfig | undefined>;
   /**
-   * `?$actions=true` opt-in — writable ref owned by the renderer.
-   * `<AsTable>` / `<AsWindowTable>` flip this on whenever their
-   * `:row-actions-column` prop is non-`false` AND the table has at least one
-   * row/rows-level action. When on, `buildTableQuery` requests per-row
+   * Whether requests ask which actions each row allows (`?$actions=true`).
+   * `<AsTable>` / `<AsWindowTable>` turn it on while they show the actions of the
+   * rows (`rowActionsColumn`) and the table has at least one. Then the server
+   * sends per-row
    * `$actions: string[]` (plus `$disabledReasons` from servers that give
    * reasons) so the action surfaces hide server-disabled actions — or show
    * them disabled with the reason, when the server gave one.
    */
   includeActions: Ref<boolean>;
   /**
-   * Whether `pk` is in the current selection set. Mode-independent — the
-   * renderer is expected to keep `selectedRows` empty in `select="none"`
-   * (its mode-transition watcher handles this), so this returns `false`
-   * naturally without consulting mode.
+   * Whether `pk` is selected, in any mode: the renderer keeps `selectedRows`
+   * empty with `select="none"`.
    */
   isPkSelected: (pk: unknown) => boolean;
   /**
-   * Per-row selectability predicate — writable ref owned by the renderer,
-   * like {@link rowDelete}. `<AsTable>` / `<AsWindowTable>` push their
-   * `:row-selectable` prop into it, and every selection path in the model
-   * gates on it.
+   * Which rows can be selected: `rowSelectable` of `<AsTable>` /
+   * `<AsWindowTable>`, which write it. Whatever selects rows goes by it.
    */
   rowSelectable: Ref<RowSelectableHook | undefined>;
   /**
@@ -961,13 +944,13 @@ export interface ReactiveTableState extends TableStateMethods {
   /** The selection as one value, in either mode — see {@link TableSelection}. */
   selection: ComputedRef<TableSelection>;
   /**
-   * Opt-in for selecting every row matching the query — writable ref owned
-   * by `<AsTableRoot>`'s `select-all-matching` prop (default `false`).
+   * Whether every row that matches the query can be selected at once:
+   * `selectAllMatching` of `<AsTableRoot>`, which writes it (default `false`).
    */
   allowSelectAllMatching: Ref<boolean>;
   /**
-   * The renderer's `select` mode — writable ref pushed by `<AsTable>` /
-   * `<AsWindowTable>` (default `"none"`).
+   * The `select` mode of the renderer (`<AsTable>` / `<AsWindowTable>`), which
+   * writes it. Default `"none"`.
    */
   selectMode: Ref<SelectionMode>;
   /**
@@ -1049,10 +1032,9 @@ export interface ReactiveTableState extends TableStateMethods {
   actions: TableActionsState;
 
   /**
-   * Currently pending prompt request — `null` when no dialog is open. The
-   * default `<AsConfirmDialog>` v-binds its open state to this ref. Writes
-   * here are owned by `prompt()` / `acceptPrompt()` / `dismissPrompt()`;
-   * consumers should not mutate directly.
+   * The question the confirm dialog asks now; `null` while there is none.
+   * `prompt()`, `acceptPrompt()` and `dismissPrompt()` write it, nothing else
+   * should.
    */
   confirmRequest: Ref<ConfirmRequest | null>;
   /**
@@ -1142,9 +1124,9 @@ export interface ReactiveTableState extends TableStateMethods {
   /**
    * Hydrate state from a URL query string produced by `stateToUrlQueryString`.
    * Writes filters / sorters / search / pagination decoded from the URL and
-   * unions decoded filter fields into `filterFields`. Echo-guarded against the
-   * bridge's own emissions. Does NOT call `query()` — root watchers refetch in
-   * reaction to the writes.
+   * unions decoded filter fields into `filterFields`. A URL the table has just
+   * written itself changes nothing. The table asks for the rows by itself: do
+   * not call `query()`.
    *
    * The URL decides what happens to filters and sorters it does NOT mention,
    * within whatever the `urlQuerySync` gates serialize (search and pagination
@@ -1227,9 +1209,8 @@ export interface ReactiveTableState extends TableStateMethods {
 }
 
 /**
- * Preset namespace exposed on `state.preset`. Read-only refs for picker
- * UI; mutators are pure batched writes (never call `query()` — root
- * watchers refetch automatically).
+ * The presets of a table: what a picker shows, and the functions that apply and
+ * store them. An applied preset asks for the rows by itself: do not call `query()`.
  */
 export interface PresetSurface {
   /** Owned + public preset rows for this `(app, tableKey)`. `[]` when feature off. */
@@ -1253,8 +1234,8 @@ export interface PresetSurface {
   /** Lookup table for system presets — O(1) by id. */
   systemPresetsById: ComputedRef<Map<string, SystemPreset>>;
   /**
-   * App-declared preset aspect set — render gate for picker checkboxes /
-   * dialog badges + capture filter. Static (captured at setup); default
+   * The aspects the app's presets can hold: which checkboxes and badges show,
+   * and what is captured. Read once; default
    * `['columns', 'filters', 'filterOps', 'sorters']`.
    */
   availableAspects: PresetAspect[];
@@ -1312,8 +1293,7 @@ export interface PresetSurface {
   captureSnapshot: (mask?: AspectMask) => PresetSnapshot;
   /**
    * Apply a preset by id (system `sys:*` or stored) or by raw snapshot.
-   * Pure batched mutation — never calls `query()`. The root watcher
-   * picks up the changed state arrays and re-fetches automatically.
+   * The table asks for the rows by itself.
    */
   apply: (idOrSnapshot: string | PresetSnapshot) => void;
   /** Re-apply the active preset's content; drops local edits to its claimed aspects. */
@@ -1360,8 +1340,8 @@ export interface PresetSurface {
    * for preset write failures. Cleared when an OUTERMOST mutator starts, so
    * a `batch()` counts as one user action: a failure early in a batch is not
    * wiped by a later write inside it, and the batch's last failure wins.
-   * Mutators rethrow as well, so a caller can handle a single call; this ref
-   * is for UI that only needs to render the failure.
+   * Mutators rethrow as well, so a caller can handle a single call; this is
+   * for UI that only needs to render the failure.
    */
   lastError: Ref<Error | null>;
 }

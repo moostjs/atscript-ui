@@ -60,65 +60,21 @@ export function exactTypesOf(url: URL, text?: string): Record<string, string> {
   );
 }
 
-/** Words of `@atscript/vue-*` that say nothing to a user of React. */
-const VUE =
-  /\bVue\b|v-model|\bprovideAs|(?<!\.)\bslots?\b|template ref|\bemit|composable|defineExpose/i;
-
-/**
- * Where the docs of what the module at `url` exports, and of the props of those types, speak of
- * Vue. The core shares its option types with the Vue packages.
- */
-export function vueWordsOf(url: URL): string[] {
-  const { checker, symbols } = exportsOf(url);
-  const found: string[] = [];
-  function check(name: string, symbol: ts.Symbol) {
-    if (symbol.declarations?.some((node) => /node_modules/.test(node.getSourceFile().fileName))) {
-      return;
-    }
-    const text = ts.displayPartsToString(symbol.getDocumentationComment(checker));
-    const word = VUE.exec(text);
-    if (word) found.push(`${name}: ${word[0]}`);
-  }
-  for (const symbol of symbols) {
-    check(symbol.name, symbol);
-    if (!(symbol.flags & ts.SymbolFlags.Type)) continue;
-    const type = checker.getDeclaredTypeOfSymbol(symbol);
-    for (const part of type.isUnion() ? type.types : [type]) {
-      for (const prop of checker.getPropertiesOfType(part)) {
-        check(`${symbol.name}.${prop.name}`, prop);
-      }
-    }
-  }
-  return [...new Set(found)];
-}
-
 const isForeign = (symbol: ts.Symbol) =>
   !!symbol.declarations?.every((node) => /node_modules/.test(node.getSourceFile().fileName));
 
-/**
- * The types of our packages that what the module at `url` exports is made of (props, options,
- * arguments, results), and that neither it nor the modules `alsoFrom` export: an app cannot name
- * them.
- */
-export function unnamedTypesOf(url: URL, alsoFrom: URL[] = []): string[] {
-  const { checker, symbols, exportsAt } = exportsOf(url, alsoFrom);
-  const known = new Set([...symbols, ...alsoFrom.flatMap(exportsAt)]);
+/** What {@link visitTypes} tells; `at`: the way there from an export, `useAsForm.submit`. */
+interface TypesVisitor {
+  /** A type with a name, or its alias; `false`: go no further into it. */
+  type?: (symbol: ts.Symbol, at: string) => boolean | void;
+  prop?: (symbol: ts.Symbol, at: string) => void;
+}
+
+/** Visits what `symbols` are made of: their props, arguments and results, and the types of those. */
+function visitTypes(checker: ts.TypeChecker, symbols: ts.Symbol[], visitor: TypesVisitor): void {
   const seen = new Set<ts.Type>();
-  const missing = new Map<string, string>();
-
-  /** Notes a type that a module of ours exports, but not to the app. */
-  function name(symbol: ts.Symbol | undefined, at: string) {
-    if (!symbol || known.has(symbol) || missing.has(symbol.name) || isForeign(symbol)) return;
-    const isExported = symbol.declarations?.some(
-      (node) =>
-        (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) &&
-        ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Export,
-    );
-    if (isExported) missing.set(symbol.name, at);
-  }
-
   function visit(type: ts.Type, at: string): void {
-    name(type.aliasSymbol, at);
+    if (type.aliasSymbol && visitor.type?.(type.aliasSymbol, at) === false) return;
     if (seen.has(type)) return;
     seen.add(type);
     if (type.isUnionOrIntersection()) {
@@ -126,7 +82,7 @@ export function unnamedTypesOf(url: URL, alsoFrom: URL[] = []): string[] {
     }
     if (!(type.flags & ts.TypeFlags.Object)) return;
     for (const arg of checker.getTypeArguments(type as ts.TypeReference)) visit(arg, at);
-    name(type.symbol, at);
+    if (type.symbol && visitor.type?.(type.symbol, at) === false) return;
     if (type.symbol && isForeign(type.symbol)) return;
     for (const signature of type.getCallSignatures()) {
       for (const param of signature.getParameters()) visit(checker.getTypeOfSymbol(param), at);
@@ -136,15 +92,84 @@ export function unnamedTypesOf(url: URL, alsoFrom: URL[] = []): string[] {
     for (const prop of checker.getPropertiesOfType(type)) {
       // A key that is a symbol of ours is no concern of the app.
       if (isForeign(prop) || prop.name.startsWith("__@")) continue;
-      visit(checker.getTypeOfSymbol(prop), `${at}.${prop.name}`);
+      const inside = `${at}.${prop.name}`;
+      visitor.prop?.(prop, inside);
+      visit(checker.getTypeOfSymbol(prop), inside);
     }
   }
-
   for (const symbol of symbols) {
     const isType = symbol.flags & ts.SymbolFlags.Type;
     const type = isType ? checker.getDeclaredTypeOfSymbol(symbol) : checker.getTypeOfSymbol(symbol);
     visit(type, symbol.name);
   }
+}
+
+/** Words of `@atscript/vue-*` that say nothing to a user of React. */
+const VUE =
+  /\bVue\b|v-model|v-bind|\bprovideAs|inject\(|(?<!\.)\bslots?\b|template ref|\bemit|composable|defineExpose|defineModel|`:\w|<As\w+ :|\bat setup\b|on setup/i;
+
+/**
+ * Where the docs of what the module at `url` exports, and of all that is made of, speak of Vue.
+ * The core shares its types with the Vue packages.
+ */
+export function vueWordsOf(url: URL): string[] {
+  const { checker, symbols } = exportsOf(url);
+  const found = new Set<string>();
+  function check(symbol: ts.Symbol, at: string) {
+    if (isForeign(symbol)) return;
+    const tags = symbol.getJsDocTags(checker).flatMap((tag) => tag.text ?? []);
+    const text = ts.displayPartsToString([...symbol.getDocumentationComment(checker), ...tags]);
+    const word = VUE.exec(text);
+    if (word) found.add(`${at}: ${word[0]}`);
+  }
+  for (const symbol of symbols) check(symbol, symbol.name);
+  visitTypes(checker, symbols, { type: check, prop: check });
+  return [...found];
+}
+
+/**
+ * Where the types of what the module at `url` exports show a type of Vue. `allowed`: the types an
+ * app only hands on, and what ties it to the core.
+ */
+export function vueTypesOf(url: URL, allowed: readonly string[] = []): string[] {
+  const { checker, symbols } = exportsOf(url);
+  const found = new Set<string>();
+  const checked = symbols.filter((symbol) => !allowed.includes(symbol.name));
+  visitTypes(checker, checked, {
+    type(symbol, at) {
+      if (allowed.includes(symbol.name)) return false;
+      // Without a name, it shows as the plain object it is.
+      if (symbol.name === "__type") return undefined;
+      const files = symbol.declarations?.map((node) => node.getSourceFile().fileName) ?? [];
+      if (files.some((file) => /node_modules\/@?vue\b/.test(file)))
+        found.add(`${at}: ${symbol.name}`);
+      return undefined;
+    },
+  });
+  return [...found];
+}
+
+/**
+ * The types of our packages that what the module at `url` exports is made of (props, options,
+ * arguments, results), and that neither it nor the modules `alsoFrom` export: an app cannot name
+ * them.
+ */
+export function unnamedTypesOf(url: URL, alsoFrom: URL[] = []): string[] {
+  const { checker, symbols, exportsAt } = exportsOf(url, alsoFrom);
+  const known = new Set([...symbols, ...alsoFrom.flatMap(exportsAt)]);
+  const missing = new Map<string, string>();
+  visitTypes(checker, symbols, {
+    /** Notes a type that a module of ours exports, but not to the app. */
+    type(symbol, at) {
+      if (known.has(symbol) || missing.has(symbol.name) || isForeign(symbol)) return;
+      const isExported = symbol.declarations?.some(
+        (node) =>
+          (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) &&
+          ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Export,
+      );
+      if (isExported) missing.set(symbol.name, at);
+    },
+  });
   return [...missing].map(([type, at]) => `${type} (${at})`).toSorted();
 }
 

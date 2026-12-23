@@ -4,7 +4,14 @@ import type {
   FormUnionFieldDef,
   FormUnionVariant,
 } from "@atscript/ui";
-import { getFieldMeta, isUnionField, markUnionVariant } from "@atscript/ui";
+import {
+  fieldText,
+  getFieldMeta,
+  isUnionField,
+  markUnionVariant,
+  UI_ARRAY_ADD_LABEL,
+  UI_ARRAY_REMOVE_LABEL,
+} from "@atscript/ui";
 import {
   computed,
   reactive,
@@ -31,6 +38,10 @@ export interface UseAsArrayReturn {
   clear: () => void;
   canAdd: ComputedRef<boolean>;
   canRemove: ComputedRef<boolean>;
+  /** `@ui.array.add.label`, in the language of the app: the text of your add button. */
+  addLabel: ComputedRef<string | undefined>;
+  /** `@ui.array.remove.label`, in the language of the app: the name of an item's remove button. */
+  removeLabel: ComputedRef<string | undefined>;
 }
 
 /** An array field's state; while started, its keys follow the rows, and its variants the field. */
@@ -186,6 +197,9 @@ export function createArrayField(
   const canAdd = computed(() => !disabled.value && arrayValue.value.length < maxLength);
   const canRemove = computed(() => !disabled.value && arrayValue.value.length > minLength);
 
+  const textOf = (key: string) =>
+    computed(() => fieldText(toValue(source).prop, key, form.modelT()) as string | undefined);
+
   function ensureArray(): unknown[] {
     if (!Array.isArray(getByPath(pathPrefix.value))) setByPath(pathPrefix.value, []);
     // Read back: only a write through the form's data is seen by what read the new array.
@@ -252,6 +266,8 @@ export function createArrayField(
     clear,
     canAdd,
     canRemove,
+    addLabel: textOf(UI_ARRAY_ADD_LABEL),
+    removeLabel: textOf(UI_ARRAY_REMOVE_LABEL),
     start,
   };
 }

@@ -122,6 +122,50 @@ export interface ListsForm {
     reference?: string | number
 }
 
+/// Buttons that name what they add and remove.
+export interface ArrayButtonsForm {
+    @meta.label 'Words'
+    @ui.form.label.singular 'word'
+    @ui.array.add.label 'New word'
+    @ui.array.remove.label 'Remove word'
+    words: string[]
+
+    @meta.label 'People'
+    @ui.array.remove.label 'Remove person'
+    people: {
+        @meta.label 'Name'
+        name: string
+    }[]
+
+    @meta.label 'Codes'
+    @ui.array.add.label 'New code'
+    @ui.array.remove.label 'Remove code'
+    codes: (string | number)[]
+
+    @meta.label 'Notes'
+    @ui.form.label.singular 'note'
+    notes: string[]
+}
+
+/// Rows that are arrays or tuples themselves.
+export interface RowsOfRowsForm {
+    @meta.label 'Points'
+    @ui.array.remove.label 'Remove point'
+    @expect.minLength 1
+    points: [number, number][]
+
+    @meta.label 'Mixed'
+    mixed: (string | string[])[]
+
+    @meta.label 'Fixed'
+    @meta.readonly
+    fixed: [number, number][]
+}
+
+/// A form that is an array itself.
+@meta.label 'Names'
+export type NamesForm = string[]
+
 export interface PickersForm {
     @meta.label 'Fruit'
     @ui.form.options 'Apple', 'apple'

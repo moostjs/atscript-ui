@@ -302,7 +302,7 @@ export interface ColumnDef extends MeasurementInfo {
    * Client-owned (display-only) column: nothing on the server backs it, so it
    * never enters `$select`, server sorting or filters. It still takes part in
    * column visibility, reordering and presets like any other column. Produced
-   * from `<AsTableRoot :display-columns>`. A `local` column with
+   * from the `displayColumns` of a table. A `local` column with
    * `sortable: true` is sorted in memory over the loaded page, never by the
    * server.
    */

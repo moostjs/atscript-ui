@@ -24,71 +24,57 @@ import {
 } from "../reactivity";
 
 /**
- * Result of {@link AsFormPatchHandle.rebaseOnto}. Aliases the `@atscript/ui`
- * rebase shape (minus `next`, which is written into the live container rather
- * than returned): the surviving local diff on top of the NEW baseline plus the
- * conflict paths.
+ * What {@link AsFormPatchHandle.rebaseOnto} did: the user's edits that are left on top of the new
+ * baseline, and the fields in conflict.
  */
 export interface RebaseOntoResult {
-  /** Paths changed on both sides to different values, plus ancestor-clear paths. */
+  /**
+   * The paths changed on both sides to different values, and those of an object that one side has
+   * unset while the other changed a field inside it.
+   */
   conflicts: string[];
-  /** Local edits that survive on top of the new (upstream) baseline. */
+  /** The user's edits on top of the new baseline. */
   reapplied: FormFieldChange[];
 }
 
 /**
- * Change-tracking handle for a single `<AsForm>`. Exposed three ways:
- *
- * 1. injected via `useAsFormPatch` inside any descendant component,
- * 2. spread into every `<AsForm>` slot (`isDirty` / `changes` / `getPatch` /
- *    `getChanges` — so a footer slot can gate a Save button), and
- * 3. `defineExpose`d on `<AsForm>` (so a parent template ref can call
- *    `asForm.value.getPatch()`).
- *
- * Built on `@atscript/ui`'s `buildFormDiff`, which diffs the form's CURRENT
- * data against a BASELINE snapshot and produces both a per-field change list
- * and an `@atscript/db` patch object (keyed-array `$update`/`$insert`/`$remove`,
- * `$cas` optimistic-concurrency sibling, revert-aware).
+ * What a form with `trackChanges` has changed. The current data is compared with
+ * a baseline: the data as it was loaded, or at the last `rebase` / `rebaseOnto`.
+ * A value set back to its baseline is no change. The outcome is a list of
+ * changes by field, and a patch of the record for `@atscript/db` (arrays with a
+ * key as `$update` / `$insert` / `$remove`, `$cas` for a versioned record).
  */
 export interface AsFormPatchHandle {
   /**
-   * Reactive dirtiness — `true` when current data differs from the baseline.
-   * Revert-aware: a value edited back to its baseline flips this back to
-   * `false`. Memoised by Vue; recomputes only when the form data changes.
+   * Whether the current data differs from the baseline: `false` again once
+   * every value is set back.
    */
   isDirty: ComputedRef<boolean>;
   /**
-   * Reactive per-field change list (revert-aware — reverted fields drop out).
-   * `before` / `after` hold live references into the baseline / current data.
+   * What differs, field by field; a field set back to its baseline drops out.
+   * `before` / `after` are the values of the baseline and the current data
+   * themselves, not copies.
    */
   changes: ComputedRef<FormFieldChange[]>;
   /**
-   * Builds the `@atscript/db` patch object on demand against the baseline
-   * snapshot. Safe to call at submit time (a fresh re-snapshot point). Returns
-   * `{}` when nothing changed. Carries a top-level `$cas` sibling when the form
-   * has a `@db.column.version` column and `opts.cas` is on (default).
+   * The changes as a patch of the record, for an update through
+   * `@atscript/db`: made anew at each call, `{}` when nothing changed. With a
+   * `@db.column.version` column it carries `$cas`, so that the server refuses it
+   * when the record has changed since; `opts.cas: false` leaves that out.
    */
   getPatch: (opts?: FormDiffOptions) => Record<string, unknown>;
-  /** Builds the per-field change list on demand (same data as `changes`). */
+  /** What differs, field by field, as it is at the call. */
   getChanges: () => FormFieldChange[];
   /**
-   * Reactive per-field dirty predicate. `true` when the field at the dot-path
-   * `path` differs from the baseline. Reads the reactive {@link changes} list,
-   * so a per-field `isDirty` derived from this recomputes whenever the change
-   * list does.
-   *
-   * Granularity matches the change list (leaf-grained for scalars/objects,
-   * WHOLE-ARRAY for arrays): a field is dirty iff some change path equals
-   * `path` OR starts with `path + "."`. Object/section containers light up via
-   * the prefix branch; whole-array fields via exact match; an array-ITEM leaf
-   * (e.g. `items.0.qty`) returns `false` (the array container lights up
-   * instead — a known, documented limitation of the array diff). The empty
-   * root path `''` is dirty iff there are ANY changes. Backed by an O(1)
-   * `Set.has` against `@atscript/ui`'s `collectDirtyPaths` precompute, whose
-   * membership matches `isPathDirty` exactly (locked by an invariant test).
+   * Whether the field at the dotted `path` differs from the baseline. An object
+   * does when a field inside it does, and `""`, the form itself, when any field
+   * does. An array counts as a whole: `items` differs, never `items.0.qty`.
    */
   isDirtyPath: (path: string) => boolean;
-  /** Re-baseline after a successful save, without a remount. No-op when tracking is inactive. */
+  /**
+   * Starts to track from new data after a save, so that the form counts as unchanged. The fields
+   * keep their state. Does nothing without `trackChanges`.
+   */
   rebase: {
     /**
      * Makes the current data the baseline, so the form is clean again: for a save during which
@@ -110,25 +96,23 @@ export interface AsFormPatchHandle {
     (snapshot: { value?: unknown }): void;
   };
   /**
-   * 3-way rebase onto a fresh upstream snapshot. Sets the baseline to
-   * `upstream` and rewrites the live form to `upstream` + the local diff
-   * (current vs. old baseline) reapplied on top:
+   * Takes over a newer version of the record, with the user's edits on top:
+   * `upstream` becomes the baseline, and the form's data becomes `upstream` plus
+   * what was changed against the old baseline.
    *
-   * - fields the user never touched adopt `upstream`'s value,
-   * - local edits survive,
-   * - fields changed on both sides to a different value are conflicts, resolved
-   *   by `opts.conflict` (`'ours'` default keeps local, `'theirs'` takes
-   *   upstream).
+   * - fields the user has not changed take the value of `upstream`,
+   * - the user's edits stay,
+   * - a field changed on both sides, to different values, is a conflict:
+   *   `opts.conflict` `'ours'` (default) keeps the user's value, `'theirs'`
+   *   takes the one of `upstream`.
    *
-   * `upstream` is the WRAPPED form-data container (`{ value }`); a bare row, or
-   * `{ value }` without a row, changes nothing and is reported in development. The live form
-   * data is rewritten in a SINGLE mutation (the bound `:form-data` container
-   * identity is preserved, so the consumer's ref stays the same object). After
-   * the write the baseline becomes a deep clone of `upstream`, so a subsequent
-   * `getPatch()` carries exactly the surviving local diff (`reapplied`).
+   * `upstream` is a container `{ value }` as the form's data is; a bare row, or
+   * `{ value }` without a row, changes nothing and is reported in development.
+   * The form's container stays the same object, only its `value` is written. The
+   * next `getPatch()` has the edits that were kept (`reapplied`), and nothing else.
    *
-   * Returns the conflict paths and the surviving local diff. No-op returning
-   * empty when tracking is inactive.
+   * Returns the paths in conflict and the edits that were kept: none without
+   * `trackChanges`.
    */
   rebaseOnto: (upstream: Record<string, unknown>, opts?: FormRebaseOptions) => RebaseOntoResult;
 }

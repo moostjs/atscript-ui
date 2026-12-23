@@ -36,128 +36,248 @@
   "types": "dist/index.d.mts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./as-action": {
-      "types": "./dist/as-action.d.mts",
-      "import": "./dist/as-action.mjs",
-      "require": "./dist/as-action.cjs"
+      "import": {
+        "types": "./dist/as-action.d.mts",
+        "default": "./dist/as-action.mjs"
+      },
+      "require": {
+        "types": "./dist/as-action.d.cts",
+        "default": "./dist/as-action.cjs"
+      }
     },
     "./as-array": {
-      "types": "./dist/as-array.d.mts",
-      "import": "./dist/as-array.mjs",
-      "require": "./dist/as-array.cjs"
+      "import": {
+        "types": "./dist/as-array.d.mts",
+        "default": "./dist/as-array.mjs"
+      },
+      "require": {
+        "types": "./dist/as-array.d.cts",
+        "default": "./dist/as-array.cjs"
+      }
     },
     "./as-checkbox": {
-      "types": "./dist/as-checkbox.d.mts",
-      "import": "./dist/as-checkbox.mjs",
-      "require": "./dist/as-checkbox.cjs"
+      "import": {
+        "types": "./dist/as-checkbox.d.mts",
+        "default": "./dist/as-checkbox.mjs"
+      },
+      "require": {
+        "types": "./dist/as-checkbox.d.cts",
+        "default": "./dist/as-checkbox.cjs"
+      }
     },
     "./as-collapsible": {
-      "types": "./dist/as-collapsible.d.mts",
-      "import": "./dist/as-collapsible.mjs",
-      "require": "./dist/as-collapsible.cjs"
+      "import": {
+        "types": "./dist/as-collapsible.d.mts",
+        "default": "./dist/as-collapsible.mjs"
+      },
+      "require": {
+        "types": "./dist/as-collapsible.d.cts",
+        "default": "./dist/as-collapsible.cjs"
+      }
     },
     "./as-date": {
-      "types": "./dist/as-date.d.mts",
-      "import": "./dist/as-date.mjs",
-      "require": "./dist/as-date.cjs"
+      "import": {
+        "types": "./dist/as-date.d.mts",
+        "default": "./dist/as-date.mjs"
+      },
+      "require": {
+        "types": "./dist/as-date.d.cts",
+        "default": "./dist/as-date.cjs"
+      }
     },
     "./as-datetime": {
-      "types": "./dist/as-datetime.d.mts",
-      "import": "./dist/as-datetime.mjs",
-      "require": "./dist/as-datetime.cjs"
+      "import": {
+        "types": "./dist/as-datetime.d.mts",
+        "default": "./dist/as-datetime.mjs"
+      },
+      "require": {
+        "types": "./dist/as-datetime.d.cts",
+        "default": "./dist/as-datetime.cjs"
+      }
     },
     "./as-decimal": {
-      "types": "./dist/as-decimal.d.mts",
-      "import": "./dist/as-decimal.mjs",
-      "require": "./dist/as-decimal.cjs"
+      "import": {
+        "types": "./dist/as-decimal.d.mts",
+        "default": "./dist/as-decimal.mjs"
+      },
+      "require": {
+        "types": "./dist/as-decimal.d.cts",
+        "default": "./dist/as-decimal.cjs"
+      }
     },
     "./as-field": {
-      "types": "./dist/as-field.d.mts",
-      "import": "./dist/as-field.mjs",
-      "require": "./dist/as-field.cjs"
+      "import": {
+        "types": "./dist/as-field.d.mts",
+        "default": "./dist/as-field.mjs"
+      },
+      "require": {
+        "types": "./dist/as-field.d.cts",
+        "default": "./dist/as-field.cjs"
+      }
     },
     "./as-field-shell": {
-      "types": "./dist/as-field-shell.d.mts",
-      "import": "./dist/as-field-shell.mjs",
-      "require": "./dist/as-field-shell.cjs"
+      "import": {
+        "types": "./dist/as-field-shell.d.mts",
+        "default": "./dist/as-field-shell.mjs"
+      },
+      "require": {
+        "types": "./dist/as-field-shell.d.cts",
+        "default": "./dist/as-field-shell.cjs"
+      }
     },
     "./as-form": {
-      "types": "./dist/as-form.d.mts",
-      "import": "./dist/as-form.mjs",
-      "require": "./dist/as-form.cjs"
+      "import": {
+        "types": "./dist/as-form.d.mts",
+        "default": "./dist/as-form.mjs"
+      },
+      "require": {
+        "types": "./dist/as-form.d.cts",
+        "default": "./dist/as-form.cjs"
+      }
     },
     "./as-input": {
-      "types": "./dist/as-input.d.mts",
-      "import": "./dist/as-input.mjs",
-      "require": "./dist/as-input.cjs"
+      "import": {
+        "types": "./dist/as-input.d.mts",
+        "default": "./dist/as-input.mjs"
+      },
+      "require": {
+        "types": "./dist/as-input.d.cts",
+        "default": "./dist/as-input.cjs"
+      }
     },
     "./as-iterator": {
-      "types": "./dist/as-iterator.d.mts",
-      "import": "./dist/as-iterator.mjs",
-      "require": "./dist/as-iterator.cjs"
+      "import": {
+        "types": "./dist/as-iterator.d.mts",
+        "default": "./dist/as-iterator.mjs"
+      },
+      "require": {
+        "types": "./dist/as-iterator.d.cts",
+        "default": "./dist/as-iterator.cjs"
+      }
     },
     "./as-multi-select": {
-      "types": "./dist/as-multi-select.d.mts",
-      "import": "./dist/as-multi-select.mjs",
-      "require": "./dist/as-multi-select.cjs"
+      "import": {
+        "types": "./dist/as-multi-select.d.mts",
+        "default": "./dist/as-multi-select.mjs"
+      },
+      "require": {
+        "types": "./dist/as-multi-select.d.cts",
+        "default": "./dist/as-multi-select.cjs"
+      }
     },
     "./as-number": {
-      "types": "./dist/as-number.d.mts",
-      "import": "./dist/as-number.mjs",
-      "require": "./dist/as-number.cjs"
+      "import": {
+        "types": "./dist/as-number.d.mts",
+        "default": "./dist/as-number.mjs"
+      },
+      "require": {
+        "types": "./dist/as-number.d.cts",
+        "default": "./dist/as-number.cjs"
+      }
     },
     "./as-object": {
-      "types": "./dist/as-object.d.mts",
-      "import": "./dist/as-object.mjs",
-      "require": "./dist/as-object.cjs"
+      "import": {
+        "types": "./dist/as-object.d.mts",
+        "default": "./dist/as-object.mjs"
+      },
+      "require": {
+        "types": "./dist/as-object.d.cts",
+        "default": "./dist/as-object.cjs"
+      }
     },
     "./as-paragraph": {
-      "types": "./dist/as-paragraph.d.mts",
-      "import": "./dist/as-paragraph.mjs",
-      "require": "./dist/as-paragraph.cjs"
+      "import": {
+        "types": "./dist/as-paragraph.d.mts",
+        "default": "./dist/as-paragraph.mjs"
+      },
+      "require": {
+        "types": "./dist/as-paragraph.d.cts",
+        "default": "./dist/as-paragraph.cjs"
+      }
     },
     "./as-radio": {
-      "types": "./dist/as-radio.d.mts",
-      "import": "./dist/as-radio.mjs",
-      "require": "./dist/as-radio.cjs"
+      "import": {
+        "types": "./dist/as-radio.d.mts",
+        "default": "./dist/as-radio.mjs"
+      },
+      "require": {
+        "types": "./dist/as-radio.d.cts",
+        "default": "./dist/as-radio.cjs"
+      }
     },
     "./as-ref": {
-      "types": "./dist/as-ref.d.mts",
-      "import": "./dist/as-ref.mjs",
-      "require": "./dist/as-ref.cjs"
+      "import": {
+        "types": "./dist/as-ref.d.mts",
+        "default": "./dist/as-ref.mjs"
+      },
+      "require": {
+        "types": "./dist/as-ref.d.cts",
+        "default": "./dist/as-ref.cjs"
+      }
     },
     "./as-select": {
-      "types": "./dist/as-select.d.mts",
-      "import": "./dist/as-select.mjs",
-      "require": "./dist/as-select.cjs"
+      "import": {
+        "types": "./dist/as-select.d.mts",
+        "default": "./dist/as-select.mjs"
+      },
+      "require": {
+        "types": "./dist/as-select.d.cts",
+        "default": "./dist/as-select.cjs"
+      }
     },
     "./as-time": {
-      "types": "./dist/as-time.d.mts",
-      "import": "./dist/as-time.mjs",
-      "require": "./dist/as-time.cjs"
+      "import": {
+        "types": "./dist/as-time.d.mts",
+        "default": "./dist/as-time.mjs"
+      },
+      "require": {
+        "types": "./dist/as-time.d.cts",
+        "default": "./dist/as-time.cjs"
+      }
     },
     "./as-tuple": {
-      "types": "./dist/as-tuple.d.mts",
-      "import": "./dist/as-tuple.mjs",
-      "require": "./dist/as-tuple.cjs"
+      "import": {
+        "types": "./dist/as-tuple.d.mts",
+        "default": "./dist/as-tuple.mjs"
+      },
+      "require": {
+        "types": "./dist/as-tuple.d.cts",
+        "default": "./dist/as-tuple.cjs"
+      }
     },
     "./as-union": {
-      "types": "./dist/as-union.d.mts",
-      "import": "./dist/as-union.mjs",
-      "require": "./dist/as-union.cjs"
+      "import": {
+        "types": "./dist/as-union.d.mts",
+        "default": "./dist/as-union.mjs"
+      },
+      "require": {
+        "types": "./dist/as-union.d.cts",
+        "default": "./dist/as-union.cjs"
+      }
     },
     "./styles": {
       "types": "./styles.d.ts",
       "default": "./dist/style.css"
     },
     "./locale": {
-      "types": "./dist/locale.d.mts",
-      "import": "./dist/locale.mjs",
-      "require": "./dist/locale.cjs"
+      "import": {
+        "types": "./dist/locale.d.mts",
+        "default": "./dist/locale.mjs"
+      },
+      "require": {
+        "types": "./dist/locale.d.cts",
+        "default": "./dist/locale.cjs"
+      }
     },
     "./package.json": "./package.json"
   },

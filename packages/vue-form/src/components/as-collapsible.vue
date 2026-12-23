@@ -26,18 +26,12 @@ const titleParts = computed(() => formatIndexedLabelParts(props.title, props.arr
 
 defineSlots<TAsCollapsibleSlots>();
 
-// Alternation rule (see COLLAPSIBLE_NESTED.md):
-//   L0          → root (no chrome, just render body)
+// Alternation rule:
 //   L1, L3, L5… → section (clickable summary, top divider)
 //   L2, L4, L6… → island (padded card, alternating layer)
-const variant = computed<"root" | "section" | "island">(() => {
-  const lvl = props.level;
-  if (lvl <= 0) return "root";
-  return lvl % 2 === 1 ? "section" : "island";
-});
-
+//   L0          → island that starts open and is not in the store: a form that is an array
 const containerClass = computed<string | string[]>(() => {
-  if (variant.value === "section") return "as-collapsible-section";
+  if (props.level > 0 && props.level % 2 === 1) return "as-collapsible-section";
   const layer =
     ((props.level - 2) / 2) % 2 === 0 ? "as-collapsible-island-even" : "as-collapsible-island-odd";
   return ["as-collapsible-island", layer];

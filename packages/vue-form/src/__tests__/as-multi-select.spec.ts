@@ -183,6 +183,43 @@ describe("AsMultiSelect", () => {
     wrapper.unmount();
   });
 
+  // WHY: the button of the last tag is gone with it, and the focus went to the page.
+  it("the × of a tag keeps the focus in the field: the next one, the one before, the input", async () => {
+    const { TagsForm } = await import("./fixtures/multiselect-forms.as");
+    const { wrapper, formData } = mountForm(TagsForm, {
+      initialValue: { synonyms: ["a", "b", "c"] },
+      attachTo: document.body,
+    });
+    await flushPromises();
+    const field = wrapper.find(".as-multi-select-field");
+    const buttons = () =>
+      field.findAll<HTMLElement>(".as-multi-select-chip-remove").map(({ element }) => element);
+    const press = async (button: HTMLElement) => {
+      button.focus();
+      button.click();
+      await flushPromises();
+      return document.activeElement;
+    };
+    expect(await press(buttons()[0]!)).toBe(buttons()[0]);
+    expect(formData.value.synonyms).toEqual(["b", "c"]);
+    expect(await press(buttons()[1]!)).toBe(buttons()[0]);
+    expect(await press(buttons()[0]!)).toBe(field.find(".as-multi-select-input").element);
+    expect(formData.value.synonyms).toEqual([]);
+    wrapper.unmount();
+  });
+
+  // WHY: each chip was a stop of Tab before the input, though its list takes an option back too.
+  it.each([
+    ["LiteralUnionMultiselect", "tags"],
+    ["TagsForm", "synonyms"],
+  ] as const)("the buttons of the chips are no stops of Tab (%s)", async (form, name) => {
+    const forms = await import("./fixtures/multiselect-forms.as");
+    const { wrapper } = mountForm(forms[form], { initialValue: { [name]: ["a", "b"] } });
+    const removes = wrapper.findAll<HTMLElement>(".as-multi-select-chip-remove");
+    expect(removes.map(({ element }) => element.tabIndex)).toEqual([-1, -1]);
+    wrapper.unmount();
+  });
+
   it("clicking a chip's remove button drops that value from the model", async () => {
     const { LiteralUnionMultiselect } = await import("./fixtures/multiselect-forms.as");
     const { wrapper, formData } = mountForm(LiteralUnionMultiselect);

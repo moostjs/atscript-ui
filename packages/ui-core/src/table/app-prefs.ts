@@ -18,30 +18,26 @@ import {
 import { getUiTexts, type ClientFactory, type UiTexts } from "@atscript/ui";
 
 export interface UseAppPrefsOptions {
-  /** App namespace; defaults to `inject(AS_PRESETS_APP)`. */
+  /** The name of the app the preferences belong to. Default: the one the app provides for its presets. */
   app?: string;
   /** Presets controller URL, e.g. `"/db/_presets"`. */
   url: string;
   /** Custom client factory (auth-configured). Defaults to `getDefaultClientFactory()`. */
   clientFactory?: ClientFactory;
-  /** Auto-load on setup. Default `true`. */
+  /** Loads the preferences at once. Default `true`; else call `reload()`. */
   autoLoad?: boolean;
   /**
-   * Cache the most recent prefs in `localStorage` keyed by app, so the
-   * next mount paints from cache (no flash of defaults while the network
-   * settles) and a failed/denied load still surfaces a usable theme.
-   * Server responses always overwrite the cache, so when a different
-   * user signs in, their state replaces the previous user's after one
-   * round-trip. Default `true` — pass `false` to opt out (e.g. tests,
-   * sensitive environments).
+   * Keeps the last preferences in `localStorage`, one entry per app: the next
+   * page shows them at once instead of the defaults, also when the request
+   * fails. The server's answer replaces them, so another user who signs in sees
+   * the previous one's until it arrives. Default `true`.
    */
   cache?: boolean;
 }
 
 export interface UseAppPrefsReturn {
   /**
-   * Reactive prefs object. Always non-null — defaults to `{}` until the
-   * first load resolves. Read-only at the surface; mutate via `save()`.
+   * The preferences: `{}` until something is known. Change them with `save()`.
    */
   prefs: WritableComputedRef<AppConfData>;
   loading: Ref<boolean>;
@@ -95,7 +91,8 @@ export function createAppPrefs(opts: AppPrefsOptions): AppPrefs {
 
   // What is shown; `null`: nothing known.
   const shown = ref<AppConfData | null>(null);
-  const cache = opts.cache === false ? undefined : createCache(`${CACHE_PREFIX}:${app}`, shown);
+  const cache =
+    opts.cache === false ? undefined : createCache(`${CACHE_PREFIX}:${app}`, shown, adopt);
   function clear(): void {
     shown.value = null;
     cache?.remove();
@@ -111,6 +108,23 @@ export function createAppPrefs(opts: AppPrefsOptions): AppPrefs {
   function confirm(data: AppConfData | null): void {
     confirmed = { ...data };
     show();
+  }
+  /**
+   * Takes over what another tab or instance has. Not for what is being saved here: the other one
+   * holds the old value, or this change, which may still be refused.
+   */
+  function adopt(data: AppConfData | null): void {
+    if (pending.length === 0) {
+      shown.value = data && { ...data };
+      return;
+    }
+    const next: Record<string, unknown> = { ...data };
+    const held: Record<string, unknown> = { ...confirmed };
+    for (const key of pending.flatMap((patch) => Object.keys(patch))) {
+      if (key in held) next[key] = held[key];
+      else delete next[key];
+    }
+    confirm(next);
   }
 
   // One write at a time, after the load that says whether the row exists: the server
@@ -215,7 +229,7 @@ export function createAppPrefs(opts: AppPrefsOptions): AppPrefs {
   function hear(message: Message): void {
     if (message.type === "reset") forget();
     else if (message.type === "save") {
-      confirm(message.prefs);
+      adopt(message.prefs);
       if (message.row && !existing.value) existing.value = message.row;
     }
   }
@@ -284,14 +298,18 @@ function storage(): Storage | undefined {
   }
 }
 
-/** Keeps `value` and the `localStorage` entry `key` the same while started. */
-function createCache(key: string, value: Ref<AppConfData | null>): Unit & { remove: () => void } {
+/** Keeps `value` and the `localStorage` entry `key` the same while started. `adopt`: sets it to what was read. */
+function createCache(
+  key: string,
+  value: Ref<AppConfData | null>,
+  adopt: (data: AppConfData | null) => void,
+): Unit & { remove: () => void } {
   // What was read is not written back: the storage may hold a newer value of another tab.
   let reading = false;
   function read(raw: string | null | undefined): void {
     reading = true;
     try {
-      value.value = raw ? (JSON.parse(raw) as AppConfData) : null;
+      adopt(raw ? (JSON.parse(raw) as AppConfData) : null);
     } catch (err) {
       console.error(err);
     } finally {

@@ -12,6 +12,7 @@ import {
   warnFieldsDropped,
   warnUnsupportedFilter,
   type ActionResult,
+  type PresetConfig as CorePresetConfig,
   type ReactiveTableState,
   type TableOptions,
 } from "@atscript/ui-core/table";
@@ -137,9 +138,17 @@ type CoreOptions = Pick<
   | "onUnsupportedFilter"
   | "onFieldsDropped"
   | "onSelectionReset"
-  | "preset"
   | "displayColumns"
 >;
+
+/** Turns on the presets of a table: `preset` of `useTable` or `<AsTableRoot>`. Read once. */
+export interface PresetConfig extends OrUndefined<Omit<CorePresetConfig, "draftScope">> {
+  /**
+   * Whose changes `persistDrafts` keeps in the browser: the id of the signed-in user, so that a
+   * shared browser shows nobody those of another. Left out: one entry for all users.
+   */
+  draftScope?: string | undefined;
+}
 
 export interface UseTableOptions extends CoreOptions, TableModelProps {
   /** The table's endpoint, such as `/db/tables/products`. Read once; another table needs another `key`. */
@@ -168,6 +177,8 @@ export interface UseTableOptions extends CoreOptions, TableModelProps {
   refreshOnAction?: boolean | undefined;
   /** Which actions the rows of this screen offer: left out, renamed, or added. */
   rowActions?: RowActionsConfig | undefined;
+  /** The table's presets, stored on the server. Read once. */
+  preset?: PresetConfig | undefined;
   /** Offers to select every row that matches the query, not only the loaded ones. */
   selectAllMatching?: boolean | undefined;
   /**
@@ -448,6 +459,9 @@ const READ_ONCE = [
   "metaKey",
 ] as const;
 
+/** Of these the table calls the one of the last render, if it was made with one. */
+const FOLLOWED = new Set<string>(["queryFn", "rowValueFn", "resolveHref"]);
+
 /** In development: says when a prop that is read once has changed. */
 function useSetupOnlyCheck(options: UseTableOptions): void {
   const [check] = useState(() => createSetupOnlyCheck(options));
@@ -473,8 +487,13 @@ function createSetupOnlyCheck(first: UseTableOptions) {
       if (now[name] === first[name] || warned.has(name)) continue;
       if (contentKey(now[name]) === contentKey(first[name])) continue;
       warned.add(name);
+      const what = !FOLLOWED.has(name)
+        ? "changed after the table was made; it is read once."
+        : first[name]
+          ? "is gone, and the table goes on with its first one."
+          : "came after the table was made without one, and is not used.";
       console.warn(
-        `[react-table] \`${name}\` changed after the table was made; it is read once. Give ` +
+        `[react-table] \`${name}\` ${what} Give ` +
           "<AsTableRoot>, or the component that calls `useTable`, another `key` for another table.",
       );
     }

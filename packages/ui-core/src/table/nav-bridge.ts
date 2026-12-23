@@ -17,10 +17,9 @@ function isPassthroughKey(event: KeyboardEvent): boolean {
 
 export interface UseTableNavBridgeOptions extends Omit<NavKeyOptions, "mode"> {
   /**
-   * Selection mode source. Pass a function (`() => selectMode.value`) so
-   * the bridge re-reads on every dispatch — Enter semantics depend on mode,
-   * but selection mode lives on the renderer's `:select` prop, not state.
-   * Default `"none"` (Enter only fires main-action).
+   * The `select` mode of the table's renderer, which decides what Enter does;
+   * a function when it can change. Default `"none"`: Enter runs the main action
+   * alone.
    */
   mode?: SelectionMode | (() => SelectionMode);
 }

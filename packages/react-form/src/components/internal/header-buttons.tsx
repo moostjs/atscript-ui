@@ -22,7 +22,7 @@ export function AsRemoveButton({
   removeLabel?: string;
 }) {
   const { t } = useAsLocale();
-  const label = removeLabel ?? t("UI_REMOVE");
+  const label = removeLabel || t("UI_REMOVE");
   return (
     <button
       type="button"

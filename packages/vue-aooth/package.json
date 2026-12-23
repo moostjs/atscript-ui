@@ -31,34 +31,64 @@
   "types": "dist/index.d.mts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./as-consent-array": {
-      "types": "./dist/as-consent-array.d.mts",
-      "import": "./dist/as-consent-array.mjs",
-      "require": "./dist/as-consent-array.cjs"
+      "import": {
+        "types": "./dist/as-consent-array.d.mts",
+        "default": "./dist/as-consent-array.mjs"
+      },
+      "require": {
+        "types": "./dist/as-consent-array.d.cts",
+        "default": "./dist/as-consent-array.cjs"
+      }
     },
     "./as-copy": {
-      "types": "./dist/as-copy.d.mts",
-      "import": "./dist/as-copy.mjs",
-      "require": "./dist/as-copy.cjs"
+      "import": {
+        "types": "./dist/as-copy.d.mts",
+        "default": "./dist/as-copy.mjs"
+      },
+      "require": {
+        "types": "./dist/as-copy.d.cts",
+        "default": "./dist/as-copy.cjs"
+      }
     },
     "./as-password-rules": {
-      "types": "./dist/as-password-rules.d.mts",
-      "import": "./dist/as-password-rules.mjs",
-      "require": "./dist/as-password-rules.cjs"
+      "import": {
+        "types": "./dist/as-password-rules.d.mts",
+        "default": "./dist/as-password-rules.mjs"
+      },
+      "require": {
+        "types": "./dist/as-password-rules.d.cts",
+        "default": "./dist/as-password-rules.cjs"
+      }
     },
     "./as-qr-code": {
-      "types": "./dist/as-qr-code.d.mts",
-      "import": "./dist/as-qr-code.mjs",
-      "require": "./dist/as-qr-code.cjs"
+      "import": {
+        "types": "./dist/as-qr-code.d.mts",
+        "default": "./dist/as-qr-code.mjs"
+      },
+      "require": {
+        "types": "./dist/as-qr-code.d.cts",
+        "default": "./dist/as-qr-code.cjs"
+      }
     },
     "./as-sso-providers": {
-      "types": "./dist/as-sso-providers.d.mts",
-      "import": "./dist/as-sso-providers.mjs",
-      "require": "./dist/as-sso-providers.cjs"
+      "import": {
+        "types": "./dist/as-sso-providers.d.mts",
+        "default": "./dist/as-sso-providers.mjs"
+      },
+      "require": {
+        "types": "./dist/as-sso-providers.d.cts",
+        "default": "./dist/as-sso-providers.cjs"
+      }
     },
     "./package.json": "./package.json"
   },

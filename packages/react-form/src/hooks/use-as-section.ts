@@ -6,7 +6,7 @@ import { useTracked, useUnit } from "./use-tracked";
 export interface UseAsSectionOptions {
   /** Where the section is in the form's data: its key among the open sections. */
   path: string;
-  /** `useAsLevel()`; the form's own object (0) is always open. */
+  /** `useAsLevel()`; the form itself (0) starts open, and is not among the open sections. */
   level: number;
   /** Starts open. Default: what the form says (`defaultOpenSections`). */
   defaultOpen?: boolean | undefined;

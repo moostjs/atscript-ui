@@ -25,6 +25,7 @@
     "test": "vp run -r test",
     "typecheck": "vp run -r typecheck",
     "check:declarations": "node scripts/check-declarations.mjs",
+    "check:packed": "node scripts/check-packed.mjs",
     "test:e2e": "playwright test --config=tests/e2e/playwright.config.ts",
     "test:e2e:install": "playwright install chromium",
     "release": "node scripts/release.js patch",

@@ -1,55 +1,41 @@
 /**
- * Single pending consent descriptor — fed via `@ui.form.attr` / `@ui.form.fn.attr`
- * on the consumer's `.as` schema.
- *
- * - `id` — value committed to the bound `string[]` when checked.
- * - `text` — checkbox label.
- * - `required` — non-empty string ⇒ mandatory consent; the string IS the
- *   surfaced error message. Empty/undefined ⇒ optional.
+ * One consent to ask for, a checkbox of `AsConsentArray`. The field, a `string[]`, holds the ids of
+ * those given. The list comes from the field's `pendingConsents` attribute:
+ * `@ui.form.fn.attr 'pendingConsents', '(v, data, context) => context.pendingConsents'`.
  */
 export interface AsConsentArrayItem {
+  /** What the field holds while the box is checked. */
   id: string;
+  /** The text of the checkbox; `[Terms](https://example.com/terms)` in it becomes a link. */
   text: string;
+  /** Makes the consent mandatory: the error to show while it is not given. */
   required?: string;
 }
 
 /**
- * One password-policy descriptor as sent by the aooth backend.
- *
- * - `rule` — serialized function literal (e.g. `"(p) => p.length >= 8"`).
- *   Compiled + cached via `compileFieldFn` from `@atscript/ui-fns`, which
- *   shares the same FNPool already used for `@ui.form.fn.*` annotations.
- * - `description` — plain label shown to the user.
- * - `errorMessage` — backend-supplied wording reserved for future
- *   "show on submit failure" surfacing; not rendered today.
+ * One rule a new password has to meet, a line of `AsPasswordRules`, as the aooth server sends it.
  */
 export interface AsPasswordRulesPolicy {
+  /** The check, as the text of a function: `"(password) => password.length >= 8"`. */
   rule: string;
+  /** The line shown for the rule. */
   description?: string;
+  /** The server's message for a password that breaks the rule. The component does not show it. */
   errorMessage?: string;
 }
 
 /**
- * Single SSO provider descriptor — fed via `@ui.form.attr` /
- * `@ui.form.fn.attr` on the consumer's `.as` schema (the aooth backend
- * supplies the resolved list at runtime).
- *
- * - `id` — committed to the bound model on click and
- *   carried by the fired form action; identifies which provider the
- *   workflow should redirect to.
- * - `text` — rendered VERBATIM. The backend owns the full display string
- *   (e.g. "Continue with Google" for a main-stack button, "Discord" for a
- *   secondary chip). We never compose a "Continue with {name}" prefix.
- * - `icon` — optional CSS class painting the brand glyph (e.g.
- *   `i-logos-google-icon`). Applied as-is; the consumer owns the safelist /
- *   preset coverage, same contract as `prefixIcon`.
- * - `secondary` — `true` ⇒ renders as a compact chip below the "or" divider;
- *   omitted/false ⇒ renders as a full-width button in the main stack (the
- *   default).
+ * One sign-in provider, a button of `AsSsoProviders`. The list comes from the field's `providers`
+ * attribute, which the aooth server fills:
+ * `@ui.form.fn.attr 'providers', '(v, data, context) => context.providers'`.
  */
 export interface AsSsoProvider {
+  /** What a press writes into the field, and sends with the field's action. */
   id: string;
+  /** The whole text of the button, such as "Continue with Google": nothing is added to it. */
   text: string;
+  /** A CSS class that paints the provider's icon, such as `i-logos-google-icon`. Your CSS has to contain it. */
   icon?: string;
+  /** Shows a small button below the "or" line, not one of full width above it. */
   secondary?: boolean;
 }

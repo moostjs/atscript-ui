@@ -143,6 +143,84 @@ describe("createAppPrefs", () => {
   });
 });
 
+// WHY: what another tab wrote took the place of a change whose request was still on its way: a
+// switched theme fell back until the server had answered.
+describe("a save under way while another tab writes", () => {
+  async function saving(change: Record<string, unknown>) {
+    const { client, options } = setup({ appearance: "light", density: "cozy" });
+    const unit = createAppPrefs(options);
+    const { handle } = unit;
+    const stop = unit.start();
+    await flushPromises();
+    let answer!: { resolve: (value: object) => void; reject: (error: Error) => void };
+    client.update.mockReturnValueOnce(
+      new Promise((resolve, reject) => (answer = { resolve, reject })),
+    );
+    const saved = handle.save(change);
+    await flushPromises();
+    return { handle, answer, saved, stop };
+  }
+  /** As the browser does: the storage holds it when the event comes. */
+  function write(prefs: Record<string, unknown> | null) {
+    const value = prefs && JSON.stringify(prefs);
+    if (value === null) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, value);
+    tell(KEY, value);
+  }
+
+  it("shows both changes at once, and keeps both", async () => {
+    const { handle, answer, saved, stop } = await saving({ appearance: "dark" });
+    const other = { appearance: "light", density: "compact" };
+    write(other);
+    expect(handle.prefs.value).toEqual({ appearance: "dark", density: "compact" });
+    // Not written back: two tabs that save the same preference would answer each other for ever.
+    expect(stored()).toEqual(other);
+    answer.resolve({});
+    await saved;
+    expect(handle.prefs.value).toEqual({ appearance: "dark", density: "compact" });
+    expect(stored()).toEqual(handle.prefs.value);
+    stop();
+  });
+
+  it("refused, takes back its own change alone", async () => {
+    const { handle, answer, saved, stop } = await saving({ appearance: "dark", language: "de" });
+    // The other tab has seen the change, and wrote it with its own.
+    write({ appearance: "dark", language: "de", density: "compact" });
+    answer.reject(new Error("refused"));
+    await expect(saved).rejects.toThrow("refused");
+    expect(handle.prefs.value).toEqual({ appearance: "light", density: "compact" });
+    expect(stored()).toEqual(handle.prefs.value);
+    stop();
+  });
+
+  it("goes on showing its change when the storage is cleared", async () => {
+    const { handle, answer, saved, stop } = await saving({ appearance: "dark" });
+    write(null);
+    expect(handle.prefs.value).toEqual({ appearance: "dark" });
+    answer.resolve({});
+    await saved;
+    expect(stored()).toEqual({ appearance: "dark" });
+    stop();
+  });
+
+  it("another instance's save, which had seen the change, does not keep a refused one", async () => {
+    const { handle, answer, saved, stop } = await saving({ appearance: "dark" });
+    const other = createAppPrefs({
+      ...setup(undefined, { url: "/q" }).options,
+      autoLoad: false,
+    });
+    const stopOther = other.start();
+    other.handle.prefs.value = { appearance: "dark", density: "cozy" };
+    await other.handle.save({ density: "compact" });
+    expect(handle.prefs.value).toEqual({ appearance: "dark", density: "compact" });
+    answer.reject(new Error("refused"));
+    await expect(saved).rejects.toThrow("refused");
+    expect(handle.prefs.value).toEqual({ appearance: "light", density: "compact" });
+    stopOther();
+    stop();
+  });
+});
+
 describe("sharedAppPrefs", () => {
   it("is one instance per app and URL, running until it is disposed", async () => {
     const { query, options } = setup({ appearance: "dark" });

@@ -82,19 +82,18 @@ export interface UseWfFormOptions {
   /** Workflow ID parameter name (default: 'wfid') */
   wfidName?: string;
   /**
-   * Custom fetch options (headers, credentials, etc.), read at each request: a
+   * Options for `fetch` (headers, credentials, …), read at each request: a
    * header that changes, such as a renewed access token, goes out with the next
    * one. A request carries the app's locale as `Accept-Language`, unless these
    * headers set one.
    */
   fetchOptions?: RequestInit;
   /**
-   * Override the global `fetch` — lets the host wire its own status-code
-   * bus or interceptors (e.g. a wrapper that reports a 410 so that the app's
-   * expiry banner lights up). Defaults to `globalThis.fetch`.
+   * Your own `fetch`, for example one that renews an access token or reports
+   * failed requests. Default: `globalThis.fetch`.
    */
   fetch?: typeof fetch;
-  /** Whether to auto-start the workflow on mount (default: true) */
+  /** Starts the workflow when the component is on the page. Default `true`; else call `start()`. */
   autoStart?: boolean;
   /**
    * Pre-existing workflow state token to resume from. Use when the token lives

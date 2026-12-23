@@ -28,7 +28,7 @@ export interface UseAsDecimalOptions {
    * absent, nothing caps the value's digits.
    */
   storageScale?: () => number | undefined;
-  /** The locale; without one the runtime's. In Vue the default is `useAsLocale()`'s. */
+  /** The locale to write it in; default: the app's (`useAsLocale()`), else the browser's. */
   locale?: () => string | undefined;
   /** Commit handler — receives the new value in the same shape as `modelValue()`. */
   onCommit: (value: string | number | null) => void;

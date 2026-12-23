@@ -224,10 +224,10 @@ Full pipeline + router/nav mapping examples: https://ui.atscript.dev/tables/mode
 
 `nodeType: ["prop"]` only.
 
-| Annotation                      | Argument        | Default      | What it controls          |
-| ------------------------------- | --------------- | ------------ | ------------------------- |
-| `@ui.array.add.label "text"`    | `label: string` | `"Add item"` | Add-item button label.    |
-| `@ui.array.remove.label "text"` | `label: string` | `"Remove"`   | Remove-item button label. |
+| Annotation                      | Argument        | Default          | What it controls                                                   |
+| ------------------------------- | --------------- | ---------------- | ------------------------------------------------------------------ |
+| `@ui.array.add.label "text"`    | `label: string` | `Add <singular>` | Whole text of the add button; wins over `@ui.form.label.singular`. |
+| `@ui.array.remove.label "text"` | `label: string` | `Remove`         | Tooltip and accessible name of each remove button.                 |
 
 ## @wf.\* (workflow side)
 

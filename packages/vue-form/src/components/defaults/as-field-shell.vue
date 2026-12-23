@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { TAsComponentProps } from "../types";
-import { clearKeepingFocus, createFieldShell, ignoreHeldEnter } from "@atscript/ui-core/form";
+import { clearKeepingFocus, createFieldShell } from "@atscript/ui-core/form";
 import { useAsUnionVariant } from "../../composables/use-form-context";
 import { useAsFocusFirstAfter } from "../../composables/focus-after-toggle";
 import AsNoData from "../internal/as-no-data.vue";
 import AsOptionalClear from "../internal/as-optional-clear.vue";
+import AsRemoveBtn from "../internal/as-remove-btn.vue";
 import AsVariantPicker from "../internal/as-variant-picker.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useEditingHold } from "../../composables/_editing-hold";
@@ -107,18 +108,12 @@ const { t } = useAsTexts();
           v-if="showOptionalClear"
           @clear="clearKeepingFocus(() => onToggleOptional?.(false), focusFirst.rootRef.value)"
         />
-        <button
+        <AsRemoveBtn
           v-else-if="showRemove"
-          type="button"
-          class="as-field-remove-btn"
-          :disabled="!canRemove"
-          :aria-label="t('UI_REMOVE')"
-          :title="t('UI_REMOVE')"
-          @keydown="ignoreHeldEnter"
+          :label="removeLabel"
+          :can-remove="canRemove"
           @click="onRemove"
-        >
-          <span class="as-field-remove-btn-icon" aria-hidden="true" />
-        </button>
+        />
       </div>
     </div>
 

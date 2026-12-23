@@ -4,6 +4,7 @@ import {
   exactTypesOf,
   refusedPropsOf,
   unnamedTypesOf,
+  vueTypesOf,
   vueWordsOf,
 } from "../../../react-form/src/__tests__/types-program";
 
@@ -17,6 +18,10 @@ it("an optional prop takes `undefined`", { timeout: 60_000 }, () => {
 // WHY: what comes from the core is shown by `@atscript/vue-aooth` too.
 it("the docs of what is exported do not speak of Vue", { timeout: 60_000 }, () => {
   expect(vueWordsOf(new URL("../index.ts", import.meta.url))).toEqual([]);
+});
+
+it("no type of Vue is in a signature", { timeout: 60_000 }, () => {
+  expect(vueTypesOf(new URL("../index.ts", import.meta.url))).toEqual([]);
 });
 
 it("every type the props and the hooks use can be imported", { timeout: 60_000 }, () => {

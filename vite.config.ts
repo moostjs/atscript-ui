@@ -9,7 +9,14 @@ export default defineConfig({
     ignorePatterns: ["**/*.as.d.ts", "**/atscript.d.ts", "**/dist/**"],
   },
   lint: {
-    ignorePatterns: ["**/*.as", "**/*.as.d.ts", "**/atscript.d.ts", "**/dist/**"],
+    // `check-packed.mjs` checks the types of the app in `packed-app`, where its packages are.
+    ignorePatterns: [
+      "**/*.as",
+      "**/*.as.d.ts",
+      "**/atscript.d.ts",
+      "**/dist/**",
+      "scripts/packed-app/**",
+    ],
     categories: {
       correctness: "error",
       suspicious: "warn",

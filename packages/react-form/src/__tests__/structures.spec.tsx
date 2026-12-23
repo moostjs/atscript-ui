@@ -1,9 +1,28 @@
 import { useState } from "react";
+import { createFormDef } from "@atscript/ui";
 import { describe, expect, it, vi } from "vitest";
-import { AsField, AsFieldShell, useAsArray, type TAsComponentProps } from "../index";
-import { ListsForm, ProfileForm, TeamForm } from "./fixtures/forms.as";
+import { AsField, AsFieldShell, AsForm, useAsArray, type TAsComponentProps } from "../index";
+import {
+  ArrayButtonsForm,
+  ListsForm,
+  NamesForm,
+  ProfileForm,
+  RowsOfRowsForm,
+  TeamForm,
+} from "./fixtures/forms.as";
 import { renderForm, types } from "./form-helpers";
-import { button, click, control, field, markupOf, press, section, settle, type } from "./helpers";
+import {
+  button,
+  click,
+  control,
+  field,
+  markupOf,
+  press,
+  render,
+  section,
+  settle,
+  type,
+} from "./helpers";
 
 const team = () => ({
   members: [
@@ -104,6 +123,63 @@ describe("the buttons of an array", () => {
     expect(document.activeElement).toBe(words.querySelectorAll("input")[1]);
     await click(button(words, "Add word"));
     expect(button(words, "Add word").disabled).toBe(true);
+  });
+
+  // WHY: nothing read the two annotations, though they were declared and documented.
+  it("are named by @ui.array.add.label and @ui.array.remove.label", async () => {
+    const { container } = await renderForm(ArrayButtonsForm, {
+      words: ["a", "b"],
+      people: [{ name: "Ann" }],
+      codes: [1],
+      notes: ["x"],
+    });
+    const adds = [...container.querySelectorAll(".as-array-add-btn")];
+    expect(adds.map((add) => add.textContent)).toEqual([
+      "New word",
+      "Add item",
+      "New code",
+      "Add note",
+    ]);
+    const removes = [...container.querySelectorAll<HTMLElement>(".as-field-remove-btn")];
+    const names = ["Remove word", "Remove word", "Remove person", "Remove code", "Remove"];
+    expect(removes.map((remove) => remove.getAttribute("aria-label"))).toEqual(names);
+    expect(removes.map((remove) => remove.title)).toEqual(names);
+  });
+
+  // WHY: a row that is an array or a tuple could not be removed.
+  it("are there for rows that are arrays or tuples too", async () => {
+    const { container, data } = await renderForm(RowsOfRowsForm, {
+      points: [
+        [1, 2],
+        [3, 4],
+      ],
+      mixed: ["x", ["y"]],
+      fixed: [[5, 6]],
+    });
+    const removes = (title: string) => [
+      ...section(container, title).querySelectorAll<HTMLButtonElement>(
+        ":scope > .as-collapsible-body > details > summary .as-field-remove-btn",
+      ),
+    ];
+    const names = (title: string) =>
+      removes(title).map((button) => button.getAttribute("aria-label"));
+    const pressed = async (remove: HTMLButtonElement | undefined) => {
+      remove!.focus();
+      await click(remove);
+    };
+    expect(names("Points")).toEqual(["Remove point", "Remove point"]);
+    expect(names("Mixed")).toEqual(["Remove"]);
+    expect(names("Fixed")).toEqual([]);
+
+    await pressed(removes("Points")[0]);
+    expect(data.points).toEqual([[3, 4]]);
+    // `@expect.minLength 1`: the last one stays, and its section is as open as before.
+    const [last] = removes("Points");
+    expect(last!.disabled).toBe(true);
+    expect(last!.closest("details")!.open).toBe(true);
+    expect(document.activeElement!.textContent).toBe("Add item");
+    await pressed(removes("Mixed")[0]);
+    expect(data.mixed).toEqual(["x"]);
   });
 
   it("hold back an Enter that is kept down, until it is released", async () => {
@@ -227,30 +303,45 @@ describe("a row of several elements", () => {
   });
 });
 
+it("an array as the form itself (level 0) is a card with its title and buttons, and starts open", async () => {
+  const formData = { value: ["a"] };
+  const { container } = await render(
+    <AsForm def={createFormDef(NamesForm)} formData={formData} types={types} />,
+  );
+  const card = section(container, "Names");
+  expect(card.dataset.objectLevel).toBe("0");
+  expect(card.className).toContain("as-collapsible-island");
+  expect(card.open).toBe(true);
+  await click(button(card, "Add item"));
+  expect(formData.value).toEqual(["a", ""]);
+});
+
 describe("useAsArray", () => {
   it("is enough for an array of one's own", async () => {
     function Words({ field: array }: TAsComponentProps) {
-      const { rows, addItem, canAdd } = useAsArray(array);
+      const { rows, addItem, canAdd, addLabel, removeLabel } = useAsArray(array);
       const [filter, setFilter] = useState("");
       return (
         <ul data-filter={filter} onClick={() => setFilter("x")}>
           {rows.map((row) => (
             <li key={row.key}>
               <AsField field={row.field} />
-              <button onClick={row.remove}>drop {row.index}</button>
+              <button onClick={row.remove}>
+                {removeLabel} {row.index}
+              </button>
             </li>
           ))}
           <button disabled={!canAdd} onClick={() => addItem()}>
-            more
+            {addLabel}
           </button>
         </ul>
       );
     }
-    const { container, data } = await renderForm(ListsForm, { words: ["a", "b"] }, {
+    const { container, data } = await renderForm(ArrayButtonsForm, { words: ["a", "b"] }, {
       types: { ...types, array: Words },
     } as object);
-    await click(button(container, "drop 0"));
-    await click(button(container, "more"));
+    await click(button(container, "Remove word 0"));
+    await click(button(container, "New word"));
     expect(data.words).toEqual(["b", ""]);
   });
 });

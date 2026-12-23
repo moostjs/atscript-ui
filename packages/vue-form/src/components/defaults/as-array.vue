@@ -16,6 +16,7 @@ import AsField from "../as-field.vue";
 import AsCollapsible from "../as-collapsible.vue";
 import AsItemsChip from "../internal/as-items-chip.vue";
 import AsArrayClearBtn from "../internal/as-array-clear-btn.vue";
+import AsRemoveBtn from "../internal/as-remove-btn.vue";
 import AsVariantPicker from "../internal/as-variant-picker.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useAsModelTexts } from "../../composables/use-as-model-texts";
@@ -48,6 +49,8 @@ const {
   clear,
   canAdd,
   canRemove,
+  addLabel,
+  removeLabel,
 } = useAsArray(arrayField);
 
 const level = computed(() => props.level ?? 0);
@@ -58,6 +61,7 @@ const modelT = useAsModelTexts();
 // `singularLabel` is pre-resolved upstream by AsField; fall back to "item"
 // when the prop is missing (custom mounts that bypass AsField).
 const singular = computed(() => props.singularLabel ?? t("UI_ITEM"));
+const addText = computed(() => addLabel.value || t("UI_FORM_ADD", { item: singular.value }));
 
 const defaultOpen = !isOptional;
 
@@ -159,6 +163,12 @@ function handleEnableOptional() {
         :disabled="locked"
         @clear="clearKeepingFocus(clear, collapsibleRef?.$el, addButton)"
       />
+      <AsRemoveBtn
+        v-if="onRemove && !locked"
+        :label="$props.removeLabel"
+        :can-remove="$props.canRemove"
+        @click.stop.prevent="onRemove"
+      />
     </template>
 
     <template #body>
@@ -170,6 +180,7 @@ function handleEnableOptional() {
         :array-index="idx"
         :on-remove="removerFor(idx)"
         :can-remove="canRemove"
+        :remove-label="removeLabel"
       />
 
       <div class="as-array-add-row">
@@ -182,7 +193,7 @@ function handleEnableOptional() {
           @keydown="ignoreHeldEnter"
           @click="handleAdd(0)"
         >
-          {{ t("UI_FORM_ADD", { item: singular }) }}
+          {{ addText }}
         </button>
         <div v-else ref="addDropdownRef" class="as-dropdown">
           <button
@@ -194,7 +205,7 @@ function handleEnableOptional() {
             :aria-expanded="addOpen"
             @click="toggleAdd"
           >
-            {{ t("UI_FORM_ADD", { item: singular }) }}
+            {{ addText }}
           </button>
           <div v-if="addOpen" class="as-dropdown-menu">
             <button

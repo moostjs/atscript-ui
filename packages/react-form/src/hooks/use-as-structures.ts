@@ -48,6 +48,10 @@ export interface UseAsArrayReturn {
   canAdd: boolean;
   /** `false` at `@expect.minLength`, and while locked. */
   canRemove: boolean;
+  /** `@ui.array.add.label`: the text of your add button. */
+  addLabel: string | undefined;
+  /** `@ui.array.remove.label`: the name of a row's remove button. */
+  removeLabel: string | undefined;
   /** Adds a row at the end: with the defaults of the item, or of the variant given. */
   addItem: (variant?: number) => void;
   removeItem: (index: number) => void;
@@ -103,6 +107,8 @@ export function useAsArray(field: FormFieldDef, options: UseAsArrayOptions = {})
         isEmpty: array.isEmpty.value,
         canAdd: array.canAdd.value,
         canRemove: array.canRemove.value,
+        addLabel: array.addLabel.value,
+        removeLabel: array.removeLabel.value,
       })),
       // The rows on the page are those of the data at any moment: a removed one writes nowhere.
       start: () => array.start({ sync: true }),

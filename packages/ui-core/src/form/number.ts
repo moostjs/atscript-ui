@@ -4,7 +4,7 @@ import { computed, type ComputedRef } from "../reactivity";
 export interface UseAsNumberOptions {
   /** Read the current value. May be a string when authored externally; commit is always a `number` or `null`. */
   modelValue: () => string | number | null | undefined;
-  /** The locale; without one the runtime's. In Vue the default is `useAsLocale()`'s. */
+  /** The locale to write it in; default: the app's (`useAsLocale()`), else the browser's. */
   locale?: () => string | undefined;
   /** Commit handler — receives a parsed `number`, or `null` for empty input. */
   onCommit: (value: number | null) => void;

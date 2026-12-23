@@ -57,10 +57,10 @@ function Loaded({ path, label }: TablePageProps) {
   const isMulti = selection ? true : canWrite && selects;
 
   // The table's state is in the address: a link, a reload and Back restore it.
-  const { search } = useLocation();
+  const { search, hash } = useLocation();
   const navigate = useNavigate();
   const urlQuery = useTableUrlQuery(
-    { search, replace: (next) => void navigate({ search: next }, { replace: true }) },
+    { search, replace: (next) => void navigate({ search: next, hash }, { replace: true }) },
     // `?status=` of the page itself, which is a column too.
     { preserveKeys: (key) => key === hostScope?.key },
   );

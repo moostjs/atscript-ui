@@ -30,6 +30,8 @@ export const UI_FORM_SUFFIX_REF = "ui.form.suffix.ref" as const;
 export const UI_FORM_SUFFIX_ICON = "ui.form.suffix.icon" as const;
 /** `@ui.form.optionalMode 'business' | 'technical'`. */
 export const UI_FORM_OPTIONAL_MODE = "ui.form.optionalMode" as const;
+export const UI_ARRAY_ADD_LABEL = "ui.array.add.label" as const;
+export const UI_ARRAY_REMOVE_LABEL = "ui.array.remove.label" as const;
 
 // ── Table static (registered by @atscript/ui plugin) ─────────
 export const UI_TABLE_WIDTH = "ui.table.width" as const;

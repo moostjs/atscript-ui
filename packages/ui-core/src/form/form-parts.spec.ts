@@ -600,7 +600,7 @@ describe("createSection", () => {
     expect([...store.open.value]).toEqual(["r.1"]);
   });
 
-  it("the root is always open and in no store", () => {
+  it("the root starts open and is in no store", () => {
     const store = createNestedSectionsStore({ defaultOpen: true });
     const section = createSection({ path: "", level: 0 }, store);
     section.start();
