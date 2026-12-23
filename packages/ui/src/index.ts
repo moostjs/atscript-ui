@@ -425,7 +425,13 @@ export type { TModelRoute } from "./nav/model-routes";
 export { setUiLocale } from "./i18n/ui-texts";
 export type { UiTranslate, UiT, UiTextParams } from "./i18n/ui-texts";
 /** @internal Shared with `@atscript/ui-table` and the `@atscript/vue-*` packages. */
-export { createUiTexts, getUiTexts, activateUiTexts, onUiLocaleChange } from "./i18n/ui-texts";
+export {
+  createUiTexts,
+  getUiTexts,
+  activateUiTexts,
+  olderCodeOf,
+  onUiLocaleChange,
+} from "./i18n/ui-texts";
 /** @internal */
 export type { UiTexts } from "./i18n/ui-texts";
 

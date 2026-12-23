@@ -1,4 +1,10 @@
-import { activateUiTexts, createUiTexts, type UiTexts, type UiTranslate } from "@atscript/ui";
+import {
+  activateUiTexts,
+  createUiTexts,
+  olderCodeOf,
+  type UiTexts,
+  type UiTranslate,
+} from "@atscript/ui";
 import { computed, shallowRef, type ComputedRef, type ShallowRef, type Unit } from "../reactivity";
 
 /**
@@ -81,9 +87,13 @@ function pinUnserved(
       let pinned = render.unserved.get(key);
       if (pinned?.has(id)) return fallback.t(id, params);
       const dict = render.dicts.value[key];
-      if (!dict || !Object.hasOwn(dict, id)) {
+      const older = olderCodeOf(id);
+      const isServed = (code: string) => !!dict && Object.hasOwn(dict, code);
+      if (!isServed(id) && !(older && isServed(older))) {
         if (!pinned) render.unserved.set(key, (pinned = new Set()));
         pinned.add(id);
+        // The browser would take its text for this one.
+        if (older) pinned.add(older);
       }
       return texts.t(id, params);
     },

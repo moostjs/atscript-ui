@@ -50,6 +50,15 @@ export interface UiTexts {
   merge: (locale: string | undefined, served: unknown) => void;
 }
 
+/**
+ * The code whose text stands in for `id` where the app has none of its own for it: a code that
+ * came later than the one that said it before, which the app may have translated.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export const olderCodeOf = (id: string): string | undefined =>
+  id === "UI_FORM_ITEMS_COUNT_ONE" ? "UI_FORM_ITEMS_COUNT" : undefined;
+
 const PLACEHOLDER = /\{(\w+)\}/g;
 
 /**
@@ -111,7 +120,8 @@ export function createUiTexts(opts: {
 }): UiTexts {
   const { locale, translate } = opts;
   const dicts = opts.dicts ?? { value: {} };
-  const t: UiT = (id, params) => {
+  /** The translator's text for `id`, else the served one. */
+  const ownText = (id: string, params: UiTextParams | undefined): string | undefined => {
     const loc = locale();
     const translator = translate?.();
     if (translator) {
@@ -120,13 +130,14 @@ export function createUiTexts(opts: {
       if (own !== undefined && own !== id) return own;
     }
     const dict = dicts.value[loc ?? ""];
-    const template =
-      dict && Object.hasOwn(dict, id)
-        ? dict[id]
-        : Object.hasOwn(AS_UI_MESSAGES, id)
-          ? AS_UI_MESSAGES[id as keyof typeof AS_UI_MESSAGES]
-          : id;
-    return fill(template, params);
+    return dict && Object.hasOwn(dict, id) ? fill(dict[id]!, params) : undefined;
+  };
+  const t: UiT = (id, params) => {
+    const older = olderCodeOf(id);
+    const own = ownText(id, params) ?? (older && ownText(older, params));
+    if (own !== undefined) return own;
+    const isCode = Object.hasOwn(AS_UI_MESSAGES, id);
+    return fill(isCode ? AS_UI_MESSAGES[id as keyof typeof AS_UI_MESSAGES] : id, params);
   };
   const merge = (loc: string | undefined, served: unknown) => {
     const entries = servedEntries(served);

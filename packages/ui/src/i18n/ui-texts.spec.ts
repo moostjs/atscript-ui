@@ -52,6 +52,29 @@ describe("UI texts — lookup order", () => {
     expect(seen[0]).toEqual(["UI_CANCEL", { x: 1 }, "de"]);
   });
 
+  // An app that translated the count before there was a code for one row.
+  it("the count of one row takes the app's text for the count, where it has none for one", () => {
+    const one = (app: { t: UiT }) => app.t("UI_FORM_ITEMS_COUNT_ONE", { count: 1 });
+    expect(one(texts("de"))).toBe("1 item");
+
+    const served = texts("de");
+    served.merge("de", { UI_FORM_ITEMS_COUNT: "{count} Einträge" });
+    expect(one(served)).toBe("1 Einträge");
+    served.setLocale("fr");
+    expect(one(served)).toBe("1 item");
+    served.setLocale("de");
+    served.merge("de", { UI_FORM_ITEMS_COUNT_ONE: "{count} Eintrag" });
+    expect(one(served)).toBe("1 Eintrag");
+
+    const translated = texts("de", (id, params) =>
+      id === "UI_FORM_ITEMS_COUNT" ? `${String(params?.count)} Einträge` : id,
+    );
+    expect(one(translated)).toBe("1 Einträge");
+    // the translator has no text for one row, the server has: that is the more exact one
+    translated.merge("de", { UI_FORM_ITEMS_COUNT_ONE: "{count} Eintrag" });
+    expect(one(translated)).toBe("1 Eintrag");
+  });
+
   it("a throwing translator falls back (logged once)", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { t } = texts("de", () => {

@@ -1,7 +1,7 @@
-import { getUiTexts, setUiLocale } from "@atscript/ui";
+import { getUiTexts, setUiLocale, type UiT } from "@atscript/ui";
 import { afterEach, describe, expect, it } from "vitest";
 import { nextTick, ref } from "vue";
-import { createAppTexts, createUiLocaleKey } from "../locale";
+import { createAppTexts, createUiLocaleKey, getAsServedTexts } from "../locale";
 
 afterEach(() => setUiLocale(undefined));
 
@@ -34,6 +34,32 @@ describe("createAppTexts, its revision", () => {
     expect(revision.value).not.toBe(second);
     expect(texts.t("UI_CANCEL")).toBe("Abbrechen");
   });
+});
+
+describe("createAppTexts, on a server", () => {
+  it.each(["UI_FORM_ITEMS_COUNT", "UI_FORM_ITEMS_COUNT_ONE"])(
+    "the browser shows the count of one row as the server rendered it, with %s served",
+    (served) => {
+      const one = (texts: { t: UiT }) => texts.t("UI_FORM_ITEMS_COUNT_ONE", { count: 1 });
+      const render = (early: boolean) => {
+        const ssrContext = {};
+        const { texts } = createAppTexts({ locale: () => "de", ssrContext });
+        const serve = () => texts.merge("de", { [served]: "{count} von hier" });
+        if (early) serve();
+        const shown = one(texts);
+        if (!early) serve();
+        expect(one(texts)).toBe(shown);
+        const browser = createAppTexts({
+          locale: () => "de",
+          served: getAsServedTexts(ssrContext),
+        });
+        expect(one(browser.texts)).toBe(shown);
+        return shown;
+      };
+      expect(render(true)).toBe("1 von hier");
+      expect(render(false)).toBe("1 item");
+    },
+  );
 });
 
 describe("createUiLocaleKey", () => {
