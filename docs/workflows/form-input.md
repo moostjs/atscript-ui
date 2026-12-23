@@ -201,6 +201,9 @@ re-pausing — the client:
 - Updates `errors` to the new error map.
 - Bumps `formKey` only when the schema _actually changes_.
 
+When the user has switched the language meanwhile, the same form comes back in
+the new one: it shows the new texts and keeps the user's values, too.
+
 User-typed values stay put. Only the errors flip. A different form (the
 next step) starts as a new form, `@ui.form.fn.value` reading that step's
 context (see [Prefill an editable field from context](/workflows/context#prefill-an-editable-field-from-context)).

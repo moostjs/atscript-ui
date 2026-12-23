@@ -9,6 +9,7 @@ import {
 import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import type { TSerializedAnnotatedType } from "@atscript/typescript/utils";
 import { createAsFormDef } from "../form/create-as-form-def";
+import { isSameForm } from "../form/same-form";
 import { ref, shallowRef, toRaw, type Ref, type ShallowRef, type Unit } from "../reactivity";
 import type { WfFinished } from "./finish-types";
 import { sessionRunEntry, type SessionRun } from "./session-run";
@@ -177,7 +178,10 @@ export interface UseWfFormReturn {
   formData: ShallowRef<Record<string, unknown> | null>;
   formContext: ShallowRef<Record<string, unknown>>;
   errors: ShallowRef<Record<string, string>>;
-  /** Increments each time the form schema changes: the key of the step's form, which remounts it. */
+  /**
+   * Increments with each other form schema: the key of the step's form, which remounts it. Not for
+   * the same step in another language: its form stays, with what the user filled in.
+   */
   formKey: Ref<number>;
   loading: Ref<boolean>;
   finished: Ref<boolean>;
@@ -330,10 +334,16 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   /** The link that request falls back to (see `send`). */
   let lastRequestLink: string | undefined;
   let lastPayloadJson: string | undefined;
+  /** The language the step on the page was asked for in. */
+  let stepLanguage: string | null = null;
   let abortController: AbortController | undefined;
 
-  /** The app's fetch options as they are now, and the headers of a request. */
-  function fetchInit(locale: string | undefined): { init: RequestInit; ownLanguage: boolean } {
+  /** The app's fetch options as they are now, and the headers of a request with its language. */
+  function fetchInit(locale: string | undefined): {
+    init: RequestInit;
+    language: string | null;
+    ownLanguage: boolean;
+  } {
     const { headers: extraHeaders, ...rest } = options.fetchOptions ?? {};
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
@@ -342,7 +352,8 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         : (extraHeaders as Record<string, string> | undefined)),
     };
     // The app's own `Accept-Language` wins over the provided locale.
-    const ownLanguage = new Headers(headers).has("accept-language");
+    const own = new Headers(headers).get("accept-language");
+    const ownLanguage = own !== null;
     if (locale && !ownLanguage) headers["Accept-Language"] = locale;
     const init: RequestInit = {
       method: "POST",
@@ -350,7 +361,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       ...(transport === "cookie" ? { credentials: "include" as RequestCredentials } : {}),
       ...rest,
     };
-    return { init, ownLanguage };
+    return { init, language: own ?? locale ?? null, ownLanguage };
   }
 
   function readInitialToken(): string | undefined {
@@ -527,7 +538,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     runLink = undefined;
   }
 
-  function processResponse(data: Record<string, unknown>): void {
+  function processResponse(data: Record<string, unknown>, language: string | null): void {
     if (data.finished) {
       // Cast: `finished: true` discriminator gates this branch.
       endRun(data, data as unknown as WfFinished);
@@ -570,14 +581,21 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     const payloadJson = JSON.stringify(ir.payload);
     if (payloadJson !== lastPayloadJson) {
       lastPayloadJson = payloadJson;
-      formKey.value++;
       // Served translated when it carries `$i18n`: the form does not translate it again.
       const type = deserializeServedType(ir.payload as TSerializedAnnotatedType);
       // A new form's values: `@ui.form.fn.value` reads the step's context.
       const step = createAsFormDef(type, remainingCtx);
+      // The same step in another language keeps its form, with what the user filled in.
+      const last = formDef.value;
+      const translated =
+        language !== stepLanguage && !!last && !!type.id && isSameForm(last, step.def);
+      if (!translated) {
+        formKey.value++;
+        formData.value = step.formData as Record<string, unknown>;
+      }
       formDef.value = step.def;
-      formData.value = step.formData as Record<string, unknown>;
     }
+    stepLanguage = language;
 
     formContext.value = remainingCtx;
     errors.value = (serverErrors as Record<string, string>) ?? {};
@@ -635,7 +653,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     const locale = texts.locale();
 
     try {
-      const { init, ownLanguage } = fetchInit(locale);
+      const { init, language, ownLanguage } = fetchInit(locale);
       const request = { ...init, signal, body: JSON.stringify(payload) };
       if (spends !== undefined && unanswered.has(spends)) unsure.add(spends);
       setUnanswered(spends, true);
@@ -708,7 +726,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         return;
       }
 
-      processResponse(data as Record<string, unknown>);
+      processResponse(data as Record<string, unknown>, language);
     } catch (err) {
       if (sentIn !== runId || (err instanceof DOMException && err.name === "AbortError")) return;
       if (!signal.aborted) settleAuto();
