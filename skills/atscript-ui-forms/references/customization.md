@@ -171,17 +171,18 @@ Drop `<AsForm>` entirely; render the field tree yourself with `useAsForm`:
 
 ```vue
 <script setup lang="ts">
-import { useAsForm, AsField, createDefaultTypes } from "@atscript/vue-form";
+import { useAsForm, AsField, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
 import { Contact } from "./contact.as";
-import { createFormDef } from "@atscript/ui";
 
 const props = defineProps<{ initial?: Contact }>();
-const def = createFormDef(Contact);
+const { def, formData } = createAsFormDef(Contact);
+// The form edits this container in place: give the same object at every read.
+if (props.initial) formData.value = { ...formData.value, ...props.initial };
 const types = createDefaultTypes();
 
-const form = useAsForm<Contact>({
+const form = useAsForm({
   def: () => def,
-  formData: () => ({ value: props.initial ?? {} }),
+  formData: () => formData,
   types: () => types,
   emits: {
     submit: (data) => alert(JSON.stringify(data)),
@@ -300,7 +301,7 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps { 
 | `arrayIndex`       | `number`                            | Zero-based index when rendered as a direct array item.                                                                                                                                                                                              |
 | `onRemove`         | `() => void`                        | Remove-this-item callback (array context).                                                                                                                                                                                                          |
 | `canRemove`        | `boolean`                           | Whether removal is allowed (respects `@expect.minLength`).                                                                                                                                                                                          |
-| `removeLabel`      | `string`                            | Label for the remove affordance.                                                                                                                                                                                                                    |
+| `removeLabel`      | `string`                            | Name of the remove button: `@ui.array.remove.label`, `undefined` without it.                                                                                                                                                                        |
 | `title`            | `string`                            | For structured fields (object/array/union) — title in the collapsible header.                                                                                                                                                                       |
 
 > **`class` and `style` are declared props — a bare root must apply them.** Because they're declared on `TAsComponentProps`, Vue routes them to `props.class` / `props.style`, **not** `$attrs`, and does **not** auto-apply them to your component's root element. `AsFieldShell` — and the built-ins, which forward `$props` to it — binds `$props.class` for you, so any component rendered through the shell gets its grid placement automatically. A component with a **bare root** (no `AsFieldShell`) must bind them itself:

@@ -4,10 +4,10 @@ Ship `@atscript/vue-*` components into an app that doesn't run UnoCSS — Tailwi
 
 - [When to use](#when-to-use)
 - [Subpaths](#subpaths)
+- [The reset](#the-reset)
 - [What the files hold](#what-the-files-hold)
 - [Side-effect import](#side-effect-import)
 - [Trade-offs vs UnoCSS path](#trade-offs-vs-unocss-path)
-- [Brand color overrides via CSS custom properties](#brand-color-overrides-via-css-custom-properties)
 - [Plain HTML mount](#plain-html-mount)
 - [Recipe — Vite with pre-built CSS only](#recipe--vite-with-pre-built-css-only)
 
@@ -21,7 +21,7 @@ Ship `@atscript/vue-*` components into an app that doesn't run UnoCSS — Tailwi
 | Storybook / pure HTML demo                                            | yes            | no           |
 | You need `iconOverrides`, `excludeComponents`, or `palette` overrides | no             | yes          |
 
-The pre-built path ships the default vunor palette baked into the CSS file. You cannot retune `palette.colors.primary` at build time when using pre-built CSS — only at runtime via CSS custom properties (next section).
+The pre-built path ships the default vunor palette baked into the CSS file. There is no variable to set for another palette: brand colors need the UnoCSS path.
 
 ## Subpaths
 
@@ -31,18 +31,32 @@ import "@atscript/ui-styles/css/all"; // form + table + wf + aooth + common
 import "@atscript/ui-styles/css/form"; // form + common
 import "@atscript/ui-styles/css/table"; // table + common
 import "@atscript/ui-styles/css/wf"; // wf + common
+import "@atscript/ui-styles/css/aooth"; // aooth + common
 ```
 
-Sizes (approximate, current `dist/css/`):
+| Subpath      | Gzipped | Use                       |
+| ------------ | ------- | ------------------------- |
+| `/css/all`   | ~37 KB  | more than one package     |
+| `/css/table` | ~34 KB  | tables only               |
+| `/css/aooth` | ~14 KB  | the Aooth components only |
+| `/css/wf`    | ~13 KB  | workflow forms only       |
+| `/css/form`  | ~12 KB  | forms only                |
 
-| Subpath      | LOC   | Bundles                                                       |
-| ------------ | ----- | ------------------------------------------------------------- |
-| `/css/all`   | ~1600 | classes + icons of all our components, preflights             |
-| `/css/table` | ~1600 | table is the heaviest — virtual scroll, filter pills, dialogs |
-| `/css/form`  | ~440  | form + common                                                 |
-| `/css/wf`    | ~440  | wf + common                                                   |
+Import ONE: the files share rules and don't combine.
 
-Cherry-pick the narrowest subpath that matches your usage. A forms-only app should import `/css/form` — saves ~75% over `/css/all`.
+## The reset
+
+Import a CSS reset first, `@unocss/reset/tailwind.css` (`pnpm add @unocss/reset`: CSS files only, no UnoCSS). Without one the lines between sections are missing and buttons get the browser's black border. Tailwind 3's Preflight does. Tailwind 4's colors borders like the text; add:
+
+```css
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--un-default-border-color);
+  }
+}
+```
 
 ## What the files hold
 
@@ -62,6 +76,7 @@ The `/css/*` subpaths export NO JavaScript symbols. They're CSS files; importing
 
 ```typescript
 // main.ts
+import "@unocss/reset/tailwind.css";
 import "@atscript/ui-styles/css/all";
 
 import { createApp } from "vue";
@@ -74,69 +89,30 @@ Order matters: import the CSS BEFORE component modules so the styles attach to t
 
 ## Trade-offs vs UnoCSS path
 
-| Aspect                          | Pre-built CSS                                                                             | UnoCSS path                                                 |
-| ------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Bundle size                     | Full safelist baked in — larger                                                           | Extractor + safelist-prune — smaller, scales with usage     |
-| Palette tuning                  | Runtime only — override `--scope-color-*` / `--scope-light-*` / `--scope-dark-*` CSS vars | Build-time — pass `palette` to `asPresetVunor()`            |
-| `iconOverrides`                 | Not available                                                                             | Build-time — pass `iconOverrides`                           |
-| `excludeComponents`             | Not available                                                                             | Build-time — drop unused defaults from safelist             |
-| Adding new icons                | Not via this package (use a separate `<style>` block or your own CSS)                     | Compose `@unocss/preset-icons` under a different prefix     |
-| Own markup (`c8-progress`, …)   | Not included — [What the files hold](#what-the-files-hold)                                | Compiled from the app's templates                           |
-| Adding new shortcuts            | Not via this package (write plain CSS by hand)                                            | `mergeVunorShortcuts(allShortcuts, defineShortcuts({...}))` |
-| Dark mode                       | Auto via media query (vunor emits `:root` + `.dark` rules in the CSS file)                | Same, plus customizable via UnoCSS `dark: 'class'` strategy |
-| Vue 3 + atscript still required | Yes                                                                                       | Yes                                                         |
+| Aspect                                  | Pre-built CSS                                                         | UnoCSS path                                                 |
+| --------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Bundle size                             | Full safelist baked in — larger                                       | Extractor + safelist-prune — smaller, scales with usage     |
+| Palette tuning                          | Not available                                                         | Build-time — pass `palette` to `asPresetVunor()`            |
+| `iconOverrides`                         | Not available                                                         | Build-time — pass `iconOverrides`                           |
+| `excludeComponents`                     | Not available                                                         | Build-time — drop unused defaults from safelist             |
+| Adding new icons                        | Not via this package (use a separate `<style>` block or your own CSS) | Compose `@unocss/preset-icons` under a different prefix     |
+| Own markup (`c8-progress`, …)           | Not included — [What the files hold](#what-the-files-hold)            | Compiled from the app's templates                           |
+| Adding new shortcuts                    | Not via this package (write plain CSS by hand)                        | `mergeVunorShortcuts(allShortcuts, defineShortcuts({...}))` |
+| Dark mode                               | A `.dark` class on `<html>` or any ancestor of the components         | The same                                                    |
+| The framework + atscript still required | Yes                                                                   | Yes                                                         |
 
-The vue components require Vue 3 and `@atscript/*` regardless of the styling path — pre-built CSS only replaces the build-time UnoCSS dependency.
-
-## Brand color overrides via CSS custom properties
-
-vunor exposes its palette ramp as CSS variables on `:root`. Override them at the document level or on a scoped ancestor (e.g. a "branded section" wrapper) to retune the look without rebuilding.
-
-Variables emitted by the bundled vunor preset:
-
-| Variable                   | Purpose                                                  |
-| -------------------------- | -------------------------------------------------------- |
-| `--scope-color`            | Active scope's mid-tone (R G B triplet, space-separated) |
-| `--scope-color-50`..`-900` | Full 50-900 ramp of the active scope                     |
-| `--scope-light-0`..`-4`    | Light-mode foreground / background ladder                |
-| `--scope-dark-0`..`-4`     | Dark-mode foreground / background ladder                 |
-| `--scope-hl`               | Active scope's highlight tone                            |
-| `--current-hl`             | `current-hl` resolved against active scope               |
-| `--current-text`           | Default text color in active surface/layer               |
-| `--current-bg`             | Default bg color in active surface/layer                 |
-| `--current-border`         | Default border color in active surface/layer             |
-| `--current-outline`        | Focus-ring outline color in active scope                 |
-
-Values are space-separated R G B triplets — vunor composes `rgb(var(--scope-color-500) / <opacity>)` internally so `bg-current-hl/15` works.
-
-```css
-/* Override at :root for app-wide brand swap. */
-:root {
-  --scope-color-500: 59 130 246; /* tailwind blue-500 */
-  --scope-color-400: 96 165 250; /* blue-400 */
-  --scope-color-600: 37 99 235; /* blue-600 */
-  /* …match the full ramp if you want clean hover/active transitions */
-}
-
-/* Or limit the override to a branded section. */
-.brand-section {
-  --scope-color-500: 16 185 129; /* emerald */
-}
-```
-
-Inspect `node_modules/@atscript/ui-styles/dist/css/all.css` (around line 50, the `:root` block) to see the full set of variables shipped at the current version. The exact set is stable across patch releases; minor versions may add new variables but won't rename existing ones.
-
-For complex palette tuning (re-deriving `lightest` / `darkest` / `layersDepth`), the UnoCSS path is the only option — pre-built CSS bakes those derivations in.
+Pre-built CSS only replaces the build-time UnoCSS dependency.
 
 ## Plain HTML mount
 
-The vue-_ components require Vue 3 and `@atscript/_` runtime regardless of how you load the CSS. Minimal example:
+The components need their framework and the `@atscript/*` runtime regardless of how you load the CSS. Minimal example:
 
 ```html
 <!DOCTYPE html>
 <html>
   <head>
     <title>atscript-ui static demo</title>
+    <link rel="stylesheet" href="/node_modules/@unocss/reset/tailwind.css" />
     <link rel="stylesheet" href="/node_modules/@atscript/ui-styles/dist/css/all.css" />
   </head>
   <body>
@@ -175,7 +151,8 @@ export default defineConfig({
 
 ```typescript
 // main.ts
-import "@atscript/ui-styles/css/all"; // CSS side-effect — FIRST
+import "@unocss/reset/tailwind.css";
+import "@atscript/ui-styles/css/all"; // CSS side-effect — before the components
 
 import { createApp } from "vue";
 import App from "./App.vue";

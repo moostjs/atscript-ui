@@ -28,7 +28,7 @@ npx skills add mav-rik/vunor            # design system primitives (palette / sc
 ```
 
 ```bash
-pnpm add @atscript/ui-styles vunor unocss @unocss/preset-icons unplugin-vue-components
+pnpm add @atscript/ui-styles vunor unocss @unocss/reset @unocss/preset-icons unplugin-vue-components
 ```
 
 ## Quick start (UnoCSS path)
@@ -68,6 +68,7 @@ export default defineConfig({
 
 ```ts
 // main.ts
+import "@unocss/reset/tailwind.css"; // required, see invariant 10
 import "virtual:uno.css";
 // ...
 ```
@@ -78,6 +79,7 @@ import "virtual:uno.css";
 ## Quick start (no UnoCSS)
 
 ```ts
+import "@unocss/reset/tailwind.css"; // required, see invariant 10
 import "@atscript/ui-styles/css/all"; // form + table + wf + aooth + common
 // or per-package:
 // import "@atscript/ui-styles/css/form";
@@ -86,7 +88,7 @@ import "@atscript/ui-styles/css/all"; // form + table + wf + aooth + common
 ```
 
 Pre-built CSS has the default vunor palette baked in — no runtime palette
-tuning. Override individual CSS custom properties for brand colors.
+tuning, and no variable to set for another palette.
 It has only the classes our components use: `c8-progress*`, `as-status-badge`,
 `as-page*`, `as-fpill*` and utilities in own markup need the UnoCSS setup.
 
@@ -103,6 +105,7 @@ It has only the classes our components use: `c8-progress*`, `as-status-badge`,
 | 7   | **Class extractor is build-time, not runtime.** `createAsExtractor()` walks library subpath imports / tag names / helper calls in your source and pre-seeds the safelist. The pre-computed class map (`componentClasses`, `helperAliases`) is generated at our publish time — you don't run it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 8   | **Icon customization order: `iconOverrides` → your own `presetIcons` under a different prefix → `icons: false`.** `createIconsLoader(opts)` IS exported but is Node-only (reads/writes `.icons/` + an on-disk Iconify cache) — never import it from browser code. There is no `asIconsPreset` export; the baked collection is registered inside `asPresetVunor()`.                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 9   | **Hover is touch-safe; touch sizes come from CSS variables.** Every `as-*` hover sits in `@media (hover: hover)` — repaint it under the exact key the shortcut uses — `[whenHover]`, `` `${whenHover}not-disabled:` `` or a `whenCanHover` selector key (from `vunor/theme`; read it with `Object.keys(allShortcuts[name])`). Any other key is a separate rule: a plain `"hover:"` loses on a mouse unless `!` and sticks on touch; a different gated key weighs less and loses unless `!` (table in [shortcuts.md](references/shortcuts.md#invariant-table--the-override-gotchas)). One `@media (pointer: coarse)` rule setting `--v-fingertip`, `-half`, `-xs`, `-s`, `-m` raises the controls to 44 px — see [theming.md](references/theming.md#tap-targets-on-touch-screens). |
+| 10  | **Import a CSS reset before the styles, on both paths**: `@unocss/reset/tailwind.css`. Without one the lines between sections are missing and buttons get the browser's black border. Tailwind 3's Preflight does; Tailwind 4's colors borders like the text → add `@layer base { *, ::before, ::after { border-color: var(--un-default-border-color) } }`.                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 ## Key imports
 
@@ -146,7 +149,7 @@ import { AsResolver } from "@atscript/ui-styles/vite";
 
 // Pre-built CSS (no JS exports, side-effect import only)
 // "@atscript/ui-styles/css/all"   "@atscript/ui-styles/css/form"
-// "@atscript/ui-styles/css/table" "@atscript/ui-styles/css/wf"
+// "@atscript/ui-styles/css/table" "@atscript/ui-styles/css/wf"   "@atscript/ui-styles/css/aooth"
 ```
 
 ## References — load only what's needed
@@ -157,7 +160,7 @@ import { AsResolver } from "@atscript/ui-styles/vite";
 | Theming             | [theming.md](references/theming.md)                                        | Full vunor theme accepted flat at `asPresetVunor` top level: `palette.colors`, `lightest`, `darkest`, `layersDepth`, `baseRadius`, `fingertip`, `typography`. Baked defaults exported as `defaultAsVunorOptions`. Dark mode, scope tints, layer / surface tones, deriving brand colors.                                                                                                                                                                                                                                                                                                                                                      |
 | Icons               | [icons.md](references/icons.md)                                            | Default semantic alias set (what ships out of the box), `iconOverrides` shape + the `currentColor` / `1em` rules, adding new icons via `@unocss/preset-icons` (separate prefix), `bakedIcons` constant; running a SINGLE `presetIcons` instance (`asPresetVunor({ icons: false })` + `bakedIcons` / `createIconsLoader` + `defaultAsIconAliases`)                                                                                                                                                                                                                                                                                            |
 | Shortcut tree       | [shortcuts.md](references/shortcuts.md)                                    | `as-*` naming convention (variant suffix), four shortcut groups (form / table / wf / common), **overriding a built-in `as-*` shortcut** (per-key merge: classes append, `""` clears a variant, `replaceShortcut` swaps it; write only the one variant key, `!`-important + font numeric order, `""` to drop a pseudo-element), extending with `mergeVunorShortcuts` + `defineShortcuts`, composing from vunor primitives for inherited theming, `excludeComponents` to drop unused classes; tunable custom properties (`--as-dropdown-max-w`, `--as-inset`); the `data-dirty` change-tracking hooks (`as-default-field`, `as-collapsible-*`) |
-| Pre-built CSS       | [prebuilt-css.md](references/prebuilt-css.md)                              | The four subpaths (`/css/{all,form,table,wf}`), trade-offs vs UnoCSS path, brand color tuning via CSS custom properties, HTML and Vite usage                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Pre-built CSS       | [prebuilt-css.md](references/prebuilt-css.md)                              | The subpaths (`/css/{all,form,table,wf,aooth}`), the reset, trade-offs vs UnoCSS path, HTML and Vite usage                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Bundle optimization | [bundle-optimization.md](../atscript-ui/references/bundle-optimization.md) | When asked about JS/CSS bundle size: extractor match channels, `componentCompanions` expansion, `excludeComponents` semantics, per-branch shortcut mounting, prebuilt-CSS granularity (SSOT lives in the root `atscript-ui` skill)                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ## See also

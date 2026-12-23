@@ -45,13 +45,13 @@ One-line route phrases:
 
 | I want...                                               | Packages                                                                              | Skill ref                                          |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Render a form from a `.as` type                         | `@atscript/vue-form` + `@atscript/ui` + `@atscript/ui-styles`                         | `atscript-ui-forms` → `forms.md`                   |
+| Render a form from a `.as` type                         | `@atscript/vue-form` + `@atscript/ui` + `@atscript/ui-styles`                         | `atscript-ui-forms`                                |
 | Add dynamic enable/disable/options on form fields       | + `@atscript/ui-fns`                                                                  | [annotations.md](annotations.md) (`@ui.form.fn.*`) |
-| Render a CRUD-backed table with filters/sort/pagination | `@atscript/vue-table` + `@atscript/ui-table` + `@atscript/ui` + `@atscript/ui-styles` | `atscript-ui-tables` → `tables.md`                 |
-| Persist user-saved presets/filter views server-side     | + `@atscript/moost-ui-presets` (server)                                               | `atscript-ui-tables` → `presets.md`                |
-| Build a multi-step workflow form (HTTP wizard)          | `@atscript/vue-wf` (client) + `@atscript/moost-wf` (server)                           | `atscript-ui-wf` → `wf.md`                         |
-| Customize theme (palette, c8/i8/layer/scope tokens)     | `@atscript/ui-styles` + vunor                                                         | `atscript-ui-styles` → `styles.md`                 |
-| Re-use `as-*` shortcut tree without Vue                 | `@atscript/ui-styles` (UnoCSS preset)                                                 | `atscript-ui-styles` → `styles.md`                 |
+| Render a CRUD-backed table with filters/sort/pagination | `@atscript/vue-table` + `@atscript/ui-table` + `@atscript/ui` + `@atscript/ui-styles` | `atscript-ui-tables`                               |
+| Persist user-saved presets/filter views server-side     | + `@atscript/moost-ui-presets` (server)                                               | `atscript-ui-tables` → `state-persistence.md`      |
+| Build a multi-step workflow form (HTTP wizard)          | `@atscript/vue-wf` (client) + `@atscript/moost-wf` (server)                           | `atscript-ui-wf`                                   |
+| Customize theme (palette, c8/i8/layer/scope tokens)     | `@atscript/ui-styles` + vunor                                                         | `atscript-ui-styles`                               |
+| Re-use `as-*` shortcut tree without Vue                 | `@atscript/ui-styles` (UnoCSS preset)                                                 | `atscript-ui-styles`                               |
 
 ## Glossary
 

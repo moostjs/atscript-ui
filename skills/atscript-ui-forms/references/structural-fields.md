@@ -52,14 +52,16 @@ tags: string[]
 
 `useAsArray` reads these to drive `canAdd` / `canRemove`. The minLength rule also fires through the validator on submit.
 
-### Singular label
+### Button labels
 
 ```atscript
-@ui.form.label.singular 'Tag'
-tags: string[]
+@ui.form.label.singular 'phone'         // "Add phone"; can stand on the item type; default "item"
+@ui.array.add.label 'New phone'         // whole text of the add button, wins over the singular
+@ui.array.remove.label 'Remove phone'   // tooltip + accessible name of each remove button; default "Remove"
+phones: string[]
 ```
 
-Drives "Add Tag" affordance text. AsField pulls the value via `resolveSingularLabel(prop)` — falls back to the item field's `@ui.form.label.singular`, then to literal `'item'`.
+Translated like other labels. In a custom array: `addLabel` / `removeLabel` of `useAsArray` (refs, `undefined` without the annotation); a custom row component gets the text as `props.removeLabel`.
 
 ## Array patterns
 
@@ -116,10 +118,10 @@ paymentMethods: (CreditCard | BankTransfer)[]
 
 Built against `useAsArray`. Renders:
 
-- Header (label + count) — only when `level > 0` (root arrays use the form's chrome).
+- Header (label + count). A form that is itself an array (`level === 0`) is a card that starts open and is not in the sections store.
 - Item list with stable keys.
-- Add affordance (when `canAdd`).
-- Per-item remove button (when `canRemove`). Focus that was in the removed row moves to the next row's Remove button, else the previous row's, else Add; a held Enter removes one row; Clear moves focus to Add (the default component does all this; `removeItem` alone leaves focus to you). A custom row component is recognised by the Remove button of `<AsFieldShell>` as its root, else focus goes to Add.
+- Add button, disabled while `!canAdd`.
+- Per-item remove button, disabled while `!canRemove`. Focus that was in the removed row moves to the next row's Remove button, else the previous row's, else Add; a held Enter removes one row; Clear moves focus to Add (the default component does all this; `removeItem` alone leaves focus to you). A custom row component is recognised by the Remove button of `<AsFieldShell>` as its root, else focus goes to Add.
 - Empty-state placeholder (when `isEmpty` and `isOptional` and the model is `undefined`).
 
 Swap it via `:types="{ ...createDefaultTypes(), array: MyDnDList }"` for drag-reorder / virtualization. Re-use `useAsArray` inside your custom component to inherit `addItem` / `removeItem` / `canAdd` semantics.

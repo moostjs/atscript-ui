@@ -128,10 +128,10 @@ Currency comes from `@db.amount.currency` (literal) or `@db.amount.currency.ref`
 
 | I want to build...                                        | Skill                | Reference file |
 | --------------------------------------------------------- | -------------------- | -------------- |
-| Forms (`<AsForm>`, `<AsField>`, custom inputs/components) | `atscript-ui-forms`  | `forms.md`     |
-| Tables (`<AsTable>`, filters, presets, virtualization)    | `atscript-ui-tables` | `tables.md`    |
-| Multi-step workflow forms over HTTP                       | `atscript-ui-wf`     | `wf.md`        |
-| Custom theming / `as-*` shortcuts / vunor integration     | `atscript-ui-styles` | `styles.md`    |
+| Forms (`<AsForm>`, `<AsField>`, custom inputs/components) | `atscript-ui-forms`  | `SKILL.md`     |
+| Tables (`<AsTable>`, filters, presets, virtualization)    | `atscript-ui-tables` | `SKILL.md`     |
+| Multi-step workflow forms over HTTP                       | `atscript-ui-wf`     | `SKILL.md`     |
+| Custom theming / `as-*` shortcuts / vunor integration     | `atscript-ui-styles` | `SKILL.md`     |
 | `.as` syntax, `@meta.*`, `@expect.*`                      | `atscript`           | (external)     |
 | `@db.*`, DbSpace, moost-db CRUD, Client                   | `atscript-db`        | (external)     |
 | Theme palette, c8-/i8-/layer-/scope- primitives           | `vunor`              | (external)     |

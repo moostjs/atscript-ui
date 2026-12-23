@@ -255,7 +255,7 @@ Public composable — powers `<AsPresetPicker>` internally.
 const presetsHandle = usePresets({
   url: "/api/db/_presets",
   tableKey: "products",
-  app: "shop", // defaults to inject(AS_PRESETS_APP)
+  app: "shop", // or the injected AS_PRESETS_APP; throws without either
   systemPresets,
   autoLoad: true, // default
 });
@@ -314,7 +314,7 @@ Singleton-per-`(app, url)`. Multiple calls share one underlying instance.
 ```typescript
 const { prefs, save } = useAppPrefs({
   url: "/api/db/_presets",
-  app: "shop", // defaults to inject(AS_PRESETS_APP)
+  app: "shop", // or the injected AS_PRESETS_APP; throws without either
   autoLoad: true, // default
   cache: true, // default — localStorage cache for instant paint
 });

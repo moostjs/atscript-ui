@@ -80,7 +80,7 @@ Renders one field — resolves all annotations, picks the component, manages mod
 | `error`       | `string`       | Inline override (rare — server errors usually go through `:errors` on AsForm).       |
 | `onRemove`    | `() => void`   | Remove-this-item callback. Set by `AsArray` when iterating items.                    |
 | `canRemove`   | `boolean`      | Whether removal is allowed (respects `@expect.minLength`).                           |
-| `removeLabel` | `string`       | Label for the remove affordance.                                                     |
+| `removeLabel` | `string`       | Name of the remove button (`@ui.array.remove.label`).                                |
 | `arrayIndex`  | `number`       | Zero-based index when rendered as a direct array item; drives the `#N` label suffix. |
 
 ### Component resolution

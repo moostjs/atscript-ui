@@ -149,7 +149,7 @@ Server `disabled` predicate returns a string → row gets `$disabledReasons: { n
 
 | #   | Rule                                                                                                                                                                                                                                                                                                                                           |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Gated copies carry `action.disabledReason` (non-empty); `state.actions.*` never do. Test `!!action.disabledReason`.                                                                                                                                                                                                                            |
+| 1   | Gated copies carry `action.disabledReason` (non-empty); `state.actions.*` never do. Test `!!action.disabledReason`, never `action.disabled`: that is the text of the server's rule, on every row of an action that has one.                                                                                                                    |
 | 2   | Rendered `aria-disabled="true"`, never native / reka `disabled`: stays focusable (Tab, arrow keys) so the reason is announced. Accessible name + button `title` = `"Label, reason"`; menu items show the reason on its own line (`.as-*-menu-item-reason`).                                                                                    |
 | 3   | Inert on every path: click, Enter, middle/cmd-click, slot `invoke`, the menu (`select` swallowed, menu stays open). A disabled `navigate` action gets no href (never an anchor).                                                                                                                                                               |
 | 4   | Bulk (≥2 selected): allowed by no loaded row but reasoned by some → disabled with the distinct reasons (max 3, `"A; B; C; +2 more"`); any row allowing it wins.                                                                                                                                                                                |
@@ -299,7 +299,7 @@ Invariants:
 
 | Field / fn                              | Source                                                                                                                                                                                                                                                                                          |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `state.selectedRows`                    | `ShallowRef<unknown[]>` — PKs derived via `rowValueFn(row)`.                                                                                                                                                                                                                                    |
+| `state.selectedRows`                    | `ShallowRef<unknown[]>` — the row objects, or `rowValueFn(row)` of each.                                                                                                                                                                                                                        |
 | `state.selectedCount`                   | `ComputedRef<number>`.                                                                                                                                                                                                                                                                          |
 | `state.isPkSelected(pk)`                | Quick membership check.                                                                                                                                                                                                                                                                         |
 | `state.selectAll(rows)`                 | ADD the eligible rows' PKs. Everything else stays.                                                                                                                                                                                                                                              |
@@ -325,11 +325,11 @@ Invariants:
 
 Selection persistence policy on every results-replacement (`<AsTableRoot :selection-persistence>`):
 
-| Mode        | Effect on `selectedRows`                                                                                         |
-| ----------- | ---------------------------------------------------------------------------------------------------------------- |
-| `"trim"`    | Default. Drop PKs missing from new results; keep the rest. Survives sort / filter changes when PK still matches. |
-| `"clear"`   | Drop everything.                                                                                                 |
-| `"persist"` | Never write to `selectedRows`; full consumer ownership.                                                          |
+| Mode        | Effect on `selectedRows`                                                                  |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| `"trim"`    | Default. Drop rows missing from the new results (compared by primary key); keep the rest. |
+| `"clear"`   | Drop everything.                                                                          |
+| `"persist"` | Never write to `selectedRows`; full consumer ownership.                                   |
 
 ### Per-row selectability (`:row-selectable`)
 

@@ -13,7 +13,7 @@ Wiring `@atscript/ui-styles` into a Vue 3 + UnoCSS app — full config files, au
 ## Install
 
 ```bash
-pnpm add @atscript/ui-styles vunor unocss @unocss/preset-icons unplugin-vue-components
+pnpm add @atscript/ui-styles vunor unocss @unocss/reset @unocss/preset-icons unplugin-vue-components
 ```
 
 Peer deps: `vunor`, `unocss`, `@unocss/preset-icons`, `unplugin-vue-components` (optional — only needed if you use `AsResolver()`).
@@ -90,7 +90,6 @@ See [theming.md](theming.md) for the full palette/scope/layer/surface story.
 //    asPresetVunor → presetVunor) lands on top of a normalized baseline.
 //    Skipping the reset leaves headings / lists in browser defaults that
 //    fight vunor's typography ladder (text-body, text-callout, ...).
-//    Any UnoCSS reset works — Tailwind-compat is the most common:
 import "@unocss/reset/tailwind.css";
 
 // 2. Virtual UnoCSS entry — it must run before any component module so
@@ -107,7 +106,7 @@ import App from "./App.vue";
 createApp(App).mount("#app");
 ```
 
-Install `@unocss/reset` yourself (`pnpm add -D @unocss/reset`): `unocss` does not bring it in for your imports. Pick a variant: `tailwind.css` (closest to vunor's design assumptions), `tailwind-compat.css`, `normalize.css`, or `eric-meyer.css`. The reset is **not** shipped by `@atscript/ui-styles` and is technically optional — but vunor's preflight assumes normalized defaults, so without one you'll see browser-default serif on headings, list bullets where you don't want them, etc.
+Install `@unocss/reset` yourself (`pnpm add -D @unocss/reset`): `unocss` does not bring it in for your imports. Take `tailwind.css`: the styles build on its `border: 0 solid`. Without it the lines between sections are missing, buttons get the browser's black border, and headings and lists keep browser defaults.
 
 Fonts are NOT shipped by `@atscript/ui-styles`. Add your own font stack to `app.css` — vunor's typography ladder (`text-body`, `text-callout`, `text-body-l`) reads from `font-family: inherit`.
 

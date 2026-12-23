@@ -64,8 +64,8 @@ Default button renderer registered for the built-in `action` type, used to rende
 ```vue
 <!-- Default AsAction component -->
 <script setup lang="ts">
-import type { TAsComponentProps } from "../types";
-defineProps<TAsComponentProps>();
+import type { TAsComponentProps } from "@atscript/vue-form";
+defineProps<TAsComponentProps & { text?: string; align?: "left" | "center" | "right" }>();
 const emit = defineEmits<{ (e: "action", name: string): void }>();
 </script>
 
@@ -565,7 +565,7 @@ const vh = props.valueHelp
         <ul v-if="vh.results.value.length">
           <li
             v-for="item in vh.results.value"
-            :key="String(item[vh.resolved.value!.idField])"
+            :key="String(item[$props.valueHelp!.targetField])"
             @click="vh.selectItem(item)"
           >
             {{ item[vh.resolved.value!.labelField] }}

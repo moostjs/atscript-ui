@@ -183,7 +183,7 @@ The public state surface exposed via the default slot, `useTableContext().state`
 | `loadedCount`     | `ComputedRef<number>`          | `results.value.length`.                                                                                                                          |
 | `queryError`      | `Ref<Error \| null>`           | Current data fetch error; cleared on success.                                                                                                    |
 | `metadataError`   | `Ref<Error \| null>`           | `/meta` fetch error.                                                                                                                             |
-| `selectedRows`    | `ShallowRef<unknown[]>`        | PKs per `rowValueFn`.                                                                                                                            |
+| `selectedRows`    | `ShallowRef<unknown[]>`        | The rows, or their `rowValueFn` values.                                                                                                          |
 | `preset`          | `PresetSurface`                | See [state-persistence.md](state-persistence.md).                                                                                                |
 | `actions`         | `TableActionsState`            | See [actions-selection.md](actions-selection.md).                                                                                                |
 

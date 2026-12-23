@@ -15,8 +15,8 @@ Authoritative reference for every `@ui.*` and `@wf.*` annotation.
 - [@ui.nav.\* (model-level navigation)](#uinav-model-level-navigation)
 - [@ui.array.\* (array control)](#uiarray-array-control)
 - [@wf.\* (workflow side)](#wf-workflow-side)
-- [@meta._ and @expect._ that vue-form/vue-table consume](#meta-and-expect-that-vue-formvue-table-consume)
-- [@db.\* that vue-form/vue-table consume](#db-that-vue-formvue-table-consume)
+- [@meta._ and @expect._ that forms and tables consume](#meta-and-expect-that-forms-and-tables-consume)
+- [@db.\* that forms and tables consume](#db-that-forms-and-tables-consume)
 - [Resolution precedence](#resolution-precedence)
 
 ## Cross-surface: @ui.type
@@ -58,7 +58,7 @@ All `nodeType: ["prop", "type"]` unless noted. Static = no fn compilation — va
 | `@ui.form.component "name"`          | `UI_FORM_COMPONENT`      | `name: string`                  | **Named component override** for custom renderers — looked up in the `components` map. `nodeType` adds `interface`. Wins over every `@ui.*.type`. |
 | `@ui.form.attr "name", "value"`      | `UI_FORM_ATTR`           | `name: string, value: string`   | Custom attribute / prop on the input; **multiple, replace**. Passed via v-bind.                                                                   |
 | `@ui.form.submit.text "text"`        | `UI_FORM_SUBMIT_TEXT`    | `text: string`                  | Submit button label. `nodeType: ["interface", "type"]` (top-level only).                                                                          |
-| `@ui.form.label.singular "noun"`     | `UI_FORM_LABEL_SINGULAR` | `singular: string`              | Singular form for array fields — drives `Add <singular>` / `Remove <singular>` / per-item `#N` labels. Defaults to `"item"`.                      |
+| `@ui.form.label.singular "noun"`     | `UI_FORM_LABEL_SINGULAR` | `singular: string`              | Singular form for array fields — drives `Add <singular>` and the label of an item without one of its own. Defaults to `"item"`.                   |
 | `@ui.form.action "id", "label"?`     | `UI_FORM_ACTION`         | `id: string, label?: string`    | Form action button. Label falls back to `@meta.label`.                                                                                            |
 
 ## @ui.form.grid.\*
@@ -256,7 +256,7 @@ interface ApprovalFlow {
 
 Constant: `WF_ACTION_WITH_DATA` (`wf.action.withData`). `wf.context.pass` and `wf.store.fromContext` have no exported constants in `@atscript/ui` — only `wf.action.withData` is referenced from form-side consumers.
 
-## @meta._ and @expect._ that vue-form/vue-table consume
+## @meta._ and @expect._ that forms and tables consume
 
 These come from `@atscript/core` — full reference in the `atscript` skill. Subset relevant to forms/tables:
 
@@ -279,9 +279,9 @@ These come from `@atscript/core` — full reference in the `atscript` skill. Sub
 
 See the `atscript` skill for the full list of `@meta.*` / `@expect.*` annotations.
 
-## @db.\* that vue-form/vue-table consume
+## @db.\* that forms and tables consume
 
-These come from `@atscript/db/plugin`. Subset surfaced via vue-form / vue-table:
+These come from `@atscript/db/plugin`. Subset that forms and tables read:
 
 | Annotation                              | Constant in `@atscript/ui`                         | Where it's read                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | --------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

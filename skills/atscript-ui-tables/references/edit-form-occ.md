@@ -27,15 +27,16 @@ export interface ProductsTable {
 
 ```vue
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import { AsForm } from "@atscript/vue-form";
+import { ref, shallowRef, watch } from "vue";
+import { AsForm, createDefaultTypes } from "@atscript/vue-form";
 import { createFormDef, deserializeServedType, type FormDef } from "@atscript/ui";
 import { VersionMismatchError, Client } from "@atscript/db-client";
 
 const props = defineProps<{ url: string; id: string | number }>();
 const client = new Client(props.url);
-const formDef = ref<FormDef | null>(null);
-const record = ref<Record<string, unknown> | null>(null);
+const types = createDefaultTypes();
+const formDef = shallowRef<FormDef | null>(null);
+const formData = ref<{ value: Record<string, unknown> } | null>(null);
 const error = ref<string | null>(null);
 
 async function load() {
@@ -45,7 +46,7 @@ async function load() {
     versionColumn: meta.versionColumn,
     metaFields: meta.fields,
   });
-  record.value = (await client.one(props.id as never)) as Record<string, unknown>;
+  formData.value = { value: (await client.one(props.id as never)) as Record<string, unknown> };
 }
 watch(() => [props.url, props.id], load, { immediate: true });
 
@@ -63,9 +64,9 @@ async function onSubmit(data: unknown) {
 <template>
   <p v-if="error" class="scope-error">{{ error }}</p>
   <AsForm
-    v-if="formDef && record"
+    v-if="formDef && formData"
     :def="formDef"
-    :form-data="{ value: record }"
+    :form-data="formData"
     :types="types"
     @submit="onSubmit"
   />
