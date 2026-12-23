@@ -636,7 +636,7 @@ import { useAsRowActions, type AsRowActionsProps } from "@atscript/react-table";
 import { DsButton, DsMenu, DsMenuItem } from "@my-org/design-system";
 
 export function DesignSystemRowActions({ row, pk, actions, cellProps }: AsRowActionsProps) {
-  const { view, trigger, open, setOpen } = useAsRowActions({ row, pk, actions });
+  const { view, trigger, isOpen, setOpen } = useAsRowActions({ row, pk, actions });
   const { single } = view;
   return (
     <td {...cellProps} onClick={(event) => event.stopPropagation()}>
@@ -649,7 +649,7 @@ export function DesignSystemRowActions({ row, pk, actions, cellProps }: AsRowAct
           onClick={(event) => void trigger(single, event)}
         />
       ) : (
-        <DsMenu open={open} onOpenChange={setOpen} icon="more-vertical">
+        <DsMenu open={isOpen} onOpenChange={setOpen} icon="more-vertical">
           {view.menuGroups.flat().map((action) => (
             <DsMenuItem
               key={action.name}

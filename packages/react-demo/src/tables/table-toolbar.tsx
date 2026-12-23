@@ -172,11 +172,11 @@ function OverflowShowcase({ maxVisible }: { maxVisible: number }) {
             setCounts((now) => ({ ...now, close: now.close + 1 }));
             if (on["demo-keep-focus-close"]) event.preventDefault();
           }}
-          renderOverflowTrigger={({ activeCount, open }) => (
+          renderOverflowTrigger={({ activeCount, isOpen }) => (
             <button
               type="button"
               className="as-page-toolbar-btn demo-more-filters"
-              data-open={open ? "true" : "false"}
+              data-open={isOpen ? "true" : "false"}
             >
               More ({activeCount})
             </button>

@@ -14,7 +14,7 @@ import { useLatest } from "./use-latest";
 export interface UseTableUrlQueryOptions extends OrUndefined<UrlQueryBridgeOptions> {}
 
 /** What a table needs of the app's router. */
-export interface TableUrlQueryAdapter {
+export interface AsTableUrlQueryAdapter {
   /** The query string of the address, as it is while rendering: `?status=active`. */
   search: string;
   /** Changes the query string, without a new entry in the history. */
@@ -48,7 +48,7 @@ export interface UseTableUrlQueryReturn {
  * are also columns.
  */
 export function useTableUrlQuery(
-  adapter: TableUrlQueryAdapter,
+  adapter: AsTableUrlQueryAdapter,
   options: UseTableUrlQueryOptions = {},
 ): UseTableUrlQueryReturn {
   const { search } = adapter;
@@ -71,7 +71,9 @@ const onThePage = new Set<OtherTable>();
 
 function createBridge(
   first: string,
-  latest: { readonly current: { adapter: TableUrlQueryAdapter; options: UseTableUrlQueryOptions } },
+  latest: {
+    readonly current: { adapter: AsTableUrlQueryAdapter; options: UseTableUrlQueryOptions };
+  },
 ) {
   // What the table wrote counts at once: a router may take a moment to change the address.
   const current = shallowRef(first);

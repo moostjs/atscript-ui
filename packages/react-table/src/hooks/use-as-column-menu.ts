@@ -17,7 +17,7 @@ export interface UseAsColumnMenuOptions extends AsColumnHandlers {
 }
 
 export interface UseAsColumnMenuReturn {
-  open: boolean;
+  isOpen: boolean;
   setOpen: (open: boolean) => void;
   /** Which entries there are. */
   showSort: boolean;
@@ -52,7 +52,7 @@ export function useAsColumnMenu(options: UseAsColumnMenuOptions): UseAsColumnMen
       onResetWidth: () => live.onResetWidth(),
       onHide: () => live.onHide(),
     });
-    return { ...unit, open, setOpen: (next: boolean) => void (open.value = next) };
+    return { ...unit, isOpen: open, setOpen: (next: boolean) => void (open.value = next) };
   }, options);
   return useView(menu);
 }

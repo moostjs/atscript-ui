@@ -11,7 +11,7 @@ export function AsTableHeaderCell(props: AsTableHeaderCellProps) {
   const filtered = filters?.some(isFilled) ?? false;
   return (
     <Menu {...props}>
-      {({ open, hasMenu }) => (
+      {({ isOpen, hasMenu }) => (
         // Without a menu it does nothing, so it is no tab stop either.
         <button
           type="button"
@@ -30,7 +30,7 @@ export function AsTableHeaderCell(props: AsTableHeaderCellProps) {
             )}
             {hasMenu && !sort && !filtered && (
               <span
-                className={cx("as-th-chevron", open ? "i-as-chevron-up" : "i-as-chevron-down")}
+                className={cx("as-th-chevron", isOpen ? "i-as-chevron-up" : "i-as-chevron-down")}
                 aria-hidden="true"
               />
             )}

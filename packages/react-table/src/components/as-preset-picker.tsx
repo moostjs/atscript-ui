@@ -23,12 +23,12 @@ function Available() {
   const isDirty = useTableState((state) => state.preset.isDirty);
   const button = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const { open, saveAs, activeLabel } = picker;
+  const { isOpen, saveAs, activeLabel } = picker;
   return (
     <>
       <AsMenu
-        open={open && !saveAs.open}
-        onOpenChange={(next) => picker.set({ open: next })}
+        open={isOpen && !saveAs.isOpen}
+        onOpenChange={picker.setOpen}
         className="as-preset-picker-menu"
         align="start"
         trigger={
@@ -46,10 +46,10 @@ function Available() {
         <Entries picker={picker} isDirty={isDirty} />
       </AsMenu>
       <AsPopover
-        open={open && saveAs.open}
+        open={isOpen && saveAs.isOpen}
         // "Cancel" goes back to the menu; Escape and a press outside close that too.
         onClose={() => {
-          picker.set({ open: false });
+          picker.setOpen(false);
           picker.cancelSaveAs();
         }}
         button={button}

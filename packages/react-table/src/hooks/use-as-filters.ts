@@ -111,7 +111,8 @@ export interface UseAsFilterFieldReturn {
 
   /** There is a dropdown with the values of the column. */
   hasPicker: boolean;
-  open: boolean;
+  isOpen: boolean;
+  setOpen: (open: boolean) => void;
   /** Opens it, and asks for the values the first time. */
   openPicker: () => void;
   /** The columns of its rows. */
@@ -136,11 +137,7 @@ export interface UseAsFilterFieldReturn {
   count: number;
   /** The same in words: `100+` when there are more. */
   countLabel: string;
-  set: (values: {
-    open?: boolean | undefined;
-    search?: string | undefined;
-    selected?: unknown[] | undefined;
-  }) => void;
+  set: (values: { search?: string | undefined; selected?: unknown[] | undefined }) => void;
 }
 
 /**
@@ -161,10 +158,12 @@ export function useAsFilterField(column: ColumnDef, table?: AsTableHandle): UseA
     mode,
     column.path,
   ]);
-  const view = useView(field, ["matching"]);
+  const { open, ...view } = useView(field, ["matching"]);
   const { selected, matching, rows, rowValueFn } = view;
   return {
     ...view,
+    isOpen: open,
+    setOpen: (next: boolean) => view.set({ open: next }),
     shown: matching(rows),
     isPicked: (row: AsRow) => selected.includes(rowValueFn(row)),
     toggle: (row: AsRow) => {

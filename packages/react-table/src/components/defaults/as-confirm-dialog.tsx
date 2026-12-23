@@ -16,11 +16,11 @@ const SCOPES: Readonly<Record<string, string>> = {
 /** Asks before an action. A press beside it does not answer. */
 export function AsConfirmDialog() {
   const { t } = useAsLocale();
-  const { request, open, accept, dismiss, release } = useAsConfirm();
+  const { request, isOpen, accept, dismiss, release } = useAsConfirm();
   return (
     <AsDialog
       alert
-      open={open}
+      open={isOpen}
       onClose={dismiss}
       onLeft={release}
       overlayClassName="as-confirm-dialog-overlay"

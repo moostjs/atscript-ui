@@ -1,9 +1,14 @@
 // Components
 export { AsTableRoot, type AsTableRootProps } from "./components/as-table-root";
 export { AsTable, type AsTableProps, type AsTableRenderProps } from "./components/as-table";
-export type { AsTableEmpty, AsTableError } from "./components/internal/table-parts";
+export type { AsTableEmptyState, AsTableErrorState } from "./components/internal/table-parts";
 export { AsWindowTable, type AsWindowTableProps } from "./components/as-window-table";
-export { AsFilters, type AsFiltersProps } from "./components/as-filters";
+export {
+  AsFilters,
+  type AsFiltersOverflowState,
+  type AsFiltersProps,
+  type AsFiltersTriggerState,
+} from "./components/as-filters";
 export { AsTableActions, type AsTableActionsProps } from "./components/as-table-actions";
 export { AsPresetPicker } from "./components/as-preset-picker";
 

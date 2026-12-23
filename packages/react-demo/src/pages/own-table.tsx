@@ -247,8 +247,8 @@ function Pages() {
 }
 
 function Question() {
-  const { request, open, accept, dismiss, release } = useAsConfirm();
-  if (!open || !request) return null;
+  const { request, isOpen, accept, dismiss, release } = useAsConfirm();
+  if (!isOpen || !request) return null;
   const answer = (say: () => void) => () => {
     say();
     release();

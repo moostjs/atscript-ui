@@ -14,13 +14,12 @@ import type { AsTableHandle } from "./table-types";
 
 /** The form that saves the table as a new preset. */
 export interface AsPresetSaveAs {
-  open: boolean;
+  isOpen: boolean;
   label: string;
   public: boolean;
   /** What the preset is to hold. */
   aspects: Partial<Record<PresetAspect, boolean>>;
   set: (values: {
-    open?: boolean | undefined;
     label?: string | undefined;
     public?: boolean | undefined;
     aspects?: Partial<Record<PresetAspect, boolean>> | undefined;
@@ -28,8 +27,9 @@ export interface AsPresetSaveAs {
 }
 
 export interface UseAsPresetPickerReturn {
-  /** The menu is open. */
-  open: boolean;
+  /** The menu or the form is open. */
+  isOpen: boolean;
+  setOpen: (open: boolean) => void;
   /** The app's presets, the user's, and the favourites. */
   sections: PresetPickerSection[];
   /** Name of the active preset. */
@@ -53,19 +53,24 @@ export interface UseAsPresetPickerReturn {
 
   /** Opens the dialog that manages the presets. */
   openManager: () => void;
-  set: (values: { open?: boolean | undefined }) => void;
 }
 
 /**
- * The presets of a table to choose from, and what saves the table as one. While `open` its keys
+ * The presets of a table to choose from, and what saves the table as one. While it is open its keys
  * work: S saves, A saves as another, R takes the changes back.
  */
 export function useAsPresetPicker(table?: AsTableHandle): UseAsPresetPickerReturn {
   const state = useCoreState("useAsPresetPicker", table);
   const { t } = useAsUnitTexts();
   const picker = useUnit(() => createPresetPicker(state, { t }), {}, [state, t]);
-  const { saveAs, ...view } = useView(picker);
-  return { ...view, saveAs: useView(saveAs) };
+  const { saveAs, open, set, ...view } = useView(picker);
+  const { open: isSavingAs, ...form } = useView(saveAs);
+  return {
+    ...view,
+    isOpen: open,
+    setOpen: (next) => set({ open: next }),
+    saveAs: { ...form, isOpen: isSavingAs },
+  };
 }
 
 export interface UseAsPresetManagerReturn {

@@ -200,8 +200,8 @@ const openModal = (dialog: HTMLDialogElement) => {
 };
 
 function ConfirmDialog() {
-  const { request, open, accept, dismiss, release } = useAsConfirm();
-  if (!open || !request) return null;
+  const { request, isOpen, accept, dismiss, release } = useAsConfirm();
+  if (!isOpen || !request) return null;
   const answer = (say: () => void) => () => {
     say();
     release(); // the dialog is off the page; after its fade-out, if it has one
@@ -226,8 +226,8 @@ export const Tasks = () => (
 
 | Control            | Hook                   | Open when                                           |
 | ------------------ | ---------------------- | --------------------------------------------------- |
-| `confirmDialog`    | `useAsConfirm()`       | `open`                                              |
-| `actionFormDialog` | `useAsActionForm()`    | `open`                                              |
+| `confirmDialog`    | `useAsConfirm()`       | `isOpen`                                            |
+| `actionFormDialog` | `useAsActionForm()`    | `isOpen`                                            |
 | `filterDialog`     | `useAsFilterDialog()`  | `useTableState((s) => s.filterDialogColumn)` is set |
 | `configDialog`     | `useAsConfigDialog()`  | `useTableState((s) => s.configDialogOpen)`          |
 | `presetDialog`     | `useAsPresetManager()` | `useTableState((s) => s.preset.dialogOpen)`         |

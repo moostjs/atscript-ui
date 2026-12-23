@@ -495,13 +495,13 @@ watch(
 
 The popover keeps its own open state unless you hold it:
 
-| Prop                                           | What it does                                                                                                         |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `overflowOpen`, `onOverflowOpenChange`         | Whether the popover is open. Without `overflowOpen` it keeps that itself.                                            |
-| `onOverflowOpenAutoFocus`                      | The popover is about to focus its first field. `event.preventDefault()` keeps the focus where it is.                 |
-| `onOverflowCloseAutoFocus`                     | It has closed and is about to give the focus back to its button. `event.preventDefault()` to focus something else.   |
-| `renderOverflowTrigger({ activeCount, open })` | In place of the button. Render **one** element that can have the focus, and pass on the props and the `ref` it gets. |
-| `renderOverflow({ columns, close })`           | In place of what is in the popover: the columns past `maxVisible`, and what closes it.                               |
+| Prop                                             | What it does                                                                                                         |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `overflowOpen`, `onOverflowOpenChange`           | Whether the popover is open. Without `overflowOpen` it keeps that itself.                                            |
+| `onOverflowOpenAutoFocus`                        | The popover is about to focus its first field. `event.preventDefault()` keeps the focus where it is.                 |
+| `onOverflowCloseAutoFocus`                       | It has closed and is about to give the focus back to its button. `event.preventDefault()` to focus something else.   |
+| `renderOverflowTrigger({ activeCount, isOpen })` | In place of the button. Render **one** element that can have the focus, and pass on the props and the `ref` it gets. |
+| `renderOverflow({ columns, close })`             | In place of what is in the popover: the columns past `maxVisible`, and what closes it.                               |
 
 ```tsx
 import { useState } from "react";

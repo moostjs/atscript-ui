@@ -9,14 +9,14 @@ import type { AsColumnMenuProps } from "../types";
 export function AsColumnMenu({ children, ...props }: AsColumnMenuProps) {
   const { t } = useAsLocale();
   const menu = useAsColumnMenu(props);
-  const { showSort, showFilters, showResetWidth, showHide, filledCount, open } = menu;
-  if (!menu.hasAnyItem) return children({ open: false, hasMenu: false });
+  const { showSort, showFilters, showResetWidth, showHide, filledCount, isOpen } = menu;
+  if (!menu.hasAnyItem) return children({ isOpen: false, hasMenu: false });
   const { sort } = props;
   return (
     <AsMenu
-      open={open}
+      open={isOpen}
       onOpenChange={menu.setOpen}
-      trigger={children({ open, hasMenu: true })}
+      trigger={children({ isOpen, hasMenu: true })}
       className="as-column-menu-content"
       align="start"
     >

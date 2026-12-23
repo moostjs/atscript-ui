@@ -191,7 +191,7 @@ export { AsPresetsAppProvider, type AsPresetsAppProviderProps } from "./presets-
 // The address
 export {
   useTableUrlQuery,
-  type TableUrlQueryAdapter,
+  type AsTableUrlQueryAdapter,
   type UseTableUrlQueryOptions,
   type UseTableUrlQueryReturn,
 } from "./use-table-url-query";

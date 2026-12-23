@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from "react";
+import type { ComponentPropsWithoutRef, ComponentType, ReactElement, ReactNode } from "react";
 import type { TAtscriptAnnotatedType, TAtscriptDataType } from "@atscript/typescript/utils";
 import type { ColumnDef, FieldPathOf, FieldValueAt, SortControl } from "@atscript/ui";
 import type { OrUndefined, TAsFieldComponents, TAsTypeComponents } from "@atscript/react-form";
@@ -13,7 +13,7 @@ import type { FilterExpr } from "@uniqu/core";
 import type { AsRow } from "../hooks/table-types";
 
 /** One cell, for a function of `cells`. */
-export interface AsCell<TRow = AsRow, TValue = unknown> {
+export interface AsCellState<TRow = AsRow, TValue = unknown> {
   row: TRow;
   /** The row's value in this column. */
   value: TValue;
@@ -21,7 +21,7 @@ export interface AsCell<TRow = AsRow, TValue = unknown> {
 }
 
 /** What a header cell shows, for a function of `headers`. */
-export interface AsHeader {
+export interface AsHeaderState {
   column: ColumnDef;
 }
 
@@ -31,15 +31,17 @@ export interface AsHeader {
  * another one at every render renders its cells each time the component around the table does:
  * define the object outside it, or in `useMemo`.
  */
-export type AsCells = Readonly<Record<string, ((cell: AsCell) => ReactNode) | undefined>>;
+export type AsCells = Readonly<Record<string, ((cell: AsCellState) => ReactNode) | undefined>>;
 
 /** The same for header cells: what goes into the `<th>`, in place of label and menu. */
-export type AsHeaders = Readonly<Record<string, ((header: AsHeader) => ReactNode) | undefined>>;
+export type AsHeaders = Readonly<
+  Record<string, ((header: AsHeaderState) => ReactNode) | undefined>
+>;
 
 /** `AsCells` for the rows of a model. */
 export type AsCellsOf<T extends TAtscriptAnnotatedType> = {
   readonly [P in FieldPathOf<TAtscriptDataType<T>>]?: (
-    cell: AsCell<TAtscriptDataType<T>, FieldValueAt<TAtscriptDataType<T>, P>>,
+    cell: AsCellState<TAtscriptDataType<T>, FieldValueAt<TAtscriptDataType<T>, P>>,
   ) => ReactNode;
 };
 
@@ -48,7 +50,7 @@ export const defineCells = <T extends TAtscriptAnnotatedType>(cells: AsCellsOf<T
   cells as AsCells;
 
 /** A cell component gets these. It renders the `<td>` itself and spreads `cellProps` on it. */
-export interface AsCellComponentProps extends AsCell {
+export interface AsCellComponentProps extends AsCellState {
   /** `role`, and what `@ui.table.classes`, `styles` and `attr` say. */
   cellProps: ComponentPropsWithoutRef<"td">;
 }
@@ -77,9 +79,16 @@ export interface AsTableHeaderCellProps {
   onResetWidth: () => void;
 }
 
+/** What the button of a column's menu is rendered with. */
+export interface AsColumnMenuState {
+  isOpen: boolean;
+  /** `false`: there is no entry, and the button opens nothing. */
+  hasMenu: boolean;
+}
+
 export interface AsColumnMenuProps extends AsTableHeaderCellProps {
   /** The button that opens the menu, one element. */
-  children: (state: { open: boolean; hasMenu: boolean }) => React.ReactElement;
+  children: (state: AsColumnMenuState) => ReactElement;
 }
 
 export interface AsRowActionsProps extends OrUndefined<Partial<AsCellComponentProps>> {
@@ -169,7 +178,7 @@ export interface AsTableMaps {
 }
 
 /** What `renderSelectHeader` gets. */
-export interface AsSelectHeader {
+export interface AsSelectHeaderState {
   /** `undefined`: there is nothing to select here. */
   state: SelectAllState | undefined;
   toggle: () => void;
@@ -181,7 +190,7 @@ export interface AsSelectHeader {
 }
 
 /** What `renderSelectCell` gets. */
-export interface AsSelectCell {
+export interface AsSelectCellState {
   row: AsRow;
   index: number;
   selected: boolean;

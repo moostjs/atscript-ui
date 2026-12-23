@@ -22,7 +22,7 @@ import { useElement } from "./use-element";
 export interface UseAsConfirmReturn {
   /** The question. It stays after the answer, until `release`: a dialog that fades out shows it. */
   request: ConfirmRequest | null;
-  open: boolean;
+  isOpen: boolean;
   accept: () => void;
   dismiss: () => void;
   /** The dialog is out of the page. */
@@ -34,7 +34,7 @@ export function useAsConfirm(table?: AsTableHandle): UseAsConfirmReturn {
   const state = useCoreState("useAsConfirm", table);
   return {
     request: useTracked(state.confirmDisplay),
-    open: useTracked(() => state.confirmRequest.value !== null),
+    isOpen: useTracked(() => state.confirmRequest.value !== null),
     accept: state.acceptPrompt,
     dismiss: state.dismissPrompt,
     release: state.releaseConfirm,
@@ -44,7 +44,7 @@ export function useAsConfirm(table?: AsTableHandle): UseAsConfirmReturn {
 export interface UseAsActionFormReturn {
   /** The form and what it is for, loaded. It stays after the answer, until `release`. */
   form: ActionFormState | null;
-  open: boolean;
+  isOpen: boolean;
   submit: (input: unknown) => void;
   dismiss: () => void;
   /** The dialog is out of the page. */
@@ -56,7 +56,7 @@ export function useAsActionForm(table?: AsTableHandle): UseAsActionFormReturn {
   const state = useCoreState("useAsActionForm", table);
   return {
     form: useTracked(state.actionForm),
-    open: useTracked(() => state.actionFormRequest.value !== null),
+    isOpen: useTracked(() => state.actionFormRequest.value !== null),
     submit: state.acceptActionForm,
     dismiss: state.dismissActionForm,
     release: state.releaseActionForm,

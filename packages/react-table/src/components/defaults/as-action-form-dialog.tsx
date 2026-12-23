@@ -24,10 +24,10 @@ const SCOPES: Readonly<Record<string, string>> = {
 
 /** The form of an action that needs input, before it runs. */
 export function AsActionFormDialog() {
-  const { form, open, submit, dismiss, release } = useAsActionForm();
+  const { form, isOpen, submit, dismiss, release } = useAsActionForm();
   return (
     <AsDialog
-      open={open}
+      open={isOpen}
       onClose={dismiss}
       onLeft={release}
       overlayClassName="as-action-form-overlay"

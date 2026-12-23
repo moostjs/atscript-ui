@@ -18,7 +18,7 @@ import {
   type UseAsTableHeaderReturn,
 } from "../../hooks";
 import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
-import type { AsHeaders, AsSelectHeader } from "../types";
+import type { AsHeaders, AsSelectHeaderState } from "../types";
 import { useColumnCheck } from "./use-column-check";
 
 /** The widths of the columns. The columns are those of the cells of a row, in the same order. */
@@ -39,7 +39,7 @@ export function TableColumns({ grid }: { grid: AsGrid }) {
 export interface TableHeadProps {
   grid: AsGrid;
   headers: AsHeaders | undefined;
-  renderSelectHeader: ((header: AsSelectHeader) => ReactNode) | undefined;
+  renderSelectHeader: ((header: AsSelectHeaderState) => ReactNode) | undefined;
 }
 
 export function TableHead({ grid, headers, renderSelectHeader }: TableHeadProps) {
@@ -155,13 +155,13 @@ function SelectAll({
 }
 
 /** What `renderError` gets. */
-export interface AsTableError {
+export interface AsTableErrorState {
   error: Error;
   retry: (() => void) | undefined;
 }
 
 /** What `renderEmpty` gets. */
-export interface AsTableEmpty {
+export interface AsTableEmptyState {
   searchTerm: string;
   hasActiveFilters: boolean;
   clearFilters: () => void;
@@ -169,8 +169,8 @@ export interface AsTableEmpty {
 
 export interface TableStatusProps {
   grid: AsGrid;
-  renderError: ((failure: AsTableError) => ReactNode) | undefined;
-  renderEmpty: ((empty: AsTableEmpty) => ReactNode) | undefined;
+  renderError: ((failure: AsTableErrorState) => ReactNode) | undefined;
+  renderEmpty: ((empty: AsTableEmptyState) => ReactNode) | undefined;
 }
 
 export function TableStatus({ grid, renderError, renderEmpty }: TableStatusProps) {

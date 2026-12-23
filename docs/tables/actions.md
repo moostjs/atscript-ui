@@ -143,8 +143,8 @@ import { Modal } from "./Modal";
 const types = createDefaultTypes();
 
 export function MyActionForm() {
-  const { form, open, submit, dismiss, release } = useAsActionForm();
-  if (!open || !form) return null;
+  const { form, isOpen, submit, dismiss, release } = useAsActionForm();
+  if (!isOpen || !form) return null;
   const cancel = () => {
     dismiss();
     release();

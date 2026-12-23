@@ -56,7 +56,7 @@ export interface UseAsRowActionsReturn extends AsActionTriggers {
   /** The actions of the row, sorted for a cell. */
   view: RowActionsView;
   /** Whether the menu is open. It closes when the cell shows another row. */
-  open: boolean;
+  isOpen: boolean;
   setOpen: (open: boolean) => void;
 }
 
@@ -78,7 +78,7 @@ export function useAsRowActions(
         actions: () => live.actions,
         onRowChange: () => setOpen(false),
       });
-      return { ...unit, open, setOpen };
+      return { ...unit, isOpen: open, setOpen };
     },
     options,
     [state],

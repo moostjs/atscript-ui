@@ -2,13 +2,13 @@ import type { CSSProperties, ReactNode } from "react";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { cx } from "../../class-names";
 import type { AsGrid, AsRowView } from "../../hooks";
-import type { AsSelectCell } from "../types";
+import type { AsSelectCellState } from "../types";
 
 export interface SelectCellProps {
   grid: AsGrid;
   view: AsRowView;
   style?: CSSProperties;
-  render: ((cell: AsSelectCell) => ReactNode) | undefined;
+  render: ((cell: AsSelectCellState) => ReactNode) | undefined;
 }
 
 /** The cell with the control that selects a row. */

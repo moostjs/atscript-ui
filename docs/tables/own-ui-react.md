@@ -393,8 +393,8 @@ import { AsTable, AsTableRoot, useAsConfirm, type AsTableControls } from "@atscr
 import { Modal } from "./Modal";
 
 function ConfirmDialog() {
-  const { request, open, accept, dismiss, release } = useAsConfirm();
-  if (!open || !request) return null;
+  const { request, isOpen, accept, dismiss, release } = useAsConfirm();
+  if (!isOpen || !request) return null;
   const answer = (say: () => void) => () => {
     say();
     release();
@@ -422,8 +422,8 @@ until then.
 
 | Dialog             | Its hook               | It is open when                                                  |
 | ------------------ | ---------------------- | ---------------------------------------------------------------- |
-| `confirmDialog`    | `useAsConfirm()`       | `open`                                                           |
-| `actionFormDialog` | `useAsActionForm()`    | `open`                                                           |
+| `confirmDialog`    | `useAsConfirm()`       | `isOpen`                                                         |
+| `actionFormDialog` | `useAsActionForm()`    | `isOpen`                                                         |
 | `filterDialog`     | `useAsFilterDialog()`  | `useTableState((state) => state.filterDialogColumn)` is a column |
 | `configDialog`     | `useAsConfigDialog()`  | `useTableState((state) => state.configDialogOpen)`               |
 | `presetDialog`     | `useAsPresetManager()` | `useTableState((state) => state.preset.dialogOpen)`              |

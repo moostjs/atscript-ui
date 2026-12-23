@@ -13,7 +13,7 @@ import { markOurs } from "./own-cells";
 import { AsCellDate } from "../defaults/as-cell-date";
 import { AsCellNumber } from "../defaults/as-cell-number";
 import { AsTableCellValue } from "../defaults/as-table-cell-value";
-import type { AsCell, AsCellComponent, AsCells, AsSelectCell } from "../types";
+import type { AsCellState, AsCellComponent, AsCells, AsSelectCellState } from "../types";
 import { SelectCell } from "./select-cell";
 
 /** How the cells of each column are rendered; the same object until that changes. */
@@ -42,7 +42,7 @@ export interface TableRowProps {
   renderers: CellRenderers;
   hasSelect: boolean;
   withFiller: boolean;
-  renderSelectCell: ((cell: AsSelectCell) => ReactNode) | undefined;
+  renderSelectCell: ((cell: AsSelectCellState) => ReactNode) | undefined;
   /** Height of the row, in px. */
   height?: number;
   className?: string;
@@ -133,5 +133,5 @@ function Cell({ row, column, cell, custom, component: Component, style }: CellPr
 }
 
 /** A component around the app's function, so that it may use hooks. */
-const Custom = ({ render, ...cell }: AsCell & { render: (cell: AsCell) => ReactNode }) =>
+const Custom = ({ render, ...cell }: AsCellState & { render: (cell: AsCellState) => ReactNode }) =>
   render(cell);

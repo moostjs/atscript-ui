@@ -7,8 +7,8 @@ import {
   useTable,
   useTableState,
   useTableUrlQuery,
-  type AsSelectCell,
-  type AsSelectHeader,
+  type AsSelectCellState,
+  type AsSelectHeaderState,
   type AsTableHandle,
   type AsTableProps,
 } from "@atscript/react-table";
@@ -217,7 +217,7 @@ function useMainTableMark(box: RefObject<HTMLElement | null>) {
   });
 }
 
-const ownSelectHeader = ({ state, toggle, selectedCount }: AsSelectHeader) =>
+const ownSelectHeader = ({ state, toggle, selectedCount }: AsSelectHeaderState) =>
   state && (
     <button
       type="button"
@@ -235,7 +235,7 @@ const ownSelectHeader = ({ state, toggle, selectedCount }: AsSelectHeader) =>
     </button>
   );
 
-const ownSelectCell = ({ selected, selectable, reason, toggle, index }: AsSelectCell) => (
+const ownSelectCell = ({ selected, selectable, reason, toggle, index }: AsSelectCellState) => (
   <button
     type="button"
     className="demo-select-row"

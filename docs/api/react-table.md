@@ -84,10 +84,10 @@ interface AsTableRenderProps {
   cells?: AsCells;
   /** What goes into single header cells. */
   headers?: AsHeaders;
-  renderSelectCell?: (cell: AsSelectCell) => ReactNode;
-  renderSelectHeader?: (header: AsSelectHeader) => ReactNode;
-  renderError?: (failure: AsTableError) => ReactNode; // { error, retry }
-  renderEmpty?: (empty: AsTableEmpty) => ReactNode;
+  renderSelectCell?: (cell: AsSelectCellState) => ReactNode;
+  renderSelectHeader?: (header: AsSelectHeaderState) => ReactNode;
+  renderError?: (failure: AsTableErrorState) => ReactNode; // { error, retry }
+  renderEmpty?: (empty: AsTableEmptyState) => ReactNode;
   renderSelectionBanner?: (banner: UseAsSelectionBannerReturn) => ReactNode;
   /** Over the table while it asks for rows. */
   loadingIndicator?: ReactNode;
@@ -123,8 +123,8 @@ interface AsFiltersProps {
   onOverflowOpenChange?: (open: boolean) => void;
   onOverflowOpenAutoFocus?: (event: Event) => void;
   onOverflowCloseAutoFocus?: (event: Event) => void;
-  renderOverflowTrigger?: (state: { activeCount: number; open: boolean }) => ReactElement;
-  renderOverflow?: (content: { columns: ColumnDef[]; close: () => void }) => ReactNode;
+  renderOverflowTrigger?: (state: AsFiltersTriggerState) => ReactElement; // { activeCount, isOpen }
+  renderOverflow?: (state: AsFiltersOverflowState) => ReactNode; // { columns, close }
 }
 ```
 
@@ -186,18 +186,18 @@ type AsCellTypeComponents = Readonly<Record<string, AsCellComponent | undefined>
 type AsCellComponent = ComponentType<AsCellComponentProps>;
 
 /** A cell component renders the `<td>` itself and spreads `cellProps` on it. */
-interface AsCellComponentProps extends AsCell {
+interface AsCellComponentProps extends AsCellState {
   cellProps: ComponentPropsWithoutRef<"td">;
 }
-interface AsCell<TRow = AsRow, TValue = unknown> {
+interface AsCellState<TRow = AsRow, TValue = unknown> {
   row: TRow;
   value: TValue;
   column: ColumnDef;
 }
 
 /** For `cells` and `headers` of a table: what goes into the element. */
-type AsCells = Readonly<Record<string, ((cell: AsCell) => ReactNode) | undefined>>;
-type AsHeaders = Readonly<Record<string, ((header: AsHeader) => ReactNode) | undefined>>;
+type AsCells = Readonly<Record<string, ((cell: AsCellState) => ReactNode) | undefined>>;
+type AsHeaders = Readonly<Record<string, ((header: AsHeaderState) => ReactNode) | undefined>>;
 
 /** `cells` with rows and values typed from the model: `defineCells<typeof Product>({ … })`. */
 function defineCells<T extends TAtscriptAnnotatedType>(cells: AsCellsOf<T>): AsCells;
@@ -208,7 +208,7 @@ function defineCells<T extends TAtscriptAnnotatedType>(cells: AsCellsOf<T>): AsC
 | Component           | Props                                                                                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AsTableHeaderCell` | `AsTableHeaderCellProps`: `column`, `sort`, `filters`, `columnMenu`, `width`, `onSort(direction)`, `onHide`, `onFilter`, `onFiltersOff`, `onResetWidth` |
-| `AsColumnMenu`      | `AsColumnMenuProps`: the same, and `children({ open, hasMenu })`, the button that opens it                                                              |
+| `AsColumnMenu`      | `AsColumnMenuProps`: the same, and `children({ isOpen, hasMenu })`, the button that opens it                                                            |
 | `AsRowActions`      | `AsRowActionsProps`: the props of a cell; `pk`, the row's identifier (default: built from the row); `actions`, exactly these instead of the row's own   |
 
 ### Filters
@@ -525,11 +525,11 @@ interface UseAsSelectionBannerReturn {
 
 ### More for the rows
 
-| Hook                                   | What it is for                                                                                                                                   |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `useAsColumnMenu(options)`             | The menu of a column: `showSort`, `showFilters`, `showResetWidth`, `showHide`, `hasAnyItem`, `filledCount`, `sort(direction)`, `open`, `setOpen` |
-| `useTableNavBridge({ mode }?, table?)` | `onKeyDown` for an input outside the table: the arrows move the active row, Enter opens it                                                       |
-| `useTableRenderer(options, table?)`    | For rows rendered without `useAsTableGrid`: tells the table how they are selected and about the row actions, and returns the columns             |
+| Hook                                   | What it is for                                                                                                                                     |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useAsColumnMenu(options)`             | The menu of a column: `showSort`, `showFilters`, `showResetWidth`, `showHide`, `hasAnyItem`, `filledCount`, `sort(direction)`, `isOpen`, `setOpen` |
+| `useTableNavBridge({ mode }?, table?)` | `onKeyDown` for an input outside the table: the arrows move the active row, Enter opens it                                                         |
+| `useTableRenderer(options, table?)`    | For rows rendered without `useAsTableGrid`: tells the table how they are selected and about the row actions, and returns the columns               |
 
 ## Search and filters
 
@@ -599,19 +599,19 @@ A dropdown over the values a column has (`@ui.valueHelp.distinct`): `results` (r
 
 What our filter bar and dialog are made of, for your own:
 
-| Hook                                                            | What it has                                                                                                                                                                             |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useAsFilterBar({ fields, maxVisible }?)`                       | `visible`, `overflow`, `activeOverflowCount`, `residualFilters`                                                                                                                         |
-| `useAsFilterField(column)`                                      | One field: `chips`, `search`, `setSearch`, `commitTyped`, `removeChip`, `clear`, `openDialog`; its dropdown: `hasPicker`, `open`, `openPicker`, `shown`, `isPicked(row)`, `toggle(row)` |
-| `useAsFilterDialog()`                                           | The dialog: `column`, `filter` (a `UseTableFilterReturn`), `hasPicker`, `activeTab`, `chips`, `visibleChips`, `hiddenChipCount`, `keys`, `apply`, `cancel`                              |
-| `useAsFilterInput({ column, condition, filterType, onChange })` | The value of one condition: `needsInput`, `isBetween`, `isTemporal`, `texts`, `type(index, text)`, `setValue(index, value)`, `boolOptions`, `selectBool`, `timeOn`, `toggleTime`        |
-| `useAsTemporalValue(column, value, inputType)`                  | One date, which may be a relative one: `text`, `editable`, `label`, `resolve()`                                                                                                         |
-| `useAsResidualFilter(expr, index)`                              | `text` in words, `remove()`                                                                                                                                                             |
-| `useAsFilterValues({ column, value, onChange })`                | `table`, the values of a column to pick from, and `isDictionary`                                                                                                                        |
-| `useAsValuePicker(column)`                                      | `mode`, where the values of a column come from, and `column`, the one to pick with                                                                                                      |
-| `useAsValueHelpToolbar()`                                       | Above a table to pick from: `searchable`, `showFilters`, `hasFilterFields`, `hasActiveFilters`, `recordCount`                                                                           |
-| `useConditionFormat({ draft }?)`                                | The words of chips: `formatCondition(column, condition)`, `formatValue(path, value)`, `labelOf(path)`                                                                                   |
-| `useAsDragScroll()`                                             | `ref` for a row of chips that is dragged sideways, `scrollToEnd()`                                                                                                                      |
+| Hook                                                            | What it has                                                                                                                                                                                          |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useAsFilterBar({ fields, maxVisible }?)`                       | `visible`, `overflow`, `activeOverflowCount`, `residualFilters`                                                                                                                                      |
+| `useAsFilterField(column)`                                      | One field: `chips`, `search`, `setSearch`, `commitTyped`, `removeChip`, `clear`, `openDialog`; its dropdown: `hasPicker`, `isOpen`, `setOpen`, `openPicker`, `shown`, `isPicked(row)`, `toggle(row)` |
+| `useAsFilterDialog()`                                           | The dialog: `column`, `filter` (a `UseTableFilterReturn`), `hasPicker`, `activeTab`, `chips`, `visibleChips`, `hiddenChipCount`, `keys`, `apply`, `cancel`                                           |
+| `useAsFilterInput({ column, condition, filterType, onChange })` | The value of one condition: `needsInput`, `isBetween`, `isTemporal`, `texts`, `type(index, text)`, `setValue(index, value)`, `boolOptions`, `selectBool`, `timeOn`, `toggleTime`                     |
+| `useAsTemporalValue(column, value, inputType)`                  | One date, which may be a relative one: `text`, `editable`, `label`, `resolve()`                                                                                                                      |
+| `useAsResidualFilter(expr, index)`                              | `text` in words, `remove()`                                                                                                                                                                          |
+| `useAsFilterValues({ column, value, onChange })`                | `table`, the values of a column to pick from, and `isDictionary`                                                                                                                                     |
+| `useAsValuePicker(column)`                                      | `mode`, where the values of a column come from, and `column`, the one to pick with                                                                                                                   |
+| `useAsValueHelpToolbar()`                                       | Above a table to pick from: `searchable`, `showFilters`, `hasFilterFields`, `hasActiveFilters`, `recordCount`                                                                                        |
+| `useConditionFormat({ draft }?)`                                | The words of chips: `formatCondition(column, condition)`, `formatValue(path, value)`, `labelOf(path)`                                                                                                |
+| `useAsDragScroll()`                                             | `ref` for a row of chips that is dragged sideways, `scrollToEnd()`                                                                                                                                   |
 
 ## Actions
 
@@ -638,7 +638,7 @@ interface UseAsActionsToolbarReturn {
 
 ### `useAsRowActions({ row, pk, actions }, table?)`
 
-The actions of one row: `view` with `total`, `single` (the only one), `default` and `menuGroups`; `trigger(action, event?)`, `hrefFor(action)`, `openNewTab(action)`; `open` and `setOpen` of a menu, which closes when the cell shows another row.
+The actions of one row: `view` with `total`, `single` (the only one), `default` and `menuGroups`; `trigger(action, event?)`, `hrefFor(action)`, `openNewTab(action)`; `isOpen` and `setOpen` of a menu, which closes when the cell shows another row.
 
 `actionTriggerProps(actions, action, href)` has the handlers of a button or a link for one action, with what a middle click and Ctrl or Cmd do. `useAsActionItem({ action, href, onSelect, onNewTab })` has the props of one in a menu: `isLink`, `itemProps`, `onSelect`.
 
@@ -648,8 +648,8 @@ The actions of one row: `view` with `total`, `single` (the only one), `default` 
 
 | Hook                                                 | What it has                                                                                                                                                                     |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useAsConfirm()`                                     | `request` (`message`, the texts of the buttons, …), `open`, `accept`, `dismiss`, `release`                                                                                      |
-| `useAsActionForm()`                                  | `form` (`def`, `data`, `title`, `submitText`, `identifierTexts`, `loading`, `busy`, `error`, `errors`), `open`, `submit(input)`, `dismiss`, `release`                           |
+| `useAsConfirm()`                                     | `request` (`message`, the texts of the buttons, …), `isOpen`, `accept`, `dismiss`, `release`                                                                                    |
+| `useAsActionForm()`                                  | `form` (`def`, `data`, `title`, `submitText`, `identifierTexts`, `loading`, `busy`, `error`, `errors`), `isOpen`, `submit(input)`, `dismiss`, `release`                         |
 | `useAsConfigDialog()`                                | A copy of the settings: `columns`, `filters`, `sorters`, `set({ … })`, `filterableColumns`, `localPaths`, `summary`, `tab`, `setTab`, `apply`, `cancel`                         |
 | `useAsOrderableList(options)`                        | A list to choose from and to put in order: `items`, `getValue`, `getLabel`, `value`, `onChange`, `disabled` in; `search`, `shown`, `selectAll`, `moveBy`, the drag handlers out |
 | `useAsSorterList({ value, onChange, forceSorters })` | `sorters` (`field`, `direction`, `priority`, `forced`), `setFields(fields)`, `setDirection(field, direction)`                                                                   |
@@ -679,7 +679,7 @@ function useAppPrefs(options: {
 };
 ```
 
-`usePresets({ url, tableKey, app?, systemPresets?, … })` has the presets of a table without a table: `presets`, `savePresetAs`, `renamePreset`, `deletePreset`, `togglePublic`, `setDefault`, `setFavorites`, `reload`, `error`. Inside a table: `useAsPresetPicker()` for the menu (`open`, `sections`, `activeLabel`, `canSave`, `applyPreset`, `saveActive`, `resetActive`, `saveAs`, …), and `useAsPresetManager()` for the dialog that renames and deletes them (`sections`, `search`, `startRename`, `toggleDeleted`, `toggleFavorite`, `save`, …).
+`usePresets({ url, tableKey, app?, systemPresets?, … })` has the presets of a table without a table: `presets`, `savePresetAs`, `renamePreset`, `deletePreset`, `togglePublic`, `setDefault`, `setFavorites`, `reload`, `error`. Inside a table: `useAsPresetPicker()` for the menu (`isOpen`, `setOpen`, `sections`, `activeLabel`, `canSave`, `applyPreset`, `saveActive`, `resetActive`, `saveAs`, …), and `useAsPresetManager()` for the dialog that renames and deletes them (`sections`, `search`, `startRename`, `toggleDeleted`, `toggleFavorite`, `save`, …).
 
 `resolveSystemPresets`, `isSystemPresetId`, `STANDARD_PRESET_ID`, `SYSTEM_PRESET_PREFIX` and `PRESET_ASPECTS` are for code that handles presets itself: [`@atscript/ui-table`](/api/ui-table).
 
@@ -742,7 +742,7 @@ Next to the ones above, the package exports the types of what its props, hooks a
 - **Presets**: `AsTablePresetHandle`, `AsTablePresetState`, `AsPresetConfig`, `PresetSnapshot`, `PresetSnapshotWire`, `PresetData`, `PresetAspect`, `PresetCapabilities`, `PresetColumnWidthEntry`, `PresetFilterOpEntry`, `PresetSorterEntry`, `SystemPreset`, `SystemPresetInput`, `ActivePresetView`, `AsPresetEntryRow`, `AsPresetEntryData`, `UserConfData`, `AppConfData`, `PresetPickerItem`, `PresetPickerSection`, `PresetManagerRow`, `PresetManagerSection`, `PresetRowKind`
 - **Export**: `ExportRowsOptions`, `ExportResult`, `ExportResultBase`, `ExportProgress`, `ExportCellFormatter`, `ExportScalar`, `CsvOptions`
 - **Settings**: `ConfigTab`, `ConfigSummary`, `OrderableItem`, `AsSorterEntry`
-- **Hooks**: their options and results by the name of the hook (`UseAsRowActionsOptions`, `UseTableSearchReturn`, …), `AsControlsOf`, `AsConditionKeys`, `AsActionTriggers`, `AsPresetSaveAs`, `TableUrlQueryAdapter`
+- **Hooks**: their options and results by the name of the hook (`UseAsRowActionsOptions`, `UseTableSearchReturn`, …), `AsControlsOf`, `AsConditionKeys`, `AsActionTriggers`, `AsPresetSaveAs`, `AsTableUrlQueryAdapter`
 
 ## See also
 

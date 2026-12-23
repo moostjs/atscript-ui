@@ -31,7 +31,7 @@ const only = (run: (event: MouseEvent) => void) => (event: MouseEvent) => {
 export function AsRowActions({ row, pk, actions, cellProps }: AsRowActionsProps) {
   const { t } = useAsLocale();
   const own = useAsRowActions({ row, pk, actions });
-  const { view, open, setOpen } = own;
+  const { view, isOpen, setOpen } = own;
   const { single, singleHref, trigger } = view;
   const className = cx("as-row-actions", cellProps?.className);
   // An empty cell keeps the widths of the columns.
@@ -64,7 +64,7 @@ export function AsRowActions({ row, pk, actions, cellProps }: AsRowActionsProps)
   return (
     <td {...cellProps} className={className}>
       <AsMenu
-        open={open}
+        open={isOpen}
         onOpenChange={setOpen}
         className="as-row-actions-menu"
         align="end"

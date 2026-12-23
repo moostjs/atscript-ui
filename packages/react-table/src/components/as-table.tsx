@@ -27,13 +27,13 @@ import {
   TableHead,
   TableOverlay,
   TableStatus,
-  type AsTableEmpty,
-  type AsTableError,
+  type AsTableEmptyState,
+  type AsTableErrorState,
 } from "./internal/table-parts";
 import { STOCK, TableRow, type CellRenderers } from "./internal/table-row";
 import { useColumnCheck } from "./internal/use-column-check";
 import { useStableMap } from "./internal/use-stable-map";
-import type { AsCells, AsHeaders, AsSelectCell, AsSelectHeader } from "./types";
+import type { AsCells, AsHeaders, AsSelectCellState, AsSelectHeaderState } from "./types";
 
 /** What `<AsTable>` and `<AsWindowTable>` render in place of ours. */
 export interface AsTableRenderProps {
@@ -42,12 +42,12 @@ export interface AsTableRenderProps {
   /** What goes into single header cells: see `AsHeaders`. */
   headers?: AsHeaders | undefined;
   /** In place of the checkbox of a row. */
-  renderSelectCell?: ((cell: AsSelectCell) => ReactNode) | undefined;
+  renderSelectCell?: ((cell: AsSelectCellState) => ReactNode) | undefined;
   /** In place of the checkbox in the header. */
-  renderSelectHeader?: ((header: AsSelectHeader) => ReactNode) | undefined;
-  renderError?: ((failure: AsTableError) => ReactNode) | undefined;
+  renderSelectHeader?: ((header: AsSelectHeaderState) => ReactNode) | undefined;
+  renderError?: ((failure: AsTableErrorState) => ReactNode) | undefined;
   /** When nothing matches. */
-  renderEmpty?: ((empty: AsTableEmpty) => ReactNode) | undefined;
+  renderEmpty?: ((empty: AsTableEmptyState) => ReactNode) | undefined;
   /** In the banner that offers to select every row that matches. */
   renderSelectionBanner?: ((banner: UseAsSelectionBannerReturn) => ReactNode) | undefined;
   /** Over the table while it asks for rows, in place of the spinner. */

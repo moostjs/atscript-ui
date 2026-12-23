@@ -58,7 +58,7 @@ import {
   type FilterCondition,
   type SelectionMode,
 } from "@atscript/ui-table";
-import type { AsSelectHeader } from "../components/types";
+import type { AsSelectHeaderState } from "../components/types";
 import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
 import { asCoreEvent, isInside, onlyInside } from "../events";
@@ -678,7 +678,7 @@ export function useAsTableHeader(grid: AsGrid): UseAsTableHeaderReturn {
   };
 }
 
-export interface UseAsSelectAllReturn extends AsSelectHeader {
+export interface UseAsSelectAllReturn extends AsSelectHeaderState {
   /** For the control, with `role="checkbox"`. */
   controlProps: ComponentPropsWithoutRef<"span">;
 }

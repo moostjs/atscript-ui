@@ -116,20 +116,20 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
   const { chipsRef, scrollToEnd, onKey } = useChips(field);
   const input = useRef<HTMLInputElement>(null);
   const anchor = useRef<HTMLDivElement>(null);
-  const { open, openPicker, rowValueFn, shown } = field;
-  const close = () => field.set({ open: false });
+  const { isOpen, openPicker, rowValueFn, shown } = field;
+  const close = () => field.setOpen(false);
   const list = useAsPicker({
     items: shown,
     getKey: (row) => String(rowValueFn(row)),
     isSelected: field.isPicked,
     onPick: field.toggle,
-    open,
+    open: isOpen,
     onOpenChange: (next) => (next ? openPicker() : close()),
     multiple: true,
   });
   const text = useAsTextInput(field.search, (typed) => {
     field.setSearch(typed);
-    if (!open) openPicker();
+    if (!isOpen) openPicker();
     list.markFirst();
   });
   const control = (
@@ -166,7 +166,7 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
   );
   return (
     <AsPickerPopup
-      open={open}
+      open={isOpen}
       onClose={close}
       anchor={control}
       anchorRef={anchor}

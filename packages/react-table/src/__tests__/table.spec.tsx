@@ -11,7 +11,7 @@ import {
   useTableSearch,
   useTableContext,
   useTableState,
-  type AsSelectCell,
+  type AsSelectCellState,
   type AsTableHandle,
 } from "../index";
 import { click, input, press, render, settle } from "./helpers";
@@ -121,7 +121,7 @@ describe("what a table renders again", () => {
     const rendered: string[] = [];
     // Called whenever its row renders, unlike a cell, which the React Compiler skips while its
     // value is the same.
-    const select = ({ row, selected }: AsSelectCell) => {
+    const select = ({ row, selected }: AsSelectCellState) => {
       rendered.push(row.id as string);
       return <input type="checkbox" checked={selected} readOnly />;
     };

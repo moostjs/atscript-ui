@@ -14,6 +14,20 @@ import { AsFilterField } from "./defaults/as-filter-field";
 import { AsResidualFilter } from "./defaults/as-residual-filter";
 import { AsPopover } from "./internal/as-popover";
 
+/** What `renderOverflowTrigger` gets. */
+export interface AsFiltersTriggerState {
+  /** How many of the fields behind the button filter the table. */
+  activeCount: number;
+  isOpen: boolean;
+}
+
+/** What `renderOverflow` gets. */
+export interface AsFiltersOverflowState {
+  /** The columns of the fields behind the button. */
+  columns: ColumnDef[];
+  close: () => void;
+}
+
 export interface AsFiltersProps {
   /** The fields to show. Default: the table's `filterFields`. */
   filterFields?: string[] | undefined;
@@ -31,13 +45,9 @@ export interface AsFiltersProps {
   /** It closed and gives the focus back to its button; `event.preventDefault()` keeps it from that. */
   onOverflowCloseAutoFocus?: ((event: Event) => void) | undefined;
   /** The button that opens it, one element. */
-  renderOverflowTrigger?:
-    | ((state: { activeCount: number; open: boolean }) => ReactElement)
-    | undefined;
+  renderOverflowTrigger?: ((state: AsFiltersTriggerState) => ReactElement) | undefined;
   /** What is in it. */
-  renderOverflow?:
-    | ((content: { columns: ColumnDef[]; close: () => void }) => ReactNode)
-    | undefined;
+  renderOverflow?: ((state: AsFiltersOverflowState) => ReactNode) | undefined;
 }
 
 /**
@@ -93,7 +103,7 @@ function Overflow(props: AsFiltersProps & { bar: UseAsFilterBarReturn }) {
         onClick={() => setOpen(!open)}
       >
         {renderOverflowTrigger ? (
-          renderOverflowTrigger({ activeCount, open })
+          renderOverflowTrigger({ activeCount, isOpen: open })
         ) : (
           <button
             type="button"
