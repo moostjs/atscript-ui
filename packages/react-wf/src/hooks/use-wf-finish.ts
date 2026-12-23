@@ -17,8 +17,8 @@ export interface UseWfFinishOptions {
   payload: WfFinished | null;
   /**
    * Your router, for a redirect to a page of the same origin: `navigate={(url) => navigate(url)}`
-   * gets the target as the server sent it. Any other target is loaded by the browser, and so is
-   * one this fails for.
+   * gets the path, also when the server sent a full address. Any other target is loaded by the
+   * browser, and so is one this fails for.
    */
   navigate?: ((url: string) => void | Promise<void>) | undefined;
   /** An action runs: a redirect, a reload or a dismissal. */
