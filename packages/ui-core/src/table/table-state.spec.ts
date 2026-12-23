@@ -120,6 +120,30 @@ describe("a table without components", () => {
     expect(state.results.value).toEqual(DATA);
   });
 
+  it("asks for the rows' actions once when its renderer stops and starts with it", async () => {
+    const { table, state, load, pagesFn } = newCore();
+    const renderer = createTableRenderer(state, {
+      select: () => "none",
+      rowActionsColumn: () => "last",
+    });
+    state.rowActions.value = { extra: [{ name: "open", label: "Open", href: () => "#" }] };
+    let stops = [table.start(), renderer.start()];
+    load();
+    await settle();
+    expect(state.includeActions.value).toBe(true);
+    expect(pagesFn).toHaveBeenCalledTimes(1);
+    for (const stop of stops) stop();
+    stops = [table.start(), renderer.start()];
+    await settle();
+    expect(pagesFn).toHaveBeenCalledTimes(1);
+    // Without the column the rows are asked for anew.
+    state.rowActions.value = undefined;
+    await settle();
+    expect(state.includeActions.value).toBe(false);
+    expect(pagesFn).toHaveBeenCalledTimes(2);
+    for (const stop of stops) stop();
+  });
+
   it("runs the filters, the sort and the page set by a child that starts before it", async () => {
     const { table, state, load, pagesFn, last } = newCore();
     const renderer = createTableRenderer(state, { select: () => "multi" });

@@ -1294,6 +1294,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     if (queryDetected) scheduleQuery();
   }, FILTER_DEBOUNCE_MS);
 
+  let running = false;
+  /** Whether the last query asked for the actions of its rows. */
+  let askedActions: boolean | undefined;
   /** `invalidate` threw away a loud query, and nothing has loaded since. */
   let loudDiscarded = false;
 
@@ -1323,6 +1326,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       querying.value = true;
     }
     queryDetected = true;
+    askedActions = includeActions.value;
 
     try {
       const query = buildCurrentQuery();
@@ -2100,11 +2104,14 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     () => emitUrlIfChanged(),
   );
 
+  // Of what the last query asked for: a renderer that stops and starts again at once, as in
+  // React's StrictMode, takes the actions away and back.
   onChange(
     () => includeActions.value,
     () => {
-      if (!queryDetected) return;
-      requestRefresh();
+      queueMicrotask(() => {
+        if (running && queryDetected && includeActions.value !== askedActions) requestRefresh();
+      });
     },
   );
 
@@ -2147,8 +2154,6 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       scheduleQuery();
     },
   );
-
-  let running = false;
 
   function start(): () => void {
     running = true;
