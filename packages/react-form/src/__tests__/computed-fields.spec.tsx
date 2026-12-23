@@ -4,7 +4,14 @@ import { renderToString } from "react-dom/server";
 import { createFormDef, deepClone } from "@atscript/ui";
 import { reactive } from "@atscript/ui-core/reactivity";
 import { afterEach, expect, it, vi } from "vitest";
-import { AsForm, createAsFormDef, useAsForm, useAsFormState, type AsFormHandle } from "../index";
+import {
+  AsForm,
+  createAsFormDef,
+  useAsForm,
+  useAsFormDef,
+  useAsFormState,
+  type AsFormHandle,
+} from "../index";
 import { InvoiceForm, PlainInvoiceForm } from "./fixtures/invoice-form.as";
 import { ThrowingForm } from "./fixtures/forms.as";
 import { types } from "./form-helpers";
@@ -97,6 +104,28 @@ it("the values are an edit of what was loaded, as a save has to send them", asyn
   expect(dirty[0]).toBe(false);
   expect(dirty.at(-1)).toBe(true);
   expect(form().getPatch()).toMatchObject({ total: "12 EUR", sum: 12 });
+});
+
+// WHY: what the form had computed by itself was reported as an edit of the user's.
+it("a record without them, replaced by another, had no edits", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  let form!: AsFormHandle<any>;
+  function Page({ data }: { data: object }) {
+    const { def, formData } = useAsFormDef(InvoiceForm, { data: data as never, mode: "edit" });
+    form = useAsForm<any>({ def, formData, trackChanges: true });
+    return <AsForm form={form} types={types} />;
+  }
+  const { container, rerender } = await render(<Page data={invoice()} />);
+  expect(form.getState().isDirty).toBe(true);
+  await rerender(<Page data={{ ...invoice(), price: 5 }} />);
+  expect(log).not.toHaveBeenCalled();
+  expect(form.getPatch()).toMatchObject({ sum: 20 });
+  expect(form.getPatch()).not.toHaveProperty("price");
+  await type(control(container, "Quantity"), "6");
+  await rerender(<Page data={{ ...invoice(), price: 7 }} />);
+  expect(log.mock.calls.map(([message]) => message)).toEqual([
+    expect.stringContaining("had edits"),
+  ]);
 });
 
 it("the first change told is the user's", async () => {
