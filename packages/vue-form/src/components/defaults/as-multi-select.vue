@@ -77,6 +77,11 @@ function deselect(key: string, index: number) {
   void pressKeepingFocus(() => write(rest), input, { index, buttons: chipButtons });
 }
 
+/** After the press of a tag's "×", which removes the tag by itself. */
+function onTagRemoved(index: number) {
+  if (!locked.value) void pressKeepingFocus(() => {}, input, { index, buttons: chipButtons });
+}
+
 function clearAll() {
   void pressKeepingFocus(() => write([]), input);
 }
@@ -116,6 +121,7 @@ const { t } = useAsTexts();
     <template #default="{ inputId }">
       <TagsInputRoot
         v-if="tags"
+        ref="anchorRef"
         :model-value="model.value ?? []"
         :disabled="locked"
         :duplicate="!arrayDef?.uniqueItems"
@@ -135,6 +141,7 @@ const { t } = useAsTexts();
           <TagsInputItemDelete
             class="as-multi-select-chip-remove"
             :aria-label="t('UI_FORM_REMOVE_VALUE', { value: item })"
+            @click="onTagRemoved(i)"
           >
             <span class="i-as-close" aria-hidden="true" />
           </TagsInputItemDelete>
@@ -165,8 +172,10 @@ const { t } = useAsTexts();
         <ComboboxAnchor ref="anchorRef" class="as-multi-select-anchor" @click="open = true">
           <span v-for="(opt, i) in selectedOptions" :key="optKey(opt)" class="as-multi-select-chip">
             <span class="as-multi-select-chip-label">{{ optLabel(opt) }}</span>
+            <!-- Not a stop of Tab, as those of tags: the list, which Tab opens, takes an option back. -->
             <button
               type="button"
+              tabindex="-1"
               class="as-multi-select-chip-remove"
               :disabled="locked"
               :aria-label="t('UI_FORM_REMOVE_VALUE', { value: optLabel(opt) })"

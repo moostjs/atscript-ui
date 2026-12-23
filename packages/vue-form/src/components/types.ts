@@ -331,6 +331,10 @@ export interface TAsUnionContext {
 export interface TAsCollapsibleProps {
   title?: string;
   description?: string;
+  /**
+   * `useAsLevel()`: odd levels look like sections, even ones like cards. 0, a form that is an array
+   * itself, is a card that starts open.
+   */
   level: number;
   optional?: boolean;
   optionalEnabled?: boolean;
