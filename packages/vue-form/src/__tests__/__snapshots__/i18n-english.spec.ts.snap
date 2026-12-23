@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`built-in English texts are unchanged > arrays: add / remove / clear 1`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -40,7 +40,7 @@ exports[`built-in English texts are unchanged > arrays: add / remove / clear 1`]
 `;
 
 exports[`built-in English texts are unchanged > arrays: add / remove / clear 2`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -53,7 +53,7 @@ exports[`built-in English texts are unchanged > arrays: add / remove / clear 2`]
 `;
 
 exports[`built-in English texts are unchanged > arrays: add / remove / clear 3`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -69,7 +69,7 @@ exports[`built-in English texts are unchanged > arrays: add / remove / clear 3`]
 `;
 
 exports[`built-in English texts are unchanged > arrays: add / remove / clear 4`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -102,7 +102,7 @@ exports[`built-in English texts are unchanged > arrays: add / remove / clear 4`]
 `;
 
 exports[`built-in English texts are unchanged > multiselect, optional fields, read-only booleans, the form banner 1`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -121,7 +121,7 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
 `;
 
 exports[`built-in English texts are unchanged > multiselect, optional fields, read-only booleans, the form banner 2`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -145,7 +145,7 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
 `;
 
 exports[`built-in English texts are unchanged > multiselect, optional fields, read-only booleans, the form banner 3`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -176,7 +176,7 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
 `;
 
 exports[`built-in English texts are unchanged > multiselect, optional fields, read-only booleans, the form banner 4`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -194,7 +194,7 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
 `;
 
 exports[`built-in English texts are unchanged > multiselect, optional fields, read-only booleans, the form banner 5`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -217,7 +217,7 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
 `;
 
 exports[`built-in English texts are unchanged > the dirty status 1`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -258,7 +258,7 @@ exports[`built-in English texts are unchanged > the dirty status 1`] = `
 `;
 
 exports[`built-in English texts are unchanged > unions and tuples: variant picker, add, unset 1`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -291,7 +291,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
 `;
 
 exports[`built-in English texts are unchanged > unions and tuples: variant picker, add, unset 2`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -305,7 +305,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
 `;
 
 exports[`built-in English texts are unchanged > unions and tuples: variant picker, add, unset 3`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -326,7 +326,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
 `;
 
 exports[`built-in English texts are unchanged > unions and tuples: variant picker, add, unset 4`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -343,7 +343,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
 `;
 
 exports[`built-in English texts are unchanged > unions and tuples: variant picker, add, unset 5`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
@@ -384,7 +384,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
 `;
 
 exports[`built-in English texts are unchanged > unions and tuples: variant picker, add, unset 6`] = `
-"<form class="as-form"><!--v-if-->
+"<form method="post" class="as-form"><!--v-if-->
   <!--v-if-->
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
