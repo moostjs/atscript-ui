@@ -27,9 +27,10 @@ Walk through it on the [Installation](/styling/installation) page.
 
 ### b) Pre-built CSS bundles (no build step)
 
-If your app doesn't use UnoCSS, import a pre-baked stylesheet at your entry:
+If your app doesn't use UnoCSS, import a CSS reset and a pre-baked stylesheet at your entry:
 
 ```ts
+import "@unocss/reset/tailwind.css";
 import "@atscript/ui-styles/css/all";
 ```
 

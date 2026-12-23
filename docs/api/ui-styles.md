@@ -300,7 +300,7 @@ function AsResolver(): ComponentResolverObject;
 
 ## Pre-built CSS subpaths
 
-For apps that don't run UnoCSS at all, the package ships pre-baked CSS bundles. Importing one of these subpaths for side-effect injects every class our components need.
+For apps that don't run UnoCSS at all, the package ships pre-baked CSS bundles. Importing one of these subpaths for side-effect injects every class our components need. Import a [CSS reset](/styling/prebuilt-css#the-reset) before it.
 
 ```typescript
 import "@atscript/ui-styles/css"; // alias for /css/all

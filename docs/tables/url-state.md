@@ -52,11 +52,11 @@ import { AsTable, AsTableRoot, useTableUrlQuery } from "@atscript/react-table";
 import { useLocation, useNavigate } from "react-router";
 
 export function OrdersPage() {
-  const { search } = useLocation();
+  const { search, hash } = useLocation();
   const navigate = useNavigate();
   const urlQuery = useTableUrlQuery({
     search,
-    replace: (search) => navigate({ search }, { replace: true }),
+    replace: (search) => navigate({ search, hash }, { replace: true }),
   });
   return (
     <AsTableRoot url="/api/db/tables/orders" {...urlQuery}>
@@ -66,8 +66,8 @@ export function OrdersPage() {
 }
 ```
 
-Any router will do: `@atscript/react-table` imports none. (`navigate({ search })` drops a `#hash` of the
-address; pass `hash` too if your page has one.)
+Any router will do: `@atscript/react-table` imports none. `hash` keeps
+the `#…` of the address, which React Router drops otherwise.
 
 | Key       | What it is                                                                |
 | --------- | ------------------------------------------------------------------------- |
@@ -404,11 +404,11 @@ export function TablePage() {
 }
 
 function Table({ path }: { path: string }) {
-  const { search } = useLocation();
+  const { search, hash } = useLocation();
   const navigate = useNavigate();
   const urlQuery = useTableUrlQuery({
     search,
-    replace: (search) => navigate({ search }, { replace: true }),
+    replace: (search) => navigate({ search, hash }, { replace: true }),
   });
   return (
     <AsTableRoot {...urlQuery} urlQuerySync={SYNC[path]} url={`/api/db/tables/${path}`}>
@@ -528,10 +528,10 @@ import { AsTable, AsTableRoot, useTableUrlQuery } from "@atscript/react-table";
 import { useLocation, useNavigate } from "react-router";
 
 export function OrdersPage() {
-  const { search } = useLocation();
+  const { search, hash } = useLocation();
   const navigate = useNavigate();
   const urlQuery = useTableUrlQuery(
-    { search, replace: (search) => navigate({ search }, { replace: true }) },
+    { search, replace: (search) => navigate({ search, hash }, { replace: true }) },
     { preserveKeys: ["status"] },
   );
   const status = new URLSearchParams(search).get("status");
@@ -645,11 +645,11 @@ import { AsTable, AsTableRoot, useTableUrlQuery } from "@atscript/react-table";
 import { useLocation, useNavigate } from "react-router";
 
 export function CrmPage() {
-  const { search } = useLocation();
+  const { search, hash } = useLocation();
   const navigate = useNavigate();
   const address = {
     search,
-    replace: (search: string) => navigate({ search }, { replace: true }),
+    replace: (search: string) => navigate({ search, hash }, { replace: true }),
   };
   const orders = useTableUrlQuery(address, { prefix: "orders" });
   const customers = useTableUrlQuery(address, { prefix: "customers" });

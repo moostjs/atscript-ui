@@ -128,12 +128,14 @@ props. For values that depend on other field data, use the matching
 
 ### Display
 
-| Annotation                      | Type   | Controls                                                                                                     |
-| ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------ |
-| `@ui.form.placeholder 'X'`      | string | input placeholder                                                                                            |
-| `@ui.form.hint 'X'`             | string | inline hint below the input (overrides `meta.description` when both present and the field is in error state) |
-| `@ui.form.label.singular 'tag'` | string | item-noun for arrays — drives "Add tag" / "Remove tag" buttons                                               |
-| `@ui.form.submit.text 'X'`      | string | submit button text (on the type, not on a field)                                                             |
+| Annotation                            | Type   | Controls                                                                                                     |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------ |
+| `@ui.form.placeholder 'X'`            | string | input placeholder                                                                                            |
+| `@ui.form.hint 'X'`                   | string | inline hint below the input (overrides `meta.description` when both present and the field is in error state) |
+| `@ui.form.label.singular 'tag'`       | string | what one item of an array is called: "Add tag"                                                               |
+| `@ui.array.add.label 'New tag'`       | string | the whole text of an array's add button ([Arrays](/forms/arrays#button-texts))                               |
+| `@ui.array.remove.label 'Remove tag'` | string | tooltip and accessible name of each item's remove button                                                     |
+| `@ui.form.submit.text 'X'`            | string | submit button text (on the type, not on a field)                                                             |
 
 Field descriptions come from `@meta.description` — there is no
 `@ui.form.description` static counterpart. For dynamic descriptions

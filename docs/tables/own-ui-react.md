@@ -116,13 +116,14 @@ const table = useTable({
 
 ### Which options follow the last render
 
-| Option                                                                                                                                                | A new value                                                               |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `forceFilters`, `forceSorters`, `alwaysSelected`, `rows`, `blockQuery`, `rowActions`, `selectAllMatching`, `timeZone`, `weekStart`, `refreshOnAction` | is used at once                                                           |
-| `queryFn`, `rowValueFn`, `resolveHref` and every `on…` function                                                                                       | is called from then on; it may be a new function at every render          |
-| `url`, `limit`, `columns`, `preset`, `displayColumns`, `clientFactory`, `metaKey`, `urlQuerySync`                                                     | is not read: they belong to the table. Give `<AsTableRoot>` another `key` |
+| Option                                                                                                                                                | A new value                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `forceFilters`, `forceSorters`, `alwaysSelected`, `rows`, `blockQuery`, `rowActions`, `selectAllMatching`, `timeZone`, `weekStart`, `refreshOnAction` | is used at once                                                                                 |
+| every `on…` function                                                                                                                                  | is called from then on; it may be a new function at every render                                |
+| `queryFn`, `rowValueFn`, `resolveHref`                                                                                                                | the same, for a table that had the option at its first render. One that comes later is not used |
+| `url`, `limit`, `columns`, `preset`, `displayColumns`, `clientFactory`, `metaKey`, `urlQuerySync`                                                     | is not read: they belong to the table. Give `<AsTableRoot>` another `key`                       |
 
-In development the console says when one of the last row has changed.
+In development the console says when one of the last row has changed, or when a function of the row above it comes later or goes.
 
 ## Cards, or a list
 

@@ -996,8 +996,10 @@ How a disabled action looks and behaves:
   reason; `include` / `exclude` still hide it. A client-only
   [`extra` action](#selecting-and-extending-row-actions) is disabled the
   same way when `enabled(row)` returns a non-empty string.
-- **In a button of your own** render `disabledReason`: an action that has one
-  must look disabled, and `trigger` ignores it. The parts of `<AsTableActions>`
+- **In a button of your own** test `disabledReason`, the verdict for this row or
+  selection: an action that has one must look disabled, and `trigger` ignores it.
+  `disabled` is not the verdict but the text of the server's rule: every action
+  with a rule has it, on every row. The parts of `<AsTableActions>`
   you can replace (the `button` and `menu-item` slots in Vue, `renderButton`
   and `renderMenuItem` in React) are only what is in the element, which keeps
   the disabled state.

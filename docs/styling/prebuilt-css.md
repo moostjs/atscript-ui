@@ -1,6 +1,6 @@
 # Pre-built CSS
 
-For apps that don't run UnoCSS, `@atscript/ui-styles` ships pre-baked stylesheets. Drop one `<link>` (or `import`) and `<AsForm>` / `<AsTable>` / `<AsWfForm>` paint correctly. No build step on your side, no UnoCSS in your dep tree.
+For apps that don't run UnoCSS, `@atscript/ui-styles` ships pre-baked stylesheets. Import one after a [CSS reset](#the-reset), and `<AsForm>` / `<AsTable>` / `<AsWfForm>` paint correctly. No build step on your side, no UnoCSS in your dep tree.
 
 ## When to use it
 
@@ -51,12 +51,13 @@ They need the [UnoCSS setup](/styling/installation), which reads your templates 
 
 ## Vite / webpack / Rollup
 
-Import once at your app entry:
+Import a CSS reset and the stylesheet once, at your app entry:
 
 ::: vue
 
 ```typescript
 // src/main.ts
+import "@unocss/reset/tailwind.css";
 import "@atscript/ui-styles/css/all";
 
 import { createApp } from "vue";
@@ -71,6 +72,7 @@ createApp(App).mount("#app");
 
 ```tsx
 // src/main.tsx
+import "@unocss/reset/tailwind.css";
 import "@atscript/ui-styles/css/all";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
@@ -80,6 +82,28 @@ createRoot(document.getElementById("root")!).render(<App />);
 
 :::
 
+### The reset
+
+The styles build on a CSS reset. Without one the lines between the sections of a form are missing, and buttons have the black border of the browser. `@unocss/reset` is a package with nothing but CSS files, and needs no UnoCSS:
+
+```bash
+pnpm add @unocss/reset
+```
+
+An app with Tailwind 3 has a reset already (Preflight). The one of Tailwind 4 gives borders the color of the text; set ours in your stylesheet:
+
+```css
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--un-default-border-color);
+  }
+}
+```
+
+### One package only
+
 For finer-grained loading, e.g. a forms-only product:
 
 ```typescript
@@ -88,13 +112,14 @@ import "@atscript/ui-styles/css/form";
 
 ## HTML `<link>`
 
-For non-bundled setups, copy the file from `node_modules` into your `public/` dir (or serve it from a CDN) and link it directly:
+For non-bundled setups, copy the stylesheet and the reset (`@unocss/reset/tailwind.css`) from `node_modules` into your `public/` dir (or serve it from a CDN) and link them:
 
 ```html
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <link rel="stylesheet" href="/reset.css" />
     <link rel="stylesheet" href="/atscript-ui.css" />
   </head>
   <body>

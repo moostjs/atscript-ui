@@ -358,7 +358,7 @@ function createFormValueResolver(
 
 ## Optional fields
 
-How a form offers an optional scalar field (`name?: T`): the business and technical modes. Narrative: [Optional fields](/forms/validation#optional-fields). All re-exported by `@atscript/vue-form`.
+How a form offers an optional scalar field (`name?: T`): the business and technical modes. Narrative: [Optional fields](/forms/validation#optional-fields). All re-exported by the form packages.
 
 ### `TOptionalMode`
 
@@ -781,7 +781,7 @@ function isFieldDisabled(prop: TAtscriptAnnotatedType, scope: object): boolean;
 function isFieldReadonly(field: FormFieldDef, scope: object): boolean;
 ```
 
-`resolveStatic` is exposed so dynamic resolvers (in `ui-fns`) can fall back to it without duplicating logic. `hasFieldMeta` and `isFieldHidden` are what `AsField` and [`useAsVisibleFields`](/api/vue-form#useasvisiblefields-fields) use. `isFieldDisabled` and `isFieldReadonly` are the flags `<AsField>` and the fn `entry` ([`buildFieldEntry`](/api/ui-fns#buildfieldentry-field-basescope-path-opts)) read — a field's own, not an enclosing field's lock. All four are re-exported from `@atscript/vue-form` for container-renderer code.
+`resolveStatic` is exposed so dynamic resolvers (in `ui-fns`) can fall back to it without duplicating logic. `hasFieldMeta` and `isFieldHidden` are what `AsField` and [`useAsVisibleFields`](/api/vue-form#useasvisiblefields-fields) use. `isFieldDisabled` and `isFieldReadonly` are the flags `<AsField>` and the fn `entry` ([`buildFieldEntry`](/api/ui-fns#buildfieldentry-field-basescope-path-opts)) read — a field's own, not an enclosing field's lock. All four are re-exported from the form packages for container-renderer code.
 
 ### `parseStaticAttrs(value)` / `resolveAttrs(prop, scope, keys?)`
 
@@ -808,7 +808,7 @@ Every supported annotation has a stringly-typed constant exported from `@atscrip
 
 ### Form static keys
 
-`UI_FORM_PLACEHOLDER`, `UI_FORM_HINT`, `UI_FORM_CLASSES`, `UI_FORM_STYLES`, `UI_FORM_AUTOCOMPLETE`, `UI_FORM_DISABLED`, `UI_FORM_OPTIONS`, `UI_FORM_ORDER`, `UI_FORM_TYPE`, `UI_FORM_COMPONENT`, `UI_FORM_HIDDEN`, `UI_FORM_ATTR`, `UI_FORM_GRID_COL_SPAN`, `UI_FORM_GRID_ROW_SPAN`, `UI_FORM_SUBMIT_TEXT`, `UI_FORM_LABEL_SINGULAR`, `UI_FORM_ACTION`, `UI_FORM_PREFIX`, `UI_FORM_PREFIX_REF`, `UI_FORM_PREFIX_ICON`, `UI_FORM_SUFFIX`, `UI_FORM_SUFFIX_REF`, `UI_FORM_SUFFIX_ICON`, `UI_FORM_VALIDATE`, `UI_FORM_OPTIONAL_MODE` (re-exported by `@atscript/vue-form`).
+`UI_FORM_PLACEHOLDER`, `UI_FORM_HINT`, `UI_FORM_CLASSES`, `UI_FORM_STYLES`, `UI_FORM_AUTOCOMPLETE`, `UI_FORM_DISABLED`, `UI_FORM_OPTIONS`, `UI_FORM_ORDER`, `UI_FORM_TYPE`, `UI_FORM_COMPONENT`, `UI_FORM_HIDDEN`, `UI_FORM_ATTR`, `UI_FORM_GRID_COL_SPAN`, `UI_FORM_GRID_ROW_SPAN`, `UI_FORM_SUBMIT_TEXT`, `UI_FORM_LABEL_SINGULAR`, `UI_ARRAY_ADD_LABEL`, `UI_ARRAY_REMOVE_LABEL`, `UI_FORM_ACTION`, `UI_FORM_PREFIX`, `UI_FORM_PREFIX_REF`, `UI_FORM_PREFIX_ICON`, `UI_FORM_SUFFIX`, `UI_FORM_SUFFIX_REF`, `UI_FORM_SUFFIX_ICON`, `UI_FORM_VALIDATE`, `UI_FORM_OPTIONAL_MODE` (re-exported by `@atscript/vue-form`).
 
 ### Form dynamic keys
 

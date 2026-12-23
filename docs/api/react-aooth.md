@@ -250,12 +250,15 @@ interface AsPasswordPolicyResult {
 }
 
 function consentRule(
-  consents: readonly AsConsentArrayItem[] | undefined,
+  consents:
+    | readonly AsConsentArrayItem[]
+    | undefined
+    | (() => readonly AsConsentArrayItem[] | undefined),
 ): (value: readonly string[] | undefined) => true | string;
 ```
 
 - **`evaluatePasswordPolicies`**: each policy, and whether the password meets it. An empty password meets none. A rule that throws is not met, and is logged once. Pass `t` of [`useAsLocale()`](/api/react-form#language-and-texts) for rules with texts.
-- **`consentRule`**: the rule of a group of consents, for `rules` of [`useAsCustomField`](/api/react-form#useascustomfield-options). It returns `true`, or the `required` text of the first one that is missing.
+- **`consentRule`**: the rule of a group of consents, for `rules` of [`useAsCustomField`](/api/react-form#useascustomfield-options). It returns `true`, or the `required` text of the first one that is missing. Keep the rule while the consents are the same (`useMemo`), or give a function that returns those of the moment.
 
 ```tsx
 import { useAsLocale, type TAsComponentProps } from "@atscript/react-form";

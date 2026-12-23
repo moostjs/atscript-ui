@@ -389,8 +389,7 @@ function pick(next: string): void {
 ::: react
 
 ```tsx
-import { optKey, optLabel } from "@atscript/ui";
-import { AsFieldShell, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, optKey, optLabel, type TAsComponentProps } from "@atscript/react-form";
 
 export function TicketPriority(props: TAsComponentProps<string>) {
   const { value, options = [], onChange, onBlur, disabled, inputId } = props;

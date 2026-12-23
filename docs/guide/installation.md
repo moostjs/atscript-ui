@@ -220,9 +220,10 @@ Translating the texts: [Language & Translations](/guide/i18n). Number, currency 
 
 ## Pre-built CSS without UnoCSS
 
-If your app doesn't run UnoCSS at all, import a pre-baked stylesheet at the entry:
+If your app doesn't run UnoCSS at all, import a CSS reset and a pre-baked stylesheet at the entry:
 
 ```ts
+import "@unocss/reset/tailwind.css";
 import "@atscript/ui-styles/css/all";
 ```
 

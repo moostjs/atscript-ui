@@ -160,25 +160,35 @@ const canAdd = !disabled && length < maxLength;
 const canRemove = !disabled && length > minLength;
 ```
 
-| Annotation                            | Effect                                             |
-| ------------------------------------- | -------------------------------------------------- |
-| `@expect.minLength N, 'msg'`          | Add starts enabled; Remove hides once length === N |
-| `@expect.maxLength N, 'msg'`          | Add hides once length === N                        |
-| `@ui.form.disabled` on the array prop | Both Add and Remove disable                        |
+| Annotation                            | Effect                        |
+| ------------------------------------- | ----------------------------- |
+| `@expect.minLength N, 'msg'`          | Remove is disabled at N items |
+| `@expect.maxLength N, 'msg'`          | Add is disabled at N items    |
+| `@ui.form.disabled` on the array prop | Both Add and Remove disable   |
 
 Validation runs at submit (and live, depending on
 `firstValidation`) — exceeding `maxLength` is gated by the UI, but
 `minLength` is enforced by both the UI (Remove disabled) and the
 submit-time validator.
 
-## The "Add \_\_\_" button text
+## The texts of the buttons {#button-texts}
 
-`@ui.form.label.singular 'tag'` controls the noun used in the Add
-button: "Add tag". Without it the default is
-"item" — fine for prototypes, not for real UI.
+| Annotation                              | Names                                                                                         |
+| --------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `@ui.form.label.singular 'tag'`         | One item: the add button says "Add tag". Without it: "Add item"                               |
+| `@ui.array.add.label 'New phone'`       | The whole text of the add button, in place of "Add …"                                         |
+| `@ui.array.remove.label 'Remove phone'` | The remove button of each item: its tooltip, and what a screen reader says. Default: "Remove" |
 
-Falls back to the item's prop name if not set on the array prop —
-useful for tuples and inline arrays.
+```atscript
+@meta.label 'Phones'
+@ui.form.label.singular 'phone'
+@ui.array.add.label 'New phone'
+@ui.array.remove.label 'Remove phone'
+phones: string[]
+```
+
+`@ui.form.label.singular` can stand on the type of the items too. All three are
+[translated](/guide/i18n) like other labels.
 
 ## Item identity
 
@@ -246,6 +256,8 @@ const {
   removeItem,
   canAdd,
   canRemove,
+  addLabel,
+  removeLabel,
 } = useAsArray(props.field as FormArrayFieldDef);
 </script>
 
@@ -254,9 +266,11 @@ const {
     <template #default>
       <div v-for="(_, idx) in arrayValue" :key="itemKeys[idx]">
         <AsField :field="getItemField(idx)" />
-        <button v-if="canRemove" @click="removeItem(idx)">−</button>
+        <button type="button" :disabled="!canRemove" @click="removeItem(idx)">
+          {{ removeLabel ?? "Remove" }}
+        </button>
       </div>
-      <button v-if="canAdd" @click="addItem()">Add</button>
+      <button type="button" :disabled="!canAdd" @click="addItem()">{{ addLabel ?? "Add" }}</button>
     </template>
   </AsFieldShell>
 </template>
@@ -270,6 +284,9 @@ array's, tuple's or union's — is locked without passing anything: `canAdd`
 and `canRemove` are `false`, and `addItem`, `removeItem` and `clear` do
 nothing. Pass a `ComputedRef<boolean>` as the second argument to lock it by
 your own rule instead.
+
+`addLabel` and `removeLabel` are the texts of [the annotations](#button-texts), in
+the language of the app, and `undefined` without them.
 
 `removeItem` leaves focus alone: your component owns the DOM, so move it from
 the button that goes with the row.
@@ -285,7 +302,7 @@ For an array UI of your own (a sortable list, cards, a table), call
 import { AsField, AsFieldShell, useAsArray, type TAsComponentProps } from "@atscript/react-form";
 
 export function PlainList(props: TAsComponentProps) {
-  const { rows, canAdd, canRemove, addItem } = useAsArray(props.field);
+  const { rows, canAdd, canRemove, addItem, addLabel, removeLabel } = useAsArray(props.field);
   return (
     <AsFieldShell {...props}>
       <div>
@@ -293,12 +310,12 @@ export function PlainList(props: TAsComponentProps) {
           <div key={row.key}>
             <AsField field={row.field} />
             <button type="button" disabled={!canRemove} onClick={row.remove}>
-              Remove
+              {removeLabel ?? "Remove"}
             </button>
           </div>
         ))}
         <button type="button" disabled={!canAdd} onClick={() => addItem()}>
-          Add
+          {addLabel ?? "Add"}
         </button>
       </div>
     </AsFieldShell>
@@ -310,6 +327,9 @@ PlainList.readsValue = false;
 Register it in the `components` map and opt in per field with
 `@ui.form.component 'plain-list'`. `readsValue = false` says that the component
 does not use `value`, so it does not render at every key typed in a row.
+
+`addLabel` and `removeLabel` are the texts of [the annotations](#button-texts), in
+the language of the app, and `undefined` without them.
 
 For an array of a union `variants` lists the kinds of rows, and `addItem(1)`
 adds one of the second kind. The whole list is in

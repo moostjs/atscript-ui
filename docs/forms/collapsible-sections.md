@@ -148,7 +148,7 @@ The fields you'll set most:
 
 | Prop              | Meaning                                                                                                                   |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `level`           | **Required.** Selects chrome + nesting depth (see table below).                                                           |
+| `level`           | **Required.** How deep it is, which decides the look (see table below).                                                   |
 | `path`            | Unique key registered with the sections store for expand/collapse + error-driven auto-open. Must be unique (see gotchas). |
 | `title`           | Header heading text.                                                                                                      |
 | `description`     | Sub-text under the title.                                                                                                 |
@@ -165,11 +165,11 @@ The fields you'll set most:
 
 `level` drives both the visual variant and the heading tag:
 
-| `level`           | Variant     | Chrome                                                               |
-| ----------------- | ----------- | -------------------------------------------------------------------- |
-| `≤ 0`             | **root**    | No chrome — renders the body only.                                   |
-| `1, 3, 5…` (odd)  | **section** | Clickable `<summary>`, top divider, `<h3>` at level ≤ 1 else `<h4>`. |
-| `2, 4, 6…` (even) | **island**  | Padded card with an even/odd background layer alternating by depth.  |
+| `level`           | Variant     | Chrome                                                                                     |
+| ----------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| `0`               | **island**  | A card, for a form that is itself an array. Starts open, and is not in the sections store. |
+| `1, 3, 5…` (odd)  | **section** | Clickable `<summary>`, top divider, `<h3>` at level ≤ 1 else `<h4>`.                       |
+| `2, 4, 6…` (even) | **island**  | Padded card with an even/odd background layer alternating by depth.                        |
 
 ::: vue
 
@@ -300,7 +300,7 @@ export function Sessions({ path }: { path: string }) {
 
 ## Participating in expand/collapse & auto-open
 
-On mount (when `level` is non-root and `path` is set), `AsCollapsible`
+On mount (when `level` is 1 or more and `path` is set), `AsCollapsible`
 registers its `path` with the shared sections store, so it joins the form's
 **Expand all / Collapse all** and **error-driven auto-open**, and shows a
 descendant-error-count badge when collapsed. It has to be inside a form for

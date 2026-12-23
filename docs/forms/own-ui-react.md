@@ -150,8 +150,7 @@ The fields inside an object need to know where they are. `useAsField` of the obj
 `<AsFieldScope>` hands it on:
 
 ```tsx
-import { isObjectField } from "@atscript/ui";
-import { AsFieldScope, useAsField, type FormFieldDef } from "@atscript/react-form";
+import { AsFieldScope, isObjectField, useAsField, type FormFieldDef } from "@atscript/react-form";
 import { TextField } from "./text-field";
 
 export function ObjectFields({ field }: { field: FormFieldDef }) {
@@ -184,7 +183,9 @@ import { TextField } from "./text-field";
 
 export function Phones({ field }: { field: FormFieldDef }) {
   const { title, error, position } = useAsField(field);
-  const { rows, canAdd, canRemove, addItem } = useAsArray(field, { position });
+  const { rows, canAdd, canRemove, addItem, addLabel, removeLabel } = useAsArray(field, {
+    position,
+  });
   return (
     <fieldset>
       <legend>{title}</legend>
@@ -194,20 +195,20 @@ export function Phones({ field }: { field: FormFieldDef }) {
           <div key={row.key}>
             <TextField field={row.field as FormFieldDef<string>} />
             <button type="button" disabled={!canRemove} onClick={row.remove}>
-              Remove
+              {removeLabel ?? "Remove"}
             </button>
           </div>
         ))}
       </AsFieldScope>
       <button type="button" disabled={!canAdd} onClick={() => addItem()}>
-        Add
+        {addLabel ?? "Add"}
       </button>
     </fieldset>
   );
 }
 ```
 
-Use `row.key` as the key: it stays with its row when another one is removed. `useAsTuple` and `useAsUnion` work
+`addLabel` and `removeLabel` come from [annotations](/forms/arrays#button-texts) of the field. Use `row.key` as the key: it stays with its row when another one is removed. `useAsTuple` and `useAsUnion` work
 the same way, with the `position` of the field.
 
 ### The page

@@ -249,13 +249,16 @@ export interface Account {
 ```
 
 ```tsx
-import { isObjectField, META_LABEL, UI_FORM_FN_LABEL, type FormFieldDef } from "@atscript/ui";
 import {
   AsIterator,
+  isObjectField,
+  META_LABEL,
+  UI_FORM_FN_LABEL,
   useAsDescendantErrorCounts,
   useAsFieldScope,
   useAsVisibleFields,
   useTracked,
+  type FormFieldDef,
   type TAsComponentProps,
 } from "@atscript/react-form";
 import { useState } from "react";

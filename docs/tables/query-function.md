@@ -209,8 +209,9 @@ export function MyRows() {
 ```
 
 `queryFn` may be a new function at every render, and may use your props and
-state: each request calls that of the last render. Another function alone asks
-for nothing again. When what it depends on should reload the rows, give it
+state: each request calls that of the last render. Give one from the first
+render on: a table made without a `queryFn` does not take one later. Another function alone
+asks for nothing again. When what it depends on should reload the rows, give it
 to the table as `forceFilters`, or give `<AsTableRoot>` another `key`.
 
 :::

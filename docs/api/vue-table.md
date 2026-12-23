@@ -1831,8 +1831,10 @@ interface MainActionRequest {
 
 type QueryErrorKind = "initial" | "query" | "queryNext" | "loadRange";
 
-type TVueTableActionInfo = Omit<TDbActionInfo, "processor"> & {
+type TVueTableActionInfo = Omit<TDbActionInfo, "processor" | "disabled"> & {
   processor: TDbActionProcessor | "__remove";
+  /** The text of the server's rule, on every row of an action that has one. NOT the verdict. */
+  disabled?: TDbActionInfo["disabled"];
   /** Set on the gated copy a surface renders when the row disabled it with a reason. */
   disabledReason?: string;
 };

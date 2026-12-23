@@ -166,7 +166,7 @@ interface AsCollapsibleProps {
   title?: string;
   /** Sub-text under the title. */
   description?: string;
-  /** REQUIRED. ≤0 → root (no chrome), odd → section, even → island. */
+  /** REQUIRED. Odd → section, even → island. 0, for a form that is an array itself → an island that starts open. */
   level: number;
   /** When true and not enabled, the empty state renders instead of the section. Default `false`. */
   optional?: boolean;
@@ -720,6 +720,10 @@ interface UseAsArrayReturn {
   clear: () => void;
   canAdd: ComputedRef<boolean>;
   canRemove: ComputedRef<boolean>;
+  /** `@ui.array.add.label`, in the language of the app: the text of your add button. */
+  addLabel: ComputedRef<string | undefined>;
+  /** `@ui.array.remove.label`, in the language of the app: the name of an item's remove button. */
+  removeLabel: ComputedRef<string | undefined>;
 }
 ```
 
@@ -1316,6 +1320,7 @@ interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   level?: number;
   onRemove?: () => void;
   canRemove?: boolean;
+  /** The name of the remove button: `@ui.array.remove.label`. */
   removeLabel?: string;
   arrayIndex?: number;
   path: string;

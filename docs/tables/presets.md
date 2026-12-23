@@ -466,11 +466,11 @@ const systemPresets: SystemPresetInput[] = [
 
 /** Render it with the user's id as `key`. */
 export function OrdersPage({ userId }: { userId: string }) {
-  const { search } = useLocation();
+  const { search, hash } = useLocation();
   const navigate = useNavigate();
   const urlQuery = useTableUrlQuery({
     search,
-    replace: (search) => navigate({ search }, { replace: true }),
+    replace: (search) => navigate({ search, hash }, { replace: true }),
   });
   return (
     <AsTableRoot

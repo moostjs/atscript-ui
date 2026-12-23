@@ -28,7 +28,7 @@ pnpm add @atscript/ui @atscript/ui-styles @atscript/react-form @atscript/db-clie
 pnpm add -D @atscript/core @atscript/typescript unplugin-atscript unocss @unocss/reset vunor
 ```
 
-An app with the [pre-built stylesheet](#without-unocss) needs neither `unocss`, `@unocss/reset` nor `vunor`.
+An app with the [pre-built stylesheet](#without-unocss) needs neither `unocss` nor `vunor`.
 
 The React packages need **React 19**. `@atscript/db-client` and `@atscript/typescript` are peers as well: your
 app and the forms share one copy of each. pnpm and npm install a missing peer for you.
@@ -127,9 +127,10 @@ Colors, spacing, icons and fonts: [Styling](/styling/).
 ## Without UnoCSS
 
 The package has a finished stylesheet, with the default colors and icons. It replaces the `uno.config.ts`,
-the plugin and the two CSS imports above:
+the plugin and `virtual:uno.css`; the reset stays:
 
 ```ts
+import "@unocss/reset/tailwind.css";
 import "@atscript/ui-styles/css/all";
 ```
 

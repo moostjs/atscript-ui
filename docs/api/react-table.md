@@ -9,8 +9,10 @@ counterpart: /api/vue-table
 Tables from annotated `.as` types, for React 19: the components, and the hooks they are made of. The guide is [Tables](/tables/); this page has the signatures.
 
 ```bash
-pnpm add @atscript/react-table @atscript/react-form @atscript/ui @atscript/db-client @atscript/typescript
+pnpm add @atscript/react-table @atscript/ui-styles @atscript/db-client @atscript/typescript
 ```
+
+It needs React 19. Its forms and definitions are those of `@atscript/react-form` and `@atscript/ui`: add these to your app too when you import from them. The styles: [Styling](/styling/).
 
 Everything is exported from the package itself. Each component has a file of its own too, with the same name: `import { AsCellDate } from "@atscript/react-table/as-cell-date"`. The hooks that give a table its behaviour take a table's handle as their last argument, `table`; inside `<AsTableRoot>` leave it out.
 

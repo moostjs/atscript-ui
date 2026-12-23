@@ -179,6 +179,9 @@ tags: string[]                              // auto → multiselect (via options
 sizes: string[]                             // explicit tag (same renderer)
 ```
 
+The × of a selected value is no Tab stop. With the keyboard, Tab to the field
+opens the list, and Enter on a selected option takes it back.
+
 Value model is the array itself (`T[]`) — no wrapping, no positional
 sentinel. Swap the default `AsMultiSelect` through the `types` map
 under the `multiselect` key.
@@ -206,6 +209,8 @@ synonyms: string[]
 | Paste                        | splits the text on `,` and adds each part                 |
 | Leaving the input            | adds a value still in the input                           |
 | Backspace in the empty input | selects the last chip; a second Backspace removes it      |
+
+The × of a tag is no Tab stop: with the keyboard Backspace removes it.
 
 Duplicates are refused when the array is `@expect.array.uniqueItems`;
 otherwise they are kept, as the type allows them. `number[]` items are

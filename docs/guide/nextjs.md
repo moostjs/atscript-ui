@@ -95,6 +95,7 @@ for the whole app:
 
 ```tsx
 // app/layout.tsx
+import "@unocss/reset/tailwind.css";
 import "@atscript/ui-styles/css/all";
 import type { ReactNode } from "react";
 import { Providers } from "./providers";

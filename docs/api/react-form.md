@@ -116,6 +116,7 @@ Puts the fields inside it below a field. `<AsField>` does it for its component; 
 interface TAsCollapsibleProps {
   title?: string;
   description?: string;
+  /** Odd: a section; even: a card. 0, for a form that is an array itself: a card that starts open. */
   level: number;
   path: string;
   defaultOpen?: boolean;
@@ -493,6 +494,10 @@ interface UseAsArrayReturn {
   isEmpty: boolean;
   canAdd: boolean;
   canRemove: boolean;
+  /** `@ui.array.add.label`: the text of your add button. */
+  addLabel: string | undefined;
+  /** `@ui.array.remove.label`: the name of a row's remove button. */
+  removeLabel: string | undefined;
   addItem: (variant?: number) => void;
   removeItem: (index: number) => void;
   clear: () => void;
@@ -607,7 +612,10 @@ function useAsNestedSections(store?: AsNestedSectionsStore): {
   expandAll: () => void;
   collapseAll: () => void;
 };
-function createAsNestedSectionsStore(options?: { defaultOpen?: boolean }): AsNestedSectionsStore;
+function createAsNestedSectionsStore(options?: {
+  /** Sections start open, also those that appear later. A function is asked for each. */
+  defaultOpen?: boolean | (() => boolean | undefined);
+}): AsNestedSectionsStore;
 ```
 
 The open sections of the form around the component, or of a store of the page: [Expand all, from the page](/forms/nested-objects#expand-all-from-the-page).
@@ -810,18 +818,19 @@ The dictionary alone, for a picker that is no list below an input.
 
 ## Focus
 
-| Function                                        | What it does                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------------ |
-| `useAsBusyFocus(ref, busy)`                     | Keeps the focus in an element across a phase in which it is locked             |
-| `useAsFocusFirstAfter()`                        | `{ rootRef, runAndFocus, runAndFocusNew }`: for a button that brings in fields |
-| `useAsOptionalAddFlow({ path })`                | `{ openingSection }`: an "Add …" action that opens the section too             |
-| `useAsDropdown(locked?)`                        | `{ ref, isOpen, toggle, close, select }`: a menu below a button                |
-| `removeRowKeepingFocus(remove, index, targets)` | Removes a row; the focus goes to the button of the next one                    |
-| `clearKeepingFocus(clear, element, button?)`    | Empties a field; the focus stays at it                                         |
-| `focusNewFocusableAfter(action, …)`             | Runs an action, then focuses the first input that was not there before         |
-| `focusQuietly(element)`, `isQuietFocus()`       | A focus that opens no list                                                     |
-| `ignoreHeldEnter(event)`                        | For `keydown` of a button that adds or removes: a held Enter presses it once   |
-| `replacementOf(element)`                        | What stands where an element stood, after a render has replaced it             |
+| Function                                        | What it does                                                                                                                                         |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useAsBusyFocus(ref, busy)`                     | Keeps the focus in an element across a phase in which it is locked                                                                                   |
+| `useAsFocusFirstAfter()`                        | `{ rootRef, runAndFocus, runAndFocusNew }`: for a button that brings in fields                                                                       |
+| `useAsOptionalAddFlow({ path })`                | `{ openingSection }`: an "Add …" action that opens the section too                                                                                   |
+| `useAsDropdown(locked?)`                        | `{ ref, isOpen, toggle, close, select }`: a menu below a button                                                                                      |
+| `removeRowKeepingFocus(remove, index, targets)` | Removes a row; the focus goes to the button of the next one                                                                                          |
+| `clearKeepingFocus(clear, element, button?)`    | Empties a field; the focus stays at it                                                                                                               |
+| `focusNewFocusableAfter(action, …)`             | Runs an action, then focuses the first input that was not there before                                                                               |
+| `pressKeepingFocus(press, input, chip?)`        | For a button beside an input that goes away when it is pressed, such as the × of a chip: the focus goes to the × of the next chip, else to the input |
+| `focusQuietly(element)`, `isQuietFocus()`       | A focus that opens no list                                                                                                                           |
+| `ignoreHeldEnter(event)`                        | For `keydown` of a button that adds or removes: a held Enter presses it once                                                                         |
+| `replacementOf(element)`                        | What stands where an element stood, after a render has replaced it                                                                                   |
 
 ## Language and texts
 
@@ -923,6 +932,7 @@ interface TAsComponentProps<V> {
   arrayIndex?: number;
   onRemove?: () => void;
   canRemove?: boolean;
+  /** The name of the remove button: `@ui.array.remove.label`. */
   removeLabel?: string;
   // Before and after the input
   prefix?: string;
@@ -959,9 +969,24 @@ type TAsTypeComponents = { text?: TAsFieldComponent<string>; … } & TAsFieldCom
 
 `readsValue = false` on a component for an object, an array, a tuple or a union says that it does not use `value`: it then renders again only when something else of the field changes.
 
+## For your own components
+
+| Export            | What it does                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `classOf(value)`  | `className` from a text, an object with the names that are on, or a list of these, as `@ui.form.classes` and the hooks give it |
+| `styleOf(styles)` | `style` from CSS text, an object with CSS or script names, or a list of both, as `@ui.form.styles` gives it                    |
+| `cx(...names)`    | The names that are set, joined for `className`                                                                                 |
+| `OrUndefined<T>`  | A type: `T` whose optional properties may be `undefined`, for an app that compiles with `exactOptionalPropertyTypes`           |
+
 ## Re-exports
 
-From [`@atscript/ui`](/api/ui), for an app that imports nothing else of it: `fieldOf`, `variantLabel`, `emptiedValue`, `isFieldRequired`, `isFieldHidden`, `isFieldDisabled`, `isFieldReadonly`, `hasFieldMeta`, `joinPath`, `formatIndexedLabelParts`, `resolveOptionalMode`, `setDefaultOptionalMode`, `getDefaultOptionalMode`, `UI_FORM_OPTIONAL_MODE`, `setDefaultClientFactory`, `getDefaultClientFactory`, `resetDefaultClientFactory`, and the types `FormDef`, `FormFieldDef`, `FieldPathOf`, `FieldValueAt`, `ClientFactory`, `TypedClientFactory`, `TOptionalMode`, `FormDiffOptions`, `FormFieldChange`, `FormRebaseOptions`.
+From [`@atscript/ui`](/api/ui), for an app that imports nothing else of it:
+
+- **Fields:** `fieldOf`, `isObjectField`, `isArrayField`, `isTupleField`, `isUnionField`, `variantLabel`, `isFieldRequired`, `isFieldHidden`, `isFieldDisabled`, `isFieldReadonly`, `hasFieldMeta`, `emptiedValue`, `joinPath`, `formatIndexedLabelParts`
+- **Options:** `optKey`, `optLabel`, `optionValue`
+- **Annotations:** `META_LABEL`, `UI_FORM_FN_LABEL`, `UI_FORM_OPTIONAL_MODE`
+- **Settings of the app:** `setDefaultOptionalMode`, `getDefaultOptionalMode`, `resolveOptionalMode`, `setDefaultClientFactory`, `getDefaultClientFactory`, `resetDefaultClientFactory`
+- **Types:** `FormDef`, `FormFieldDef`, `FieldPathOf`, `FieldValueAt`, `CreateFormDefOptions`, `ClientFactory`, `ClientFactoryOptions`, `TypedClientFactory`, `TOptionalMode`, `FormDiffOptions`, `FormFieldChange`, `FormRebaseOptions`, `FormUnionVariant`, `TFormAction`, `TFormEntryOptions`, `ValueHelpInfo`, `ValueHelpScope`, `ResolvedValueHelp`, `ValueText`, `ValueLabel`, `ValueLabelArrangement`, `UiT`, `UiTexts`, `UiTextParams`, `UiTranslate`, `UserTextT`
 
 ## See also
 

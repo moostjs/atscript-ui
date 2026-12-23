@@ -222,11 +222,11 @@ text — see [Types compiled into the client](/guide/i18n#types-compiled-into-th
 ::: react
 
 ```tsx
-import { isObjectField } from "@atscript/ui";
 import {
   AsFieldScope,
   AsFieldShell,
   AsIterator,
+  isObjectField,
   useAsLocale,
   useAsModelTexts,
   useAsUnion,

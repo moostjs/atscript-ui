@@ -555,8 +555,12 @@ The component renders the fields inside with `<AsIterator>`, or with one
 `<AsField>` each:
 
 ```tsx
-import { isObjectField } from "@atscript/ui";
-import { AsFieldShell, AsIterator, type TAsComponentProps } from "@atscript/react-form";
+import {
+  AsFieldShell,
+  AsIterator,
+  isObjectField,
+  type TAsComponentProps,
+} from "@atscript/react-form";
 
 export function AddressCard(props: TAsComponentProps) {
   return (
