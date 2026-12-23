@@ -10,19 +10,22 @@ import {
   resetMetaCache,
   type ClientFactory,
   type FormDef,
+  type UiTranslate,
 } from "@atscript/ui";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   AsField,
   AsForm,
   AsFormRoot,
+  AsLocaleProvider,
+  createAsFormDef,
   useAsCustomField,
   useAsField,
   useAsForm,
   useAsFormDef,
   type TAsComponentProps,
 } from "../index";
-import { ArrayButtonsForm } from "./fixtures/forms.as";
+import { ArrayButtonsForm, TwoFieldsForm } from "./fixtures/forms.as";
 import { OrderAgain, OtherOrder } from "./fixtures/read-again-forms.as";
 import { submit, types } from "./form-helpers";
 import { button, click, control, field, render, type, unmountAll } from "./helpers";
@@ -323,4 +326,25 @@ describe("the same form with an input changed, and another form", () => {
     expect(errorsOf(container)).toEqual([]);
     expect(asked).toEqual(["/users", "/teams"]);
   });
+});
+
+it("the errors shown follow the app's locale, with nothing typed in between", async () => {
+  const german: Record<string, string> = { "First is required": "Erstes fehlt" };
+  const translate: UiTranslate = (id, _params, locale) =>
+    locale === "de" ? german[id] : undefined;
+  const { def, formData } = createAsFormDef(TwoFieldsForm);
+  const errors = { second: "First is required" };
+  const page = (locale: string) => (
+    <AsLocaleProvider locale={locale} translate={translate}>
+      <AsForm def={def} formData={formData} types={types} errors={errors} />
+    </AsLocaleProvider>
+  );
+  const { container, rerender } = await render(page("en"));
+  await submit(container.querySelector("form")!);
+  expect(errorsOf(container)).toEqual(["First is required", "First is required"]);
+  await rerender(page("de"));
+  // The second is the server's.
+  expect(errorsOf(container)).toEqual(["Erstes fehlt", "First is required"]);
+  await rerender(page("en"));
+  expect(errorsOf(container)).toEqual(["First is required", "First is required"]);
 });

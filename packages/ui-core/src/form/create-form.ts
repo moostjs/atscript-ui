@@ -824,11 +824,19 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     },
   );
 
+  // The app's texts are others: another locale, or those the server served for it. What the last
+  // submit said is worded anew; the live errors are by themselves.
+  const wording = computed(() => ({ any: t("REQUIRED") }));
+  function reword() {
+    const said = internalErrors.value;
+    if (Object.keys(said).length > 0) internalErrors.value = restate(said);
+  }
+
   function start(): () => void {
     started.value = true;
     const stops = [state.start(), defs.start(), records.start()];
     followLoaded(loadedValue());
-    stops.push(watch(loadedValue, followLoaded, { flush: "sync" }));
+    stops.push(watch(loadedValue, followLoaded, { flush: "sync" }), watch(wording, reword));
     if (tracker) stops.push(tracker.start());
     stops.push(ext.start());
     // A section the user closed over the same errors stays closed at a restart.

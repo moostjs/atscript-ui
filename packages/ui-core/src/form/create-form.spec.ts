@@ -1,5 +1,6 @@
 import {
   createFieldValidator,
+  createUiTexts,
   getUiTexts,
   type FormArrayFieldDef,
   type FormDef,
@@ -8,7 +9,7 @@ import {
   type FormTupleFieldDef,
 } from "@atscript/ui";
 import { describe, expect, it, vi } from "vitest";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import { BoxForm, OrderForm } from "../__tests__/fixtures/order-form.as";
 import type { Unit } from "../reactivity";
 import { createArrayField } from "./array-field";
@@ -246,5 +247,57 @@ describe("createForm", () => {
     tuple.start();
     expect(formData.value).toEqual({ size: [0, 0] });
     expect(change).toHaveBeenCalledOnce();
+  });
+});
+
+// WHY: the errors of a refused submit stayed in the last language until their fields were edited.
+describe("the errors of the last submit in another language", () => {
+  const locale = ref("en");
+  const german = createUiTexts({ locale: () => locale.value, dicts: shallowRef({}) });
+
+  function refused() {
+    locale.value = "en";
+    const { def, formData } = createAsFormDef(OrderForm);
+    const data = formData as OrderData;
+    data.value = { name: "", email: "no", lines: [] };
+    const errors = ref<Record<string, string>>({ lines: "Name is required" });
+    const form = createForm<OrderData>(
+      { def: () => def, formData: () => data, errors: () => errors.value },
+      { texts: german },
+    );
+    const name = fieldAt(form, root, defOf(def, "name"));
+    const email = fieldAt(form, root, defOf(def, "email"));
+    running([form, name, email]);
+    form.onSubmit();
+    return { data, form, name, email };
+  }
+
+  it("are read again, with the texts that arrive later too; those of the server stay", async () => {
+    const { form, name, email } = refused();
+    expect(name.error.value).toBe("Name is required");
+    german.merge("de", { "Name is required": "Name fehlt" });
+    locale.value = "de";
+    await nextTick();
+    expect(name.error.value).toBe("Name fehlt");
+    expect(form.internalErrors.value.name).toBe("Name fehlt");
+    const before = email.error.value;
+    german.merge("de", { [before!]: "Keine E-Mail" });
+    await nextTick();
+    expect(form.errors.value).toEqual({ lines: "Name is required" });
+    locale.value = "en";
+    await nextTick();
+    expect(name.error.value).toBe("Name is required");
+  });
+
+  it("a field edited since shows what is true now, and one of the app keeps its error", async () => {
+    const { data, form, name, email } = refused();
+    data.value.name = "Ada";
+    await nextTick();
+    form.setErrors({ email: "Taken" });
+    german.merge("de", { "Name is required": "Name fehlt" });
+    locale.value = "de";
+    await nextTick();
+    expect(name.error.value).toBeUndefined();
+    expect(email.error.value).toBe("Taken");
   });
 });
