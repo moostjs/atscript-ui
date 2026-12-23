@@ -467,8 +467,8 @@ client state.
 
 ### Doing it yourself
 
-The `token` of the workflow (`token` of `useWfForm()`, and the callback
-`onToken`, in a Vue template `@token`) is the low-level API the option
+The `token` of the workflow (`token` of `useWfForm()` in Vue and of
+`useWfFormState()` in React, and the callback `onToken`, in a Vue template `@token`) is the low-level API the option
 is built on. It reports every change of the token the next request
 sends:
 

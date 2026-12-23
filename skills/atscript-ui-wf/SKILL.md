@@ -4,7 +4,7 @@ description: >-
   Build HTTP round-trip multi-step workflow forms with `@atscript/vue-wf` (Vue)
   or `@atscript/react-wf` (React) on the client + `@atscript/moost-wf` (server).
   Use when working with `<AsWfForm>`, `<AsWfRoot>`, `useWfForm` or
-  `useWfFormContext`; when declaring server flows via `@Workflow` / `@Step` /
+  `useWfFormState`; when declaring server flows via `@Workflow` / `@Step` /
   `@WorkflowSchema` / `@WfInput` / `@WfAction` on top of `@moostjs/event-wf`;
   when calling `useAtscriptWf(Type)` inside step handlers; when serializing
   forms (`serializeFormSchema`) or passing context via `@wf.context.pass`; for

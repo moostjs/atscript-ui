@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   AsWfFinish,
   AsWfForm,
+  AsWfRoot,
+  useWfFinish,
   useWfForm,
+  useWfFormState,
+  type AsWfFormHandle,
   type AsWfFormOptionsProps,
   type AsWfFormProps,
   type WfFinished,
@@ -128,6 +132,40 @@ describe("<AsWfForm>", () => {
     container.querySelector("form")!.requestSubmit();
     await settle();
     expect(heard).toEqual(["token t1", "form", "submit", "finished", "token undefined"]);
+  });
+
+  // WHY: the finish of the run before was still there, and one that says the same is no other one.
+  it("a second run that ends as the first did goes to its target too", async () => {
+    const done = finish({
+      next: { trigger: "immediate", action: { type: "redirect", target: "/home" } },
+    });
+    const { fetch } = server(step(LoginForm), done, step(LoginForm), done, step(LoginForm));
+    const navigate = vi.fn();
+    const made = vi.fn<(wf: AsWfFormHandle) => void>();
+    function End() {
+      // A screen of the app's own that stays on the page.
+      useWfFinish({ payload: useWfFormState((state) => state.finishedPayload), navigate });
+      return null;
+    }
+    function Page() {
+      const wf = useWfForm({ path: "/wf", name: "login", fetch });
+      made(wf);
+      return (
+        <AsWfRoot wf={wf}>
+          <End />
+        </AsWfRoot>
+      );
+    }
+    await render(<Page />);
+    const wf = made.mock.calls[0]![0];
+    for (let runs = 1; runs <= 2; runs++) {
+      await wf.submit({});
+      await settle();
+      expect(navigate).toHaveBeenCalledTimes(runs);
+      await wf.restart();
+      await settle();
+      expect(wf.getState().finishedPayload).toBeNull();
+    }
   });
 
   it("has render props for the error and the parts of the finish", async () => {

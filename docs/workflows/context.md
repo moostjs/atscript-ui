@@ -175,11 +175,11 @@ Everything `<AsWfForm>` lets you render around the fields gets `formContext`:
 
 ### From `useWfForm()`
 
-It is `formContext` of the workflow, and `onForm` is called with it for each new
+It is `formContext` of `useWfFormState()`, and `onForm` is called with it for each new
 step:
 
 ```tsx
-import { useWfForm } from "@atscript/react-wf";
+import { useWfForm, useWfFormState } from "@atscript/react-wf";
 
 export function useLoginFlow() {
   const wf = useWfForm({
@@ -187,7 +187,8 @@ export function useLoginFlow() {
     name: "auth/login",
     onForm: (_def, context) => console.log("server context:", context),
   });
-  return { ...wf, email: wf.formContext.email as string | undefined };
+  const email = useWfFormState((state) => state.formContext.email as string | undefined, wf);
+  return { wf, email };
 }
 ```
 

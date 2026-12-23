@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import {
   exactTypesOf,
   refusedPropsOf,
+  unnamedReturnsOf,
   unnamedTypesOf,
   vueTypesOf,
   vueWordsOf,
@@ -31,4 +32,9 @@ it("every type the props and the hooks use can be imported", { timeout: 60_000 }
 
 it("every optional prop and option takes `undefined`", { timeout: 60_000 }, () => {
   expect(refusedPropsOf(new URL("../index.ts", import.meta.url))).toEqual([]);
+});
+
+it("what a hook returns has a name", { timeout: 60_000 }, () => {
+  const form = new URL("../../../react-form/src/index.ts", import.meta.url);
+  expect(unnamedReturnsOf(new URL("../index.ts", import.meta.url), [form])).toEqual([]);
 });

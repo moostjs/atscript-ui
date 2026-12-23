@@ -13,11 +13,12 @@ import {
 } from "@atscript/ui-core/wf";
 
 export interface UseWfFinishOptions {
-  /** `finishedPayload` of `useWfForm`. */
+  /** `finishedPayload` of `useWfFormState`. */
   payload: WfFinished | null;
   /**
-   * Goes to the target of a redirect: `navigate={(url) => navigate(url)}` with the `navigate` of
-   * your router. Left out, the browser loads the address.
+   * Your router, for a redirect to a page of the same origin: `navigate={(url) => navigate(url)}`
+   * gets the target as the server sent it. Any other target is loaded by the browser, and so is
+   * one this fails for.
    */
   navigate?: ((url: string) => void | Promise<void>) | undefined;
   /** An action runs: a redirect, a reload or a dismissal. */

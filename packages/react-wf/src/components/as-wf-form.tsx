@@ -4,19 +4,25 @@ import type { WfActionRequest, WfFinished, WfFormError } from "@atscript/ui-core
 import {
   useWfFocus,
   useWfFormContext,
+  useWfFormState,
+  type AsWfFormHandle,
+  type AsWfFormState,
   type UseWfFormOptions,
-  type UseWfFormReturn,
 } from "../hooks";
-import { AsWfRoot, type WfFormSource } from "./as-wf-root";
+import { AsWfRoot, type AsWfFormSource } from "./as-wf-root";
 import { AsWfFinish, type AsWfFinishProps } from "./defaults/as-wf-finish";
 
 /** What `renderWfError` gets. */
-export interface AsWfErrorState extends Pick<UseWfFormReturn, "retry" | "restart" | "expired"> {
+export interface AsWfErrorState extends Pick<AsWfFormHandle, "retry" | "restart"> {
   error: WfFormError;
+  expired: boolean;
 }
 
+/** A step's form; what the server passes on to it is its context. */
+type StepFormProps = AsFormProps<unknown, Record<string, unknown>>;
+
 interface AsWfFormViewProps extends Pick<
-  AsFormProps,
+  StepFormProps,
   | "types"
   | "components"
   | "firstValidation"
@@ -38,7 +44,10 @@ interface AsWfFormViewProps extends Pick<
   onFinishAction?: ((action: WfActionRequest) => void) | undefined;
   /** The user closed the finish screen. */
   onDismiss?: (() => void) | undefined;
-  /** Goes to the target of a redirect, with your router. Left out, the browser loads the address. */
+  /**
+   * Your router, for a redirect to a page of the same origin. Any other target is loaded by the
+   * browser, and so is one this fails for.
+   */
   navigate?: AsWfFinishProps["navigate"] | undefined;
   /** Instead of the spinner before the first step. */
   renderWfLoading?: (() => ReactNode) | undefined;
@@ -67,7 +76,7 @@ export interface AsWfFormOptionsProps extends AsWfFormViewProps, UseWfFormOption
 /** With `wf` the options are those of its `useWfForm`. */
 export type AsWfFormProps =
   | AsWfFormOptionsProps
-  | (AsWfFormViewProps & Extract<WfFormSource, { wf: UseWfFormReturn }>);
+  | (AsWfFormViewProps & Extract<AsWfFormSource, { wf: AsWfFormHandle }>);
 
 /**
  * A workflow, step by step: each step's form, the wait, a failure, and the end.
@@ -144,7 +153,7 @@ interface ScreensProps extends Pick<
   AsWfFormViewProps,
   "onSubmit" | "renderWfLoading" | "renderWfError"
 > {
-  form: Omit<StepProps, "wf" | "onSubmit">;
+  form: Omit<StepProps, "state" | "onSubmit">;
   renderWfFinished: NonNullable<AsWfFormViewProps["renderWfFinished"]>;
 }
 
@@ -155,9 +164,11 @@ function Screens({
   renderWfError,
   renderWfFinished,
 }: ScreensProps) {
-  const wf = useWfFormContext();
+  const { retry, restart } = useWfFormContext();
+  const state = useWfFormState();
   const screen = useWfFocus();
-  const { formDef, loading, error, finished, response, finishedPayload } = wf;
+  const { formDef, loading, error, expired, finished, response, finishedPayload } = state;
+  const failure = error && { error, retry, restart, expired };
   if (loading && !formDef) {
     return (
       <div className="as-wf-form-loading">
@@ -171,11 +182,9 @@ function Screens({
       </div>
     );
   }
-  if (error && !formDef) {
+  if (failure && !formDef) {
     return (
-      <div ref={screen}>
-        {renderWfError ? renderWfError(errorState(wf, error)) : <Failure wf={wf} error={error} />}
-      </div>
+      <div ref={screen}>{renderWfError ? renderWfError(failure) : <Failure {...failure} />}</div>
     );
   }
   if (finished) {
@@ -184,17 +193,11 @@ function Screens({
   if (!formDef) return null;
   return (
     <div ref={screen}>
-      {error &&
-        (renderWfError ? renderWfError(errorState(wf, error)) : <ErrorMessage error={error} />)}
-      <Step key={wf.formKey} {...form} wf={wf} onSubmit={onSubmit} />
+      {failure && (renderWfError ? renderWfError(failure) : <ErrorMessage error={failure.error} />)}
+      <Step key={state.formKey} {...form} state={state} onSubmit={onSubmit} />
     </div>
   );
 }
-
-const errorState = (
-  { retry, restart, expired }: UseWfFormReturn,
-  error: WfFormError,
-): AsWfErrorState => ({ error, retry, restart, expired });
 
 function ErrorMessage({ error }: { error: WfFormError }) {
   const { t } = useAsLocale();
@@ -206,36 +209,37 @@ function ErrorMessage({ error }: { error: WfFormError }) {
 }
 
 /** A failure without a step to go back to. */
-function Failure({ wf, error }: { wf: UseWfFormReturn; error: WfFormError }) {
+function Failure({ error, expired, retry }: AsWfErrorState) {
   const { t } = useAsLocale();
   return (
     <>
       <ErrorMessage error={error} />
       <div className="as-wf-finish-actions">
         {/* `retry` of an expired run starts over. */}
-        <button type="button" className="as-wf-finish-primary" onClick={() => void wf.retry()}>
-          {t(wf.expired ? "UI_WF_START_OVER" : "UI_RETRY")}
+        <button type="button" className="as-wf-finish-primary" onClick={() => void retry()}>
+          {t(expired ? "UI_WF_START_OVER" : "UI_RETRY")}
         </button>
       </div>
     </>
   );
 }
 
-type StepProps = Omit<AsFormProps, keyof UseWfFormOptions | "form" | "onSubmit"> & {
-  wf: UseWfFormReturn;
+type StepProps = Omit<StepFormProps, keyof UseWfFormOptions | "form" | "onSubmit"> & {
+  state: AsWfFormState;
   onSubmit?: ((data: unknown) => void) | undefined;
 };
 
-function Step({ wf, onSubmit, ...form }: StepProps) {
+function Step({ state, onSubmit, ...form }: StepProps) {
+  const wf = useWfFormContext();
   const act = (name: string, data: unknown) => void wf.dispatchAction(name, data);
   return (
     <AsForm
       {...form}
-      def={wf.formDef!}
-      formData={wf.formData!}
-      errors={wf.errors}
-      formContext={wf.formContext}
-      loading={wf.loading}
+      def={state.formDef!}
+      formData={state.formData!}
+      errors={state.errors}
+      formContext={state.formContext}
+      loading={state.loading}
       onSubmit={(data) => {
         onSubmit?.(data);
         void wf.submit(data);

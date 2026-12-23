@@ -47,39 +47,43 @@ type AsWfFormProps = {
   renderWfLoading?: () => ReactNode;
   renderWfError?: (state: AsWfErrorState) => ReactNode;
   renderWfFinished?: (state: { response: unknown; payload: WfFinished | null }) => ReactNode;
-} & (UseWfFormOptions | { wf: UseWfFormReturn });
+} & (UseWfFormOptions | { wf: AsWfFormHandle });
 
 interface AsWfErrorState {
   error: WfFormError;
   expired: boolean;
   retry: () => Promise<void>;
-  restart: UseWfFormReturn["restart"];
+  restart: AsWfFormHandle["restart"];
 }
 ```
 
 A workflow with our markup. Give it either the options of [`useWfForm`](#usewfform-options), or a `wf` that you made with it. The props of the form are those of [`<AsForm>`](/api/react-form#asform).
 
-| Prop               | What it does                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------------- |
-| `onSubmit`         | The user submitted a step. Its data goes out after this                                      |
-| `navigate`         | Goes to the target of a redirect with your router. Without it, the browser loads the address |
-| `onFinishAction`   | The finish screen runs an action: a redirect, a reload or a dismissal                        |
-| `onDismiss`        | The user closed the finish screen                                                            |
-| `renderWfLoading`  | In place of the spinner before the first step                                                |
-| `renderWfError`    | In place of the message of a failed request: above the step, or alone when there is no step  |
-| `renderWfFinished` | In place of the finish screen. An `<AsWfFinish>` in it gets its own `navigate` and callbacks |
+| Prop               | What it does                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `onSubmit`         | The user submitted a step. Its data goes out after this                                                                                                            |
+| `navigate`         | Your router, for a redirect to a page of the same origin. The browser loads any other target, and one this fails for: [Routing](/workflows/finish-screens#routing) |
+| `onFinishAction`   | The finish screen runs an action: a redirect, a reload or a dismissal                                                                                              |
+| `onDismiss`        | The user closed the finish screen                                                                                                                                  |
+| `renderWfLoading`  | In place of the spinner before the first step                                                                                                                      |
+| `renderWfError`    | In place of the message of a failed request: above the step, or alone when there is no step                                                                        |
+| `renderWfFinished` | In place of the finish screen. An `<AsWfFinish>` in it gets its own `navigate` and callbacks                                                                       |
 
 `AsWfFormOptionsProps` is the type for a component of yours that takes the options and hands them on.
 
 ### `AsWfRoot`
 
 ```typescript
-type AsWfRootProps = (UseWfFormOptions | { wf: UseWfFormReturn }) & {
-  children?: ReactNode | ((wf: UseWfFormReturn) => ReactNode);
+type AsWfRootProps = (UseWfFormOptions | { wf: AsWfFormHandle }) & {
+  children?: ReactNode | ((state: AsWfFormRenderState) => ReactNode);
 };
+/** What the form shows, and the form. */
+interface AsWfFormRenderState extends AsWfFormState {
+  wf: AsWfFormHandle;
+}
 ```
 
-A workflow without markup: [Markup of your own](/workflows/client#markup-of-your-own). What is inside reads it with [`useWfFormContext`](#usewfformcontext-select).
+A workflow without markup: [Markup of your own](/workflows/client#markup-of-your-own). What is inside reads it with [`useWfFormState`](#usewfformstate-select-wf) and acts on it with [`useWfFormContext`](#usewfformcontext).
 
 ### `AsWfFinish`
 
@@ -108,7 +112,7 @@ The finish screen: the message, the countdown and the buttons the server declare
 ### `useWfForm(options)` {#usewfform-options}
 
 ```typescript
-function useWfForm(options: UseWfFormOptions): UseWfFormReturn;
+function useWfForm(options: UseWfFormOptions): AsWfFormHandle;
 
 interface UseWfFormOptions {
   /** The endpoint of the workflows: `"/api/wf"`. */
@@ -148,14 +152,46 @@ interface UseWfFormOptions {
 }
 ```
 
-Runs a workflow for the component. The options can be another object at every render: the next request reads the new ones, and none starts another run. For another workflow, give the component another `key`. `tokenTransport`, `tokenName`, `wfidName`, `persistToken` and `persistTokenKey` are read once.
+Runs a workflow for the component, and returns its handle, the same object at every render. The options can be another object at every render: the next request reads the new ones, and none starts another run. For another workflow, give the component another `key`. `tokenTransport`, `tokenName`, `wfidName`, `persistToken` and `persistTokenKey` are read once.
 
 `onFinished` also comes for a pause that goes on elsewhere, such as in an email. The token options are explained in [Outlets & Resume](/workflows/outlets-resume), and what a router needs in [The address of the page](/workflows/client#the-address-of-the-page).
 
-### `UseWfFormReturn`
+### `AsWfFormHandle`
 
 ```typescript
-interface UseWfFormReturn {
+interface AsWfFormHandle {
+  start: (input?: Record<string, unknown>) => Promise<void>;
+  restart: (input?: Record<string, unknown>) => Promise<void>;
+  retry: () => Promise<void>;
+  submit: (data: unknown) => Promise<void>;
+  action: (name: string) => Promise<void>;
+  actionWithData: (name: string, data: unknown) => Promise<void>;
+  dispatchAction: (name: string, data?: unknown) => Promise<void>;
+  supportsAction: (name: string) => boolean;
+  getState: () => AsWfFormState;
+}
+```
+
+They can be called at any time, and `start`, `restart` and `retry` can be a handler as they are: `onClick={wf.restart}`. While rendering, read the form with [`useWfFormState`](#usewfformstate-select-wf).
+
+| Function                   | What it does                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `start`                    | Starts the workflow, or goes on with its run: [What `start()` sends](/workflows/client#what-start-sends)          |
+| `restart`                  | Starts over with a new run: [Expired runs](/workflows/client#expired-runs)                                        |
+| `retry`                    | Sends the last request again; the same as `restart` when the run is dead                                          |
+| `submit`                   | Submits the step                                                                                                  |
+| `dispatchAction`           | Runs an action of the step the way it is declared, with or without the form's data: [Actions](/workflows/actions) |
+| `action`, `actionWithData` | The two kinds by themselves                                                                                       |
+| `supportsAction`           | Whether the step declares the action. While rendering, the one of `useWfFormState`                                |
+| `getState`                 | What the form shows now, for an event handler                                                                     |
+
+### `useWfFormState(select?, wf?)` {#usewfformstate-select-wf}
+
+```typescript
+function useWfFormState(select?: undefined, wf?: AsWfFormHandle): AsWfFormState;
+function useWfFormState<R>(select: (state: AsWfFormState) => R, wf?: AsWfFormHandle): R;
+
+interface AsWfFormState {
   /** The step's form; `null` before the first answer and after the run. */
   readonly formDef: FormDef | null;
   /** The step's data, `{ value }`. The form edits it in place. */
@@ -178,38 +214,20 @@ interface UseWfFormReturn {
   readonly expired: boolean;
   /** The token the next request sends. `undefined` with cookie transport and after the run. */
   readonly token: string | undefined;
-
-  start: (input?: Record<string, unknown>) => Promise<void>;
-  restart: (input?: Record<string, unknown>) => Promise<void>;
-  retry: () => Promise<void>;
-  submit: (data: unknown) => Promise<void>;
-  action: (name: string) => Promise<void>;
-  actionWithData: (name: string, data: unknown) => Promise<void>;
-  dispatchAction: (name: string, data?: unknown) => Promise<void>;
-  supportsAction: (name: string) => boolean;
+  /** Whether the step declares the action: whether to show your button for it. */
+  readonly supportsAction: (name: string) => boolean;
 }
 ```
 
-The values are plain, and new after each change. The functions can be called at any time, and `start`, `restart` and `retry` can be a handler as they are: `onClick={wf.restart}`.
+What a workflow shows, as plain values. With `select`, the component renders again only when the selected value changes: `useWfFormState((state) => state.loading)`. `wf` is a handle; without it, the workflow around the component, inside `<AsWfForm>` or `<AsWfRoot>`.
 
-| Function                   | What it does                                                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `start`                    | Starts the workflow, or goes on with its run: [What `start()` sends](/workflows/client#what-start-sends)          |
-| `restart`                  | Starts over with a new run: [Expired runs](/workflows/client#expired-runs)                                        |
-| `retry`                    | Sends the last request again; the same as `restart` when the run is dead                                          |
-| `submit`                   | Submits the step                                                                                                  |
-| `dispatchAction`           | Runs an action of the step the way it is declared, with or without the form's data: [Actions](/workflows/actions) |
-| `action`, `actionWithData` | The two kinds by themselves                                                                                       |
-| `supportsAction`           | Whether the step declares the action: whether to show your button for it                                          |
-
-### `useWfFormContext(select?)` {#usewfformcontext-select}
+### `useWfFormContext()`
 
 ```typescript
-function useWfFormContext(): UseWfFormReturn;
-function useWfFormContext<R>(select: (wf: UseWfFormReturn) => R): R;
+function useWfFormContext(): AsWfFormHandle;
 ```
 
-The workflow around the component, inside `<AsWfForm>` or `<AsWfRoot>`. With `select`, the component renders again only when the selected value changes: `useWfFormContext((wf) => wf.loading)`.
+The handle of the workflow around the component.
 
 ### `useWfFocus()`
 
@@ -225,7 +243,7 @@ Keeps the keyboard focus in markup of your own: across a request, on to the firs
 function useWfFinish(options: UseWfFinishOptions): UseWfFinishReturn;
 
 interface UseWfFinishOptions {
-  /** `finishedPayload` of `useWfForm`. */
+  /** `finishedPayload` of `useWfFormState`. */
   payload: WfFinished | null;
   navigate?: (url: string) => void | Promise<void>;
   onAction?: (action: WfActionRequest) => void;

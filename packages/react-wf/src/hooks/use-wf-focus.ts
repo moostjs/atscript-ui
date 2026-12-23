@@ -2,7 +2,9 @@ import { useRef, type RefObject } from "react";
 import { useUnit } from "@atscript/react-form/reactivity";
 import { createBusyFocus } from "@atscript/ui-core/form";
 import { createWfErrorFocus } from "@atscript/ui-core/wf";
-import { useWfFormContext, useWfFormState } from "./use-wf-form";
+import { useRequiredContext } from "./context";
+import { coreOf } from "./form-handle";
+import { useWfFormState } from "./use-wf-form";
 
 /**
  * Keeps the keyboard focus in a workflow form of your own markup: across a request, on to the
@@ -11,8 +13,8 @@ import { useWfFormContext, useWfFormState } from "./use-wf-form";
  */
 export function useWfFocus<E extends HTMLElement = HTMLDivElement>(): RefObject<E | null> {
   const screen = useRef<E>(null);
-  const { session } = useWfFormState("useWfFocus");
-  const loading = useWfFormContext((wf) => wf.loading);
+  const { session } = coreOf(useRequiredContext("useWfFocus"));
+  const loading = useWfFormState((state) => state.loading);
   useUnit(
     (live: { loading: boolean }) => {
       const root = () => screen.current;

@@ -6,7 +6,14 @@ import {
   useAsTextInput,
   type FormFieldDef,
 } from "@atscript/react-form";
-import { AsWfRoot, useWfFinish, useWfFocus, useWfForm, useWfFormContext } from "@atscript/react-wf";
+import {
+  AsWfRoot,
+  useWfFinish,
+  useWfFocus,
+  useWfForm,
+  useWfFormContext,
+  useWfFormState,
+} from "@atscript/react-wf";
 import { useNavigate } from "react-router";
 import type { PageProps } from "../../app";
 
@@ -20,7 +27,7 @@ export default function Page({ search }: PageProps) {
 
 function Workflow({ name }: { name: string }) {
   const wf = useWfForm({ path: "/api/wf", name });
-  const { step } = wf.formContext;
+  const { step } = useWfFormState((state) => state.formContext, wf);
   return (
     <main style={{ maxWidth: "40em", margin: "2em auto", padding: "0 1em" }}>
       <h1>A workflow, with our own components</h1>
@@ -38,7 +45,8 @@ function Workflow({ name }: { name: string }) {
 }
 
 function Screen() {
-  const { formDef, formKey, loading, finished, error, expired, retry } = useWfFormContext();
+  const { retry } = useWfFormContext();
+  const { formDef, formKey, loading, finished, error, expired } = useWfFormState();
   const screen = useWfFocus();
   if (finished) return <Finish />;
   if (!formDef && !error) return <p>One moment…</p>;
@@ -58,13 +66,14 @@ function Screen() {
 
 function Step() {
   const wf = useWfFormContext();
-  const def = wf.formDef!;
+  const { formDef, formData, formContext, errors, loading } = useWfFormState();
+  const def = formDef!;
   const form = useAsForm({
     def,
-    formData: wf.formData!,
-    formContext: wf.formContext,
-    errors: wf.errors,
-    loading: wf.loading,
+    formData: formData!,
+    formContext,
+    errors,
+    loading,
     firstValidation: "on-submit",
     onSubmit: (data) => void wf.submit(data),
   });
@@ -75,7 +84,7 @@ function Step() {
           const Field = kinds[field.type];
           return Field && <Field key={field.path} field={field} />;
         })}
-        <button type="submit" disabled={wf.loading}>
+        <button type="submit" disabled={loading}>
           Next
         </button>
       </form>
@@ -84,7 +93,7 @@ function Step() {
 }
 
 function Finish() {
-  const { finishedPayload } = useWfFormContext();
+  const finishedPayload = useWfFormState((state) => state.finishedPayload);
   const navigate = useNavigate();
   const { message, primary, options, trigger, actionsRef } = useWfFinish({
     payload: finishedPayload,
