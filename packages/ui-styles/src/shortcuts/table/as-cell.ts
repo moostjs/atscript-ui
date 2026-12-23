@@ -1,4 +1,5 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
+import { popupLevel } from "../common/levels";
 
 export const asCellShortcuts = defineShortcuts({
   "as-cell-decimal": "text-right tabular-nums font-mono",
@@ -23,7 +24,6 @@ export const asCellShortcuts = defineShortcuts({
   "as-cell-json-trigger-glyph": "font-700",
   "as-cell-json-trigger-count": "text-current/50",
 
-  "as-cell-json-popup":
-    "scope-primary popup-card max-w-[40em] max-h-[24em] overflow-auto p-$m z-[100]",
+  "as-cell-json-popup": `scope-primary popup-card max-w-[40em] max-h-[24em] overflow-auto p-$m ${popupLevel}`,
   "as-cell-json-pre": "font-mono text-callout whitespace-pre m-0",
 });

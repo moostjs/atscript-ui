@@ -31,6 +31,9 @@ export interface CancelOrdersInput {
     @meta.label 'Reason'
     reason: 'customer-request' | 'payment-failed' | 'fraud' | 'out-of-stock' | 'other'
 
+    @meta.label 'Tell'
+    tell?: ('sales' | 'finance' | 'warehouse')[]
+
     @meta.label 'Notes'
     @ui.form.placeholder 'Optional context shown in the audit log'
     @ui.type 'textarea'

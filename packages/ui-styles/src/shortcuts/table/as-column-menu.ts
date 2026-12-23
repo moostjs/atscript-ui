@@ -1,8 +1,9 @@
 import { defineShortcuts, whenHover } from "vunor/theme";
+import { popupLevel } from "../common/levels";
 import { menuItemBase, menuItemHighlight, menuItemIconHl } from "./_shared";
 
 export const asColumnMenuShortcuts = defineShortcuts({
-  "as-column-menu-content": "scope-primary popup-card whitespace-nowrap py-$xs min-w-[14em]",
+  "as-column-menu-content": `scope-primary popup-card ${popupLevel} whitespace-nowrap py-$xs min-w-[14em]`,
   "as-column-menu-label":
     "px-$m pt-$s pb-$xs text-callout font-mono font-600 tracking-[0.14em] uppercase text-current/50",
   "as-column-menu-item": { "": menuItemBase, ...menuItemHighlight },

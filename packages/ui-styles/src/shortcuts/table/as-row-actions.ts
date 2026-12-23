@@ -1,4 +1,5 @@
 import { defineShortcuts } from "vunor/theme";
+import { popupLevel } from "../common/levels";
 import { buildActionMenuItemShortcuts, buildActionsIntentVariants } from "./_shared";
 
 /**
@@ -44,7 +45,7 @@ export const asRowActionsShortcuts = defineShortcuts({
   "as-row-actions-btn-icon": "text-[1.25em] shrink-0",
   "as-row-actions-btn-label": "text-callout",
   "as-row-actions-more": "",
-  "as-row-actions-menu": "scope-primary popup-card whitespace-nowrap py-$xs min-w-[12em]",
+  "as-row-actions-menu": `scope-primary popup-card ${popupLevel} whitespace-nowrap py-$xs min-w-[12em]`,
   ...buildActionMenuItemShortcuts("as-row-actions"),
   ...buildActionsIntentVariants("as-row-actions"),
 });

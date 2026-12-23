@@ -1,13 +1,14 @@
 import { whenCanHover, whenHover } from "vunor/theme";
+import { dialogLevel, overlayLevel } from "../common/levels";
 
-export const dialogOverlay = "fixed inset-0 bg-black/30 z-[100]";
+export const dialogOverlay = `fixed inset-0 bg-black/30 ${overlayLevel}`;
 
 // Mobile-first: edge-to-edge full-screen (no rounded corners / shadow / border).
 // At `sm` and above: centered, with chrome restored. Consumers add explicit
 // width / height utilities behind `sm:` so the desktop size is stable; the
 // mobile path uses the default `inset-0 size-full`.
 export const dialogBase =
-  "layer-0 fixed z-[101] flex flex-col outline-none " +
+  `layer-0 fixed ${dialogLevel} flex flex-col outline-none ` +
   "inset-0 size-full " +
   "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 " +
   "sm:rounded-r3 sm:shadow-popup sm:border-1";

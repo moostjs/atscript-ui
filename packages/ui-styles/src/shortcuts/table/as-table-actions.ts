@@ -1,4 +1,5 @@
 import { defineShortcuts } from "vunor/theme";
+import { popupLevel } from "../common/levels";
 import { buildActionMenuItemShortcuts, buildActionsIntentVariants } from "./_shared";
 
 /**
@@ -23,7 +24,7 @@ export const asTableActionsShortcuts = defineShortcuts({
   "as-table-actions-btn-icon": "text-[1.25em] shrink-0",
   "as-table-actions-btn-label": "text-body",
   "as-table-actions-more": "scope-neutral c8-chrome btn btn-square font-600 shrink-0",
-  "as-table-actions-menu": "scope-primary popup-card whitespace-nowrap py-$xs min-w-[14em]",
+  "as-table-actions-menu": `scope-primary popup-card ${popupLevel} whitespace-nowrap py-$xs min-w-[14em]`,
   ...buildActionMenuItemShortcuts("as-table-actions"),
   ...buildActionsIntentVariants("as-table-actions"),
 });
