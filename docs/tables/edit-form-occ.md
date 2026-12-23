@@ -97,11 +97,9 @@ of your own model stays a value the form validates and sends. See
 translated, so the form does not translate it a second time — see
 [Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
 
-`AsForm` iterates `def.fields[]` and the version prop is not among them,
-so no input is painted. But the version value still lives on the loaded
-row (`formData.value.version`), so when the user hits submit the PATCH
-body still carries it — exactly what the server needs to lift into
-`$cas`.
+The form has no input for the version then. Its value is still in the row the
+form holds, so it is sent with the update — which is how the server knows
+what the user has seen.
 
 `createTableDef` does the same thing on the table side: the version
 column never appears in column-picker dialogs, filter dialogs, or sort
@@ -141,8 +139,10 @@ more.
 
 ## Putting it together
 
-A complete edit-page wiring loads a row, builds the form def with
-`versionColumn`, and discriminates on `VersionMismatchError` at submit:
+An edit page loads the row and `/meta`, makes the form def, and looks for
+`VersionMismatchError` when it saves:
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -196,6 +196,74 @@ async function onSubmit(data: unknown) {
   />
 </template>
 ```
+
+:::
+
+::: react
+
+```tsx
+import { Client, VersionMismatchError } from "@atscript/db-client";
+import { AsForm, createDefaultTypes } from "@atscript/react-form";
+import { createFormDef, deserializeServedType, type FormDef } from "@atscript/ui";
+import { useEffect, useState } from "react";
+
+const types = createDefaultTypes();
+
+interface Loaded {
+  def: FormDef;
+  formData: { value: unknown };
+}
+
+async function load(client: Client, id: string | number): Promise<Loaded> {
+  const [meta, row] = await Promise.all([client.meta(), client.one(id as never)]);
+  return {
+    def: createFormDef(deserializeServedType(meta.type), {
+      mode: "edit",
+      versionColumn: meta.versionColumn,
+      metaFields: meta.fields,
+    }),
+    formData: { value: row },
+  };
+}
+
+/** Render it with `key={id}`: another record is another form. */
+export function EditPage({ url, id }: { url: string; id: string | number }) {
+  const [client] = useState(() => new Client(url));
+  const [loaded, setLoaded] = useState<Loaded>();
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    let current = true;
+    void load(client, id).then((next) => current && setLoaded(next));
+    return () => {
+      current = false;
+    };
+  }, [client, id]);
+
+  async function save(data: unknown) {
+    try {
+      await client.update(data as never);
+    } catch (reason) {
+      if (!(reason instanceof VersionMismatchError)) throw reason;
+      setError(
+        `Row changed since you opened the form ` +
+          `(current version: ${reason.currentVersion}). Reload to continue.`,
+      );
+    }
+  }
+
+  return (
+    <>
+      {error && <p role="alert">{error}</p>}
+      {loaded && (
+        <AsForm def={loaded.def} formData={loaded.formData} types={types} onSubmit={save} />
+      )}
+    </>
+  );
+}
+```
+
+:::
 
 The page is done after the save: it still holds the version it loaded, so a
 second save from it is answered as a mismatch. For a form that stays open, turn

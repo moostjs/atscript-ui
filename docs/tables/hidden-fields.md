@@ -11,6 +11,8 @@ local draft. The server rejects any query that names a field it does not
 expose to the caller. The table never sends one: it drops
 the parts it cannot use, keeps the rest, and tells you what it dropped.
 
+::: vue
+
 ```vue
 <AsTableRoot
   url="/api/db/tables/users"
@@ -18,14 +20,30 @@ the parts it cannot use, keeps the rest, and tells you what it dropped.
   :preset="{ url: '/api/db/_presets', tableKey: 'users' }"
   @fields-dropped="(r) => notify(`Not available to you: ${r.fields.join(', ')}`)"
 >
-  <AsTableActions>
-    <AsPresetPicker />
-  </AsTableActions>
+  <AsPresetPicker />
   <AsTable />
 </AsTableRoot>
 ```
 
-Nothing to configure: pruning is always on. The event is optional.
+:::
+
+::: react
+
+```tsx fragment
+<AsTableRoot
+  url="/api/db/tables/users"
+  {...urlQuery}
+  preset={{ url: "/api/db/_presets", tableKey: "users" }}
+  onFieldsDropped={({ fields }) => notify(`Not available to you: ${fields.join(", ")}`)}
+>
+  <AsPresetPicker />
+  <AsTable />
+</AsTableRoot>
+```
+
+:::
+
+Nothing to configure: this is always on. The listener is optional.
 
 ## Which fields a table can use
 
@@ -52,15 +70,15 @@ Everything below prunes against the column list the table built:
 Two writers are pruned when they apply, and each apply that drops
 something is reported:
 
-| Source                                                                                                                              | Report `source` |
-| ----------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| A preset: picker switch, reset, a snapshot passed to `state.preset.apply`, and the default preset with the local draft laid over it | `"preset"`      |
-| A restored URL (deep link, shared link, Back/Forward)                                                                               | `"url"`         |
+| Source                                                                                                                        | Report `source` |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| A preset: picker switch, reset, a snapshot passed to `preset.apply`, and the default preset with the local draft laid over it | `"preset"`      |
+| A restored URL (deep link, shared link, Back/Forward)                                                                         | `"url"`         |
 
 The default preset is applied only once `/meta` has loaded, so it is
 pruned like any other apply.
 
-Everything else writes the model directly: initial `v-model` values,
+Everything else writes the state directly: values your page passes,
 `setFieldFilter`, `addFilterField`, `setResidualFilters`. That state is
 kept as written, and the query leaves the unusable fields out. The
 column list and `<AsFilters>` already skip unknown paths. No report is
@@ -86,9 +104,9 @@ table state can send an unusable field, whoever wrote it.
 
 - The stored preset is never rewritten on apply. An admin who wrote it
   keeps every field; each role sees the part it can use.
-- `state.preset.activeSnapshot` is the pruned snapshot, so a preset
+- `preset.activeSnapshot` of the state is the pruned snapshot, so a preset
   applied without its hidden fields is **not** dirty.
-- `state.preset.droppedFields` holds the report while that preset stays
+- `preset.droppedFields` holds the report while that preset stays
   active. `<AsPresetPicker>` shows a quiet note in its menu: "Some fields
   in this preset aren't available to you."
 - **Save** (overwrite, owner only) adds the hidden entries back: hidden
@@ -107,13 +125,12 @@ table state can send an unusable field, whoever wrote it.
   bare `field=value` on an unknown field is dropped silently: without the
   table definition it reads the same as a flag of the host page.
 - A URL piece that mixes a usable field with an unusable one is reported
-  here, not as [`@unsupported-filter`](/tables/url-state#links-the-filter-model-cannot-hold).
-  That event is for a piece the filter model cannot express.
+  here, not with the [links the filter model cannot hold](/tables/url-state#links-the-filter-model-cannot-hold).
 
 ## The report
 
-`@fields-dropped` (renderless: `useTable({ onFieldsDropped })`) fires once
-per apply, only when something was dropped:
+`@fields-dropped` in Vue and `onFieldsDropped` in React tell you once for each
+apply that dropped something:
 
 | Field          | Holds                                                                     |
 | -------------- | ------------------------------------------------------------------------- |
@@ -130,16 +147,16 @@ With no listener, each report is a `console.warn` in development builds.
 
 ## `forceFilters` and `forceSorters`
 
-`:force-filters` and `:force-sorters` are **not** pruned. The app wrote
+`forceFilters` and `forceSorters` are **not** pruned. The app wrote
 them to narrow the view on purpose, and dropping one silently would widen
 it. Keep them to fields every role can read, or make them depend on the
 role.
 
 ## Do / Don't
 
-- **Do** bind `@fields-dropped` where roles differ, and show `fields` as
+- **Do** listen to the report where roles differ, and show `fields` as
   a toast or an inline note.
-- **Do** keep system presets (`:preset.systemPresets`) on fields every
+- **Do** keep system presets (`systemPresets` of `preset`) on fields every
   role reads. A hidden field there degrades cleanly, but every such role
   then sees the note on its default view.
 - **Don't** treat the report as an error. It means the table did the
@@ -147,9 +164,9 @@ role.
 - **Don't** rely on pruning to hide data. The server's field projection
   is what hides it; pruning only keeps the client from asking for it.
 
-## Framework-agnostic helpers
+## The functions behind it {#framework-agnostic-helpers}
 
-`@atscript/ui-table` exports the pure pieces for custom renderers:
+`@atscript/ui-table` has them for code of your own:
 `prunePresetSnapshot`, `pruneResidualFilters`, `restoreDroppedEntries`
 and the `KnownFields` / `DroppedFields` types. `decomposeUniqueryFilter`
 and `urlQueryStringToState` return pieces on unknown fields as `unknown`

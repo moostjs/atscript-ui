@@ -21,10 +21,32 @@ Three scopes:
 | `rows`  | toolbar (bulk button) | selected rows    |
 | `table` | toolbar               | the table itself |
 
-Row actions render through `<AsRowActions>` — a single button when
-the row has exactly one action, a `…` dropdown when it has more.
-Table and bulk actions render through `<AsTableActions>` in the
-toolbar.
+The actions of a row are in a column of their own (`rowActionsColumn` of
+`<AsTable>`) — a single button when the row has exactly one action, a `…`
+dropdown when it has more. `<AsTableActions>` in your toolbar has those of
+the table and of the selection:
+
+::: vue
+
+```vue
+<AsTableRoot url="/api/db/tables/orders">
+  <AsTableActions />
+  <AsTable select="multi" row-actions-column="last" />
+</AsTableRoot>
+```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsTableRoot url="/api/db/tables/orders">
+  <AsTableActions />
+  <AsTable select="multi" rowActionsColumn="last" />
+</AsTableRoot>
+```
+
+:::
 
 Declaration lives on the server — `@atscript/moost-db`'s `@DbAction`
 decorator on the table's controller. The level is **inferred** from
@@ -89,56 +111,137 @@ async refund(@DbActionID() id: { id: string }, @InputForm(RefundInput) input: Re
 }
 ```
 
-When the user invokes `refund`, the table loads its form schema
-(`state.actionForm`) and opens `<AsActionFormDialog>`, which renders
-it through `<AsForm>` (from `@atscript/vue-form`) and submits with the
-form data wrapped as `{ input: ... }`. The dialog is mounted lazily —
-only when an action with `@InputForm` is detected on the table.
+When the user runs `refund`, the table loads that form and shows it in a
+dialog. The fields are those of your forms: `@ui.form.*` annotations work, and
+`formTypes` / `formComponents` of `<AsTableRoot>` replace the components
+([field types](/forms/field-types)).
 
 The dialog stays open while the action runs and closes when it succeeds.
 When the server refuses the input, the dialog keeps what the user typed and
 shows why: field errors on their fields, any other message at the top of the
 form. The user corrects the input and submits again.
 
-To replace the dialog, swap `controls.actionFormDialog` (Tier 2): yours
-renders `state.actionForm` — loading, error, form, title, submit text, and
-`busy` / `errors` of the submitted run —
-and answers with `state.acceptActionForm(input)` /
-`state.dismissActionForm()`. See [Action form](/api/vue-table#action-form).
+To replace the dialog, give yours as `actionFormDialog` of the
+[`controls`](/tables/customization#controls-map-controls):
+
+::: vue
+
+It renders `state.actionForm` — loading, error, form, title, submit text, and
+`busy` / `errors` of the submitted run — and answers with
+`state.acceptActionForm(input)` / `state.dismissActionForm()`. See
+[Action form](/api/vue-table#action-form).
+
+:::
+
+::: react
+
+```tsx
+import { AsForm, createDefaultTypes } from "@atscript/react-form";
+import { useAsActionForm } from "@atscript/react-table";
+import { Modal } from "./Modal";
+
+const types = createDefaultTypes();
+
+export function MyActionForm() {
+  const { form, open, submit, dismiss, release } = useAsActionForm();
+  if (!open || !form) return null;
+  const cancel = () => {
+    dismiss();
+    release();
+  };
+  return (
+    <Modal label={form.title} onCancel={cancel}>
+      <h2>{form.title}</h2>
+      {form.error && <p role="alert">{form.error}</p>}
+      {form.def && form.data && (
+        <AsForm
+          def={form.def}
+          formData={form.data}
+          errors={form.errors}
+          types={types}
+          onSubmit={submit}
+        />
+      )}
+      <button onClick={cancel}>Cancel</button>
+    </Modal>
+  );
+}
+```
+
+`Modal` is a component of yours around `<dialog>`: [Dialogs of your own](/tables/own-ui-react#dialogs-of-your-own) has one.
+
+`form` has the loaded form with its `title`, `submitText`, and `busy` and
+`errors` of the submitted run.
+
+:::
 
 ## Selection
 
-`state.selectedRows` is a `ShallowRef<unknown[]>` — the selected rows, or
-what `:row-value-fn` returns for them. The selection
-mode is set on `<AsTable :select="...">`:
+`select` of `<AsTable>` says how rows are selected:
 
-- `"none"` (default) — no checkboxes; row clicks fire the default action.
-- `"single"` — radio-style: row clicks replace the selection with that row.
-- `"multi"` — checkbox column; clicks toggle selection.
+- `"none"` (default) — not at all.
+- `"single"` — a click on a row selects it, and only it.
+- `"multi"` — a column with checkboxes; clicks toggle.
+
+`selectedRows` of the state is the list of what is selected: `rowValueFn` of
+each row. Without it that is the row object itself. Give the table one that
+returns a key, when the selection should outlive the rows it was made on:
+
+::: vue
 
 ```vue
-<AsTable :select="select" :row-delete="canDeleteRows" />
+<AsTableRoot
+  v-model:selected-rows="ids"
+  url="/api/db/tables/orders"
+  :row-value-fn="(row) => row.id"
+>
+  <AsTable select="multi" />
+</AsTableRoot>
 ```
 
-`canDeleteRows` is a boolean (or `RowDeleteOpt`) — when true, the
-table synthesises a `__remove` row action with a confirm prompt.
+:::
 
-`state.selectedCount` is a computed for badge counts.
-To act on every row matching the filter, not only the loaded ones, see
-[Select All Matching Rows](/tables/select-all-matching).
-`state.isPkSelected(pk)` is the O(1) "is this row selected"
-predicate used internally by the checkbox cell.
+::: react
 
-Each row's selection control is a real `role="checkbox"` with
-`aria-checked`, an accessible name (`"Select row"`) and a Space
-keyboard toggle.
+```tsx fragment
+const [ids, setIds] = useState<unknown[]>([]);
+
+<AsTableRoot
+  url="/api/db/tables/orders"
+  rowValueFn={(row) => row.id}
+  selectedRows={ids}
+  onSelectedRowsChange={setIds}
+>
+  <AsTable select="multi" />
+</AsTableRoot>;
+```
+
+:::
+
+`selectionPersistence` says what a new query does to the selection:
+
+| Value              | After a new query                              |
+| ------------------ | ---------------------------------------------- |
+| `"trim"` (default) | Rows that are loaded again stay selected       |
+| `"clear"`          | Nothing is selected                            |
+| `"persist"`        | Everything stays selected, also on other pages |
+
+`selectedCount` of the state is the number to show, and `isPkSelected(key)`
+says whether one is selected. To act on every row matching the filter, not only
+the loaded ones, see [Select All Matching Rows](/tables/select-all-matching).
+
+`rowDelete` of `<AsTable>` adds an action that deletes a row, with a question
+before it, when the server lets the user delete. It is `true`, or an object
+with its label, icon and question.
 
 ### Per-row selectability
 
-`:row-selectable` decides, per row, whether it may be selected at
+`rowSelectable` decides, per row, whether it may be selected at
 all. Return `false`, or a string — the string becomes the disabled
 reason, surfaced on the control as `title` and inside its accessible
 name.
+
+::: vue
 
 ```vue
 <AsTable
@@ -147,9 +250,21 @@ name.
 />
 ```
 
-The predicate gates every path: row click, the Space/Enter toggle,
-and the header select-all. It is enforced by the selection model, so
-`<AsWindowTable>` honours it exactly as `<AsTable>` does. An
+:::
+
+::: react
+
+```tsx fragment
+<AsTable
+  select="multi"
+  rowSelectable={(row) => (row.archived ? "Archived rows cannot be picked" : true)}
+/>
+```
+
+:::
+
+It holds for every way to select: a click, Space and Enter, and the checkbox
+in the header, in `<AsWindowTable>` as in `<AsTable>`. An
 ineligible row renders `aria-disabled="true"` on its control and
 `data-selectable="false"` on the `<tr>`, and it is excluded from the
 select-all count — so the header checkbox reads fully checked once
@@ -175,41 +290,54 @@ selection:
 | `all` (checked)        | every eligible loaded row is selected  | removes the eligible loaded rows; picks elsewhere stay |
 
 A pick on another page (with
-[`selectionPersistence: 'persist'`](/api/vue-table#usetableselection-state-opts)) survives both
+`selectionPersistence` `"persist"`) survives both
 directions, and does not move the header off `none`. To empty the
-selection for real, call `state.clearSelection()`.
+selection for real, call `clearSelection()`.
 
 `<AsWindowTable>` renders the header checkbox only once **every** row
 of the dataset is loaded; it then behaves as above over all rows. While
 part of the dataset is unloaded there is no select-all control —
 selecting whatever blocks happen to be cached would pick rows the user
-never saw. Render your own count and clear action there through the
-`#header-__select` slot (below).
+never saw. Put a count and a clear button of your own there
+([below](#custom-selection-controls)).
 
-`state.selectAll(rows)` / `state.deselectAll(rows)` are the same
-operations for your own controls: they add or remove the eligible
-rows' keys and leave every other key alone; `state.toggleAll(rows)` is
-the header's click over `rows`.
+`selectAll(rows)` and `deselectAll(rows)` of the table do the same for
+controls of yours: they add or remove the eligible rows and leave every other
+one alone. `toggleAll(rows)` is the click on the header.
 
 ### Row click vs. checkbox
 
 By default a click anywhere on a row toggles it. With
-`select-on="control"` only the row's checkbox toggles; a row click just
-moves the active row (and still emits `row-click`), which suits rows
-the user clicks to inspect.
+`selectOn` set to `"control"` only the row's checkbox toggles; a click just
+makes the row the active one (and is still reported as a row click), which
+suits rows the user clicks to inspect.
+
+::: vue
 
 ```vue
-<AsTable select="multi" select-on="control" />
+<AsTable select="multi" select-on="control" @row-click="(row) => inspect(row)" />
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsTable select="multi" selectOn="control" onRowClick={(row) => inspect(row)} />
+```
+
+:::
 
 By keyboard Space toggles the active row, in both modes, and on a
 focused checkbox that row. Enter does what a click on the row is for: it
-toggles the active row by default, and with `select-on="control"` runs its
+toggles the active row by default, and with `selectOn` `"control"` runs its
 [main action](#row-level-default-action), as a double-click does (with no
-main action it toggles). A click on the checkbox in `control` mode does not
-emit `row-click` and does not trigger the double-click main action.
+main action it toggles). A click on the checkbox is then no click on the row,
+and no part of a double click.
 
 ### Custom selection controls
+
+::: vue
 
 The selection column is addressed like a pseudo-column named
 `__select` (as `__actions` is for row actions), on both `<AsTable>`
@@ -250,24 +378,68 @@ and `<AsWindowTable>`.
 - The slot replaces the default control's accessibility too — give
   yours a checkbox role, `aria-checked` and a name.
 
+:::
+
+::: react
+
+`renderSelectCell` and `renderSelectHeader` of `<AsTable>` and
+`<AsWindowTable>` are in place of the checkboxes:
+
+```tsx fragment
+<AsTable
+  select="multi"
+  selectOn="control"
+  renderSelectHeader={({ state, toggle, selectedCount }) =>
+    state ? (
+      <MyCheckbox
+        checked={state === "all"}
+        indeterminate={state === "some"}
+        aria-label="Select all rows"
+        onChange={toggle}
+      />
+    ) : (
+      selectedCount > 0 && <span>{selectedCount}</span>
+    )
+  }
+  renderSelectCell={({ selected, selectable, reason, toggle }) => (
+    <MyCheckbox
+      checked={selected}
+      disabled={!selectable}
+      title={reason}
+      aria-label="Select row"
+      onChange={toggle}
+    />
+  )}
+/>
+```
+
+| Prop                 | Gets                                                                                                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `renderSelectHeader` | `state` — `"none"`, `"some"` or `"all"`, `undefined` when there is nothing to select all of; `toggle()`; `selectedCount`; `mode`, `canSelectAllMatching`, `selectAllMatching()` for [all matching rows](/tables/select-all-matching) |
+| `renderSelectCell`   | `row`; `index` (in `<AsWindowTable>` the place in all rows); `selected`; `selectable` and `reason` of `rowSelectable`; `toggle()`                                                                                                    |
+
+- With `selectOn` `"row"`, the default, a click on your control is a click on
+  the row too, which would toggle it back: stop its propagation.
+- Your control is in place of ours for a screen reader too: give it a name,
+  and a checkbox role if it is no `<input>`.
+
+:::
+
 ### Announcing a running action
 
-While `state.actions.invoke` is in flight, the `<AsTableActions>`
-trigger for that action carries `aria-busy="true"` and its accessible
-name gains a `", running"` suffix (the visible label never changes).
-The toolbar also renders one screen-reader-only polite live region
-that announces `"<label>, running"` on start and
-`"<label> finished"` / `"<label> failed"` on settle — it lives
-outside the default slot, so a custom toolbar keeps the
-announcements. The wording comes from the texts `UI_ACTION_RUNNING`,
-`UI_ACTION_FINISHED` and `UI_ACTION_FAILED`
+While an action runs, its button in `<AsTableActions>` has
+`aria-busy="true"`, and its accessible name says that it is running. A
+screen reader also hears when it starts and when it has finished or failed,
+with buttons of your own inside `<AsTableActions>` too. The words are the
+texts `UI_ACTION_RUNNING`, `UI_ACTION_FINISHED` and `UI_ACTION_FAILED`
 ([Language & Translations](/guide/i18n)).
 
 ## Custom action triggers
 
-A custom action button — your own row-actions cell, toolbar or menu —
-runs an action with `state.actions.trigger(action, opts)`: the sequence
-every stock surface runs.
+A button of your own — in a cell, a toolbar, a menu — runs an action with
+`trigger`, as ours do.
+
+::: vue
 
 ```ts
 import { useTableContext } from "@atscript/vue-table";
@@ -281,19 +453,56 @@ await state.actions.trigger(action, { row, event });
 await state.actions.trigger(action);
 ```
 
+:::
+
+::: react
+
+In a toolbar, `useAsTableActions()` has the actions for what is selected now,
+and in a cell `useAsRowActions({ row })` those of the row:
+
+```tsx
+import { useAsTableActions } from "@atscript/react-table";
+
+export function Actions() {
+  const { resolved, trigger, isRunning } = useAsTableActions();
+  const { defaultAction, otherActions } = resolved;
+  const actions = defaultAction ? [defaultAction, ...otherActions] : otherActions;
+  return actions.map((action) => (
+    <button
+      key={action.name}
+      disabled={!!action.disabledReason || isRunning(action)}
+      title={action.disabledReason}
+      onClick={(event) => void trigger(action, event.nativeEvent)}
+    >
+      {action.label}
+    </button>
+  ));
+}
+```
+
+Everywhere else there is `trigger` of the table:
+
+```ts fragment
+// A row's action: its identifier is built from the row.
+await table.actions.trigger(action, { row, event: event.nativeEvent });
+// Without options: the current selection.
+await table.actions.trigger(action);
+```
+
+:::
+
 1. A disabled action (`disabledReason`) does nothing.
 2. A query `target` — a select-all-matching selection: the matching rows
    are counted, and the count is confirmed — see
    [Select All Matching Rows](/tables/select-all-matching). An action
    without a query target is refused it; a table action ignores it and
    runs on the table.
-3. An action with an `inputForm` opens its input form
-   (`state.actionForm`); the form is its confirmation.
-4. Any other asks its `promptText` through `state.prompt` — `$1` is the
-   first row as the action dialog names it (`state.identifierText`: its
+3. An action with an `inputForm` opens its input form; the form is its
+   confirmation.
+4. Any other asks its `promptText`, if it has one — `$1` is the first row (its
    key, with the label the table's rows declare —
    [`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label)),
-   `$N` the row count; none, no question.
+   `$N` the row count.
 5. It then runs (`invoke`) and `trigger` resolves with the
    `ActionResult` — `undefined` when cancelled or refused. An input form
    stays open until the run succeeds.
@@ -306,14 +515,18 @@ What it acts on: `ids` (identifiers, built from
 action called with none of `row` / `ids` / `target` — the current
 selection: a query selection's `target`, or the selected rows' `ids` (and
 the `row` when exactly one is selected). A client-only `extra` action's
-`onInvoke(row, pk)` gets the `row`. `<AsRowActions>`, `<AsTableActions>`
-(its default slot's `invoke`) and Enter / double-click all go through
-`trigger`. A custom toolbar choosing which actions to offer gates the bulk
+`onInvoke(row, pk)` gets the `row`.
+
+::: vue
+
+A toolbar of your own that chooses which actions to offer gates the bulk
 ones with `applyRowsGate(buckets, state.selectedRowObjects.value)` (and
 `queryTargetGate(count)` under a query selection), as `<AsTableActions>`
 does.
 
-`state.actions.href(action, { row })` (or `{ ids }`) is the action's
+:::
+
+`actions.href(action, { row })` (or `{ ids }`) is the action's
 link: a [navigate action](#navigate-actions)'s `value` with `$1` filled,
 or a client-only action's `href(row)`, mapped through `resolveHref`;
 `undefined` for any other action, one with an input form, and a disabled
@@ -323,24 +536,23 @@ middle-click runs `trigger(action, { row, newTab: true })` — confirm,
 then the link in a new tab (never on a query `target`: a link carries no
 query).
 
-**DON'T** call `state.actions.invoke` from a button: it asks nothing —
+**DON'T** call `actions.invoke` from a button: it asks nothing —
 no confirm, no input form — and does not refuse a disabled action.
 
 ## Programmatic invocation
 
-`state.actions.invoke(action, pk?, opts?)` runs any action as is —
+`actions.invoke(action, pk?, opts?)` runs any action as is —
 no question, no input form, no disabled check:
+
+::: vue
 
 ```ts
 import { useTableActions } from "@atscript/vue-table";
 
 const actions = useTableActions();
 
-// Per-row
+// One row; for more, a list of such objects.
 const result = await actions.invoke(action, { id: "order-123" });
-
-// Bulk
-const result = await actions.invoke(action, [{ id: "order-1" }, { id: "order-2" }]);
 
 if (result.ok) {
   // result.kind: 'backend' | 'navigate' | 'custom' | 'remove'
@@ -349,58 +561,105 @@ if (result.ok) {
 }
 ```
 
-`pk` is always an identifier **object** (or array of objects),
-never a bare scalar. This is per `@atscript/db-client`'s invariant
-#11 — even a single-PK table sends `{ id: "..." }`.
+:::
 
-`InvokeOpts.input` carries the `@InputForm` payload for actions
-that have one; `InvokeOpts.suppressRefresh` skips the post-success
-re-query for this one call; `InvokeOpts.event` bridges to the
-`<AsTableRoot @action>` emit.
-
-The result is a discriminated union — it never throws. Toast / log
-based on `result.ok` and `result.kind`.
-
-## The `@action` emit
-
-`<AsTableRoot @action="onAction">` fires after every action result.
-This is where apps wire **custom processors** — actions whose
-`processor === 'custom'` skip the server entirely and dispatch to
-client code:
+::: react
 
 ```ts
-function onAction(action: TVueTableActionInfo, ids: unknown[], result: ActionResult) {
-  if (action.processor === "custom" && action.name === "export-csv") {
-    void downloadCsv(apiPath, ids);
-    return;
+import type { AsTableHandle, TTableActionInfo } from "@atscript/react-table";
+
+async function run(table: AsTableHandle, action: TTableActionInfo) {
+  // One row; for more, a list of such objects.
+  const result = await table.actions.invoke(action, { id: "order-123" });
+  if (result.ok) {
+    // result.kind: 'backend' | 'navigate' | 'custom' | 'remove'
+  } else {
+    // result.kind === 'error', result.error: ClientError | Error
   }
-  if (!result.ok) {
-    pushToast(false, `${action.label} failed: ${result.error.message}`);
-    return;
-  }
-  if (result.kind === "remove") {
-    const removed = (result.data as { deletedCount?: number })?.deletedCount ?? 1;
-    pushToast(true, `Deleted ${removed} row(s).`);
-  }
-  // ...
 }
 ```
 
-For **CSV export**, reach for the native
-[`useTableExport()`](/tables/export) hook instead — it reuses the
-table's live query, its visible column order and its cell-value
-resolution, and pages through every matching row. The custom-action
-route above stays the right answer when the export must run server-side
-(a signed URL, a heavy report job): declare the action as
-`processor: 'custom'` on the `.as`, then match it by name in the
-`@action` handler.
+:::
 
-::: warning Native new-tab navigations are silent to `@action`
-When a [navigate action](#navigate-actions) is opened in a new tab
-(middle-click, cmd/ctrl+click), the browser owns the navigation — it
-does **not** call `invoke` and does **not** fire `@action`. Only a
-plain left click on a navigate action routes in-SPA and emits (with
-`kind: 'navigate'`). Don't hang new-tab side effects off `@action`.
+`pk` is always an identifier **object** (or array of objects),
+never a bare scalar: also a table with one key takes `{ id: "..." }`.
+
+`opts.input` is the input of an action with a form, `opts.suppressRefresh`
+keeps the table from asking for its rows afterwards, and `opts.event` is handed
+on to your [listener](#the-action-emit). It never throws: what went wrong is in
+the result.
+
+## When an action has run {#the-action-emit}
+
+`<AsTableRoot>` tells you of the result of every action: with the `@action`
+event in Vue, `onAction` in React. This is also where the **custom** ones run,
+those with the `processor` `'custom'`, for which the server is not asked:
+
+::: vue
+
+```vue
+<script setup lang="ts">
+import { AsTable, AsTableRoot } from "@atscript/vue-table";
+import type { ActionResult, TVueTableActionInfo } from "@atscript/vue-table";
+import { printLabels } from "./labels";
+import { toast } from "./toast";
+
+function onAction(action: TVueTableActionInfo, ids: unknown[], result: ActionResult) {
+  if (!result.ok) {
+    toast(`${action.label} failed: ${result.error.message}`);
+  } else if (action.processor === "custom" && action.name === "print-labels") {
+    printLabels(ids);
+  } else if (result.kind === "remove") {
+    toast("Deleted.");
+  }
+}
+</script>
+
+<template>
+  <AsTableRoot url="/api/db/tables/orders" @action="onAction">
+    <AsTable row-actions-column="last" />
+  </AsTableRoot>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+import { AsTable, AsTableRoot } from "@atscript/react-table";
+import type { ActionResult, TTableActionInfo } from "@atscript/react-table";
+import { printLabels } from "./labels";
+import { toast } from "./toast";
+
+function onAction(action: TTableActionInfo, ids: unknown[], result: ActionResult) {
+  if (!result.ok) {
+    toast(`${action.label} failed: ${result.error.message}`);
+  } else if (action.processor === "custom" && action.name === "print-labels") {
+    printLabels(ids);
+  } else if (result.kind === "remove") {
+    toast("Deleted.");
+  }
+}
+
+export const Orders = () => (
+  <AsTableRoot url="/api/db/tables/orders" onAction={onAction}>
+    <AsTable rowActionsColumn="last" />
+  </AsTableRoot>
+);
+```
+
+:::
+
+For a **CSV export** there is [`useTableExport()`](/tables/export): it uses
+the table's own query, column order and texts, and reads every matching row.
+A custom action is for an export that must run on the server (a signed URL, a
+heavy report).
+
+::: warning A link opened in a new tab is not reported
+When the user opens a [navigate action](#navigate-actions) in a new tab
+(middle-click, cmd/ctrl+click), the browser does it, and you are not told.
+Only a plain click on one is reported, with `kind: 'navigate'`.
 :::
 
 ## Navigate actions
@@ -440,106 +699,111 @@ A row with no identifiable primary key (empty `preferredId`) yields no
 href and the action falls back to a `<button>`. Confirmable navigate
 actions and `@InputForm` navigate actions also stay buttons.
 
-The signature of the render-time helper —
-[`navigateHrefFor`](/api/ui#navigate-action-hrefs) — is exported from
-`@atscript/ui` for consumers building their own action chrome.
+[`navigateHrefFor`](/api/ui#navigate-action-hrefs) of `@atscript/ui` makes
+such an address without a table.
 
 ### Click semantics
 
-| Gesture on a linkable navigate action        | What happens                                                                                                                                                   |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Plain left click (no modifier key)           | `preventDefault()` → routed through the normal invoke path. SPA routing runs via the client's `navigate` hook **and** `@action` fires with `kind: 'navigate'`. |
-| Middle click / cmd(ctrl)+click / right click | Native browser behaviour (new tab, copy link, …). No `invoke`, **no `@action` emit** — the current tab's state is unchanged.                                   |
+| Gesture                                      | What happens                                                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Plain left click                             | The `navigate` hook of the client goes there, and you are told of the action with `kind: 'navigate'`. |
+| Middle click / cmd(ctrl)+click / right click | What the browser does with any link (new tab, copy link, …). You are not told.                        |
 
 Confirmable navigate actions (those with a confirm prompt) stay
 `<button>`s, because a confirm dialog can't guard a native anchor
 navigation. On them a middle-click / cmd+click runs the **same
 confirmation**, then on accept opens the target in a new tab via
-`window.open(href, "_blank", "noopener,noreferrer")` — still no invoke,
-no emit. A plain left click confirms, then invokes.
+`window.open(href, "_blank", "noopener,noreferrer")` — still without telling
+you. A plain left click confirms, then goes there.
 
-### DOs and DON'Ts
+### Connecting your router {#wiring-vue-router-both-halves}
 
-- **DO** treat a plain left click as the only navigate gesture that
-  reaches your app — SPA routing and `@action` both run there.
-- **DON'T** rely on `@action` to observe new-tab navigations. Modified
-  and middle clicks are native and silent to the emit; put nothing on
-  `@action` that a new-tab open must trigger.
-- **DO** set `resolveHref` when your app is served under a router base
-  path (see below); root-hosted apps need nothing.
+It has two halves, and an app with a router needs **both**:
 
-### `resolveHref` for base-path apps
+- **`navigate`** of the client goes to another page after a plain click. Without
+  it the browser loads the whole page anew, and your app starts again.
+- **`resolveHref`** of the table makes the address in the link, for an app that
+  does not live at the root of its domain (a router with a base path). The
+  link of `/customers/1` must be `/crm/customers/1` there. It changes only the
+  link, never where a plain click goes, since the router adds the base itself.
 
-`action.value` is interpolated to a raw path like `/customers/1`. When
-your app is served under a router base path, map that raw path to a
-fully-resolved href with the `resolveHref` prop on `<AsTableRoot>` (also
-a `useTable({ resolveHref })` option):
-
-```vue
-<AsTableRoot url="/api/db/tables/customers" :resolve-href="resolveHref" />
-```
+::: vue
 
 ```ts
-import { useRouter } from "vue-router";
-
-const router = useRouter();
-const resolveHref = (url: string) => router.resolve(url).href;
-```
-
-`resolveHref` is applied **only** to the anchor's `href` attribute and
-the new-tab `window.open` target — **never** to the plain-left-click
-invoke path. That path goes through the client's `navigate` hook, which
-already accounts for the base. Default is identity `(url) => url`.
-
-### Wiring vue-router: both halves
-
-The two halves are separate on purpose and an SPA needs **both**.
-`resolveHref` paints the link; the client's `navigate` hook performs the
-navigation. Without `navigate`, a plain left click on a navigate action
-does a **full page load** — the browser's default — which drops your
-app's in-memory state.
-
-Set the hook once, app-wide, through the client factory:
-
-```ts
-// main.ts — after the router exists
-import { setDefaultClientFactory } from "@atscript/vue-table";
+// main.ts, once the router exists
 import { Client } from "@atscript/db-client";
+import { setDefaultClientFactory } from "@atscript/vue-table";
 import { router } from "./router";
 
 setDefaultClientFactory((url) => new Client(url, { navigate: (to) => router.push(to) }));
 ```
 
-…and resolve hrefs on the table:
-
 ```vue
 <script setup lang="ts">
 import { useRouter } from "vue-router";
+import { AsTable, AsTableRoot } from "@atscript/vue-table";
+
 const router = useRouter();
+const resolveHref = (url: string) => router.resolve(url).href;
 </script>
 
 <template>
-  <AsTableRoot
-    url="/api/db/tables/customers"
-    :resolve-href="(url: string) => router.resolve(url).href"
-  />
+  <AsTableRoot url="/api/db/tables/customers" :resolve-href="resolveHref">
+    <AsTable row-actions-column="last" />
+  </AsTableRoot>
 </template>
 ```
 
-With both in place a plain click routes in-SPA, cmd/middle-click opens a
-real new tab at the resolved href, and "copy link address" yields a URL
-that works when pasted.
+:::
+
+::: react
+
+```tsx
+// main.tsx, once the router exists
+import { Client } from "@atscript/db-client";
+import { setDefaultClientFactory } from "@atscript/react-table";
+import { router } from "./router";
+
+setDefaultClientFactory((url) => new Client(url, { navigate: (to) => void router.navigate(to) }));
+```
+
+```tsx
+import { AsTable, AsTableRoot } from "@atscript/react-table";
+import { createPath, useHref } from "react-router";
+
+export function CustomersPage() {
+  const base = useHref("/");
+  return (
+    <AsTableRoot
+      url="/api/db/tables/customers"
+      resolveHref={(url) => createPath({ pathname: base + url.replace(/^\//, "") })}
+    >
+      <AsTable rowActionsColumn="last" />
+    </AsTableRoot>
+  );
+}
+```
+
+`router` is the one of `createBrowserRouter`. A `clientFactory` prop on one
+table is read once, when the table is made.
+
+:::
+
+With both in place a plain click stays in your app, cmd/middle-click opens a
+new tab at the right address, and "copy link address" gives one that works.
 
 Navigate actions are gated by per-row `$actions` exactly like any other
 action (see [Per-row action availability](#per-row-action-availability)),
-and their `ActionResult` on the invoke path is `{ ok: true, kind: 'navigate' }`.
+and the result of a plain click is `{ ok: true, kind: 'navigate' }`.
 
 ## Selecting and extending row actions
 
 The row-actions cell shows every row / rows action the server declared
 for the table. One screen often wants fewer of them, different wording,
-or an action the server has no idea about. That is the `:row-actions`
+or an action the server has no idea about. That is the `rowActions`
 prop on `<AsTableRoot>`.
+
+::: vue
 
 ```vue
 <AsTableRoot
@@ -552,8 +816,32 @@ prop on `<AsTableRoot>`.
       { name: 'print', label: 'Print', href: (row) => `/print/orders/${row.id}` },
     ],
   }"
-/>
+>
+  <AsTable row-actions-column="last" />
+</AsTableRoot>
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsTableRoot
+  url="/api/db/tables/orders"
+  rowActions={{
+    include: ["approve", "cancel"],
+    overrides: { cancel: { label: "Void", intent: "negative" } },
+    extra: [
+      { name: "audit", label: "Audit trail", icon: "i-as-list", onInvoke: (row) => openAudit(row) },
+      { name: "print", label: "Print", href: (row) => `/print/orders/${row.id}` },
+    ],
+  }}
+>
+  <AsTable rowActionsColumn="last" />
+</AsTableRoot>
+```
+
+:::
 
 | Field       | Effect                                                                       |
 | ----------- | ---------------------------------------------------------------------------- |
@@ -572,25 +860,19 @@ being listed in `extra` _is_ the opt-in. `include: []` therefore hides
 every server action while keeping the extras, which is how a screen
 replaces the row actions wholesale. Each takes either:
 
-- **`href(row)`** — rendered as a real `<a>` through `state.resolveHref`,
+- **`href(row)`** — rendered as a real `<a>` through `resolveHref`,
   with all the native link affordances of a
   [navigate action](#navigate-actions); or
-- **`onInvoke(row, pk)`** — awaited locally, then settled as an
-  `@action` emit with `kind: 'custom'` (a rejection settles as
-  `kind: 'error'`).
+- **`onInvoke(row, pk)`** — called and awaited; you are told of the result
+  as of any action, with `kind: 'custom'` (or `'error'` when it rejects).
 
 Add `promptText` for a confirmation, and `enabled(row)` to hide the
 action on rows it doesn't apply to (`false`) or show it disabled with a
 reason (a string — see [Disabled with a reason](#disabled-with-a-reason)).
 
-The same policy drives the single-button form, the `…` dropdown, a
-standalone `<AsRowActions>` mounted inside the table, the
-`<AsTableActions level="row">` toolbar and the
-[main action](#row-level-default-action) — every surface
-reads one compiled policy from the table context, so an excluded or
-relabelled action cannot reappear in another one. Pass `:actions` on
-`<AsRowActions>` to render an explicit list instead, bypassing both the
-server set and the policy.
+It holds everywhere the actions of a row show: in its cell, in the toolbar and
+for the [main action](#row-level-default-action). Pass `actions` to
+`<AsRowActions>` to render exactly those instead.
 
 ### DOs and DON'Ts
 
@@ -605,49 +887,54 @@ server set and the policy.
 
 ## Row-level default action
 
-A row action can be marked default. The framework's **main-action**
-path invokes it on `dblclick` or **Enter** when the table is in
-`select="none"` mode or selects with
-[`select-on="control"`](#row-click-vs-checkbox). Single-click is always reserved for cursor
-placement / selection — never the default action. The current
-default is exposed as `state.actions.default.row`.
+A row action can be the default one. A **double click** on a row and **Enter**
+run it, when the table has `select` `"none"` or selects with
+[`selectOn` `"control"`](#row-click-vs-checkbox). A single click never does.
 
-The main-action (and the `@main-action` emit) always operate on the
-currently **active** row, resolved by
-[`state.getActiveRow()`](/api/vue-table#reactivetablestate) — the single
-nav-mode-aware resolver (page-relative in pagination, absolute in
-windowed mode). This resolves correctly on **every page**, including
-page ≥ 2 in paginated tables. The same resolver backs selection and the
-`<AsTableActions level="row">` toolbar, so all three stay in sync.
+To do something else, such as opening a page, listen for the main action
+yourself:
 
-Without a `@main-action` listener, the default is resolved for the
-active row exactly like the row-actions cell resolves it: the row's
-[availability](#per-row-action-availability) first, then the
-[`:row-actions` policy](#selecting-and-extending-row-actions). So
-**Enter** and double-click do nothing on a row whose default the server
-hid or disabled (with or without a reason), or that the policy excludes
-or leaves out of `include`; `overrides` apply (an overridden
-`promptText` asks first). A registered `@main-action` listener still
-receives every request — your handler decides.
+::: vue
 
-The selection state is reactive end-to-end: a `multi → none`
-transition auto-clears `selectedRows`; the actions column
-appears / disappears live without a remount; bulk action buttons
-disable when nothing is selected.
+```vue
+<AsTableRoot url="/api/db/tables/orders" @main-action="(row) => open(row)">
+  <AsTable />
+</AsTableRoot>
+```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsTableRoot url="/api/db/tables/orders" onMainAction={(row) => open(row)}>
+  <AsTable />
+</AsTableRoot>
+```
+
+:::
+
+It gets the row, its index and the event. With a listener the default action
+does not run.
+
+Without one, the default action is the one the row's cell shows: the row's
+[availability](#per-row-action-availability) first, then
+[`rowActions`](#selecting-and-extending-row-actions). So **Enter** and a double
+click do nothing on a row whose default action the server has hidden or
+disabled, or that `rowActions` leaves out; `overrides` apply (an overridden
+`promptText` asks first).
+
+When `select` changes from `"multi"` to `"none"`, the selection is cleared.
 
 ## Per-row action availability
 
-`state.includeActions` is a writable ref controlled by the
-renderer. The `<AsTable :row-actions-column="...">` prop (or
-`<AsWindowTable>`'s equivalent) flips it on — and renders the column —
-when the row menu has anything to show: a row-level action, a
-rows-level one (they join every row's menu), or an app-owned
-[`extra` action](#selecting-and-extending-row-actions). When on,
-`buildTableQuery` requests per-row `$actions: string[]` from the
-server — the names of the actions the server evaluated as **enabled**
-for that row.
+With `rowActionsColumn` the table asks the server which actions each row
+allows: `$actions`, the names of those the server evaluated as **enabled** for
+that row. It does so when the column has anything to show: an action of a row,
+one of several rows (they are in every row's menu too), or an app-owned
+[`extra` action](#selecting-and-extending-row-actions).
 
-The table gates its action chrome against that list:
+What is offered follows that list:
 
 - **Per-row dropdown** and the **single-selection toolbar** hide any
   action whose name is absent from that row's `$actions` — unless the
@@ -659,18 +946,16 @@ The table gates its action chrome against that list:
   `onDisabledRows: 'skip'` it runs on the rows that qualify, with the
   default `'reject'` it answers 409 with the per-row reasons (an error
   result, see below).
-- The toolbar gates on the **loaded** rows of the selection
-  (`state.selectedRowObjects`), so gating also works when `rowValueFn`
-  returns a scalar key. A selected row that is no longer loaded (another
+- The toolbar goes by the **loaded** rows of the selection. A selected row that is no longer loaded (another
   page, scrolled out of the window cache) has no verdict on the client:
   it never enables an action by itself, and a selection with no loaded
   row at all is not gated — the server's invoke-time check decides.
 
 Every server-declared action is gated this way **regardless of its
 processor** (`backend`, `navigate`, `custom`). The one exemption is the
-client-synthesised `__remove` (from `:row-delete`): its name never
-appears in `$actions`, so its visibility is governed by the table's
-`canRemove` flag instead — the server still authorises the delete at
+delete action of `rowDelete`: its name never
+appears in `$actions`, so it shows when the server lets the user delete
+(`canRemove`) instead — the server still authorises the delete at
 call time. Tables that don't opt into the actions column (no `$actions`
 in the payload) skip gating entirely and render every declared action.
 
@@ -707,24 +992,19 @@ How a disabled action looks and behaves:
 - **Bulk:** an action no selected row allows is shown disabled when any
   row gave a reason, listing the distinct reasons, up to three
   (`"Locked; Already archived; +2 more"`). Enabled for any row wins.
-- `:row-actions` `overrides` relabel a disabled action and keep its
+- `overrides` of `rowActions` relabel a disabled action and keep its
   reason; `include` / `exclude` still hide it. A client-only
   [`extra` action](#selecting-and-extending-row-actions) is disabled the
   same way when `enabled(row)` returns a non-empty string.
-- **Custom chrome:** `<AsTableActions>`' `button` / `menu-item` slots
-  replace only the content — the wrapper keeps the disabled state, so
-  render `action.disabledReason` if you want it visible. A full
-  `default`-slot replacement must render the disabled state itself (its
-  `invoke` ignores a disabled action); so must a custom row-actions
-  cell, which gets its actions from `resolveRowActions` and runs them
-  with [`state.actions.trigger`](#custom-action-triggers), which ignores
-  a disabled one — see
-  [Customization](/tables/customization#worked-example-design-system-row-actions).
+- **In a button of your own** render `disabledReason`: an action that has one
+  must look disabled, and `trigger` ignores it. The parts of `<AsTableActions>`
+  you can replace (the `button` and `menu-item` slots in Vue, `renderButton`
+  and `renderMenuItem` in React) are only what is in the element, which keeps
+  the disabled state.
 
 The server stays authoritative: a request that gets past the UI anyway
 is rejected with a 409 `ActionDisabledError` whose `message` is the
-reason, so the `@action` emit's `result.error.message` is
-toast-ready. The db-client error also exposes `.reason` / `.reasons`.
+reason, so `result.error.message` can be shown as it is. The db-client error also exposes `.reason` / `.reasons`.
 
 **DO** return reasons the user can act on ("Only processing orders can
 be shipped"). **DON'T** put data the caller may not see into a reason —
@@ -740,7 +1020,7 @@ The table needs nothing extra: the row menu, the toolbar, disabled
 reasons, input forms and confirmations work as for the table's own
 actions.
 
-What happens under the hood, and what it means for your screen:
+What it means for your screen:
 
 - Each delegated entry carries `owner` (the source's base path) and,
   usually, `idMap` — the source's identifier field → the view column that
@@ -763,7 +1043,7 @@ What happens under the hood, and what it means for your screen:
 
 ## Next steps
 
-- [Customization](/tables/customization) — swap dialogs and row
-  action chrome.
+- [Customization](/tables/customization) — replace dialogs and the row
+  actions.
 - [Server-Side Presets](/tables/server-presets) — wire up the
   Moost backend.

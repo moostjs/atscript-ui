@@ -448,6 +448,36 @@ see the [vue-table API](/api/vue-table#asvaluehelpdialog).
 
 ::: react
 
+## A picker dialog: `AsRefPicker`
+
+For a dictionary too large to browse in a list, use `AsRefPicker` of
+`@atscript/react-table` for the `ref` type. It is the reference field plus a
+button after the input and a **See all** entry under its list; both open
+`AsValueHelpDialog`, the dictionary as a table.
+
+```tsx
+import { createDefaultTypes } from "@atscript/react-form";
+import { AsRefPicker } from "@atscript/react-table";
+
+export const types = { ...createDefaultTypes(), ref: AsRefPicker };
+```
+
+- **The field's binding.** The dialog shows the binding's
+  [columns](#dialog-columns-ui-valuehelp-column) as declared, else the
+  dictionary's key, label and description, narrowed by the form's
+  [host values](#values-of-the-form-narrow-the-picker). Search, filters,
+  sorting and paging work as in any table.
+- **A pick is a pick.** Enter or a double click picks a row: the value is
+  committed, the [fills](#a-pick-fills-other-fields-ui-valuehelp-fill) are
+  written from that row, the field validates, and the dialog closes.
+- **See all** carries the typed text into the dialog's search. A dictionary
+  without full-text search has no search box there, so the text is not
+  carried; its filters are.
+- A disabled or read-only field has neither the button nor the entry.
+
+The code of the dialog is loaded when it is first opened. The dialog itself,
+for a picker of your own: [`AsValueHelpDialog`](/api/react-table#asvaluehelpdialog).
+
 ## A picker of your own next to the list
 
 `<AsRef>` has a place for another way to pick, such as a dialog with a table:

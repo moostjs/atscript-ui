@@ -22,6 +22,7 @@ By the end you'll have:
 
 - A React 19 + Vite app with `unplugin-atscript` and UnoCSS wired up.
 - A `Contact.as` schema rendering as `<AsForm>` with labels, validation, and a submit button.
+- A `Product.as` schema rendering as `<AsTable>` against a `moost-db` REST endpoint with filtering and sort.
 
 With Next.js the setup is another one: [Next.js](./nextjs).
 
@@ -57,19 +58,20 @@ What each package does:
 ::: react
 
 ```bash
-pnpm add @atscript/ui @atscript/ui-fns @atscript/ui-styles @atscript/react-form @atscript/db-client
-pnpm add -D @atscript/core @atscript/typescript unplugin-atscript unocss @unocss/reset vunor
+pnpm add @atscript/ui @atscript/ui-fns @atscript/ui-styles @atscript/react-form @atscript/react-table @atscript/db-client
+pnpm add -D @atscript/core @atscript/typescript @atscript/db unplugin-atscript unocss @unocss/reset vunor
 ```
 
 What each package does:
 
-- **`@atscript/ui`** — framework-agnostic core (FieldResolver, FormDef, validators).
+- **`@atscript/ui`** — framework-agnostic core (FieldResolver, FormDef, TableDef, validators).
 - **`@atscript/ui-styles`** — UnoCSS preset, the `as-*` styles, baked icon set.
-- **`@atscript/react-form`** — the React components and hooks. It brings the package `vue` along for the state of the forms; there is nothing to set up for it ([why](./installation-react#pick-your-packages)).
-- **`@atscript/db-client`** — what a form uses to look up references; its types are shared with your app.
+- **`@atscript/react-form` / `@atscript/react-table`** — the React components and hooks. They bring the package `vue` along for the state of the forms and tables; there is nothing to set up for it ([why](./installation-react#pick-your-packages)).
+- **`@atscript/db-client`** — what the table asks your server with, and what a form uses to look up references.
 - **`vunor`** — the internal shortcuts/styling engine atscript-ui composes its `as-*` classes on top of.
 - **`@atscript/typescript`** + **`unplugin-atscript`** — compile `.as` files to `.as.d.ts` and `.as.js` (the bundler does this in-memory at dev time).
 - **`@atscript/ui-fns`** — opt-in dynamic resolver (for `@ui.form.fn.*` and `@ui.form.validate`).
+- **`@atscript/db`** — here only its compiler plugin, for the `@db.*` annotations of the table's schema.
 - **`@unocss/reset`** — the CSS reset the styles build on.
 
 :::
@@ -96,16 +98,17 @@ export default {
 
 ::: react
 
-Create `atscript.config.js` at the project root. Register the TypeScript plugin (so `.as` codegen runs) and the plugins that teach the compiler their annotations: `@ui.*` and the dynamic `@ui.form.fn.*`. The compiler rejects a key no plugin declares:
+Create `atscript.config.js` at the project root. Register the TypeScript plugin (so `.as` codegen runs) and the plugins that teach the compiler their annotations: `@ui.*`, the dynamic `@ui.form.fn.*`, and `@db.*`. The compiler rejects a key no plugin declares:
 
 ```js
 // atscript.config.js
+import dbPlugin from "@atscript/db/plugin";
 import ts from "@atscript/typescript";
 import uiPlugin from "@atscript/ui/plugin";
 import uiFnsPlugin from "@atscript/ui-fns/plugin";
 
 export default {
-  plugins: [ts(), uiPlugin(), uiFnsPlugin()],
+  plugins: [ts(), dbPlugin(), uiPlugin(), uiFnsPlugin()],
 };
 ```
 
@@ -119,7 +122,7 @@ For workflow forms add `wfPlugin()` too, see [Installation](./installation#atscr
 
 ::: react
 
-For database types and workflow forms there are plugins too, see [Installation](./installation-react#the-as-compiler).
+For workflow forms there is a plugin too, see [Installation](./installation-react#the-as-compiler).
 
 :::
 
@@ -357,8 +360,6 @@ npx asc
 
 You only need to run this when types change. The vite plugin handles the rest.
 
-:::: vue
-
 ## 8. Your first table
 
 Annotate a `.as` schema. With [atscript-db](https://db.atscript.dev) on the server, the same file is your DB table.
@@ -396,6 +397,8 @@ export interface Product {
 
 Render the table. `<AsTableRoot>` owns query state (filters, sort, pagination); `<AsTable>` renders the rows:
 
+::: vue
+
 ```vue
 <!-- src/views/Products.vue -->
 <template>
@@ -421,18 +424,53 @@ import ProductsView from "./views/Products.vue";
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+// src/products.tsx
+import { AsFilters, AsTable, AsTableRoot } from "@atscript/react-table";
+
+export function Products() {
+  return (
+    <AsTableRoot url="/api/products">
+      <AsFilters filterFields={["sku", "price"]} />
+      <AsTable />
+    </AsTableRoot>
+  );
+}
+```
+
+Add it to the app:
+
+```tsx
+// src/app.tsx
+import { ContactForm } from "./contact-form";
+import { Products } from "./products";
+
+export function App() {
+  return (
+    <>
+      <ContactForm />
+      <Products />
+    </>
+  );
+}
+```
+
+:::
+
 What this does:
 
 - `AsTableRoot` reads the table from the endpoint: it fetches `/meta`, which carries the field metadata and the serialized `Product` type, and builds a `TableDef` from it. Every annotated field becomes a column candidate.
-- `AsFilters` renders a filter input per listed field. Without `:filter-fields` it shows the fields the user adds (`state.filterFields`, empty at first). The filter input for each field is inferred from its type — string → text, number → range, enum → multi-select.
-- `AsTable` renders the header and the rows of the current page. Each column's header menu sorts and filters it. Pair it with any pagination control bound to `state.pagination`, or use `<AsWindowTable>`, which loads more as the user scrolls: see [Pagination](/tables/pagination).
+- `AsFilters` renders a filter input per listed field. Without `filterFields` it shows the fields the user adds in the settings of the table. The filter input for each field is inferred from its type — string → text, number → range, enum → multi-select.
+- `AsTable` renders the header and the rows of the current page. Each column's header menu sorts and filters it. Pair it with a [pagination of your own](/tables/pagination#build-your-own-pagination), or use `<AsWindowTable>`, which loads more as the user scrolls: see [Pagination](/tables/pagination).
 - The `url="/api/products"` is a [`moost-db`](https://db.atscript.dev/http/) REST endpoint. The table writes its filter/sort/page state as a [Uniquery](https://db.atscript.dev) query string and reads the page back as `{ data, count }`.
 
 ::: tip Don't have a server yet?
-Pass your own fetcher as `:query-fn` (the table still reads the `/meta` shape), or render rows you already have with `:rows` + `:columns` and no endpoint at all. See [Query function](/tables/query-function) for both.
+Pass your own fetcher as `queryFn` (the table still reads the `/meta` shape), or render rows you already have with `rows` and `columns` and no endpoint at all. See [Query function](/tables/query-function) for both.
 :::
-
-::::
 
 ## What's next
 

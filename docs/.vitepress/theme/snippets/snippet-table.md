@@ -30,7 +30,19 @@ export interface ProductsTable {
 <div class="file-sep">App.vue</div>
 
 ```vue
-<AsTableRoot url="/api/products" v-slot="{ state }">
+<AsTableRoot url="/api/products">
+  <AsTable />
+</AsTableRoot>
+```
+
+:::
+
+::: react
+
+<div class="file-sep">App.tsx</div>
+
+```tsx
+<AsTableRoot url="/api/products">
   <AsTable />
 </AsTableRoot>
 ```

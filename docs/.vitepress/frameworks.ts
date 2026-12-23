@@ -10,9 +10,6 @@ export type Framework = "vue" | "react";
 const NAMES: Record<Framework, string> = { vue: "Vue", react: "React" };
 const FRAMEWORKS = Object.keys(NAMES) as Framework[];
 
-/** Pages of Vue alone as long as they have no React examples, by the start of their path. */
-const VUE_ONLY = ["tables/", "api/vue-table"];
-
 /** What the browser gets to know of a page, in its frontmatter. */
 export interface FrameworkFrontmatter {
   /** The page is about this framework alone. */
@@ -58,7 +55,7 @@ export function frameworkBlocks(md: MarkdownRenderer): void {
       } else if (token.type === "fence") {
         const [, lang] = /^(vue|tsx|jsx)\b/.exec(token.info) ?? [];
         const path = state.env.relativePath as string | undefined;
-        if (lang && !inside && path && !frameworkOf(path, state.env.frontmatter ?? {})) {
+        if (lang && !inside && path && !state.env.frontmatter?.framework) {
           throw new Error(
             `${path}: the \`${lang}\` example in "#${section}" is for one framework: ` +
               "put it into a `::: vue` or `::: react` block.",
@@ -95,7 +92,7 @@ interface PageEnv {
 function followLinks(tokens: Token[], { path, relativePath, frontmatter }: PageEnv): void {
   if (!path || !relativePath) return;
   const srcDir = path.slice(0, -relativePath.length - 1);
-  let framework = frameworkOf(relativePath, frontmatter ?? {});
+  let framework = frontmatter?.framework;
   for (const token of tokens) {
     const [, name, end] = /^container_(vue|react)_(open|close)$/.exec(token.type) ?? [];
     if (name) framework = end === "open" ? (name as Framework) : undefined;
@@ -143,16 +140,9 @@ type Token = ReturnType<MarkdownRenderer["parse"]>[number];
 
 // ── Pages ───────────────────────────────────────────────────
 
-function frameworkOf(path: string, frontmatter: FrameworkFrontmatter): Framework | undefined {
-  return (
-    frontmatter.framework ?? (VUE_ONLY.some((start) => path.startsWith(start)) ? "vue" : undefined)
-  );
-}
-
-/** Fills in the framework of a page, and refuses a counterpart that does not exist or point back. */
+/** Refuses a counterpart that does not exist or point back. */
 export function frameworkPage(pageData: PageData, srcDir: string): void {
   const frontmatter = pageData.frontmatter as FrameworkFrontmatter;
-  frontmatter.framework = frameworkOf(pageData.relativePath, frontmatter);
   const { framework, counterpart } = frontmatter;
   if (!counterpart) return;
   const file = `${srcDir}${counterpart}.md`;
@@ -237,9 +227,7 @@ interface Section {
  * framework, which says so in its title and links to the block.
  */
 export function searchSections(file: string, html: string): Section[] {
-  const path = file.replace(/^.*\/docs\//, "");
   const [, own] = /^framework: (vue|react)$/m.exec(readFileSync(file, "utf8")) ?? [];
-  const page = frameworkOf(path, { framework: own as Framework | undefined });
   const named = (title: string, framework: Framework | undefined) =>
     framework && !title.toLowerCase().includes(framework)
       ? `${title} (${NAMES[framework]})`
@@ -264,7 +252,7 @@ export function searchSections(file: string, html: string): Section[] {
     from = match.index + whole.length;
     if (level) {
       const depth = Number(level) - 1;
-      const title = named(plain(heading!), depth === 0 ? page : inside);
+      const title = named(plain(heading!), depth === 0 ? (own as Framework | undefined) : inside);
       titles = [...titles.slice(0, depth), title];
       open(headingId!, titles);
     } else if (framework) {

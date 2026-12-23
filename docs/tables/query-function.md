@@ -4,25 +4,41 @@ outline: deep
 
 # Query Function
 
-`<AsTableRoot>` is generic over its data source. There are two
-supported wirings:
+`<AsTableRoot>` is generic over its data source. There are three
+ways to give it rows:
 
-- **Path A — moost-db.** Point `:url` at a moost-db endpoint and the
+- **Path A — moost-db.** Point `url` at a moost-db endpoint and the
   built-in `Client` (from `@atscript/db-client`) handles everything:
   metadata, paged data, value-help, actions.
 - **Path B — custom `queryFn`.** Provide your own fetcher. The table
   still consumes the moost-db `/meta` response shape for capabilities,
   but you control how rows are loaded.
+- **Path C — local rows.** Give it the rows and the columns; nothing is
+  fetched.
 
 ## Path A — moost-db
 
-This is the default when you set `:url`:
+This is the default when you set `url`:
+
+::: vue
 
 ```vue
-<AsTableRoot url="/db/tables/products" :limit="25" v-slot="slot">
+<AsTableRoot url="/db/tables/products" :limit="25">
   <AsTable />
 </AsTableRoot>
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsTableRoot url="/db/tables/products" limit={25}>
+  <AsTable />
+</AsTableRoot>
+```
+
+:::
 
 Under the hood `<AsTableRoot>`:
 
@@ -122,6 +138,8 @@ its capability flags, field metadata and serialized type. The simplest
 approach is to write a static endpoint that returns a `MetaResponse`
 built from your atscript file at server startup.
 
+::: vue
+
 ```vue
 <script setup lang="ts">
 import { AsTableRoot, AsTable, createDefaultCellTypes } from "@atscript/vue-table";
@@ -155,7 +173,49 @@ async function queryFn(query: Uniquery, page: number, size: number) {
 </template>
 ```
 
-`:url` is still required — it's the cache key used by
+:::
+
+::: react
+
+```tsx
+import { AsTable, AsTableRoot, createDefaultCellTypes, type QueryFn } from "@atscript/react-table";
+
+const types = createDefaultCellTypes();
+
+const queryFn: QueryFn = async (query, page, size) => {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+    q: JSON.stringify(query),
+  });
+  const res = await fetch(`/api/my-rows?${params}`);
+  const json = await res.json();
+  return {
+    data: json.rows,
+    count: json.total,
+    page,
+    itemsPerPage: size,
+    pages: Math.ceil(json.total / size),
+  };
+};
+
+export function MyRows() {
+  return (
+    <AsTableRoot url="/api/my-rows" queryFn={queryFn} types={types} limit={50}>
+      <AsTable />
+    </AsTableRoot>
+  );
+}
+```
+
+`queryFn` may be a new function at every render, and may use your props and
+state: each request calls that of the last render. Another function alone asks
+for nothing again. When what it depends on should reload the rows, give it
+to the table as `forceFilters`, or give `<AsTableRoot>` another `key`.
+
+:::
+
+`url` is still required — it's the cache key used by
 `getMetaEntry`, and the built-in client uses it for the `/meta` fetch
 unless you also supply a custom `clientFactory`. For fully-custom
 backends, the most common pattern is to expose `<your-base>/meta` that
@@ -171,7 +231,9 @@ Don't wrap an in-memory array in a fake client — use
 
 When the data is already in hand — a fixture, a dev playground, a small
 list fetched by the page itself — give `<AsTableRoot>` the rows and the
-columns instead of a `:url`.
+columns instead of a `url`.
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -213,9 +275,52 @@ const rows = ref([
 </template>
 ```
 
-In local mode the table builds its state with `createStaticTableState`
-and provides the same context as the fetching path, so **cells, keyboard
-navigation, header and cell slots, selection, the config dialog
+:::
+
+::: react
+
+```tsx
+import { AsTable, AsTableRoot, type ColumnDef } from "@atscript/react-table";
+
+const columns: ColumnDef[] = [
+  {
+    path: "id",
+    label: "ID",
+    type: "number",
+    sortable: true,
+    filterable: false,
+    nullable: false,
+    order: 0,
+  },
+  {
+    path: "name",
+    label: "Name",
+    type: "text",
+    sortable: true,
+    filterable: false,
+    nullable: false,
+    order: 1,
+  },
+];
+
+interface Person extends Record<string, unknown> {
+  id: number;
+  name: string;
+}
+
+export function People({ people }: { people: Person[] }) {
+  return (
+    <AsTableRoot rows={people} columns={columns} searchPaths={["name"]}>
+      <AsTable select="multi" />
+    </AsTableRoot>
+  );
+}
+```
+
+:::
+
+A local table has the same state as a fetching one, so **cells, keyboard
+navigation, your own cells and headers, selection, the config dialog
 (visibility + reordering) and pagination all work unchanged**. Sorting,
 searching and paging run in memory over `rows`.
 
@@ -225,18 +330,20 @@ unmount.
 
 | Prop          | Meaning                                                                            |
 | ------------- | ---------------------------------------------------------------------------------- |
-| `rows`        | The dataset. **Reactive** — replace the array and the table re-queries locally.    |
-| `columns`     | `ColumnDef[]`, read once at setup.                                                 |
+| `rows`        | The dataset. Another array is taken over, and searched, sorted and paged again.    |
+| `columns`     | `ColumnDef[]`, read once.                                                          |
 | `searchPaths` | Field paths `searchTerm` matches (substring, case-insensitive). Omit to disable.   |
 | `localSort`   | Sort in memory from the active sorters. Default `true`; `false` keeps array order. |
 | `limit`       | Page size, as usual.                                                               |
 
 Features that need a server are inert and warn once in the console when
-configured: `:preset`, `v-model:url-query`, `:query-fn`, and `:url`
-itself (ignored when `:rows` is present). Server actions do not exist in
-local mode either — use
-[`:row-actions` `extra`](/tables/actions#selecting-and-extending-row-actions)
+configured: `preset`, the `urlQuery` sync, `queryFn`, and `url` itself
+(ignored when `rows` is present). Server actions do not exist in local mode
+either — use
+[`rowActions.extra`](/tables/actions#selecting-and-extending-row-actions)
 for app-owned row actions.
+
+:::: vue
 
 ::: tip Writing your own root
 `provideTableContext` / `useTableContext` and the `TableContext` type
@@ -246,10 +353,14 @@ build any state (including `createStaticTableState`) and provide it to
 local case.
 :::
 
+::::
+
 ## Force filters and force sorters
 
 Both wirings support always-applied constraints that the user cannot
 remove:
+
+::: vue
 
 ```vue
 <AsTableRoot
@@ -259,11 +370,25 @@ remove:
 />
 ```
 
+:::
+
+::: react
+
+```tsx fragment
+const FORCE_SORTERS: SortControl[] = [{ field: "createdAt", direction: "desc" }];
+
+<AsTableRoot url="/db/tables/orders" forceFilters={{ status: "open" }} forceSorters={FORCE_SORTERS}>
+  <AsTable />
+</AsTableRoot>;
+```
+
+:::
+
 All three scope props — `forceFilters`, `forceSorters` and
-`alwaysSelected` — are **live**: bind them to a computed and a
-change re-queries the mounted table (page 1 for a filter, the same page for
-sorters and `$select`), comparing structurally, so no `:key` is needed. Combine
-with `:block-query` to hold the first fetch until the scope is known. See
+`alwaysSelected` — are **live**: a change asks for the rows again (page 1 for
+a filter, the same page for sorters and `$select`). They are compared by
+content, so a new object with the same content changes nothing. Combine them
+with `blockQuery` to hold the first fetch until the scope is known. See
 [Forced scope is live](/tables/filtering#forced-scope-is-live).
 
 `buildTableQuery` merges these with user state via `mergeFilters` and
@@ -276,34 +401,44 @@ with `:block-query` to hold the first fetch until the scope is known. See
   appears in both lists, the force entry wins; the matching user entry
   is dropped from the merged result.
 
-Both are exported from `@atscript/ui-table` for direct use in
-non-AsTableRoot contexts (`mergeFilters` is defined in `@atscript/ui`,
-which exports it too).
+Both are exported from `@atscript/ui-table`, for queries you build yourself.
 
 ## Holding queries back
 
-`:block-query` short-circuits every fetch trigger — the initial
-bootstrap, `query()`, `queryNext()` and window `loadRange()`. Use it
+`blockQuery` holds back every request for rows: the first one, `query()`,
+`queryNext()` and the blocks of a window table. Use it
 while a prerequisite is still missing (a tenant not yet picked, a
 parent record not yet loaded):
+
+::: vue
 
 ```vue
 <AsTableRoot :url="url" :block-query="!tenantId" />
 ```
 
-The prop is read reactively: while it is `true` the table stays idle
-and empty, and the moment it flips back to `false` the held-back query
-runs — exactly once, with the state as it stands then. Flipping it back
-to `true` stops everything again.
+:::
+
+::: react
+
+```tsx fragment
+<AsTableRoot url={url} blockQuery={!tenantId}>
+  <AsTable />
+</AsTableRoot>
+```
+
+:::
+
+While it is `true` the table stays idle and empty. The moment it becomes
+`false` the held-back query runs — exactly once, with the state as it stands
+then. `true` again stops everything again.
 
 ## Cache and reuse
 
 A single `/meta` fetch is shared across every component that points at
 the same URL — multiple tables, value-help pickers and form `ref`
 fields all consult the same `MetaCacheEntry`. The cache lives in
-`@atscript/ui` (`getMetaEntry` / `resetMetaCache`). Call
-`clearTableCache()` (alias for `resetMetaCache`) if you need to drop a
-stale entry — for instance after a schema reload during development.
+`@atscript/ui` (`getMetaEntry` / `resetMetaCache`). Call `resetMetaCache()`
+to drop it — for instance after a schema reload during development.
 
 `/meta` is projected per user, so the cache is per viewer: call
 `setMetaCacheIdentity(key)` from `@atscript/ui` after login, logout and

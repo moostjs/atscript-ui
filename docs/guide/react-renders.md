@@ -41,7 +41,7 @@ These may be new every time:
 
 - **Callbacks** (`onSubmit`, `onChange`, …). The form calls the one of the last render. You need no
   `useCallback`.
-- **`value` of `useAsFormDef`**. It is compared by its content: `value={{ name }}` is fine.
+- **`value` of `useAsFormDef`**. It is compared by its content: <code v-pre>value={{ name }}</code> is fine.
 - **`formContext`**. What the fields read from it is compared.
 - **`renderFooter` and the other `render…` props**.
 

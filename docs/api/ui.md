@@ -1,6 +1,6 @@
 # @atscript/ui
 
-Framework-agnostic core for type-driven UIs. Reads compiled Atscript metadata, builds form and table definitions, exposes a pluggable field resolver, validators, value-help, and a battery of pure utilities consumed by every Vue package. No Vue, no React — plain TypeScript.
+Framework-agnostic core for type-driven UIs. Reads compiled Atscript metadata, builds form and table definitions, exposes a pluggable field resolver, validators, value-help, and a battery of pure utilities used by the Vue and the React packages. No Vue, no React — plain TypeScript.
 
 ## Contents
 
@@ -781,7 +781,7 @@ function isFieldDisabled(prop: TAtscriptAnnotatedType, scope: object): boolean;
 function isFieldReadonly(field: FormFieldDef, scope: object): boolean;
 ```
 
-`resolveStatic` is exposed so dynamic resolvers (in `ui-fns`) can fall back to it without duplicating logic. `hasFieldMeta` and `isFieldHidden` are shared by `AsField` and vue-form's [`useAsVisibleFields`](/api/vue-form#useasvisiblefields-fields). `isFieldDisabled` and `isFieldReadonly` are the flags `<AsField>` and the fn `entry` ([`buildFieldEntry`](/api/ui-fns#buildfieldentry-field-basescope-path-opts)) read — a field's own, not an enclosing field's lock. All four are re-exported from `@atscript/vue-form` for container-renderer code.
+`resolveStatic` is exposed so dynamic resolvers (in `ui-fns`) can fall back to it without duplicating logic. `hasFieldMeta` and `isFieldHidden` are what `AsField` and [`useAsVisibleFields`](/api/vue-form#useasvisiblefields-fields) use. `isFieldDisabled` and `isFieldReadonly` are the flags `<AsField>` and the fn `entry` ([`buildFieldEntry`](/api/ui-fns#buildfieldentry-field-basescope-path-opts)) read — a field's own, not an enclosing field's lock. All four are re-exported from `@atscript/vue-form` for container-renderer code.
 
 ### `parseStaticAttrs(value)` / `resolveAttrs(prop, scope, keys?)`
 
@@ -948,7 +948,7 @@ See the [Validation guide](/forms/validation) for end-to-end usage.
 
 ## Form diff engine
 
-Framework-agnostic change tracking — diffs a form's current data against a baseline snapshot and produces both a changed-fields list and an `@atscript/db` patch object, plus a pure 3-way rebase that folds fresh server data back into a form with unsaved local edits. Vue's [`useAsFormPatch()`](/api/vue-form#useasformpatch) wraps these. See the [Change tracking](/forms/change-tracking) guide.
+Framework-agnostic change tracking — diffs a form's current data against a baseline snapshot and produces both a changed-fields list and an `@atscript/db` patch object, plus a pure 3-way rebase that folds fresh server data back into a form with unsaved local edits. The form packages build their change tracking on these. See the [Change tracking](/forms/change-tracking) guide.
 
 ### `buildFormDiff(def, baseline, current, opts?)`
 
@@ -1009,7 +1009,7 @@ interface FormFieldChange {
 
 ### `isPathDirty(changes, path)`
 
-Pure predicate over a `FormFieldChange[]`: `true` when the field at dot-path `path` changed. A field is dirty iff some change path equals `path` OR starts with `path + "."`, so a leaf matches exactly, an object/section container matches via its leaves (a removed one at its own path), and a whole-array field matches at its root. The trailing dot rules out false positives (`item` never matches a change at `items`); the empty root path `''` is dirty iff there are any changes. Reuse this to mark changed fields in a non-Vue renderer; Vue's [`isDirtyPath()`](/api/vue-form#useasformpatch) / [`useAsField().isDirty`](/api/vue-form#useasfield-opts) wrap it over the reactive change list. See [Change tracking — per-field dirty](/forms/change-tracking#marking-changed-fields-per-field-dirty).
+Pure predicate over a `FormFieldChange[]`: `true` when the field at dot-path `path` changed. A field is dirty iff some change path equals `path` OR starts with `path + "."`, so a leaf matches exactly, an object/section container matches via its leaves (a removed one at its own path), and a whole-array field matches at its root. The trailing dot rules out false positives (`item` never matches a change at `items`); the empty root path `''` is dirty iff there are any changes. Reuse this to mark changed fields in a renderer of your own; `isDirtyPath()` of a form and `isDirty` of [`useAsField()`](/api/vue-form#useasfield-opts) do it for you. See [Change tracking — per-field dirty](/forms/change-tracking#marking-changed-fields-per-field-dirty).
 
 ```typescript
 function isPathDirty(changes: FormFieldChange[], path: string): boolean;
@@ -1192,8 +1192,8 @@ interface ValueHelpFillWrite {
 ```
 
 A sibling that is empty (`undefined`, `null`, `""`) or holds no single value
-(an array, an object) leaves its condition out. vue-form's `useAsValueHelp`
-reads the siblings with `useAsData().siblingValue`.
+(an array, an object) leaves its condition out. `useAsValueHelp` reads the
+siblings from the form around it.
 
 ### `extractValueHelp(prop)` / `extractLiteralOptions(prop)` / `isPureLiteralUnion(prop)`
 
@@ -1735,7 +1735,7 @@ See [Grid Layout](/forms/grid-layout).
 
 ## Decimal helpers
 
-Framework-agnostic decimal-string formatting and parsing — shared by `@atscript/vue-form` AsDecimal and `@atscript/vue-table` cells. Storage is string-only so DB-precision decimals never bounce through floats.
+Framework-agnostic decimal-string formatting and parsing — shared by the decimal field of a form and the cells of a table. Storage is string-only so DB-precision decimals never bounce through floats.
 
 ```typescript
 interface CurrencyDisplay {
@@ -1970,7 +1970,7 @@ const text = read
 
 ## Client factory
 
-`ClientFactory` is the contract Vue tables and value-help use to build HTTP clients. Override globally to inject auth headers / retries / interceptors.
+`ClientFactory` is the contract tables, forms and value help use to build HTTP clients. Override globally to inject auth headers / retries / interceptors.
 
 ```typescript
 type ClientFactory = (url: string, options?: ClientFactoryOptions) => ClientLike; // from `@atscript/db-client`, re-exported
@@ -2154,7 +2154,7 @@ function deserializeServedType(json: TSerializedAnnotatedType): TAtscriptAnnotat
 function markServedType<T extends TAtscriptAnnotatedType>(type: T): T;
 ```
 
-`@atscript/vue-form`'s built-in components do this for you; use these in a custom component that renders a model text itself.
+The built-in components do this for you; use these in a custom component that renders a model text itself.
 
 ### `setUiLocale(locale, translate?)`
 
@@ -2171,7 +2171,7 @@ function setUiLocale(locale: string | undefined, translate?: UiTranslate): void;
 ```
 
 Browser-global locale (and optional translator) of the built-in texts, for an
-app without the Vue provider (`provideAsLocale` in `@atscript/vue-form`). Code
+app without the provider (`provideAsLocale` in Vue, `<AsLocaleProvider>` in React). Code
 that produces text outside components — `createTableDef` boolean labels,
 `@atscript/ui-table` chip wording — reads it unless given a `t`.
 `translate` works as in [`provideAsLocale`](/guide/i18n#provideaslocale-getter-translate);

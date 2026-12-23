@@ -4,14 +4,13 @@ outline: deep
 
 # Filtering
 
-The filter model is plain data. Mutators are pure — they touch exactly
-one entity — and the watcher at the table root translates state changes
-into a fresh query. This means dialogs, custom toolbars, external
-`v-model`s and devtools all use the same surface.
+The filters of a table are plain data. Whatever changes them — our dialog,
+your toolbar, a value your page holds — writes that data, and the table asks
+for the rows again.
 
 ## The filter model
 
-The model lives at `state.filters`:
+It is `filters` in the state of the table:
 
 ```typescript
 type FieldFilters = Record<string, FilterCondition[]>;
@@ -43,9 +42,6 @@ condition types use `value[0]`; `bw` uses `value[0]` (low) and
 
 ### Combination rules
 
-`filtersToUniqueryFilter` (in `@atscript/ui-table`) is the authoritative
-translation:
-
 - **Per field — inclusion conditions are OR-ed.** `eq`, `gt`, `gte`,
   `lt`, `lte`, `contains`, `starts`, `ends`, `bw`, `null`, `regex` are
   inclusive: any one matching counts.
@@ -55,7 +51,7 @@ translation:
   level.
 
 ```typescript
-// state.filters
+// filters
 {
   status: [
     { type: "eq", value: ["paid"] },
@@ -146,6 +142,8 @@ below (`number` on a timestamp column opts out to raw milliseconds).
 
 Building your own filter UI? Read the same answer the built-ins read:
 
+::: vue
+
 ```ts
 import {
   columnDefaultCondition,
@@ -161,6 +159,34 @@ const ops = columnFilterConditions(column); // e.g. ["null", "notNull"]
 const initial = columnDefaultCondition(column); // "null" there, "contains" on text
 const typed = parseColumnFilterInput("!<empty>", column); // { type: "notNull", value: [] }
 ```
+
+:::
+
+::: react
+
+```ts
+import { useTableState } from "@atscript/react-table";
+import {
+  columnDefaultCondition,
+  columnFilterConditions,
+  columnFilterKind,
+  isColumnFilterable,
+  parseColumnFilterInput,
+} from "@atscript/ui-table";
+
+function useMyFilters() {
+  const columns = useTableState((state) => state.allColumns);
+  return columns.filter(isColumnFilterable).map((column) => ({
+    column,
+    kind: columnFilterKind(column), // "datetime" for a timestamp, "number" for an integer…
+    conditions: columnFilterConditions(column), // e.g. ["null", "notNull"]
+    initial: columnDefaultCondition(column), // "null" there, "contains" on text
+    parse: (text: string) => parseColumnFilterInput(text, column), // "!<empty>" → notNull
+  }));
+}
+```
+
+:::
 
 - **Do** gate on `isColumnFilterable(column)` — **don't** gate on
   `column.filterable`, which is value comparison only and hides
@@ -238,16 +264,17 @@ offset (`…+02:00`) compares by its spelling, not its instant.
 The table reads them in this order, and cells, filter inputs, chips and queries
 all use the same one:
 
-1. `<AsTableRoot :time-zone="…">` (or `useTable(url, { timeZone })`) — it is
-   also provided to the subtree as the cell locale's time zone;
-2. the surrounding [cell locale](/tables/cells) (`provideCellLocale({ timezone })`
-   — what an app's preferences feed);
+1. `timeZone` of `<AsTableRoot>` — it is the time zone of the cells inside
+   too;
+2. the [cell locale](/tables/cells#cell-locale) around the table, which an app
+   sets from the user's preferences;
 3. the browser's zone.
 
-`state.timeZone` exposes the effective zone. Changing it re-queries when a
-date filter is set (and only then). The week starts on the day the locale says
-(`Intl.Locale#getWeekInfo`), Monday when the runtime cannot tell; override it
-with `useTable(url, { weekStart: 7 })`. Wall times a daylight-saving change
+`timeZone` of the state is the one in use. Changing it asks for the rows again
+when a date filter is set (and only then). The week starts on the day the locale says
+(`Intl.Locale#getWeekInfo`), Monday when the runtime cannot tell; `weekStart`
+(1 for Monday to 7) says otherwise: a prop of `<AsTableRoot>` in React, an
+option of `useTable(url, { weekStart: 7 })` in Vue. Wall times a daylight-saving change
 skips take the later valid instant, repeated ones the earlier; days that are
 23 or 25 hours long are measured, not assumed.
 
@@ -257,8 +284,7 @@ skips take the later valid instant, repeated ones the earlier; days that are
   same, plus a clock button that switches the input (or both inputs of a
   _between_) to `datetime-local`; the precision follows the value's shape, so
   it survives a reload. No picker library is added — an app that wants one
-  overrides `controls.filterInput`, whose
-  [`filterType`](/api/vue-table#asfilterinput) is `"date"` or `"datetime"` on
+  replaces `controls.filterInput`, whose `filterType` is `"date"` or `"datetime"` on
   these columns. A replacement that falls back to a text input for them still
   filters correctly, because the encoder reads typed day, minute and ISO
   strings.
@@ -308,11 +334,11 @@ server answers a clear 400.
 
 ## Display state vs applied state
 
-Two independent arrays drive filtering:
+Two independent parts of the state drive filtering:
 
-- **`state.filterFields: string[]`** — display state. Which filter
+- **`filterFields`**, a list of paths — display state. Which filter
   inputs are currently shown in the filter bar.
-- **`state.filters: FieldFilters`** — applied state. The actual
+- **`filters`** — applied state. The actual
   conditions sent to the server.
 
 They are independent on purpose:
@@ -330,32 +356,58 @@ input leaves its conditions alone, and the other way round.
 
 ### `<AsFilters>` — the filter bar
 
-`<AsFilters>` reads `state.filterFields` and renders one
-`<AsFilterField>` per entry. It accepts an optional `:filter-fields`
-prop if you want to render a static subset; otherwise it tracks the
-state.
+`<AsFilters>` renders one field for each entry of `filterFields`. Its own
+`filterFields` prop shows other ones instead: a fixed choice for one
+toolbar.
+
+::: vue
 
 ```vue
-<AsTableRoot url="/db/tables/products" v-slot="slot">
+<AsTableRoot url="/db/tables/products">
   <AsFilters />
   <AsTable />
 </AsTableRoot>
 ```
 
+:::
+
+::: react
+
+```tsx fragment
+<AsTableRoot url="/db/tables/products" defaultFilterFields={["name", "category"]}>
+  <AsFilters />
+  <AsTable />
+</AsTableRoot>
+```
+
+:::
+
 After the fields it renders one "Custom filter" chip per
 [custom filter condition](#custom-filter-conditions) — always inline,
-never moved into the overflow popover. `:residual="false"` hides them
-when you place `<AsResidualFilter>` yourself.
+never moved into the overflow popover. `residual` set to `false` hides them,
+for a table that shows them elsewhere with `<AsResidualFilter>`.
 
 #### Overflow — capping the row
 
 A wide table can list more filter fields than a toolbar row can
-hold. `:max-visible` caps how many render inline and moves the rest into a
+hold. `maxVisible` caps how many render inline and moves the rest into a
 popover behind a **More filters** trigger:
+
+::: vue
 
 ```vue
 <AsFilters :max-visible="3" />
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsFilters maxVisible={3} />
+```
+
+:::
 
 The trigger badges the number of **active** filters hidden inside it, so a
 filter that is narrowing the result set from off-screen stays discoverable. Open
@@ -363,24 +415,26 @@ it with a click or <kbd>Enter</kbd>/<kbd>Space</kbd> — it is an ordinary butto
 and focus moves into the panel, which renders the same `<AsFilterField>`s (your
 `controls.filterField` swap included).
 
-| Prop          | Default                            | Meaning                                                                                                                                                                                 |
-| ------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `max-visible` | — (all fields inline)              | How many fields render inline.                                                                                                                                                          |
-| `overflow`    | `'popover'` when `max-visible` set | `'popover'` → the More-filters panel; `'none'` → don't render the extra fields at all (only when your app surfaces them elsewhere — an active filter on a dropped field still applies). |
+| Prop         | Default                           | Meaning                                                                                                                                                                                 |
+| ------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxVisible` | — (all fields inline)             | How many fields render inline.                                                                                                                                                          |
+| `overflow`   | `'popover'` when `maxVisible` set | `'popover'` → the More-filters panel; `'none'` → don't render the extra fields at all (only when your app surfaces them elsewhere — an active filter on a dropped field still applies). |
 
 The cap is count-based and deterministic: `<AsFilters>` never measures the
 toolbar. Width-driven responsiveness stays with the host, which knows its own
-breakpoints — feed a smaller `:max-visible` (or a shorter `:filter-fields`) from
+breakpoints — pass a smaller `maxVisible` (or fewer `filterFields`) from
 your own media query or container query.
 
-`<AsFilters>` renders a bare fragment — the fields and the overflow trigger,
-with no wrapper element of its own — so they are direct children of whatever
+`<AsFilters>` has no element of its own — it renders the fields and the
+overflow trigger, which are direct children of whatever
 toolbar row you wrap them in, and you style that row.
 
 Styling hooks: `as-filters-overflow-trigger`, `as-filters-overflow-badge`,
 `as-filters-overflow`.
 
 ##### Controlling the popover
+
+::: vue
 
 The popover keeps its own open state unless you bind it:
 
@@ -409,7 +463,7 @@ const moreOpen = ref(false);
 
 <kbd>F4</kbd> inside an overflowed field opens the value help / filter dialog
 and leaves the popover open, so closing the dialog returns focus to the same
-input. When your app renders its own (non-reka) filter dialog that fights the
+input. When your app renders a filter dialog of its own that fights the
 popover for focus, close the popover as the dialog opens —
 `state.filterDialogColumn` is set while it is open:
 
@@ -423,12 +477,50 @@ watch(
 
 `$attrs` still go to every filter field, never to the popover.
 
+:::
+
+::: react
+
+The popover keeps its own open state unless you hold it:
+
+| Prop                                           | What it does                                                                                                         |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `overflowOpen`, `onOverflowOpenChange`         | Whether the popover is open. Without `overflowOpen` it keeps that itself.                                            |
+| `onOverflowOpenAutoFocus`                      | The popover is about to focus its first field. `event.preventDefault()` keeps the focus where it is.                 |
+| `onOverflowCloseAutoFocus`                     | It has closed and is about to give the focus back to its button. `event.preventDefault()` to focus something else.   |
+| `renderOverflowTrigger({ activeCount, open })` | In place of the button. Render **one** element that can have the focus, and pass on the props and the `ref` it gets. |
+| `renderOverflow({ columns, close })`           | In place of what is in the popover: the columns past `maxVisible`, and what closes it.                               |
+
+```tsx
+import { useState } from "react";
+import { AsFilters } from "@atscript/react-table";
+
+function FilterBar() {
+  const [open, setOpen] = useState(false);
+  return (
+    <AsFilters
+      maxVisible={3}
+      overflowOpen={open}
+      onOverflowOpenChange={setOpen}
+      renderOverflowTrigger={({ activeCount }) => (
+        <button type="button">More ({activeCount})</button>
+      )}
+    />
+  );
+}
+```
+
+<kbd>F4</kbd> inside an overflowed field opens the value help / filter dialog
+and leaves the popover open, so closing the dialog returns focus to the same
+input.
+
+:::
+
 ### `<AsFilterField>` — one inline filter
 
-The Tier-2 default for a single inline filter chip / input. Reads
-`column.type` and `column.options` to pick the right input shape
-(text, number, date range, value-help typeahead, …). Calls
-`state.setFieldFilter(path, conditions)` on change.
+One field with its chips. The column decides what it is: text, a number, a
+date range, a choice with search. It writes the filter of its column
+(`setFieldFilter(path, conditions)`).
 
 Typed values are coerced to the column's type: number columns get
 numbers, and boolean columns understand `true` / `false`
@@ -445,17 +537,17 @@ Keys in the field: the arrows walk its dropdown and <kbd>Enter</kbd> picks,
 
 ### `<AsFilterDialog>` — per-column condition builder
 
-Mounted automatically by `<AsTableRoot>`. Opens when the user picks
-_Filter_ from a column-menu, or when you call
-`state.openFilterDialog(column)` directly. Lets the user compose
+`<AsTableRoot>` brings it. It opens when the user picks _Filter_ in a column
+menu, or when you call `openFilterDialog(column)`. Lets the user compose
 multiple conditions per column (OR-ed, per the
 [combination rules](#combination-rules) — use _between_ for a range) and
 pick from the operators the column offers
 ([Filterable columns](#filterable-columns)). `null` / `notNull` are
 hidden for non-nullable columns.
 
-Override it via `:controls.filterDialog` (pass only the override —
-other slots fall back to their built-ins):
+Replace it with `filterDialog` of the `controls` map:
+
+::: vue
 
 ```ts
 import MyFilterDialog from "./MyFilterDialog.vue";
@@ -465,10 +557,78 @@ const controls = { filterDialog: MyFilterDialog };
 
 A replacement edits the column's filter with
 [`useTableFilter(() => state.filterDialogColumn.value, state)`](/api/vue-table#usetablefilter-column-state)
-— the draft the stock dialog edits (picked values, typed conditions with a
+— the draft our dialog edits (picked values, typed conditions with a
 blank default row, the temporal shortcuts, apply), seeded again whenever the
 dialog opens on another column — and words its chips with
 [`useConditionFormat(state, { draft: true })`](/api/vue-table#useconditionformat-state-opts).
+
+:::
+
+::: react
+
+```tsx
+import {
+  AsTable,
+  AsTableRoot,
+  useConditionFormat,
+  useTableContext,
+  useTableFilter,
+  useTableState,
+  type ColumnDef,
+} from "@atscript/react-table";
+import { Modal } from "./Modal";
+
+function MyFilterDialog() {
+  const table = useTableContext();
+  const column = useTableState((state) => state.filterDialogColumn);
+  if (!column) return null;
+  return <EditFilter key={column.path} column={column} onClose={table.closeFilterDialog} />;
+}
+
+function EditFilter({ column, onClose }: { column: ColumnDef; onClose: () => void }) {
+  const filter = useTableFilter(column);
+  const { formatCondition } = useConditionFormat({ draft: true });
+  const apply = () => {
+    filter.apply();
+    onClose();
+  };
+  return (
+    <Modal label={column.label} onCancel={onClose}>
+      {filter.conditions.map((condition, index) => (
+        <p key={index}>
+          {formatCondition(column, condition)}
+          <button onClick={() => filter.removeCondition(index)}>Remove</button>
+        </p>
+      ))}
+      {filter.shortcuts.map((shortcut) => (
+        <button key={shortcut.label} onClick={() => filter.applyShortcut(shortcut)}>
+          {shortcut.label}
+        </button>
+      ))}
+      <button onClick={apply}>Apply</button>
+      <button onClick={onClose}>Cancel</button>
+    </Modal>
+  );
+}
+
+const controls = { filterDialog: MyFilterDialog };
+
+export const Orders = () => (
+  <AsTableRoot url="/db/orders" controls={controls}>
+    <AsTable />
+  </AsTableRoot>
+);
+```
+
+`Modal` is a component of yours around `<dialog>`: [Dialogs of your own](/tables/own-ui-react#dialogs-of-your-own) has one.
+
+`useTableFilter(column)` is the draft our dialog edits: `picked` values, typed
+`conditions` with a blank row of the default one, the `shortcuts` for dates.
+`set({ picked })` and `set({ conditions })` write the lists, `updateCondition(index, …)`
+one condition, and `apply()` writes the filter of the table.
+`useConditionFormat({ draft: true })` has the words of the chips.
+
+:::
 
 ### Value-help filters
 
@@ -491,6 +651,8 @@ The filter dialog's chips of conditions still being edited show only the texts
 already known (a value picked from its list, a code the table shows): typing a
 code reads nothing.
 
+::: vue
+
 A custom filter offers the same pickers from the table's
 [`state.valuePickers`](/api/vue-table#value-pickers): which source a column
 gets (`mode`, this order), the distinct values' pager, the column a `select`
@@ -498,6 +660,19 @@ dictionary column picks with; a dictionary is listed with
 [`useValueHelpTable`](/api/vue-table#usevaluehelptable-info-opts), a dropdown
 searches the distinct values with
 [`useDistinctPicker`](/api/vue-table#usedistinctpicker-column-opts).
+
+:::
+
+::: react
+
+A custom filter offers the same choices: `useAsFilterField(column)` has the
+dropdown of our inline field, whatever its source, `useAsValuePicker(column)`
+and `useAsFilterValues` the values tab of our dialog. For one source alone,
+[`useValueHelpTable`](/api/react-table#usevaluehelptable) lists a dictionary and
+[`useDistinctPicker`](/api/react-table#usedistinctpicker) searches the distinct
+values.
+
+:::
 
 #### Dictionary bindings
 
@@ -642,20 +817,18 @@ a number literal union write numbers (`3`), not strings (`"3"`).
 
 ### Set an initial filter
 
-Initial filters flow through whichever channel makes sense:
-
-- **`v-model:filter-fields`** — control which filter inputs are
-  displayed.
-- **`v-model:url-query`** — let users bookmark filter state via the
-  URL bridge.
-- **`:force-filters`** — a `FilterExpr` that's AND-merged on top of the
-  user's filters (and survives `state.resetFilters()`). See
+- **`filterFields`** — which filter inputs are shown.
+- **`urlQuery`** — the filters of a link: see [URL State](/tables/url-state).
+- **`forceFilters`** — a `FilterExpr` that is AND-ed with the user's filters,
+  who neither sees nor removes it (`resetFilters()` keeps it). See
   [Forced scope is live](#forced-scope-is-live).
 
-For one-off programmatic application from the parent component:
+For a button of yours:
+
+::: vue
 
 ```vue
-<AsTableRoot url="/db/tables/orders" ref="root" v-slot="{ setFieldFilter }">
+<AsTableRoot url="/db/tables/orders" v-slot="{ setFieldFilter }">
   <button @click="setFieldFilter('status', [{ type: 'eq', value: ['open'] }])">
     Show open orders
   </button>
@@ -663,33 +836,98 @@ For one-off programmatic application from the parent component:
 </AsTableRoot>
 ```
 
-`setFieldFilter` writes to `state.filters` only. If you also want the
-chip visible in `<AsFilters>`, call `addFilterField('status')`.
+:::
+
+::: react
+
+```tsx
+import { AsTable, AsTableRoot, useTableContext } from "@atscript/react-table";
+
+export const Orders = () => (
+  <AsTableRoot url="/db/tables/orders">
+    <ShowOpen />
+    <AsTable />
+  </AsTableRoot>
+);
+
+function ShowOpen() {
+  const table = useTableContext();
+  return (
+    <button onClick={() => table.setFieldFilter("status", [{ type: "eq", value: ["open"] }])}>
+      Show open orders
+    </button>
+  );
+}
+```
+
+To start with filters the user can change, pass `defaultFilters`; to hold them
+in your page, `filters` with `onFiltersChange`:
+
+```tsx fragment
+<AsTableRoot
+  url="/db/tables/orders"
+  defaultFilters={{ status: [{ type: "eq", value: ["open"] }] }}
+  defaultFilterFields={["status"]}
+>
+  <AsFilters />
+  <AsTable />
+</AsTableRoot>
+```
+
+:::
+
+`setFieldFilter` writes `filters` only. If you also want the field in
+`<AsFilters>`, call `addFilterField('status')`.
 
 ### Forced scope is live
 
-`:force-filters`, `:force-sorters` and `:always-selected`
-are **live**: pass a computed (or any changing value) and the mounted table
-follows it — no `:key`, no remount.
+`forceFilters`, `forceSorters` and `alwaysSelected`
+are **live**: pass a changing value and the table follows it, without being
+made anew.
+
+::: vue
 
 ```vue
-<script setup>
+<script setup lang="ts">
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+import { AsTable, AsTableRoot } from "@atscript/vue-table";
+
 const route = useRoute();
 const forceFilters = computed(() => ({ status: String(route.query.status) }));
 </script>
+
 <template>
-  <AsTableRoot url="/api/db/tables/orders" :force-filters="forceFilters" />
+  <AsTableRoot url="/api/db/tables/orders" :force-filters="forceFilters">
+    <AsTable />
+  </AsTableRoot>
 </template>
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+export function OrdersOf({ status }: { status: string }) {
+  return (
+    <AsTableRoot url="/api/db/tables/orders" forceFilters={{ status }}>
+      <AsTable />
+    </AsTableRoot>
+  );
+}
+```
+
+:::
 
 What a change does:
 
 - **`forceFilters`** — one new query on **page 1**, with the new filter. The
   user's filters, search, sorters and columns are kept. The value is compared
-  structurally: a new object with the same content (an inline literal
-  re-created on every render) does nothing, and editing a `reactive` filter in
-  place is picked up. A held query selection ("select all matching") is
-  dropped, as for any scope change (`@selection-reset` with `reason: "scope"`).
+  by content: a new object with the same content (an inline literal, made at
+  every render) does nothing. A held query selection ("select all matching")
+  is dropped, as for any scope change: see
+  [When it is dropped](/tables/select-all-matching#when-it-is-dropped).
 - **`forceSorters`** — one new query that keeps the page, like a user sorter
   change.
 - **`alwaysSelected`** — one new query with the new `$select`.
@@ -698,37 +936,85 @@ What a change does:
   the page; with a URL change the URL's page wins.
 - Nothing is sent before the first query: a change that lands before `/meta`
   resolves is simply what the first fetch uses. To avoid fetching before the
-  scope is known at all, hold the table with `:block-query` — a table that is
+  scope is known at all, hold the table with `blockQuery` — a table that is
   blocked never sends the stale initial scope; on release it sends one query
   with the current one.
 
-`state.forceFilters` and `state.forceSorters` expose the current values for
-chrome (a "scoped to …" badge); the config dialog shows forced sorters locked.
+The state has the current ones too (`forceFilters`, `forceSorters`), for a
+"scoped to …" badge; the config dialog shows forced sorters locked.
+
+::: vue
 
 Everything else on `<AsTableRoot>` that wires the table up — `url`,
 `queryFn`, `clientFactory`, `preset`, `urlQuerySync`, `displayColumns`,
-`limit`, `components`, `types`, and `columns` in `:rows` mode — is read once.
-Changing one after mount warns in development; `:key` the component to switch
-it.
+`limit`, `components`, `types`, and `columns` with `:rows` — is read once.
+Changing one later warns in development; give the component another `:key` to
+switch it.
+
+:::
+
+::: react
+
+Which other options follow a change and which belong to the table for good:
+[Which options follow the last render](/tables/own-ui-react#which-options-follow-the-last-render).
+
+:::
 
 ### Read current filters
 
-The slot props on `<AsTableRoot>` expose `filters` directly. Inside the
-default slot's scope they're already unwrapped from the ref. From
-outside the slot, use the exposed `state`:
+::: vue
 
-```ts
-const root = ref<InstanceType<typeof AsTableRoot> | null>(null);
-// ...
-const currentFilters = root.value?.state.filters.value;
+Inside `<AsTableRoot>` they are in its slot, or in `useTableContext().state`.
+From outside, use the exposed `state`:
+
+```vue
+<script setup lang="ts">
+import { computed, useTemplateRef } from "vue";
+import { AsTable, AsTableRoot } from "@atscript/vue-table";
+
+const root = useTemplateRef<InstanceType<typeof AsTableRoot>>("root");
+const currentFilters = computed(() => root.value?.state.filters.value);
+</script>
+
+<template>
+  <p>{{ Object.keys(currentFilters ?? {}).length }} filters</p>
+  <AsTableRoot ref="root" url="/db/tables/orders">
+    <AsTable />
+  </AsTableRoot>
+</template>
 ```
 
-### `state.resetFilters()`
+:::
 
-Clears every entry from `state.filters` and every
-[custom filter condition](#custom-filter-conditions)
-(`state.residualFilters`). Does NOT touch `state.filterFields` — the
-empty input rows remain visible, ready for the next keystroke.
+::: react
+
+Inside `<AsTableRoot>` with `useTableState((state) => state.filters)`. Outside of
+it make the table with `useTable` and pass its handle:
+
+```tsx
+import { AsTable, AsTableRoot, useTable, useTableState } from "@atscript/react-table";
+
+export function OrdersPage() {
+  const table = useTable({ url: "/db/tables/orders" });
+  const filters = useTableState((state) => state.filters, table);
+  return (
+    <>
+      <p>{Object.keys(filters).length} filters</p>
+      <AsTableRoot table={table}>
+        <AsTable />
+      </AsTableRoot>
+    </>
+  );
+}
+```
+
+:::
+
+### `resetFilters()`
+
+Clears every filter and every
+[custom filter condition](#custom-filter-conditions). It does not touch
+`filterFields`: the empty inputs stay.
 
 ## Custom filter conditions
 
@@ -737,6 +1023,8 @@ opened in the last 100 minutes, or slow-lane ones in the last 50" is a
 cross-field OR that no set of field chips can hold. The table keeps such
 conditions as **residual filters** — AND-ed Uniquery expressions applied
 after the field filters — instead of dropping them:
+
+::: vue
 
 ```vue
 <AsTableRoot url="/api/db/tables/tickets" v-slot="{ setResidualFilters }">
@@ -759,16 +1047,46 @@ after the field filters — instead of dropping them:
 </AsTableRoot>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsFilters, AsTable, AsTableRoot, useTableContext } from "@atscript/react-table";
+
+const OVERDUE = {
+  $or: [
+    { lane: "fast", openedAt: { $lte: 100 } },
+    { lane: "slow", openedAt: { $lte: 50 } },
+  ],
+};
+
+export const Tickets = () => (
+  <AsTableRoot url="/api/db/tables/tickets">
+    <OverdueButton />
+    <AsFilters />
+    <AsTable />
+  </AsTableRoot>
+);
+
+function OverdueButton() {
+  const table = useTableContext();
+  return <button onClick={() => table.setResidualFilters([OVERDUE])}>Overdue tickets</button>;
+}
+```
+
+:::
+
 The usual source is a link: a URL whose filter the field model cannot
 hold restores its extra pieces here automatically — see
 [URL State](/tables/url-state#links-the-filter-model-cannot-hold).
 
 | API                                        | What it does                                                  |
 | ------------------------------------------ | ------------------------------------------------------------- |
-| `state.residualFilters`                    | `ShallowRef<FilterExpr[]>` — read it, watch it, or replace it |
-| `state.setResidualFilters(exprs)`          | Replace them (empty expressions and duplicates dropped)       |
-| `state.removeResidualFilter(index)`        | Remove one                                                    |
-| `state.resetFilters()`                     | Clear them together with the field filters                    |
+| `residualFilters`                          | In the state: the list of them                                |
+| `setResidualFilters(exprs)`                | Replace them (empty expressions and duplicates dropped)       |
+| `removeResidualFilter(index)`              | Remove one                                                    |
+| `resetFilters()`                           | Clear them together with the field filters                    |
 | `formatFilterExpr(expr, labelOf?)`         | Words a condition like the chips do (`@atscript/ui-table`)    |
 | `decomposeUniqueryFilter(expr, { carry })` | Split a `FilterExpr` into field filters + residual conditions |
 
@@ -799,9 +1117,9 @@ equal 100) or (…)` — with a remove button; swap the chip through the
   active the view counts as changed — see
   [Presets](/tables/presets#the-snapshot-model).
 - **Don't** use them for filters that must always apply — that is
-  `:force-filters`, which survives `resetFilters()` and never reaches
+  `forceFilters`, which survives `resetFilters()` and never reaches
   the URL.
-- Server tables only: the in-memory (`:rows`) mode ignores them, as it
+- Server tables only: the in-memory (`rows`) mode ignores them, as it
   ignores field filters.
 
 ### Encoding values for the server
@@ -912,9 +1230,8 @@ development builds. Pieces that name a field outside `knownFields` are
 ignored silently (they are not this table's), including a piece that
 mixes a known field with an unknown one.
 `urlQueryStringToState` never warns — it returns the
-pieces as `unsupported` on its result — and `<AsTableRoot>` surfaces
-them as the `@unsupported-filter` event (`useTable({ onUnsupportedFilter })`
-without the component) — see
+pieces as `unsupported` on its result — and `<AsTableRoot>` tells you of
+them (`@unsupported-filter` in Vue, `onUnsupportedFilter` in React) — see
 [URL State](/tables/url-state#links-the-filter-model-cannot-hold).
 
 ### Keeping what the model cannot hold
@@ -931,6 +1248,8 @@ the unknown paths). `filters` AND `residual` selects exactly
 "not this caller's to use" (see [Fields Hidden by Role](/tables/hidden-fields));
 `unsupported` means "not expressible".
 
+::: vue
+
 ```ts
 import { decomposeUniqueryFilter } from "@atscript/ui-table";
 
@@ -941,6 +1260,26 @@ const { filters, residual } = decomposeUniqueryFilter(expr, {
 state.filters.value = filters;
 state.setResidualFilters(residual);
 ```
+
+:::
+
+::: react
+
+```ts
+import type { AsTableHandle } from "@atscript/react-table";
+import { decomposeUniqueryFilter } from "@atscript/ui-table";
+import type { FilterExpr } from "@uniqu/core";
+
+function applyFilter(table: AsTableHandle, expr: FilterExpr) {
+  const { filters, residual } = decomposeUniqueryFilter(expr, {
+    knownFields: table.getState().allColumns.map((column) => column.path),
+    carry: true,
+  });
+  table.set({ filters, residualFilters: residual });
+}
+```
+
+:::
 
 With `carry`, a field with two positive groups (`total > 1 AND total < 5`)
 keeps **neither** as a field filter — both become residual conditions,

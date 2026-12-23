@@ -12,6 +12,8 @@ plain scalar arrays.
 
 ## Quick start
 
+::: vue
+
 ```vue
 <script setup lang="ts">
 import { useTableExport, downloadExport } from "@atscript/vue-table";
@@ -28,17 +30,46 @@ async function onExport() {
 </template>
 ```
 
-The composable reads the table context, so call it from any component
-**inside** `<AsTableRoot>` — a toolbar button, a menu item, a custom
-control. Outside the subtree, pass the context explicitly:
-`useTableExport(useTableContext())`.
+:::
+
+::: react
+
+```tsx
+import { downloadExport, useTableExport } from "@atscript/react-table";
+
+export function ExportButton() {
+  const { exportRows, exporting } = useTableExport();
+  const onExport = async () => downloadExport(await exportRows({ filename: "orders.csv" }));
+  return (
+    <button disabled={exporting} onClick={() => void onExport()}>
+      Export CSV
+    </button>
+  );
+}
+```
+
+:::
+
+Call it in any component **inside** `<AsTableRoot>`: a toolbar button, a menu
+item.
+
+::: vue
+
+Outside of it, pass the context: `useTableExport(context)`.
+
+:::
+
+::: react
+
+Outside of it, pass the handle of `useTable`: `useTableExport(table)`.
+
+:::
 
 ## What the export sends
 
-`exportRows` snapshots the table's own query through
-`state.buildQuery()` — the same builder the on-screen fetch uses — and
-runs it through `state.fetchPage()`, so a custom `:query-fn` is honoured
-too. Two things are different from a normal page fetch:
+`exportRows` takes the query of the table as it is at that moment and runs it
+as the table does, with a `queryFn` of yours too. Two things are different
+from what the table asks for:
 
 - **`$select`** is the export's column list, not the table's — with the
   `selectWith` fields of those columns.
@@ -48,7 +79,7 @@ too. Two things are different from a normal page fetch:
   Without it, two rows that tie on every user sorter can swap places
   between requests, and paging would skip or duplicate rows.
 
-`$actions` is never requested — an export has no action chrome to gate.
+The actions of the rows are not asked for.
 
 ## Options
 
@@ -88,12 +119,10 @@ The `csv` block goes straight to the writer:
 | `escapeFormulas` | `true`  | CSV-injection defence, see below.                                     |
 | `delimiter`      | `","`   | Field delimiter.                                                      |
 
-The returned handle also exposes `progress` — `{ done, total? }` while a
-run is in flight, `null` when idle — and `exporting`, derived from it, for
-wiring a button's disabled state and a progress bar without threading
-`onProgress` yourself. One handle runs **one** export at a time: calling
-`exportRows` again while a run is in flight rejects instead of letting two
-runs share (and clear) the same progress.
+`useTableExport()` also has `progress` — `{ done, total? }` while an export
+runs, else `null` — and `exporting`, for a progress bar and a disabled button.
+It runs **one** export at a time: calling `exportRows` again meanwhile
+rejects.
 
 Client-owned [display columns](/tables/customization#display-only-columns)
 are left out of the default `columns: "visible"` set — no server field
@@ -108,8 +137,7 @@ Values come out of the same column metadata the cells read:
 - union / enum and boolean columns export the option's **label**, not its key
   (a boolean reads `Yes` / `No` unless `@ui.literalLabel` names its values); a
   boolean exports as `Yes` / `No` in any column, a hand-built one without
-  `options` too, worded in the app's UI texts as the cells are (the table's
-  `state.textOptions`);
+  `options` too, worded in the app's UI texts as the cells are;
 - a code exports with its text, as the cell shows it: a dictionary's label
   ([`@ui.dict.label`](/forms/references#a-code-with-its-text-ui-dict-label),
   `Laptops (2)` — each page's texts are read, in one request per dictionary,
@@ -186,8 +214,8 @@ const sheet = XLSX.utils.aoa_to_sheet([columns, ...rows]);
 
 ## The pure pieces
 
-The framework-agnostic halves live in `@atscript/ui-table` and are
-usable without Vue: `toCsv` / `csvCell` (RFC 4180 writer),
+The parts of it live in `@atscript/ui-table` and need no table on the page:
+`toCsv` / `csvCell` (RFC 4180 writer),
 `collectExportRows` / `withStableOrder` (the pager) and
 `resolveExportValue` (the value resolver). See the
 [`@atscript/ui-table` API](/api/ui-table#export).
@@ -214,7 +242,7 @@ const csv = toCsv(
 
 An export that must run **server-side** (a big report, a signed URL) is
 best modelled as a `processor: 'custom'` table action matched by
-name in `@action` — see
+name where the table tells of its actions — see
 [Actions & Selection](/tables/actions#the-action-emit). Use the native
 hook when the data the user sees is the data they want.
 
@@ -227,5 +255,5 @@ hook when the data the user sees is the data they want.
   paging safe, and a huge page is what times out.
 - **DON'T** disable `csv.escapeFormulas` for files a human opens in a
   spreadsheet.
-- **DON'T** start a second export on the same handle while one runs — it
+- **DON'T** start a second export while one runs — it
   rejects; disable the button with `exporting` instead.

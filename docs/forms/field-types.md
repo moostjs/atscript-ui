@@ -13,7 +13,7 @@ plug in your own design system.
 ## The default type map
 
 `createDefaultTypes()` is a small factory that
-returns a fresh map of every built-in type to a Tier-2 default
+returns a fresh map of every built-in type to its default
 component:
 
 | Key           | Default component | Renders                                                         |

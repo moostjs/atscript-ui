@@ -6,15 +6,18 @@ outline: deep
 
 Three ways to render a column differently from the default:
 
-1. **Slot** — quick per-table override via `<template #cell-{path}>`.
-2. **Type swap** — replace every cell of one `type` for one table.
-3. **Named component** — opt-in per column with
-   `@ui.table.component`, swap it via the `:components` map.
+1. **For one table** — a `#cell-{path}` slot in Vue, a function of `cells` in
+   React.
+2. **Type swap** — replace every cell of one `type`.
+3. **Named component** — for the columns with `@ui.table.component`, by the
+   `components` map.
 
-The first is template-local. The second and third reuse a component
-across every table that opts in.
+The first is local to one table. The second and third reuse a component
+across every table that wants it.
 
 ## The cell contract
+
+:::: vue
 
 Every cell component receives exactly two props:
 
@@ -53,9 +56,8 @@ const value = computed(() => getCellValue(props.row, props.column.path));
 </template>
 ```
 
-Render a `<td>`. The cell sits inside a `<tr>` rendered by `<AsTable>`
-— it owns the row, not the cell. Set classes / styles directly on
-the `<td>` you emit.
+Render a `<td>`: the table renders the `<tr>` around it, not the cell. Set
+classes / styles directly on the `<td>`.
 
 ::: warning Annotation-driven bindings
 `@ui.table.classes`, `@ui.table.styles`, `@ui.table.attr`, and their
@@ -64,7 +66,7 @@ the `<td>` you emit.
 doesn't need to read them; a custom renderer binds them itself.
 :::
 
-### The stock text: `useCellText()`
+### The text our cells show: `useCellText()`
 
 To show what the built-in cells show — option labels, a code
 with its [dictionary label](/forms/references#a-code-with-its-text-ui-dict-label),
@@ -116,8 +118,7 @@ const { cellItems } = useCellText();
 For the text of a code alone (to lay it out yourself), read
 `useTableContext().state.valueText(column, value)` (the dictionary's) and
 render it with `displayValue` or `arrangeText` — see
-[value texts](/api/vue-table#value-texts). Outside a table (a bare
-`<AsTableBase>`) `useCellText()` writes the same texts in the cell locale and
+[value texts](/api/vue-table#value-texts). Outside a table `useCellText()` writes the same texts in the cell locale and
 its zone, without dictionary texts.
 
 The type for cell-type maps is `TAsCellTypeComponents`:
@@ -131,11 +132,100 @@ const types: TAsCellTypeComponents = {
 };
 ```
 
+::::
+
+::: react
+
+A cell component gets four props:
+
+```tsx
+import type { AsCellComponentProps } from "@atscript/react-table";
+
+export function PlainCell({ value, cellProps }: AsCellComponentProps) {
+  return <td {...cellProps}>{String(value ?? "")}</td>;
+}
+```
+
+| Prop        | What it is                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `row`       | The row as the server gave it.                                                                      |
+| `value`     | The row's value in this column.                                                                     |
+| `column`    | The column: type, label, path, options.                                                             |
+| `cellProps` | For your `<td>`: its role, and what `@ui.table.classes`, `styles` and `attr` say. Spread it always. |
+
+The component renders the `<td>` itself. A function of `cells` gets `row`,
+`value` and `column` too, and renders only what goes **into** the `<td>`.
+
+### The text our cells show: `useCellText` {#the-text-our-cells-show-react}
+
+To show what the built-in cells show — option labels, a code with its
+[dictionary label](/forms/references#a-code-with-its-text-ui-dict-label),
+money, units and dates in the cell locale — inside your own markup, take the
+text from `useCellText` instead of formatting the value yourself:
+
+```tsx
+import { useCellText, type AsCellComponentProps } from "@atscript/react-table";
+
+export function PillCell({ row, column, cellProps }: AsCellComponentProps) {
+  const text = useCellText(row, column);
+  return (
+    <td {...cellProps}>
+      <span className="pill">{text}</span>
+    </td>
+  );
+}
+```
+
+It is a hook: a dictionary text that arrives later renders the cell again. A
+named cell (`@ui.table.component`) that calls it for its column has the texts
+loaded with each page, in one request per dictionary; one that never does
+costs no request.
+
+For an array column, `useCellItems(row, column)` gives one text per item —
+what our array cell shows as chips — or `undefined` when the items are no
+texts or numbers:
+
+```tsx
+import { useCellItems, type AsCellComponentProps } from "@atscript/react-table";
+
+export function TagsCell({ row, column, cellProps }: AsCellComponentProps) {
+  const items = useCellItems(row, column) ?? [];
+  return (
+    <td {...cellProps}>
+      {items.map((text, index) => (
+        <span key={index} className="tag">
+          {text}
+        </span>
+      ))}
+    </td>
+  );
+}
+```
+
+For the text of a code alone, read `valueText` from the state:
+`useTableState((state) => state.valueText(column, value))`. See
+[Value texts](/api/react-table#value-texts). Outside a table the hooks write
+the same texts in the cell locale, without dictionary texts.
+
+The type for cell-type maps is `AsCellTypeComponents`:
+
+```tsx
+import { createDefaultCellTypes, type AsCellTypeComponents } from "@atscript/react-table";
+import { MyRatingCell } from "./cells/MyRatingCell";
+
+const types: AsCellTypeComponents = {
+  ...createDefaultCellTypes(),
+  rating: MyRatingCell,
+};
+```
+
+:::
+
 ## Pattern A — type swap
 
-Replace every cell of one type for one table. Useful when an entire
-project standardises on a richer renderer (your own date picker,
-your own currency formatter).
+Replace every cell of one type: your own way to show dates, or money.
+
+::: vue
 
 ```ts
 import { createDefaultCellTypes } from "@atscript/vue-table";
@@ -148,13 +238,28 @@ const types = { ...createDefaultCellTypes(), date: MyDateCell, datetime: MyDateC
 <AsTableRoot url="/db/orders" :types="types" />
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsTableRoot, createDefaultCellTypes } from "@atscript/react-table";
+import { MyDateCell } from "./cells/MyDateCell";
+
+const types = { ...createDefaultCellTypes(), date: MyDateCell, datetime: MyDateCell };
+
+<AsTableRoot url="/db/orders" types={types} />;
+```
+
+:::
+
 Every `date` and `datetime` column on this table renders through
 `MyDateCell`.
 
 ## Pattern B — named per-column override
 
 `@ui.table.component` tags a single field; the table looks it up in
-the `:components` map. Other columns of the same type stay on the
+the `components` map. Other columns of the same type stay on the
 default.
 
 ```atscript
@@ -163,11 +268,19 @@ export interface Product {
     @meta.id
     id: string
 
+    @meta.label 'Price'
+    price: number
+
+    @meta.label 'In stock'
+    inStock: boolean
+
     @meta.label 'Status'
     @ui.table.component 'statusBadge'
     status: 'active' | 'archived' | 'pending'
 }
 ```
+
+::: vue
 
 ```ts
 import StatusBadgeCell from "./cells/StatusBadgeCell.vue";
@@ -179,14 +292,32 @@ const components = { statusBadge: StatusBadgeCell };
 <AsTableRoot url="/db/products" :components="components" />
 ```
 
-The resolver tries named lookup first, falls back to type lookup,
-then `AsTableCellValue`. Tagging more fields with
+:::
+
+::: react
+
+```tsx
+import { AsTableRoot } from "@atscript/react-table";
+import { StatusBadgeCell } from "./cells/StatusBadgeCell";
+
+const components = { statusBadge: StatusBadgeCell };
+
+<AsTableRoot url="/db/products" components={components} />;
+```
+
+:::
+
+The name comes first, then the type, then the cell that shows the text
+(`AsTableCellValue`). Tagging more fields with
 `@ui.table.component 'statusBadge'` reuses the same renderer.
 
-## Pattern C — slot
+## Pattern C — one column of one table
 
-The fastest override is a slot on the table. No `.as` change, no
-component file — just inline template per column:
+The fastest way: no change of the `.as` file, no component of its own.
+
+::: vue
+
+A slot on the table, by the column's path. It renders the `<td>`:
 
 ```vue
 <AsTable>
@@ -207,22 +338,49 @@ component file — just inline template per column:
 The classes in this example need the UnoCSS setup; the [pre-built CSS](/styling/prebuilt-css#what-the-files-hold)
 does not have them.
 
-`<AsTable>` exposes one slot per column path plus four global slots:
+The slots `<AsTable>` has: [Slots](/tables/customization#slots).
 
-- `#header-<path>` — replace the `<th>`.
-- `#cell-<path>` — replace the `<td>`.
-- `#empty` — body when results are empty.
-- `#query-loading` — overlay while a fetch is in flight.
-- `#error` — body when the last query failed (receives `{ error }`).
+:::
 
-Pick a slot when the override is one-off and template-local. Pick a
-component swap (Pattern A or B) when the cell repeats across tables.
+::: react
+
+A function of `cells`, by the column's path. It renders what goes into the
+`<td>`:
+
+```tsx
+import { AsTable, defineCells } from "@atscript/react-table";
+import type { Product } from "./schemas/Product.as";
+
+const cells = defineCells<typeof Product>({
+  price: ({ value }) => `$${value.toFixed(2)}`,
+  inStock: ({ value }) => (
+    <span className={value ? "as-status-badge scope-good" : "as-status-badge scope-error"}>
+      {value ? "In stock" : "Out of stock"}
+    </span>
+  ),
+});
+
+export const Products = () => <AsTable cells={cells} />;
+```
+
+`defineCells` types `value` and `row` from the model. Define the object
+outside your component, or in `useMemo`. For the right alignment of a number
+or another class of the `<td>`, use `@ui.table.classes`, or a cell component.
+Headers and the rest of the props:
+[Cells and headers of single columns](/tables/customization#cells-and-headers-of-single-columns).
+
+:::
+
+Take this one when the cell is for one table, and a component (Pattern A or
+B) when it repeats across tables.
 
 ## Worked example: status badge
 
 A reusable cell that paints a coloured pill using the `scope-good` /
-`scope-error` tokens from vunor's shortcuts engine. Works on any
+`scope-error` classes of vunor. Works on any
 column whose value is a discriminator string.
+
+::: vue
 
 ```vue
 <!-- cells/StatusBadgeCell.vue -->
@@ -261,7 +419,36 @@ const scope = computed(() => {
 </template>
 ```
 
-`as-status-badge` is one of our table shortcuts, so with the UnoCSS
+:::
+
+::: react
+
+```tsx
+// cells/StatusBadgeCell.tsx
+import { useCellText, type AsCellComponentProps } from "@atscript/react-table";
+
+const SCOPES: Record<string, string> = {
+  active: "scope-good",
+  shipped: "scope-good",
+  archived: "scope-error",
+  cancelled: "scope-error",
+  pending: "scope-attention",
+};
+
+export function StatusBadgeCell({ row, value, column, cellProps }: AsCellComponentProps) {
+  const text = useCellText(row, column);
+  const scope = SCOPES[String(value)] ?? "scope-neutral";
+  return (
+    <td {...cellProps}>
+      <span className={`as-status-badge ${scope}`}>{text}</span>
+    </td>
+  );
+}
+```
+
+:::
+
+`as-status-badge` is one of our classes, so with the UnoCSS
 setup there is nothing to add. The pre-built CSS has neither this class
 nor `scope-*`: see [What the files hold](/styling/prebuilt-css#what-the-files-hold).
 
@@ -279,7 +466,9 @@ export interface Order {
 }
 ```
 
-And on the Vue mount:
+And give it to the table:
+
+::: vue
 
 ```ts
 import StatusBadgeCell from "./cells/StatusBadgeCell.vue";
@@ -290,6 +479,21 @@ const components = { statusBadge: StatusBadgeCell };
 ```vue
 <AsTableRoot url="/db/orders" :components="components" />
 ```
+
+:::
+
+::: react
+
+```tsx
+import { AsTableRoot } from "@atscript/react-table";
+import { StatusBadgeCell } from "./cells/StatusBadgeCell";
+
+const components = { statusBadge: StatusBadgeCell };
+
+<AsTableRoot url="/db/orders" components={components} />;
+```
+
+:::
 
 Every order row now shows a coloured status pill; the rest of the
 table stays on the default renderers.
@@ -343,6 +547,8 @@ export interface UsersTable {
 The `identity` cell now reads `avatar` / `firstName` / `lastName`
 straight off `row`:
 
+::: vue
+
 ```vue
 <!-- cells/IdentityCell.vue -->
 <script setup lang="ts">
@@ -369,6 +575,31 @@ const name = computed(
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+// cells/IdentityCell.tsx
+import type { AsCellComponentProps } from "@atscript/react-table";
+
+export function IdentityCell({ row, cellProps }: AsCellComponentProps) {
+  return (
+    <td {...cellProps}>
+      <img src={String(row.avatar)} className="avatar" alt="" />
+      <span>
+        {String(row.firstName)} {String(row.lastName)}
+      </span>
+    </td>
+  );
+}
+```
+
+A path with a dot, such as `address.city`, is read with
+`getCellValue(row, "address.city")`.
+
+:::
+
 The deps are harvested from the visible columns: they ride **only**
 while `username` is displayed, and disappear if the user toggles that
 column off. `@ui.table.exclude` removes `avatar` / `firstName` /
@@ -379,11 +610,12 @@ the cell can read them.
 
 ### Renderless renderers — `alwaysSelected` {#renderless-renderers-alwaysselected}
 
-When you skip `ColumnDef` entirely — a fully custom renderer built on
-`<AsTableRoot>`'s default slot — there's no column to hang
+A list or cards of your own inside `<AsTableRoot>` have no column to hang
 `@ui.table.selectWith` on. Use the table-level `alwaysSelected` prop to
 add leaf paths to `$select` unconditionally, regardless of which
 columns are visible:
+
+::: vue
 
 ```vue
 <AsTableRoot url="/db/users" :always-selected="['avatar', 'firstName', 'lastName']">
@@ -396,16 +628,43 @@ columns are visible:
 </AsTableRoot>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsTableRoot, useTableState } from "@atscript/react-table";
+
+const FIELDS = ["avatar", "firstName", "lastName"];
+
+export const Users = () => (
+  <AsTableRoot url="/db/users" alwaysSelected={FIELDS}>
+    <UserCards />
+  </AsTableRoot>
+);
+
+function UserCards() {
+  const users = useTableState((state) => state.results);
+  return users.map((user) => (
+    <article key={String(user.id)}>
+      <img src={String(user.avatar)} alt="" />
+      {String(user.firstName)} {String(user.lastName)}
+    </article>
+  ));
+}
+```
+
+:::
+
 `alwaysSelected` is additive — it only unions extra paths into the
-projection; it never restricts or removes anything. (Same option is
-available on `useTable()`'s query options.)
+projection; it never restricts or removes anything. More on such an interface:
+[Your own UI](/tables/own-ui).
 
 ### DOs and DON'Ts
 
 - **DO** co-locate per-column deps with `@ui.table.selectWith` — they
   ride exactly when the owning column is visible.
-- **DO** reach for `alwaysSelected` when a renderless / default-slot
-  renderer needs fields unconditionally, with no column to attach deps
+- **DO** reach for `alwaysSelected` when a renderless table needs fields unconditionally, with no column to attach deps
   to.
 - **DON'T** use either for a number cell's currency or unit sibling
   (`@db.amount.currency.ref` / `@db.unit.ref`). moost-db already
@@ -422,12 +681,11 @@ rather than requested, so projecting a field the user can't see never
 errors.
 
 See the [Annotations Reference](/tables/annotations) for the
-`@ui.table.selectWith` row and [@atscript/vue-table](/api/vue-table)
-for the `alwaysSelected` prop signature.
+`@ui.table.selectWith` row.
 
 ## Next steps
 
 - [Cells](/tables/cells) — the built-in cell library and locale
   provider.
-- [Customization](/tables/customization) — swap dialogs, headers,
+- [Customization](/tables/customization) — replace dialogs, headers,
   row actions, the column menu.

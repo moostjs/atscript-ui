@@ -15,6 +15,7 @@ Everything to set up in a React 19 app: the packages, Vite, the styles, and the 
 | Use case               | Install                                                                                    |
 | ---------------------- | ------------------------------------------------------------------------------------------ |
 | Forms                  | `@atscript/ui` `@atscript/ui-styles` `@atscript/react-form`                                |
+| Tables                 | + `@atscript/react-table`, and `@atscript/moost-ui-presets` on the server for saved views  |
 | Workflows              | + `@atscript/react-wf` on the client, `@atscript/moost-wf` on the server                   |
 | Sign-in and sign-up UI | + `@atscript/react-aooth`, and `qrcode` for `AsQrCode`                                     |
 | Dynamic annotations    | + `@atscript/ui-fns` (opt-in: enables `@ui.fn.*`, `@ui.form.fn.*` and `@ui.form.validate`) |
@@ -160,10 +161,13 @@ export function Localized({ language, children }: { language: string; children: 
 }
 ```
 
+The language and the time zone of the cells in a table are the browser's too, unless you put an
+[`<AsCellLocaleProvider>`](/tables/cells#cell-locale) around the tables.
+
 Translated texts: [Language & Translations](./i18n).
 
 ## What's next
 
 - [The `.as` file](./the-as-file): the annotations you will use.
 - [What has to stay the same between renders](./react-renders): the one rule to know before the second form.
-- [Forms](/forms/) and [Workflows](/workflows/).
+- [Forms](/forms/), [Tables](/tables/) and [Workflows](/workflows/).

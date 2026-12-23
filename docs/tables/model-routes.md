@@ -119,15 +119,18 @@ export const modelRoutes: TModelRoute[] = buildModelRoutes(atscriptModels);
 ```
 
 Each `TModelRoute` carries the original annotated type in `model`
-(hand it to `<AsTableRoot>`, `createTableDef`, or anything else that
-consumes atscript metadata) alongside the derived `path`, `label`,
+(for `createTableDef`, or anything else that reads a type) alongside the derived `path`, `label`,
 `kind` (`'table'` or `'view'`), and the optional `group` / `order` /
 `hidden` from `@ui.nav.*`. Full shape in the
 [API reference](/api/ui#model-nav-routes).
 
 ## Step 4 — map to router and nav
 
-A generic Vue Router mapping — written once:
+Written once, for every model there is and will be.
+
+::: vue
+
+With Vue Router:
 
 ```ts
 // router.ts
@@ -155,11 +158,13 @@ the moost-db HTTP mount coincide by design — one string drives both:
 <script setup lang="ts">
 import type { TModelRoute } from "@atscript/ui";
 
+import { AsTable, AsTableRoot } from "@atscript/vue-table";
+
 const props = defineProps<{ route: TModelRoute }>();
 </script>
 
 <template>
-  <AsTableRoot :url="`/${props.route.path}`" v-slot="{ state }">
+  <AsTableRoot :key="props.route.path" :url="`/${props.route.path}`">
     <AsTable />
   </AsTableRoot>
 </template>
@@ -194,6 +199,74 @@ for (const r of modelRoutes) {
   </nav>
 </template>
 ```
+
+:::
+
+::: react
+
+With React Router:
+
+```tsx
+// App.tsx
+import { AsTable, AsTableRoot } from "@atscript/react-table";
+import type { TModelRoute } from "@atscript/ui";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { modelRoutes } from "./model-routes";
+
+const router = createBrowserRouter(
+  modelRoutes
+    .filter((route: TModelRoute) => !route.hidden)
+    .map(({ path }: TModelRoute) => ({
+      path: `/${path}`,
+      element: (
+        <AsTableRoot key={path} url={`/${path}`}>
+          <AsTable />
+        </AsTableRoot>
+      ),
+    })),
+);
+
+export const App = () => <RouterProvider router={router} />;
+```
+
+When the model has `@db.http.path`, that path is the address of the page and
+of its table on the server — one string for both. The `key` makes another
+table for another route.
+
+And a side navigation, grouped by `@ui.nav.group`:
+
+```tsx
+// SideNav.tsx
+import type { TModelRoute } from "@atscript/ui";
+import { NavLink } from "react-router";
+import { modelRoutes } from "./model-routes";
+
+const groups = new Map<string, TModelRoute[]>();
+for (const route of modelRoutes) {
+  if (route.hidden) continue;
+  const name = route.group ?? "Other";
+  groups.set(name, [...(groups.get(name) ?? []), route]);
+}
+
+export function SideNav() {
+  return (
+    <nav>
+      {[...groups].map(([group, routes]) => (
+        <section key={group}>
+          <h3>{group}</h3>
+          {routes.map(({ path, label }) => (
+            <NavLink key={path} to={`/${path}`}>
+              {label}
+            </NavLink>
+          ))}
+        </section>
+      ))}
+    </nav>
+  );
+}
+```
+
+:::
 
 ## The contract
 

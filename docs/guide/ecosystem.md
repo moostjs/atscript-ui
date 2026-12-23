@@ -84,6 +84,9 @@ The boundary is clean — atscript doesn't know about HTTP, atscript-db doesn't 
   │
   ├─ @atscript/react-form   ← React 19 form components + hooks
   │
+  ├─ @atscript/react-table  ← React 19 table components + hooks
+  │                          (depends on ui-table)
+  │
   ├─ @atscript/react-wf     ← React 19 workflow form: HTTP round-trip loop
   │                          driven by atscript metadata
   │
@@ -115,7 +118,8 @@ External deps each package leans on:
 ::: react
 
 - All client packages need React 19 and consume `@atscript/ui-styles`. The package `vue` comes with them, for its reactivity: [Pick your packages](./installation-react#pick-your-packages).
-- `react-wf` and `react-aooth` also consume `@atscript/react-form`, which you install next to them.
+- `react-table`, `react-wf` and `react-aooth` also consume `@atscript/react-form`: a workflow step, the form of a table action and the texts are the same as in your forms.
+- `react-table`'s URL data path expects a [`moost-db`](https://db.atscript.dev/http/) compatible endpoint. A `queryFn` of yours, or rows you have already, work as well — see [Tables: Query function](/tables/query-function).
 
 :::
 
@@ -138,13 +142,15 @@ External deps each package leans on:
 
 ::: react
 
-| I want…                                             | Install                                                                 |
-| --------------------------------------------------- | ----------------------------------------------------------------------- |
-| Forms                                               | `@atscript/ui` `@atscript/ui-styles` `@atscript/react-form`             |
-| Forms + HTTP workflows                              | + `@atscript/react-wf` (client), `@atscript/moost-wf` (server)          |
-| Aooth consent + password-policy UI in those forms   | + `@atscript/react-aooth`                                               |
-| Dynamic, schema-defined computed props (`@ui.fn.*`) | + `@atscript/ui-fns` (and call `installDynamicResolver()`)              |
-| My own markup and components                        | The hooks of `@atscript/react-form`: [Your own UI](/forms/own-ui-react) |
+| I want…                                             | Install                                                                                 |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Forms                                               | `@atscript/ui` `@atscript/ui-styles` `@atscript/react-form`                             |
+| Forms + tables                                      | + `@atscript/react-table`                                                               |
+| Forms + HTTP workflows                              | + `@atscript/react-wf` (client), `@atscript/moost-wf` (server)                          |
+| Aooth consent + password-policy UI in those forms   | + `@atscript/react-aooth`                                                               |
+| Dynamic, schema-defined computed props (`@ui.fn.*`) | + `@atscript/ui-fns` (and call `installDynamicResolver()`)                              |
+| Saved views of a table, for each user               | + `@atscript/moost-ui-presets` (server)                                                 |
+| My own markup and components                        | The hooks of the packages: [forms](/forms/own-ui-react), [tables](/tables/own-ui-react) |
 
 :::
 
@@ -163,7 +169,7 @@ A one-line definition of every term that recurs in the docs. Click through for t
 - **TFnScope** — what a `@ui.fn.*` function string reads: `v`, `data`, `context`, `entry` and `t`. [API](/api/ui-fns).
 - **AsWfStore** — server-side workflow state container. Tracks current step, persisted form data, context, outlets. [API](/api/moost-wf).
 - **`@WfInput()`** / **`useAtscriptWf(Form)`** — how a workflow step reads the data of its form. The type they name is what `<AsWfForm>` renders. [API](/api/moost-wf).
-- **AsResolver** — the `unplugin-vue-components` resolver that auto-imports Tier-1 atscript-ui components. Shipped from `@atscript/ui-styles/vite`. [API](/api/ui-styles).
+- **AsResolver** — the `unplugin-vue-components` resolver that auto-imports the components you write as tags in Vue templates. Shipped from `@atscript/ui-styles/vite`. [API](/api/ui-styles).
 - **`asPresetVunor`** — the UnoCSS preset that wires up the vunor shortcuts engine + the `as-*` shortcut tree + the baked icon set. [Styling](/styling/).
 - **Uniquery** — the URL-encoded query format `moost-db` understands. `<AsTableRoot>` serialises filter/sort/page state into it. [db.atscript.dev](https://db.atscript.dev).
 

@@ -1,3 +1,8 @@
+---
+framework: vue
+counterpart: /api/react-table
+---
+
 # @atscript/vue-table
 
 Vue 3 smart table powered by `@atscript/ui` + `@atscript/ui-table`. Tier-1 primary components (`AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsPresetPicker`, `AsTableActions`) are tagged in templates; Tier-2 defaults (cells, dialogs, header cells, filter UI) are swapped via the `controls` / `types` / `components` prop maps. A single `useTable()` call returns a `ReactiveTableState` that every Vue piece subscribes to.
@@ -1907,6 +1912,6 @@ interface ResolvedRowActions {
 - [Tables — URL State](/tables/url-state)
 - [Tables — Presets](/tables/presets), [Server-Side Presets](/tables/server-presets)
 - [Tables — Actions & Selection](/tables/actions)
-- [Tables — Slot Overrides & Swaps](/tables/customization)
+- [Tables — Customization](/tables/customization), [Your Own UI](/tables/own-ui)
 - [@atscript/ui](/api/ui), [@atscript/ui-table](/api/ui-table)
 - [@atscript/moost-ui-presets](/api/moost-ui-presets)

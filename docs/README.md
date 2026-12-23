@@ -53,9 +53,6 @@ counterpart: /guide/installation
 - `counterpart` is where the switch leads to. Leave it out when there is no such page.
 - In the sidebar (`.vitepress/config.ts`) the entry goes through `vue(…)` or `react(…)`.
 
-The pages under `tables/` and `api/vue-table` are about Vue alone until there are examples for React:
-`VUE_ONLY` in `.vitepress/frameworks.ts`. Take a page out of that list once it has them.
-
 ## Examples
 
 `pnpm docs:examples` type-checks the examples of all pages against the packages as they are built (run

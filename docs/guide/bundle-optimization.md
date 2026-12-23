@@ -12,7 +12,7 @@ atscript-ui ships a lot of UI — form fields, table chrome, four dialogs, workf
 
 ::: vue
 
-Every `@atscript/vue-*` package is published code-split per component, and every Tier-1 / Tier-2 component has its own subpath export:
+Every `@atscript/vue-*` package is published code-split per component, and every public component has its own subpath export:
 
 ```typescript
 import AsTableRoot from "@atscript/vue-table/as-table-root";
@@ -33,6 +33,7 @@ Every `@atscript/react-*` package is published code-split per component, and eve
 ```tsx
 import { AsForm } from "@atscript/react-form/as-form";
 import { AsInput } from "@atscript/react-form/as-input";
+import { AsTableRoot } from "@atscript/react-table/as-table-root";
 import { AsWfForm } from "@atscript/react-wf/as-wf-form";
 ```
 
@@ -86,6 +87,33 @@ Assigning a component to `controls.configDialog` / `controls.filterDialog` / `co
 
 :::
 
+::: react
+
+### Dialogs of a table
+
+`<AsTableRoot>` splits its dialogs by likelihood of use:
+
+| Dialog               | Its code is                                                             |
+| -------------------- | ----------------------------------------------------------------------- |
+| `AsConfirmDialog`    | in the bundle: it is small, and asks before an action                   |
+| `AsConfigDialog`     | loaded when it is first opened                                          |
+| `AsFilterDialog`     | loaded when it is first opened                                          |
+| `AsPresetDialog`     | loaded when it is first opened                                          |
+| `AsActionFormDialog` | loaded for a table with an action that has an input form (`@InputForm`) |
+
+A user who never opens the settings never downloads them. A dialog you give in `controls` is in the bundle that imports it. `null` leaves a dialog out, for a table that never opens it: `configDialog: null` in `controls`.
+
+Loading such a chunk can fail, when the network is gone or a new release has removed the old files: see [When a request fails](/tables/own-ui-react#when-a-request-fails).
+
+### Cells come with `<AsTable>`
+
+`<AsTableRoot>` renders no markup, so an app with a list or cards of its own inside has **no** cells, headers or menus of ours in its bundle. They come with:
+
+- `<AsTable>` / `<AsWindowTable>` — the header cell, the cell with a row's actions (`AsRowActions`) and the one that shows a text (`AsTableCellValue`).
+- `createDefaultCellTypes()` — the cells by type (`AsCellDate`, `AsCellNumber`, `AsCellArray`, `AsCellJson`, `AsCellUnion`). An app that uses a few of them can write the map itself, as with the fields above.
+
+:::
+
 ## How CSS is emitted (UnoCSS path)
 
 The UnoCSS path is the optimization path: the preset registers an extractor (`createAsExtractor`, wired automatically by `asPresetVunor()`) that scans **your** source and safelists only the classes of components you actually use. The pre-built CSS bundles are the compatibility path — per-branch granularity (`css/form`, `css/table`, …), lazy chrome always included, no per-component trimming. See [Pre-built CSS](/styling/prebuilt-css); the rest of this section applies to the UnoCSS path only.
@@ -112,7 +140,7 @@ A component's classes enter the safelist when your source matches any of:
 | Subpath import | `import { AsForm } from "@atscript/react-form/as-form"` |
 | Import by name | `import { AsForm } from "@atscript/react-form"`         |
 | Tag            | `<AsForm>`                                              |
-| Helper call    | `createDefaultTypes()`                                  |
+| Helper call    | `createDefaultTypes()`, `createDefaultCellTypes()`      |
 
 :::
 
@@ -130,7 +158,7 @@ This asymmetry is deliberate: a lazy JS chunk arrives at runtime, long after the
 
 ::: react
 
-A component is safelisted together with the ones it renders: matching `<AsWfForm>` also brings the classes of the form inside it. An array of the type can pull a whole set of fields into the page at run time, long after the CSS was built, so what a component _may_ render counts. The cost is CSS for fields no form of yours has, which is what `excludeComponents` is for.
+A component is safelisted together with the ones it renders: matching `<AsWfForm>` also brings the classes of the form inside it, and `<AsTableRoot>` those of its dialogs. An array of the type can pull a whole set of fields into the page at run time, long after the CSS was built, so what a component _may_ render counts. The cost is CSS for fields no form of yours has and dialogs no table of yours opens, which is what `excludeComponents` is for.
 
 :::
 
@@ -209,11 +237,9 @@ With the extractor in place this is belt-and-braces — unmatched shortcuts don'
 
 ## Recipes
 
-::: vue
+### A list or cards of your own in `<AsTableRoot>`
 
-### Custom list on `<AsTableRoot>`
-
-You use `<AsTableRoot>` for querying, filtering state, and pagination, but render your own cards/list in the slot. JS is already minimal (renderless root, no cell renderers). For CSS, shed the dialog and table-chrome companions:
+You use `<AsTableRoot>` for the query, the filters and the pages, but render your own list. The JS is already minimal. For the CSS, exclude the dialogs and the parts of a table you don't render:
 
 ```typescript
 asPresetVunor({
@@ -239,25 +265,17 @@ asPresetVunor({
 });
 ```
 
-Keep `as-confirm-dialog` if you use `state.prompt()` / confirm-gated actions — it's always mounted.
-
-:::
+Keep `as-confirm-dialog` if you use `prompt()` or actions with a question: it's always mounted.
 
 ### Forms-only app
 
-::: vue
-
-Don't import `@atscript/vue-table` anywhere; `AsResolver()` only resolves what you tag, so nothing table-shaped enters the JS graph.
-
-:::
+Don't import a table package anywhere, and nothing of a table enters the JS.
 
 Mount `commonShortcuts` + `formShortcuts` instead of `allShortcuts` (snippet above). No `excludeComponents` needed — the extractor never matches table components in the first place. On the no-UnoCSS path the equivalent is the `css/form` bundle — see [Pre-built CSS](/styling/prebuilt-css).
 
-::: vue
-
 ### Custom cells while keeping `<AsTable>`
 
-You render `<AsTable>` but supply your own cell components via `:types` and never call `createDefaultCellTypes()`. **JS is automatic:** the typed default cells (`AsCellDate`, `AsCellNumber`, `AsCellJson`, `AsCellArray`, `AsCellUnion`) only enter the bundle through that helper — skip the call and they never ship. `AsTableCellValue` and `AsRowActions` still ride along: they're hard fallbacks inside the table renderers. **CSS is not automatic:** matching `as-table-root` safelists the default cells' classes as companions, so opt out explicitly — the prop is typed against the generated component-name union, so your editor autocompletes every name:
+You render `<AsTable>` with your own cell components in `types` and never call `createDefaultCellTypes()`. **JS is automatic:** the cells by type only enter the bundle through that helper. `AsTableCellValue` and `AsRowActions` still ride along. **CSS is not automatic:** `as-table-root` brings the classes of all cells, so exclude them — your editor completes the names:
 
 ```typescript
 asPresetVunor({
@@ -272,8 +290,6 @@ asPresetVunor({
 ```
 
 Add `as-table-cell-value` / `as-row-actions` to the list only if you've replaced those too — by default they still render.
-
-:::
 
 ### `<AsWfForm>` with a narrower `types`
 
@@ -310,7 +326,7 @@ asPresetVunor({
 });
 ```
 
-The same applies to any replaced Tier-2 default — `as-input` after swapping the form text field, `as-row-actions` after a design-system row menu, and so on.
+The same applies to any replaced default component — `as-input` after swapping the form text field, `as-row-actions` after a design-system row menu, and so on.
 
 :::
 
@@ -347,10 +363,6 @@ asPresetVunor({
 - [Styling — Installation](/styling/installation) — the UnoCSS setup this page builds on.
 - [Pre-built CSS](/styling/prebuilt-css) — the no-UnoCSS path and its trade-offs.
 
-::: vue
-
-- [Tables — Customization](/tables/customization) — the `controls` map and lazy control entries.
-
-:::
+- [Tables — Customization](/tables/customization) — the `controls` map.
 
 - [API — @atscript/ui-styles](/api/ui-styles) — `asPresetVunor`, `createAsExtractor`, the class/companion maps, shortcut groups.

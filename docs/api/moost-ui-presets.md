@@ -1,6 +1,6 @@
 # @atscript/moost-ui-presets
 
-Moost controller + atscript schema for table-preset persistence. Subclass `AsPresetsController` to wire the table to your auth layer; the rest (CRUD, dirty detection, public-label uniqueness, per-user quotas, capabilities endpoint) ships out of the box. Pair with [`@atscript/vue-table`](/api/vue-table)'s `usePresets()` / `<AsPresetPicker>` to ship full preset UX.
+Moost controller + atscript schema for table-preset persistence. Subclass `AsPresetsController` to wire the table to your auth layer; the rest (CRUD, dirty detection, public-label uniqueness, per-user quotas, capabilities endpoint) ships out of the box. Pair with `usePresets()` / `<AsPresetPicker>` of the [table package](/api/vue-table) to ship full preset UX.
 
 ## Contents
 
@@ -197,6 +197,6 @@ export {
 
 - [Tables — Presets](/tables/presets), [Server-Side Presets](/tables/server-presets)
 - [@atscript/ui-table](/api/ui-table) — wire types, draft helpers, `PresetsClient`
-- [@atscript/vue-table](/api/vue-table) — `usePresets()`, `<AsPresetPicker>`, `<AsPresetDialog>`
+- [The table package of your framework](/api/vue-table) — `usePresets()`, `<AsPresetPicker>`, `<AsPresetDialog>`
 - [db.atscript.dev — Tables](https://db.atscript.dev/api/tables) — base CRUD endpoints inherited from `AsDbController`
 - atscript.dev — `.as` syntax, `@db.*` annotations

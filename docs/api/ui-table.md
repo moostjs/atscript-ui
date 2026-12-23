@@ -1,6 +1,6 @@
 # @atscript/ui-table
 
-Framework-agnostic table model. Filter conditions, filter→Uniquery conversion, sorter/filter merging, URL state bridging, preset wire types, window-mode pagination math, column widths, selection helpers, and the abstract `TableStateMethods` / `TableStateData` contracts that `@atscript/vue-table` fulfills. Zero Vue dependency — React or Svelte adapters reuse everything here.
+Framework-agnostic table model. Filter conditions, filter→Uniquery conversion, sorter/filter merging, URL state bridging, preset wire types, window-mode pagination math, column widths, selection helpers, and the abstract `TableStateMethods` / `TableStateData` contracts that the state of a table fulfills in `@atscript/vue-table` and `@atscript/react-table`. It depends on neither Vue nor React.
 
 ## Contents
 
@@ -545,7 +545,7 @@ function canonicalPresetSnapshot(
 
 ## Hidden-field pruning
 
-Pure helpers that drop the parts of a snapshot or of residual conditions that name fields the table cannot use — the rules `@atscript/vue-table` applies to presets, drafts and URLs. See [Fields Hidden by Role](/tables/hidden-fields).
+Pure helpers that drop the parts of a snapshot or of residual conditions that name fields the table cannot use — the rules a table applies to presets, drafts and URLs. See [Fields Hidden by Role](/tables/hidden-fields).
 
 ```typescript
 interface KnownFields {
@@ -701,7 +701,7 @@ function invalidatePresetsCache(): void; // also runs on every `resetMetaCache()
 function isPresetsCacheActive(): boolean; // browser && identity bound && max age >= 0
 ```
 
-Building blocks for framework adapters (`usePresets` in `@atscript/vue-table` is built on them): `presetsCacheKey(url, app, tableKey)`, `cachedPresetRows(key)`, `cachedPresetCapabilities(key)`, `loadPresetRows(key, fetchRows, { force?, origin? })`, `loadPresetCapabilities(key, fetchCaps, origin?)`, `subscribePresetsCache(key, listener)`, `publishPresetsWrite(key)`, `sharedPresetsClient(url, factory?, locale?)` (one client per URL, factory and UI locale; returns a `ClientLike`), and the `PresetRows` / `PresetsCacheListener` types.
+Building blocks for framework adapters (`usePresets` is built on them): `presetsCacheKey(url, app, tableKey)`, `cachedPresetRows(key)`, `cachedPresetCapabilities(key)`, `loadPresetRows(key, fetchRows, { force?, origin? })`, `loadPresetCapabilities(key, fetchCaps, origin?)`, `subscribePresetsCache(key, listener)`, `publishPresetsWrite(key)`, `sharedPresetsClient(url, factory?, locale?)` (one client per URL, factory and UI locale; returns a `ClientLike`), and the `PresetRows` / `PresetsCacheListener` types.
 
 ### `PresetsHttpError` / `isUnavailableError`
 
@@ -909,8 +909,7 @@ on write, and on read its **silence** about the field is meaningful. Both
 directions need the same answer or the URL self-echoes: the encoder writes only
 owned fields, and a history restore must clear the owned ones before overlaying
 the URL, or a filter the user removed survives the Back that should have removed
-it. `applyUrlQuery(url, { mode: "replace" })` in `@atscript/vue-table` is the
-main external consumer; a custom renderer restoring its own state from a URL
+it. `applyUrlQuery(url, { mode: "replace" })` of a table does so; a custom renderer restoring its own state from a URL
 needs it for the same reason.
 
 ### `urlQueryConsumesKey`
@@ -955,6 +954,15 @@ function stateToUrlQueryRecord(
 ): UrlQueryRecord;
 ```
 
+### `parseSearch` / `stringifySearch`
+
+```typescript
+function parseSearch(search: string): UrlQueryRecord;
+function stringifySearch(query: UrlQueryRecord): string;
+```
+
+Between the query string of an address (`location.search`) and a query record, for a router that hands over plain text: `parseSearch("?tag=a&tag=b&flag")` is `{ tag: ["a", "b"], flag: null }`. `stringifySearch` returns the string with its `?`, or `""` for an empty record, and encodes only what an address cannot hold, so `$sort=-name` and `total>=5` stay legible.
+
 ## Selection
 
 ```typescript
@@ -992,7 +1000,7 @@ function selectionSignature(query: SelectionQuery): string;
 
 ## State contracts
 
-`ConfigTab`, `TableStateData`, and `TableStateMethods` are the framework-agnostic contracts that the Vue `ReactiveTableState` implements. Reuse them when writing a React/Svelte port so the rest of `@atscript/ui-table` keeps working.
+`ConfigTab`, `TableStateData`, and `TableStateMethods` are the framework-agnostic contracts that the state of a table implements. Reuse them in an adapter for another framework, so that the rest of `@atscript/ui-table` keeps working.
 
 ```typescript
 type ConfigTab = "columns" | "filters" | "sorters";
@@ -1033,7 +1041,7 @@ interface TableStateMethods {
 }
 ```
 
-The full mutator list mirrors `ReactiveTableState` in [`@atscript/vue-table`](/api/vue-table) — see that page for the complete enumeration with reactive types.
+The state of a table has them all: see the [table package](/api/vue-table) of your framework.
 
 ## Window mode helpers
 
@@ -1135,7 +1143,7 @@ function mergeDisplayColumns(base: ColumnDef[], display: readonly DisplayColumnD
 
 ## Export
 
-Framework-agnostic halves of [`useTableExport`](/api/vue-table#usetableexport-ctx) — usable without Vue. Full guide: [Export](/tables/export).
+Framework-agnostic halves of [`useTableExport`](/api/vue-table#usetableexport-ctx) — usable without a component. Full guide: [Export](/tables/export).
 
 The CSV writer (`toCsv`, `csvCell`, `CsvOptions`, `ExportScalar`) is also exported from `@atscript/ui-table/csv`, which imports nothing — for a server that writes CSV without loading the table engine. See [Writing CSV on the server](/tables/export#writing-csv-on-the-server).
 
@@ -1224,7 +1232,7 @@ The text a table cell shows — the stock cells, a table's
 The value's words are [`displayValue`](/api/ui#displayvalue-holder-value-opts-codeof-value)'s
 — an option's label, `Yes` / `No` for a boolean in any column, a code with its
 text — with the number or date text as the code's written form. A table's
-options are its `state.textOptions` (`@atscript/vue-table`): the cells, the
+options are its `state.textOptions`: the cells, the
 filter chips and the export word values with them.
 
 ```typescript
@@ -1268,7 +1276,7 @@ function formatCellItems(
   row: Record<string, unknown>,
   opts?: CellTextOptions,
 ): string[] | undefined;
-/** A table's cell texts — the shape of `useCellText()` in `@atscript/vue-table`. */
+/** A table's cell texts — the shape of `useCellText()` in the table packages. */
 interface CellTexts {
   cellText(row: Record<string, unknown>, column: ColumnDef): string;
   cellItems(row: Record<string, unknown>, column: ColumnDef): string[] | undefined;
@@ -1325,5 +1333,5 @@ function reorderColumnNames(
 - [Tables — Presets](/tables/presets)
 - [Tables — URL State](/tables/url-state)
 - [Tables — Export](/tables/export)
-- [@atscript/vue-table](/api/vue-table) — Vue-side `ReactiveTableState`
+- [The table package of your framework](/api/vue-table) — the components and the state of a table
 - [@atscript/moost-ui-presets](/api/moost-ui-presets) — server endpoint

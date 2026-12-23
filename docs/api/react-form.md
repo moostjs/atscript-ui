@@ -249,7 +249,7 @@ interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
 ```
 
 The definition of a form and its data, `{ def, formData }`, made once for the component. `value` is compared by its content. `dataKey` is for a type that is read again, such as in
-[another language](/guide/i18n#texts-in-your-model); name the source and the record in it. See [What stays the same](/guide/react-renders) and, for `mode`, [Emptied inputs](/forms/validation#emptied-inputs).
+[another language](/guide/i18n#types-compiled-into-the-client); name the source and the record in it. See [What stays the same](/guide/react-renders) and, for `mode`, [Emptied inputs](/forms/validation#emptied-inputs).
 
 `createAsFormDef(type, context?, options?)` does the same outside of a component, each time it is called.
 

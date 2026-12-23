@@ -55,7 +55,7 @@ class DynamicFieldResolver implements FieldResolver {
 }
 ```
 
-`hasComputedAnnotations` returns true when at least one metadata key on the prop starts with `ui.form.fn.` or `ui.table.fn.` — the Vue form/table layers use this as a perf flag to skip per-keystroke re-resolution for fully static fields.
+`hasComputedAnnotations` returns true when at least one metadata key on the prop starts with `ui.form.fn.` or `ui.table.fn.` — forms and tables use this as a perf flag to skip per-keystroke re-resolution for fully static fields.
 
 ### Attr handling
 
@@ -265,7 +265,7 @@ A page served with a Content-Security-Policy needs `script-src 'unsafe-eval'` to
 ## Performance
 
 - Every fn string is compiled once and cached in `FNPool` for the lifetime of the process. Identical strings on different fields share the same compiled function.
-- `hasComputedAnnotations` short-circuits Vue's per-keystroke re-resolution: fields where every annotation is static skip the resolver loop entirely. The `FormFieldDef.allStatic` flag mirrors this on the form side.
+- `hasComputedAnnotations` short-circuits the re-resolution on every keystroke: fields where every annotation is static skip the resolver loop entirely. The `FormFieldDef.allStatic` flag mirrors this on the form side.
 - `buildFieldEntry` resolves constraints once, then reuses the entry across `options` and the rules of one node.
 
 ## Cross-links

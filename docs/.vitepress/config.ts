@@ -271,7 +271,9 @@ const tablesSidebar = [
   {
     text: "Customization",
     items: [
-      { text: "Slot Overrides & Swaps", link: "/tables/customization" },
+      { text: "Cells, Dialogs & Controls", link: "/tables/customization" },
+      vue("Your Own UI", "/tables/own-ui"),
+      react("Your Own UI", "/tables/own-ui-react"),
       { text: "Server-Side Presets", link: "/tables/server-presets" },
     ],
   },
@@ -338,6 +340,7 @@ const apiSidebar = [
   ]),
   react("React 19", [
     { text: "@atscript/react-form", link: "/api/react-form" },
+    { text: "@atscript/react-table", link: "/api/react-table" },
     { text: "@atscript/react-wf", link: "/api/react-wf" },
     { text: "@atscript/react-aooth", link: "/api/react-aooth" },
   ]),

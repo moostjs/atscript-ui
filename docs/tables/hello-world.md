@@ -89,41 +89,53 @@ If you don't run moost-db, see
 
 ## 3. Mount the table
 
+::: vue
+
 ```vue
 <script setup lang="ts">
-import { AsTableRoot, AsTable, createDefaultCellTypes } from "@atscript/vue-table";
-import TableToolbar from "../../components/TableToolbar.vue";
-import TableFilterBar from "../../components/TableFilterBar.vue";
-import TablePagination from "../../components/TablePagination.vue";
+import { AsFilters, AsTable, AsTableRoot, createDefaultCellTypes } from "@atscript/vue-table";
+import TablePagination from "./TablePagination.vue";
 
 const types = createDefaultCellTypes();
 </script>
 
 <template>
-  <div class="table-page">
-    <AsTableRoot
-      url="/db/tables/products"
-      :types="types"
-      :limit="10"
-      v-slot="{ tableDef, loadedCount, totalCount }"
-    >
-      <TableToolbar
-        title="Products"
-        :table-def="tableDef"
-        :loaded-count="loadedCount"
-        :total-count="totalCount"
-      />
-      <div class="table-page-filters">
-        <TableFilterBar />
-      </div>
-      <div class="table-page-body">
-        <AsTable :column-menu="{ sort: true, filters: true, hide: true, resetWidth: true }" />
-      </div>
-      <TablePagination mode="pagination" />
-    </AsTableRoot>
-  </div>
+  <AsTableRoot url="/db/tables/products" :types="types" :limit="10">
+    <AsFilters />
+    <AsTable :column-menu="{ sort: true, filters: true, hide: true, resetWidth: true }" />
+    <TablePagination />
+  </AsTableRoot>
 </template>
 ```
+
+`TablePagination` is a component of yours: the table has no pagination bar
+of its own. [Pagination](/tables/pagination#build-your-own-pagination) has one to copy.
+
+:::
+
+::: react
+
+```tsx
+import { AsFilters, AsTable, AsTableRoot, createDefaultCellTypes } from "@atscript/react-table";
+import { TablePagination } from "./TablePagination";
+
+const types = createDefaultCellTypes();
+
+export function ProductsPage() {
+  return (
+    <AsTableRoot url="/db/tables/products" types={types} limit={10}>
+      <AsFilters />
+      <AsTable columnMenu={{ sort: true, filters: true, hide: true, resetWidth: true }} />
+      <TablePagination />
+    </AsTableRoot>
+  );
+}
+```
+
+`TablePagination` is a component of yours: the table has no pagination bar
+of its own. [Pagination](/tables/pagination#build-your-own-pagination) has one to copy.
+
+:::
 
 That's the whole client.
 
@@ -131,23 +143,24 @@ That's the whole client.
 
 ### `<AsTableRoot>` — the renderless orchestrator
 
-`AsTableRoot` doesn't render any chrome of its own. It fetches `/meta`,
-builds the `TableDef`, owns reactive state and exposes everything via a
-slot. Key props:
+`AsTableRoot` renders nothing of its own but its dialogs. It fetches `/meta`,
+builds the `TableDef`, and owns the state of the table. Key props:
 
-| Prop           | Purpose                                                                                                                                                                 |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`          | The data endpoint. moost-db serves `/meta` and `/q` (paged data) under the same path.                                                                                   |
-| `limit`        | Default page size. `<AsWindowTable>` loads by `blockSize`.                                                                                                              |
-| `types`        | Cell-type → component dispatch map. Seed with `createDefaultCellTypes()`, override entries as you go.                                                                   |
-| `components`   | Named component overrides looked up via `@ui.table.component "name"`.                                                                                                   |
-| `controls`     | Skin-slot overrides — header cell, column menu, filter dialog, config dialog, etc. Pass only the entries you replace; every slot falls back to its built-in internally. |
-| `queryFn`      | Replace the built-in moost-db data fetcher with your own. See [Query Function](/tables/query-function).                                                                 |
-| `forceFilters` | Always-applied `FilterExpr` (Uniquery shape), AND-merged with user filters. Live — a change re-queries on page 1, no `:key` needed.                                     |
-| `forceSorters` | Always-applied `SortControl[]`, prepended before user sorters; user can't remove them. Live — a change re-queries on the same page.                                     |
-| `timeZone`     | IANA zone dates are read in (date filters, "today"). Default: the cell locale's, else the browser's.                                                                    |
-| `preset`       | Opt-in preset configuration. Omit to disable presets.                                                                                                                   |
-| `queryOnMount` | Default `true`. Set `false` if you want to defer the first fetch.                                                                                                       |
+| Prop           | Purpose                                                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`          | The data endpoint. moost-db serves `/meta` and `/q` (paged data) under the same path.                                                   |
+| `limit`        | Default page size. `<AsWindowTable>` loads by `blockSize`.                                                                              |
+| `types`        | Cell-type → component dispatch map. Seed with `createDefaultCellTypes()`, override entries as you go.                                   |
+| `components`   | Named component overrides looked up via `@ui.table.component "name"`.                                                                   |
+| `controls`     | Your component instead of a built-in part: header cell, column menu, filter dialog, config dialog, etc. Pass only the ones you replace. |
+| `queryFn`      | Replace the built-in moost-db data fetcher with your own. See [Query Function](/tables/query-function).                                 |
+| `forceFilters` | Always-applied `FilterExpr` (Uniquery shape), AND-merged with user filters. Live — a change re-queries on page 1.                       |
+| `forceSorters` | Always-applied `SortControl[]`, prepended before user sorters; user can't remove them. Live — a change re-queries on the same page.     |
+| `timeZone`     | IANA zone dates are read in (date filters, "today"). Default: the cell locale's, else the browser's.                                    |
+| `preset`       | Opt-in preset configuration. Omit to disable presets.                                                                                   |
+| `queryOnMount` | Default `true`. Set `false` if you want to defer the first fetch.                                                                       |
+
+::: vue
 
 The default slot exposes the full reactive state — `tableDef`,
 `allColumns`, `columns`, `columnNames`, `columnWidths`,
@@ -164,35 +177,71 @@ public methods (`query`, `queryNext`, `resetFilters`,
 supported for `filterFields`, `columnNames`, `columnWidths`,
 `sorters`, `selectedRows` and the URL bridge `urlQuery`.
 
-Underneath, `<AsTableRoot>` also mounts its companion dialogs
-(`AsFilterDialog`, `AsConfigDialog`, `AsConfirmDialog`, and lazily
-`AsActionFormDialog` when actions carry `@InputForm` payloads) so
-column-menu and row-action flows work without any extra wiring on
-your side.
+:::
+
+::: react
+
+What the table shows is read with `useTableState`, in a component inside
+`<AsTableRoot>`; with a function that selects a part of it, the component
+renders again only when that part changes:
+
+```tsx
+import { useTableState } from "@atscript/react-table";
+
+function Total() {
+  const loading = useTableState((state) => state.querying);
+  const total = useTableState((state) => state.totalCount);
+  return <span>{loading ? "…" : `${total} products`}</span>;
+}
+```
+
+The children of `<AsTableRoot>` can be a function too, which gets the whole
+state: `{(state) => <p>{state.totalCount}</p>}`. It runs again at each change
+of the table, so it is for small tables.
+
+What the state has: `tableDef`, `allColumns`, `columns`, `columnNames`,
+`columnWidths`, `filterFields`, `filters`, `residualFilters`, `sorters`,
+`results`, `pagination`, `searchTerm`, `selectedRows`, `selectedCount`,
+`totalCount`, `totalCountKnown`, `loadedCount`, the flags `loading`,
+`querying`, `queryingNext`, `loadingMetadata`, `mustRefresh`, the errors
+`queryError` and `metadataError`, and the functions that read it, such as
+`cellText`.
+
+To hold a part of the state in your page, pass it: `filters`,
+`filterFields`, `sorters`, `columnNames`, `columnWidths`, `pagination`,
+`searchTerm`, `selectedRows` and `querySelection` each come with
+`default…` and `on…Change`. See
+[Models your page holds](/tables/own-ui-react#models-your-page-holds).
+
+:::
+
+`<AsTableRoot>` also brings the dialogs its table needs: filters, settings,
+presets, the question before an action and the form of an action with an
+input. The column menu and the row actions open them without any wiring of
+yours. The code of the larger ones is loaded when they are first opened.
 
 ### `<AsTable>` — the renderer
 
-`<AsTable>` injects the root context and renders the actual `<table>`.
-It accepts presentational props only: `:stickyHeader`, `:select`
-(selection mode), `:rowActionsColumn` (insert a synthesised actions
-column), `:columnMenu` (which entries to show in the header dropdown),
-`:reorderable`, `:resizable`, `:columnMinWidth`. State props
-(`:rows`, `:columns`) are escape hatches — by default it reads
-`state.results` and `state.columns` straight from the context.
+`<AsTable>` renders the actual `<table>` of the `<AsTableRoot>` around it.
+Its props are about the look and the handling: `stickyHeader`, `select`
+(selection mode), `rowActionsColumn` (the column with the row actions),
+`columnMenu` (which entries the header menu has), `reorderable`,
+`resizable`, `columnMinWidth`. The rows and columns are those of the table;
+`rows` and `columns` show others instead.
 
 `<AsWindowTable>` is the virtualised twin. Same context, different
 renderer — see [Pagination & Virtualization](/tables/pagination).
 
-### `createDefaultCellTypes()` and `:controls`
+### `createDefaultCellTypes()` and `controls`
 
-`createDefaultCellTypes()` returns a fresh cell-type map you can spread
-to extend or override. For `:controls`, pass only the entries you
-replace — every chrome slot falls back to its built-in internally, so
-spreading defaults is redundant (and opts the lazy dialogs into eager
-bundling):
+`createDefaultCellTypes()` returns a fresh map of cell components by cell
+type; spread it to replace some or to add your own. Without the `types` prop
+each cell shows its plain text. For `controls`, pass only the entries you
+replace: everything else stays ours.
+
+::: vue
 
 ```ts
-import { createDefaultCellTypes, AsTableCellValue } from "@atscript/vue-table";
 import StatusBadgeCell from "./StatusBadgeCell.vue";
 import MyFilterDialog from "./MyFilterDialog.vue";
 
@@ -201,9 +250,33 @@ const components = {
 };
 
 const controls = {
-  filterDialog: MyFilterDialog, // only the overrides — no spreading defaults
+  filterDialog: MyFilterDialog, // only the ones you replace
 };
 ```
+
+:::
+
+::: react
+
+```tsx
+import { createDefaultCellTypes } from "@atscript/react-table";
+import { MyFilterDialog } from "./MyFilterDialog";
+import { StatusBadgeCell } from "./StatusBadgeCell";
+
+const types = createDefaultCellTypes();
+
+const components = {
+  status: StatusBadgeCell, // matches @ui.table.component 'status'
+};
+
+const controls = {
+  filterDialog: MyFilterDialog, // only the ones you replace
+};
+```
+
+Define the maps outside your component, or in `useMemo`.
+
+:::
 
 The default cell-type map:
 

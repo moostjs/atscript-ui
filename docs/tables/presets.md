@@ -10,9 +10,68 @@ build the perfect column / filter / sort combination, save it as
 sessions. Public presets share the view across all users on the
 same table.
 
-The client side lives in `@atscript/vue-table`. The persistence
-layer is `@atscript/moost-ui-presets` — see [Server-Side Presets](/tables/server-presets)
-for the controller setup.
+They are stored by `@atscript/moost-ui-presets` on your server — see
+[Server-Side Presets](/tables/server-presets) for the controller setup.
+
+## Turn them on
+
+Two things: the name of your app, once around everything, and the `preset`
+prop of the table. One presets controller can serve several apps, so without
+a name the table throws.
+
+::: vue
+
+```ts
+// main.ts
+import { createApp } from "vue";
+import { AS_PRESETS_APP } from "@atscript/vue-table";
+import App from "./App.vue";
+
+createApp(App).provide(AS_PRESETS_APP, "shop").mount("#app");
+```
+
+```vue
+<AsTableRoot
+  url="/api/db/tables/orders"
+  :preset="{ url: '/api/db/_presets', tableKey: 'orders', systemPresets }"
+>
+  <AsPresetPicker />
+  <AsTable />
+</AsTableRoot>
+```
+
+:::
+
+::: react
+
+```tsx
+// main.tsx
+import { AsPresetsAppProvider } from "@atscript/react-table";
+import { createRoot } from "react-dom/client";
+import { App } from "./app";
+
+createRoot(document.getElementById("root")!).render(
+  <AsPresetsAppProvider app="shop">
+    <App />
+  </AsPresetsAppProvider>,
+);
+```
+
+```tsx fragment
+const PRESET = { url: "/api/db/_presets", tableKey: "orders", systemPresets };
+
+<AsTableRoot url="/api/db/tables/orders" preset={PRESET}>
+  <AsPresetPicker />
+  <AsTable />
+</AsTableRoot>;
+```
+
+`preset` is read once, when the table is made.
+
+:::
+
+`tableKey` names the table among all of your app; its presets are stored
+under it. Every option is in [the whole of it](#end-to-end-wiring).
 
 ## The snapshot model
 
@@ -37,20 +96,16 @@ leaves columns / filters / itemsPerPage untouched. This **per-aspect
 opt-in** is the entire reason presets are useful: a "sort by
 priority" preset doesn't fight a "show financial columns" preset.
 
-Each aspect's presence on the snapshot is the claim that the
-preset owns it. The wire form (`PresetSnapshotWire` with
-entries-arrays for atscript validation) is converted via
-`toWireSnapshot()` / `fromWireSnapshot()` from `@atscript/ui-table`.
+`toWireSnapshot()` / `fromWireSnapshot()` from `@atscript/ui-table` convert it
+to and from the form the server stores (`PresetSnapshotWire`).
 
 Present-but-empty is not the same as absent. `filterOps: {}` says
 "this preset owns the filters and there are none" — applying it
 clears whatever was filtered. Omitting the key entirely leaves the
-current filters alone. Both directions of the wire conversion
-preserve that distinction, so a saved unfiltered view
-really does clear the filters it was saved without.
+current filters alone.
 
 [Custom filter conditions](/tables/filtering#custom-filter-conditions)
-(`state.residualFilters`) are not an aspect — a preset
+(`residualFilters`) are not an aspect — a preset
 cannot store them, and **Save** / **Save as…** leave them out (the
 Save-as popover says so while one is active). A preset that owns
 `filterOps` defines the whole filter population, so applying it — or
@@ -64,10 +119,9 @@ row. See [Fields Hidden by Role](/tables/hidden-fields#presets).
 
 ### What counts as a change
 
-The picker's unsaved marker (`state.preset.isDirty`) compares the table
-against the active preset's claimed aspects.
-`state.preset.activeSnapshot` is canonical — spelled the way the table
-holds state — so spelling out a default is not a change:
+The picker marks a view with unsaved changes (`preset.isDirty` in the state).
+It compares only what the active preset owns, and spelling out a default is
+no change:
 
 - A width in `columns.columnWidths` equal to that column's default width —
   or on a path that is not a column — is the same as no width. A system
@@ -81,7 +135,7 @@ holds state — so spelling out a default is not a change:
 
 The stored preset is never rewritten, and capture still writes widths as
 overrides only, so a preset keeps following a column's default when the
-metadata changes. Hosts that diff a stored snapshot themselves use
+metadata changes. To compare a stored snapshot yourself, use
 `canonicalPresetSnapshot` from `@atscript/ui-table`
 ([signature](/api/ui-table#presets-dirty-detection)).
 
@@ -94,16 +148,40 @@ system presets are filter-only views ("Open", "Closed", "Mine"), that
 is too much — switching between them throws away the user's column
 layout. Narrow it with `systemAspects`:
 
+::: vue
+
 ```vue
 <AsTableRoot
+  url="/api/db/tables/tickets"
   :preset="{
     url: '/api/db/_presets',
     tableKey: 'tickets',
     systemPresets,
     systemAspects: ['filterOps'],
   }"
-/>
+>
+  <AsTable />
+</AsTableRoot>
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+const PRESET = {
+  url: "/api/db/_presets",
+  tableKey: "tickets",
+  systemPresets,
+  systemAspects: ["filterOps"],
+} satisfies PresetConfig;
+
+<AsTableRoot url="/api/db/tables/tickets" preset={PRESET}>
+  <AsTable />
+</AsTableRoot>;
+```
+
+:::
 
 `systemAspects` is intersected with `aspects` and applies to system
 presets only — user and public presets keep owning whatever their
@@ -140,19 +218,20 @@ interface UserConfData {
 }
 ```
 
-The userConf row is auto-stamped by the server when a write
-arrives, and the client surfaces it as `state.preset.userConf`. Its
-shape is exactly two fields, but they're load-bearing — `setDefault`
-and `toggleFav` are atomic operations on this row.
+They are `preset.defaultId` and `preset.favoriteIds` in the state;
+`setDefault` and `toggleFav` of the table's `preset` change them.
 
 ## App config (`appConf`)
 
-App-wide, one row per `(user, app)` — not per table. Carries
-appearance, language, timezone, density, date format, custom JSON.
-`useAppPrefs()` is the composable that owns it:
+One for each user and app — not per table: appearance, language, time zone,
+density, date format, and custom JSON of yours. `useAppPrefs` reads and writes
+it, such as for the language of the cells:
 
-```ts
-import { useAppPrefs, provideCellLocale } from "@atscript/vue-table";
+::: vue
+
+```vue
+<script setup lang="ts">
+import { provideCellLocale, useAppPrefs } from "@atscript/vue-table";
 
 const { prefs, save } = useAppPrefs({ url: "/api/db/_presets" });
 
@@ -160,90 +239,159 @@ provideCellLocale(() => ({
   language: prefs.value.language,
   timezone: prefs.value.timezone,
 }));
+</script>
 
-await save({ appearance: "dark" }); // optimistic shallow merge
+<template>
+  <button @click="save({ appearance: 'dark' })">Dark</button>
+</template>
 ```
 
-`save()` is optimistic: the local `prefs` updates immediately, the
-server roundtrip happens in the background, and a failure rolls
-back to the previous value.
+:::
 
-## The Vue composables
+::: react
 
-### `usePresets(opts)`
+```tsx
+import type { ReactNode } from "react";
+import { AsCellLocaleProvider, useAppPrefs } from "@atscript/react-table";
 
-Wraps `PresetsClient` (in ui-table) and exposes a reactive surface
-— the same one mounted under `state.preset` when the table root is
-configured with `:preset`. Direct use is for custom pickers; most
-apps just pass the `preset` prop and let `<AsPresetPicker>` consume
-`state.preset`.
-
-```ts
-const presets = usePresets({
-  url: "/api/db/_presets",
-  tableKey: "orders",
-  systemPresets: [
-    {
-      id: "open",
-      label: "Open",
-      content: { filterOps: { status: [{ type: "eq", value: ["pending"] }] } },
-    },
-  ],
-});
+export function Preferences({ children }: { children: ReactNode }) {
+  const { prefs, save } = useAppPrefs({ url: "/api/db/_presets" });
+  return (
+    <AsCellLocaleProvider language={prefs.language} timezone={prefs.timezone}>
+      <button onClick={() => void save({ appearance: "dark" })}>Dark</button>
+      {children}
+    </AsCellLocaleProvider>
+  );
+}
 ```
 
-### `useLocalDraft(opts)`
+:::
 
-Overlays in-progress edits on `localStorage`. The user fiddles with
-filters, refreshes the tab, and the table opens in the same state.
-The draft is per `(app, tableKey)`, debounced 300ms, and cleared
-automatically when the live snapshot matches the active preset's
-claimed aspects (so the URL bar stays clean once you're "done"
-editing).
-
-Pass `draftScope` with the signed-in user's id
-whenever drafts are on — the draft key includes it, so a shared
-browser never restores the previous user's draft. Changing it at
-runtime moves reads and writes to the new key without touching the
-old one.
-
-Wired automatically when `<AsTableRoot :preset="{ ..., persistDrafts: true }">`
-is set; direct use is for programmatic setups.
-
-### `useAppPrefs(opts)`
-
-App-wide user prefs, as above. One round-trip on mount, optimistic
-writes via `save()`, optional localStorage cache for cold paint
-without a flash of defaults.
+`save()` merges its fields into the row. `prefs` changes at once, and back
+again when the server refuses. All components with the same app and URL share
+one row and one request. By default the last ones are kept in `localStorage`,
+so the next visit does not start with the defaults (`cache: false` turns that
+off).
 
 ## The picker
 
-`<AsPresetPicker>` is a Tier-1 component — a dropdown that lists
-system + user + public presets, with **Save**, **Save as…**,
-**Reset**, and **Manage…** actions. It reads `state.preset` so the
-root has to be configured with `:preset`:
+`<AsPresetPicker>` is a menu with the system, user and public presets, and
+**Save**, **Save as…**, **Reset** and **Manage…**. Put it anywhere inside the
+table. In a table without `preset` it renders nothing, so a toolbar may always
+have it.
+
+### A picker of your own
+
+::: vue
+
+`state.preset` of `useTableContext()` has the presets, what is applied, and
+what saves them ([`PresetSurface`](/api/vue-table#presetsurface)):
 
 ```vue
-<AsTableRoot
-  url="/api/db/tables/orders"
-  :preset="{ url: '/api/db/_presets', tableKey: 'orders', systemPresets }"
->
-  <AsTableActions>
-    <AsPresetPicker />
-  </AsTableActions>
-  <AsTable />
-</AsTableRoot>
+<script setup lang="ts">
+import { useTableContext } from "@atscript/vue-table";
+
+const { state } = useTableContext();
+const { preset } = state;
+</script>
+
+<template>
+  <button
+    v-for="item in [...preset.systemPresets.value, ...preset.presets.value]"
+    :key="item.id"
+    @click="preset.apply(item.id)"
+  >
+    {{ item.label }}
+  </button>
+  <button v-if="preset.isDirty.value" @click="preset.resetActive()">Reset</button>
+</template>
 ```
 
-When the picker is not configured (omit `:preset`), the preset
-surface stays inert: `state.preset.available === false`, every
-mutator throws, and the picker hides itself. This makes presets a
-zero-cost opt-in.
+`usePresets()` has the stored presets without a table, for a page that lists
+them:
+
+```ts
+import { usePresets } from "@atscript/vue-table";
+
+const presets = usePresets({ url: "/api/db/_presets", tableKey: "orders" });
+```
+
+:::
+
+::: react
+
+`preset` in the state has the presets and what is applied; `preset` of the
+handle does things with them:
+
+```tsx
+import { useTableContext, useTableState } from "@atscript/react-table";
+
+function Views() {
+  const table = useTableContext();
+  const system = useTableState((state) => state.preset.systemPresets);
+  const stored = useTableState((state) => state.preset.presets);
+  const isDirty = useTableState((state) => state.preset.isDirty);
+  return (
+    <>
+      {[...system, ...stored].map((preset) => (
+        <button key={preset.id} onClick={() => table.preset.apply(preset.id)}>
+          {preset.label}
+        </button>
+      ))}
+      {isDirty && <button onClick={() => table.preset.resetActive()}>Reset</button>}
+    </>
+  );
+}
+```
+
+`useAsPresetPicker()` has the sections and entries of our menu with the
+_Save as_ form, and `useAsPresetManager()` the edits of the dialog behind
+_Manage…_. `usePresets()` has the stored presets without a table, for a page
+that lists them:
+
+```tsx
+import { usePresets } from "@atscript/react-table";
+
+export function OrderViews() {
+  const { presets, deletePreset } = usePresets({ url: "/api/db/_presets", tableKey: "orders" });
+  return presets.map((preset) => (
+    <p key={preset.id}>
+      {preset.label} <button onClick={() => void deletePreset(preset.id)}>Delete</button>
+    </p>
+  ));
+}
+```
+
+:::
+
+## Drafts
+
+With `persistDrafts` the columns, filter inputs and sorters a user has changed
+but not saved are kept in `localStorage`, and are there again after a reload.
+The filters themselves, the search text and the page are not kept. A draft is
+gone when the table matches its preset again.
+
+Pass `draftScope` with the signed-in user's id whenever drafts are on, so that
+a shared browser never restores the previous user's draft.
+
+::: vue
+
+It may be a ref or a getter: with another user the drafts are read and written
+under the new key.
+
+The same without a table is [`useLocalDraft()`](/api/vue-table#uselocaldraft-options).
+
+:::
+
+::: react
+
+With another user, make another table: give it the user's id as `key`.
+
+:::
 
 ## Date shortcuts
 
-The filter dialog's date inputs render quick-pick buttons from
-`temporalShortcuts()`: **Today**, **Yesterday**,
+The filter dialog has buttons for common dates: **Today**, **Yesterday**,
 **Last 7 days**, **Last 30 days**, **This week**, **Last week**,
 **This month**, **Last month**, **This year**. Their conditions carry
 **relative** tokens (`today-6` … `today`), so a preset or a shared link
@@ -251,50 +399,104 @@ that stores one keeps meaning "the last 7 days" when it is applied — a
 user who wants fixed dates picks an absolute range instead. See
 [Date and time filters](/tables/filtering#date-and-time-filters).
 
-```ts
-import { temporalShortcuts } from "@atscript/ui-table";
+`temporalShortcuts()` of `@atscript/ui-table` returns them, for a dialog of your own.
 
-for (const sc of temporalShortcuts()) {
-  // { id: 'last-7-days', label: 'Last 7 days',
-  //   conditions: [{ type: 'bw', value: ['today-6', 'today'] }] }
+## All of it together {#end-to-end-wiring}
+
+::: vue
+
+```vue
+<script setup lang="ts">
+import { useRoute, useRouter } from "vue-router";
+import { AsPresetPicker, AsTable, AsTableRoot, useTableUrlQuery } from "@atscript/vue-table";
+import type { SystemPresetInput } from "@atscript/vue-table";
+
+const props = defineProps<{ userId: string }>();
+const urlQuery = useTableUrlQuery(useRoute(), useRouter());
+
+const systemPresets: SystemPresetInput[] = [
+  {
+    id: "open",
+    label: "Open",
+    content: { filterOps: { status: [{ type: "eq", value: ["open"] }] } },
+  },
+];
+</script>
+
+<template>
+  <AsTableRoot
+    v-model:url-query="urlQuery"
+    url="/api/db/tables/orders"
+    :preset="{
+      url: '/api/db/_presets',
+      tableKey: 'orders',
+      systemPresets,
+      systemAspects: ['filterOps'],
+      persistDrafts: true,
+      draftScope: () => props.userId,
+    }"
+  >
+    <AsPresetPicker />
+    <AsTable />
+  </AsTableRoot>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+import {
+  AsPresetPicker,
+  AsTable,
+  AsTableRoot,
+  useTableUrlQuery,
+  type SystemPresetInput,
+} from "@atscript/react-table";
+import { useLocation, useNavigate } from "react-router";
+
+const systemPresets: SystemPresetInput[] = [
+  {
+    id: "open",
+    label: "Open",
+    content: { filterOps: { status: [{ type: "eq", value: ["open"] }] } },
+  },
+];
+
+/** Render it with the user's id as `key`. */
+export function OrdersPage({ userId }: { userId: string }) {
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const urlQuery = useTableUrlQuery({
+    search,
+    replace: (search) => navigate({ search }, { replace: true }),
+  });
+  return (
+    <AsTableRoot
+      url="/api/db/tables/orders"
+      {...urlQuery}
+      preset={{
+        url: "/api/db/_presets",
+        tableKey: "orders",
+        systemPresets,
+        systemAspects: ["filterOps"],
+        persistDrafts: true,
+        draftScope: userId,
+      }}
+    >
+      <AsPresetPicker />
+      <AsTable />
+    </AsTableRoot>
+  );
 }
 ```
 
-`dateShortcuts()` — a fixed list of absolute `[start, end]` ISO date
-pairs (**Last 7 Days**, **Month to Date**, …) — is deprecated: absolute
-dates go stale inside a saved preset and ignore the table's time zone.
-It remains exported until a future breaking release removes it.
+:::
 
-## End-to-end wiring
-
-A typical table page shows the whole flow:
-
-```vue
-<AsTableRoot
-  :key="path"
-  v-model:url-query="urlQuery"
-  :url="`/api/db/tables/${apiPath}`"
-  :controls="controls"
-  :preset="{
-    url: '/api/db/_presets',
-    tableKey: path,
-    systemPresets,
-    systemAspects: ['filterOps'],
-    persistDrafts: true,
-    draftScope: userId,
-  }"
->
-  <AsTableActions>
-    <AsPresetPicker />
-  </AsTableActions>
-  <AsTable />
-</AsTableRoot>
-```
-
-Note `:preset.systemPresets` is per-table — each table can declare
-its own built-in views. `systemAspects` keeps those built-in views
-from resetting the user's layout, and `draftScope` keeps local
-drafts private to the signed-in user.
+`systemPresets` are the built-in views of this table. `systemAspects` keeps
+them from resetting the user's columns, and `draftScope` keeps drafts private
+to the signed-in user.
 
 ### Session cache
 
@@ -344,25 +546,20 @@ private presets to the next.
 
 ### When a preset write fails
 
-Every mutator on `state.preset` (`saveActive`, `saveAs`, `rename`,
-`remove`, `togglePublic`, `setDefault`, `toggleFav`, `setFavorites`)
-rejects on failure and records the reason on
-`state.preset.lastError` — the single channel for write failures.
-It is cleared when an _outermost_ mutator starts, so a
-`state.preset.batch(...)` counts as one user action: a failure early
-in a batch is not wiped by a later write inside it, and the batch's
-last failure is what remains.
+Every function of the table's `preset` that writes (`saveActive`, `saveAs`,
+`rename`, `remove`, `togglePublic`, `setDefault`, `toggleFav`,
+`setFavorites`) rejects on failure, and `preset.lastError` of the state has the
+reason until the next write starts. Several writes inside of `batch(...)` count
+as one.
 
-The built-in picker keeps its Save-as popover open and shows the
-message, and the manage dialog keeps the failed edits staged, stays
-open and closes only once every write has succeeded. Custom UI must
-handle the rejection — nothing is swallowed.
+The built-in picker keeps its Save-as popover open and shows the message, and
+the manage dialog stays open with the edits that failed. An interface of your
+own has to handle the rejection.
 
 ## Next steps
 
 - [Server-Side Presets](/tables/server-presets) — wire up the
   Moost controller, override hooks, configure DB.
-- [URL State](/tables/url-state) — the address-bar bridge that
-  complements presets.
+- [URL State](/tables/url-state) — the view in the address.
 - [Fields Hidden by Role](/tables/hidden-fields) — how a preset written
   by a wider role applies to a narrower one.

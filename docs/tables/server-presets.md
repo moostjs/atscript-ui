@@ -7,12 +7,10 @@ outline: deep
 `@atscript/moost-ui-presets` is the server half of the preset
 feature. It ships `AsPresetEntry` (the `.as` schema for the
 storage row), `AsPresetsController` (an abstract Moost controller),
-and the read-gate / write-rule machinery that backs the client's
-`PresetsClient`.
+and the rules of who reads and writes which presets.
 
 You extend the controller, plug in `getCurrentUser()`, and mount it
-at a URL. The client points `usePresets()` / `<AsTableRoot :preset>`
-at that URL.
+at a URL. The `preset` prop of `<AsTableRoot>` names that URL.
 
 ## Install
 
@@ -224,12 +222,14 @@ The client doesn't need to know any of this — it sends a clean
 
 ## Client wiring
 
-The client points at the controller's URL via the table root's
-`:preset` prop:
+The `preset` prop of the table has the controller's URL. The app needs a name
+too: see [Turn them on](/tables/presets#turn-them-on).
+
+::: vue
 
 ```vue
 <AsTableRoot
-  :url="`/api/db/tables/orders`"
+  url="/api/db/tables/orders"
   :preset="{
     url: '/api/db/_presets',
     tableKey: 'orders',
@@ -237,33 +237,46 @@ The client points at the controller's URL via the table root's
       {
         id: 'open',
         label: 'Open',
-        content: {/* ... */},
+        content: { filterOps: { status: [{ type: 'eq', value: ['pending'] }] } },
       },
     ],
     systemAspects: ['filterOps'],
   }"
 >
-  <AsTableActions>
-    <AsPresetPicker />
-  </AsTableActions>
+  <AsPresetPicker />
   <AsTable />
 </AsTableRoot>
 ```
 
-For a custom picker or programmatic flows — use
-`usePresets()`:
+:::
 
-```ts
-import { usePresets } from "@atscript/vue-table";
+::: react
 
-const presets = usePresets({
+```tsx fragment
+const systemPresets: SystemPresetInput[] = [
+  {
+    id: "open",
+    label: "Open",
+    content: { filterOps: { status: [{ type: "eq", value: ["pending"] }] } },
+  },
+];
+const PRESET: PresetConfig = {
   url: "/api/db/_presets",
   tableKey: "orders",
   systemPresets,
-});
+  systemAspects: ["filterOps"],
+};
 
-await presets.savePresetAs("Q4 Open", snapshot, { public: true });
+<AsTableRoot url="/api/db/tables/orders" preset={PRESET}>
+  <AsPresetPicker />
+  <AsTable />
+</AsTableRoot>;
 ```
+
+:::
+
+A picker of your own, and a page without a table:
+[A picker of your own](/tables/presets#a-picker-of-your-own).
 
 `systemAspects` declares which aspects the built-in
 `systemPresets` own — here, filter conditions only, so switching
@@ -272,22 +285,20 @@ filters, sorters and page size in place. Omit it and a system preset
 owns every available aspect. See
 [Presets](/tables/presets#what-a-system-preset-owns).
 
-If the controller is not mounted on the server the endpoints answer 404. That is treated exactly like 401/403: `available` goes false, the
+If the controller is not mounted on the server, its endpoints answer 404. That is treated exactly like 401/403: the
 picker hides itself, no error is surfaced and nothing is retried — so
 a build that ships the table but not the presets controller degrades
 quietly.
 
-Every mutator (`savePresetAs`, `renamePreset`, `deletePreset`,
-`togglePublic`, `setDefault`, `setFavorites`) rejects on failure and
-records the reason on `presets.error`. Handle the rejection in custom
-flows.
+What happens when a write fails:
+[When a preset write fails](/tables/presets#when-a-preset-write-fails).
 
 ## Mounting once for the whole app
 
 The controller mounts at one URL per app — there's no per-table
 routing. All `(app, tableKey)` scoping happens in the data layer.
-Mount once in your Moost app, pass the same URL to every
-`<AsTableRoot :preset>`, and the controller filters rows by
+Mount once in your Moost app, pass the same URL to the `preset` of every
+table, and the controller filters rows by
 `(app, tableKey)` on the way out.
 
 ## Next steps

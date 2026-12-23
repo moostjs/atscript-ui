@@ -30,6 +30,7 @@ And the components for your framework:
 ::: react
 
 - **`@atscript/react-form`** — `<AsForm>` with a component for every kind of field, and hooks for an interface of your own.
+- **`@atscript/react-table`** — `<AsTable>`, `<AsWindowTable>` and `<AsFilters>` inside `<AsTableRoot>`, with cells, dialogs and presets, and hooks for a table of your own.
 - **`@atscript/react-wf`** — `<AsWfForm>` and `useWfForm()`: a multi-step HTTP workflow form driven by a server-side flow.
 - **`@atscript/react-aooth`** — fields for sign-up and sign-in forms: consents, password rules, a QR code.
 
@@ -137,7 +138,7 @@ The component imports the type, asks the `FieldResolver` for every field's metad
 
 ::: react
 
-- [Quick Start](./quick-start) — install, configure Vite, and have a working form in ten minutes.
+- [Quick Start](./quick-start) — install, configure Vite, and have a working form and table in ten minutes.
 - [Installation](./installation-react) — the packages, Vite, the styles, and the compiler of the types.
 - [What stays the same between renders](./react-renders) — the one rule React adds.
 - [Next.js](./nextjs) — a form in an app with the app router.
@@ -146,7 +147,7 @@ The component imports the type, asks the `FieldResolver` for every field's metad
 
 - [The `.as` file](./the-as-file) — the five annotation families you'll use and how they fit together.
 - [Forms guide](/forms/) — the component tree, validation, arrays, nested objects, unions, dynamic fields.
-- [Tables guide](/tables/) — annotations, filtering, sorting, cells, presets (Vue).
+- [Tables guide](/tables/) — annotations, filtering, sorting, cells, presets.
 - [Workflows guide](/workflows/) — server authoring, client form, state persistence.
 - [Ecosystem map](./ecosystem) — how the packages fit together and when to reach for which.
 - [Bundle optimization](./bundle-optimization) — what you ship and what you don't: per-component subpaths, lazy dialogs, the usage-driven CSS safelist, `excludeComponents`.

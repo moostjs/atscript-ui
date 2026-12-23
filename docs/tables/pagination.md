@@ -4,10 +4,10 @@ outline: deep
 
 # Pagination & Virtualization
 
-`vue-table` ships two renderers that share the same `<AsTableRoot>`
-context: classic page-by-page `<AsTable>`, and the virtualised
-`<AsWindowTable>` that streams blocks as the user scrolls. The state
-contract is identical — only the chrome and the fetch strategy differ.
+Two components render the rows of an `<AsTableRoot>`: `<AsTable>`, page by
+page, and the virtualised `<AsWindowTable>`, which loads blocks as the user
+scrolls. The state is the same — only the look and the way rows are loaded
+differ.
 
 ## Choosing a mode
 
@@ -15,8 +15,8 @@ contract is identical — only the chrome and the fetch strategy differ.
 | -------------------------- | --------------------------------------------------- | ---------------------------------------------------------- |
 | Row count it scales to     | hundreds to low thousands per page                  | tens of thousands or unbounded                             |
 | Visible rows               | the whole page is in the DOM                        | only the viewport window (+ overscan)                      |
-| Fetch unit                 | one page at a time                                  | blocks of `:block-size` rows                               |
-| Pagination control         | external (you pair `state.pagination`)              | none — scroll is the controller                            |
+| Fetch unit                 | one page at a time                                  | blocks of `blockSize` rows                                 |
+| Pagination control         | yours, over `pagination`                            | none — scroll is the controller                            |
 | Best for                   | CRUD admin, value-help, lists you act on row-by-row | logs, ledgers, analytics drilldowns, infinite-scroll feels |
 | Mounts the loading overlay | yes (`loading`)                                     | yes (`loading`) + per-row skeleton (`windowLoading`)       |
 
@@ -25,17 +25,32 @@ once you actually hit row counts where loading every page is wasteful.
 
 ## `<AsTable>` — paginated
 
-The renderer itself doesn't draw the pagination control — you pair it
-with whatever UI you like, bound to `state.pagination`.
+The table has no pagination bar of its own: you put yours next to it, over
+the `pagination` of the table.
+
+::: vue
 
 ```vue
-<AsTableRoot url="/db/tables/products" :limit="10" v-slot="slot">
-  <AsTable :column-menu="{ sort: true, filters: true, hide: true, resetWidth: true }" />
-  <TablePagination mode="pagination" />
+<AsTableRoot url="/db/tables/products" :limit="10">
+  <AsTable />
+  <TablePagination />
 </AsTableRoot>
 ```
 
-`state.pagination` is a `Ref<PaginationControl>`:
+:::
+
+::: react
+
+```tsx fragment
+<AsTableRoot url="/db/tables/products" limit={10}>
+  <AsTable />
+  <TablePagination />
+</AsTableRoot>
+```
+
+:::
+
+It is a `PaginationControl`:
 
 ```typescript
 interface PaginationControl {
@@ -44,9 +59,8 @@ interface PaginationControl {
 }
 ```
 
-Writing to it triggers the root watcher; a new query fires
-automatically. A filter, a search or another `itemsPerPage` resets
-`state.pagination.page` back to 1 (the query of a filter or search edit
+Another one makes the table ask for that page. A filter, a search or another
+`itemsPerPage` goes back to page 1 (the query of a filter or search edit
 waits ~500ms, so the user can type freely); a sort change keeps the page.
 When the rows shrink and the current page lies past the last one, the table
 goes to the last page.
@@ -57,52 +71,101 @@ table then reads it with `query()` and pages on while rows follow:
 known so far, one more than loaded. Show it as `100+`, not as a total. Once
 the last row is reached the count is the real one.
 
-Selection, the active-row main-action, and the `level="row"` toolbar
-resolve the right row on **every page** — the active row is resolved
-page-relative into `results`. See
+Selection, the main action of the active row and the `level="row"` toolbar
+find the right row on **every page**. See
 [Actions & Selection](/tables/actions#row-level-default-action).
 
-::: details Build your own pagination
+### Build your own pagination
+
+Any pagination component will do: it reads and writes `pagination`.
+
+::: vue
+
 ```vue
+<!-- TablePagination.vue -->
 <script setup lang="ts">
 import { computed } from "vue";
 import { useTableContext } from "@atscript/vue-table";
 
 const { state } = useTableContext();
 
+const last = computed(() =>
+  Math.max(1, Math.ceil(state.totalCount.value / state.pagination.value.itemsPerPage)),
+);
 const page = computed({
   get: () => state.pagination.value.page,
-  set: (next) => {
-    state.pagination.value = { ...state.pagination.value, page: next };
+  set: (page) => {
+    state.pagination.value = { ...state.pagination.value, page };
   },
 });
 </script>
+
+<template>
+  <nav aria-label="Pages">
+    <button type="button" :disabled="page <= 1" @click="page--">Back</button>
+    <span>Page {{ page }} of {{ last }}</span>
+    <button type="button" :disabled="page >= last" @click="page++">Next</button>
+  </nav>
+</template>
 ```
 
-Use any pagination component; you only need to write to
-`state.pagination.value`.
 :::
 
-The `<AsTable>` renderer accepts presentational props for the chrome:
+::: react
 
-- **`:select="multi"`** — render a leading checkbox column. Row click,
-  `Space` / `Enter` on the active row and the header select-all checkbox
-  (over the loaded rows) are wired automatically. See
+```tsx
+// TablePagination.tsx
+import { useTableContext, useTableState } from "@atscript/react-table";
+
+export function TablePagination() {
+  const table = useTableContext();
+  const { page, itemsPerPage } = useTableState((state) => state.pagination);
+  const total = useTableState((state) => state.totalCount);
+  const last = Math.max(1, Math.ceil(total / itemsPerPage));
+  const goTo = (next: number) => table.set({ pagination: { page: next, itemsPerPage } });
+  return (
+    <nav aria-label="Pages">
+      <button type="button" disabled={page <= 1} onClick={() => goTo(page - 1)}>
+        Back
+      </button>
+      <span>
+        Page {page} of {last}
+      </span>
+      <button type="button" disabled={page >= last} onClick={() => goTo(page + 1)}>
+        Next
+      </button>
+    </nav>
+  );
+}
+```
+
+:::
+
+### Props of `<AsTable>`
+
+- **`select="multi"`** — a column with checkboxes in front. A click on a
+  row, `Space` / `Enter` on the active row and the select-all checkbox in
+  the header (over the loaded rows) work at once. See
   [Selection](/tables/actions#selection).
-- **`:rowActionsColumn="first" | "last" | "merge-select"`** — synthesise
-  a locked `__actions` pseudo-column from `state.actions.row`. See
+- **`rowActionsColumn`** — `"first"`, `"last"` or `"merge-select"`: a locked
+  column with the actions of each row. See
   [Actions & Selection](/tables/actions).
-- **`:columnMenu="{ sort, filters, hide, resetWidth }"`** — toggle each
-  entry of the header dropdown.
-- **`:reorderable`** / **`:resizable`** — column drag and resize. Default
+- **`columnMenu`** — `{ sort, filters, hide, resetWidth }`: the entries of
+  the menu in the header.
+- **`reorderable`** / **`resizable`** — column drag and resize. Default
   `true`.
-- **`:rowDelete`** — opt into the synthesised `__remove` action. Only
-  surfaces when `tableDef.canRemove === true`.
+- **`rowDelete`** — offers to delete a row, when the server lets the user
+  (`tableDef.canRemove`).
+- **`virtualRowHeight`** — renders only the rows in view of a long page, each
+  as high as this, in px. `virtualOverscan` (default 5) is how many more are
+  rendered past each end.
 
 ## `<AsWindowTable>` — virtualised
 
-Same root, different renderer. A windowed table view typically looks
-like this:
+The same root with another table in it. The rows are loaded in blocks as they
+scroll into view:
+
+::: vue
 
 ```vue
 <AsTableRoot url="/db/tables/big_logs" :block-size="200">
@@ -110,30 +173,34 @@ like this:
 </AsTableRoot>
 ```
 
+:::
+
+::: react
+
+```tsx fragment
+<AsTableRoot url="/db/tables/big_logs" blockSize={200}>
+  <AsWindowTable rowHeight={32} minRows={20} />
+</AsTableRoot>
+```
+
+:::
+
 ### How fetching works
 
-`<AsWindowTable>` watches its viewport top and row count. When either
-changes (after a debounce — `dragReleaseDebounceMs`, default 300ms),
-the state computes the set of block-aligned slices needed to cover the
-visible range and calls `state.loadRange(skip, limit)`:
+When the user has scrolled (`dragReleaseDebounceMs` after the last move of the
+scrollbar, default 300 ms), the table loads the blocks that cover the rows in
+view:
 
-- Blocks are aligned to multiples of `blockSize` (default 100).
-- Rows land in `state.windowCache: Map<absIdx, row>`.
-- Block fetches in flight populate `state.windowLoading` — the per-row
-  skeleton uses this for placeholder rendering.
-- Successive viewport changes that already have cached rows DON'T
-  refetch; the cache is the single source of truth until
-  `state.invalidate()` is called.
+- A block starts at a multiple of `blockSize` (default 100).
+- Rows that are loaded stay, by their place in the whole table, and are not
+  asked for again until the query changes or `invalidate()` is called.
+- A row that is still loading shows a placeholder.
 - When a query lands — the first one, and each one after a filter, sort
   or search change — the table loads the rest of its viewport and the
   read-ahead rows below it right away, without waiting for a scroll, so a
   viewport taller than one block shows no leftover skeleton rows. Each
   block is requested once per query this way; a block that failed is
   asked for again on the next scroll or re-query.
-
-`state.results` and `state.windowCache` share row references — when a
-forward / backward scroll reveals contiguous already-loaded rows, the
-state merges them into `results` so existing UI bindings stay stable.
 
 ### Touch
 
@@ -150,30 +217,29 @@ click on the cut-off row acts on it where it is — the rows stay put, so a
 double-click hits that row; the arrow keys onto it move the table one row so
 it shows whole. Its checkbox is no Tab stop. At the end of the data the last
 row is whole and there is no extra row.
-A box sized from its rows (`:rows`, or `:min-rows` / `:max-rows` when they set
+A box sized from its rows (`rows`, or `minRows` / `maxRows` when they set
 its height) leaves no band and gets no extra row.
 
 ### Tunables on `<AsWindowTable>`
 
-| Prop                  | Default                      | Purpose                                                                              |
-| --------------------- | ---------------------------- | ------------------------------------------------------------------------------------ |
-| `:row-height`         | `DEFAULT_ROW_HEIGHT_PX` (32) | Fixed row height in pixels. Virtual scroll requires this.                            |
-| `:rows`               | undefined                    | Force exactly N rows of height (overrides min/max).                                  |
-| `:min-rows`           | undefined                    | Floor; useful for value-help dialogs that should never collapse.                     |
-| `:max-rows`           | undefined                    | Cap; useful for embedded tables on dashboard cards.                                  |
-| `:select="multi"`     | `"none"`                     | Multi-select checkbox column.                                                        |
-| `:row-delete`         | `false`                      | Synthesised `__remove` action.                                                       |
-| `:row-actions-column` | `false`                      | `"first"` / `"last"` / `"merge-select"` — the row-actions column, as on `<AsTable>`. |
-| `:column-menu`        | (full set)                   | Column-menu entries.                                                                 |
-| `:enter-action`       | `"main-action"`              | `"toggle-select"` for value-help tables where Enter shouldn't fire main action.      |
+| Prop               | Default         | Purpose                                                                              |
+| ------------------ | --------------- | ------------------------------------------------------------------------------------ |
+| `rowHeight`        | 32              | The height of every row, in px.                                                      |
+| `rows`             | undefined       | Exactly so many rows high (wins over the two below).                                 |
+| `minRows`          | undefined       | At least so many rows high; for a dialog that should never collapse.                 |
+| `maxRows`          | undefined       | At most so many; for a table on a dashboard card.                                    |
+| `select`           | `"none"`        | `"multi"`: a column with checkboxes.                                                 |
+| `rowDelete`        | `false`         | Offers to delete a row.                                                              |
+| `rowActionsColumn` | none            | `"first"` / `"last"` / `"merge-select"` — the row-actions column, as on `<AsTable>`. |
+| `columnMenu`       | all             | The entries of the column menu.                                                      |
+| `enterAction`      | `"main-action"` | `"toggle-select"`: Enter selects the row; for a table to pick from.                  |
 
 ### Tunables on `<AsTableRoot>` for windowed mode
 
-| Prop                        | Default | Purpose                                                                                    |
-| --------------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `:limit`                    | 25      | Default page size. No meaning for a windowed table.                                        |
-| `:block-size`               | 100     | Rows per request.                                                                          |
-| `:drag-release-debounce-ms` | 300     | How long the viewport watcher waits after the user stops scrolling before issuing fetches. |
+| Prop                    | Default | Purpose                                                                 |
+| ----------------------- | ------- | ----------------------------------------------------------------------- |
+| `blockSize`             | 100     | Rows per request. `limit` is for pages, and says nothing here.          |
+| `dragReleaseDebounceMs` | 300     | How long the table waits after the user stops scrolling before it asks. |
 
 ## State changes that invalidate
 
@@ -181,41 +247,61 @@ Both renderers share one rule: any change that affects the rows
 re-queries (paginated mode) or invalidates the window cache and re-fetches
 the visible range (windowed mode):
 
-- `state.filters` / `state.residualFilters` / `state.searchTerm`
+- `filters` / `residualFilters` / `searchTerm`
   (debounced 500ms): from page 1; the page resets at once.
-- `state.pagination.itemsPerPage`: from page 1, unless the same write sets
+- `itemsPerPage` of `pagination`: from page 1, unless the same write sets
   the `page` too.
-- `state.sorters`: the page stays.
-- `state.columnNames` only when the underlying projection (`$select`)
+- `sorters`: the page stays.
+- `columnNames` only when the underlying projection (`$select`)
   changes: the page stays.
 
-`state.mustRefresh` flips to `true` when a state mutation lands while a
-query is in flight — surfaces a "results are stale, refresh to apply"
-indicator in toolbars. The next watcher tick will fire the refetch
-automatically; the flag is there for UI.
+`mustRefresh` of the state is `true` while the rows shown do not answer the
+filters and sorters any more — for a toolbar that wants to show it. The new
+rows are asked for without your doing.
 
 ## Manual refresh
 
-`state.query()` is reserved for user-initiated refresh. Wire it to a
-toolbar button or pull-to-refresh gesture:
+`query()` is for a refresh the user asks for, such as a button in the
+toolbar:
+
+::: vue
 
 ```vue
-<button :disabled="state.querying.value" @click="state.query">Refresh</button>
+<button :disabled="state.querying.value" @click="state.query()">Refresh</button>
 ```
 
-It's the contract for the table state machine: programmatic changes
-(filters, sorters, pagination, column changes) re-fetch automatically
-through internal watchers — you don't call `state.query()` to apply
-them. If you find yourself reaching for it after a mutation, the
-watcher is what you actually want.
+:::
+
+::: react
+
+```tsx
+import { useTableContext, useTableState } from "@atscript/react-table";
+
+function RefreshButton() {
+  const table = useTableContext();
+  const querying = useTableState((state) => state.querying);
+  return (
+    <button type="button" disabled={querying} onClick={() => table.query()}>
+      Refresh
+    </button>
+  );
+}
+```
+
+:::
+
+Changes your code makes (filters, sorters, pagination, columns) need no call:
+the table asks for the rows itself, once for all changes made together.
 
 ### Search on Enter
 
 A query reads the live filters and search term, so any query that runs —
-`state.query()`, `state.queryImmediate()`, a sort change — drops a
-pending debounced filter / search query. A custom search box can search
+`query()`, `queryImmediate()`, a sort change — replaces a debounced one that
+is still waiting. A custom search box can search
 at once on Enter, in the same tick as the edit — one request, from
 page 1:
+
+::: vue
 
 ```ts
 async function onEnter(text: string) {
@@ -224,21 +310,46 @@ async function onEnter(text: string) {
 }
 ```
 
+:::
+
+::: react
+
+```tsx
+import { useTableContext, useTableSearch } from "@atscript/react-table";
+
+function SearchBox() {
+  const table = useTableContext();
+  const { inputProps } = useTableSearch();
+  return (
+    <input
+      type="search"
+      {...inputProps}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") void table.queryImmediate();
+      }}
+    />
+  );
+}
+```
+
+:::
+
 ### Silent live refresh
 
 For live "ops" grids that re-run the current query on a timer, pass
 `{ silent: true }`. It runs the exact same query — current filters,
 sorters, search, pagination and `$actions` all respected — but does
-**not** flip `state.querying`, so no toolbar spinner, skeletons or query
-overlay appear. The view stays where it is: the current page, or in
+**not** set `querying`, so no spinner and no overlay appear. The view stays where it is: the current page, or in
 `<AsWindowTable>` the rows on screen, which are read again while the
 scroll position is kept. Rows swap in only once the response settles
-(keep-rows-until-settle, see below), and a failed refresh leaves the
+(see below), and a failed refresh leaves the
 currently displayed rows untouched — a background refresh never blanks
 or toasts the grid. A tick that lands while a filter or search edit is
 still waiting for its debounced query runs that edit as a normal, loud
 query, and one that lands while a loud query runs takes its place, as a
 loud query.
+
+::: vue
 
 ```ts
 import { useIntervalFn } from "@vueuse/core";
@@ -247,24 +358,43 @@ import { useIntervalFn } from "@vueuse/core";
 useIntervalFn(() => state.query({ silent: true }), 15_000);
 ```
 
-`state.queryImmediate({ silent: true })` is the awaitable form — it
+:::
+
+::: react
+
+```tsx
+import { useEffect } from "react";
+import { useTableContext } from "@atscript/react-table";
+
+/** Inside `<AsTableRoot>`: runs the current query again every 15 seconds. */
+function LiveRefresh() {
+  const table = useTableContext();
+  useEffect(() => {
+    const timer = setInterval(() => table.query({ silent: true }), 15_000);
+    return () => clearInterval(timer);
+  }, [table]);
+  return null;
+}
+```
+
+:::
+
+`queryImmediate({ silent: true })` is the awaitable form — it
 returns a `Promise<void>` that settles once the response (or error) has
 been processed, so you can gate the next tick on completion or await it
 in a hidden-tab guard.
 
-#### Keep-rows-until-settle (contract)
+#### The rows stay until the new ones are there {#keep-rows-until-settle-contract}
 
 Every query — silent or not — keeps the previously loaded rows visible
-until the new response settles, then swaps `results` + `totalCount` in a
-single shot. Results are never pre-wiped on the way out. This is what
-makes a silent refresh flicker-free, and it is a stable contract you can
-rely on.
+until the new response is there, then swaps `results` and `totalCount`
+together. This is why a silent refresh does not flicker.
 
 ## Next steps
 
 - [URL State](/tables/url-state) — pagination is included in the URL
-  bridge by default; you can opt it out per-aspect.
-- [Actions & Selection](/tables/actions) — `state.selectedRows`
-  survives a `selectionPersistence` policy across re-queries.
-- [Cells](/tables/cells) — per-cell render cost is the main driver of
-  windowed-mode performance; the defaults are tuned to be cheap.
+  by default; you can leave it out.
+- [Actions & Selection](/tables/actions) — whether the selection survives a
+  new query is `selectionPersistence`.
+- [Cells](/tables/cells) — what a cell costs to render decides how fast a
+  window table scrolls.
