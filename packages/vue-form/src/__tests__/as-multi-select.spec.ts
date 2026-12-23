@@ -101,6 +101,55 @@ describe("AsMultiSelect", () => {
     wrapper.unmount();
   });
 
+  // WHY: the button that had the focus is gone, and the focus went to the page.
+  it("a press of its buttons keeps the focus in it, and is told once", async () => {
+    const { LiteralUnionMultiselect } = await import("./fixtures/multiselect-forms.as");
+    const { wrapper, formData } = mountForm(LiteralUnionMultiselect, {
+      initialValue: { tags: ["a", "b", "c"] },
+      attachTo: document.body,
+    });
+    const updates = () => (wrapper.emitted("change") ?? []).map(([type, , value]) => [type, value]);
+    const input = wrapper.find<HTMLInputElement>(".as-multi-select-input").element;
+    const press = async (button: HTMLElement) => {
+      button.focus();
+      button.click();
+      await flushPromises();
+      return document.activeElement;
+    };
+    const chipButtons = () =>
+      wrapper.findAll<HTMLElement>(".as-multi-select-chip-remove").map((button) => button.element);
+    const isOpen = () => document.querySelector(".as-multi-select-viewport") !== null;
+
+    const [first, second, third] = chipButtons();
+    expect(await press(second!)).toBe(third);
+    expect(await press(third!)).toBe(first);
+    expect(updates()).toEqual([
+      ["update", ["a", "c"]],
+      ["update", ["a"]],
+    ]);
+    expect(await press(wrapper.find<HTMLElement>(".as-multi-select-clear").element)).toBe(input);
+    expect(isOpen()).toBe(false);
+    input.blur();
+    expect(updates().slice(2)).toEqual([["update", []]]);
+
+    input.focus();
+    await flushPromises();
+    const [selectAll, clear] = document.querySelectorAll<HTMLButtonElement>(
+      ".as-multi-select-footer-action",
+    );
+    expect(await press(selectAll!)).toBe(input);
+    expect(await press(clear!)).toBe(input);
+    expect(await press(selectAll!)).toBe(input);
+    expect([isOpen(), updates().length]).toEqual([true, 3]);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flushPromises();
+    expect([isOpen(), updates().length]).toEqual([false, 3]);
+    input.blur();
+    expect(updates().slice(3)).toEqual([["update", ["a", "b", "c"]]]);
+    expect(formData.value.tags).toEqual(["a", "b", "c"]);
+    wrapper.unmount();
+  });
+
   it("clicking a chip's remove button drops that value from the model", async () => {
     const { LiteralUnionMultiselect } = await import("./fixtures/multiselect-forms.as");
     const { wrapper, formData } = mountForm(LiteralUnionMultiselect);

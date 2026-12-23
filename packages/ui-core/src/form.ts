@@ -91,6 +91,7 @@ export {
   ignoreEnterUntilReleased,
   ignoreHeldEnter,
   isQuietFocus,
+  pressKeepingFocus,
   removeKeepingFocus,
   removeRowKeepingFocus,
   replacementOf,

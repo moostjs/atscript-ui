@@ -8,7 +8,7 @@ import {
   optionValue,
   type TFormEntryOptions,
 } from "@atscript/ui";
-import { isQuietFocus } from "@atscript/ui-core/form";
+import { isQuietFocus, pressKeepingFocus } from "@atscript/ui-core/form";
 import { useAsControlUse, useAsLocale, useAsPicker, useAsTags, useAsTextInput } from "../../hooks";
 import { AsPickerPopup, type AsPickerPopupProps } from "../as-picker-popup";
 import { controlProps } from "../internal/control-props";
@@ -125,7 +125,21 @@ function Options(props: AsMultiSelectProps) {
   const isHeld = (option: TFormEntryOptions) => held.includes(option);
   const without = (option: TFormEntryOptions) =>
     (value ?? []).filter((item) => String(item) !== optKey(option));
-  const clear = () => onChange([]);
+  // A press that takes its button away, or disables it, leaves the focus in the field.
+  const press = (next: Item[]) =>
+    pressKeepingFocus(
+      () => onChange(next),
+      () => input.current,
+    );
+  const removeChip = (option: TFormEntryOptions, index: number) =>
+    pressKeepingFocus(
+      () => onChange(without(option)),
+      () => input.current,
+      {
+        index,
+        buttons: () => anchor.current?.querySelectorAll(".as-multi-select-chip-remove"),
+      },
+    );
 
   const list = useAsPicker({
     items: shown,
@@ -153,12 +167,12 @@ function Options(props: AsMultiSelectProps) {
         onOpenChange(true);
       }}
     >
-      {held.map((option) => (
+      {held.map((option, index) => (
         <Chip
           key={optKey(option)}
           label={optLabel(option)}
           disabled={locked}
-          onRemove={() => onChange(without(option))}
+          onRemove={() => void removeChip(option, index)}
         />
       ))}
       <input
@@ -184,7 +198,7 @@ function Options(props: AsMultiSelectProps) {
           aria-label={t("UI_CLEAR_SELECTION")}
           onClick={(event) => {
             event.stopPropagation();
-            clear();
+            void press([]);
           }}
         >
           <span className="i-as-close" aria-hidden="true" />
@@ -224,7 +238,7 @@ function Options(props: AsMultiSelectProps) {
               type="button"
               className="as-multi-select-footer-action"
               disabled={held.length === options.length}
-              onClick={() => onChange(options.map(itemOf))}
+              onClick={() => void press(options.map(itemOf))}
             >
               {t("UI_SELECT_ALL")}
             </button>
@@ -232,7 +246,7 @@ function Options(props: AsMultiSelectProps) {
               type="button"
               className="as-multi-select-footer-action"
               disabled={held.length === 0}
-              onClick={clear}
+              onClick={() => void press([])}
             >
               {t("UI_CLEAR")}
             </button>

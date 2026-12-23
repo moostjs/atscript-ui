@@ -11,6 +11,7 @@ import {
   focusQuietly,
   ignoreEnterUntilReleased,
   isQuietFocus,
+  pressKeepingFocus,
   removeRowKeepingFocus,
 } from "./focus";
 import { createSection } from "./section";
@@ -304,6 +305,78 @@ describe("clearKeepingFocus", () => {
       clear();
       other.focus();
     }, field);
+    expect(document.activeElement).toBe(other);
+  });
+});
+
+describe("pressKeepingFocus", () => {
+  function control(count: number) {
+    const el = render(`${"<button class=chip></button>".repeat(count)}<input><button></button>`);
+    const input = el.querySelector("input")!;
+    let quietly: boolean | undefined;
+    input.addEventListener("focus", () => (quietly = isQuietFocus()));
+    const chips = () => el.querySelectorAll<HTMLElement>(".chip");
+    const button = el.querySelector<HTMLButtonElement>("input + button")!;
+    return { input, chips, button, isQuiet: () => quietly };
+  }
+
+  it("to the input, quietly, when the button is gone or disabled", async () => {
+    const { input, button, isQuiet } = control(0);
+    button.focus();
+    await pressKeepingFocus(
+      () => (button.disabled = true),
+      () => input,
+    );
+    expect([document.activeElement, isQuiet()]).toEqual([input, true]);
+    button.disabled = false;
+    button.focus();
+    await pressKeepingFocus(
+      () => button.remove(),
+      () => input,
+    );
+    expect(document.activeElement).toBe(input);
+    // Safari does not focus a button that is clicked.
+    input.blur();
+    await pressKeepingFocus(
+      () => {},
+      () => input,
+    );
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("from the button of a chip to the next one, the one before, the input", async () => {
+    const { input, chips } = control(3);
+    const remove = (index: number) => {
+      const pressed = chips()[index]!;
+      pressed.focus();
+      const press = () => pressed.remove();
+      return pressKeepingFocus(press, () => input, { index, buttons: chips });
+    };
+    const [first, , last] = chips();
+    await remove(1);
+    expect(document.activeElement).toBe(last);
+    await remove(1);
+    expect(document.activeElement).toBe(first);
+    await remove(0);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("leaves the focus where it is, or went", async () => {
+    const other = render("<input>").querySelector("input")!;
+    const { input, button } = control(0);
+    button.focus();
+    await pressKeepingFocus(
+      () => {},
+      () => input,
+    );
+    expect(document.activeElement).toBe(button);
+    await pressKeepingFocus(
+      () => {
+        button.remove();
+        other.focus();
+      },
+      () => input,
+    );
     expect(document.activeElement).toBe(other);
   });
 });

@@ -213,6 +213,36 @@ export function removeRowKeepingFocus(
 }
 
 /**
+ * Runs `press`, what a button of a control with an input and chips does. When the button is gone or
+ * disabled by it, and nothing else took focus, the focus goes to the input, without opening its
+ * list. With `chip`, the one the press removes: to the button of the next chip, else of the one
+ * before, else to the input.
+ */
+export async function pressKeepingFocus(
+  press: () => void,
+  input: () => MaybeElement,
+  chip?: { index: number; buttons: () => ArrayLike<HTMLElement> | undefined },
+): Promise<void> {
+  const root = (input()?.getRootNode() ?? document) as Document | ShadowRoot;
+  const pressed = root.activeElement;
+  press();
+  await nextTick();
+  const now = input();
+  // A just-disabled element stays active until the next frame (Chromium).
+  const isDisabled = root.activeElement === pressed && pressed?.matches(":disabled");
+  if (!now || !(isDisabled || focusFree(now))) return;
+  const buttons = chip?.buttons() ?? [];
+  const near = chip ? [buttons[chip.index], buttons[chip.index - 1]] : [];
+  ignoreEnterUntilReleased();
+  quietly(() => {
+    [...near, now].some((el) => {
+      el?.focus();
+      return !!el && root.activeElement === el;
+    });
+  });
+}
+
+/**
  * For the `keydown` of a button that adds or removes: a held Enter presses it once. Its repeats
  * would press the button the focus moved to.
  */
