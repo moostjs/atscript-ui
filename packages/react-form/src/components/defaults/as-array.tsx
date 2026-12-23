@@ -20,7 +20,7 @@ export function AsArray(props: TAsComponentProps) {
   const { t } = useAsLocale();
   const itemName = props.singularLabel ?? t("UI_ITEM");
   const array = useAsArray(field, { itemName });
-  const { rows, variants, isOptional, canAdd, canRemove, addItem } = array;
+  const { rows, variants, isOptional, canAdd, canRemove, removeLabel, addItem } = array;
   const { rootRef, runAndFocusNew } = useAsFocusFirstAfter<HTMLDetailsElement>();
   const { openingSection } = useAsOptionalAddFlow({ path });
   const {
@@ -52,7 +52,7 @@ export function AsArray(props: TAsComponentProps) {
       onKeyDown={(event) => ignoreHeldEnter(event.nativeEvent)}
       onClick={ofUnion ? toggle : () => add()}
     >
-      {t("UI_FORM_ADD", { item: itemName })}
+      {array.addLabel || t("UI_FORM_ADD", { item: itemName })}
     </button>
   );
   return (
@@ -73,7 +73,7 @@ export function AsArray(props: TAsComponentProps) {
       }
     >
       {rows.map(({ key, ...row }) => (
-        <Row key={key} {...row} canRemove={canRemove} addRow={addRow} />
+        <Row key={key} {...row} canRemove={canRemove} removeLabel={removeLabel} addRow={addRow} />
       ))}
       <div ref={addRow} className="as-array-add-row">
         {ofUnion ? (
@@ -94,10 +94,11 @@ AsArray.readsValue = false;
 
 interface RowProps extends Omit<AsArrayRow, "key"> {
   canRemove: boolean;
+  removeLabel: string | undefined;
   addRow: RefObject<HTMLElement | null>;
 }
 
-const Row = memo(function Row({ field, index, remove, canRemove, addRow }: RowProps) {
+const Row = memo(function Row({ field, index, remove, canRemove, removeLabel, addRow }: RowProps) {
   const removeAndFocus = useCallback(() => {
     void removeRowKeepingFocus(remove, index, {
       rows: () => rowsOf(addRow),
@@ -106,7 +107,13 @@ const Row = memo(function Row({ field, index, remove, canRemove, addRow }: RowPr
     });
   }, [remove, index, addRow]);
   return (
-    <AsField field={field} arrayIndex={index} onRemove={removeAndFocus} canRemove={canRemove} />
+    <AsField
+      field={field}
+      arrayIndex={index}
+      onRemove={removeAndFocus}
+      canRemove={canRemove}
+      removeLabel={removeLabel}
+    />
   );
 });
 

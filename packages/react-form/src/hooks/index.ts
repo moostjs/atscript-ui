@@ -3,6 +3,7 @@
 
 // The form
 export {
+  createAsFormDef,
   useAsForm,
   useAsFormContext,
   useAsFormDef,
@@ -12,9 +13,7 @@ export {
   type UseAsFormOptions,
 } from "./use-as-form";
 export type { AsFormElementProps, AsFormHandle, AsFormState } from "./form-handle";
-export { createAsFormDef } from "@atscript/ui-core/form";
 export type {
-  AsNestedSectionsStore,
   RebaseOntoResult,
   TAsFormError,
   TAsFormSubmitResult,
@@ -51,8 +50,8 @@ export {
   type UseAsTupleReturn,
   type UseAsUnionReturn,
 } from "./use-as-structures";
+export { createAsNestedSectionsStore, type AsNestedSectionsStore } from "./sections-store";
 export {
-  createAsNestedSectionsStore,
   useAsDescendantErrorCounts,
   useAsErrorDismiss,
   useAsFieldScope,
@@ -133,6 +132,7 @@ export {
   focusQuietly,
   ignoreHeldEnter,
   isQuietFocus,
+  pressKeepingFocus,
   removeRowKeepingFocus,
   replacementOf,
   type RowFocusTargets,

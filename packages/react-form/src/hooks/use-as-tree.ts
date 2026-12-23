@@ -3,14 +3,13 @@ import type { FormFieldDef } from "@atscript/ui";
 import {
   createChildFields,
   createFieldData,
-  createNestedSectionsStore,
   createOptionalField,
   createVisibleFields,
-  type AsNestedSectionsStore,
   type UseAsDataReturn,
   type UseAsFieldScopeReturn as ChildFields,
 } from "@atscript/ui-core/form";
 import { plainOf, type ComputedRef } from "@atscript/ui-core/reactivity";
+import { storeOf, type AsNestedSectionsStore } from "./sections-store";
 import type { TAsFieldComponents, TAsTypeComponents } from "../components/types";
 import {
   useAsPosition,
@@ -164,7 +163,7 @@ export interface UseAsNestedSectionsReturn extends Pick<
  */
 export function useAsNestedSections(store?: AsNestedSectionsStore): UseAsNestedSectionsReturn {
   const context = useMaybeFormContext();
-  const sections = store ?? context?.form.sections;
+  const sections = storeOf(store) ?? context?.form.sections;
   if (!sections) {
     throw new Error("useAsNestedSections needs a store: pass one, or call it inside a form.");
   }
@@ -187,6 +186,3 @@ export function useAsNestedSections(store?: AsNestedSectionsStore): UseAsNestedS
     collapseAll,
   };
 }
-
-/** The open sections of one form or several, for a page with its own "Expand all": `sections` of `useAsForm`. */
-export const createAsNestedSectionsStore = createNestedSectionsStore;

@@ -277,6 +277,21 @@ describe("tags", () => {
     expect(data.tags).toEqual(["one"]);
   });
 
+  // WHY: the button of the last tag is gone with it, and the focus went to the page.
+  it("keep the focus in the field when their × is pressed", async () => {
+    const { shell, text, data } = await tags(["one", "two", "three"]);
+    const pressed = async (name: string) => {
+      const pressing = button(shell, name);
+      pressing.focus();
+      await click(pressing);
+      return document.activeElement;
+    };
+    expect(await pressed("Remove one")).toBe(button(shell, "Remove two"));
+    expect(await pressed("Remove three")).toBe(button(shell, "Remove two"));
+    expect(await pressed("Remove two")).toBe(text);
+    expect(data.tags).toEqual([]);
+  });
+
   it("leave the Enter that confirms a composition alone", async () => {
     const { text, data } = await tags();
     text.focus();

@@ -118,7 +118,7 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   onRemove?: (() => void) | undefined;
   /** Whether the array may lose a row (`@expect.minLength`). */
   canRemove?: boolean | undefined;
-  /** The label of the remove button. */
+  /** The name of the button that removes the row (`@ui.array.remove.label`). */
   removeLabel?: string | undefined;
   /** The row's index in its array, from 0. */
   arrayIndex?: number | undefined;
@@ -232,7 +232,7 @@ export interface TAsRefSlotProps {
 export interface TAsCollapsibleProps {
   title?: string | undefined;
   description?: string | undefined;
-  /** `useAsLevel()`: odd levels look like sections, even ones like cards. 0 is always open. */
+  /** `useAsLevel()`: odd levels look like sections, even ones like cards. 0, a form that is an array itself, is a card that starts open. */
   level: number;
   /** Where the section is in the form's data: its key among the open sections. */
   path: string;

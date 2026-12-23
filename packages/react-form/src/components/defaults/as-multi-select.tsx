@@ -49,7 +49,7 @@ function Chip({
       <button
         type="button"
         className="as-multi-select-chip-remove"
-        // Backspace in the input removes a chip.
+        // Not a stop of Tab: Backspace removes a tag, and the list, which Tab opens, takes an option back.
         tabIndex={-1}
         disabled={disabled}
         aria-label={t("UI_FORM_REMOVE_VALUE", { value: label })}
@@ -64,11 +64,25 @@ function Chip({
   );
 }
 
+/** The chips and the input behind them. A press that takes its button away, or disables it, leaves the focus there. */
+function useChips() {
+  const anchor = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const press = (action: () => void, index?: number) => {
+    const buttons = () =>
+      anchor.current?.querySelectorAll<HTMLElement>(".as-multi-select-chip-remove");
+    const chip = index === undefined ? undefined : { index, buttons };
+    void pressKeepingFocus(action, () => input.current, chip);
+  };
+  return { anchor, input, press };
+}
+
 function Tags(props: AsMultiSelectProps) {
   const { disabled, readonly, placeholder } = props;
   const { tags, marked, remove, inputProps } = useAsTags(props);
+  const { anchor, input, press } = useChips();
   return (
-    <div className="as-multi-select-anchor">
+    <div ref={anchor} className="as-multi-select-anchor">
       {tags.map((tag, index) => (
         // Tags may repeat, and have no other identity than their place.
         <Chip
@@ -76,12 +90,13 @@ function Tags(props: AsMultiSelectProps) {
           label={String(tag)}
           marked={index === marked}
           disabled={disabled || readonly}
-          onRemove={() => remove(index)}
+          onRemove={() => press(() => remove(index), index)}
         />
       ))}
       <input
         {...controlProps(props)}
         {...(readonly ? { value: "" } : inputProps)}
+        ref={input}
         name={undefined}
         type="text"
         autoComplete="off"
@@ -101,8 +116,7 @@ function Options(props: AsMultiSelectProps) {
   const { t } = useAsLocale();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const anchor = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const { anchor, input, press } = useChips();
   const locked = disabled || readonly;
   const held = heldOptions(options, value);
   const shown = matchingOptions(options, search);
@@ -125,21 +139,6 @@ function Options(props: AsMultiSelectProps) {
   const isHeld = (option: TFormEntryOptions) => held.includes(option);
   const without = (option: TFormEntryOptions) =>
     (value ?? []).filter((item) => String(item) !== optKey(option));
-  // A press that takes its button away, or disables it, leaves the focus in the field.
-  const press = (next: Item[]) =>
-    pressKeepingFocus(
-      () => onChange(next),
-      () => input.current,
-    );
-  const removeChip = (option: TFormEntryOptions, index: number) =>
-    pressKeepingFocus(
-      () => onChange(without(option)),
-      () => input.current,
-      {
-        index,
-        buttons: () => anchor.current?.querySelectorAll(".as-multi-select-chip-remove"),
-      },
-    );
 
   const list = useAsPicker({
     items: shown,
@@ -172,7 +171,7 @@ function Options(props: AsMultiSelectProps) {
           key={optKey(option)}
           label={optLabel(option)}
           disabled={locked}
-          onRemove={() => void removeChip(option, index)}
+          onRemove={() => press(() => onChange(without(option)), index)}
         />
       ))}
       <input
@@ -198,7 +197,7 @@ function Options(props: AsMultiSelectProps) {
           aria-label={t("UI_CLEAR_SELECTION")}
           onClick={(event) => {
             event.stopPropagation();
-            void press([]);
+            press(() => onChange([]));
           }}
         >
           <span className="i-as-close" aria-hidden="true" />
@@ -238,7 +237,7 @@ function Options(props: AsMultiSelectProps) {
               type="button"
               className="as-multi-select-footer-action"
               disabled={held.length === options.length}
-              onClick={() => void press(options.map(itemOf))}
+              onClick={() => press(() => onChange(options.map(itemOf)))}
             >
               {t("UI_SELECT_ALL")}
             </button>
@@ -246,7 +245,7 @@ function Options(props: AsMultiSelectProps) {
               type="button"
               className="as-multi-select-footer-action"
               disabled={held.length === 0}
-              onClick={() => void press([])}
+              onClick={() => press(() => onChange([]))}
             >
               {t("UI_CLEAR")}
             </button>
