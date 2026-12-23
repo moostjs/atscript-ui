@@ -10,12 +10,11 @@ import {
   useAsValuePicker,
   useTableContext,
   useTableState,
+  type UseAsFilterDialogReturn,
 } from "../../hooks";
 import { AsDialog, CloseButton, focusSoon } from "../internal/as-dialog";
 import { FilterConditions } from "../internal/filter-conditions";
 import { FilterValueHelp } from "../internal/filter-value-help";
-
-type Draft = ReturnType<typeof useAsFilterDialog>;
 
 const TABS = ["value-help", "conditions"] as const;
 
@@ -33,7 +32,7 @@ function firstFocus(content: HTMLElement): HTMLElement | null {
 export function AsFilterDialog() {
   const column = useTableState((state) => state.filterDialogColumn);
   const table = useTableContext();
-  const draft = useRef<Draft>(null);
+  const draft = useRef<UseAsFilterDialogReturn>(null);
   const { mode } = useAsValuePicker(column);
   return (
     <AsDialog
@@ -59,7 +58,7 @@ export function AsFilterDialog() {
 
 interface EditorProps {
   /** The draft, for the keys of the dialog around. */
-  draftRef: RefObject<Draft | null>;
+  draftRef: RefObject<UseAsFilterDialogReturn | null>;
 }
 
 function Editor({ draftRef }: EditorProps) {

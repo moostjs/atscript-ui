@@ -9,11 +9,9 @@ import {
 import { useAsLocale } from "@atscript/react-form/locale";
 import { keepTabInDialog } from "@atscript/ui-core/form";
 import { columnFilterKind, isTemporalKind } from "@atscript/ui-table";
-import { useAsDragScroll, useAsFilterField } from "../../hooks";
+import { useAsDragScroll, useAsFilterField, type UseAsFilterFieldReturn } from "../../hooks";
 import { FilterDropdown } from "../internal/filter-dropdown";
 import type { AsFilterFieldProps } from "../types";
-
-type Field = ReturnType<typeof useAsFilterField>;
 
 /**
  * The inline filter of a column: chips, and an input that takes a value or an operator (`>5`,
@@ -57,12 +55,12 @@ export function AsFilterField({ column }: AsFilterFieldProps) {
 }
 
 interface ControlProps extends AsFilterFieldProps {
-  field: Field;
+  field: UseAsFilterFieldReturn;
   inputId: string;
 }
 
 /** The chips and the keys that both kinds of field have. */
-function useChips(field: Field) {
+function useChips(field: UseAsFilterFieldReturn) {
   const { ref, scrollToEnd } = useAsDragScroll();
   const count = field.chips.length;
   const before = useRef(count);
@@ -181,7 +179,10 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
   );
 }
 
-function Chips(props: { field: Field; chipsRef: (element: HTMLElement | null) => void }) {
+function Chips(props: {
+  field: UseAsFilterFieldReturn;
+  chipsRef: (element: HTMLElement | null) => void;
+}) {
   const { field, chipsRef } = props;
   const { t } = useAsLocale();
   return (

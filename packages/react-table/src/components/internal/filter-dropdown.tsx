@@ -4,13 +4,18 @@ import { useAsLocale } from "@atscript/react-form/locale";
 import type { UseAsPickerReturn } from "@atscript/react-form";
 import { columnWidthStyle } from "@atscript/ui-core/table";
 import { getCellValue, textAround } from "@atscript/ui-table";
-import { useAsCellComponents, useAsControls, type AsRow, type useAsFilterField } from "../../hooks";
+import {
+  useAsCellComponents,
+  useAsControls,
+  type AsRow,
+  type UseAsFilterFieldReturn,
+} from "../../hooks";
 import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
 import type { AsTableHeaderCellProps } from "../types";
 
 export interface FilterDropdownProps {
   column: ColumnDef;
-  field: ReturnType<typeof useAsFilterField>;
+  field: UseAsFilterFieldReturn;
   list: UseAsPickerReturn<AsRow>;
 }
 

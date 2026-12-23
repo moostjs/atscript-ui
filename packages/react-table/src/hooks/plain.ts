@@ -41,17 +41,6 @@ export function plainView<T extends object>(source: T): Plain<T> {
   return view as Plain<T>;
 }
 
-/** The functions of an object of the core. */
-export type FunctionsOf<T> = {
-  readonly [
-    K in keyof T as K extends "start"
-      ? never
-      : T[K] extends (...args: never[]) => unknown
-        ? K
-        : never
-  ]: T[K];
-};
-
 /** `more` with the properties of `source` that `names` has: each reads `source` when it is read. */
 export function pick<T extends object, K extends PropertyKey, M extends object>(
   source: T,
@@ -87,10 +76,7 @@ export type UnitView<U> = Plain<U> & {
  * functions that tell something of these values. They are others at each change: React and its
  * compiler take a function that is the same one to say the same.
  */
-export function useView<U extends object>(
-  unit: U,
-  readers?: readonly (keyof FunctionsOf<U>)[],
-): UnitView<U> {
+export function useView<U extends object>(unit: U, readers?: readonly (keyof U)[]): UnitView<U> {
   const [names] = useState(readers);
   const view = useMemo(() => {
     const set = (values: PlainModels<U>) => setModels(unit, values);

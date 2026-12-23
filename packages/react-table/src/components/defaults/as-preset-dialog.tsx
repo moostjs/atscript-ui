@@ -2,13 +2,11 @@ import { Fragment, useId } from "react";
 import { Dialog } from "radix-ui";
 import { isComposing } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
+import type { PresetManagerRow } from "@atscript/ui-core/table";
 import { cx } from "../../class-names";
-import { useAsPresetManager, useTableState } from "../../hooks";
+import { useAsPresetManager, useTableState, type UseAsPresetManagerReturn } from "../../hooks";
 import { AsDialog, CloseButton } from "../internal/as-dialog";
 import { AspectChips } from "../internal/preset-aspects";
-
-type Manager = ReturnType<typeof useAsPresetManager>;
-type Row = Manager["sections"][number]["rows"][number];
 
 /** Renames, shares and deletes the presets of the table, and chooses the default: all with "Save". */
 export function AsPresetDialog() {
@@ -29,7 +27,7 @@ export function AsPresetDialog() {
   );
 }
 
-function Presets({ manager }: { manager: Manager }) {
+function Presets({ manager }: { manager: UseAsPresetManagerReturn }) {
   const { t } = useAsLocale();
   const { search, sections, matchCount, isDirty, saving, errorText } = manager;
   const legend = [
@@ -118,8 +116,8 @@ function Presets({ manager }: { manager: Manager }) {
 }
 
 interface PresetRowProps {
-  row: Row;
-  manager: Manager;
+  row: PresetManagerRow;
+  manager: UseAsPresetManagerReturn;
   /** The name of the radio buttons. */
   group: string;
 }

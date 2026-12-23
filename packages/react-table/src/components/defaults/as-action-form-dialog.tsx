@@ -3,10 +3,15 @@ import { Dialog } from "radix-ui";
 import { AsForm, createDefaultTypes } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { cx } from "../../class-names";
-import { useAsActionForm, useAsChipRow, useAsTableMaps } from "../../hooks";
+import {
+  useAsActionForm,
+  useAsChipRow,
+  useAsTableMaps,
+  type UseAsActionFormReturn,
+} from "../../hooks";
 import { AsDialog, CloseButton } from "../internal/as-dialog";
 
-type ActionForm = NonNullable<ReturnType<typeof useAsActionForm>["form"]>;
+type ActionForm = NonNullable<UseAsActionFormReturn["form"]>;
 
 const SCOPES: Readonly<Record<string, string>> = {
   good: "as-action-form-submit-good",

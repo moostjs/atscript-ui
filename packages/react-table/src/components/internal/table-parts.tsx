@@ -15,6 +15,7 @@ import {
   type AsHeaderCellView,
   type AsMeasuredProps,
   type UseAsSelectionBannerReturn,
+  type UseAsTableHeaderReturn,
 } from "../../hooks";
 import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
 import type { AsHeaders, AsSelectHeader } from "../types";
@@ -70,7 +71,7 @@ export function TableHead({ grid, headers, renderSelectHeader }: TableHeadProps)
   );
 }
 
-interface HeaderCellProps extends Omit<ReturnType<typeof useAsTableHeader>, "cells"> {
+interface HeaderCellProps extends Omit<UseAsTableHeaderReturn, "cells"> {
   grid: AsGrid;
   view: AsHeaderCellView;
   render: AsHeaders[string];

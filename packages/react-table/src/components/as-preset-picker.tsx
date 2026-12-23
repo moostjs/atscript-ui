@@ -4,12 +4,10 @@ import { isComposing } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { ASPECT_LABELS } from "@atscript/ui-table";
 import { cx } from "../class-names";
-import { useAsPresetPicker, useTableState } from "../hooks";
+import { useAsPresetPicker, useTableState, type UseAsPresetPickerReturn } from "../hooks";
 import { AsMenu } from "./internal/as-menu";
 import { AsPopover } from "./internal/as-popover";
 import { ASPECT_ICONS, AspectChips } from "./internal/preset-aspects";
-
-type Picker = ReturnType<typeof useAsPresetPicker>;
 
 /**
  * The button with the name of the table's preset, and the menu that applies, saves and resets
@@ -66,7 +64,7 @@ function Available() {
   );
 }
 
-function Sections({ picker }: { picker: Picker }) {
+function Sections({ picker }: { picker: UseAsPresetPickerReturn }) {
   const activeId = useTableState((state) => state.preset.activeId);
   return picker.sections
     .filter((section) => section.items.length > 0)
@@ -99,14 +97,14 @@ function Sections({ picker }: { picker: Picker }) {
 
 const Separator = () => <DropdownMenu.Separator className="as-preset-picker-separator" />;
 
-const Failed = ({ picker }: { picker: Picker }) =>
+const Failed = ({ picker }: { picker: UseAsPresetPickerReturn }) =>
   picker.errorText && (
     <div className="as-preset-picker-error" role="alert">
       {picker.errorText}
     </div>
   );
 
-function Entries({ picker, isDirty }: { picker: Picker; isDirty: boolean }) {
+function Entries({ picker, isDirty }: { picker: UseAsPresetPickerReturn; isDirty: boolean }) {
   const { t } = useAsLocale();
   const dropped = useTableState((state) => state.preset.droppedFields);
   return (
@@ -168,7 +166,7 @@ const Entry = ({ icon, label, hint, className, onSelect }: EntryProps) => (
 );
 
 /** The name of a new preset, and what it holds. */
-function SaveAs({ picker, titleId }: { picker: Picker; titleId: string }) {
+function SaveAs({ picker, titleId }: { picker: UseAsPresetPickerReturn; titleId: string }) {
   const { t } = useAsLocale();
   const { saveAs } = picker;
   const available = useTableState((state) => state.preset.availableAspects);

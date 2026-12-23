@@ -2,7 +2,7 @@ import { useAsTextInput } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
 import type { ColumnDef } from "@atscript/ui";
 import { cx } from "../../class-names";
-import { useAsFilterInput, useAsTemporalValue } from "../../hooks";
+import { useAsFilterInput, useAsTemporalValue, type UseAsFilterInputReturn } from "../../hooks";
 import type { AsFilterInputProps } from "../types";
 
 /** The value of one condition of the filter dialog, by what the column is filtered by. */
@@ -66,7 +66,7 @@ const Box = ({ attributes, text, placeholder, onText }: BoxProps) => (
 );
 
 /** Dates, with a button for the time when the column has one. */
-function Temporal(props: AsFilterInputProps & { input: ReturnType<typeof useAsFilterInput> }) {
+function Temporal(props: AsFilterInputProps & { input: UseAsFilterInputReturn }) {
   const { column, condition, filterType, input } = props;
   const { t } = useAsLocale();
   const value = (index: number) => (
