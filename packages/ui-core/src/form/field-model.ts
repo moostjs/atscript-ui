@@ -459,7 +459,6 @@ export function createFieldModel(
     hidden = hasFieldMeta(prop, UI_FORM_HIDDEN);
     readonly = staticReadonly;
 
-    // Display: static reads
     // @db.writeOnly fields are sealed out of reads — the input always starts
     // empty, so default a set-only affordance unless a placeholder is declared.
     if (prop.metadata.has("db.writeOnly")) {
