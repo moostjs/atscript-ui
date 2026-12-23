@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="TFormData = any, TFormContext = any">
-import { computed, ref, watch, type Component } from "vue";
+import { computed, ref, type Component } from "vue";
 import { useAsBusyFocus } from "../composables/focus-after-toggle";
 import { useAsForm, type TAsFormValue } from "../composables/use-as-form";
 import { resetKeepingFocus, type TAsFormError, type TFormState } from "@atscript/ui-core/form";
@@ -126,13 +126,6 @@ const formEl = ref<HTMLFormElement>();
 const reset = () => resetKeepingFocus(form.reset, formEl.value);
 const revert = () => resetKeepingFocus(form.revert, formEl.value);
 const slotProps = computed(() => ({ ...form.slotProps.value, reset, revert }));
-// A field reads its definition once: a form of another type gets fields of its own.
-const typeCount = ref(0);
-watch(
-  () => props.def.type,
-  () => typeCount.value++,
-);
-const fieldsKey = computed(() => `${typeCount.value}:${form.remountKey.value}`);
 // `inert` while loading drops focus to `<body>`: hand it back when loading ends.
 useAsBusyFocus(
   () => formEl.value,
@@ -195,7 +188,7 @@ const { t } = useAsTexts();
     <slot name="form.header" v-bind="slotProps"></slot>
     <slot name="form.before" v-bind="slotProps"></slot>
 
-    <AsField :key="fieldsKey" :field="def.rootField" />
+    <AsField :key="form.remountKey.value" :field="def.rootField" />
 
     <slot name="form.after" v-bind="slotProps"></slot>
 
@@ -227,7 +220,7 @@ const { t } = useAsTexts();
       </button>
     </slot>
     <!-- `@ui.form.pushDown` fields render in their own grid below submit. -->
-    <div v-if="def.pushDownFields.length" :key="fieldsKey" class="as-form-grid">
+    <div v-if="def.pushDownFields.length" :key="form.remountKey.value" class="as-form-grid">
       <AsIterator :def="def" :fields="def.pushDownFields" />
     </div>
     <slot name="form.footer" v-bind="slotProps"></slot>

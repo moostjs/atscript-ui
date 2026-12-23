@@ -83,19 +83,26 @@ export function useAsField<V = unknown>(
   const position = useAsPosition();
   const texts = useAsUnitTexts();
   const id = useId();
-  const create = (live: Pick<UseAsFieldOptions, "error">) => {
+  const create = (live: Live, before?: FieldUnit) => {
     const { form, clientFactory, hideRootTitle } = context;
-    const model = createFieldModel(form.handle, position.scope, followError(field, live), {
-      texts,
-      clientFactory,
-      id: `as-field-${id}`,
-      level: position.level,
-      locale: () => texts.locale(),
-      hideRootTitle,
-    });
-    return createFieldUnit(context, model, position);
+    const at: FieldPlace = { path: field.path, around: position, mountKey: form.remountKey.value };
+    const model = createFieldModel(
+      form.handle,
+      position.scope,
+      followProps(live),
+      {
+        texts,
+        clientFactory,
+        id: `as-field-${id}`,
+        level: position.level,
+        locale: () => texts.locale(),
+        hideRootTitle,
+      },
+      before && isSamePlace(before.at, at) ? before.state() : undefined,
+    );
+    return createFieldUnit(context, model, at);
   };
-  const unit = useUnit(create, { error }, useFieldDeps(field, position.scope));
+  const unit = useUnit(create, { field, error }, useFieldDeps(field, position.scope));
   const component = useTracked(unit.component);
   const follows =
     !unit.holdsFields ||
@@ -128,14 +135,32 @@ function sayingItsValue<T extends UseAsFieldReturn<any>>(returned: T): T {
   });
 }
 
-const followError = (field: FormFieldDef, live: Pick<UseAsFieldOptions, "error">) => ({
-  field,
+interface Live extends Pick<UseAsFieldOptions, "error"> {
+  field: FormFieldDef;
+}
+
+const followProps = (live: Live) => ({
+  get field() {
+    return live.field;
+  },
   get error() {
     return live.error;
   },
 });
 
+/** Where a field is: another one there, once the form's type was read again, takes its state over. */
+interface FieldPlace {
+  path: string;
+  around: AsFieldPosition;
+  mountKey: number;
+}
+
+const isSamePlace = (a: FieldPlace, b: FieldPlace) =>
+  a.path === b.path && a.around === b.around && a.mountKey === b.mountKey;
+
 interface FieldUnit extends Unit {
+  at: FieldPlace;
+  state: FieldModel["state"];
   holdsFields: boolean;
   component: ComputedRef<TAsFieldComponent | undefined>;
   props: ComputedRef<TAsComponentProps>;
@@ -146,7 +171,7 @@ interface FieldUnit extends Unit {
 function createFieldUnit(
   { form, types, components }: FormContextValue,
   model: FieldModel,
-  around: AsFieldPosition,
+  at: FieldPlace,
 ): FieldUnit {
   const { model: value, ...fixed } = model.fixed;
   const { field } = fixed;
@@ -175,6 +200,8 @@ function createFieldUnit(
     };
   });
   return {
+    at,
+    state: model.state,
     holdsFields:
       isObjectField(field) || isArrayField(field) || isTupleField(field) || isUnionField(field),
     component: computed(
@@ -188,7 +215,7 @@ function createFieldUnit(
     props: field.phantom
       ? propsWithoutValue
       : computed(() => ({ ...propsWithoutValue.value, value: plainOf(value.value) })),
-    position: { scope: model.scope, level: fixed.level ?? around.level, model: value },
+    position: { scope: model.scope, level: fixed.level ?? at.around.level, model: value },
     start: () => model.start(),
   };
 }

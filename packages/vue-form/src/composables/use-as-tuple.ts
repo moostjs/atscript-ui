@@ -1,7 +1,7 @@
 import type { FormTupleFieldDef } from "@atscript/ui";
 import { createTupleField, type UseAsTupleReturn } from "@atscript/ui-core/form";
 import { onMounted } from "vue";
-import { useFormContext } from "./use-form-context";
+import { followField, useFormContext } from "./use-form-context";
 
 export type { UseAsTupleReturn } from "@atscript/ui-core/form";
 
@@ -13,7 +13,7 @@ export type { UseAsTupleReturn } from "@atscript/ui-core/form";
  */
 export function useAsTuple(field: FormTupleFieldDef): UseAsTupleReturn {
   const { form, scope } = useFormContext("useAsTuple");
-  const tuple = createTupleField(form, scope, field);
+  const tuple = createTupleField(form, scope, followField(field));
   onMounted(() => {
     tuple.start();
   });

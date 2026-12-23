@@ -1,7 +1,16 @@
 <script setup lang="ts" generic="TFormData = any, TFormContext = any">
 import { resolveComponent, type FormFieldDef } from "@atscript/ui";
-import { createFieldModel } from "@atscript/ui-core/form";
-import { computed, inject, onScopeDispose, provide, useId, type Component } from "vue";
+import { createFieldModel, isSameField, type FieldModelState } from "@atscript/ui-core/form";
+import {
+  computed,
+  inject,
+  onBeforeUpdate,
+  onScopeDispose,
+  provide,
+  shallowRef,
+  useId,
+  type Component,
+} from "vue";
 import {
   ACTION_HANDLER_KEY,
   COMPONENTS_KEY,
@@ -34,28 +43,28 @@ const components = inject(COMPONENTS_KEY);
 const handleAction = inject(ACTION_HANDLER_KEY, () => {});
 
 const { form, scope: position } = useFormContext("AsField");
-const model = createFieldModel(
-  {
-    ...form,
-    normalizedData: inject(FORM_NORMALIZED_DATA_KEY, undefined),
-    errors: inject(ERRORS_KEY, undefined),
-    dismissError: inject(DISMISS_EXTERNAL_AT_KEY, undefined),
-  },
-  position,
-  props,
-  {
-    ...useValueHelpEnvironment(),
-    id: `as-field-${useId()}`,
-    level: inject(LEVEL_KEY, ROOT_LEVEL).value,
-    locale: useLocaleOr(),
-    hideRootTitle: inject(HIDE_ROOT_TITLE_KEY, false),
-  },
-);
-onScopeDispose(model.start());
-const { fixed, shown, error, isDirty, ariaDescribedBy, scope } = model;
+const handle = {
+  ...form,
+  normalizedData: inject(FORM_NORMALIZED_DATA_KEY, undefined),
+  errors: inject(ERRORS_KEY, undefined),
+  dismissError: inject(DISMISS_EXTERNAL_AT_KEY, undefined),
+};
+const env = {
+  ...useValueHelpEnvironment(),
+  id: `as-field-${useId()}`,
+  level: inject(LEVEL_KEY, ROOT_LEVEL).value,
+  locale: useLocaleOr(),
+  hideRootTitle: inject(HIDE_ROOT_TITLE_KEY, false),
+};
+const create = (before?: FieldModelState) => createFieldModel(handle, position, props, env, before);
+
+const model = shallowRef(create());
+let stop = model.value.start();
+onScopeDispose(() => stop());
+const { scope } = model.value;
 
 // For what the field renders. A leaf field stays at its own position.
-const { level } = fixed;
+const { level } = model.value.fixed;
 if (level !== undefined) {
   provide(PATH_PREFIX_KEY, scope.path);
   provide(
@@ -66,9 +75,28 @@ if (level !== undefined) {
 }
 if (scope.hidden !== position.hidden) provide(HIDDEN_KEY, scope.hidden!);
 
+// The form's type was read again, and the input is another one there (its dictionary, its unit):
+// it gets a model and a control of its own. A field that holds others does not get here: it differs
+// in another form only, which mounts its fields anew.
+let field = props.field;
+let changes = 0;
+onBeforeUpdate(() => {
+  const last = field;
+  field = props.field;
+  if (level !== undefined || isSameField(last, field)) return;
+  const next = create(model.value.state());
+  stop();
+  model.value = next;
+  stop = next.start();
+  changes++;
+});
+
 // The one order of fields, variants and cells (`resolveComponent`), read from the def.
 const resolvedComponent = computed<Component | undefined>(() =>
-  resolveComponent(model.renderedAs(), { components: components?.value, types: types?.value }),
+  resolveComponent(model.value.renderedAs(), {
+    components: components?.value,
+    types: types?.value,
+  }),
 );
 
 // `as-grid-item` leads the class array so a bare custom root (one that skips
@@ -87,27 +115,31 @@ const resolvedComponent = computed<Component | undefined>(() =>
 // EVERY field's display props on every change-list bump (each keystroke);
 // binding it alongside `v-bind` lets Vue patch only that one prop instead.
 // `ariaDescribedBy` reads the change list too, so it is bound the same way.
-const componentProps = computed(() => ({
-  ...fixed,
-  // moves with its array row
-  path: model.path.value,
-  ...shown.value,
-  error: error.value,
-  class: ["as-grid-item", model.classes(), model.gridClasses],
-}));
+const componentProps = computed(() => {
+  const { fixed, path, shown, error, classes, gridClasses } = model.value;
+  return {
+    ...fixed,
+    // moves with its array row
+    path: path.value,
+    ...shown.value,
+    error: error.value,
+    class: ["as-grid-item", classes(), gridClasses],
+  };
+});
 </script>
 
 <template>
   <component
     v-if="resolvedComponent"
     :is="resolvedComponent"
+    :key="changes"
     v-bind="componentProps"
-    :is-dirty="isDirty"
-    :ariaDescribedBy="ariaDescribedBy"
+    :is-dirty="model.isDirty.value"
+    :ariaDescribedBy="model.ariaDescribedBy.value"
     @action="handleAction"
   />
   <div v-else class="as-field-missing">
-    [{{ shown.label }}] No component for type "{{ field.customType ?? field.type }}"{{
+    [{{ model.shown.value.label }}] No component for type "{{ field.customType ?? field.type }}"{{
       field.component ? ` (component "${field.component}" not supplied)` : ""
     }}
   </div>

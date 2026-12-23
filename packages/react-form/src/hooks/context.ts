@@ -1,6 +1,12 @@
-import { createContext, use, useMemo } from "react";
+import { createContext, use, useMemo, useState } from "react";
 import type { ClientFactory, FormFieldDef, FormUnionVariant } from "@atscript/ui";
-import type { FieldScope, Form, FormHandle, MaybeFormHandle } from "@atscript/ui-core/form";
+import {
+  isSameField,
+  type FieldScope,
+  type Form,
+  type FormHandle,
+  type MaybeFormHandle,
+} from "@atscript/ui-core/form";
 import { computed, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
 import type { TAsFieldComponents, TAsTypeComponents } from "../components/types";
 import type { AsFormHandle } from "./form-handle";
@@ -66,11 +72,18 @@ export function useFormContext(hook: string): FormContextValue {
 
 /**
  * For the `deps` of a unit made for `field` at `scope`: it is made again when one of them is
- * another, and when the form starts its fields over (`mountKey`).
+ * another, and when the form starts its fields over (`mountKey`). The same field of a form's type
+ * that was read again is no other one, though another object: the unit follows it.
  */
 export function useFieldDeps(field: FormFieldDef, scope: FieldScope): readonly unknown[] {
   const { form } = useFormContext("A field");
-  return [field, scope, useTracked(form.remountKey)];
+  const [first, setFirst] = useState(field);
+  const same = useMemo(
+    () => first === field || (first.path === field.path && isSameField(first, field)),
+    [first, field],
+  );
+  if (!same) setFirst(field);
+  return [same ? first : field, scope, useTracked(form.remountKey)];
 }
 
 /** Throws a clear error for a field looked up by a name the form does not have. */

@@ -47,12 +47,14 @@ import {
   type Ref,
   type Unit,
 } from "../reactivity";
+import { createWatcher } from "../units";
 import { emptyScope } from "./child-fields";
 import type { FormHandle } from "./context";
 import { createExternalErrors } from "./external-errors";
 import { fieldDisplayText, type UseAsDataReturn } from "./field-data";
 import { createAsFormPatch, type AsFormPatchHandle } from "./form-patch";
 import { createFormState } from "./form-state";
+import { isSameForm } from "./same-form";
 import { createNestedSectionsStore, type AsNestedSectionsStore } from "./sections-store";
 import type { TAsChangeType, TAsFormError, TAsHiddenError, TFormState } from "./types";
 
@@ -268,7 +270,8 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
   patch: AsFormPatchHandle | undefined;
   /**
    * Remount key for the field subtree. Bound as `:key` on the root `<AsField>`
-   * (and on the pushed-down fields). Bumped by every `reset()` / `revert()`, and — with
+   * (and on the pushed-down fields). Bumped by every `reset()` / `revert()`, by a `def` of another
+   * form (not by the same form's type read again, whose fields go on), and — with
    * `trackChanges` — when `patch.rebaseOnto` or a swap of the data's `value`
    * lands a different union variant, forcing the variant picker to re-detect.
    */
@@ -773,8 +776,25 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     return { ok: false, errors: result };
   }
 
+  // Another form gets fields of its own. The same one read again, in another language say, keeps
+  // its fields: what the last submit said is then worded by the fields themselves, from the new
+  // texts. `sync`: the fields render with the new def and its key at once.
+  const defs = createWatcher(
+    () => options.def(),
+    (def, last) => {
+      if (!isSameForm(last, def)) {
+        remountKey.value++;
+        return;
+      }
+      const shown = liveErrors.value;
+      const said = Object.entries(internalErrors.value);
+      clearErrorsAt(new Set(said.flatMap(([path, text]) => (shown[path] === text ? path : []))));
+    },
+    { flush: "sync" },
+  );
+
   function start(): () => void {
-    const stops = [state.start()];
+    const stops = [state.start(), defs.start()];
     followLoaded(loadedValue());
     stops.push(watch(loadedValue, followLoaded, { flush: "sync" }));
     if (tracker) stops.push(tracker.start());

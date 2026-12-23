@@ -48,10 +48,11 @@ function tracked<T>(source: WatchSource<T>) {
  * and drop the result. The unit is started in a layout effect and stopped by its cleanup (an
  * unmount, a hidden `<Activity>`), and is started again when the component comes back.
  *
- * `deps`: what else `create` uses. When one is another (`Object.is`), a new unit replaces the old.
+ * `deps`: what else `create` uses. When one is another (`Object.is`), a new unit replaces the old,
+ * which `create` gets as `before`.
  */
 export function useUnit<U extends Unit, P extends object = object>(
-  create: (live: P) => U,
+  create: (live: P, before?: U) => U,
   props?: P,
   deps?: readonly unknown[],
 ): U {
@@ -71,18 +72,18 @@ interface Held<U, P> {
 /** {@link useUnit}, with the reactive object `makeLive` makes. */
 export function useUnitOf<U extends Unit, P extends object, L>(
   makeLive: (props: P) => { props: L; set: (props: P) => void },
-  create: (live: L) => U,
+  create: (live: L, before?: U) => U,
   props: P,
   deps = NO_DEPS,
 ): U {
-  function make(): Held<U, P> {
+  function make(before?: U): Held<U, P> {
     const live = makeLive(props);
-    return { deps, unit: create(live.props), set: live.set };
+    return { deps, unit: create(live.props, before), set: live.set };
   }
-  const [held, setHeld] = useState(make);
+  const [held, setHeld] = useState(() => make());
   let current = held;
   if (!sameDeps(held.deps, deps)) {
-    current = make();
+    current = make(held.unit);
     setHeld(current);
   }
   const { unit, set } = current;

@@ -1,7 +1,7 @@
 import type { FormArrayFieldDef } from "@atscript/ui";
 import { createArrayField, type UseAsArrayReturn } from "@atscript/ui-core/form";
 import type { ComputedRef } from "vue";
-import { useFormContext } from "./use-form-context";
+import { followField, useFormContext } from "./use-form-context";
 
 export type { UseAsArrayReturn } from "@atscript/ui-core/form";
 
@@ -22,7 +22,7 @@ export function useAsArray(
   locked?: ComputedRef<boolean>,
 ): UseAsArrayReturn {
   const { form, scope } = useFormContext("useAsArray");
-  const array = createArrayField(form, scope, field, locked);
+  const array = createArrayField(form, scope, followField(field), locked);
   array.start();
   return array;
 }

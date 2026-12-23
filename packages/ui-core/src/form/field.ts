@@ -10,7 +10,7 @@ import { createWatcher } from "../units";
 import type { FieldScope, MaybeFormHandle } from "./context";
 import { isInLeftRow } from "./field-access";
 import { checkFormStarted, type TValidatedRegistration } from "./form-state";
-import type { TFormRule } from "./types";
+import type { TFormRule, TFormState } from "./types";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface UseAsFieldOptions<TValue = any, TFormData = any, TContext = any> {
@@ -55,7 +55,19 @@ export interface UseAsFieldReturn<TValue = any> {
 
 /** A field's state; while started, it is registered with its form and follows its value. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export interface Field<TValue = any> extends UseAsFieldReturn<TValue>, Unit {}
+export interface Field<TValue = any> extends UseAsFieldReturn<TValue>, Unit {
+  /** What a field made in place of this one starts with ({@link RenderedField.state}). */
+  state: () => FieldState;
+}
+
+/** What the user did with a field, and the error set on it. */
+export interface FieldState {
+  touched: boolean;
+  blur: boolean;
+  /** A submit has judged it. */
+  judged: boolean;
+  externalError?: string;
+}
 
 /** What a rendered field ({@link createFieldModel}) has over one a control registers itself. */
 export interface RenderedField {
@@ -63,6 +75,8 @@ export interface RenderedField {
   derive?: () => () => void;
   /** Called for every edit of the value. */
   onEdit?: () => void;
+  /** That of the field it takes the place of. */
+  state?: FieldState;
 }
 
 /**
@@ -87,9 +101,10 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
 
   const id = Symbol("form-field");
   const submitError = ref<string>();
-  const externalError = ref<string>();
-  const touched = ref(false);
-  const blur = ref(false);
+  const before = rendered?.state;
+  const externalError = ref(before?.externalError);
+  const touched = ref(before?.touched ?? false);
+  const blur = ref(before?.blur ?? false);
 
   const model = computed<TValue>({
     get: opts.getValue,
@@ -196,7 +211,7 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
 
   // Whether the field had been judged by a submit when it last stopped: to the
   // form, a field that registers after a submit is a new one.
-  let judged = false;
+  let judged = before?.judged ?? false;
   let started = false;
   function start() {
     const stopDeriving = rendered?.derive?.();
@@ -212,10 +227,17 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
       stopDeriving?.();
       unwatch();
       if (!formState) return;
-      judged = formState.firstSubmitHappened && !formState.freshFields.has(id);
+      judged = isJudged(formState);
       formState.unregister(id);
     };
   }
+  const isJudged = (state: TFormState) => state.firstSubmitHappened && !state.freshFields.has(id);
+  const state = (): FieldState => ({
+    touched: touched.value,
+    blur: blur.value,
+    judged: !!formState && isJudged(formState),
+    externalError: externalError.value,
+  });
 
-  return { model, error, onBlur, isDirty, start };
+  return { model, error, onBlur, isDirty, state, start };
 }

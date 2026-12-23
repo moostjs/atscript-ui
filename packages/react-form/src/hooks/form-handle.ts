@@ -24,8 +24,8 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
   /** The form's definition: its fields, for your own layout. */
   readonly def: FormDef;
   /**
-   * Another number after each reset, and whenever the data has become so different that the
-   * fields start over: a `key` for components of yours that keep something of the old data.
+   * Another number after each reset, for the definition of another form, and whenever the data has
+   * become so different that the fields start over: a `key` for components of yours that keep something of the old data.
    */
   readonly mountKey: number;
   /** The form's title, from `@ui.form.fn.title` / `@meta.label`. */

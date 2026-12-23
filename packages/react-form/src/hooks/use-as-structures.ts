@@ -13,6 +13,7 @@ import {
   createTupleField,
   createUnionField,
   isLocked,
+  type UnionFieldProps,
 } from "@atscript/ui-core/form";
 import { computed, ref } from "@atscript/ui-core/reactivity";
 import type { AsFieldPosition, AsUnionVariant, PositionOption } from "./context";
@@ -24,7 +25,7 @@ export interface AsArrayRow {
   /** Its React key: the row keeps it when others are added or removed. */
   key: string;
   index: number;
-  /** Its field, for `<AsField>` or `useAsField`: the same object for as long as the row is there. */
+  /** Its field, for `<AsField>` or `useAsField`: the same object from render to render. */
   field: FormFieldDef;
   /** Removes it, wherever it is by then: the same function for as long as the row is there. */
   remove: () => void;
@@ -71,13 +72,15 @@ export function useAsArray(field: FormFieldDef, options: UseAsArrayOptions = {})
   const { form, inside } = useInsideField("useAsArray", field, options);
   const { scope } = inside;
   const { itemName, locked } = options;
-  const create = (live: Pick<UseAsArrayOptions, "itemName" | "locked">) => {
+  const create = (
+    live: Pick<UseAsArrayOptions, "itemName" | "locked"> & { field: FormFieldDef },
+  ) => {
     if (!isArrayField(field)) throw new Error("useAsArray takes the field of an array.");
     const inherited = isLocked(scope);
     const array = createArrayField(
       form,
       scope,
-      field as FormArrayFieldDef,
+      () => live.field as FormArrayFieldDef,
       computed(() => live.locked ?? inherited.value),
     );
     const removers = new WeakMap<FormFieldDef, () => void>();
@@ -105,17 +108,21 @@ export function useAsArray(field: FormFieldDef, options: UseAsArrayOptions = {})
       start: () => array.start({ sync: true }),
     };
   };
-  const unit = useUnit(create, { itemName, locked }, useFieldDeps(field, scope));
-  const { unionVariants, isOptional, addItem, removeItem, clear } = unit.array;
+  const unit = useUnit(create, { field, itemName, locked }, useFieldDeps(field, scope));
+  const { isOptional, addItem, removeItem, clear } = unit.array;
   return {
     ...useTracked(unit.shown),
-    variants: unionVariants,
+    variants: variantsOf((field as FormArrayFieldDef).itemField),
     isOptional,
     addItem,
     removeItem,
     clear,
   };
 }
+
+const NO_VARIANTS: FormUnionVariant[] = [];
+const variantsOf = (field: FormFieldDef) =>
+  isUnionField(field) ? field.unionVariants : NO_VARIANTS;
 
 export interface UseAsTupleReturn {
   /** One field per position, in order. */
@@ -138,19 +145,22 @@ export interface AsTuplePosition {
 export function useAsTuple(field: FormFieldDef, options: PositionOption = {}): UseAsTupleReturn {
   const { form, inside } = useInsideField("useAsTuple", field, options);
   const { scope } = inside;
-  const create = () => {
+  const create = (live: { field: FormFieldDef }) => {
     if (!isTupleField(field)) throw new Error("useAsTuple takes the field of a tuple.");
-    const tuple = createTupleField(form, scope, field as FormTupleFieldDef);
+    const tuple = createTupleField(form, scope, () => live.field as FormTupleFieldDef);
     return {
       ...tuple,
-      positions: tuple.itemFields.map((item, index) => ({
-        field: item,
-        arrayIndex: tuple.positionLabeled[index] ? undefined : index,
-      })),
+      positions: computed(() =>
+        tuple.itemFields.map((item, index) => ({
+          field: item,
+          arrayIndex: tuple.positionLabeled[index] ? undefined : index,
+        })),
+      ),
     };
   };
-  const unit = useUnit(create, undefined, useFieldDeps(field, scope));
-  const { positions, isOptional, clear, fillMissing } = unit;
+  const unit = useUnit(create, { field }, useFieldDeps(field, scope));
+  const { isOptional, clear, fillMissing } = unit;
+  const positions = useTracked(unit.positions);
   return { positions, isOptional, isEmpty: useTracked(unit.isEmpty), clear, fillMissing };
 }
 
@@ -165,8 +175,6 @@ export interface UseAsUnionReturn extends AsUnionVariant {
   position: AsFieldPosition;
 }
 
-const NO_VARIANTS: FormUnionVariant[] = [];
-
 /**
  * The variants of a union field, as `useAsArray`. Switched back, a variant has the data again
  * that it had.
@@ -174,18 +182,22 @@ const NO_VARIANTS: FormUnionVariant[] = [];
 export function useAsUnion(field: FormFieldDef, options: PositionOption = {}): UseAsUnionReturn {
   const { form, inside } = useInsideField("useAsUnion", field, options);
   const { scope, level, model } = inside;
-  const create = () => {
+  const create = (live: UnionFieldProps) => {
     if (!isUnionField(field)) throw new Error("useAsUnion takes the field of a union.");
     if (!model) throw new Error("useAsUnion needs the position `useAsField(field)` returns.");
     return {
-      ...createUnionField(form, scope, { field, model, optional: field.prop.optional }),
+      ...createUnionField(form, scope, live),
       editing: ref(false),
       start: () => () => {},
     };
   };
-  const unit = useUnit(create, undefined, useFieldDeps(field, scope));
+  const unit = useUnit(
+    create,
+    { field, model, optional: field.prop.optional },
+    useFieldDeps(field, scope),
+  );
   const { changeVariant, editing } = unit;
-  const variants = useTracked(unit.unionField)?.unionVariants ?? NO_VARIANTS;
+  const variants = variantsOf(useTracked(unit.unionField) ?? field);
   const currentIndex = useTracked(unit.localUnionIndex);
   const position = useMemo(
     (): AsFieldPosition => ({

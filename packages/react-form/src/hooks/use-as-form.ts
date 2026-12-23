@@ -11,6 +11,7 @@ import {
 import {
   createAsFormDef,
   createForm,
+  isSameForm,
   type AsNestedSectionsStore,
   type TAsChangeType,
   type TAsFormError,
@@ -40,7 +41,9 @@ export interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
 
 /**
  * The definition of a form and its data, made once for the component from a compiled `.as` type,
- * and again when `type` is another one. `def` and `formData` go into `useAsForm` or `<AsForm>`.
+ * and again when `type` is another one. The type of the same form read again, in another language
+ * for example, makes a new definition only: the data stays, with what the user typed. It is the same form when its name and its fields are the
+ * same. `def` and `formData` go into `useAsForm` or `<AsForm>`.
  *
  * ```tsx
  * const { def, formData } = useAsFormDef(OrderForm, { value: order, mode: "edit" });
@@ -56,6 +59,10 @@ export function useAsFormDef<T extends TAtscriptAnnotatedType>(
   let made = held;
   if (held.type !== type) {
     made = makeFormDef(type, options);
+    const { formData } = held.form;
+    if (type.id && isSameForm(held.form.def, made.form.def)) {
+      made = { type, form: { def: made.form.def, formData }, load: held.load };
+    }
     setHeld(made);
   }
   const { form, load } = made;
