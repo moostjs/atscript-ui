@@ -64,7 +64,7 @@ export const asTableShortcuts = defineShortcuts({
   "as-th-dragging": "opacity-50 cursor-grabbing",
   "as-th-resizing": "bg-current-hl/10",
   "as-th-resize-handle": {
-    "": "absolute right-0 top-0 bottom-0 w-$xs cursor-col-resize select-none z-[1] bg-current-hl/0",
+    "": "absolute right-0 top-0 bottom-0 w-$xs cursor-col-resize touch-none select-none z-[1] bg-current-hl/0",
     // Idle hover: it stands aside while pressed, so the `active:` paint wins.
     [whenHoverIdle]: "bg-current-hl/40",
     "active:": "bg-current-hl",

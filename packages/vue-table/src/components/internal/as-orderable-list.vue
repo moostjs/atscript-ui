@@ -17,6 +17,8 @@ const props = defineProps<{
   getValue: (item: T) => string;
 }>();
 
+// `aria-label` names the list.
+defineOptions({ inheritAttrs: false });
 const modelValue = defineModel<string[]>({ default: () => [] });
 const { t } = useAsTexts();
 /** The per-item move buttons' titles, worded once per list (it re-renders on every dragover). */
@@ -42,31 +44,32 @@ const { search, shown, selected, isDisabled, dragIndex, dropIndex } = list;
   <ListboxRoot
     multiple
     v-model="selected"
+    v-bind="{ ...$attrs, 'aria-label': undefined }"
     class="as-orderable-list-box"
     @update:model-value="list.commit"
   >
-    <ListboxFilter as-child class="as-orderable-list-toolbar">
-      <div>
-        <div class="as-orderable-list-search-wrap">
-          <span class="as-orderable-list-search-icon i-as-search" aria-hidden="true" />
-          <input
-            v-model="search"
-            type="text"
-            class="as-orderable-list-search"
-            :placeholder="t('UI_SEARCH_PLACEHOLDER')"
-          />
-        </div>
-        <div class="as-orderable-list-toolbar-actions">
-          <button type="button" class="as-orderable-list-toolbar-btn" @click="list.selectAll">
-            {{ t("UI_SELECT_ALL") }}
-          </button>
-          <button type="button" class="as-orderable-list-toolbar-btn" @click="list.deselectAll">
-            {{ t("UI_TABLE_NONE") }}
-          </button>
-        </div>
+    <div class="as-orderable-list-toolbar">
+      <div class="as-orderable-list-search-wrap">
+        <span class="as-orderable-list-search-icon i-as-search" aria-hidden="true" />
+        <ListboxFilter
+          v-model="search"
+          class="as-orderable-list-search"
+          :placeholder="t('UI_SEARCH_PLACEHOLDER')"
+        />
       </div>
-    </ListboxFilter>
-    <ListboxContent class="as-orderable-list-items">
+      <div class="as-orderable-list-toolbar-actions">
+        <button type="button" class="as-orderable-list-toolbar-btn" @click="list.selectAll">
+          {{ t("UI_SELECT_ALL") }}
+        </button>
+        <button type="button" class="as-orderable-list-toolbar-btn" @click="list.deselectAll">
+          {{ t("UI_TABLE_NONE") }}
+        </button>
+      </div>
+    </div>
+    <ListboxContent
+      class="as-orderable-list-items"
+      :aria-label="$attrs['aria-label'] as string | undefined"
+    >
       <ListboxItem
         v-for="item of shown"
         :key="item.value"

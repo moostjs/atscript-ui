@@ -107,7 +107,7 @@ exports[`built-in English texts are unchanged > filter conditions and inputs 8`]
 `;
 
 exports[`built-in English texts are unchanged > sorters, orderable list, select cell 1`] = `
-"<div dir="ltr" class="as-orderable-list-box"><div aria-disabled="false" type="text" class="as-orderable-list-toolbar" value=""><div class="as-orderable-list-search-wrap"><span class="as-orderable-list-search-icon i-as-search" aria-hidden="true"></span><input type="text" class="as-orderable-list-search" placeholder="Search..."></div>
+"<div dir="ltr" class="as-orderable-list-box"><div class="as-orderable-list-toolbar"><div class="as-orderable-list-search-wrap"><span class="as-orderable-list-search-icon i-as-search" aria-hidden="true"></span><input aria-disabled="false" type="text" class="as-orderable-list-search" placeholder="Search..." value=""></div>
     <div class="as-orderable-list-toolbar-actions"><button type="button" class="as-orderable-list-toolbar-btn">Select all</button><button type="button" class="as-orderable-list-toolbar-btn">None</button></div></div>
   <div class="as-orderable-list-items" role="listbox" tabindex="0" aria-orientation="vertical" aria-multiselectable="true" data-orientation="vertical"><div class="as-orderable-list-item group" data-reka-collection-item="" id="reka-listbox-item-v-0" role="option" tabindex="-1" aria-selected="true" disabled="" data-disabled="" data-state="checked"><!-- drop indicator -->
       <!--v-if-->
@@ -125,7 +125,7 @@ exports[`built-in English texts are unchanged > sorters, orderable list, select 
 `;
 
 exports[`built-in English texts are unchanged > sorters, orderable list, select cell 2`] = `
-"<div dir="ltr" class="as-orderable-list-box"><div aria-disabled="false" type="text" class="as-orderable-list-toolbar" value=""><div class="as-orderable-list-search-wrap"><span class="as-orderable-list-search-icon i-as-search" aria-hidden="true"></span><input type="text" class="as-orderable-list-search" placeholder="Search..."></div>
+"<div dir="ltr" class="as-orderable-list-box"><div class="as-orderable-list-toolbar"><div class="as-orderable-list-search-wrap"><span class="as-orderable-list-search-icon i-as-search" aria-hidden="true"></span><input aria-disabled="false" type="text" class="as-orderable-list-search" placeholder="Search..." value=""></div>
     <div class="as-orderable-list-toolbar-actions"><button type="button" class="as-orderable-list-toolbar-btn">Select all</button><button type="button" class="as-orderable-list-toolbar-btn">None</button></div></div>
   <div class="as-orderable-list-items" role="listbox" tabindex="0" aria-orientation="vertical" aria-multiselectable="true" data-orientation="vertical"><div class="as-orderable-list-item group" data-reka-collection-item="" id="reka-listbox-item-v-0" role="option" tabindex="-1" aria-selected="true" data-state="checked"><!-- drop indicator -->
       <!--v-if-->

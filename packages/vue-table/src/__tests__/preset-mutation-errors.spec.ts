@@ -165,6 +165,13 @@ describe("<AsPresetPicker> — mutation failures", () => {
     mountWithPreset(AsPresetPicker, preset);
 
     await openSaveAsPopover();
+    // A form, not a menu: a menu may hold entries only.
+    const popover = document.querySelector(".as-preset-picker-popover")!;
+    expect(popover.getAttribute("role")).toBe("dialog");
+    expect(popover.hasAttribute("aria-orientation")).toBe(false);
+    expect(document.getElementById(popover.getAttribute("aria-labelledby")!)!.textContent).toBe(
+      "Save as new preset",
+    );
     await submitSaveAs("My view");
 
     expect(saveAs).toHaveBeenCalledTimes(1);
