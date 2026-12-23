@@ -644,7 +644,8 @@ export function createFieldModel(
       // A function that throws leaves the value as it is: the data may not be what it expects yet.
       const value = computed(() => {
         try {
-          return unref(readonly) ? computedValueOf(props.field, fs.value) : undefined;
+          const isWritten = unref(readonly) && !unref(position.gone);
+          return isWritten ? computedValueOf(props.field, fs.value) : undefined;
         } catch (error) {
           if (env.onError) env.onError(error);
           else {
