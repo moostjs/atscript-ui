@@ -75,7 +75,7 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
       <input
         {...controlProps(props)}
         {...list.inputProps}
-        {...text}
+        {...text.inputProps}
         ref={input}
         name={undefined}
         type="text"

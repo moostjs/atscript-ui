@@ -65,7 +65,7 @@ function TextField({ field }: { field: FormFieldDef }) {
         {required && " *"}
       </label>{" "}
       <input
-        {...useAsTextInput(value, onChange)}
+        {...useAsTextInput(value, onChange).inputProps}
         id={inputId}
         onBlur={onBlur}
         aria-invalid={!!error}

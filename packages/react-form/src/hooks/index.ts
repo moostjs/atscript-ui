@@ -73,7 +73,11 @@ export { useAsSection, type UseAsSectionOptions, type UseAsSectionReturn } from 
 export type { TResolveFieldPropOptions } from "@atscript/ui-core/form";
 
 // Inputs
-export { useAsTextInput, type UseAsTextInputReturn } from "./use-as-text-input";
+export {
+  useAsTextInput,
+  type AsTextInputProps,
+  type UseAsTextInputReturn,
+} from "./use-as-text-input";
 export {
   useAsDate,
   useAsDecimal,
@@ -112,7 +116,7 @@ export {
 export type { UseAsValueHelpStatus } from "@atscript/ui-core/form";
 
 export { useAsControlUse } from "./use-as-control-use";
-export { useAsGroupUse, type UseAsGroupUseReturn } from "./use-as-group-use";
+export { useAsGroupUse, type AsGroupUseProps, type UseAsGroupUseReturn } from "./use-as-group-use";
 export { useAsOutsidePress } from "./use-as-outside-press";
 export { isComposing } from "./composing";
 export type { ControlUse } from "@atscript/ui-core/form";

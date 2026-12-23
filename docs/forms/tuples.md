@@ -140,7 +140,11 @@ export function RgbPicker(props: TAsComponentProps<Rgb>) {
   const rgb = CHANNELS.map((_name, index) => value?.[index] ?? 0) as Rgb;
   return (
     <AsFieldShell {...props}>
-      <div {...useAsGroupUse(onBlur)} role="group" aria-describedby={props.ariaDescribedBy}>
+      <div
+        {...useAsGroupUse(onBlur).groupProps}
+        role="group"
+        aria-describedby={props.ariaDescribedBy}
+      >
         {CHANNELS.map((name, index) => (
           <input
             key={name}

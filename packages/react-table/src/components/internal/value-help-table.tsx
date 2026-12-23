@@ -52,7 +52,7 @@ function Picker({ select, isDictionary }: Omit<ValueHelpTableProps, "table">) {
           <div className="as-filter-value-help-search-wrap">
             <span className="as-filter-value-help-search-icon i-as-search" aria-hidden="true" />
             <input
-              {...text}
+              {...text.inputProps}
               type="text"
               className="as-filter-value-help-search"
               placeholder={t("UI_SEARCH_PLACEHOLDER")}

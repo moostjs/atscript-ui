@@ -46,7 +46,7 @@ async function thrownBy(node: ReactNode): Promise<string> {
 
 function Text({ field, name }: { field: FormFieldDef<string>; name: string }) {
   const { value, onChange } = useAsField(field);
-  return <input data-name={name} {...useAsTextInput(value, onChange)} />;
+  return <input data-name={name} {...useAsTextInput(value, onChange).inputProps} />;
 }
 const text = (root: ParentNode, name: string) =>
   root.querySelector<HTMLInputElement>(`[data-name="${name}"]`)!;

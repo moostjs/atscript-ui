@@ -217,7 +217,9 @@ describe("useAsTextInput", () => {
   it("leaves the text to the parent once it is composed", async () => {
     function Upper() {
       const [value, setValue] = useState("");
-      return <input {...useAsTextInput(value, (text) => setValue(text.toUpperCase()))} />;
+      return (
+        <input {...useAsTextInput(value, (text) => setValue(text.toUpperCase())).inputProps} />
+      );
     }
     const { container } = await render(<Upper />);
     const element = container.querySelector("input")!;

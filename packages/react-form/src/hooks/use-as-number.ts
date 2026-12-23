@@ -9,7 +9,7 @@ import {
 import { computed } from "@atscript/ui-core/reactivity";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { useAsUnitTexts } from "./use-as-locale";
-import { useAsTextInput, type UseAsTextInputReturn } from "./use-as-text-input";
+import { useAsTextInput, type AsTextInputProps } from "./use-as-text-input";
 import { useFieldUnit, type ValueProps } from "./use-live-field";
 import { useTracked } from "./use-tracked";
 
@@ -26,7 +26,7 @@ export interface UseAsNumberOptions<V> extends ValueProps<V> {
 }
 
 /** The props of an input for a number, for an `<input type="text">`. */
-export interface AsNumberInputProps extends UseAsTextInputReturn {
+export interface AsNumberInputProps extends AsTextInputProps {
   onKeyDown: (event: KeyboardEvent) => void;
   onFocus: (event: FocusEvent) => void;
   onBlur: (event: FocusEvent) => void;
@@ -63,12 +63,12 @@ export function useAsNumberInput<V = number | string | null>(
     }),
     options,
   );
-  const text = useAsTextInput(useTracked(number.editValue), (_text, event) =>
+  const { inputProps } = useAsTextInput(useTracked(number.editValue), (_text, event) =>
     number.onInput(event),
   );
   return {
     inputProps: {
-      ...text,
+      ...inputProps,
       onKeyDown: (event) => number.onKeydown(event.nativeEvent),
       onFocus: (event) => number.onFocus(event.nativeEvent),
       onBlur: number.onBlur,
@@ -153,12 +153,12 @@ export function useAsDecimal<V = number | string | null>(
   }, options);
   const { integer, decimal, ...shown } = useTracked(unit.shown);
   const { dual, integerRef, decimalRef } = unit;
-  const integerText = useAsTextInput(integer, (_text, event) => dual.onIntegerInput(event));
-  const decimalText = useAsTextInput(decimal, (_text, event) => dual.onDecimalInput(event));
+  const integerInput = useAsTextInput(integer, (_text, event) => dual.onIntegerInput(event));
+  const decimalInput = useAsTextInput(decimal, (_text, event) => dual.onDecimalInput(event));
   return {
     ...shown,
     integerProps: {
-      ...integerText,
+      ...integerInput.inputProps,
       ref: integerRef,
       onKeyDown: (event) => dual.onIntegerKeydown(event.nativeEvent),
       onPaste: (event) => dual.onIntegerPaste(event.nativeEvent),
@@ -166,7 +166,7 @@ export function useAsDecimal<V = number | string | null>(
       onBlur: (event) => dual.onBlurAll(event.nativeEvent),
     },
     decimalProps: {
-      ...decimalText,
+      ...decimalInput.inputProps,
       ref: decimalRef,
       onKeyDown: (event) => dual.onDecimalKeydown(event.nativeEvent),
       onPaste: (event) => dual.onDecimalPaste(event.nativeEvent),
@@ -190,10 +190,10 @@ export interface AsDateInputProps {
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 }
 
-/** A date, a date with a time, or a time: `<input {...useAsDate({ ...props, kind: "date" })} />`. */
+/** A date, a date with a time, or a time: `<input {...useAsDate({ ...props, kind: "date" }).inputProps} />`. */
 export function useAsDate<V = number | string | null>(
   options: UseAsDateOptions<V>,
-): AsDateInputProps {
+): { inputProps: AsDateInputProps } {
   const { kind, field } = options;
   const date = useFieldUnit(
     (live) => ({
@@ -209,8 +209,10 @@ export function useAsDate<V = number | string | null>(
     [kind, field?.prop],
   );
   return {
-    type: date.inputType,
-    value: useTracked(date.displayValue),
-    onChange: (event) => date.setFromInput(event.currentTarget.value),
+    inputProps: {
+      type: date.inputType,
+      value: useTracked(date.displayValue),
+      onChange: (event) => date.setFromInput(event.currentTarget.value),
+    },
   };
 }

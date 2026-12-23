@@ -177,7 +177,7 @@ What the components do, without their markup.
 function useAsConsentArray(props: AsConsentArrayProps): {
   rows: AsConsentArrayRow[];
   /** For the element around the checkboxes: they are one field, left once. */
-  groupProps: UseAsGroupUseReturn;
+  groupProps: AsGroupUseProps;
   /** The field's own label; `undefined` when it has none. */
   label: string | undefined;
   showsErrors: boolean;

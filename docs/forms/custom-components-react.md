@@ -17,7 +17,7 @@ export function SlugInput(props: TAsComponentProps<string>) {
   return (
     <AsFieldShell {...props}>
       <input
-        {...useAsTextInput(props.value, props.onChange)}
+        {...useAsTextInput(props.value, props.onChange).inputProps}
         id={props.inputId}
         onBlur={props.onBlur}
         placeholder={props.placeholder}
@@ -68,12 +68,12 @@ A control of one kind of value names it: `TAsComponentProps<number>`. The value 
 - **Write `emptiedValue` when the control was emptied.** A text input of an optional field then unsets it, and
   one of a required field writes `""`. See [Emptied inputs](/forms/validation#emptied-inputs).
 - **`onBlur` once per visit.** It validates the field, and the form's `onChange` is called when the value is
-  another one. For a control of several buttons or inputs, `useAsGroupUse(onBlur)` calls it when the user has
+  another one. For a control of several buttons or inputs, `useAsGroupUse(onBlur)` calls it, by its `groupProps`, when the user has
   left all of them.
 
 ### Text inputs
 
-`<input value={value ?? ""} onChange={…}>` works. `useAsTextInput(value, onChange)` returns these two props and
+`<input value={value ?? ""} onChange={…}>` works. `useAsTextInput(value, onChange)` has these two as its `inputProps`, and
 also keeps the text of an input method (Chinese, Japanese, Korean) whole: the value changes once, when a word is
 composed. For numbers, amounts and dates that are read and written as the user's language does, take
 [`useAsNumberInput`, `useAsDecimal` and `useAsDate`](/api/react-form#inputs).
@@ -103,7 +103,7 @@ export function ColorSwatch(props: TAsComponentProps<string>) {
   return (
     <AsFieldShell {...props}>
       <div
-        {...useAsGroupUse(onBlur)}
+        {...useAsGroupUse(onBlur).groupProps}
         role="radiogroup"
         aria-label={props.label || props.name}
         aria-describedby={props.ariaDescribedBy}

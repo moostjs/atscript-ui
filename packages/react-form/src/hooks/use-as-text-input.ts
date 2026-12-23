@@ -2,15 +2,20 @@ import { useState, type ChangeEvent, type CompositionEvent } from "react";
 
 type TextElement = HTMLInputElement | HTMLTextAreaElement;
 
-export interface UseAsTextInputReturn {
+export interface AsTextInputProps {
   value: string | number;
   onChange: (event: ChangeEvent<TextElement>) => void;
   onCompositionEnd: (event: CompositionEvent<TextElement>) => void;
 }
 
+export interface UseAsTextInputReturn {
+  /** For the `<input>` or the `<textarea>`. */
+  inputProps: AsTextInputProps;
+}
+
 /**
  * The props of an `<input>` or a `<textarea>` for a text the form keeps:
- * `<input {...useAsTextInput(value, setValue)} />`. While an input method composes a character
+ * `<input {...useAsTextInput(value, setValue).inputProps} />`. While an input method composes a character
  * (Japanese, an accent), the text stays in the input: the form would check half a word, and an
  * input it writes to loses the composition. `onText` gets the text once it is composed.
  *
@@ -22,14 +27,16 @@ export function useAsTextInput(
 ): UseAsTextInputReturn {
   const [composed, setComposed] = useState<string>();
   return {
-    value: composed ?? value ?? "",
-    onChange({ currentTarget, nativeEvent }) {
-      if ((nativeEvent as InputEvent).isComposing) setComposed(currentTarget.value);
-      else onText(currentTarget.value, nativeEvent);
-    },
-    onCompositionEnd({ currentTarget, nativeEvent }) {
-      setComposed(undefined);
-      onText(currentTarget.value, nativeEvent);
+    inputProps: {
+      value: composed ?? value ?? "",
+      onChange({ currentTarget, nativeEvent }) {
+        if ((nativeEvent as InputEvent).isComposing) setComposed(currentTarget.value);
+        else onText(currentTarget.value, nativeEvent);
+      },
+      onCompositionEnd({ currentTarget, nativeEvent }) {
+        setComposed(undefined);
+        onText(currentTarget.value, nativeEvent);
+      },
     },
   };
 }

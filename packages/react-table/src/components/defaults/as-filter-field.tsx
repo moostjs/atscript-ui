@@ -93,7 +93,7 @@ function Typed({ column, field, inputId }: ControlProps) {
     <div className="as-filter-field-input">
       <Chips field={field} chipsRef={chipsRef} />
       <input
-        {...text}
+        {...text.inputProps}
         id={inputId}
         className="as-filter-field-search"
         placeholder={
@@ -147,7 +147,7 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
       <Chips field={field} chipsRef={chipsRef} />
       <input
         {...list.inputProps}
-        {...text}
+        {...text.inputProps}
         ref={input}
         id={inputId}
         type="text"

@@ -14,7 +14,7 @@ export function AsInputControl(props: TAsComponentProps) {
   const text = useAsTextInput(readonly ? shownText : (value as string | number), (typed) =>
     onChange(typed === "" ? emptiedValue : type === "number" ? numberOf(typed) : typed),
   );
-  const shared = { ...controlProps(props), ...text, placeholder, readOnly: readonly };
+  const shared = { ...controlProps(props), ...text.inputProps, placeholder, readOnly: readonly };
   if (type === "textarea") return <textarea {...shared} maxLength={props.maxLength} />;
   // A number input would not show a text.
   const asText = readonly && type === "number" && shownText !== (codeOf(value) ?? "");

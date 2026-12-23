@@ -13,7 +13,7 @@ import {
   useAsGroupUse,
   useAsModelTexts,
   type TAsComponentProps,
-  type UseAsGroupUseReturn,
+  type AsGroupUseProps,
 } from "@atscript/react-form";
 
 export interface AsConsentArrayProps extends TAsComponentProps<string[]> {
@@ -36,7 +36,7 @@ export interface AsConsentArrayRow {
 export interface UseAsConsentArrayReturn {
   rows: AsConsentArrayRow[];
   /** For the element around the checkboxes: they are one field, left once. */
-  groupProps: UseAsGroupUseReturn;
+  groupProps: AsGroupUseProps;
   /** The field's own label (`@meta.label`); `undefined` when it has none, as each consent has a text. */
   label: string | undefined;
   showsErrors: boolean;
@@ -59,7 +59,7 @@ export function useAsConsentArray(props: AsConsentArrayProps): UseAsConsentArray
     rules,
   });
   const showsErrors = !!own.error;
-  const groupProps = useAsGroupUse(() => {
+  const { groupProps } = useAsGroupUse(() => {
     own.onBlur();
     props.onBlur();
   });

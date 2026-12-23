@@ -210,7 +210,7 @@ export function ColorSwatch(props: TAsComponentProps<string>) {
   return (
     <AsFieldShell {...props}>
       <div
-        {...useAsGroupUse(onBlur)}
+        {...useAsGroupUse(onBlur).groupProps}
         role="radiogroup"
         aria-label={props.label || props.name}
         aria-describedby={props.ariaDescribedBy}

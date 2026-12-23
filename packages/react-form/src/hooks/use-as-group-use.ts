@@ -3,12 +3,16 @@ import { createGroupUse } from "@atscript/ui-core/form";
 import { useLatest } from "./use-latest";
 import { useUnit } from "./use-tracked";
 
-/** The props for the element around the inputs. */
-export interface UseAsGroupUseReturn {
+export interface AsGroupUseProps {
   onFocus: (event: FocusEvent) => void;
   onBlur: (event: FocusEvent) => void;
   onMouseDown: (event: MouseEvent) => void;
   onChange: (event: FormEvent) => void;
+}
+
+export interface UseAsGroupUseReturn {
+  /** For the element around the inputs. */
+  groupProps: AsGroupUseProps;
 }
 
 /**
@@ -16,7 +20,7 @@ export interface UseAsGroupUseReturn {
  * `onLeave`, its `onBlur`, once the user has left all of them.
  *
  * ```tsx
- * <div {...useAsGroupUse(props.onBlur)}>{checkboxes}</div>
+ * <div {...useAsGroupUse(props.onBlur).groupProps}>{checkboxes}</div>
  * ```
  */
 export function useAsGroupUse(onLeave: (() => void) | undefined): UseAsGroupUseReturn {
@@ -24,11 +28,13 @@ export function useAsGroupUse(onLeave: (() => void) | undefined): UseAsGroupUseR
   const use = useUnit(() => createGroupUse(() => latest.current?.()));
   return useMemo(
     () => ({
-      // React's focus and blur events bubble.
-      onFocus: use.onFocusin,
-      onBlur: use.onFocusout,
-      onMouseDown: use.onMousedown,
-      onChange: use.onChange,
+      groupProps: {
+        // React's focus and blur events bubble.
+        onFocus: use.onFocusin,
+        onBlur: use.onFocusout,
+        onMouseDown: use.onMousedown,
+        onChange: use.onChange,
+      },
     }),
     [use],
   );

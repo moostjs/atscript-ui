@@ -628,10 +628,10 @@ The open sections of the form around the component, or of a store of the page: [
 function useAsTextInput(
   value: string | number | null | undefined,
   onText: (text: string, event: Event) => void,
-): { value; onChange; onCompositionEnd };
+): { inputProps: AsTextInputProps };
 ```
 
-`<input {...useAsTextInput(value, onChange)} />`. While an input method composes a word, the text stays in the input.
+`<input {...useAsTextInput(value, onChange).inputProps} />`. While an input method composes a word, the text stays in the input.
 
 ### `useAsNumberInput(options)`
 
@@ -678,7 +678,7 @@ A decimal in two inputs, before and after the separator, that behave like one. N
 ### `useAsDate(options)`
 
 ```typescript
-function useAsDate(options: UseAsDateOptions): { type; value; onChange };
+function useAsDate(options: UseAsDateOptions): { inputProps: AsDateInputProps };
 
 interface UseAsDateOptions<V> extends ValueProps<V> {
   kind: "date" | "datetime" | "time";
@@ -688,7 +688,7 @@ interface UseAsDateOptions<V> extends ValueProps<V> {
 }
 ```
 
-`<input {...useAsDate({ ...props, kind: "date" })} />`, for each way a type stores a date.
+`<input {...useAsDate({ ...props, kind: "date" }).inputProps} />`, for each way a type stores a date.
 
 ### `useAsTriStateCheckbox({ value, onChange })`
 
@@ -812,7 +812,7 @@ The dictionary alone, for a picker that is no list below an input.
 | Function                                   | For                                                                              |
 | ------------------------------------------ | -------------------------------------------------------------------------------- |
 | `useAsControlUse(onLeave)`                 | An input with a list or chips: calls `onLeave` once both are left (`ControlUse`) |
-| `useAsGroupUse(onLeave)`                   | Several inputs of one value: `<div {...useAsGroupUse(onBlur)}>`                  |
+| `useAsGroupUse(onLeave)`                   | Several inputs of one value: `<div {...useAsGroupUse(onBlur).groupProps}>`       |
 | `useAsOutsidePress(open, isInside, close)` | Closes a list on a press outside, and ends the press there                       |
 | `isComposing(event)`                       | Whether a key belongs to an input method                                         |
 

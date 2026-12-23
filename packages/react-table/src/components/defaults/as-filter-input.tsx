@@ -59,7 +59,7 @@ interface BoxProps {
 const Box = ({ attributes, text, placeholder, onText }: BoxProps) => (
   <input
     {...attributes}
-    {...useAsTextInput(text, onText)}
+    {...useAsTextInput(text, onText).inputProps}
     className="as-filter-input"
     placeholder={placeholder}
   />

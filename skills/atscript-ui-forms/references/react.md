@@ -173,7 +173,7 @@ export function SlugInput(props: TAsComponentProps<string>) {
   return (
     <AsFieldShell {...props}>
       <input
-        {...useAsTextInput(props.value, props.onChange)}
+        {...useAsTextInput(props.value, props.onChange).inputProps}
         id={props.inputId}
         onBlur={props.onBlur}
         placeholder={props.placeholder}
@@ -193,8 +193,8 @@ export function SlugInput(props: TAsComponentProps<string>) {
 | C1  | `<AsFieldShell {...props}>` brings label, hint, error, remove and unset buttons. Without it put `className` AND `style` on your root, else the field loses its place in the grid.                                                                                 |
 | C2  | Write new objects and arrays: `onChange([...tags, tag])`. `value` is a copy; changing it in place does nothing.                                                                                                                                                   |
 | C3  | Emptied by the user → `onChange(props.emptiedValue)`, not `""` or `null` of your own.                                                                                                                                                                             |
-| C4  | `onBlur()` once, when the focus leaves the whole control: `<div {...useAsGroupUse(onBlur)}>` around several buttons. Without it the form never hears of a finished change (`onChange`, validation "on-blur").                                                     |
-| C5  | Numbers, amounts, dates: `useAsNumberInput(props).inputProps`, `useAsDecimal(props)`, `useAsDate({ ...props, kind: "date" })`. Not `type="number"` with `Number(…)`: decimals are strings.                                                                        |
+| C4  | `onBlur()` once, when the focus leaves the whole control: `<div {...useAsGroupUse(onBlur).groupProps}>` around several buttons. Without it the form never hears of a finished change (`onChange`, validation "on-blur").                                          |
+| C5  | Numbers, amounts, dates: `useAsNumberInput(props).inputProps`, `useAsDecimal(props)`, `useAsDate({ ...props, kind: "date" }).inputProps`. Not `type="number"` with `Number(…)`: decimals are strings.                                                             |
 | C6  | Read-only text: `useTracked(props.displayText)`, only where it shows (it may ask the server).                                                                                                                                                                     |
 | C7  | A component for an object, array, tuple or union gets no `value` updates it needs: set `MyTabs.readsValue = false` and render the children with `<AsIterator>` / `<AsField>`. Read `field` while rendering, never keep it in state: it changes with the language. |
 | C8  | A value outside of the type (captcha, terms): `useAsCustomField({ path, value, onChange, rules, resetValue })` in a component inside the form → `{ error, onBlur }`. It is not in the data of `onSubmit`.                                                         |

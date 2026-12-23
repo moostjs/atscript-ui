@@ -11,11 +11,11 @@ export function DemoGrowingTextarea(props: TAsComponentProps<string | null>) {
     if (!current) return;
     current.style.height = "auto";
     current.style.height = `${Math.min(current.scrollHeight, 300)}px`;
-  }, [text.value]);
+  }, [text.inputProps.value]);
   return (
     <AsFieldShell {...props} data-testid="demo-growing-textarea">
       <textarea
-        {...text}
+        {...text.inputProps}
         ref={element}
         id={inputId}
         className="min-h-[60px] max-h-[300px] resize-none overflow-y-auto leading-[1.45]"

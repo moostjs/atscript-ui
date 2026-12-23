@@ -21,7 +21,7 @@ export function AsDateField({
 }
 
 function DateControl({ kind, ...props }: DateFieldProps & Pick<UseAsDateOptions<unknown>, "kind">) {
-  const inputProps = useAsDate({ ...props, kind });
+  const { inputProps } = useAsDate({ ...props, kind });
   return (
     <input
       {...controlProps(props)}
