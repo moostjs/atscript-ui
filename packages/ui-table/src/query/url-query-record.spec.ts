@@ -3,10 +3,25 @@ import {
   leadingKey,
   mergeUrlQueryRecord,
   stateToUrlQueryRecord,
+  tableUrlPart,
   urlQueryRecordToString,
   urlQueryStringToRecord,
 } from "./url-query-record";
 import { stateToUrlQueryString } from "./url-query";
+
+it("tableUrlPart leaves out what is the page's own", () => {
+  const isField = (path: string) => path === "status";
+  const part = (url: string) => tableUrlPart(url, isField);
+  expect(part("utm=1&status=a&debug&$sort=-id&$snapshot&$other=1")).toBe(
+    "status=a&$sort=-id&$snapshot",
+  );
+  // Read as filters, and reported when they are of no field.
+  expect(part("ghost>5&status!='x'&(status=a^ghost=b)")).toBe(
+    "ghost>5&status!='x'&(status=a^ghost=b)",
+  );
+  expect(part("%24sort=id&utm=1")).toBe("%24sort=id");
+  expect(part("utm=1")).toBe("");
+});
 
 describe("urlQueryStringToRecord / urlQueryRecordToString", () => {
   it("round-trips a table string through a record", () => {

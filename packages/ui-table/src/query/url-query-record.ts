@@ -141,6 +141,21 @@ function segmentOf(key: string, value: string | null): string {
 }
 
 /**
+ * The table's part of a query string: without the page's own `key=value`, whose key is no control
+ * of the table and no field (`isField`).
+ * @internal
+ */
+export function tableUrlPart(urlString: string, isField: (path: string) => boolean): string {
+  return splitUrlSegments(urlString)
+    .filter((segment) => {
+      const key = leadingKey(segment);
+      const isPlain = key !== "" && (key === segment || segment[key.length] === "=");
+      return !isPlain || urlQueryConsumesKey(key) || isField(key);
+    })
+    .join("&");
+}
+
+/**
  * A route query as the table's query string — what `<AsTableRoot
  * v-model:url-query>` reads. Keys outside the `prefix` and preserved keys are
  * skipped; arrays are expanded.

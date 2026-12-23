@@ -55,6 +55,7 @@ import {
   sortRowsLocally,
   sortersEqual,
   stateToUrlQueryString,
+  tableUrlPart,
   urlQueryStringToState,
   type CellTextOptions,
   type ColumnWidthsMap,
@@ -1796,10 +1797,12 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   function applyUrlQuery(urlString: string, opts?: ApplyUrlQueryOptions): void {
     captureUrlBaseline();
-    if (urlsEquivalent(urlString, lastEmittedUrl)) return;
+    const known = knownFields.value;
+    // The page's own keys (`?utm=1`) are not in what the table wrote.
+    const own = known ? tableUrlPart(urlString, (path) => known.columns.has(path)) : urlString;
+    if (urlsEquivalent(own, lastEmittedUrl)) return;
     // Client-owned columns are not the URL's: no server query can filter on
     // them, so a piece correlating one with a server column is reported.
-    const known = knownFields.value;
     const parsed = urlQueryStringToState(urlString, {
       knownFields: known?.server,
       localFields: known ? localColumnPaths.value : undefined,
