@@ -1,0 +1,173 @@
+import { StrictMode, useState } from "react";
+import { createDefaultTypes } from "@atscript/react-form";
+import { describe, expect, it, vi } from "vitest";
+import { AsWfFinish, AsWfForm, useWfForm, type AsWfFormProps, type WfFinished } from "../index";
+import { LoginForm } from "./fixtures/login-form.as";
+import { MfaForm } from "./fixtures/mfa-form.as";
+import { button, click, finish, gone, render, server, settle, step, type Answer } from "./helpers";
+
+const types = createDefaultTypes();
+
+async function open(answers: Answer[], props: Partial<AsWfFormProps> = {}) {
+  const { requests, fetch } = server(...answers);
+  const { container } = await render(
+    <StrictMode>
+      <AsWfForm {...({ path: "/wf", name: "login", types, fetch, ...props } as AsWfFormProps)} />
+    </StrictMode>,
+  );
+  const input = (name: string) =>
+    container.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+  return {
+    container,
+    requests,
+    input,
+    /** Submits; the inert form loses the focus, which happy-dom does not do. */
+    submit: async (from?: HTMLElement) => {
+      from?.focus();
+      container.querySelector("form")!.requestSubmit();
+      if (from) (document.activeElement as HTMLElement).blur();
+      await settle();
+    },
+  };
+}
+
+const manual = (more: object = {}): WfFinished => ({
+  finished: true,
+  message: { level: "success", text: "Done" },
+  next: {
+    trigger: "manual",
+    primary: { label: "Continue", action: { type: "redirect", target: "/home" } },
+    options: [{ label: "Close", action: { type: "dismiss" } }],
+  },
+  ...more,
+});
+
+describe("the focus in <AsWfForm>", () => {
+  it("stays free at the automatic start, also for a failed one", async () => {
+    await open([step(LoginForm)]);
+    expect(document.activeElement).toBe(document.body);
+    await open([gone]);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("comes back to the field of a refused step, and goes to the first one of a new step", async () => {
+    const refused = step(LoginForm, { errors: { password: "Wrong" } });
+    const { container, input, submit } = await open([step(LoginForm), refused, step(MfaForm)]);
+    const password = input("password");
+    await submit(password);
+    expect(container.textContent).toContain("Wrong");
+    expect(document.activeElement).toBe(password);
+    await submit(password);
+    expect(document.activeElement).toBe(input("code"));
+  });
+
+  it("goes to Start over, and from there to the first field of the new run", async () => {
+    const { container, input, submit } = await open([step(LoginForm), gone, gone, step(LoginForm)]);
+    await submit(input("username"));
+    expect(container.querySelector("form")).toBeNull();
+    expect(container.querySelector("[role=alert]")!.textContent).toBe("Gone");
+    expect(document.activeElement).toBe(button(container, "Start over"));
+    await click(button(container, "Start over"));
+    expect(document.activeElement).toBe(button(container, "Start over"));
+    await click(button(container, "Start over"));
+    expect(document.activeElement).toBe(input("username"));
+  });
+
+  it("goes to the primary button of the finish, but is not taken from elsewhere", async () => {
+    const answers = [step(LoginForm), { body: manual() as unknown as Record<string, unknown> }];
+    const one = await open(answers);
+    await one.submit(one.input("username"));
+    expect(document.activeElement).toBe(button(one.container, "Continue"));
+    const outside = document.body.appendChild(document.createElement("input"));
+    const two = await open(answers);
+    outside.focus();
+    await two.submit();
+    expect(document.activeElement).toBe(outside);
+  });
+});
+
+describe("<AsWfForm>", () => {
+  it("tells of what happens, and takes a form made around it", async () => {
+    const { fetch } = server(step(LoginForm, { token: "t1" }), finish({ data: 1 }));
+    const heard: string[] = [];
+    function Page() {
+      const wf = useWfForm({
+        path: "/wf",
+        name: "login",
+        fetch,
+        onForm: () => heard.push("form"),
+        onToken: (token) => heard.push(`token ${token}`),
+        onFinished: () => heard.push("finished"),
+      });
+      return <AsWfForm wf={wf} types={types} onSubmit={() => heard.push("submit")} />;
+    }
+    const { container } = await render(
+      <StrictMode>
+        <Page />
+      </StrictMode>,
+    );
+    container.querySelector("form")!.requestSubmit();
+    await settle();
+    expect(heard).toEqual(["token t1", "form", "submit", "finished", "token undefined"]);
+  });
+
+  it("has render props for the error and the parts of the finish", async () => {
+    const down: Answer = { status: 503, body: { message: "Down" } };
+    const done = { body: manual() as unknown as Record<string, unknown> };
+    const navigate = vi.fn();
+    const { container, submit } = await open([down, step(LoginForm), done], {
+      navigate,
+      renderWfError: ({ error, retry, expired }) => (
+        <button onClick={retry}>{`${error.message} ${expired}`}</button>
+      ),
+      renderFinishPrimary: ({ button: { label }, trigger }) => (
+        <button onClick={trigger}>{`* ${label}`}</button>
+      ),
+    });
+    await click(button(container, "Down false"));
+    await submit();
+    await click(button(container, "* Continue"));
+    expect(navigate).toHaveBeenCalledWith("/home");
+  });
+});
+
+describe("<AsWfFinish>", () => {
+  // WHY: a redirect that runs again takes the user back to where they just left.
+  it("runs a redirect once, in StrictMode and for a payload that is made at every render", async () => {
+    const navigate = vi.fn();
+    let again: () => void;
+    function Page() {
+      const [, set] = useState(0);
+      again = () => set((n) => n + 1);
+      const next = { trigger: "immediate", action: { type: "redirect", target: "/home" } } as const;
+      return (
+        <AsWfFinish
+          payload={{ finished: true, next }}
+          navigate={navigate}
+          onAction={() => again()}
+        />
+      );
+    }
+    await render(
+      <StrictMode>
+        <Page />
+      </StrictMode>,
+    );
+    again!();
+    await settle();
+    expect(navigate.mock.calls).toEqual([["/home"]]);
+  });
+
+  it("Enter presses the primary button, and a dismissal is told", async () => {
+    const navigate = vi.fn();
+    const onDismiss = vi.fn();
+    const { container } = await render(
+      <AsWfFinish payload={manual()} navigate={navigate} onDismiss={onDismiss} />,
+    );
+    const screen = container.querySelector(".as-wf-finish")!;
+    screen.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    expect(navigate).toHaveBeenCalledTimes(1);
+    await click(button(container, "Close"));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});

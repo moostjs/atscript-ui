@@ -92,6 +92,7 @@ export default defineConfig({
         excludeFiles: [
           "packages/react-form/src/components/as-form-root.tsx",
           "packages/react-form/src/components/as-field-scope.tsx",
+          "packages/react-wf/src/components/as-wf-root.tsx",
         ],
         rules: {
           "typescript/no-restricted-imports": [

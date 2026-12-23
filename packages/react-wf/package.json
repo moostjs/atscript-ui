@@ -38,6 +38,21 @@
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
     },
+    "./as-wf-finish": {
+      "types": "./dist/as-wf-finish.d.mts",
+      "import": "./dist/as-wf-finish.mjs",
+      "require": "./dist/as-wf-finish.cjs"
+    },
+    "./as-wf-form": {
+      "types": "./dist/as-wf-form.d.mts",
+      "import": "./dist/as-wf-form.mjs",
+      "require": "./dist/as-wf-form.cjs"
+    },
+    "./as-wf-root": {
+      "types": "./dist/as-wf-root.d.mts",
+      "import": "./dist/as-wf-root.mjs",
+      "require": "./dist/as-wf-root.cjs"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
