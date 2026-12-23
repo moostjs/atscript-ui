@@ -204,9 +204,99 @@ importers:
 
   docs:
     devDependencies:
+      '@atscript/core':
+        specifier: 'catalog:'
+        version: 0.2.49
+      '@atscript/db':
+        specifier: 'catalog:'
+        version: 0.1.235(@atscript/core@0.2.49)(@atscript/typescript@0.2.49)(@uniqu/core@0.6.1)
+      '@atscript/db-client':
+        specifier: 'catalog:'
+        version: 0.1.235(@atscript/db@0.1.235)(@atscript/typescript@0.2.49)
+      '@atscript/moost-wf':
+        specifier: workspace:^
+        version: link:../packages/moost-wf
+      '@atscript/react-aooth':
+        specifier: workspace:^
+        version: link:../packages/react-aooth
+      '@atscript/react-form':
+        specifier: workspace:^
+        version: link:../packages/react-form
+      '@atscript/react-wf':
+        specifier: workspace:^
+        version: link:../packages/react-wf
+      '@atscript/typescript':
+        specifier: 'catalog:'
+        version: 0.2.49(@atscript/core@0.2.49)(@atscript/db@0.1.235)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.16)(wooks@0.8.16)
+      '@atscript/ui':
+        specifier: workspace:^
+        version: link:../packages/ui
+      '@atscript/ui-fns':
+        specifier: workspace:^
+        version: link:../packages/ui-fns
+      '@atscript/ui-styles':
+        specifier: workspace:^
+        version: link:../packages/ui-styles
+      '@atscript/vue-aooth':
+        specifier: workspace:^
+        version: link:../packages/vue-aooth
+      '@atscript/vue-form':
+        specifier: workspace:^
+        version: link:../packages/vue-form
+      '@atscript/vue-table':
+        specifier: workspace:^
+        version: link:../packages/vue-table
+      '@atscript/vue-wf':
+        specifier: workspace:^
+        version: link:../packages/vue-wf
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.3.0(@types/react@19.3.4)
+      '@uniqu/core':
+        specifier: 'catalog:'
+        version: 0.6.1
+      '@unocss/reset':
+        specifier: 'catalog:'
+        version: 66.7.0
+      '@vitejs/plugin-react':
+        specifier: ^6
+        version: 6.4.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3)))(babel-plugin-react-compiler@1.0.0)
+      '@vitejs/plugin-vue':
+        specifier: 'catalog:'
+        version: 6.0.5(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3)))(vue@3.5.30(typescript@5.9.3))
+      markdown-it-container:
+        specifier: ^4.0.0
+        version: 4.0.0
       oxc-minify:
         specifier: '*'
         version: 0.121.0
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.3.1(react@19.3.1)
+      react-router:
+        specifier: 'catalog:'
+        version: 7.18.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      unocss:
+        specifier: 'catalog:'
+        version: 66.7.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3)))
+      unplugin-atscript:
+        specifier: 'catalog:'
+        version: 0.2.49(@atscript/core@0.2.49)(@atscript/typescript@0.2.49)
+      unplugin-vue-components:
+        specifier: ^32.0.0
+        version: 32.0.0(vue@3.5.30(typescript@5.9.3))
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3))'
       vitepress:
         specifier: 2.0.0-alpha.17
         version: 2.0.0-alpha.17(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(oxc-minify@0.121.0)(postcss@8.5.35)(qrcode@1.5.4)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3))
@@ -216,6 +306,15 @@ importers:
       vue:
         specifier: 'catalog:'
         version: 3.5.30(typescript@5.9.3)
+      vue-router:
+        specifier: 'catalog:'
+        version: 4.6.4(vue@3.5.30(typescript@5.9.3))
+      vue-tsc:
+        specifier: 'catalog:'
+        version: 3.2.9(typescript@5.9.3)
+      vunor:
+        specifier: 'catalog:'
+        version: 0.6.0(unocss@66.7.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3))))
 
   packages/moost-ui-presets:
     devDependencies:
@@ -3680,6 +3779,22 @@ packages:
     peerDependencies:
       vite: ^5.0.0-0 || ^6.0.0-0 || ^7.0.0-0 || ^8.0.0-0
 
+  '@vitejs/plugin-react@6.4.0':
+    resolution: {integrity: sha512-U2On1kEbvl6L9okr8m5FMTwYmw/FWRStnoiDDJ0LrQFX7MlwliwaauD8xlBwCRGc+GcqqNdymcKd0fdDpAnbfw==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      '@rolldown/plugin-babel': ^0.1.7 || ^0.2.0 || ^0.3.0
+      babel-plugin-react-compiler: ^1.0.0
+      oxc-transform-react: '>=0.152.0 <0.165.0'
+      vite: ^8.0.0
+    peerDependenciesMeta:
+      '@rolldown/plugin-babel':
+        optional: true
+      babel-plugin-react-compiler:
+        optional: true
+      oxc-transform-react:
+        optional: true
+
   '@vitejs/plugin-vue@6.0.5':
     resolution: {integrity: sha512-bL3AxKuQySfk1iGcBsQnoRVexTPJq0Z/ixFVM8OhVJAP6ZXXXLtM7NFKWhLl30Kg7uTBqIaPXbh+nuQCuBDedg==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -4783,6 +4898,9 @@ packages:
 
   mark.js@8.11.1:
     resolution: {integrity: sha512-1I+1qpDt4idfgLQG+BNWmrqku+7/2bi5nLf4YwF8y8zXvmfiTBY3PV3ZibfrjBueCByROpuBjLLFCajqkgYoLQ==}
+
+  markdown-it-container@4.0.0:
+    resolution: {integrity: sha512-HaNccxUH0l7BNGYbFbjmGpf5aLHAMTinqRZQAEQbMr2cdD3z91Q6kIo1oUn1CQndkT03jat6ckrdRYuwwqLlQw==}
 
   mdast-util-to-hast@13.2.1:
     resolution: {integrity: sha512-cctsq2wp5vTsLIcaymblUriiTcZd0CwWtCbLvrOzYCDZoWyMNV8sZ7krj09FSnsiJi3WVsHLM4k6Dq/yaPyCXA==}
@@ -8050,6 +8168,13 @@ snapshots:
       unplugin-utils: 0.3.1
       vite: 8.4.5(@types/node@24.12.0)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)
 
+  '@vitejs/plugin-react@6.4.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3)))(babel-plugin-react-compiler@1.0.0)':
+    dependencies:
+      '@rolldown/pluginutils': 1.1.2
+      vite: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3))'
+    optionalDependencies:
+      babel-plugin-react-compiler: 1.0.0
+
   '@vitejs/plugin-vue@6.0.5(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3)))(vue@3.5.30(typescript@5.9.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.0-rc.2
@@ -9135,6 +9260,8 @@ snapshots:
 
   mark.js@8.11.1: {}
 
+  markdown-it-container@4.0.0: {}
+
   mdast-util-to-hast@13.2.1:
     dependencies:
       '@types/hast': 3.0.4
@@ -10052,6 +10179,19 @@ snapshots:
     dependencies:
       pathe: 2.0.3
       picomatch: 4.0.7
+
+  unplugin-vue-components@32.0.0(vue@3.5.30(typescript@5.9.3)):
+    dependencies:
+      chokidar: 5.0.0
+      local-pkg: 1.1.2
+      magic-string: 0.30.21
+      mlly: 1.8.2
+      obug: 2.1.1
+      picomatch: 4.0.7
+      tinyglobby: 0.2.16
+      unplugin: 3.0.0
+      unplugin-utils: 0.3.1
+      vue: 3.5.30(typescript@5.9.3)
 
   unplugin-vue-components@32.0.0(vue@3.5.32(typescript@5.9.3)):
     dependencies:

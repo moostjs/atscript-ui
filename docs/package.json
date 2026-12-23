@@ -6,12 +6,46 @@
   "scripts": {
     "dev": "vitepress dev",
     "build": "vitepress build",
-    "serve": "vitepress serve"
+    "serve": "vitepress serve",
+    "examples": "node scripts/check-examples.mjs"
   },
   "devDependencies": {
+    "@atscript/core": "catalog:",
+    "@atscript/db": "catalog:",
+    "@atscript/db-client": "catalog:",
+    "@atscript/moost-wf": "workspace:^",
+    "@atscript/react-aooth": "workspace:^",
+    "@atscript/react-form": "workspace:^",
+    "@atscript/react-wf": "workspace:^",
+    "@atscript/typescript": "catalog:",
+    "@atscript/ui": "workspace:^",
+    "@atscript/ui-fns": "workspace:^",
+    "@atscript/ui-styles": "workspace:^",
+    "@atscript/vue-aooth": "workspace:^",
+    "@atscript/vue-form": "workspace:^",
+    "@atscript/vue-table": "workspace:^",
+    "@atscript/vue-wf": "workspace:^",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@uniqu/core": "catalog:",
+    "@unocss/reset": "catalog:",
+    "@vitejs/plugin-react": "^6",
+    "@vitejs/plugin-vue": "catalog:",
+    "markdown-it-container": "^4.0.0",
     "oxc-minify": "*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:",
+    "typescript": "catalog:",
+    "unocss": "catalog:",
+    "unplugin-atscript": "catalog:",
+    "unplugin-vue-components": "^32.0.0",
+    "vite": "catalog:",
     "vitepress": "2.0.0-alpha.17",
     "vitepress-plugin-llmstxt": "^0.5.1",
-    "vue": "catalog:"
+    "vue": "catalog:",
+    "vue-router": "catalog:",
+    "vue-tsc": "catalog:",
+    "vunor": "catalog:"
   }
 }
