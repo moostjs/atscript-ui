@@ -5,6 +5,7 @@ import {
   AsTableRoot,
   AsWindowTable,
   useTable,
+  useTableState,
   useTableUrlQuery,
   type AsSelectCell,
   type AsSelectHeader,
@@ -147,10 +148,11 @@ interface RowsProps {
   options: Pick<AsTableProps, "select" | "rowSelectable" | "rowDelete" | "columnMenu">;
 }
 
-function Rows({ demo, options }: RowsProps) {
+function Rows({ table, demo, options }: RowsProps) {
   const { kind = "virtual", mode = "pagination", selection, actionsColumn = "last" } = demo;
   const [selectOn, setSelectOn] = useState<SelectOn>(selection?.on ?? "row");
   const [ownControls, setOwnControls] = useState(false);
+  const isLoading = useTableState((state) => state.loadingMetadata, table);
   const box = useRef<HTMLDivElement>(null);
   useMainTableMark(box);
   return (
@@ -197,6 +199,9 @@ function Rows({ demo, options }: RowsProps) {
             renderSelectHeader={ownControls ? ownSelectHeader : undefined}
             renderSelectCell={ownControls ? ownSelectCell : undefined}
           />
+        )}
+        {isLoading && (
+          <div className="absolute inset-0 grid place-items-center text-current/60">Loading…</div>
         )}
       </div>
       {kind === "infinite-scroll" && <InfiniteScroll container={box} />}

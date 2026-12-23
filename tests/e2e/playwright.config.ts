@@ -16,6 +16,7 @@ const E2E_ROOT = dirname(fileURLToPath(import.meta.url));
  */
 const REACT_SPECS = [
   /(i-form-change-tracking|k-workflows|n-form-errors|o-aooth-components|o-measurements-and-dates|p-custom-components|q-dynamic-form|r-arrays|s-optional-fields|t-tuples|u-unions-demo|v-grid-layout|w-nested-collapsible|x-nested-optionals|y-dates|z-adornments|react-only)\/.*\.spec\.ts$/,
+  /smoke\/(loading-skeleton|navigation|refresh-button)\.spec\.ts$/,
   /(a-cells|b-filtering|b-value-help-forms|c-settings-and-sorting|d-url-bridge|e-actions-render|f-actions-mutating|g-selection-pagination|h-presets|i-edge-forms-column-header|j-app-config-mobile|l-security)\/.*\.spec\.ts$/,
 ];
 
