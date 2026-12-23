@@ -95,6 +95,22 @@ describe("createSorterList", () => {
     expect([list.priorityOf("c"), list.priorityOf("b")]).toEqual([1, null]);
   });
 
+  it("follows its model when that is written from elsewhere", () => {
+    const model = ref([asc("b"), desc("c")]);
+    const list = createSorterList({ model, forceSorters: () => [desc("a")] });
+    list.setSelected(["c", "a", "b"]);
+    expect(list.selected.value).toEqual(["c", "a", "b"]);
+    model.value = [];
+    expect(list.selected.value).toEqual(["a"]);
+    expect(list.priorityOf("c")).toBeNull();
+    // Nothing of before is written back, and a field chosen again keeps its direction.
+    list.setSelected(["a", "c"]);
+    expect(model.value).toEqual([desc("c")]);
+    model.value = [desc("d"), asc("c")];
+    expect(list.selected.value).toEqual(["a", "d", "c"]);
+    expect([list.directionOf("d"), list.directionOf("c")]).toEqual(["desc", "asc"]);
+  });
+
   it("does not write a direction that is set already", () => {
     const model = ref([asc("b")]);
     const before = model.value;

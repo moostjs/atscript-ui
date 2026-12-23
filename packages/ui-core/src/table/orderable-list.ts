@@ -7,12 +7,13 @@ import {
   type Ref,
   type Unit,
 } from "../reactivity";
+import { arraysEqual } from "@atscript/ui-table";
 
 export interface OrderableListOptions<T> {
   items: () => readonly T[];
   valueOf: (item: T) => string;
   labelOf: (item: T) => string;
-  /** The selected values, in order. Written at each change; read when `items` changes. */
+  /** The selected values, in order. Written at each change; the list follows it. */
   model: Ref<string[]>;
   /** Values that are neither moved by dragging nor deselected. */
   disabled: () => readonly string[] | undefined;
@@ -94,6 +95,19 @@ export function createOrderableList<T>(opts: OrderableListOptions<T>): Orderable
     }));
   }
 
+  /** Takes over what was written to the model from elsewhere; nothing for what `commit` wrote. */
+  function follow() {
+    const values = new Set(model.value ?? []);
+    const chosen = ordered.value.filter((item) => values.has(item.value)).map((i) => i.value);
+    const known = new Set(chosen);
+    const asWritten = [...values].filter((value) => known.has(value));
+    // Items move only when the order says so.
+    if (!arraysEqual(chosen, asWritten)) build();
+    else if (known.size !== selected.value.length || selected.value.some((v) => !known.has(v))) {
+      selected.value = chosen;
+    }
+  }
+
   function commit() {
     const chosen = new Set(selected.value);
     model.value = ordered.value.filter((i) => chosen.has(i.value)).map((i) => i.value);
@@ -167,10 +181,11 @@ export function createOrderableList<T>(opts: OrderableListOptions<T>): Orderable
     onDragEnd,
     start: () =>
       watch(
-        opts.items,
-        (items) => {
+        [opts.items, () => [...(model.value ?? [])]] as const,
+        ([items]) => {
           // The order the user made stays over a stop and start.
-          if (items !== seen) build();
+          if (items === seen) follow();
+          else build();
           seen = items;
         },
         { immediate: true },
