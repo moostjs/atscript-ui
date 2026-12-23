@@ -1,4 +1,4 @@
-import { codeOf, soleRow, valueHelpRowText, type ValueHelpInfo } from "@atscript/ui";
+import { codeOf, moveInList, soleRow, valueHelpRowText, type ValueHelpInfo } from "@atscript/ui";
 import {
   computed,
   ref,
@@ -55,9 +55,17 @@ export interface RefPicker extends Unit {
   /** The user typed `text`: searches for it. */
   onType: (text: string) => void;
   /**
+   * The list is open, and the user has not typed or moved in it yet: it marks the selected row,
+   * and none when that is not in the list. The first one is no choice of the user's.
+   */
+  untouched: ComputedRef<boolean>;
+  /** The pointer moved over a row, which marks it. */
+  onMove: () => void;
+  /**
    * For the `keydown` of the input, in the capture phase, so before the list gets it. Enter in the
    * open list never submits the form. It picks the marked row only when the rows are those of the
    * typed text; before that it searches for the text at once, and the user picks from what comes.
+   * In an {@link untouched} list it closes the one that marks the selected row, and changes nothing.
    */
   onKeydown: (event: KeyboardEvent) => void;
   /** Opens the list, unless the focus is a quiet one (`focusQuietly`). */
@@ -181,10 +189,21 @@ export function createRefPicker(
     searchedThisOpen.value = true;
   }
 
+  const moved = ref(false);
+  const untouched = computed(() => open.value && !searchedThisOpen.value && !moved.value);
+  function onMove() {
+    moved.value = true;
+  }
+
   function onKeydown(event: KeyboardEvent) {
-    if (help && enterInOpenList(event, { open: open.value, pending: help.pending.value })) {
-      help.searchNow();
-    }
+    if (!help) return;
+    const rows = help.searching.value ? [] : help.results.value;
+    if (open.value && moveInList(event.key, 0, rows.length) !== undefined) onMove();
+    if (!enterInOpenList(event, { open: open.value, pending: help.pending.value })) return;
+    if (untouched.value && rows.some((row) => rowKey(row) === selectedKey.value)) {
+      event.stopPropagation();
+      open.value = false;
+    } else help.searchNow();
   }
 
   const showClear = computed(() => {
@@ -227,6 +246,7 @@ export function createRefPicker(
       watch(listOpen, (isOpen) => {
         if (isOpen) return;
         searchedThisOpen.value = false;
+        moved.value = false;
         if (help) help.searchText.value = "";
       }),
     );
@@ -250,6 +270,8 @@ export function createRefPicker(
     inputText,
     valueText,
     onType,
+    untouched,
+    onMove,
     onKeydown,
     onFocus,
     onBlur,

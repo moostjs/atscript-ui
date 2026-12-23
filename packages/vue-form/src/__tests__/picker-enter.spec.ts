@@ -65,7 +65,7 @@ async function enter(input: Element, init: KeyboardEventInit = {}) {
 }
 
 /** A reference field, open; `answers` are the searches under way, to be answered by hand. */
-async function openOwner() {
+async function openOwner(value: { owner?: string; country?: string } = {}) {
   const answers: { asked: string; ok: () => void; fail: () => void }[] = [];
   const query = (request: unknown) => {
     const asked = JSON.stringify(request);
@@ -79,8 +79,9 @@ async function openOwner() {
   def.fields.find((f) => f.path === "owner")!.valueHelpInfo = {
     url: "/users",
     targetField: "code",
+    fill: [{ local: "country", target: "name" }],
   };
-  const formData = reactive({ value: {} as { owner?: string } });
+  const formData = reactive({ value });
   const props = { def, formData, types: createDefaultTypes(), clientFactory };
   const wrapper = mount(() => h(AsForm, props), { attachTo: document.body });
   await flushPromises();
@@ -90,8 +91,12 @@ async function openOwner() {
     await nextTick();
   };
   const input = wrapper.find<HTMLInputElement>(".as-ref-input");
+  // The rows, and the text of a stored value: there before the user comes.
+  for (const asked of answers) asked.ok();
+  await flushPromises();
   await input.trigger("focus");
-  await answer();
+  await flushPromises();
+  await nextTick();
   expect(wrapper.findAll(".as-ref-item")).toHaveLength(3);
   return { wrapper, formData, input, answers, answer };
 }
@@ -157,4 +162,61 @@ it("a tag that is refused does not submit either", async () => {
   const input = wrapper.find<HTMLInputElement>(".as-multi-select-input");
   await input.setValue("a");
   expect(await enter(input.element)).toBe(false);
+});
+
+const marked = () =>
+  document.querySelector(".as-ref-item[data-highlighted]")?.textContent ?? "none";
+const press = async (
+  input: { trigger: (event: string, init: object) => Promise<void> },
+  key: string,
+) => {
+  await input.trigger("keydown", { key });
+  await flushPromises();
+  await nextTick();
+};
+
+// WHY: the list marked its first row, and Enter right after Tab wrote it over the stored value.
+it("the open list marks the stored row; Enter closes it and changes nothing, the next one submits", async () => {
+  const { formData, input, wrapper } = await openOwner({ owner: "BER", country: "my own" });
+  expect(marked()).toContain("BER");
+  expect(await enter(input.element)).toBe(false);
+  expect(formData.value).toEqual({ owner: "BER", country: "my own" });
+  expect(wrapper.findAll(".as-ref-item")).toHaveLength(0);
+  expect(await enter(input.element)).toBe(true);
+
+  // Opened by a key, it is the same; the arrows go on from there.
+  await press(input, "ArrowDown");
+  expect(marked()).toContain("BER");
+  await press(input, "ArrowDown");
+  expect(marked()).toContain("CAT");
+  await enter(input.element);
+  expect(formData.value).toEqual({ owner: "CAT", country: "Cat" });
+});
+
+it.each([undefined, "ZOE"])(
+  "with a stored %s, in no row, none is marked until the user moves",
+  async (owner) => {
+    const { formData, input, wrapper } = await openOwner(owner ? { owner } : {});
+    expect(marked()).toBe("none");
+    expect(await enter(input.element)).toBe(false);
+    expect(formData.value.owner).toBe(owner);
+    expect(wrapper.findAll(".as-ref-item")).toHaveLength(3);
+    await press(input, "ArrowDown");
+    expect(marked()).toContain("ANN");
+    await enter(input.element);
+    expect(formData.value.owner).toBe("ANN");
+  },
+);
+
+it("a row under the pointer is marked, and so is the first of a search", async () => {
+  const { formData, input, wrapper, answer } = await openOwner({ owner: "BER" });
+  await wrapper.findAll(".as-ref-item")[2]!.trigger("pointermove");
+  await nextTick();
+  expect(marked()).toContain("CAT");
+  await input.setValue("a");
+  expect(await enter(input.element)).toBe(false);
+  await answer();
+  expect(marked()).toContain("ANN");
+  await enter(input.element);
+  expect(formData.value.owner).toBe("ANN");
 });

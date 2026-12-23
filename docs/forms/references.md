@@ -845,6 +845,10 @@ The default `AsRef` component is a combobox with:
   fallback for non-searchable ones).
 - Keyboard-navigable list of results (`data-highlighted` / `data-state` for
   your styles).
+- An open list marks the row of the stored value, or no row when the list does
+  not have it. Enter then changes nothing: with the stored row marked it closes
+  the list. The first result is marked once the user types, any other with the
+  arrow keys or the pointer.
 - Enter picks the highlighted result, and only one that belongs to the typed
   text. Pressed before the results are there, it searches at once and picks
   nothing: the user sees what was found, then picks. While the list is open
