@@ -4,6 +4,7 @@ import {
   isObjectField,
   isTupleField,
   isUnionField,
+  findComponent,
   resolveComponent,
   DEV,
   type FormFieldDef,
@@ -104,6 +105,10 @@ export function useAsField<V = unknown>(
   };
   const unit = useUnit(create, { field, error }, useFieldDeps(field, position.scope));
   const component = useTracked(unit.component);
+  // Only for `<AsField>`, which renders it: an app's own control needs no component of that name.
+  if (DEV && field.component && followValue === "component") {
+    resolveComponent(field, { components: context.components.value, types: context.types.value });
+  }
   const follows =
     !unit.holdsFields ||
     (followValue === "component" ? component?.readsValue !== false : followValue);
@@ -206,7 +211,7 @@ function createFieldUnit(
       isObjectField(field) || isArrayField(field) || isTupleField(field) || isUnionField(field),
     component: computed(
       () =>
-        resolveComponent(model.renderedAs(), {
+        findComponent(model.renderedAs(), {
           components: components.value,
           types: types.value,
         }) as TAsFieldComponent | undefined,

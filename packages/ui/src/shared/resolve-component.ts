@@ -3,6 +3,16 @@ import { DEV } from "./dev";
 /** The named components a development build warned about, once each. */
 const warned = new Set<string>();
 
+interface Resolvable {
+  component?: string;
+  customType?: string;
+  type: string;
+}
+interface ComponentMaps<C> {
+  components?: Record<string, C>;
+  types?: Record<string, C>;
+}
+
 /**
  * Which component renders a form field, a union variant or a table cell
  * — the one order of forms and tables. `entry` is the field's
@@ -14,18 +24,25 @@ const warned = new Set<string>();
  * the map lacks falls through to the type's, with a warning in development
  * (once per name).
  */
-export function resolveComponent<C>(
-  entry: { component?: string; customType?: string; type: string },
-  maps: { components?: Record<string, C>; types?: Record<string, C> },
-): C | undefined {
-  const { components, types } = maps;
+export function resolveComponent<C>(entry: Resolvable, maps: ComponentMaps<C>): C | undefined {
   const name = entry.component;
-  const named = name ? components?.[name] : undefined;
-  if (DEV && name && !named && !warned.has(name)) {
+  if (DEV && name && !maps.components?.[name] && !warned.has(name)) {
     warned.add(name);
     console.warn(
       `[ui] component "${name}" is not in the components map — rendering the type's component`,
     );
   }
-  return named ?? (entry.customType ? types?.[entry.customType] : undefined) ?? types?.[entry.type];
+  return findComponent(entry, maps);
+}
+
+/** {@link resolveComponent} without the warning, for a caller that may not render the component. */
+export function findComponent<C>(
+  { component, customType, type }: Resolvable,
+  { components, types }: ComponentMaps<C>,
+): C | undefined {
+  return (
+    (component ? components?.[component] : undefined) ??
+    (customType ? types?.[customType] : undefined) ??
+    types?.[type]
+  );
 }

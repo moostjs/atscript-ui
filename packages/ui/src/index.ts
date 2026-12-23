@@ -401,6 +401,8 @@ export { mergeFilters } from "./shared/merge-filters";
 export { stableValueKey } from "./shared/stable-key";
 // Which component renders a field, a variant or a cell
 export { resolveComponent } from "./shared/resolve-component";
+/** @internal Shared with `@atscript/react-form`. */
+export { findComponent } from "./shared/resolve-component";
 export {
   toDate,
   // Internal: shared with `@atscript/ui-table`.

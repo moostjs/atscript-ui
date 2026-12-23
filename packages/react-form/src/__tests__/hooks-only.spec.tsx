@@ -2,6 +2,7 @@ import { useLayoutEffect, type ReactNode } from "react";
 import type { FormFieldDef } from "@atscript/ui";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  AsField,
   AsFieldScope,
   AsFormRoot,
   AsLocaleProvider,
@@ -18,7 +19,8 @@ import {
   useAsTuple,
   useAsUnion,
 } from "../index";
-import { ListsForm, PickersForm, TeamForm, TwoFieldsForm } from "./fixtures/forms.as";
+import { CustomForm, ListsForm, PickersForm, TeamForm, TwoFieldsForm } from "./fixtures/forms.as";
+import { types } from "./form-helpers";
 import { button, click, input, render, settle } from "./helpers";
 
 afterEach(() => vi.restoreAllMocks());
@@ -340,5 +342,28 @@ describe("in development", () => {
     expect(said()).toBe("");
     await rerender(<Page at={["b", "c"]} />);
     expect(said()).toContain("One form is on the page twice");
+  });
+});
+
+describe("a component the maps do not have", () => {
+  const Stars = ({ field }: { field: FormFieldDef }) => <i>{String(useAsField(field).value)}</i>;
+
+  it("is reported by <AsField>, and not to an app that renders the field itself", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { def, formData } = createAsFormDef(CustomForm);
+    const unknown = fieldOf(def, "unknown")!;
+    function Page({ ours }: { ours: boolean }) {
+      const form = useAsForm({ def, formData });
+      return (
+        <AsFormRoot form={form} types={ours ? types : undefined}>
+          {ours ? <AsField field={unknown} /> : <Stars field={unknown} />}
+        </AsFormRoot>
+      );
+    }
+    await render(<Page ours={false} />);
+    expect(warn).not.toHaveBeenCalled();
+    await render(<Page ours />);
+    expect(warn.mock.calls).toEqual([[expect.stringContaining('component "nobody" is not in')]]);
+    warn.mockRestore();
   });
 });
