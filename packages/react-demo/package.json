@@ -10,13 +10,16 @@
   },
   "dependencies": {
     "@atscript/db-client": "catalog:",
+    "@atscript/react-aooth": "workspace:^",
     "@atscript/react-form": "workspace:^",
+    "@atscript/react-wf": "workspace:^",
     "@atscript/ui": "workspace:^",
     "@atscript/ui-fns": "workspace:^",
     "@atscript/ui-styles": "workspace:^",
     "@unocss/reset": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-router": "catalog:",
     "unocss": "catalog:",
     "vue": "catalog:"
   },

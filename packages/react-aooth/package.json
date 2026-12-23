@@ -1,0 +1,107 @@
+{
+  "name": "@atscript/react-aooth",
+  "version": "0.1.238",
+  "private": true,
+  "description": "Custom form components for the Aooth auth system, built on @atscript/react-form",
+  "keywords": [
+    "aooth",
+    "atscript",
+    "auth",
+    "components",
+    "form",
+    "react"
+  ],
+  "homepage": "https://github.com/moostjs/atscript-ui/tree/main/packages/react-aooth#readme",
+  "bugs": {
+    "url": "https://github.com/moostjs/atscript-ui/issues"
+  },
+  "license": "MIT",
+  "author": "Artem Maltsev <artem@maltsev.nl>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moostjs/atscript-ui.git",
+    "directory": "packages/react-aooth"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "dist/index.mjs",
+  "types": "dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./as-consent-array": {
+      "types": "./dist/as-consent-array.d.mts",
+      "import": "./dist/as-consent-array.mjs",
+      "require": "./dist/as-consent-array.cjs"
+    },
+    "./as-copy": {
+      "types": "./dist/as-copy.d.mts",
+      "import": "./dist/as-copy.mjs",
+      "require": "./dist/as-copy.cjs"
+    },
+    "./as-password-rules": {
+      "types": "./dist/as-password-rules.d.mts",
+      "import": "./dist/as-password-rules.mjs",
+      "require": "./dist/as-password-rules.cjs"
+    },
+    "./as-qr-code": {
+      "types": "./dist/as-qr-code.d.mts",
+      "import": "./dist/as-qr-code.mjs",
+      "require": "./dist/as-qr-code.cjs"
+    },
+    "./as-sso-providers": {
+      "types": "./dist/as-sso-providers.d.mts",
+      "import": "./dist/as-sso-providers.mjs",
+      "require": "./dist/as-sso-providers.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node ../../scripts/gen-exports.mjs && vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test",
+    "typecheck": "asc -f dts && tsc --noEmit",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@atscript/ui": "workspace:^",
+    "@atscript/ui-core": "workspace:^",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@atscript/core": "catalog:",
+    "@atscript/react-form": "workspace:^",
+    "@atscript/typescript": "catalog:",
+    "@atscript/ui-fns": "workspace:^",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "happy-dom": "catalog:",
+    "qrcode": "^1.5.4",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "unplugin-atscript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@atscript/react-form": "workspace:^",
+    "qrcode": "^1.5.4",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "qrcode": {
+      "optional": true
+    }
+  }
+}

@@ -8,7 +8,10 @@ type Reactivity = typeof import("../reactivity");
  * Two copies of Vue's reactivity do not see each other, and nothing reports it:
  * the built core must share the copy every Vue package runs on.
  */
-describe.each(["vue-form", "vue-table", "vue-wf", "vue-aooth"])("one reactivity with %s", (pkg) => {
+const vuePackages = ["vue-form", "vue-table", "vue-wf", "vue-aooth"];
+const reactPackages = ["react-form", "react-wf", "react-aooth"];
+
+describe.each([...vuePackages, ...reactPackages])("one reactivity with %s", (pkg) => {
   const requireFrom = createRequire(new URL(`../../../${pkg}/package.json`, import.meta.url));
   const vue = requireFrom("vue") as Reactivity;
 

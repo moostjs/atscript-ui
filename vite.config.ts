@@ -88,7 +88,7 @@ export default defineConfig({
       },
       {
         // What our components can do, an app's own can: they use the same hooks.
-        files: ["packages/react-form/src/components/**/*.tsx"],
+        files: ["packages/react-*/src/components/**/*.tsx"],
         excludeFiles: [
           "packages/react-form/src/components/as-form-root.tsx",
           "packages/react-form/src/components/as-field-scope.tsx",

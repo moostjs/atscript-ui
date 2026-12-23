@@ -13,10 +13,10 @@ const E2E_ROOT = dirname(fileURLToPath(import.meta.url));
 
 /**
  * What runs against the React demo: the suites of the form pages, the same files as for Vue, and
- * those of what only React has. It has no tables, no workflows and no `@atscript/*-aooth` page.
+ * those of what only React has. It has no tables and no workflows.
  */
 const REACT_SPECS = [
-  /(i-form-change-tracking|n-form-errors|o-measurements-and-dates|p-custom-components|q-dynamic-form|r-arrays|s-optional-fields|t-tuples|u-unions-demo|v-grid-layout|w-nested-collapsible|x-nested-optionals|y-dates|z-adornments|react-only)\/.*\.spec\.ts$/,
+  /(i-form-change-tracking|n-form-errors|o-aooth-components|o-measurements-and-dates|p-custom-components|q-dynamic-form|r-arrays|s-optional-fields|t-tuples|u-unions-demo|v-grid-layout|w-nested-collapsible|x-nested-optionals|y-dates|z-adornments|react-only)\/.*\.spec\.ts$/,
   /b-value-help-forms\/section-5-value-help-forms\.spec\.ts$/,
 ];
 

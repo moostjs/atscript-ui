@@ -1,0 +1,26 @@
+export interface ConsentsForm {
+    @ui.form.component 'consents'
+    consents: string[]
+}
+
+export interface LabelledConsentsForm {
+    @meta.label 'Before we go on'
+    @ui.form.component 'consents'
+    consents: string[]
+}
+
+export interface SignInForm {
+    @meta.label 'Sign in with'
+    @ui.form.component 'providers'
+    @ui.form.action 'sso', 'Continue'
+    provider?: string
+}
+
+export interface TextForm {
+    @meta.label 'Text'
+    @ui.form.component 'text'
+    text?: string
+
+    @ui.form.component 'text'
+    shown: ui.paragraph
+}

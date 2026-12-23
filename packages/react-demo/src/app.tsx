@@ -11,6 +11,7 @@ const pages: Record<string, Page> = {
   "/forms-demo": () => import("./pages/hub"),
   "/forms-demo/adornments": () => import("./pages/adornments"),
   "/forms-demo/alt-actions": () => import("./pages/alt-actions"),
+  "/forms-demo/aooth-components": () => import("./pages/aooth-components"),
   "/forms-demo/array-showcase": () => import("./pages/array-showcase"),
   "/forms-demo/card-wrapped": () => import("./pages/card-wrapped"),
   "/forms-demo/change-tracking": () => import("./pages/change-tracking"),

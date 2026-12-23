@@ -1,0 +1,79 @@
+{
+  "name": "@atscript/react-wf",
+  "version": "0.1.238",
+  "private": true,
+  "description": "Workflow form integration for React 19 — HTTP round-trip loop driven by atscript type metadata",
+  "keywords": [
+    "atscript",
+    "form",
+    "metadata",
+    "moost",
+    "react",
+    "type-driven",
+    "typescript",
+    "wf",
+    "workflow"
+  ],
+  "homepage": "https://github.com/moostjs/atscript-ui/tree/main/packages/react-wf#readme",
+  "bugs": {
+    "url": "https://github.com/moostjs/atscript-ui/issues"
+  },
+  "license": "MIT",
+  "author": "Artem Maltsev <artem@maltsev.nl>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moostjs/atscript-ui.git",
+    "directory": "packages/react-wf"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "dist/index.mjs",
+  "types": "dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node ../../scripts/gen-exports.mjs && vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test",
+    "typecheck": "asc -f dts && tsc --noEmit",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@atscript/ui": "workspace:^",
+    "@atscript/ui-core": "workspace:^",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@atscript/core": "catalog:",
+    "@atscript/moost-wf": "workspace:^",
+    "@atscript/react-form": "workspace:^",
+    "@atscript/typescript": "catalog:",
+    "@atscript/ui-fns": "workspace:^",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "happy-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "unplugin-atscript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@atscript/react-form": "workspace:^",
+    "@atscript/typescript": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  }
+}

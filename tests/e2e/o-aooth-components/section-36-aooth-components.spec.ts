@@ -426,6 +426,20 @@ test.describe("Section 36 — aooth Tier-1 components", () => {
     await expect(b.locator(".as-error-slot", { hasText: "Passwords must match" })).toHaveCount(0);
   });
 
+  // ── C1. One press selects the provider and runs the action ─────
+  test("Section C — a press on a provider selects it and runs the form's action", async ({
+    page,
+  }) => {
+    // WHY: the provider's button is the submit; without the id in the data
+    // the server could not tell where to send the user.
+    const c = page.getByTestId("aooth-components-section-c-form");
+    await expect(c.locator(".as-sso-providers-divider")).toHaveCount(1);
+    await c.getByRole("button", { name: "Discord" }).click();
+    await expect(page.getByTestId("aooth-components-section-c-action")).toContainText(
+      /sso\s*→ provider\s*discord/,
+    );
+  });
+
   // ── B7. Cross-field validator — mismatch surfaces the error ────
   test("Section B — mismatched passwords surface 'Passwords must match' on submit", async ({
     page,

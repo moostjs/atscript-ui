@@ -1,0 +1,163 @@
+import { useState, type ReactNode } from "react";
+import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import {
+  AsForm,
+  useAsForm,
+  useAsFormDef,
+  type TAsFieldComponents,
+  type UseAsFormOptions,
+} from "@atscript/react-form";
+import { AsConsentArray, AsPasswordRules, AsSsoProviders } from "@atscript/react-aooth";
+import {
+  ConsentReviewForm,
+  SetPasswordForm,
+  SsoLoginForm,
+} from "@atscript/vue-demo/src/client/pages/forms-demo/schemas/aooth-components.as";
+import type { PageProps } from "../app";
+import { DemoPage, FormPreview } from "../components/demo-page";
+import { types } from "../components/showcase";
+
+const components: TAsFieldComponents = { AsConsentArray, AsPasswordRules, AsSsoProviders };
+
+export default function Page({ search }: PageProps) {
+  return (
+    <DemoPage
+      title="Aooth components"
+      gap="gap-$xl"
+      lead={
+        <>
+          Three components of <code>@atscript/react-aooth</code>, named by{" "}
+          <code>@ui.form.component</code> and fed with <code>@ui.form.fn.attr</code>.
+        </>
+      }
+    >
+      <Consents withError={new URLSearchParams(search).get("inject-consent-error") === "1"} />
+      <Section
+        id="b"
+        title="Section B — Set password with live rules"
+        type={SetPasswordForm}
+        lead={
+          <>
+            <code>AsPasswordRules</code> checks the policies against the password at every key.
+          </>
+        }
+      />
+      <Providers />
+    </DemoPage>
+  );
+}
+
+/** With an error of the server, which `?inject-consent-error=1` starts with and the button changes. */
+function Consents({ withError }: { withError: boolean }) {
+  const [errors, setErrors] = useState<Record<string, string>>(
+    withError ? { consents: "Backend: pending consents must be accepted" } : {},
+  );
+  const [changes, setChanges] = useState<unknown[]>([]);
+  return (
+    <Section
+      id="a"
+      title="Section A — Consent review"
+      type={ConsentReviewForm}
+      lead={
+        <>
+          <code>AsConsentArray</code> edits a <code>string[]</code>: the ids of the ticked consents.
+        </>
+      }
+      form={{
+        errors,
+        onChange: (type, path, value) => setChanges((all) => [...all, [type, path, value]]),
+      }}
+    >
+      <button
+        type="button"
+        className="sr-only"
+        data-testid="aooth-section-a-push-alt-error"
+        onClick={() => setErrors({ consents: "Backend: server-side validation failed" })}
+      >
+        push alt error
+      </button>
+      <output className="sr-only" data-testid="aooth-section-a-changes">
+        {JSON.stringify(changes)}
+      </output>
+    </Section>
+  );
+}
+
+function Providers() {
+  const [action, setAction] = useState<{ name: string; provider?: string }>();
+  return (
+    <Section
+      id="c"
+      title="Section C — SSO provider picker"
+      type={SsoLoginForm}
+      lead={
+        <>
+          One press on a button of <code>AsSsoProviders</code> selects the provider and runs the
+          form's action.
+        </>
+      }
+      hideSubmit
+      form={{
+        onAction: (name, data) =>
+          setAction({ name, provider: (data as { ssoProvider?: string }).ssoProvider }),
+      }}
+    >
+      <div
+        className="layer-0 border-1 rounded-r2 p-$m text-callout"
+        data-testid="aooth-components-section-c-action"
+      >
+        <span className="font-600 text-current-muted">Last fired action:</span>{" "}
+        {action ? (
+          <>
+            <code>{action.name}</code> → provider <code>{action.provider}</code>
+          </>
+        ) : (
+          "none yet — click a provider above"
+        )}
+      </div>
+    </Section>
+  );
+}
+
+function Section(props: {
+  id: "a" | "b" | "c";
+  title: string;
+  lead: ReactNode;
+  type: TAtscriptAnnotatedType;
+  form?: Partial<UseAsFormOptions>;
+  hideSubmit?: boolean;
+  children?: ReactNode;
+}) {
+  const { id, title } = props;
+  const { def, formData } = useAsFormDef(props.type);
+  const form = useAsForm({
+    def,
+    formData: formData as object,
+    firstValidation: "on-submit",
+    onSubmit: (data) => console.log(`${title} submitted:`, data),
+    ...props.form,
+  });
+  return (
+    <section className="flex flex-col gap-$m">
+      <div className="flex flex-col gap-$xxs">
+        <h2 className="text-h5 m-0">{title}</h2>
+        <p className="text-callout text-current-muted m-0">{props.lead}</p>
+      </div>
+      <AsForm
+        form={form}
+        types={types}
+        components={components}
+        hideRootTitle
+        hideSubmit={props.hideSubmit}
+        data-testid={`aooth-components-section-${id}-form`}
+      />
+      {props.children}
+      <FormPreview
+        form={form}
+        className=""
+        title={`Section ${id.toUpperCase()} · model preview`}
+        testId={`aooth-components-section-${id}-preview`}
+      />
+    </section>
+  );
+}

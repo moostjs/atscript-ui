@@ -1,0 +1,27 @@
+import atscript from "unplugin-atscript/vite";
+import { defineConfig } from "vite-plus";
+import { getEntries } from "../../scripts/gen-exports.mjs";
+import { reactCompiler } from "../react-form/react-compiler";
+
+export default defineConfig({
+  plugins: [atscript()],
+  test: {
+    environment: "happy-dom",
+    globalSetup: "src/__tests__/global-setup.ts",
+    projects: [
+      { extends: true, test: { name: "plain" } },
+      { extends: true, plugins: [reactCompiler], test: { name: "compiled" } },
+    ],
+  },
+  pack: {
+    entry: getEntries(),
+    // Without the tests: their `.as` fixtures are no input of the declarations.
+    tsconfig: "tsconfig.build.json",
+    dts: true,
+    format: ["esm", "cjs"],
+    banner: { js: '"use client";' },
+    // Nothing from node_modules is inlined, code or declarations: an import of a package missing
+    // from dependencies/peerDependencies fails the build.
+    deps: { onlyBundle: [] },
+  },
+});

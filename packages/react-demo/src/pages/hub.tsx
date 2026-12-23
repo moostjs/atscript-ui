@@ -48,6 +48,11 @@ const variations: [path: string, title: string, description: string][] = [
     "Adornments matrix",
     "Every input type × every prefix/suffix × icon/text combination.",
   ],
+  [
+    "aooth-components",
+    "Aooth components",
+    "Consents, password policies and sign-in providers, all from the server.",
+  ],
   ["custom-components", "Custom components", "The app's own components by field type and by name."],
   ["dynamic-form", "Dynamic fn-driven props", "Every @ui.form.fn.* annotation."],
   ["value-help", "Value help", "A picker narrowed by another field, picks that fill other fields."],
