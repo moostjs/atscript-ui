@@ -22,6 +22,17 @@ describe("urlQueryStringToRecord / urlQueryRecordToString", () => {
     expect(urlQueryRecordToString(record)).toBe(url);
   });
 
+  it("reads keys without a value the same from a host that writes them with `=`", () => {
+    const url = "status!='x'&$sort=-name&$snapshot";
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(urlQueryStringToRecord(url))) {
+      params.set(key, String(value ?? ""));
+    }
+    expect(urlQueryRecordToString(Object.fromEntries(params))).toBe(url);
+    // A column's empty value is one.
+    expect(urlQueryRecordToString({ name: "" })).toBe("name=");
+  });
+
   it("namespaces keys with the prefix and reads only its own back", () => {
     const record = urlQueryStringToRecord("status=active&total>100", { prefix: "t1" });
     expect(record).toEqual({ "t1.status": "active", "t1.total>100": null });

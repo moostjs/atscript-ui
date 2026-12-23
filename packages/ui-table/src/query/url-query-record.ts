@@ -1,5 +1,6 @@
 import { splitUrlSegments } from "@uniqu/url";
 import {
+  URL_SNAPSHOT_KEY,
   stateToUrlQueryString,
   urlQueryConsumesKey,
   type UrlQueryDefaults,
@@ -131,6 +132,15 @@ export function urlQueryStringToRecord(
 }
 
 /**
+ * An entry as a segment. `URLSearchParams` has no keys without a value: the ones the table writes
+ * bare (`$snapshot`, `status!='x'`) come back from a host that uses it as `$snapshot=`.
+ */
+function segmentOf(key: string, value: string | null): string {
+  const isBare = value === "" && (key === URL_SNAPSHOT_KEY || leadingKey(key) !== key);
+  return value === null || isBare ? key : `${key}=${value}`;
+}
+
+/**
  * A route query as the table's query string — what `<AsTableRoot
  * v-model:url-query>` reads. Keys outside the `prefix` and preserved keys are
  * skipped; arrays are expanded.
@@ -148,9 +158,8 @@ export function urlQueryRecordToString(
     const own = prefix ? key.slice(prefix.length) : key;
     const v = query[key];
     if (v === undefined) continue;
-    if (v === null) parts.push(own);
-    else if (typeof v === "string") parts.push(`${own}=${v}`);
-    else for (const item of v) parts.push(item === null ? own : `${own}=${item}`);
+    if (v === null || typeof v === "string") parts.push(segmentOf(own, v));
+    else for (const item of v) parts.push(segmentOf(own, item));
   }
   return parts.join("&");
 }
