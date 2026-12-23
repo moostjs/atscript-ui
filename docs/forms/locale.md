@@ -280,7 +280,8 @@ export interface LineItem {
     weight?: decimal
 
     @meta.label 'Weight unit'
-    @ui.form.options 'kg', 'lb'
+    @ui.form.options 'kg'
+    @ui.form.options 'lb'
     weightUnit?: ui.select
 }
 ```

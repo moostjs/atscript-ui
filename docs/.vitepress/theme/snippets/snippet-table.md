@@ -15,7 +15,7 @@ export interface ProductsTable {
   @meta.label 'Price'
   @db.amount.currency 'USD'
   @ui.table.width '8em'
-  price: number.decimal
+  price: decimal
 
   @meta.label 'Status'
   status: 'active' | 'draft' | 'archived'

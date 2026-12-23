@@ -108,7 +108,7 @@ External deps each package leans on:
 - All client packages depend on Vue 3 and consume `@atscript/ui-styles`.
 - `vue-wf` and `vue-table` also consume `@atscript/vue-form` (the form is how steps and value-help dialogs render).
 - `vue-aooth` consumes `@atscript/vue-form` (its components implement `TAsComponentProps`) and `@atscript/ui-fns` (for evaluating policy rule strings via `compileFieldFn`).
-- `vue-table`'s URL data path expects a [`moost-db`](https://db.atscript.dev/http/) compatible endpoint. Any `(params) => { data, total }` function works as an alternative — see [Tables: Query function](/tables/query-function).
+- `vue-table`'s URL data path expects a [`moost-db`](https://db.atscript.dev/http/) compatible endpoint. Any `(query, page, size) => { data, count }` function works as an alternative — see [Tables: Query function](/tables/query-function).
 
 :::
 
@@ -157,12 +157,12 @@ A one-line definition of every term that recurs in the docs. Click through for t
 - **FormDef** — the materialised form descriptor (`def`) made from a type. Fields, validators, layout, submit action, all resolved from `.as` metadata. [API](/api/ui).
 - **TableDef** — the materialised table descriptor `<AsTableRoot>` builds. Columns, filterable fields, sortable fields, default sort, value-help wiring. [API](/api/ui).
 - **FieldResolver** — the indirection layer between annotations and rendered components. Reads `@ui.*` from the `.as` runtime descriptor; `ui-fns` swaps in a dynamic version that also evaluates `@ui.fn.*`. [API](/api/ui).
-- **FilterCondition** — a single applied filter (`{ field, op, value }`). Mutated by filter chips / dialogs. [API](/api/ui-table).
-- **FieldFilters** — the _display_ list of which filter inputs are visible. Independent of which filters are applied. [API](/api/ui-table).
-- **PresetSnapshot** — a frozen `{ filters, sorters, columns, search, pagination }` blob users save as a "saved view". Persisted by `moost-ui-presets`. [API](/api/ui-table).
-- **TFnScope** — the `{ formData, row, def, locale }` object `@ui.fn.*` function-strings run inside. [API](/api/ui-fns).
+- **FilterCondition** — a single condition of a filter (`{ type, value }`). Changed by filter chips / dialogs. [API](/api/ui-table).
+- **FieldFilters** — the applied conditions by field, `{ status: [{ type, value }] }`. Independent of which filter inputs are shown (`filterFields`). [API](/api/ui-table).
+- **PresetSnapshot** — the `{ columns, filters, filterOps, sorters, itemsPerPage }` users save as a "saved view". Persisted by `moost-ui-presets`. [API](/api/ui-table).
+- **TFnScope** — what a `@ui.fn.*` function string reads: `v`, `data`, `context`, `entry` and `t`. [API](/api/ui-fns).
 - **AsWfStore** — server-side workflow state container. Tracks current step, persisted form data, context, outlets. [API](/api/moost-wf).
-- **`@InputForm` / `@OutputForm`** — Moost decorators on a workflow handler. The atscript types they reference are what `<AsWfForm>` renders. [API](/api/moost-wf).
+- **`@WfInput()`** / **`useAtscriptWf(Form)`** — how a workflow step reads the data of its form. The type they name is what `<AsWfForm>` renders. [API](/api/moost-wf).
 - **AsResolver** — the `unplugin-vue-components` resolver that auto-imports Tier-1 atscript-ui components. Shipped from `@atscript/ui-styles/vite`. [API](/api/ui-styles).
 - **`asPresetVunor`** — the UnoCSS preset that wires up the vunor shortcuts engine + the `as-*` shortcut tree + the baked icon set. [Styling](/styling/).
 - **Uniquery** — the URL-encoded query format `moost-db` understands. `<AsTableRoot>` serialises filter/sort/page state into it. [db.atscript.dev](https://db.atscript.dev).

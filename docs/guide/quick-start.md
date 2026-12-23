@@ -143,7 +143,7 @@ export default defineConfig({
 });
 ```
 
-`AsResolver()` only auto-imports Tier-1 components — the ones you write as tags: `<AsForm>`, `<AsField>`, `<AsIterator>`, `<AsTable>`, `<AsTableRoot>`, `<AsWindowTable>`, `<AsFilters>`, `<AsPresetPicker>`, `<AsWfForm>`. Default field components (`AsInput`, `AsSelect`, …) and composables (`useAsForm`, `useTable`, …) are always explicit imports — see [Installation](./installation#dynamic-resolver-opt-in) for the rationale.
+`AsResolver()` only auto-imports Tier-1 components — the ones you write as tags: `<AsForm>`, `<AsField>`, `<AsIterator>`, `<AsTable>`, `<AsTableRoot>`, `<AsWindowTable>`, `<AsFilters>`, `<AsPresetPicker>`, `<AsWfForm>`. Default field components (`AsInput`, `AsSelect`, …) and composables (`useAsForm`, `useTable`, …) are always explicit imports — see [Installation](./installation#asresolver-—-auto-imports) for the rationale.
 
 :::
 

@@ -60,7 +60,7 @@ export const components: TAsFieldComponents = {
 :::
 
 Styles ship two ways. Pre-built CSS lives at
-`@atscript/ui-styles/dist/css/aooth.css` — import it once at app start to get
+`@atscript/ui-styles/css/aooth` — import it once at app start to get
 the entire aooth bundle. Apps already running
 [vunor](/styling/) pick the classes up through the runtime UnoCSS preset
 without an extra import.

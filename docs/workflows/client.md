@@ -237,7 +237,7 @@ is identical to styling any form** — override the relevant `as-*`
 shortcut (see [Overriding a built-in `as-*` shortcut](/styling/shortcuts#overriding-a-built-in-as-shortcut)).
 
 The `wf.finished` slot's `payload` is the typed `WfFinished` envelope
-(`response` is the same value, kept for back-compat). When the
+(`response` is the whole answer, for one that is no finish). When the
 envelope's `next` is set, the default rendering switches into a
 `AsWfFinish` screen — see [Finish Screens](/workflows/finish-screens)
 for the envelope shape, the `wf.finish.*` scoped slots, the
@@ -256,8 +256,8 @@ copy:
   </template>
 
   <template #wf.finished="{ response, payload }">
-    <!-- `payload` is the typed `WfFinished` envelope; `response` is the same
-         value kept for back-compat. `payload` is `null` when the flow ended
+    <!-- `payload` is the typed `WfFinished` envelope; `response` is the
+         answer as it came. `payload` is `null` when the flow ended
          via an outlet pause (`{ sent: true }` / `{ outlet: '<name>' }`)
          rather than a true `finished: true` envelope. -->
     <div v-if="payload?.message" class="banner">

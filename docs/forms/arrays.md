@@ -25,7 +25,7 @@ Four shapes show up in practice:
 3. **Object arrays** — `contacts?: { ... }[]`. Each item renders as a
    card with its own Remove button.
 4. **Union-item arrays** — `events: EventA | EventB[]`. Adding picks a
-   variant; switching wipes the item data.
+   variant, and an item can switch to another one.
 
 After a remove, keyboard focus that was in the row or on its button moves to
 the Remove button of the next row, else of the one before it, else to the Add
@@ -174,7 +174,7 @@ submit-time validator.
 ## The "Add \_\_\_" button text
 
 `@ui.form.label.singular 'tag'` controls the noun used in the Add
-button: "Add tag", "Add tag", "Add tag". Without it the default is
+button: "Add tag". Without it the default is
 "item" — fine for prototypes, not for real UI.
 
 Falls back to the item's prop name if not set on the array prop —
@@ -217,9 +217,9 @@ with the inner constraint.
 ## Union-item arrays
 
 `events: EventA | EventB[]` renders the Add button as a multi-action
-menu (one Add per variant). Switching variants on an existing item
-wipes the item's data — see [Unions](/forms/unions) for the underlying
-behaviour and how to preserve user input across switches.
+menu (one Add per variant). Switching an existing
+item to another variant keeps what the user had entered, for the time they
+switch back — see [Unions](/forms/unions#switching-variants).
 
 ## Custom array renderer
 
@@ -325,12 +325,6 @@ it from the button that goes with the row, or use
 [`removeRowKeepingFocus`](/api/react-form#focus).
 
 :::
-
-## Phantom helpers
-
-`@ui.array.add.label 'X'` (alias for `@ui.form.label.singular`) is
-still accepted for backwards compatibility — both produce the same
-button text. Prefer `@ui.form.label.singular`.
 
 ## Next steps
 

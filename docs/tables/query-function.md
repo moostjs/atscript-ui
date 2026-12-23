@@ -92,7 +92,7 @@ count }` for every page. The table reads `count` for the total row
 count and uses the rest to align block prefetch with the server's
 page math. A source whose `/meta` lists no `pages` in `crud` is read with
 `client.query()` and has no total: see
-[Pagination](/tables/pagination#astable-paginated).
+[Pagination](/tables/pagination#astable-—-paginated).
 
 Detailed Uniquery semantics, operators and projection rules live in the
 [atscript-db query syntax docs](https://db.atscript.dev/api/queries).

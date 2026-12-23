@@ -325,8 +325,8 @@ They are independent on purpose:
 - Clearing a value (`removeFieldFilter(path)`) does **not** hide the
   input. The empty filter row stays in the bar so the user can re-type.
 
-This is a hard rule of the model contract — see the Mutators-are-pure
-section in `CLAUDE.md`. Apply it to anything you add downstream.
+Keep to it in what you add yourself: a control that shows or hides an
+input leaves its conditions alone, and the other way round.
 
 ## Components
 

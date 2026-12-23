@@ -108,22 +108,9 @@ createApp({ render: () => h(AsForm, { def, formData, types }) }).mount("#app");
 
 :::
 
-## Brand-color overrides without UnoCSS
+## Colors
 
-The vunor shortcuts engine atscript-ui uses internally emits CSS custom properties (the `--current-*`, `--surface-*`, `--scope-*` ladder) into the cascade. Even with the pre-built CSS, you can shift the brand color by overriding those custom properties on `:root` or on a scoped ancestor:
-
-```css
-:root {
-  /* Adjust primary scope */
-  --vunor-primary-h: 270;
-  --vunor-primary-s: 80%;
-  --vunor-primary-l: 55%;
-}
-```
-
-This works at runtime — flip a class on `<html>` to pivot the whole palette without rebuilding CSS.
-
-This trick lets you keep the pre-built workflow while still shipping a few brand tones. For anything deeper than primary-color tuning, switch to the UnoCSS path.
+The colors are fixed in the pre-built files: there are no variables to set for another palette. For the colors of your brand, build the styles with UnoCSS, where they are options of the preset — see [Theme & Palette](/styling/theme).
 
 ## Dark mode
 

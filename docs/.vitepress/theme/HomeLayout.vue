@@ -116,7 +116,7 @@ watch(() => route.path, setupScrollAnimations);
               <div class="story-tags story-tags-center">
                 <span class="story-tag">@meta.label</span>
                 <span class="story-tag">@meta.required</span>
-                <span class="story-tag">@ui.placeholder</span>
+                <span class="story-tag">@ui.form.placeholder</span>
                 <span class="story-tag">@expect.*</span>
                 <span class="story-tag">&lt;AsForm&gt;</span>
               </div>

@@ -40,8 +40,7 @@ The pipeline is three short steps:
 
 ## Component tiers
 
-Every `vue-table` component lives in one of three tiers (see
-`CLAUDE.md`):
+Every `vue-table` component lives in one of three tiers:
 
 - **Tier 1 — Primary.** What users tag in templates: `AsTableRoot`,
   `AsTable`, `AsWindowTable`, `AsTableActions`, `AsFilters`,

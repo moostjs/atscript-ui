@@ -65,7 +65,7 @@ Annotated breakdown of the props you'll touch most:
 | `arrayIndex`                | Index when rendered as a direct array item                                                            |
 | `onRemove`                  | Callback to remove this array item (only present inside arrays)                                       |
 | `canRemove`                 | Whether removal respects `minLength` constraints                                                      |
-| `removeLabel`               | Label for the remove button (`@ui.array.remove.label`)                                                |
+| `removeLabel`               | Label for the remove button, when `<AsField>` got one                                                 |
 | `level`                     | Nesting depth (0 at root, increments per nested object/array)                                         |
 | `onBlur`                    | Call when your control blurs — validates, and emits the form's `change` when the value changed        |
 

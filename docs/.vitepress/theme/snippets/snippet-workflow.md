@@ -13,8 +13,9 @@ export class LoginFlow {
   }
 
   @Step("mfa")
-  async mfa(@WfInput() input: MfaForm, @WfState user) {
-    return { finished: true, redirect: "/dashboard" };
+  async mfa(@WfInput() input: MfaForm) {
+    await verifyCode(input);
+    finishWf({ data: { ok: true } });
   }
 }
 ```
