@@ -56,7 +56,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "vp pack",
+    "build": "asc -f dts && vp pack",
     "dev": "vp pack --watch",
     "test": "vp test",
     "typecheck": "asc -f dts && vue-tsc --noEmit",

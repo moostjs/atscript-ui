@@ -46,7 +46,7 @@ const packages = globSync("packages/*/package.json", { cwd: root })
   .filter((pkg) => pkg.isPublished);
 
 const files = packages.flatMap((pkg) => {
-  // Not `src/**/*.as.d.ts`: those come from the typecheck, not from the build.
+  // Not `src/**/*.as.d.ts`: TypeScript reports the `.as` file they refer to.
   const entries = Object.values(pkg.exports)
     // One for each format, or one for both.
     .flatMap((entry) => [entry.types, entry.import?.types, entry.require?.types])
