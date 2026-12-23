@@ -2,28 +2,31 @@ import { Activity, StrictMode, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { createMemoryRouter, Link, RouterProvider, useLocation, useNavigate } from "react-router";
-import { describe, expect, it, vi } from "vitest";
-import { useWfFinish, type WfFinished } from "../index";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AsWfFinish, useWfFinish, type WfFinished } from "../index";
 import { click, render, settle } from "./helpers";
 
-const redirect: WfFinished = {
+const redirectTo = (target: string): WfFinished => ({
   finished: true,
-  next: { trigger: "immediate", action: { type: "redirect", target: "/home" } },
-};
+  next: { trigger: "immediate", action: { type: "redirect", target } },
+});
+const redirect = redirectTo("/home");
 
 /** The end of a workflow with markup of the app; its `navigate` comes from the page around it. */
-function End({ navigate }: { navigate: (url: string) => void }) {
-  useWfFinish({ payload: redirect, navigate });
+function End({ payload, navigate }: { payload: WfFinished; navigate: (url: string) => void }) {
+  useWfFinish({ payload, navigate });
   return <p>The end</p>;
 }
 
 /** An app at the page that shows the end from its first render on, and what it goes to. */
-function app(around: (end: ReactNode) => ReactNode = (end) => end) {
+function app(around: (end: ReactNode) => ReactNode = (end) => end, payload = redirect) {
   const went = vi.fn();
   function Page() {
     const navigate = useNavigate();
     return around(
       <End
+        payload={payload}
         navigate={(url) => {
           went(url);
           void navigate(url);
@@ -84,5 +87,38 @@ describe("an immediate redirect with the `navigate` of React Router", () => {
     await settle();
     expect(went.mock.calls).toEqual([["/home"]]);
     expect(router.state.location.pathname).toBe("/home");
+  });
+});
+
+describe("where a redirect goes", () => {
+  afterEach(() => void vi.restoreAllMocks());
+  const loaded = () => vi.spyOn(window.location, "assign").mockImplementation(() => {});
+
+  // WHY: React Router throws for the address of a sign-in provider, and the page stayed empty.
+  it("another origin is loaded by the browser, without the router", async () => {
+    const assign = loaded();
+    const { went, router } = app((end) => end, redirectTo("https://idp.example/authorize"));
+    await render(<RouterProvider router={router} />);
+    expect(assign.mock.calls).toEqual([["https://idp.example/authorize"]]);
+    expect(went).not.toHaveBeenCalled();
+    expect(router.state.location.pathname).toBe("/end");
+  });
+
+  it("a `navigate` that fails leaves it to the browser", async () => {
+    const assign = loaded();
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const navigate = () => Promise.reject(new Error("a chunk is missing"));
+    await render(<AsWfFinish payload={redirect} navigate={navigate} />);
+    expect(assign.mock.calls).toEqual([["/home"]]);
+    expect(said).toHaveBeenCalledOnce();
+  });
+
+  it("a server render goes nowhere", () => {
+    const assign = loaded();
+    const navigate = vi.fn();
+    renderToString(<AsWfFinish payload={redirect} navigate={navigate} />);
+    renderToString(<AsWfFinish payload={redirectTo("https://idp.example")} navigate={navigate} />);
+    expect(assign).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });
