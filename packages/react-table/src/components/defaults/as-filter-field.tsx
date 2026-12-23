@@ -128,6 +128,9 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
     open,
     onOpenChange: (next) => (next ? openPicker() : close()),
     multiple: true,
+    pending: field.pending,
+    // Typed text the list does not show, or not yet, is a condition: an operator, a value by its key.
+    onEnter: field.commitTyped,
   });
   const text = useAsTextInput(field.search, (typed) => {
     field.setSearch(typed);
@@ -155,7 +158,6 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
         onKeyDown={(event) => {
           onKey(event);
           list.inputProps.onKeyDown(event);
-          // Typed text the list does not show is a condition: an operator, a value by its key.
           if (event.key !== "Enter" || event.defaultPrevented || isComposing(event)) return;
           if (field.commitTyped()) event.preventDefault();
         }}

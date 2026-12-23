@@ -23,6 +23,10 @@ export interface UseAsPickerOptions<T> {
   onOpenChange: (open: boolean) => void;
   /** Several options can be picked: the list stays open. */
   multiple?: boolean | undefined;
+  /** The options are not those of the typed text yet, as a search is due or runs: Enter picks none. */
+  pending?: boolean | undefined;
+  /** Enter was pressed in the open list and picked nothing: none is marked, or they are `pending`. */
+  onEnter?: (() => void) | undefined;
 }
 
 export interface UseAsPickerReturn<T> {
@@ -67,13 +71,14 @@ type Mark = { key: string } | "selected" | "first";
 /**
  * The keyboard and the ARIA of a text input with a list of options below it (a combobox),
  * without markup. The arrows open the list and move the mark in it, Home and End go to its ends,
- * Enter picks the marked option. An open list marks the selected option, else the first.
+ * Enter picks the marked option. An open list marks the selected option, else the first. While it
+ * is open, Enter never submits the form.
  *
  * What it does not do: filter the options, place the list and close it on a press outside. Our
  * pickers use a Radix popover for the last two.
  */
 export function useAsPicker<T>(options: UseAsPickerOptions<T>): UseAsPickerReturn<T> {
-  const { items, getKey, isSelected, onPick, open, onOpenChange, multiple } = options;
+  const { items, getKey, isSelected, onPick, open, onOpenChange, multiple, pending } = options;
   const id = useId();
   const listId = `${id}-list`;
   const list = useRef<HTMLDivElement>(null);
@@ -109,8 +114,12 @@ export function useAsPicker<T>(options: UseAsPickerOptions<T>): UseAsPickerRetur
     if (event.defaultPrevented || isComposing(event)) return;
     if (event.key === "Enter") {
       // With the list closed Enter submits the form.
-      if (!open || marked < 0) return;
+      if (!open) return;
       event.preventDefault();
+      if (pending || marked < 0) {
+        options.onEnter?.();
+        return;
+      }
       onPick(items[marked]!);
       if (!multiple) onOpenChange(false);
       return;

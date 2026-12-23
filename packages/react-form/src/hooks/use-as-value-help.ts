@@ -54,6 +54,10 @@ export interface UseAsValueHelpReturn extends Pick<
   search: (text: string) => void;
   results: readonly Record<string, unknown>[];
   searching: boolean;
+  /** Whether `results` are not those of `searchText` yet: a search is due, runs or failed. */
+  pending: boolean;
+  /** Searches for `searchText` at once, when `pending` and no search runs. */
+  searchNow: () => void;
   /** What the search is narrowed to, by the binding and the form's values. */
   scope: ValueHelpScope;
 }
@@ -88,6 +92,7 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
           searchText: help.searchText.value,
           results: help.results.value,
           searching: help.searching.value,
+          pending: help.pending.value,
           scope: help.scope.value,
         })),
         search: (text: string) => {
@@ -99,8 +104,15 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
     options,
     [info, form, scope],
   );
-  const { selectItem, clear, commitValue } = unit.help;
-  return { ...useTracked(unit.shown), search: unit.search, selectItem, clear, commitValue };
+  const { selectItem, clear, commitValue, searchNow } = unit.help;
+  return {
+    ...useTracked(unit.shown),
+    search: unit.search,
+    searchNow,
+    selectItem,
+    clear,
+    commitValue,
+  };
 }
 
 /** The core only reads it. */
@@ -138,6 +150,10 @@ export interface UseAsRefPickerReturn {
   setOpen: (open: boolean) => void;
   rows: readonly AsRefPickerRow[];
   searching: boolean;
+  /** Whether `rows` are not those of the typed text yet: a search is due, runs or failed. */
+  pending: boolean;
+  /** Searches for the typed text at once, when `pending` and no search runs. */
+  searchNow: () => void;
   /** The key of the row the field holds. */
   selectedKey: string | undefined;
   /** The input's text: the value's, or what is typed to search. */
@@ -194,6 +210,7 @@ export function useAsRefPicker(options: UseAsRefPickerOptions): UseAsRefPickerRe
           isOpen: picker.open.value,
           rows: rows.value,
           searching: !!help?.searching.value,
+          pending: !!help?.pending.value,
           selectedKey: picker.selectedKey.value,
           inputText: picker.inputText.value,
           searchText: help?.searchText.value ?? "",
@@ -209,18 +226,20 @@ export function useAsRefPicker(options: UseAsRefPickerOptions): UseAsRefPickerRe
           picker.open.value = true;
           picker.onType(text);
         },
+        searchNow: () => help?.searchNow(),
         start: () => picker.start(),
       };
     },
     options,
     [options.valueHelp, form, scope],
   );
-  const { picker, setOpen, type } = unit;
+  const { picker, setOpen, type, searchNow } = unit;
   return {
     ...useTracked(unit.shown),
     clientFactory: env.clientFactory,
     setOpen,
     type,
+    searchNow,
     onFocus: picker.onFocus,
     onBlur: picker.onBlur,
     selectItem: picker.pickRow,

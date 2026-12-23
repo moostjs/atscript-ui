@@ -198,7 +198,7 @@ export function OwnContactForm() {
 | For                                       | Hook                                                                                                                        |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Numbers, amounts, dates                   | `useAsNumberInput`, `useAsDecimal`, `useAsDate`                                                                             |
-| A list below an input: keys, ARIA         | `useAsPicker` + `<AsPickerPopup>`                                                                                           |
+| A list below an input: keys, ARIA         | `useAsPicker` + `<AsPickerPopup>`; options from a search: `pending` (Enter picks none of the old ones), `onEnter`           |
 | Chips                                     | `useAsTags`; `pressKeepingFocus` for the ×                                                                                  |
 | A foreign key with search                 | `useAsRefPicker(props)`; without a list below an input `useAsValueHelp`: commit with `selectItem(row)`, it writes the fills |
 | Tuple / union                             | `useAsTuple` → `positions`; `useAsUnion` → `variants`, `currentIndex`, `changeVariant`, `innerField`                        |

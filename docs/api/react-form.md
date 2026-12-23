@@ -726,6 +726,10 @@ interface UseAsPickerOptions<T> {
   onOpenChange: (open: boolean) => void;
   /** Several can be picked: the list stays open. */
   multiple?: boolean;
+  /** The options are not those of the typed text yet: Enter picks none. */
+  pending?: boolean;
+  /** Enter picked nothing: no option is marked, or they are `pending`. */
+  onEnter?: () => void;
 }
 interface UseAsPickerReturn<T> {
   inputProps: { … };
@@ -736,7 +740,23 @@ interface UseAsPickerReturn<T> {
 }
 ```
 
-The keyboard and the ARIA of an input with a list below it. Filtering the options, placing the list and closing it on a press outside are yours, or those of [`<AsPickerPopup>`](#aspickerpopup). An option has `data-highlighted` while it is the one Enter picks, and `data-state="checked"` when it is selected.
+The keyboard and the ARIA of an input with a list below it. Filtering the options, placing the list and closing it on a press outside are yours, or those of [`<AsPickerPopup>`](#aspickerpopup). An option has `data-highlighted` while it is the one Enter picks, and `data-state="checked"` when it is selected. While the list is open, Enter never submits the form.
+
+When the options come from a search, say with `pending` that they are still those of an earlier text, or Enter picks the first of them. `onEnter` is then the place to search at once:
+
+```tsx
+const picker = useAsRefPicker(props);
+const list = useAsPicker({
+  items: picker.rows,
+  getKey: (row) => row.key,
+  isSelected: (row) => row.key === picker.selectedKey,
+  onPick: (row) => picker.selectItem(row.row),
+  open: picker.isOpen,
+  onOpenChange: picker.setOpen,
+  pending: picker.pending,
+  onEnter: picker.searchNow,
+});
+```
 
 ### `useAsTags(options)`
 
@@ -772,6 +792,10 @@ interface UseAsRefPickerReturn {
   setOpen: (open: boolean) => void;
   rows: readonly AsRefPickerRow[];
   searching: boolean;
+  /** `rows` are not those of the typed text yet: a search is due, runs or failed. */
+  pending: boolean;
+  /** Searches at once, when `pending` and no search runs. */
+  searchNow: () => void;
   selectedKey: string | undefined;
   inputText: string;
   type: (text: string) => void;
@@ -819,6 +843,10 @@ interface UseAsValueHelpReturn {
   search: (text: string) => void;
   results: readonly Record<string, unknown>[];
   searching: boolean;
+  /** `results` are not those of `searchText` yet: a search is due, runs or failed. */
+  pending: boolean;
+  /** Searches at once, when `pending` and no search runs. */
+  searchNow: () => void;
   scope: ValueHelpScope;
   selectItem: (row: Record<string, unknown>) => void;
   commitValue: (value: unknown) => void;
