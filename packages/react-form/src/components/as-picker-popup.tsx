@@ -12,6 +12,8 @@ export interface AsPickerPopupProps {
   /** The input: it keeps the focus while the list opens, and has it again after Escape in the list. */
   inputRef: RefObject<HTMLElement | null>;
   className?: string;
+  /** Which side of a list wider than the input lines up with it. Default `"center"`. */
+  align?: "start" | "center" | "end";
   /**
    * The element to put the popup at the end of, for an input in a box that cuts off what is
    * larger. Left out, the popup is in the page where the input is: then it lies above a dialog the
@@ -38,6 +40,7 @@ export function AsPickerPopup(props: AsPickerPopupProps) {
       role={undefined}
       className={className}
       side="bottom"
+      align={props.align}
       sideOffset={4}
       // The focus stays in the input.
       onOpenAutoFocus={(event) => event.preventDefault()}
