@@ -169,4 +169,27 @@ test.describe("Section 5 (forms) — a held Enter in the picker dialog", () => {
     await expect(page.locator(".as-ref-content")).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { submits: number }).submits)).toBe(0);
   });
+
+  // The dialog opened with the button gives the focus back to the button.
+  test("a held Enter that picked does not open the dialog again", async ({ page }) => {
+    await page.goto("/forms-demo/value-help");
+    await page.waitForLoadState("networkidle");
+    const form = page.getByTestId("value-help-dialog-form");
+    const browse = form.locator(".as-ref-picker-browse").first();
+    await browse.click();
+    const dialog = page.locator(".as-value-help-dialog-content");
+    await expect(dialog.locator("tbody tr").first()).toBeVisible();
+    await dialog.locator(".as-filter-value-help-search").press("ArrowDown");
+    await page.keyboard.down("Enter");
+    await expect(dialog).toHaveCount(0);
+    await expect(browse).toBeFocused();
+    await page.keyboard.down("Enter");
+    await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    // it would open by now
+    await page.waitForTimeout(200);
+    await expect(dialog).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(dialog).toHaveCount(1);
+  });
 });

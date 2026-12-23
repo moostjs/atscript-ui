@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { AsRef, type TAsComponentProps } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { ignoreHeldEnter } from "@atscript/ui-core/form";
 import AsValueHelpDialog from "./as-value-help-dialog.vue";
 
 /**
@@ -46,6 +47,7 @@ const canPick = () => !props.disabled && !props.readonly;
           class="as-ref-picker-browse"
           :aria-label="t('UI_FORM_BROWSE', { field: label ?? name ?? '' })"
           :title="t('UI_FORM_BROWSE', { field: label ?? name ?? '' })"
+          @keydown="ignoreHeldEnter"
           @click="browse(searchText, close)"
         >
           <span class="i-as-value-help" aria-hidden="true" />
