@@ -671,6 +671,7 @@ export function CrmPage() {
 The resulting URL reads
 `?orders.status='open'&orders.$skip=50&customers.name=acme&tab=split` —
 each table only ever touches its own keys, and the page keeps `tab`.
+One handler may change both tables: the address gets both changes.
 
 ## Next steps
 

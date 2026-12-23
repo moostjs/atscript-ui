@@ -9,6 +9,7 @@ import {
   useRoute,
   useRouter,
   type LocationQuery,
+  type Router,
   type RouterOptions,
 } from "vue-router";
 import type { Client } from "@atscript/db-client";
@@ -57,7 +58,7 @@ async function openPage(
   const wrapper = mount(RouterView, { global: { plugins: [router] } });
   await flushPromises();
   await flushPromises();
-  return { tables: statesOf(wrapper) };
+  return { router, tables: statesOf(wrapper) };
 }
 
 function tableOf(urlQuery: Ref<string>) {
@@ -82,12 +83,51 @@ const statesOf = (wrapper: ReturnType<typeof mount>) =>
     .findAllComponents(AsTableRoot as never)
     .map((root) => (root as unknown as { vm: { state: ReactiveTableState } }).vm.state);
 
+const queryOf = (router: Router) => router.currentRoute.value.query;
+
 async function type(state: ReactiveTableState, text: string) {
   for (const letter of text) {
     state.searchTerm.value += letter;
     await wait(10);
   }
 }
+
+describe("two tables in one address", () => {
+  it.each([0, 40])("both changes of one handler stay, with a guard of %i ms", async (ms) => {
+    const { router, tables } = await openPage(["a", "b"], { ms, url: "/?tab=1" });
+    tables[0].searchTerm.value = "one";
+    tables[1].searchTerm.value = "two";
+    await wait(ms * 2 + 40);
+    expect(queryOf(router)).toMatchObject({ tab: "1", "a.$search": "one", "b.$search": "two" });
+    expect(tables.map((t) => t.searchTerm.value)).toEqual(["one", "two"]);
+  });
+
+  it("neither undoes what is typed in the other while the router is on its way", async () => {
+    const { router, tables } = await openPage(["a", "b"], { ms: 40 });
+    for (const letter of "abcdef") {
+      tables[0].searchTerm.value += letter;
+      await wait(8);
+      tables[1].searchTerm.value += letter;
+      await wait(8);
+    }
+    await wait(120);
+    expect(queryOf(router)).toMatchObject({ "a.$search": "abcdef", "b.$search": "abcdef" });
+    expect(tables.map((t) => t.searchTerm.value)).toEqual(["abcdef", "abcdef"]);
+  });
+
+  it("a change the router refused is not written with the next one", async () => {
+    const { router, tables } = await openPage(["a", "b"]);
+    const allow = router.beforeEach((to) => !("a.$search" in to.query));
+    tables[0].searchTerm.value = "no";
+    await wait(20);
+    expect(queryOf(router)).toEqual({});
+    tables[1].searchTerm.value = "two";
+    await wait(20);
+    expect(queryOf(router)).toMatchObject({ "b.$search": "two" });
+    expect(queryOf(router)).not.toHaveProperty("a.$search");
+    allow();
+  });
+});
 
 describe("a router or an app that spells the address its own way", () => {
   it.each([0, 40])("does not undo what is typed, with a guard of %i ms", async (ms) => {

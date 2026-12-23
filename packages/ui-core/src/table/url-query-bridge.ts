@@ -1,4 +1,4 @@
-import { computed, type WritableComputedRef } from "../reactivity";
+import { computed, toRaw, type WritableComputedRef } from "../reactivity";
 import {
   DEV,
   leadingKey,
@@ -9,6 +9,7 @@ import {
   type UrlQueryRecordInput,
   type UrlQueryRecordOptions,
 } from "@atscript/ui-table";
+import { ECHO_MS } from "./echoes";
 
 /**
  * The slice of a router's current route the bridge reads — vue-router's
@@ -29,6 +30,37 @@ export interface TableUrlQueryRouter {
   /** Required only for `mode: "push"` (checked once, at the start). */
   push?(to: { query: UrlQueryRecord }): unknown;
 }
+
+/** What tables wrote into an address that its router has not taken over yet, by the route's query. */
+const onItsWay = new WeakMap<object, { query: UrlQueryRecord; at: number }>();
+
+/**
+ * The query of the address with what the tables have written: two tables that change in one handler
+ * keep each other's changes. It ends with the router's answer, or a moment later with a router that
+ * gives none.
+ */
+function writtenQuery(current: UrlQueryRecordInput): UrlQueryRecordInput {
+  const last = onItsWay.get(toRaw(current));
+  return last && last.at >= Date.now() - ECHO_MS ? last.query : current;
+}
+
+function write(
+  current: UrlQueryRecordInput,
+  query: UrlQueryRecord,
+  navigate: (query: UrlQueryRecord) => unknown,
+): void {
+  const key = toRaw(current);
+  const entry = { query, at: Date.now() };
+  onItsWay.set(key, entry);
+  const result = navigate(query);
+  if (!isPromise(result)) return;
+  entry.at = Infinity;
+  void result.finally(() => {
+    if (onItsWay.get(key) === entry) onItsWay.delete(key);
+  });
+}
+
+const isPromise = (value: unknown): value is Promise<unknown> => value instanceof Promise;
 
 /** Options for {@link createUrlQueryBridge}. */
 export interface UseTableUrlQueryOptions {
@@ -126,7 +158,11 @@ export function createUrlQueryBridge(
       // table adds must not trail the ones it kept, or its own URL would come
       // back spelled differently and miss its echo guard. An own key absent
       // from this write is dropped.
-      const merged = mergeUrlQueryRecord(route.query, urlString, { ...recordOpts, isOwn });
+      const current = route.query;
+      const merged = mergeUrlQueryRecord(writtenQuery(current), urlString, {
+        ...recordOpts,
+        isOwn,
+      });
       const { query } = merged;
       for (const key of merged.own) written.add(key);
       withheld = merged.withheld.length
@@ -147,7 +183,7 @@ export function createUrlQueryBridge(
           );
         }
       }
-      void navigate(query);
+      write(current, query, navigate);
     },
   });
 }

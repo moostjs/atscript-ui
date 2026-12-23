@@ -96,6 +96,8 @@ const right = useTableUrlQuery(route, router, { prefix: "customers" });
 // ?orders.status='open'&orders.$skip=50&customers.name=acme&tab=split
 ```
 
+Both tables may change in one handler: the second write keeps what the first one wrote, also while the router is still on its way (a slow guard). A write the router refuses is not repeated by the next one.
+
 Type-only import of `Router` + `RouteLocationNormalizedLoaded` — `@atscript/vue-table` does not add a runtime dependency on `vue-router`.
 
 Per-aspect gate via `<AsTableRoot :url-query-sync>` (the `UrlQuerySync` type):
