@@ -1,4 +1,6 @@
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType } from "react";
+import { Link, Outlet, useLocation, type RouteObject } from "react-router";
+import { AppShell } from "./components/app-shell";
 
 /** What a page gets: its address. */
 export interface PageProps {
@@ -7,7 +9,20 @@ export interface PageProps {
 
 type Page = () => Promise<{ default: ComponentType<PageProps> }>;
 
+/** The pages for who has signed in, with the navigation around them. */
+const shellPages: Record<string, Page> = {
+  "/": () => import("./pages/dashboard"),
+  "/profile": () => import("./pages/profile"),
+  "/profile/change-password": () => import("./pages/change-password"),
+  "/users": () => import("./pages/users"),
+  "/users/invite": () => import("./pages/invite-admin"),
+};
+
 const pages: Record<string, Page> = {
+  "/login": () => import("./pages/login"),
+  "/register": () => import("./pages/register"),
+  // Without the token: the page drops the link from the address once the server has answered it.
+  "/invite/:token?": () => import("./pages/invite-accept"),
   "/forms-demo": () => import("./pages/hub"),
   "/forms-demo/adornments": () => import("./pages/adornments"),
   "/forms-demo/alt-actions": () => import("./pages/alt-actions"),
@@ -30,15 +45,43 @@ const pages: Record<string, Page> = {
   "/forms-demo/tuples": () => import("./pages/tuples"),
   "/forms-demo/unions": () => import("./pages/unions"),
   "/forms-demo/value-help": () => import("./pages/value-help"),
+  "/wf-demo": () => import("./pages/wf-demo/hub"),
+  "/wf-demo/finish-aborted": () => import("./pages/wf-demo/finish-aborted"),
+  "/wf-demo/finish-auto": () => import("./pages/wf-demo/finish-auto"),
+  "/wf-demo/finish-data": () => import("./pages/wf-demo/finish-data"),
+  "/wf-demo/finish-immediate": () => import("./pages/wf-demo/finish-immediate"),
+  "/wf-demo/finish-manual": () => import("./pages/wf-demo/finish-manual"),
+  "/wf-demo/finish-message": () => import("./pages/wf-demo/finish-message"),
+  "/wf-demo/multi-step": () => import("./pages/wf-demo/multi-step"),
+  "/wf-demo/outlet-pause": () => import("./pages/wf-demo/outlet-pause"),
+  "/wf-demo/own-components": () => import("./pages/wf-demo/own-components"),
+  "/wf-demo/qr-and-copy": () => import("./pages/wf-demo/qr-and-copy"),
+  "/wf-demo/validation-errors": () => import("./pages/wf-demo/validation-errors"),
 };
 
-/** The page of an address, loaded: each is a chunk of its own. */
-export async function pageOf({
-  pathname,
-  search,
-}: Pick<URL, "pathname" | "search">): Promise<ReactNode> {
-  const load = pages[pathname.replace(/\/$/, "")];
-  if (!load) return <a href="/forms-demo">Forms demo</a>;
-  const { default: Page } = await load();
-  return <Page search={search} />;
+function Routed({ page: Page }: { page: ComponentType<PageProps> }) {
+  return <Page search={useLocation().search} />;
 }
+
+/** Each page is a chunk of its own. */
+const routesOf = (of: Record<string, Page>): RouteObject[] =>
+  Object.entries(of).map(([path, load]) => ({
+    path,
+    lazy: async () => {
+      const { default: Page } = await load();
+      return { element: <Routed page={Page} /> };
+    },
+  }));
+
+export const routes: RouteObject[] = [
+  {
+    element: (
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    ),
+    children: routesOf(shellPages),
+  },
+  ...routesOf(pages),
+  { path: "*", element: <Link to="/forms-demo">Forms demo</Link> },
+];

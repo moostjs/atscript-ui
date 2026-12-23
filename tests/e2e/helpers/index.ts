@@ -75,6 +75,9 @@ export { clickPaginationNext, clickPaginationPage, setItemsPerPage } from "./pag
 // Row identity / cell access (Sections 2, 8, 10 — hot paths in batches A/E/F/G).
 export { columnCellIndex, rowByCellText, texts, userRowByName } from "./rows";
 
+// One user as an admin sees it — the workflow suites, in both demos.
+export { expectUserRow } from "./users";
+
 // Action menus + dialogs + toasts (Section 8 — promoted from batches E + F).
 export {
   awaitActionFormReady,

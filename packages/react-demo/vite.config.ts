@@ -5,6 +5,7 @@ import { defineConfig } from "vite";
 import { moostVite } from "@moostjs/vite";
 
 export default defineConfig({
+  publicDir: "../vue-demo/public",
   server: { port: Number(process.env.PORT ?? 3201) },
   plugins: [
     atscript() as any,

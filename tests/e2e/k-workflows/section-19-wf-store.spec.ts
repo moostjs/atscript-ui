@@ -20,6 +20,7 @@
 import { createHash } from "node:crypto";
 
 import { expect, test, type APIRequestContext } from "../fixtures";
+import { APP } from "../global-setup";
 
 import {
   authFileFor,
@@ -588,6 +589,7 @@ test.describe("Section 19.W — wf-store (handle-based persistence)", () => {
     test("19.W7 UI — admin opens /wf_states; thead omits excluded columns, shadow columns reflect a fresh invite", async ({
       browser,
     }) => {
+      test.skip(APP === "react", "The React demo has no tables yet");
       // Seed: drive one invite so a wf_states row exists with shadow values.
       const email = `wf-states-ui-${Date.now()}@example.com`;
       const adminCtx = await newRequestContext("admin");

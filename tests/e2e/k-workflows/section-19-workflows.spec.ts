@@ -49,16 +49,16 @@ import {
   type BrowserContext,
   type Page,
 } from "../fixtures";
+import { APP } from "../global-setup";
 
 import {
   authFileFor,
-  columnCellIndex,
   DEMO_PASSWORD,
+  expectUserRow,
   gotoTable,
   newAnonRequestContext,
   newRequestContext,
   resetSeed,
-  rowByCellText,
   serverLogOffset,
   waitForOtp,
   waitForOutletEntry,
@@ -594,23 +594,13 @@ test.describe("Section 19 — workflows", () => {
       });
       try {
         const adminPage = await adminBrowserCtx.newPage();
-        await gotoTable(adminPage, "users");
-        const table = adminPage.locator("table[data-as-main-table]");
-        // Auto-refetch debounce can produce a 700-1200ms gap before the
-        // new row paints — poll on row presence rather than racing a
-        // single waitForResponse.
-        const usernameIdx = await columnCellIndex(table, "username");
-        const statusIdx = await columnCellIndex(table, "status");
-        const roleIdx = await columnCellIndex(table, "roleId");
-        await expect
-          .poll(async () => await rowByCellText(table, usernameIdx, username).count())
-          .toBeGreaterThan(0);
-        const row = rowByCellText(table, usernameIdx, username).first();
-        await expect(row.locator("td").nth(usernameIdx)).toContainText(username);
-        await expect(row.locator("td").nth(statusIdx)).toContainText(/active/i);
         // viewer role id is 3 in the seed; the column renders the bare
         // FK-id (no @db.rel.FK label resolution on /users for roleId).
-        await expect(row.locator("td").nth(roleIdx)).toContainText(/^3$|viewer|Read-only/i);
+        await expectUserRow(adminPage, "username", username, {
+          username,
+          status: /active/i,
+          roleId: /^3$|viewer|Read-only/i,
+        });
       } finally {
         await adminBrowserCtx.close();
       }
@@ -727,20 +717,8 @@ test.describe("Section 19 — workflows", () => {
       // Skip gotoTable here — the auto-redirect already lands hydrated, so
       // re-navigating would just clear the loading overlay we don't need.
       await page.waitForURL(/\/users(\?|$)/, { timeout: 5_000 });
-      const table = page.locator("table[data-as-main-table]");
-      await expect(table).toBeVisible();
-
-      // `username` is server-stamped `pending-<base36>`, `status` is
-      // `invited`. Poll past the table auto-refetch debounce (see file head).
-      const emailIdx = await columnCellIndex(table, "email");
-      const usernameIdx = await columnCellIndex(table, "username");
-      const statusIdx = await columnCellIndex(table, "status");
-      await expect
-        .poll(async () => await rowByCellText(table, emailIdx, email).count())
-        .toBeGreaterThan(0);
-      const row = rowByCellText(table, emailIdx, email).first();
-      await expect(row.locator("td").nth(usernameIdx)).toContainText(/^pending-/);
-      await expect(row.locator("td").nth(statusIdx)).toContainText(/invited/i);
+      // `username` is server-stamped `pending-<base36>`, `status` is `invited`.
+      await expectUserRow(page, "email", email, { username: /^pending-/, status: /invited/i });
     });
   });
 
@@ -808,19 +786,54 @@ test.describe("Section 19 — workflows", () => {
       });
       try {
         const adminPage = await adminBrowserCtx.newPage();
-        await gotoTable(adminPage, "users");
-        const table = adminPage.locator("table[data-as-main-table]");
-        const usernameIdx = await columnCellIndex(table, "username");
-        const emailIdx = await columnCellIndex(table, "email");
-        const statusIdx = await columnCellIndex(table, "status");
-        await expect
-          .poll(async () => await rowByCellText(table, usernameIdx, chosenUsername).count())
-          .toBeGreaterThan(0);
-        const row = rowByCellText(table, usernameIdx, chosenUsername).first();
-        await expect(row.locator("td").nth(emailIdx)).toContainText(email);
-        await expect(row.locator("td").nth(statusIdx)).toContainText(/active/i);
+        await expectUserRow(adminPage, "username", chosenUsername, { email, status: /active/i });
       } finally {
         await adminBrowserCtx.close();
+      }
+    });
+
+    test("19.8b UI — the token of the link leaves the address, and a reload goes on with the run", async ({
+      browser,
+    }) => {
+      const id = uniq();
+      const email = `reload-${id}@demo.test`;
+      const adminCtx = await newRequestContext("admin");
+      let link: string;
+      try {
+        const start = await postWf(adminCtx, { wfid: "api/users/invite" });
+        const outletAnchor = serverLogOffset();
+        await postWf(adminCtx, { wfs: start.json.wfs, input: { email, roleId: 3 } });
+        const entry = await waitForOutletEntry({
+          template: "user-invite",
+          email,
+          sinceOffset: outletAnchor,
+        });
+        link = entry.link!;
+      } finally {
+        await adminCtx.dispose();
+      }
+
+      const inviteeCtx = await newAnonBrowserContext(browser);
+      try {
+        const page = await inviteeCtx.newPage();
+        const username = page.locator('input[name="username"]');
+        await page.goto(link);
+        await expect(username).toBeVisible();
+        await page.waitForURL(/\/invite$/);
+        await page.reload();
+        await expect(username).toBeVisible();
+        await username.fill(`rel-${id}`);
+        await page.locator('input[name="password"]').fill("secure-pass");
+        await Promise.all([
+          page.waitForURL(/\/$/),
+          page.getByRole("button", { name: /Accept|Sign In|Submitting|Accepting/i }).click(),
+        ]);
+        await expectSignedInAs(page, `rel-${id}`);
+        // The run is over: nothing of it is left to resume.
+        await page.goto("/invite");
+        await expect(page.getByText("No invitation to accept here.")).toBeVisible();
+      } finally {
+        await inviteeCtx.close();
       }
     });
   });
@@ -965,15 +978,7 @@ test.describe("Section 19 — workflows", () => {
       });
       try {
         const adminPage = await adminBrowserCtx.newPage();
-        await gotoTable(adminPage, "users");
-        const table = adminPage.locator("table[data-as-main-table]");
-        const emailIdx = await columnCellIndex(table, "email");
-        const statusIdx = await columnCellIndex(table, "status");
-        await expect
-          .poll(async () => await rowByCellText(table, emailIdx, email).count())
-          .toBeGreaterThan(0);
-        const row = rowByCellText(table, emailIdx, email).first();
-        await expect(row.locator("td").nth(statusIdx)).toContainText(/invited/i);
+        await expectUserRow(adminPage, "email", email, { status: /invited/i });
       } finally {
         await adminBrowserCtx.close();
       }
@@ -984,6 +989,7 @@ test.describe("Section 19 — workflows", () => {
     test("19.12 UI — admin logs out, viewer signs in (SPA); /users shows the viewer's /meta columns", async ({
       browser,
     }) => {
+      test.skip(APP === "react", "The React demo has no tables yet");
       const ctx = await browser.newContext({ storageState: authFileFor("admin") });
       try {
         const page = await ctx.newPage();
