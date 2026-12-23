@@ -42,7 +42,6 @@ import {
   UI_FORM_FN_PREFIX,
   UI_FORM_FN_STYLES,
   UI_FORM_FN_TITLE,
-  UI_FORM_FN_VALUE,
   UI_FORM_GRID_COL_SPAN,
   UI_FORM_GRID_ROW_SPAN,
   UI_FORM_HIDDEN,
@@ -70,9 +69,10 @@ import {
   type ValueHelpInfo,
 } from "@atscript/ui";
 import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
-import { computed, unref, watch, type ComputedRef, type Unit } from "../reactivity";
+import { computed, ref, unref, watch, type ComputedRef, type Unit } from "../reactivity";
 import { emptyScope } from "./child-fields";
 import type { FieldScope, Flag, FormHandle } from "./context";
+import { computedValueOf, isComputedField } from "./derived-values";
 import { createField, type FieldState } from "./field";
 import { createFieldAccess, isReportedWrite } from "./field-access";
 import { fieldDisplayText } from "./field-data";
@@ -261,8 +261,9 @@ export function createFieldModel(
   before?: FieldModelState,
 ): FieldModel {
   const { t, modelT, normalizedData } = form;
-  const { rootFormData, formContext, joinPath, buildPath, getByPath, setByPath, buildScope } =
-    createFieldAccess(form, position);
+  const access = createFieldAccess(form, position);
+  const { rootFormData, formContext, joinPath, buildPath, getByPath, setByPath } = access;
+  const { shownAt, buildScope } = access;
   const absolutePath = joinPath(() => props.field.path);
 
   // A structured field or a union: a union takes a level slot too, as the variant's chrome must
@@ -330,7 +331,7 @@ export function createFieldModel(
   // A path below this field's position (`shipping.currency` next to
   // `shipping.amount`), read from the form data: the `.ref` siblings and the
   // `@ui.valueLabel` text.
-  const read = (path: string) => getByPath(buildPath(path));
+  const read = (path: string) => shownAt(buildPath(path));
 
   let measured: ComputedRef<Measurement> | undefined;
   let resolvedPrefix: ComputedRef<string | undefined> | undefined;
@@ -414,8 +415,11 @@ export function createFieldModel(
     return validator.validate;
   }
 
+  // What a computed field shows until it has written it.
+  let unwritten: ComputedRef<unknown> | undefined;
   function getModel() {
-    return getByPath(absolutePath.value);
+    const value = unwritten?.value;
+    return value === undefined ? getByPath(absolutePath.value) : value;
   }
 
   function setModel(value: unknown) {
@@ -512,7 +516,9 @@ export function createFieldModel(
     const needsScope = needsBaseScope || needsFullScope;
 
     // Base scope for constraints (no entry)
-    const baseScope = needsScope ? computed(() => buildScope(getModel())) : undefined;
+    const baseScope = needsScope
+      ? computed(() => buildScope(shownAt(absolutePath.value)))
+      : undefined;
 
     // Safe alias — guaranteed non-null when hasFn.has() is true (implies needsScope)
     const bs = baseScope as ComputedRef<TFnScope>;
@@ -622,27 +628,29 @@ export function createFieldModel(
     phantomValue = props.field.phantom
       ? maybeComputed(
           hasFn.has("value"),
-          () => resolveFieldProp(prop, UI_FORM_FN_VALUE, META_DEFAULT, fs.value),
+          () => computedValueOf(props.field, fs.value),
           getFieldMeta(prop, META_DEFAULT),
         )
       : undefined;
 
     // ── Computed derived fields ────────────────────────────────
-    if (hasFn.has("value") && !props.field.phantom) {
-      const computedValue = computed(() => {
-        if (unref(readonly))
-          return resolveFieldProp(prop, UI_FORM_FN_VALUE, META_DEFAULT, fs.value);
-        return undefined;
-      });
-
-      derive = () =>
-        watch(
-          computedValue,
+    if (isComputedField(props.field)) {
+      const value = computed(() =>
+        unref(readonly) ? computedValueOf(props.field, fs.value) : undefined,
+      );
+      const written = ref(false);
+      unwritten = computed(() => (written.value ? undefined : value.value));
+      derive = () => {
+        const stop = watch(
+          value,
           (newVal) => {
             if (newVal !== undefined) setByPath(absolutePath.value, newVal);
           },
           { immediate: true },
         );
+        written.value = true;
+        return stop;
+      };
     }
   }
 

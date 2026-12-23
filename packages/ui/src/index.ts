@@ -113,6 +113,8 @@ export type {
   TFormAction,
 } from "./form/types";
 export { isArrayField, isObjectField, isUnionField, isTupleField } from "./form/types";
+/** @internal Shared with `@atscript/ui-core`. */
+export { childFields } from "./form/types";
 
 // ── Form definition builder ─────────────────────────────────
 export { createFormDef, buildUnionVariants } from "./form/create-form-def";

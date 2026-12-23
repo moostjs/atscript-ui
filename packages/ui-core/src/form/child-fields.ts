@@ -62,7 +62,7 @@ export interface UseAsFieldScopeReturn {
  * `computed` to inherit reactivity over form data.
  */
 export function createChildFields(form: FormHandle, scope: FieldScope): UseAsFieldScopeReturn {
-  const { buildPath, getByPath, buildScope } = createFieldAccess(form, scope);
+  const { buildPath, shownAt, buildScope } = createFieldAccess(form, scope);
 
   function absolutePath(field: FormFieldDef): string {
     return buildPath(field.path);
@@ -70,7 +70,7 @@ export function createChildFields(form: FormHandle, scope: FieldScope): UseAsFie
 
   function scopeFor(field: FormFieldDef, opts?: { withEntry?: boolean }): TFnScope {
     const path = absolutePath(field);
-    const base = buildScope(getByPath(path));
+    const base = buildScope(shownAt(path));
     return opts?.withEntry ? buildFieldEntry(field, base, path, { modelT: form.modelT() }) : base;
   }
 

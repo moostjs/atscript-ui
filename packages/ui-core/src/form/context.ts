@@ -11,6 +11,12 @@ export interface FormHandle {
   state: TFormState;
   /** The form-data container `{ value: domainData }`. */
   data: ComputedRef<unknown>;
+  /**
+   * What to show of {@link data}: before the form's first start with the values its computed
+   * fields (`@ui.form.fn.value`) will write, so that the first render has them. Never written to.
+   * Default: the data.
+   */
+  shownData?: ComputedRef<unknown>;
   /** The app's own context object of the form. */
   context: ComputedRef<unknown>;
   /** Reports a committed change: dismisses the errors it outdates and tells the app. */

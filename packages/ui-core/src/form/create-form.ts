@@ -2,6 +2,7 @@ import {
   buildDescendantErrorCounts,
   createFormData,
   createFormValueResolver,
+  deepClone,
   deepEqual,
   deleteByPath,
   fieldsAlongPath,
@@ -51,6 +52,7 @@ import {
 import { createWatcher } from "../units";
 import { emptyScope } from "./child-fields";
 import type { FormHandle } from "./context";
+import { hasComputedFields, writeComputedValues } from "./derived-values";
 import { createExternalErrors } from "./external-errors";
 import { fieldDisplayText, type UseAsDataReturn } from "./field-data";
 import { createAsFormPatch, type AsFormPatchHandle } from "./form-patch";
@@ -419,6 +421,22 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     const def = options.def();
     normalizeLoadedEmpty(def, value, { mode: options.optionalMode?.(), edit: def.edit === true });
   }
+
+  // Before the first start, a copy with what the computed fields will write: a render before that,
+  // on a server the only one, shows it. They write it into the data themselves as they start, so it
+  // is an edit of what was loaded. Without such fields it is the data itself.
+  const started = ref(false);
+  const shownData = computed(() => {
+    const own = data.value as Record<string, unknown>;
+    const def = options.def();
+    if (started.value || !hasComputedFields(def)) return own;
+    const copy = deepClone(own);
+    normalizeEmpty(copy.value);
+    const context = (formContext.value ?? {}) as Record<string, unknown>;
+    writeComputedValues(def, copy, own, { context, t }, modelT());
+    return copy;
+  });
+
   const loadedValue = () => (data.value as { value?: unknown }).value;
   let normalized: unknown;
   function followLoaded(value: unknown) {
@@ -594,7 +612,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   // `undefined` here — field fns build their own scope in as-field.vue.
   const ctx = computed<TFnScope>(() => ({
     v: undefined,
-    data: getDomainData(),
+    data: shownData.value.value as Record<string, unknown>,
     context: (formContext.value ?? {}) as Record<string, unknown>,
     entry: undefined,
     t,
@@ -662,7 +680,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     withEntry = false,
   ): TFnScope {
     if (!hasFieldMeta(at.field.prop, fnKey)) return emptyScope;
-    const base = { ...ctx.value, v: getByPath(data.value as Record<string, unknown>, at.path) };
+    const base = { ...ctx.value, v: getByPath(shownData.value, at.path) };
     if (!withEntry) return base;
     return buildFieldEntry(at.field, base, at.path, { modelT: modelT() });
   }
@@ -680,9 +698,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   }
 
   // The text a field's value shows as — `useAsData().displayText`, siblings read from the data.
-  const displayText = fieldDisplayText(formState, (path) =>
-    getByPath(data.value as Record<string, unknown>, path),
-  );
+  const displayText = fieldDisplayText(formState, (path) => getByPath(shownData.value, path));
 
   // ── Unified slot-props bag ─────────────────────────────────
   // The single bag every `<AsForm>` slot receives (spread via `v-bind`).
@@ -809,6 +825,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   );
 
   function start(): () => void {
+    started.value = true;
     const stops = [state.start(), defs.start(), records.start()];
     followLoaded(loadedValue());
     stops.push(watch(loadedValue, followLoaded, { flush: "sync" }));
@@ -826,6 +843,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     handle: {
       state: formState,
       data,
+      shownData,
       context: formContext,
       change: handleChange,
       optional: {

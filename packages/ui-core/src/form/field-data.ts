@@ -94,7 +94,7 @@ const NO_FORM_OPTIONAL = {
  * other reactive primitives without an extra `computed()` wrapper.
  */
 export function createFieldData(form: MaybeFormHandle, scope: FieldScope): UseAsDataReturn {
-  const wrapped = form.data ?? EMPTY_DATA;
+  const wrapped = form.shownData ?? form.data ?? EMPTY_DATA;
   const formOptional = form.optional ?? NO_FORM_OPTIONAL;
   const { path: pathPrefix } = scope;
 
@@ -126,7 +126,7 @@ export function createFieldData(form: MaybeFormHandle, scope: FieldScope): UseAs
   }
 
   function setValueAt(path: string, value: unknown): void {
-    const w = wrapped.value as Record<string, unknown> | undefined;
+    const w = form.data?.value as Record<string, unknown> | undefined;
     if (!w) return;
     setByPath(w, path, value);
     // Committed like a user edit: `AsForm` emits `change` ("update").

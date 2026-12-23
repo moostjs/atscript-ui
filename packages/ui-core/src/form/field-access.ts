@@ -29,6 +29,8 @@ export interface FieldAccess {
   buildPath: (segment: string) => string;
   /** The value at an absolute path. */
   getByPath: (path: string) => unknown;
+  /** The value at an absolute path as it shows ({@link FormHandle.shownData}). */
+  shownAt: (path: string) => unknown;
   /** Writes nothing below a row that left its array ({@link LEFT_ROW}). */
   setByPath: (path: string, value: unknown) => void;
   /**
@@ -45,9 +47,10 @@ export interface FieldAccess {
 }
 
 export function createFieldAccess(form: FormHandle, scope: FieldScope): FieldAccess {
-  const { data, context, t } = form;
+  const { data, shownData = data, context, t } = form;
   const { path: prefix } = scope;
   const rootFormData = () => data.value as Record<string, unknown>;
+  const shown = () => shownData.value as Record<string, unknown>;
   const formContext = computed(() => (context.value ?? {}) as Record<string, unknown>);
   return {
     rootFormData,
@@ -56,6 +59,7 @@ export function createFieldAccess(form: FormHandle, scope: FieldScope): FieldAcc
       computed(() => _joinPath(prefix.value, typeof segment === "function" ? segment() : segment)),
     buildPath: (segment) => _joinPath(prefix.value, segment),
     getByPath: (path) => _getByPath(rootFormData(), path),
+    shownAt: (path) => _getByPath(shown(), path),
     setByPath(path, value) {
       if (!isInLeftRow(path)) _setByPath(rootFormData(), path, value);
     },
@@ -69,7 +73,7 @@ export function createFieldAccess(form: FormHandle, scope: FieldScope): FieldAcc
     // `t`: the app's texts (fns translate with it; their text results too).
     buildScope: (v, entry) => ({
       v,
-      data: rootFormData().value as Record<string, unknown>,
+      data: shown().value as Record<string, unknown>,
       context: formContext.value,
       entry,
       t,
