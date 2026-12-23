@@ -677,7 +677,8 @@ describe("keepTabInDialog", () => {
   it("goes round at the ends of the dialog, and leaves the rest to the browser", () => {
     const tab = page(
       `<button id="before"></button>
-       <div role="dialog"><input id="a"><i tabindex="-1" id="no"></i><input id="b">
+       <div role="dialog" data-state="open" tabindex="-1">
+       <input id="a"><i tabindex="-1" id="no"></i><input id="b">
        <button id="c"></button><button id="off" disabled></button></div>`,
     );
     expect(tab("a", true)).toEqual(["c", true]);
@@ -687,7 +688,16 @@ describe("keepTabInDialog", () => {
   });
 
   it("stays on the only control; without a dialog it does nothing", () => {
-    expect(page(`<div role="alertdialog"><input id="a"></div>`)("a")).toEqual(["a", true]);
+    const modal = `<div role="alertdialog" aria-modal="true"><input id="a"></div>`;
+    expect(page(modal)("a")).toEqual(["a", true]);
     expect(page(`<input id="a">`)("a")).toEqual(["a", false]);
+  });
+
+  it("leaves a panel of the page that keeps no focus, also one in a dialog", () => {
+    const panel = `<div role="dialog"><input id="a"><input id="b"></div>`;
+    expect(page(panel)("b")).toEqual(["b", false]);
+    const around = `<div role="dialog" data-state="open" tabindex="-1">${panel}<input id="c"></div>`;
+    expect(page(around)("b")).toEqual(["b", false]);
+    expect(page(around)("c")).toEqual(["a", true]);
   });
 });

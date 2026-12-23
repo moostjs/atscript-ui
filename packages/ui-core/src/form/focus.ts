@@ -284,15 +284,22 @@ const TAB_STOPS =
   "a[href], area[href], button, input, select, textarea, summary, iframe, [contenteditable], [tabindex]";
 
 /**
- * For Tab in an input with an open popup. The dialog or popover around it (`role="dialog"`) keeps
- * the Tab key inside, but not while a popup within has the say, as that of a combobox of Radix or
- * Reka has. So this does it: from the last control to the first one, and with Shift from the first to
+ * A dialog that keeps Tab inside: a modal one, or a dialog or popover of Radix or Reka. Those do
+ * not say `aria-modal`; what they have in common is their state and that they take focus by script.
+ */
+const TAB_KEEPERS =
+  ':is([role=dialog], [role=alertdialog]):is([aria-modal=true], [data-state][tabindex="-1"])';
+
+/**
+ * For Tab in an input with an open popup. The dialog or popover around it keeps the Tab key
+ * inside, but not while a popup within has the say, as that of a combobox of Radix or Reka has. So
+ * this does it: from the last control to the first one, and with Shift from the first to
  * the last. Otherwise, or with no dialog around, the browser moves the focus. Close the popup, too.
  */
 export function keepTabInDialog(event: KeyboardEvent): void {
   if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
   const from = event.target as HTMLElement;
-  const dialog = from.closest("[role=dialog], [role=alertdialog]");
+  const dialog = from.closest(TAB_KEEPERS);
   if (!dialog) return;
   const stops = [...dialog.querySelectorAll<HTMLElement>(TAB_STOPS)].filter(
     (el) =>
