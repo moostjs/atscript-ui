@@ -133,8 +133,9 @@ The default `AsWfFinish` (Tier-2, swappable) reads `payload.next.trigger`:
   bar. Built on the public `c8-progress` shortcut family in
   `@atscript/ui-styles` (`c8-filled scope-primary c8-progress` +
   `c8-progress-fill` + `c8-progress-label`); reusable for any
-  "fills then fires" UI. Animation is CSS-driven via
-  `@keyframes progress-fill` + `--progress-duration`; the JS
+  "fills then fires" UI with the UnoCSS setup (the pre-built CSS styles
+  the skip button, not these classes in your own markup). Animation is CSS-driven via
+  `@keyframes as-progress-fill` + `--progress-duration`; the JS
   countdown ticks at 250ms internally, integer-only transitions.
   Timer fires after `timeoutMs`; skip-button behaviour `"now"`
   (default) fires immediately, `"cancel"` only clears the timer and

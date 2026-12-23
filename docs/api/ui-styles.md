@@ -313,7 +313,7 @@ import "@atscript/ui-styles/css/aooth"; // @atscript/vue-aooth components only
 
 Caveat: pre-built CSS skips theme tuning. Use `asPresetVunor()` if you want to change the palette, base radius, fingertip ladder, or icon set.
 
-See [Pre-built CSS](/styling/prebuilt-css).
+The files do not have the shortcuts meant for your own markup, such as `c8-progress` or `as-status-badge`: see [What the files hold](/styling/prebuilt-css#what-the-files-hold).
 
 ## Cross-links
 
