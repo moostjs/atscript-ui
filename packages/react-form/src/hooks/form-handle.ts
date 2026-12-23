@@ -113,6 +113,8 @@ export interface AsFormCore {
   form: Form;
   /** Runs the form, while `<AsFormRoot>` is on the page. */
   unit: Unit;
+  /** Its `<form>`, once that is on the page. */
+  element: () => HTMLFormElement | null;
   /** What its pickers reach their dictionaries with, when it is not the app-wide one. */
   clientFactory?: ClientFactory;
   /** {@link AsFormHandle.getState}: each property reads the form when it is read. */
@@ -267,6 +269,7 @@ export function createFormHandle<TFormData, TFormContext>(
           };
         },
       },
+      element: () => element,
       clientFactory,
       state,
       snapshot: computed(() => ({ ...state })),

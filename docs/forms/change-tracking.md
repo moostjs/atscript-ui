@@ -786,6 +786,12 @@ with the stored row, after it.
 
 :::
 
+`reset()` re-baselines too, but with the form's fields **emptied**, not
+back to the loaded row (see
+[What `reset()` does](/forms/validation#what-reset-does)); the version
+column is kept, so `$cas` still carries the stored version. To throw the
+unsaved edits away instead, call [`revert()`](#discard-changes-revert).
+
 ::: react
 
 ### A row from a query library {#a-row-from-a-query-library}
@@ -834,12 +840,6 @@ an edit, and the next save sends the old version and is refused (409). In develo
 the console says so.
 
 :::
-
-`reset()` re-baselines too, but with the form's fields **emptied**, not
-back to the loaded row (see
-[What `reset()` does](/forms/validation#what-reset-does)); the version
-column is kept, so `$cas` still carries the stored version. To throw the
-unsaved edits away instead, call [`revert()`](#discard-changes-revert).
 
 ## Discard changes — `revert()` {#discard-changes-revert}
 

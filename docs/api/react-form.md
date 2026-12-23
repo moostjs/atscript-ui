@@ -39,7 +39,7 @@ type AsFormProps = {
   (UseAsFormOptions | { form: AsFormHandle });
 ```
 
-A form with all its fields. Give it either the options of [`useAsForm`](#useasform-options), or a `form` that you made with it. The other attributes (`id`, `className`, `data-…`) go to the `<form>` element. Its `method` is `post` unless you pass another one. The form submits through `onSubmit`; `method` and `action` (an address, no function) count only on a page rendered by a server, until its script runs: a GET would write what was typed, a password too, into the address.
+A form with all its fields. Give it either the options of [`useAsForm`](#useasform-options), or a `form` that you made with it. The other attributes (`id`, `className`, `data-…`) go to the `<form>` element. Its `method` is `post` unless you pass another one. The form submits through `onSubmit`; `method` and `action` (an address, no function) count only on a page rendered by a server, until its script runs: a GET would write what was typed, a password too, into the address. What was [filled in until then](/guide/nextjs#the-form) becomes the form's.
 
 `state` (`AsFormRenderState`) is what [`useAsFormState`](#useasformstate-select-form) returns, with `submit`, `action`, `reset`, `revert` and the `form`. See [Around the fields](/forms/customization#around-the-fields).
 
