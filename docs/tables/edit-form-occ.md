@@ -197,6 +197,12 @@ async function onSubmit(data: unknown) {
 </template>
 ```
 
+The page is done after the save: it still holds the version it loaded, so a
+second save from it is answered as a mismatch. For a form that stays open, turn
+on [change tracking](/forms/change-tracking#after-a-successful-save-rebase),
+which sends only the changes, takes in the new version and keeps what the user
+types during the save.
+
 ## Related
 
 - atscript-db's optimistic concurrency reference — the database-side

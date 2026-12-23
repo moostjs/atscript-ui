@@ -305,7 +305,8 @@ interface AsFormHandle<TFormData, TFormContext> {
   getPatch(options?: FormDiffOptions): Record<string, unknown>;
   getChanges(): FormFieldChange[];
   isDirtyPath(path: string): boolean;
-  rebase(): void;
+  /** `snapshot`: the data as it was sent, `getState().data` from when the save began. */
+  rebase(snapshot?: { value }): void;
   rebaseOnto(upstream: { value }, options?: FormRebaseOptions): RebaseOntoResult;
   getState(): AsFormState;
   /** `<form {...form.formProps}>` */
@@ -328,6 +329,11 @@ interface RebaseOntoResult {
 | `setErrors`, `clearErrors`, `dismissError`, `dismissFormError`  | [Errors](/forms/validation#external-errors)                                                                |
 | `getPatch`, `getChanges`, `isDirtyPath`, `rebase`, `rebaseOnto` | [Change tracking](/forms/change-tracking); without `trackChanges` they say "nothing changed"               |
 | `getState`                                                      | What the form shows now, for an event handler                                                              |
+
+`rebase(sent)` after a save makes what was sent the baseline: what the user typed since stays an edit
+([After a successful save](/forms/change-tracking#after-a-successful-save-rebase)). Without a snapshot, or as an
+event handler (`onClick={form.rebase}`), the current data becomes the baseline. An argument that is no snapshot
+does the same, and is reported in development.
 
 They are for events and effects. While rendering, read the form with `useAsFormState`.
 

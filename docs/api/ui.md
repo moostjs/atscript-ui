@@ -1079,7 +1079,7 @@ function deepEqual(a: unknown, b: unknown, type?: TAtscriptAnnotatedType): boole
 
 ### `deepClone(value, unwrap?)`
 
-Structural deep clone of plain JSON-ish data (objects / arrays / primitives / `Date`), own-enumerable keys only. The optional `unwrap` hook lets a framework strip a reactive proxy off each visited value first (vue-form passes Vue's `toRaw`). The single deep-clone primitive for the form engine — used by `applyFormChanges`, `buildFormRebase`, and vue-form's baseline snapshot.
+Structural deep clone of plain JSON-ish data (objects / arrays / primitives / `Date`), own-enumerable keys only. The optional `unwrap` hook lets a framework strip a reactive proxy off each visited value first (vue-form passes Vue's `toRaw`); without it the copy of a reactive object is plain as well, so `deepClone(formData)` is a copy of a form's data for [`rebase(sent)`](/forms/change-tracking#after-a-successful-save-rebase). The single deep-clone primitive for the form engine — used by `applyFormChanges`, `buildFormRebase`, and vue-form's baseline snapshot.
 
 ```typescript
 type CloneUnwrap = (value: unknown) => unknown;
