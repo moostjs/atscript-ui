@@ -3,6 +3,7 @@ import {
   buildFormRebase,
   collectDirtyPaths,
   deepClone,
+  DEV,
   getByPath,
   setByPath,
   unionVariantChanged,
@@ -87,11 +88,27 @@ export interface AsFormPatchHandle {
    * membership matches `isPathDirty` exactly (locked by an invariant test).
    */
   isDirtyPath: (path: string) => boolean;
-  /**
-   * Re-baseline to the current data. Call after a successful save so the form
-   * becomes clean again WITHOUT a remount. No-op when tracking is inactive.
-   */
-  rebase: () => void;
+  /** Re-baseline after a successful save, without a remount. No-op when tracking is inactive. */
+  rebase: {
+    /**
+     * Makes the current data the baseline, so the form is clean again: for a save during which
+     * nothing could be typed, as anything typed meanwhile would count as saved. It can be an
+     * event handler as it is; the event is ignored.
+     */
+    (): void;
+    /**
+     * Makes `snapshot` the baseline: a copy of the form's data container `{ value }`, made when
+     * the save began (`deepClone(formData)`). The form's data stays as it is, and what the user
+     * changed since is an edit, also one back to the value before the save. When the server has
+     * more to tell (a new version, fields of its own), {@link rebaseOnto} the row read after the
+     * save next.
+     *
+     * A copy of the form's own data, not what the submit hands over: that is normalized and lacks
+     * the fields the server owns. Anything but such a container is reported in development, and
+     * the baseline stays.
+     */
+    (snapshot: { value?: unknown }): void;
+  };
   /**
    * 3-way rebase onto a fresh upstream snapshot. Sets the baseline to
    * `upstream` and rewrites the live form to `upstream` + the local diff
@@ -132,7 +149,7 @@ export interface AsFormPatch extends Unit {
  *   `formData.value = row` on a form seeded with `createAsFormDef` defaults; a
  *   DIRTY swap keeps the old baseline and still needs an explicit rebase,
  * - re-baselines on `reset()` (the form's own reset path calls `rebase()`),
- * - exposes `rebase()` so a consumer can re-baseline after a successful save,
+ * - exposes `rebase(snapshot?)` so a consumer can re-baseline after a successful save,
  * - hands `useAsForm` a clone of the baseline for `revert()` (`cloneBaseline`,
  *   `undefined` before real data has arrived) next to the public `handle`.
  *
@@ -326,8 +343,24 @@ export function createAsFormPatch(
     return dirtyPaths.value.has(path);
   }
 
-  function rebase(): void {
-    capture();
+  function rebase(snapshot?: unknown): void {
+    const data = getData();
+    if (snapshot === undefined || isEvent(snapshot) || data.value === undefined) {
+      capture();
+      return;
+    }
+    if (!isCopyOf(snapshot, data, def())) {
+      if (DEV) {
+        console.error(
+          "[atscript-ui] rebase(snapshot) takes a copy of the form's data container, `{ value }`, " +
+            "made when the save began: `rebase(deepClone(formData))`. It got something else, so " +
+            "nothing changed: the form still shows its unsaved changes.",
+        );
+      }
+      return;
+    }
+    baseline = deepClone(snapshot, toRaw);
+    baselineRev.value++;
   }
 
   /**
@@ -436,6 +469,27 @@ function trackDeep(value: unknown, seen: Set<unknown> = new Set()): void {
 
 function isPlainObjectLike(value: object): boolean {
   return Object.prototype.toString.call(value) === "[object Object]";
+}
+
+/** An event of the DOM or of a framework: `rebase` as a click handler. */
+function isEvent(value: unknown): boolean {
+  return typeof (value as { preventDefault?: unknown } | null)?.preventDefault === "function";
+}
+
+/** Whether `value` can be a copy of the container `data`, and not the bare domain data, say. */
+function isCopyOf(
+  value: unknown,
+  data: Record<string, unknown>,
+  def: FormDef,
+): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) return false;
+  const held = (value as Record<string, unknown>).value;
+  // A row with a `value` column of its own has other keys, or holds no object there.
+  return (
+    held !== undefined &&
+    (def.type.type.kind !== "object" || (typeof held === "object" && held !== null)) &&
+    Object.keys(value).every((key) => key === "value" || key in data)
+  );
 }
 
 /** The wrapped container with its domain value de-proxied. */
