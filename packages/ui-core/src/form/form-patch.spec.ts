@@ -1,7 +1,7 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { createFormDef, deepClone, getUiTexts } from "@atscript/ui";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isReactive, reactive } from "vue";
+import { isReactive, reactive, ref } from "vue";
 import { MultiFieldForm } from "../__tests__/fixtures/defaults-form.as";
 import { SaveForm, SaveValueForm, SaveVersionedForm } from "../__tests__/fixtures/save-form.as";
 import { createForm } from "./create-form";
@@ -236,6 +236,10 @@ describe("what rebase gets", () => {
   it.each<[string, unknown]>([
     ["the bare row", stored()],
     ["a bare row with a `value` of its own", { id: 1, value: { a: 1 } }],
+    ["a list in the `value` of an answer", { value: [stored()] }],
+    ["another object in the `value` of an answer", { value: { modifiedCount: 1 } }],
+    ["a ref of a row", ref(stored())],
+    ["an event without `preventDefault`", { type: "press", target: null }],
     ["a container without a value", { value: undefined }],
     ["the answer of a save", { modifiedCount: 1 }],
     ["null", null],
@@ -243,12 +247,15 @@ describe("what rebase gets", () => {
     ["true", true],
     ["a list", [stored()]],
     ["a promise", Promise.resolve({ value: stored() })],
-  ])("%s: reported, and the baseline stays", (_, arg) => {
+  ])("%s: reported, and the current data becomes the baseline", (_, arg) => {
     const error = spy();
-    const { patch } = edited();
+    const { data, patch } = edited();
     (patch.rebase as (arg: unknown) => void)(arg);
+    expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(expect.stringContaining("`rebase(deepClone(formData))`"));
-    expect(patch.getPatch()).toEqual({ name: "B" });
+    expect(patch.isDirty.value).toBe(false);
+    data.value.name = "A";
+    expect(patch.getPatch()).toEqual({ name: "A" });
   });
 
   it("the bare row of a type whose only field is `value`: reported too", () => {
@@ -257,9 +264,12 @@ describe("what rebase gets", () => {
     data.value.value = "B";
     patch.rebase(deepClone(data.value));
     expect(error).toHaveBeenCalledTimes(1);
-    expect(patch.getPatch()).toEqual({ value: "B" });
-    patch.rebase(deepClone(data));
     expect(patch.isDirty.value).toBe(false);
+    const sent = deepClone(data);
+    data.value.value = "C";
+    patch.rebase(sent);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(patch.getPatch()).toEqual({ value: "C" });
   });
 
   it("before the data has arrived, a snapshot is no baseline", () => {
@@ -269,5 +279,44 @@ describe("what rebase gets", () => {
     expect(tracker.handle.isDirty.value).toBe(false);
     data.value = { name: "Bob", age: 31 };
     expect(tracker.handle.isDirty.value).toBe(false);
+  });
+
+  it.each<[string, unknown]>([
+    ["the bare row", stored()],
+    ["a container without a row", { value: undefined }],
+    ["a row that was not found", { value: null }],
+    ["a list in a container", { value: [stored()] }],
+    ["a ref of a row", ref(stored())],
+    ["nothing", undefined],
+  ])("rebaseOnto, %s: reported, and nothing changes", (_, arg) => {
+    const error = spy();
+    const { data, patch } = edited();
+    const before = deepClone(data);
+    const result = (patch.rebaseOnto as (arg: unknown) => unknown)(arg);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("`rebaseOnto({ value: row })`"));
+    expect(data).toEqual(before);
+    expect(patch.getPatch()).toEqual({ name: "B" });
+    expect(result).toEqual({ conflicts: [], reapplied: patch.getChanges() });
+  });
+
+  it("rebaseOnto, an empty row, or one with other keys beside it, is taken", () => {
+    const error = spy();
+    const { data, patch } = edited();
+    patch.rebaseOnto({ value: { ...stored(), tags: ["c"] }, readAt: 1 });
+    expect([data.value.name, data.value.tags]).toEqual(["B", ["c"]]);
+    patch.rebaseOnto({ value: {} });
+    expect(data.value).toEqual({ name: "B" });
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("rebaseOnto a form without data: no row is no mistake, and a row is taken", () => {
+    const error = spy();
+    const { data, tracker } = track();
+    tracker.start();
+    tracker.handle.rebaseOnto({ value: undefined });
+    tracker.handle.rebaseOnto({ value: { name: "Bob", age: 31 } });
+    expect(data.value).toEqual({ name: "Bob", age: 31 });
+    expect(tracker.handle.isDirty.value).toBe(false);
+    expect(error).not.toHaveBeenCalled();
   });
 });

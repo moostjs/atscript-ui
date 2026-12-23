@@ -614,15 +614,16 @@ interface AsFormPatchHandle {
    * the WRAPPED container made when the save began, `deepClone(formData)` — what the user
    * typed since stays an edit. Without it the current data is the baseline: for a save
    * during which nothing can be typed (an event, as from `@click="rebase"`, counts as no
-   * argument). Any other argument leaves the baseline as it is and is reported in
-   * development. See [Change tracking — after a successful save](/forms/change-tracking#after-a-successful-save-rebase).
+   * argument). Any other argument does the same and is reported in development.
+   * See [Change tracking — after a successful save](/forms/change-tracking#after-a-successful-save-rebase).
    */
   rebase: { (): void; (snapshot: { value?: unknown }): void };
   /**
    * 3-way rebase onto a fresh upstream snapshot: sets the baseline to `upstream`
    * and rewrites the live form to `upstream` + the local diff reapplied on top
    * (untouched fields adopt upstream, local edits survive). `upstream` is the
-   * WRAPPED `{ value }` container. `opts.conflict` resolves both-sides edits
+   * WRAPPED `{ value }` container; a bare row changes nothing and is reported in
+   * development. `opts.conflict` resolves both-sides edits
    * (`'ours'` default keeps local, `'theirs'` takes upstream). No-op returning an
    * empty result when tracking is inactive. See [Change tracking — `rebaseOnto()`](/forms/change-tracking#folding-in-fresh-server-data-rebaseonto).
    */

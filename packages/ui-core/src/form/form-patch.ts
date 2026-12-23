@@ -104,8 +104,8 @@ export interface AsFormPatchHandle {
      * save next.
      *
      * A copy of the form's own data, not what the submit hands over: that is normalized and lacks
-     * the fields the server owns. Anything but such a container is reported in development, and
-     * the baseline stays.
+     * the fields the server owns. With anything but such a container the current data becomes the
+     * baseline, as without an argument, and development reports it.
      */
     (snapshot: { value?: unknown }): void;
   };
@@ -120,7 +120,8 @@ export interface AsFormPatchHandle {
    *   by `opts.conflict` (`'ours'` default keeps local, `'theirs'` takes
    *   upstream).
    *
-   * `upstream` is the WRAPPED form-data container (`{ value }`). The live form
+   * `upstream` is the WRAPPED form-data container (`{ value }`); a bare row, or
+   * `{ value }` without a row, changes nothing and is reported in development. The live form
    * data is rewritten in a SINGLE mutation (the bound `:form-data` container
    * identity is preserved, so the consumer's ref stays the same object). After
    * the write the baseline becomes a deep clone of `upstream`, so a subsequent
@@ -345,22 +346,22 @@ export function createAsFormPatch(
 
   function rebase(snapshot?: unknown): void {
     const data = getData();
-    if (snapshot === undefined || isEvent(snapshot) || data.value === undefined) {
-      capture();
-      return;
-    }
-    if (!isCopyOf(snapshot, data, def())) {
+    if (snapshot !== undefined && !isEvent(snapshot) && data.value !== undefined) {
+      if (isContainerFor(snapshot, data, def())) {
+        baseline = deepClone(snapshot, toRaw);
+        baselineRev.value++;
+        return;
+      }
       if (DEV) {
         console.error(
-          "[atscript-ui] rebase(snapshot) takes a copy of the form's data container, `{ value }`, " +
-            "made when the save began: `rebase(deepClone(formData))`. It got something else, so " +
-            "nothing changed: the form still shows its unsaved changes.",
+          "[atscript-ui] rebase() got something that is no copy of the form's data container " +
+            "`{ value }`, and took the current data as saved, with anything typed during the save. " +
+            "Pass a copy made when the save began, `rebase(deepClone(formData))`, or nothing: " +
+            "`.then(() => form.rebase())`, not `.then(form.rebase)`.",
         );
       }
-      return;
     }
-    baseline = deepClone(snapshot, toRaw);
-    baselineRev.value++;
+    capture();
   }
 
   /**
@@ -381,6 +382,16 @@ export function createAsFormPatch(
     upstream: Record<string, unknown>,
     opts?: FormRebaseOptions,
   ): RebaseOntoResult {
+    if (!isContainerFor(upstream, getData(), def())) {
+      if (DEV) {
+        console.error(
+          "[atscript-ui] rebaseOnto() got something that is no container `{ value }` of this " +
+            "form's data, and did nothing, as it would have emptied the form. Pass the row in its " +
+            "container: `rebaseOnto({ value: row })`.",
+        );
+      }
+      return { conflicts: [], reapplied: getChanges() };
+    }
     // De-proxy the upstream container so the merge + baseline are proxy-free.
     const u = deepClone(upstream, toRaw) as Record<string, unknown>;
 
@@ -476,19 +487,28 @@ function isEvent(value: unknown): boolean {
   return typeof (value as { preventDefault?: unknown } | null)?.preventDefault === "function";
 }
 
-/** Whether `value` can be a copy of the container `data`, and not the bare domain data, say. */
-function isCopyOf(
+/**
+ * Whether `value` can be a container `{ value }` of this form's data, and not a bare row or
+ * the answer of a request. `data` is the form's own container.
+ */
+function isContainerFor(
   value: unknown,
   data: Record<string, unknown>,
   def: FormDef,
 ): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null) return false;
+  // An own key: what the prototype has (a ref's `value`), a clone would lack.
+  if (typeof value !== "object" || value === null || !Object.keys(value).includes("value")) {
+    return false;
+  }
   const held = (value as Record<string, unknown>).value;
-  // A row with a `value` column of its own has other keys, or holds no object there.
+  const type = def.type.type;
+  if (type.kind !== "object") return type.kind !== "array" || Array.isArray(held);
+  // No row at all is the content of a form without data only.
+  if (held === undefined || held === null) return (data.value ?? null) === null;
+  if (typeof held !== "object" || Array.isArray(held)) return false;
+  const keys = Object.keys(held);
   return (
-    held !== undefined &&
-    (def.type.type.kind !== "object" || (typeof held === "object" && held !== null)) &&
-    Object.keys(value).every((key) => key === "value" || key in data)
+    keys.length === 0 || type.propsPatterns.length > 0 || keys.some((key) => type.props.has(key))
   );
 }
 

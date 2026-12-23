@@ -483,17 +483,19 @@ async function save() {
 - A save that fails calls neither. All edits stay, and the next patch has them.
 - One save at a time: a second patch is made against the baseline from before
   the first save, so a value typed back to that would be missing from it, while
-  the server has the first save's. Disable your Save button until the answer; what was typed
-  meanwhile keeps the form dirty for the next save.
+  the server has the first save's. Disable your Save button until the answer;
+  what was typed meanwhile keeps the form dirty for the next save.
 - The answer belongs to the record that was sent. Where the page can move to
   another record meanwhile, give each record its own form (`:key="id"`).
 
 Copy the container `formData`, not the data `@submit` hands you: that is
 [normalized](/forms/validation#normalized-before-validation) and lacks the
 fields the server owns, while the baseline is compared with the form's own data.
-`rebase()` refuses anything but a `{ value }` container of the form's data —
-the bare row, the answer of a request: the baseline stays, and in development
-the console says so.
+Anything but a `{ value }` container of the form's data — the bare row, the
+answer of a request — makes the current data the baseline, as without an
+argument, and in development the console says so. So write
+`.then(() => form.rebase())`, not `.then(form.rebase)`, which passes the answer
+on. As an event handler (`rebase` without a call) it needs no wrapper.
 
 **Nothing can be typed during the save.** With `:loading="saving"`, which locks
 the form until the answer, or when there is no request to wait for, call
@@ -568,7 +570,9 @@ if (conflicts.length) {
 ```
 
 `upstream` is the **wrapped** container — the same `{ value: domainData }`
-shape you bind to `:form-data`. The call returns
+shape you bind to `:form-data`. With a bare row, or with no row in the container
+(`null`, because it was not found), nothing changes, and in development the
+console says so. The call returns
 `{ conflicts, reapplied }`: `conflicts` is the list of paths edited on both
 sides to _different_ values, and `reapplied` is the surviving local diff
 (exactly what `getChanges()` reports after the rebase).
