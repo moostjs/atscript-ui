@@ -168,7 +168,7 @@ interface UseWfFormReturn {
   formData: ShallowRef<Record<string, unknown> | null>;
   formContext: ShallowRef<Record<string, unknown>>;
   errors: ShallowRef<Record<string, string>>;
-  /** Increments each time the form schema changes (not for the same form in another language) — use as :key on AsForm to force remount. */
+  /** Increments each time the form schema changes (not for the same form sent back with errors in another language) — use as :key on AsForm to force remount. */
   formKey: Ref<number>;
   loading: Ref<boolean>;
   finished: Ref<boolean>;
@@ -302,7 +302,7 @@ Client compares `JSON.stringify(ir.payload)` between successive responses. Four 
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
 | Same payload (re-validation)                   | preserve `formData`, render new `errors`, `formKey` unchanged             |
 | Different payload (new step)                   | rebuild `formDef`, fresh `formData`, **bump `formKey`** → AsForm remounts |
-| Same form, request made in another language    | rebuild `formDef`, preserve `formData`, `formKey` unchanged               |
+| Same form with errors, in another language     | rebuild `formDef`, preserve `formData`, `formKey` unchanged               |
 | No `inputRequired` (finished / outlet / error) | `formDef = null`, `formData = null`                                       |
 
 Why: when the server rejects a submit and re-sends the same form, the user's typed values must stay on screen. The deep-equality check on the serialized payload is the trigger.

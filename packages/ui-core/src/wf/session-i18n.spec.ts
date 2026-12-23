@@ -84,8 +84,8 @@ describe("createWfSession — locale", () => {
 
 describe("createWfSession — the language is switched during a step", () => {
   /** The step's form, each text of it with a mark for the language. */
-  const stepIn = (language: string, type: typeof LoginForm = LoginForm) => {
-    const answer = mockInputRequired(type);
+  const stepIn = (language: string, errors?: Record<string, string>, type = LoginForm) => {
+    const answer = mockInputRequired(type, errors && { errors });
     const { value } = translateServed(answer, (text) => `${text} ${language}`);
     Object.assign(value.inputRequired.payload, { $i18n: {} });
     return value;
@@ -94,10 +94,17 @@ describe("createWfSession — the language is switched during a step", () => {
     wf.formDef.value!.fields[0]!.prop.metadata.get("meta.label");
 
   // WHY: a submit the server sends back emptied the form when the language was another one.
-  it("keeps the form with what the user filled in, and shows it in the new language", async () => {
+  it.each([
+    ["at a field", { username: "Unknown" }],
+    ["of the form as a whole", { __form: "Wrong" }],
+  ])("keeps the form of a step sent back with an error %s", async (_, errors) => {
     const lang = ref("de");
     const { texts } = createAppTexts({ locale: () => lang.value });
-    mockFetch([stepIn("de"), stepIn("fr"), stepIn("fr", MfaForm as never)]);
+    mockFetch([
+      stepIn("de"),
+      stepIn("fr", errors),
+      stepIn("fr", { __form: "Wrong" }, MfaForm as never),
+    ]);
     const { wf } = createWfSession({ path: "/wf", name: "flow" }, { texts });
     await wf.start();
     const [key, data] = [wf.formKey.value, wf.formData.value];
@@ -111,12 +118,18 @@ describe("createWfSession — the language is switched during a step", () => {
     expect(wf.formData.value).not.toBe(data);
   });
 
-  // WHY: a step may ask for the same with another text (a code by mail, then one by phone).
-  it("another text in the same language is another step", async () => {
+  // WHY: a step may ask for the same with another text: a code by mail, then one by phone. The
+  // first code was in the second step, when the user had switched the language in between.
+  it.each([
+    ["the same", "en"],
+    ["another", "de"],
+  ])("another text without an error is another step, in %s language", async (_, next) => {
     mockFetch([stepIn("by mail"), stepIn("by phone")]);
-    const { wf } = wfWith({}, () => "en");
+    const lang = ref("en");
+    const { wf } = wfWith({}, () => lang.value);
     await wf.start();
     const [key, data] = [wf.formKey.value, wf.formData.value];
+    lang.value = next;
     await wf.submit({});
     expect(wf.formKey.value).toBe(key + 1);
     expect(wf.formData.value).not.toBe(data);

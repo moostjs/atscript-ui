@@ -180,7 +180,8 @@ export interface UseWfFormReturn {
   errors: ShallowRef<Record<string, string>>;
   /**
    * Increments with each other form schema: the key of the step's form, which remounts it. Not for
-   * the same step in another language: its form stays, with what the user filled in.
+   * the same step sent back with errors in another language: its form stays, with what the user
+   * filled in.
    */
   formKey: Ref<number>;
   loading: Ref<boolean>;
@@ -585,10 +586,12 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       const type = deserializeServedType(ir.payload as TSerializedAnnotatedType);
       // A new form's values: `@ui.form.fn.value` reads the step's context.
       const step = createAsFormDef(type, remainingCtx);
-      // The same step in another language keeps its form, with what the user filled in.
+      // A step sent back with errors keeps its form, with what the user filled in, in another
+      // language too. Without errors it may be the next step, which asks for something else.
       const last = formDef.value;
+      const refused = Object.keys(serverErrors ?? {}).length > 0;
       const translated =
-        language !== stepLanguage && !!last && !!type.id && isSameForm(last, step.def);
+        refused && language !== stepLanguage && !!last && !!type.id && isSameForm(last, step.def);
       if (!translated) {
         formKey.value++;
         formData.value = step.formData as Record<string, unknown>;
