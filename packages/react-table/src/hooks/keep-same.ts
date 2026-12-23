@@ -1,4 +1,4 @@
-import { keep, saysSame } from "@atscript/react-form/internal";
+import { keep, remember, saysSame } from "@atscript/react-form/internal";
 import { computed, shallowRef, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
 import { arraysEqual, type LocalRowAction, type RowActionsConfig } from "@atscript/ui-table";
 import type { AsRowAttributes, AsRowView } from "./use-as-grid";
@@ -144,13 +144,13 @@ export function createKeepRowActions(): (
       return next;
     }
     const said = { ...next, extra: next.extra.map(withoutFunctions) };
-    if (last && saysSame(last.said, said)) {
+    if (last && keep<unknown>(last.said, said) === last.said) {
       last.extra.value = next.extra;
       return last.kept;
     }
     const extra = shallowRef(next.extra);
     const kept = { ...next, extra: next.extra.map((action, i) => followed(action, extra, i)) };
-    last = { said, kept, extra };
+    last = { said: remember(said), kept, extra };
     return kept;
   };
 }

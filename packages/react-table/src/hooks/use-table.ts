@@ -203,6 +203,8 @@ export interface UseTableOptions extends CoreOptions, AsTableModelProps {
 }
 
 const sameRows = (a: unknown[], b: unknown[]) => a === b || arraysEqual(a, b);
+/** The rows are the app's own. */
+const copyRows = (rows: unknown[]) => [...rows];
 
 /**
  * Makes a table and returns its handle, the same object at every render; with `rows`, for as long as
@@ -277,12 +279,14 @@ export function useTable(given: UseTableOptions): AsTableHandle {
       initial.selectedRows,
       options.onSelectedRowsChange,
       sameRows,
+      copyRows,
     ),
     querySelection: useModel(
       options.querySelection,
       initial.querySelection,
       options.onQuerySelectionChange,
       deepEqual,
+      (selection) => selection && { ...selection, excluded: copyRows(selection.excluded) },
     ),
   };
 
@@ -320,7 +324,7 @@ export function useTable(given: UseTableOptions): AsTableHandle {
       resolveHref: resolveHref && ((href) => (handlers.current.resolveHref ?? resolveHref)(href)),
     };
     const makeLocal = (given: AsRow[], { selectedRows, querySelection, ...model }: Models) => {
-      const source = shallowRef(given);
+      const source = shallowRef([...given]);
       const local = createLocalTable(
         {
           ...common,

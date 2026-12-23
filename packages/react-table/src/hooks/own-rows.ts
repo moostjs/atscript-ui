@@ -40,7 +40,7 @@ export function createShownRows(
   rows: AsRow[] = [],
   sort: (rows: AsRow[]) => AsRow[],
 ): OwnRows & { now: () => LocalRows } {
-  const shown = shallowRef<RenderedRows>({ rows, version: 0 });
+  const shown = shallowRef<RenderedRows>({ rows: [...rows], version: 0 });
   // By the rows: what a render shows of its own is what is shown of them after it.
   const sorted = new WeakMap<AsRow[], ComputedRef<LocalRows>>();
   function rowsOf(rows: AsRow[]): LocalRows {
@@ -114,7 +114,9 @@ export function useRenderedRows(
 
 function rendering(own: OwnRows, rows: AsRow[] = []): RenderedRows {
   const shown = own.shown();
-  return arraysEqual(rows, shown.rows) ? shown : { rows, version: shown.version + 1 };
+  if (arraysEqual(rows, shown.rows)) return shown;
+  // A copy: the app may add to its array before it makes another one of it.
+  return { rows: [...rows], version: shown.version + 1 };
 }
 
 /** Those of the render around, and the table they belong to; `null` in any other table. */

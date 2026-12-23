@@ -635,6 +635,101 @@ describe("what a function says shows, as what it reads changes", () => {
   });
 });
 
+describe("an object that was edited, and then copied, is another one", () => {
+  it("columns", async () => {
+    let columns = [COLUMNS[0]!];
+    const { container, set } = await page(columns, ({ state }) => (
+      <AsTableRoot rows={DATA} columns={COLUMNS}>
+        <AsTable columns={state} />
+      </AsTableRoot>
+    ));
+    const shown = () => container.querySelectorAll("th[data-column-path]").length;
+    const headers = async (edit: () => void) => {
+      edit();
+      set((columns = [...columns]));
+      await settle();
+      return shown();
+    };
+    expect(await headers(() => columns.push(COLUMNS[1]!))).toBe(2);
+    expect(await headers(() => columns.pop())).toBe(1);
+    expect(await headers(() => {})).toBe(1);
+    // Edited, and then without the edit: what is on the page has to be right too.
+    const before = [...columns];
+    columns.push(COLUMNS[1]!);
+    set(before);
+    await settle();
+    expect(shown()).toBe(1);
+  });
+
+  it.each(["forceFilters", "filters"] as const)("`%s`", async (name) => {
+    const { url, clientFactory, pages } = server();
+    const of = (value: string) => (name === "filters" ? [{ type: "eq", value: [value] }] : value);
+    let filters: Record<string, unknown> = { status: of("on") };
+    const { container, set } = await page(filters, ({ state }) => {
+      const table = useTable({ url, clientFactory, [name]: state });
+      const shown = useTableState((s) => s[name], table);
+      return <AsTableRoot table={table} children={JSON.stringify(shown)} />;
+    });
+    await settle();
+    expect(pages).toHaveBeenCalledTimes(1);
+    set((filters = { ...filters }));
+    await settle();
+    expect(pages).toHaveBeenCalledTimes(1);
+    for (const [value, times] of [
+      ["off", 2],
+      ["on", 3],
+    ] as const) {
+      filters.status = of(value);
+      set((filters = { ...filters }));
+      await settle();
+      expect(container.textContent).toBe(JSON.stringify({ status: of(value) }));
+      // It waits for the typing to pause.
+      await vi.waitFor(() => expect(pages).toHaveBeenCalledTimes(times));
+    }
+  });
+
+  it("deeper inside too: a condition, a list of a policy", async () => {
+    const { url, clientFactory, pages } = server(products(3), [
+      { name: "one", label: "One", level: "row", processor: "backend", value: "one" },
+      { name: "two", label: "Two", level: "row", processor: "backend", value: "two" },
+    ] as never);
+    const given = {
+      forceFilters: { $and: [{ status: "on" }] },
+      rowActions: { exclude: [] as string[], extra: [{ name: "own", label: "Own" }] },
+    };
+    function Names() {
+      const { view } = useAsRowActions({ row: DATA[0]! });
+      return view.menuGroups.flat().map((action) => action.label);
+    }
+    const { container, set } = await page(given, ({ state }) => (
+      <AsTableRoot url={url} clientFactory={clientFactory} {...state}>
+        <Names />
+      </AsTableRoot>
+    ));
+    await settle();
+    expect(container.textContent).toBe("OneTwoOwn");
+    given.forceFilters.$and.push({ status: "off" });
+    given.rowActions.exclude.push("two");
+    set({ forceFilters: { ...given.forceFilters }, rowActions: { ...given.rowActions } });
+    await settle();
+    expect(pages).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toBe("OneOwn");
+  });
+
+  it("rows", async () => {
+    const rows = products(2);
+    const { container, set } = await page(rows, ({ state }) => (
+      <AsTableRoot rows={state} columns={COLUMNS}>
+        <AsTable />
+      </AsTableRoot>
+    ));
+    rows.push(...products(3).slice(2));
+    set([...rows]);
+    await settle();
+    expect(rowsOf(container)).toHaveLength(3);
+  });
+});
+
 it("a selected object is the same one from render to render, for the dependencies of an effect", async () => {
   const seen = vi.fn();
   const { set } = await page(0, () => {
