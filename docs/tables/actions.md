@@ -507,7 +507,9 @@ import { setDefaultClientFactory } from "@atscript/vue-table";
 import { Client } from "@atscript/db-client";
 import { router } from "./router";
 
-setDefaultClientFactory((url) => new Client(url, { navigate: (to) => router.push(to) }));
+setDefaultClientFactory(
+  (url, options) => new Client(url, { ...options, navigate: (to) => router.push(to) }),
+);
 ```
 
 …and resolve hrefs on the table:

@@ -671,7 +671,8 @@ import { Client } from "@atscript/db-client";
 const clientFactory: ClientFactory = (url, options) =>
   new Client(url, {
     ...options,
-    fetch: (req) => fetch(req, { headers: { Authorization: `Bearer ${getToken()}` } }),
+    // Read before each request, so a renewed token goes out with the next one.
+    headers: () => ({ Authorization: `Bearer ${getToken()}` }),
   });
 </script>
 
@@ -692,6 +693,14 @@ setDefaultClientFactory(
       /* auth */
     }),
 );
+```
+
+With a `fetch` of your own instead, hand on its second argument: it holds the
+method, the body and the headers of the request, so without it a save or a delete
+goes out as a plain `GET`:
+
+```typescript
+fetch: (input, init) => fetch(input, { ...init, credentials: "include" }),
 ```
 
 Per-form `clientFactory` props override the default. Both fall back to the
