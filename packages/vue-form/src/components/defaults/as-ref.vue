@@ -9,7 +9,7 @@ import {
   ComboboxRoot,
   ComboboxViewport,
 } from "reka-ui";
-import { createRefPicker, focusQuietly } from "@atscript/ui-core/form";
+import { createRefPicker, focusQuietly, keepTabInDialog } from "@atscript/ui-core/form";
 import { onScopeDispose, ref } from "vue";
 import { useValueHelpEnvironment } from "../../composables/use-as-value-help";
 import { useFieldScope, useFormHandle } from "../../composables/use-form-context";
@@ -92,6 +92,7 @@ const { t } = useAsTexts();
             class="as-ref-input"
             @focus="picker.onFocus"
             @input="onSearchInput"
+            @keydown.tab="keepTabInDialog"
             @blur="picker.onBlur"
           />
           <ComboboxCancel

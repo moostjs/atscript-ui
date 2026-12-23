@@ -58,6 +58,23 @@ describe("AsMultiSelect", () => {
     expect(wrapper.find(".as-array-add-btn").exists()).toBe(true);
   });
 
+  it("Tab with the list open stays in the dialog around the field", async () => {
+    const { LiteralUnionMultiselect } = await import("./fixtures/multiselect-forms.as");
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    document.body.append(dialog);
+    const { wrapper } = mountForm(LiteralUnionMultiselect, { attachTo: dialog });
+    const input = wrapper.find<HTMLInputElement>(".as-multi-select-input");
+    input.element.focus();
+    await flushPromises();
+    expect(input.attributes("aria-expanded")).toBe("true");
+    await input.trigger("keydown", { key: "Tab", shiftKey: true });
+    const last = [...dialog.querySelectorAll<HTMLElement>("button")].at(-1);
+    expect(document.activeElement).toBe(last);
+    wrapper.unmount();
+    dialog.remove();
+  });
+
   it("writing to the model surfaces chips inside the anchor", async () => {
     const { LiteralUnionMultiselect } = await import("./fixtures/multiselect-forms.as");
     const { wrapper, formData } = mountForm(LiteralUnionMultiselect);
