@@ -168,6 +168,29 @@ describe("<AsWfForm>", () => {
     }
   });
 
+  // WHY: `start()` kept the last finish, and one that says the same is no other one.
+  it.each(["start", "restart"] as const)(
+    "a run that is over with its first answer goes to its target again after `%s()`",
+    async (again) => {
+      const { fetch } = server(
+        finish({ next: { trigger: "immediate", action: { type: "redirect", target: "/home" } } }),
+      );
+      const navigate = vi.fn();
+      const made = vi.fn<(wf: AsWfFormHandle) => void>();
+      function Page() {
+        const wf = useWfForm({ path: "/wf", name: "login", fetch });
+        made(wf);
+        useWfFinish({ payload: useWfFormState((state) => state.finishedPayload, wf), navigate });
+        return null;
+      }
+      await render(<Page />);
+      expect(navigate).toHaveBeenCalledTimes(1);
+      await made.mock.calls[0]![0][again]();
+      await settle();
+      expect(navigate).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it("has render props for the error and the parts of the finish", async () => {
     const down: Answer = { status: 503, body: { message: "Down" } };
     const done = { body: manual() as unknown as Record<string, unknown> };

@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
-import { deepEqual } from "@atscript/ui";
+import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
+import { useSame } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import { computed } from "@atscript/ui-core/reactivity";
 import {
@@ -93,12 +93,4 @@ export function useWfFinish({ payload, ...others }: UseWfFinishOptions): UseWfFi
     onKeyDown: (event) => onKeydown(event.nativeEvent),
     actionsRef,
   };
-}
-
-/** `payload`, or the one before while it says the same: `payload={{ … }}` makes one at every render. */
-function useSame(payload: WfFinished | null): WfFinished | null {
-  const [held, setHeld] = useState(payload);
-  if (held === payload || deepEqual(held, payload)) return held;
-  setHeld(payload);
-  return payload;
 }
