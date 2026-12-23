@@ -251,3 +251,28 @@ export interface NumbersForm {
     @db.column.precision 12, 2
     amount: decimal
 }
+
+@db.table 'tickets'
+export interface TicketForm {
+    @meta.id
+    id?: string
+
+    @meta.label 'Title'
+    title: string
+
+    @meta.label 'Note'
+    note?: string
+
+    @meta.label 'Total'
+    total?: number
+
+    @db.column.version
+    version: number
+}
+
+/// A default that reads what a new form does not have.
+export interface GreedyForm {
+    @meta.label 'City'
+    @ui.form.fn.value '(v, data, context) => context.home.city'
+    city: string
+}
