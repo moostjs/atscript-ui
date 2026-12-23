@@ -37,6 +37,11 @@ export interface OrderAgain {
     @ui.form.type 'ref'
     owner: string
 
+    @meta.label 'Roles'
+    @ui.form.options 'Boss', 'boss'
+    @ui.form.options 'Clerk', 'clerk'
+    roles: string[]
+
     @meta.label 'Weight'
     @db.unit 'kg'
     weight?: number

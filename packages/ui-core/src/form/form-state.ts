@@ -71,7 +71,13 @@ export interface FormStateOptions {
 }
 
 /** The state of a form's fields; while started, it follows a changing `firstValidation`. */
-export interface FormState extends UseAsStateReturn, Unit {}
+export interface FormState extends UseAsStateReturn, Unit {
+  /**
+   * Judges what the last submit refused once more, as the form's texts are others now: a field that
+   * shows one of its errors, `said`, shows the new text of it. Returns the errors that still hold.
+   */
+  restate: (said: Readonly<Record<string, string>>) => Record<string, string>;
+}
 
 /** In development: the states created and not started, or stopped again. */
 const notStarted = new WeakSet<TFormState>();
@@ -204,6 +210,28 @@ export function createFormState(opts: FormStateOptions): FormState {
     }
   }
 
+  function restate(said: Readonly<Record<string, string>>) {
+    const paths = Object.keys(said);
+    if (paths.length === 0) return {};
+    // The fields that still show it: one edited since, or with an error the app set, does not.
+    const showing = [...fieldsById.values()].filter((reg) => {
+      const text = said[reg.path()];
+      return text !== undefined && reg.callbacks.getError?.() === text;
+    });
+    const judged = opts.submitValidator?.() ?? {};
+    const now = Object.fromEntries(
+      paths.flatMap((path) => (judged[path] === undefined ? [] : [[path, judged[path]]])),
+    );
+    // A control's own rules are in no validator: they run again.
+    for (const reg of showing) {
+      if (opts.submitValidator && reg.validated) continue;
+      const result = reg.callbacks.validate();
+      if (result !== true) now[reg.path()] ??= result as string;
+    }
+    for (const reg of showing) reg.callbacks.setExternalError(now[reg.path()]);
+    return now;
+  }
+
   // What every mounted field displays right now. Reading `getError()` inside
   // the computed subscribes it to each field's cached error computed, so it
   // recomputes exactly when a display changes (and on mount/unmount via the
@@ -237,6 +265,7 @@ export function createFormState(opts: FormStateOptions): FormState {
     submit,
     setErrors,
     clearErrorsAt,
+    restate,
     formState,
     liveErrors,
     registeredPaths,

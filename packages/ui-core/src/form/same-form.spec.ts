@@ -64,7 +64,18 @@ describe("isSameForm", () => {
     expect(isSameForm(unnamed(), capped)).toBe(false);
   });
 
+  // WHY: an array the server locked kept its "Add" button.
+  it("with other options for the same type only when no field that holds others is locked", () => {
+    const withReadOnly = (path: string) =>
+      createFormDef(LoginForm, { metaFields: { [path]: { readOnly: true } } });
+    expect(isSameForm(def, createFormDef(LoginForm, { mode: "edit" }))).toBe(true);
+    expect(isSameForm(def, withReadOnly("name"))).toBe(true);
+    expect(isSameForm(def, withReadOnly("address"))).toBe(false);
+    expect(isSameForm(withReadOnly("contact"), withReadOnly("contact"))).toBe(true);
+  });
+
   it("comes to an end with a type inside itself", () => {
+    expect(isSameForm(createFormDef(TreeForm), createFormDef(TreeForm))).toBe(true);
     expect(isSameForm(createFormDef(TreeForm), again(TreeForm))).toBe(true);
   });
 });

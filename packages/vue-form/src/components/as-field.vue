@@ -1,6 +1,11 @@
 <script setup lang="ts" generic="TFormData = any, TFormContext = any">
 import { resolveComponent, type FormFieldDef } from "@atscript/ui";
-import { createFieldModel, isSameField, type FieldModelState } from "@atscript/ui-core/form";
+import {
+  createFieldModel,
+  isListInput,
+  isSameField,
+  type FieldModelState,
+} from "@atscript/ui-core/form";
 import {
   computed,
   inject,
@@ -83,7 +88,7 @@ let changes = 0;
 onBeforeUpdate(() => {
   const last = field;
   field = props.field;
-  if (level !== undefined || isSameField(last, field)) return;
+  if ((level !== undefined && !isListInput(field)) || isSameField(last, field)) return;
   const next = create(model.value.state());
   stop();
   model.value = next;

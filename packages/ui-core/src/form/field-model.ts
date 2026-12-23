@@ -77,6 +77,7 @@ import { createField, type FieldState } from "./field";
 import { createFieldAccess, isReportedWrite } from "./field-access";
 import { fieldDisplayText } from "./field-data";
 import { createOptionalField } from "./optional-field";
+import { isUnchangedField } from "./same-form";
 import type { ValueHelpEnvironment } from "./value-help";
 import { createValueHelpOptions } from "./value-help-options";
 
@@ -286,6 +287,19 @@ export function createFieldModel(
 
   // For all but the texts, which alone may differ in a later `props.field`.
   const prop = props.field.prop;
+
+  // The field as the component gets it: the last one while nothing in it is new, so that a def made
+  // again at every render does not render every control again.
+  let given = props.field;
+  let handedOn = given;
+  function fieldNow(): FormFieldDef {
+    const now = props.field;
+    if (now !== given) {
+      given = now;
+      if (!isUnchangedField(handedOn, now)) handedOn = now;
+    }
+    return handedOn;
+  }
 
   // The casts on the reads below are the value types the annotations declare (ui's
   // plugin, atscript core): `getFieldMeta` is typed by the app's generated
@@ -839,7 +853,7 @@ export function createFieldModel(
           ? (shownText(META_LABEL, title) ?? props.field.name)
           : undefined;
     return {
-      field: props.field,
+      field: fieldNow(),
       value: unref(phantomValue),
       label: shownText(META_LABEL, label) ?? props.field.name,
       description: shownText(META_DESCRIPTION, description),

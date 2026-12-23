@@ -521,7 +521,7 @@ interface UseAsFormReturn<TFormData, TFormContext> {
    * Bind as `:key` on the root `<AsField>` of a custom form root (and on the
    * grid of `@ui.form.pushDown` fields, if it renders one). Bumped by
    * every `reset()` and `revert()`, by a `def` of another form (not of the
-   * same form read again), and — with `trackChanges` — by a
+   * same form read again, unless it comes with other data), and — with `trackChanges` — by a
    * `rebaseOnto()` or a swap of `formData.value` that lands a different union
    * variant, so the fields mount afresh.
    */

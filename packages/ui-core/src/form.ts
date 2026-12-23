@@ -116,7 +116,7 @@ export { createNumberInput, type NumberInput, type NumberInputOptions } from "./
 export { openingSection, type UseAsOptionalAddFlowOptions } from "./form/optional-add-flow";
 export { createOptionalField, type UseAsOptionalFieldReturn } from "./form/optional-field";
 export { createRefPicker, type RefPicker, type RefPickerProps } from "./form/ref-picker";
-export { isSameField, isSameForm } from "./form/same-form";
+export { isListInput, isSameField, isSameForm } from "./form/same-form";
 export { createSection, type Section, type SectionProps } from "./form/section";
 export { createNestedSectionsStore, type AsNestedSectionsStore } from "./form/sections-store";
 export {

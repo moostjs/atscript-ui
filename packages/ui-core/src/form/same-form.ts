@@ -18,7 +18,6 @@ import {
   UI_NAV_GROUP,
   type FormDef,
   type FormFieldDef,
-  type FormObjectFieldDef,
   type FormUnionVariant,
 } from "@atscript/ui";
 import type { TAtscriptTypeFinal } from "@atscript/typescript/utils";
@@ -59,9 +58,13 @@ function withoutTexts(key: string, value: unknown): unknown {
   return Array.isArray(value) ? value.map(strip) : strip(value);
 }
 
+/** Whether two props are one, or two views of one (that of a field a database fills is a view). */
+const isOneProp = (a: Prop, b: Prop) =>
+  a === b || (a.type === b.type && a.metadata === b.metadata && !a.optional === !b.optional);
+
 /** Whether two props differ in nothing but texts. */
 function isSameProp(a: Prop, b: Prop): boolean {
-  if (a === b) return true;
+  if (isOneProp(a, b)) return true;
   const own = (prop: Prop) => {
     const { kind, designType, value } = prop.type as Partial<TAtscriptTypeFinal>;
     return [kind, designType, value, !!prop.optional];
@@ -99,6 +102,28 @@ export function isSameField(a: FormFieldDef, b: FormFieldDef): boolean {
   );
 }
 
+/**
+ * Whether `b` is the field `a` of a def made again from the same type, with the fields inside it:
+ * `createFormDef(OrderForm)` in a template makes one at every render. Then `a` can go on.
+ */
+export function isUnchangedField(
+  a: FormFieldDef,
+  b: FormFieldDef,
+  seen: Set<FormFieldDef> = new Set(),
+): boolean {
+  if (a === b || seen.has(a)) return true;
+  seen.add(a);
+  return (
+    a.path === b.path &&
+    a.name === b.name &&
+    (a.labelsFrom === b.labelsFrom ||
+      (!!a.labelsFrom && !!b.labelsFrom && isOneProp(a.labelsFrom, b.labelsFrom))) &&
+    isOneProp(a.prop, b.prop) &&
+    isSameField(a, b) &&
+    isEach(inside(a), inside(b), (x, y) => isUnchangedField(x, y, seen))
+  );
+}
+
 /** The field a union renders for a variant. */
 const shownFor = (variant: FormUnionVariant) => (variant.def?.rootField ?? variant.itemField)!;
 
@@ -114,7 +139,7 @@ function isEach<T>(a: readonly T[], b: readonly T[], same: (a: T, b: T) => boole
  * What a single input shows may differ: it is made anew by itself (see {@link isSameField}).
  */
 export function isSameForm(def: FormDef, next: FormDef): boolean {
-  if (def.type === next.type) return true;
+  if (def.type === next.type) return isAsLocked(def.rootField, next.rootField, new Set());
   return (
     def.type.id === next.type.id &&
     def.edit === next.edit &&
@@ -135,7 +160,18 @@ function isSameTree(a: FormFieldDef, b: FormFieldDef, seen: Set<FormFieldDef>): 
   if (holding(a) !== holding(b)) return false;
   if (!holding(a)) return true;
   const same = (x: FormFieldDef, y: FormFieldDef) => isSameTree(x, y, seen);
-  return isSameField(a, b) && isEach(inside(a), inside(b), same);
+  return isSameField(a, b) && isEach(byPath(inside(a)), byPath(inside(b)), same);
+}
+
+/**
+ * For two defs of one type, made with other options (the `metaFields` of `/meta`, the mode): whether
+ * the fields that hold others are the server's own (`derived`) in both, or in none.
+ */
+function isAsLocked(a: FormFieldDef, b: FormFieldDef, seen: Set<FormFieldDef>): boolean {
+  if (a === b || seen.has(a) || !holding(a)) return true;
+  seen.add(a);
+  const same = (x: FormFieldDef, y: FormFieldDef) => isAsLocked(x, y, seen);
+  return a.derived === b.derived && isEach(inside(a), inside(b), same);
 }
 
 const HIDES = [UI_FORM_HIDDEN, UI_FORM_FN_HIDDEN];
@@ -144,13 +180,23 @@ const metaOf = (field: FormFieldDef, key: string) =>
 
 const HOLDS_FIELDS = [isObjectField, isArrayField, isTupleField, isUnionField];
 /** What kind of field that holds others this is; `undefined` for an input. */
-const holding = (field: FormFieldDef) => HOLDS_FIELDS.find((holds) => holds(field));
+const holding = (field: FormFieldDef) =>
+  isListInput(field) ? undefined : HOLDS_FIELDS.find((holds) => holds(field));
 
-/** The fields directly below one, of an object by their paths: their order counts for nothing. */
+/** Whether the field is a list that one input edits: a multiselect, or tags. */
+export const isListInput = (field: FormFieldDef): boolean =>
+  isArrayField(field) &&
+  field.component === undefined &&
+  (field.customType === "multiselect" || field.customType === "tags");
+
+/** The fields directly below one. */
 function inside(field: FormFieldDef): readonly FormFieldDef[] {
   if (isArrayField(field)) return [field.itemField];
   if (isTupleField(field)) return field.itemFields;
   if (isUnionField(field)) return field.unionVariants.map(shownFor);
-  const { fields } = (field as FormObjectFieldDef).objectDef;
-  return fields.toSorted((a, b) => (a.path < b.path ? -1 : 1));
+  return isObjectField(field) ? field.objectDef.fields : [];
 }
+
+/** The order of an object's fields counts for nothing. */
+const byPath = (fields: readonly FormFieldDef[]) =>
+  fields.toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));

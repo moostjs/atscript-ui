@@ -745,6 +745,17 @@ formRef.value?.clearErrors();
 formRef.value?.setErrors({ "address.street": "Unknown address" });
 ```
 
+### Another record in the same form
+
+Give a form another record by replacing `formData.value`. The fields stay as
+they are, with what the user did in them: an error of the last submit stays on a
+field the new record has the same value for. So begin the new record with
+`clearErrors()`, or with a form of its own by a `:key` of the record:
+
+```vue
+<AsForm :key="order.id" :def="def" :form-data="formData" :types="types" />
+```
+
 ### What `reset()` does
 
 `reset()` gives every field of the form the value a newly created form holds

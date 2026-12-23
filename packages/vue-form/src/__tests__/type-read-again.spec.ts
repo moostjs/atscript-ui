@@ -15,9 +15,10 @@ import {
 } from "@atscript/ui";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
-import { nextTick, reactive, ref } from "vue";
+import { defineComponent, h, nextTick, reactive, ref } from "vue";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
+import { useAsField } from "../composables/use-as-field";
 import { OrderAgain, OtherOrder } from "./fixtures/read-again-forms.as";
 import { fieldOf, pickVariant } from "./helpers";
 
@@ -76,6 +77,7 @@ function defOf(type: TAtscriptAnnotatedType, url = "/users"): FormDef {
 const RECORD = () => ({
   title: "a",
   owner: "",
+  roles: ["boss"],
   place: { street: "" },
   lines: [{ note: "one" }, { note: "" }],
   extras: [{ address: "x" }],
@@ -83,11 +85,20 @@ const RECORD = () => ({
   contact: { number: "1" },
 });
 
-async function mountOrder(def: FormDef, value: Record<string, unknown> = RECORD()) {
+async function mountOrder(
+  def: FormDef,
+  value: Record<string, unknown> = RECORD(),
+  types: Record<string, unknown> = {},
+) {
   answerDictionaries();
   const formData = reactive({ value }) as { value: any };
   const wrapper = mount(AsForm as any, {
-    props: { def, formData, types: createDefaultTypes(), defaultOpenSections: true },
+    props: {
+      def,
+      formData,
+      types: { ...createDefaultTypes(), ...types },
+      defaultOpenSections: true,
+    },
     attachTo: document.body,
   });
   await flushPromises();
@@ -231,6 +242,25 @@ describe("the same form with an input changed", () => {
     expect(input("Owner fr")).toBe(now);
   });
 
+  // WHY: a multiselect holds a list, and counted as a section: new options replaced every field.
+  it("a multiselect offers its new options", async () => {
+    const { wrapper, readAgain, input } = await mountOrder(defOf(read(OrderAgain)));
+    const title = input("Title");
+    title.focus();
+    const chips = () => wrapper.findAll(".as-multi-select-chip-label").map((chip) => chip.text());
+    expect(chips()).toEqual(["Boss"]);
+    const withChief = read(OrderAgain, "de", (json) => {
+      json.type.props.roles.metadata["ui.form.options"] = [
+        { label: "Chief", value: "boss" },
+        { label: "Guest", value: "guest" },
+      ];
+    });
+    await readAgain(defOf(withChief));
+    expect(input("Title de")).toBe(title);
+    expect(document.activeElement).toBe(title);
+    expect(chips()).toEqual(["Chief"]);
+  });
+
   it("a number shows its new unit", async () => {
     const { wrapper, readAgain, input } = await mountOrder(defOf(read(OrderAgain)));
     const title = input("Title");
@@ -242,6 +272,115 @@ describe("the same form with an input changed", () => {
     expect(fieldOf(wrapper, "Weight").text()).toContain("lb");
     expect(fieldOf(wrapper, "Weight").text()).not.toContain("kg");
     expect(input("Title")).toBe(title);
+  });
+});
+
+describe("a def made again", () => {
+  /** A text input with a rule of its own; `renders` counts the renders by path. */
+  function controlWithRule() {
+    const renders: string[] = [];
+    const refused = ref("Too short");
+    const Text = defineComponent({
+      props: ["model", "path", "error", "field"],
+      setup(props: any) {
+        const own = useAsField({
+          path: () => props.path,
+          getValue: () => props.model.value,
+          setValue: (value) => (props.model.value = value),
+          rules: [
+            (value) => props.path !== "title" || (value ?? "").length > 3 || `${refused.value}!`,
+          ],
+        });
+        return () => {
+          renders.push(props.path);
+          return h("p", { class: "own", "data-path": props.path }, [
+            h("input", {
+              value: props.model.value,
+              onInput: (event: any) => (props.model.value = event.target.value),
+            }),
+            `${props.error} / ${own.error.value}`,
+          ]);
+        };
+      },
+    });
+    return { Text, renders, refused };
+  }
+  const own = (wrapper: ReturnType<typeof mount>, path = "title") =>
+    wrapper.find(`.own[data-path="${path}"]`);
+
+  // WHY: with the def made in the template, the form refused and said no reason: what a control's
+  // own rule had said was cleared with the next render of the page.
+  it("of the same type keeps the error of a control's own rule", async () => {
+    const { Text } = controlWithRule();
+    const { wrapper, readAgain } = await mountOrder(createFormDef(OrderAgain), RECORD(), {
+      text: Text,
+    });
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(own(wrapper).text()).toBe("Too short! / Too short!");
+    await readAgain(createFormDef(OrderAgain));
+    expect(own(wrapper).text()).toBe("Too short! / Too short!");
+    await own(wrapper).find("input").setValue("abcd");
+    expect(own(wrapper).text()).toBe("undefined / undefined");
+  });
+
+  it("in another language words that error anew, and drops the one that holds no more", async () => {
+    const { Text, refused } = controlWithRule();
+    const { wrapper, readAgain } = await mountOrder(defOf(read(OrderAgain)), RECORD(), {
+      text: Text,
+    });
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    refused.value = "Zu kurz";
+    await readAgain(defOf(read(OrderAgain, "de")));
+    expect(own(wrapper).text()).toBe("Zu kurz! / Zu kurz!");
+    expect(own(wrapper, "place.street").text()).toBe("Street is needed de / Street is needed de");
+    await own(wrapper).find("input").setValue("");
+    expect(own(wrapper).text()).toBe("Title is needed de / Zu kurz!");
+    await own(wrapper).find("input").setValue("abcd");
+    await readAgain(defOf(read(OrderAgain, "fr")));
+    expect(own(wrapper).text()).toBe("undefined / undefined");
+  });
+
+  // WHY: a page that makes the def in its template rendered every control with each of its renders.
+  it("of the same type renders no control again, but one that is another now", async () => {
+    const { Text, renders } = controlWithRule();
+    const make = (metaFields?: Record<string, { readOnly?: boolean }>) =>
+      createFormDef(OrderAgain, { mode: "edit", metaFields });
+    const { readAgain } = await mountOrder(make(), RECORD(), { text: Text });
+    renders.length = 0;
+    await readAgain(make());
+    await readAgain(make());
+    expect(renders).toEqual([]);
+    await readAgain(make({ title: { readOnly: true } }));
+    expect(new Set(renders)).toEqual(new Set(["title"]));
+  });
+
+  // WHY: an array the server locks for this user kept its "Add" button.
+  it("with other options locks an array", async () => {
+    const { wrapper, readAgain } = await mountOrder(createFormDef(OrderAgain));
+    const adds = () => wrapper.findAll(".as-array-add-btn").map((button) => button.text());
+    expect(adds()).toContain("Add Line");
+    await readAgain(createFormDef(OrderAgain, { metaFields: { lines: { readOnly: true } } }));
+    const add = wrapper.findAll(".as-array-add-btn").find((b) => b.text() === "Add Line");
+    expect(!add || "disabled" in add.attributes()).toBe(true);
+  });
+
+  // WHY: a union picks its variant when it mounts, and the errors were about the last record.
+  it("that comes with other data is a form of another record", async () => {
+    const { wrapper } = await mountOrder(defOf(read(OrderAgain)));
+    await wrapper.find("form").trigger("submit");
+    await nextTick();
+    expect(errorsOf(wrapper)).toHaveLength(3);
+    const value = { ...RECORD(), contact: { address: "x@y.z" } };
+    await wrapper.setProps({
+      def: defOf(read(OrderAgain, "de")),
+      formData: reactive({ value }),
+    } as any);
+    await flushPromises();
+    expect(errorsOf(wrapper)).toEqual([]);
+    const addresses = wrapper.findAll<HTMLInputElement>("input[name=address]");
+    expect(addresses.map((input) => input.element.value)).toEqual(["x", "x@y.z"]);
   });
 });
 
