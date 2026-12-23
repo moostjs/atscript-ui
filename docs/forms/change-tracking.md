@@ -5,7 +5,7 @@ outline: deep
 # Change tracking
 
 By default `<AsForm>` is a fire-and-once affair: the user fills it in, hits
-submit, and `@submit` hands you the whole domain object. That is exactly
+submit, and you get the whole domain object. That is exactly
 right for "create" flows. **Edit** flows want something narrower — was
 anything changed at all, _which_ fields changed, and a minimal patch that
 updates only those fields instead of overwriting the whole row.
@@ -33,7 +33,9 @@ changed, and typing the value it already shows is no change.
 ## Opt in
 
 Change tracking is **off by default** — zero overhead when you don't ask
-for it. Enable it per form with the `track-changes` prop:
+for it. Enable it per form:
+
+::: vue
 
 ```vue
 <AsForm :def="def" :form-data="formData" :types="types" track-changes @submit="onSubmit" />
@@ -52,10 +54,28 @@ const form = useAsForm({
 });
 ```
 
+:::
+
+::: react
+
+```tsx fragment
+<AsForm def={def} formData={formData} types={types} trackChanges onSubmit={save} />
+```
+
+An edit page needs the handle of the form, to ask it for the patch. Make the form
+with `useAsForm`, and the option goes there:
+
+```tsx fragment
+const form = useAsForm({ def, formData, trackChanges: true, onSubmit: save });
+
+return <AsForm form={form} types={types} />;
+```
+
+:::
+
 When tracking is on, the form captures a deep-clone **baseline** of its
-data the moment real data is available (it waits for an async
-`:form-data` ref to resolve, so a fetch-then-fill edit page baselines the
-loaded row, not the empty placeholder). Every output is computed against
+data the moment real data is available, so a page that loads its row after the
+form has appeared baselines the loaded row, not the empty placeholder. Every output is computed against
 that baseline.
 
 ::: tip Baseline vs. live data
@@ -67,12 +87,25 @@ successful save with [`rebase()`](#after-a-successful-save-rebase).
 
 ### Filling the container after mount
 
+::: vue
+
 `createAsFormDef()` seeds the container with the type's defaults right away,
 so a fetch-then-fill page assigns the loaded row into a container that already
 holds data. Replacing the container's `value` **while the form is clean**
 re-captures the baseline onto the new value. You can mount
 `<AsForm>` immediately and fill it whenever the request resolves — no `v-if`
 gate, and the form is not born dirty against the defaults.
+
+:::
+
+::: react
+
+A form starts with the defaults of its type. When the row arrives, hand it to
+`useAsFormDef` as `value`: it replaces the defaults, and **while the form is
+clean** it also becomes the baseline. So render `<AsForm>` at once, and set the
+row whenever the request resolves; the form is not born dirty.
+
+:::
 
 A swap on a **dirty** form is deliberately left alone: the baseline stays put
 and the user's unsaved edits keep showing as changes, because silently
@@ -91,13 +124,25 @@ empty required field) can't be told apart from the first variant.
 
 ## The two outputs
 
+::: vue
+
 Everywhere the tracking surface is exposed (slots, descendant composable,
 template ref) you get the same members:
+
+:::
+
+::: react
+
+The handle of `useAsForm` has the functions, for your event handlers. While
+rendering, read them and the values from
+[`useAsFormState`](/api/react-form#useasformstate-select-form):
+
+:::
 
 | Member              | Type                                 | What it gives you                                                                              |
 | ------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | `isDirty`           | `boolean`                            | `true` when current data differs from the baseline.                                            |
-| `changes`           | `readonly FormFieldChange[]`         | Reactive changed-fields list.                                                                  |
+| `changes`           | `readonly FormFieldChange[]`         | The changed-fields list.                                                                       |
 | `getChanges()`      | `() => FormFieldChange[]`            | Same list, built on demand (snapshot-safe).                                                    |
 | `getPatch(opts?)`   | `(opts?) => Record<string, unknown>` | The `@atscript/db` patch object, built on demand.                                              |
 | `isDirtyPath(path)` | `(path: string) => boolean`          | Did one specific field change? See [per-field dirty](#marking-changed-fields-per-field-dirty). |
@@ -112,8 +157,7 @@ is a single entry at its own path. Full signature in the
 [API reference](/api/ui#form-diff-engine).
 
 Use it to render a "you changed N fields" summary, a confirm-before-leave
-prompt, or a diff preview. It is reactive — bind it straight into a
-template.
+prompt, or a diff preview.
 
 ### The patch object
 
@@ -123,15 +167,29 @@ field name, holding only what changed. Empty `{}` when nothing changed.
 Hand it directly to a table client's `updateOne` (or a moost-db REST
 `update`) — no manual field-picking:
 
+::: vue
+
 ```ts
 const patch = asForm.value.getPatch();
 // → { name: "New name", "address": { ... } }  // only changed fields
 await table.updateOne({ id, ...patch });
 ```
 
+:::
+
+::: react
+
+```ts fragment
+const patch = form.getPatch();
+// → { name: "New name", "address": { ... } }  // only changed fields
+await table.updateOne({ id, ...patch });
+```
+
+:::
+
 `getPatch()` and `getChanges()` snapshot a frozen, proxy-free copy of the
 current data at call time, so they are safe to call at submit time —
-even mid-edit. They never hand a live Vue proxy onto the wire, and a later
+even mid-edit, and a later
 keystroke can't mutate a patch you already built.
 
 ## Marking changed fields — per-field dirty {#marking-changed-fields-per-field-dirty}
@@ -142,11 +200,13 @@ input (an accent bar, a "modified" badge), so on an edit form the user sees at a
 glance what they touched. Every field can read its own dirty state with zero
 plumbing, derived from the same change model.
 
+::: vue
+
 Inside a custom field component, [`useAsField()`](/forms/custom-components#useasfield)
 returns an `isDirty` flag alongside `model` / `error` / `onBlur` — bind it to a
 class or marker:
 
-```ts
+```ts fragment
 const { model, error, isDirty } = useAsField({
   getValue,
   setValue,
@@ -157,7 +217,7 @@ const { model, error, isDirty } = useAsField({
 
 Anywhere else under the form, ask the handle directly with `isDirtyPath(path)`:
 
-```ts
+```ts fragment
 const { isDirtyPath } = useAsFormPatch();
 isDirtyPath("address.city"); // boolean
 ```
@@ -165,6 +225,26 @@ isDirtyPath("address.city"); // boolean
 The framework-agnostic predicate behind both is
 [`isPathDirty(changes, path)`](/api/ui#form-diff-engine) — reuse it in a non-Vue
 renderer.
+
+:::
+
+::: react
+
+A field component gets `isDirty` as a prop. Anywhere else in the form, ask by path:
+
+```tsx
+import { useAsFormState } from "@atscript/react-form";
+
+export function AddressTab() {
+  const changed = useAsFormState((state) => state.isDirtyPath("address"));
+  return <a href="#address">Address{changed && " (changed)"}</a>;
+}
+```
+
+Take `isDirtyPath` of `useAsFormState` while rendering, not the one of the handle:
+only the first follows the form.
+
+:::
 
 ### What lights up
 
@@ -188,9 +268,8 @@ at `path` is dirty iff some change path equals `path` **or** starts with
   changes.
 
 No false positives: a field `item` never matches a change at `items` (the prefix
-is `path + "."`, not a bare string compare). And when `track-changes` is off,
-every path reads `false` and `useAsField().isDirty` stays `false` — the handle is
-injected optionally, so it never throws.
+is `path + "."`, not a bare string compare). And without change tracking
+every path reads `false`.
 
 ### The default marker (and how to restyle it)
 
@@ -246,7 +325,7 @@ defineShortcuts({
 });
 ```
 
-Pass `:is-dirty` yourself if you render `AsCollapsible` directly — see
+Pass `isDirty` yourself if you render `AsCollapsible` directly — see
 [Collapsible sections](/forms/collapsible-sections).
 
 ### Announcing it to screen readers
@@ -262,9 +341,10 @@ hidden status node while the field is dirty:
 the same condition, so assistive tech reads "Modified" alongside the error or
 description — and a clean field never points at a node that isn't there.
 
-The node lives in `AsFieldShell`'s `status` slot, which owns the whole
-error/hint/announcement area of the footer. Override it to change the wording,
-localise it, or render a visible badge instead:
+`AsFieldShell` lets you replace the whole error/hint/announcement area of the
+footer, to change the wording or render a visible badge instead:
+
+::: vue
 
 ```vue
 <AsFieldShell v-bind="props">
@@ -276,7 +356,32 @@ localise it, or render a visible badge instead:
 </AsFieldShell>
 ```
 
-The `header` slot receives `isDirty` and `statusId` too, if you would rather put
+:::
+
+::: react
+
+```tsx fragment
+<AsFieldShell
+  {...props}
+  renderStatus={({ isDirty, error, hint, statusId }) => (
+    <>
+      {(error || hint) && <div className="as-error-slot">{error || hint}</div>}
+      {/* Keep `statusId` on your element: `aria-describedby` points at it. */}
+      {isDirty && (
+        <span id={statusId} className="as-field-status">
+          Gewijzigd
+        </span>
+      )}
+    </>
+  )}
+>
+  …
+</AsFieldShell>
+```
+
+:::
+
+The header part receives `isDirty` and `statusId` too, if you would rather put
 the indicator next to the label.
 
 ### A visible "Changed" badge
@@ -299,8 +404,7 @@ defineShortcuts({
 ```
 
 The badge reads the UI text `UI_FORM_MODIFIED` ("Modified"). To word it
-"Changed", answer that code in your
-[`provideAsLocale`](/guide/i18n#provideaslocale-getter-translate) translator —
+"Changed", answer that code in your [translator](/guide/i18n) —
 `(id) => (id === "UI_FORM_MODIFIED" ? "Changed" : undefined)`, or the entry in
 your translation files. Screen readers then announce the same word, since
 `aria-describedby` points at this node. Sections have no status node and keep
@@ -308,11 +412,13 @@ their rail.
 
 ## End to end
 
+::: vue
+
 A complete edit page: load a row, enable tracking, gate a Save button on
 `isDirty` in the footer slot, build the patch on save, and re-baseline so
 the form goes clean again — all without a remount.
 
-```vue
+```vue fragment
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import {
@@ -375,7 +481,7 @@ When the Save button doesn't live in a slot — it's in a toolbar, a dialog
 footer, or any component nested _under_ `<AsForm>` — inject the same handle
 with `useAsFormPatch()`:
 
-```vue
+```vue fragment
 <script setup lang="ts">
 import { useAsFormPatch } from "@atscript/vue-form";
 
@@ -406,7 +512,7 @@ A parent that owns `<AsForm>` via a template ref gets the tracking surface
 on the instance, alongside the form's own controls. Type the ref with
 `AsFormExposed<typeof formData>`:
 
-```ts
+```ts fragment
 asForm.value.submit(); // validate + @submit / @error → { ok: true, data } | { ok: false, errors }
 asForm.value.reset(); // fields back to a new form's values (also re-baselines)
 asForm.value.revert(); // fields back to the baseline — discards unsaved edits
@@ -422,6 +528,95 @@ asForm.value.rebaseOnto(upstream, opts?); // fold in fresh server data → { con
 When `track-changes` is **off**, these still exist and are safe to call —
 `isDirty` is `false`, `changes` is empty, and `getPatch()` returns `{}` —
 so a generic parent can call them unconditionally without a feature check.
+
+:::
+
+::: react
+
+A complete edit page: the row comes as a prop, a Save button is there while
+something has changed, the patch is sent, and the form is clean again.
+
+```atscript
+@meta.label 'Product'
+export interface ProductCard {
+    @meta.id
+    @ui.form.hidden
+    id: string
+
+    @meta.label 'Name'
+    @meta.required 'Name is required'
+    name: string
+
+    @meta.label 'Notes'
+    notes?: string
+}
+```
+
+```tsx
+import {
+  AsForm,
+  createDefaultTypes,
+  useAsForm,
+  useAsFormDef,
+  useAsFormState,
+} from "@atscript/react-form";
+import { ProductCard } from "./product-card.as";
+import { products } from "./api";
+
+const types = createDefaultTypes();
+
+export function EditProduct({ product }: { product: ProductCard }) {
+  // `mode: "edit"`: the form edits a stored row. An emptied optional field holds
+  // its empty value, and server-stamped fields stay read-only.
+  const { def, formData } = useAsFormDef(ProductCard, { value: product, mode: "edit" });
+  const form = useAsForm({ def, formData, trackChanges: true, onSubmit: save });
+  const changes = useAsFormState((state) => state.changes.length, form);
+
+  async function save() {
+    await products.updateOne({ id: product.id, ...form.getPatch() });
+    form.rebase(); // what is on the page is the new baseline
+  }
+
+  return (
+    <>
+      <AsForm form={form} types={types} hideSubmit />
+      <button type="button" disabled={!changes} onClick={() => form.submit()}>
+        Save
+      </button>
+      {changes > 0 && <p>{changes} unsaved change(s)</p>}
+    </>
+  );
+}
+```
+
+`form.submit()` validates first and calls `onSubmit` when the data is valid. The
+button is off until the user changes something, and off again as soon as the
+edits are taken back.
+
+## Save button inside the form
+
+A component inside the form needs no handle passed to it: `useAsFormContext()`
+returns the one of the form around it, and `useAsFormState` reads that form.
+
+```tsx
+import { useAsFormContext, useAsFormState } from "@atscript/react-form";
+
+export function SaveButton({ save }: { save: (patch: Record<string, unknown>) => void }) {
+  const { getPatch } = useAsFormContext();
+  const isDirty = useAsFormState((state) => state.isDirty);
+  return (
+    <button type="button" disabled={!isDirty} onClick={() => save(getPatch())}>
+      Save
+    </button>
+  );
+}
+```
+
+Without `trackChanges` nothing here fails: `isDirty` is `false`, `changes` is
+empty and `getPatch()` returns `{}`. A Save button that never comes on is a form
+without `trackChanges`.
+
+:::
 
 ### After a successful save — `rebase()` {#after-a-successful-save-rebase}
 
@@ -445,8 +640,9 @@ unsaved edits away instead, call [`revert()`](#discard-changes-revert).
 
 `revert()` throws the user's unsaved edits away: the form's
 fields go back to the baseline — the loaded row, or the data the last
-`rebase()` or `rebaseOnto()` made the baseline. Like `reset()`, it is in every
-slot's props, on the template ref and on the `useAsForm()` return.
+`rebase()` or `rebaseOnto()` made the baseline. It is where `reset()` is.
+
+::: vue
 
 ```vue
 <AsForm :def="def" :form-data="formData" :types="types" track-changes hide-submit>
@@ -456,6 +652,18 @@ slot's props, on the template ref and on the `useAsForm()` return.
   </template>
 </AsForm>
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+<button type="button" disabled={!isDirty} onClick={() => form.revert()}>
+  Discard changes
+</button>
+```
+
+:::
 
 Afterwards the data equals the baseline, so the form is clean (`isDirty` is
 `false`, `changes` is empty); the baseline itself does not move. Otherwise a
@@ -467,16 +675,15 @@ baseline's values in place of a new form's:
   rows, other keys) stays as it is;
 - the fields mount afresh, so rows added since are gone and a union shows the
   baseline's variant again;
-- touched state and validation errors are cleared; a server error (`:errors`)
+- touched state and validation errors are cleared; a server error (`errors`)
   is dismissed on a field whose value the revert changed — elsewhere it stays;
 - when the revert removed or disabled the focused element (the Discard button
   above, disabled once the form is clean), `<AsForm>` moves focus to the first
   field control.
 
-A revert restores the baseline exactly: a custom field's
-[`resetValue`](/forms/custom-components#useasfield) is not written. Without
-`track-changes` there is no baseline, and `revert()` does nothing; the same
-holds before an async `:form-data` has delivered its first data.
+A revert restores the baseline exactly: the `resetValue` of a custom field is
+not written. Without change tracking there is no baseline, and `revert()` does
+nothing.
 
 ## Folding in fresh server data — `rebaseOnto()` {#folding-in-fresh-server-data-rebaseonto}
 
@@ -490,7 +697,9 @@ sections are still dirty, or when two people edit the same row at once.
 `rebaseOnto()` is that 3-way merge. It sets the baseline to the fresh
 upstream snapshot and reapplies the user's local diff on top: fields the
 user never touched adopt the server's new values, and the user's own edits
-survive — all in a single reactive write, no remount.
+survive — all in a single write, no remount.
+
+::: vue
 
 ```ts
 const fresh = await table.one(props.id); // wrapped { value: domainData }
@@ -500,8 +709,22 @@ if (conflicts.length) {
 }
 ```
 
-`upstream` is the **wrapped** container — the same `{ value: domainData }`
-shape you bind to `:form-data`. The call returns
+:::
+
+::: react
+
+```ts fragment
+const fresh = await table.one(id);
+const { conflicts } = form.rebaseOnto({ value: fresh }, { conflict: "ours" });
+if (conflicts.length) {
+  notify("Some fields changed on the server", "Kept your edits to: " + conflicts.join(", "));
+}
+```
+
+:::
+
+The first argument is the **wrapped** container — the same `{ value: domainData }`
+shape as the form's data. The call returns
 `{ conflicts, reapplied }`: `conflicts` is the list of paths edited on both
 sides to _different_ values, and `reapplied` is the surviving local diff
 (exactly what `getChanges()` reports after the rebase).
@@ -533,10 +756,10 @@ Either way you get the full conflict list back, so a "kept your edits"
   it's one whole-array conflict resolved by `opts.conflict` — there's no
   per-element 3-way merge. (Nested objects are leaf-grained: a local leaf
   edit and an upstream sibling-leaf change both survive.)
-- **Tracking off is a no-op.** With no `track-changes`, `rebaseOnto()`
+- **Tracking off is a no-op.** Without it, `rebaseOnto()`
   returns `{ conflicts: [], reapplied: [] }` and does nothing — mirroring
   `rebase()` / `getPatch()`. To discard-and-adopt on a non-tracking form,
-  assign your bound ref yourself.
+  replace its data.
 - **Upstream values validate immediately.** Server-introduced values are
   treated as edits, so under the default on-change strategy they validate
   the moment they land — they are not suppressed as "fresh".
@@ -560,10 +783,23 @@ version: number.int
 Now `getPatch()` carries a top-level `$cas` sibling so the write only
 succeeds if the row is still at the version the form loaded:
 
+::: vue
+
 ```ts
 asForm.value.getPatch();
 // → { name: "New name", $cas: { version: 7 } }
 ```
+
+:::
+
+::: react
+
+```ts fragment
+form.getPatch();
+// → { name: "New name", $cas: { version: 7 } }
+```
+
+:::
 
 The version column is **never emitted as a normal field** — it is
 server-managed, and a direct write to it is rejected. It only ever
@@ -754,16 +990,14 @@ query selects the version column if you rely on OCC.
   container. See [API: `@atscript/ui`](/api/ui).
 - `buildFormRebase` / `applyFormChanges` — the framework-agnostic 3-way
   merge behind `rebaseOnto()` (and the pure change-list applier it builds
-  on), exported from `@atscript/ui` for non-Vue reuse. See
+  on), exported from `@atscript/ui`. See
   [API: `@atscript/ui`](/api/ui#form-diff-engine).
 - `isPathDirty(changes, path)` — the framework-agnostic per-field dirty
-  predicate behind `isDirtyPath` / `useAsField().isDirty`, exported from
-  `@atscript/ui` for non-Vue reuse. See
+  predicate behind `isDirtyPath`, exported from `@atscript/ui`. See
   [API: `@atscript/ui`](/api/ui#form-diff-engine).
-- `AsFormPatchHandle`, `RebaseOntoResult`, `FormFieldChange`,
-  `FormDiffOptions`, `FormRebaseOptions` — types exported from
-  `@atscript/vue-form` / `@atscript/ui`. See
-  [API: `@atscript/vue-form`](/api/vue-form).
+- `RebaseOntoResult`, `FormFieldChange`,
+  `FormDiffOptions`, `FormRebaseOptions` — types exported from the form
+  package and `@atscript/ui`.
 
 ## Next steps
 

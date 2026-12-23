@@ -1,3 +1,8 @@
+---
+framework: vue
+counterpart: /api/react-wf
+---
+
 # @atscript/vue-wf
 
 Vue 3 client for the HTTP workflow loop. One component (`AsWfForm`) and one composable (`useWfForm`) that round-trip JSON-typed schemas with the server-side workflow runtime (see [`@atscript/moost-wf`](/api/moost-wf)). The server tells the client what to render and when the flow is done; the client renders via `@atscript/vue-form` and ships submissions back.

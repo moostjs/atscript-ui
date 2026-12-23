@@ -114,7 +114,7 @@ The flagship outlet flow. Two browser sessions, one workflow.
 - Step 2 (`invite-send`) emits an email outlet; the admin's
   browser sees `{ sent: true }` and the flow pauses.
 - The invitee clicks the link `https://app/invite?wfs=<uuid>`,
-  the SPA mounts `<AsWfForm :initial-token="wfs" name="users/invite">`,
+  the app shows `<AsWfForm>` with that token as `initialToken`,
   and the engine resumes at `invite-send` (which `return`s thanks
   to the `ctx.inviteEmailSent` flag).
 - `@StepTTL(24 * 60 * 60 * 1000)` puts a 24-hour expiry on the
@@ -169,6 +169,8 @@ export interface WfStateRow extends AsWfStateRecord {
 
 The invitee side:
 
+::: vue
+
 ```vue
 <script setup lang="ts">
 import { useRoute } from "vue-router";
@@ -178,6 +180,7 @@ import { createDefaultTypes } from "@atscript/vue-form";
 const route = useRoute();
 const wfs = route.query.wfs as string;
 const types = createDefaultTypes();
+const onFinished = (response: unknown) => console.log(response);
 </script>
 
 <template>
@@ -191,8 +194,36 @@ const types = createDefaultTypes();
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+import { useNavigate, useSearchParams } from "react-router";
+
+const types = createDefaultTypes();
+
+export function AcceptInvite() {
+  const [query] = useSearchParams();
+  const navigate = useNavigate();
+  return (
+    <AsWfForm
+      path="/api/wf"
+      name="users/invite"
+      types={types}
+      initialToken={query.get("wfs") ?? undefined}
+      onFinished={() => navigate("/", { replace: true })}
+    />
+  );
+}
+```
+
+:::
+
 To keep the invitee's run across a reload after the server rotates
-the token, add `persist-token="session"` and `@link-used`; see
+the token, turn on `persistToken` and drop the link from the address; see
 [Keeping the current token across reloads](/workflows/outlets-resume#keeping-the-current-token-across-reloads).
 See [Outlets & Resume](/workflows/outlets-resume) and
 [State Persistence](/workflows/state-persistence) for the full
@@ -265,7 +296,7 @@ async address(
 @ui.form.fn.title '(data, ctx) => `Total: $${(ctx.totalCents / 100).toFixed(2)}`'
 export interface ConfirmForm {
     // Read-only fields rendered from context, or just no fields at all
-    // and a custom #form.before slot that shows the cart summary.
+    // and markup of your own before the fields that shows the cart summary.
 }
 ```
 

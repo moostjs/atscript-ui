@@ -20,8 +20,7 @@ Annotations go on the tuple prop as a whole — tuple positions do not
 take annotations of their own. The prop's `@meta.label` /
 `@meta.description` label the whole group.
 
-The default `AsTuple` renderer iterates positions, dispatching each to
-`<AsField>` with `array-index` set, so each position is labelled with
+The default `AsTuple` renderer renders one field per position, so each position is labelled with
 its type name plus a 1-based index suffix: `Number #1`, `Number #2`,
 `Number #3`. When the positions need meaningful names (latitude /
 longitude, R / G / B), use an object instead, or a
@@ -29,20 +28,22 @@ longitude, R / G / B), use an object instead, or a
 
 ## Auto-padding
 
-`useAsTuple()` runs an `onMounted` hook that fills missing positions
-with their type's default value — non-optional tuples are guaranteed
-to be the correct length before the user sees them. A disabled or
+When the field appears, missing positions are filled with their type's
+default value — a non-optional tuple has the correct length before the
+user sees it. A disabled or
 read-only tuple (or one inside a disabled / read-only field) is left as
 it is: a lock never writes data. It is filled when the lock lifts — a
 `@ui.form.fn.disabled` / `fn.readonly` that turns false.
 
 Optional tuples (`coords?: [number, number]`) skip the auto-pad until
-the user toggles them on; clear() then resets them to `undefined`.
+the user switches them on; clearing one sets it back to `undefined`.
 
 ## Custom tuple renderer
 
 A `RgbPicker` custom tuple — three R/G/B sliders + a live preview
 swatch.
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -117,6 +118,55 @@ Two design notes:
 - **`AsFieldShell` provides the label/description/error chrome.** The
   custom renderer focuses on the value-editing UI itself.
 
+:::
+
+::: react
+
+```tsx
+import {
+  AsFieldShell,
+  useAsGroupUse,
+  useAsTuple,
+  type TAsComponentProps,
+} from "@atscript/react-form";
+
+type Rgb = [number, number, number];
+const CHANNELS = ["Red", "Green", "Blue"];
+
+export function RgbPicker(props: TAsComponentProps<Rgb>) {
+  const { field, value, onChange, onBlur, disabled, readonly, inputId } = props;
+  // Fills the positions of a new form.
+  useAsTuple(field);
+  const rgb = CHANNELS.map((_name, index) => value?.[index] ?? 0) as Rgb;
+  return (
+    <AsFieldShell {...props}>
+      <div {...useAsGroupUse(onBlur)} role="group" aria-describedby={props.ariaDescribedBy}>
+        {CHANNELS.map((name, index) => (
+          <input
+            key={name}
+            id={index === 0 ? inputId : undefined}
+            type="range"
+            min="0"
+            max="255"
+            aria-label={name}
+            disabled={disabled || readonly}
+            value={rgb[index]}
+            onChange={(event) => onChange(rgb.with(index, Number(event.target.value)) as Rgb)}
+          />
+        ))}
+        <div style={{ backgroundColor: `rgb(${rgb.join(", ")})`, height: "2em" }} />
+      </div>
+    </AsFieldShell>
+  );
+}
+```
+
+`useAsTuple` is called for one thing it does by itself: it fills the missing
+positions. The picker is one widget, so it reads and writes `value` whole, with a
+new array at every change.
+
+:::
+
 Opt in per field with `@ui.form.component`:
 
 ```atscript
@@ -130,9 +180,11 @@ Register in the components map:
 const components = { "rgb-picker": RgbPicker };
 ```
 
+::: vue
+
 ## `useAsTuple` return
 
-```ts
+```ts fragment
 const {
   itemFields, // FormFieldDef[] — one per position, with index path
   positionLabeled, // boolean[] — whether each position's type resolves a @meta.label
@@ -146,6 +198,37 @@ const {
 The default `AsTuple` passes `array-index` only for positions whose
 `positionLabeled[i]` is `false` — for a plain `[number, number]` that is
 every position, so each renders as `<Type> #N`.
+
+:::
+
+::: react
+
+## A field per position
+
+`useAsTuple` also has one field for each position. Hand `arrayIndex` on, and a
+position without a label of its own is called `Number #2`:
+
+```tsx
+import { AsField, AsFieldShell, useAsTuple, type TAsComponentProps } from "@atscript/react-form";
+
+export function Coordinates(props: TAsComponentProps) {
+  const { positions } = useAsTuple(props.field);
+  return (
+    <AsFieldShell {...props}>
+      <div>
+        {positions.map(({ field, arrayIndex }) => (
+          <AsField key={field.path} field={field} arrayIndex={arrayIndex} />
+        ))}
+      </div>
+    </AsFieldShell>
+  );
+}
+Coordinates.readsValue = false;
+```
+
+The rest of what it returns: [`useAsTuple`](/api/react-form#useastuple-field-options).
+
+:::
 
 ## Validation
 
@@ -179,8 +262,8 @@ A tuple is **not** the right shape for "two of the same thing"
 
 ## Next steps
 
-- [Custom Components](/forms/custom-components) — the full Tier-2
-  swap-target workflow.
+- [Custom Components](/forms/custom-components) — the props a
+  component of your own gets.
 - [Unions](/forms/unions) — the other variant-aware structural field.
 - [Annotations](/forms/annotations) — the full reference, including
   `@expect.*` rules used here.

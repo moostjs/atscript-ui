@@ -4,7 +4,7 @@ outline: deep
 
 # Validation
 
-Forms in `vue-form` are validated end-to-end without writing a single
+Forms are validated end-to-end without writing a single
 schema by hand. Every rule lives on the `.as` type as an annotation,
 runs through the atscript validator, and surfaces in the UI through
 `AsField`. This page covers the three rule layers, how live validation
@@ -23,8 +23,7 @@ emptied input holds, and how to merge server-side errors.
 
 ### Layer 1: `@expect.*`
 
-Defined by atscript core. vue-form just hands them to
-`getFormValidator(def)` and walks the result.
+Defined by atscript core. The form runs them through the type's own validator.
 
 ```atscript
 @meta.label 'Username'
@@ -121,8 +120,8 @@ form-level banner instead of under one of the fields.
 
 `@normalize.trim`, `@normalize.lowercase` and
 `@normalize.uppercase` (atscript core) apply on submit the way they apply on
-the server: `<AsForm>` normalizes the data, validates the result and emits
-**the normalized data** with `@submit`. A field validates its value
+the server: `<AsForm>` normalizes the data, validates the result and hands
+**the normalized data** to your submit handler. A field validates its value
 normalized too, so live errors and submit agree.
 
 ```atscript
@@ -137,12 +136,11 @@ Typing `"  Ann "` submits `{ login: "ann" }`; typing `" ab "` fails
 give.
 
 - **The form keeps what the user typed.** The normalized value is what is
-  validated and emitted; the inputs don't change under the user's cursor. To
+  validated and handed over; the inputs don't change under the user's cursor. To
   show the stored value after saving, load it back into `formData` (e.g. from
   the server's answer).
-- **Actions carry the same data**: `@action` /
-  `@unsupported-action` emit the normalized data a submit would send (not
-  validated), and so does a workflow's `@wf.action.withData` action.
+- **Actions carry the same data**: your action handler gets the normalized
+  data a submit would send (not validated), and so does a workflow's `@wf.action.withData` action.
 - **Rules see it live too**: a `@ui.form.validate` rule reads
   its siblings (`data`) normalized while the user types, and a container's
   rule judges its normalized value — the same view a submit validates.
@@ -213,7 +211,9 @@ database stores its default. To show the default, give the field a
 ### Choosing the mode
 
 The most specific setting wins: the field's `@ui.form.optionalMode` ▸ the
-form's `optional-mode` ▸ the app-wide default ▸ `"business"`.
+form's `optionalMode` ▸ the app-wide default ▸ `"business"`.
+
+::: vue
 
 ```ts
 // main.ts — every form of the app, next to createDefaultTypes()
@@ -222,10 +222,36 @@ import { setDefaultOptionalMode } from "@atscript/vue-form";
 setDefaultOptionalMode("technical");
 ```
 
+:::
+
+::: react
+
+```tsx
+// main.tsx: every form of the app, before the first render
+import { setDefaultOptionalMode } from "@atscript/react-form";
+
+setDefaultOptionalMode("technical");
+```
+
+:::
+
+::: vue
+
 ```vue
 <!-- one form -->
 <AsForm :def="def" :form-data="formData" :types="types" optional-mode="technical" />
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+// one form
+<AsForm def={def} formData={formData} types={types} optionalMode="technical" />
+```
+
+:::
 
 ```atscript
 // one field — either way: a business field in a technical form works too
@@ -233,14 +259,13 @@ setDefaultOptionalMode("technical");
 discount?: number
 ```
 
-- `optional-mode` is read when the fields mount. `<AsWfForm>` and a table
+- `optionalMode` is read when the fields mount. `<AsWfForm>` and a table
   action's dialog have no such prop: the app-wide default and the annotation
   reach them.
 - `@ui.form.optionalMode` is a compile error on a required field and on an
   optional object, array, tuple or union. It is served with `/meta`, and a
   field that refers to this one does not inherit it.
-- Custom components get the field's mode as `props.optionalMode` — see
-  [Custom Components](/forms/custom-components#the-contract).
+- Custom components get the field's mode as `props.optionalMode`.
 
 ### Emptied inputs
 
@@ -254,9 +279,21 @@ What a default input writes when the user deletes its whole value:
 | reference — the picker's ×, a dictionary dropdown's empty option, plain-text input, a foreign key with no value help | `""` for a string key, else `null` | `undefined`                            | `null`                                          |
 | checkbox — unchecked (it is clicked, not emptied; see below)                                                         | `false`                            | `undefined`                            | `false`                                         |
 
-An **edit form** is one whose def is built with `mode: "edit"` —
-`createAsFormDef(type, undefined, { mode: "edit" })` or
-`createFormDef(type, { mode: "edit" })` (`FormDef.edit`). Build every form that
+::: vue
+
+An **edit form** is one whose def is built with `mode: "edit"`:
+`createAsFormDef(type, undefined, { mode: "edit" })`.
+
+:::
+
+::: react
+
+An **edit form** is one whose def is built with `mode: "edit"`:
+`useAsFormDef(type, { value: record, mode: "edit" })`.
+
+:::
+
+Build every form that
 edits a stored record that way: without it, an emptied field is `undefined` —
 `getPatch()` still sends `null` for a stored value, but a whole-record update
 leaves the field as it was.
@@ -319,9 +356,8 @@ text that accepts `""` keeps it. A form renderer of your own calls
   emptied once both halves show empty.
 - **Long.** A `long` field renders a text input, but its value is never
   `""`: emptied, it holds `null` where a text field would hold `""`.
-- A custom input component writes the model itself: write `props.emptiedValue`
-  when it is emptied — see
-  [Custom Components](/forms/custom-components#the-contract).
+- A custom input component writes the value itself: write `props.emptiedValue`
+  when it is emptied.
 
 ::: tip Optional fields and database defaults
 
@@ -342,8 +378,7 @@ A field shows as required — the `*` after its label and
 `aria-required` on its input — when the value the field is left with once the
 user empties it (the table above) is one the validator refuses. One rule,
 [`isFieldRequired`](/api/ui#isfieldrequired-field-opts), for `<AsField>` and
-the `required` prop a [custom control](/forms/custom-components#the-contract)
-gets:
+the `required` prop a custom control gets:
 
 - A required number, decimal, long, date, datetime, time or selection is
   marked, in the technical mode too: it empties to `null`. So is a required
@@ -395,8 +430,7 @@ untouched at `""` is a value: `@meta.required` still reports it.
 
 ## Messages in the user's language
 
-Messages are reported in the app's language
-([`provideAsLocale`](/guide/i18n)), looked up by the validator's code: see
+Messages are reported in [the app's language](/guide/i18n), looked up by the validator's code: see
 [Validation messages in the browser](/guide/i18n#validation-messages-in-the-browser).
 
 ## A complete example
@@ -442,6 +476,8 @@ export interface ValidationForm {
 
 Mount it the same way as any form:
 
+::: vue
+
 ```vue
 <script setup lang="ts">
 import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
@@ -462,6 +498,32 @@ const { def, formData } = createAsFormDef(ValidationForm);
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { ValidationForm } from "./ValidationForm.as";
+
+const types = createDefaultTypes();
+
+export function ValidationDemo() {
+  const { def, formData } = useAsFormDef(ValidationForm);
+  return (
+    <AsForm
+      def={def}
+      formData={formData}
+      types={types}
+      onSubmit={(data) => console.log("valid:", data)}
+      onError={(errors) => console.warn("invalid:", errors)}
+    />
+  );
+}
+```
+
+:::
+
 ## When does validation fire?
 
 Each field decides per-keystroke whether it's "validation-active" based
@@ -477,13 +539,25 @@ on the form's `firstValidation` strategy:
 
 Pass it as a prop:
 
+::: vue
+
 ```vue
 <AsForm :def="def" :form-data="formData" :types="types" first-validation="touched-on-blur" />
 ```
 
+:::
+
+::: react
+
+```tsx fragment
+<AsForm def={def} formData={formData} types={types} firstValidation="touched-on-blur" />
+```
+
+:::
+
 On **submit**, the entire form validates synchronously — every field
-with a rule runs, errors collect, and either `@submit` (clean, with the
-[normalized data](#normalized-before-validation)) or `@error` (dirty) fires. Sections containing errors auto-expand so the
+with a rule runs, errors collect, and either your submit handler (clean, with the
+[normalized data](#normalized-before-validation)) or your error handler is called. Sections containing errors auto-expand so the
 user can see what went wrong.
 
 ::: info Default is `on-change`
@@ -492,6 +566,8 @@ keystroke. Until the user types, validation is silent.
 :::
 
 ### The outcome of `submit()`
+
+::: vue
 
 `submit()` (on an `<AsForm>` [template ref](#programmatic-control),
 in the slot props, and `onSubmit()` from `useAsForm`) also returns the
@@ -504,7 +580,7 @@ outcome, next to the event it emits:
 So a page that saves several forms with one button can check them all
 before it saves:
 
-```ts
+```ts fragment
 const person = personForm.value!.submit();
 const address = addressForm.value!.submit();
 if (person.ok && address.ok) await save({ ...person.data, address: address.data });
@@ -512,6 +588,30 @@ if (person.ok && address.ok) await save({ ...person.data, address: address.data 
 
 With `first-validation="none"` nothing is validated: `submit()` emits
 `@submit` and returns `{ ok: true, data }` whatever the data holds.
+
+:::
+
+::: react
+
+`form.submit()` of the handle from `useAsForm` also returns the outcome, next to
+calling `onSubmit` or `onError`:
+
+- `{ ok: true, data }`: the data that `onSubmit` gets.
+- `{ ok: false, errors }`: the list that `onError` gets, `{ path, message }[]`.
+
+So a page that saves several forms with one button can check them all before it
+saves:
+
+```tsx fragment
+const person = personForm.submit();
+const address = addressForm.submit();
+if (person.ok && address.ok) await save({ ...person.data, address: address.data });
+```
+
+With `firstValidation="none"` nothing is validated: `submit()` calls `onSubmit`
+and returns `{ ok: true, data }` whatever the data holds.
+
+:::
 
 ## Fresh fields
 
@@ -530,9 +630,11 @@ You don't configure freshness — it's automatic for every leaf field.
 
 ## External errors
 
-Server-side validation errors land in the form via the `:errors` prop.
+Server-side validation errors land in the form via the `errors` prop.
 The shape is `Record<absolutePath, message>`. Use `__form` as the key
 for a form-level banner.
+
+::: vue
 
 ```vue
 <AsForm :def="def" :form-data="formData" :types="types" :errors="serverErrors" />
@@ -546,10 +648,43 @@ const serverErrors = {
 };
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { useState } from "react";
+import { signUp } from "./api";
+import { ValidationForm } from "./ValidationForm.as";
+
+const types = createDefaultTypes();
+
+export function SignUp() {
+  const { def, formData } = useAsFormDef(ValidationForm);
+  // The answer in state: a new object only when the server has answered again.
+  const [errors, setErrors] = useState<Record<string, string>>();
+  return (
+    <AsForm
+      def={def}
+      formData={formData}
+      types={types}
+      errors={errors}
+      // It returns `{ username: "Already taken" }`, or `{ __form: "Could not save" }`, or nothing.
+      onSubmit={async (data) => setErrors(await signUp(data))}
+    />
+  );
+}
+```
+
+Each new object shows its errors, also the ones the user has dealt with before.
+
+:::
+
 External errors **auto-dismiss** as the user edits the offending
 field. The form-level banner has its own
-explicit dismiss button. Programmatic dismissal is available via
-`useAsForm()`'s `dismissError(path)` and `dismissFormError()`.
+explicit dismiss button. In code, `dismissError(path)` and
+`dismissFormError()` of the form do the same.
 
 For arrays / unions / structured fields the dismissal still works —
 any descendant mutation drops the ancestor error from the internal
@@ -563,6 +698,8 @@ A `@atscript/db` 400 lists one entry per field, with its `path` — a
 included: map the entries by path (see the
 [canonical example](/forms/canonical-example#server-field-errors-land-on-the-fields)).
 
+::: vue
+
 If your host maintains its own `serverErrors` map and prunes entries
 as they get resolved, use
 [`omitPaths(errors, paths)`](/api/ui#error-map-utilities) from
@@ -570,6 +707,8 @@ as they get resolved, use
 returns the _same_ object, so a no-op prune doesn't hand the form a
 fresh `:errors` reference and resurrect errors the user already
 dismissed by editing.
+
+:::
 
 ## Form-level errors
 
@@ -592,12 +731,12 @@ export interface SignupForm {
 
 When the form's root interface carries the rule:
 
-- it runs on submit. A failing rule blocks `@submit`, and the message
+- it runs on submit. A failing rule blocks the submit, and the message
   shows in the form-level banner above the submit button (the same
-  banner and `formError` slot prop as an external `__form` error);
-- `@error` reports it with the path `__form`;
+  banner and `formError` as an external `__form` error);
+- your error handler gets it with the path `__form`;
 - field rules still run. Their errors show on their fields, in the same
-  `@error` payload — in the banner only for a field that is
+  list of errors — in the banner only for a field that is
   [hidden](#errors-of-hidden-fields);
 - after the first submit the rule is re-checked as the data changes, so
   the banner clears as soon as the data passes;
@@ -634,6 +773,8 @@ so the rule works in both places.
 To show a server error in the same banner, set `__form` from your
 submit handler:
 
+::: vue
+
 ```ts
 async function onSubmit(data: SignupForm) {
   try {
@@ -643,6 +784,22 @@ async function onSubmit(data: SignupForm) {
   }
 }
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+onSubmit={async (data) => {
+  try {
+    await api.signUp(data);
+  } catch {
+    setErrors({ __form: "Could not save. Please try again." });
+  }
+}}
+```
+
+:::
 
 ### Errors of hidden fields
 
@@ -670,7 +827,7 @@ A submit with `tenant` empty is refused, and the banner reads
 - Every error counts, whatever its source: the submit, live validation
   after it (a rendered hidden field is judged as its value changes: fix it in
   code and its line goes, make it invalid again and it is back), and a server
-  error (`:errors`) at the field's path. So does an error at a path below a
+  error (`errors`) at the field's path. So does an error at a path below a
   hidden field, rendered or not — a field of a hidden section, or a server
   error at a path where no field is (`box.zip` below a hidden `box`).
 - The label is the one the field shows — `@ui.form.fn.label` /
@@ -679,14 +836,14 @@ A submit with `tenant` empty is refused, and the banner reads
 - A field `@ui.form.fn.hidden` shows again takes its error back: it leaves
   the banner and shows on the field.
 - It follows the banner: the dismiss button hides it until the next submit;
-  `reset()`, `revert()`, `clearErrors()` and a fresh `:errors` object re-arm
+  `reset()`, `revert()`, `clearErrors()` and a fresh `errors` object re-arm
   it.
 - The form reads the fields along an error's path off the def, so a
-  [container of your own](/forms/custom-components#partitioning-children-useasvisiblefields)
-  that leaves hidden fields out loses none of their errors.
-- The rules a control registers through
-  [`useAsField`](/api/vue-form#useasfield-opts) still never run under a
+  container of your own that leaves hidden fields out loses none of their errors.
+- The rules that a control of your own adds never run under a
   hidden field: they belong to a control that is not shown.
+
+::: vue
 
 A banner of your own reads the list as `hiddenErrors` — `{ path, label,
 message }[]` (`TAsHiddenError`) — from the slot props (the `form.error` slot
@@ -705,7 +862,37 @@ renders while `formError` or `hiddenErrors` has something; `message` is
 </AsForm>
 ```
 
+:::
+
+::: react
+
+A banner of your own reads the list as `hiddenErrors`, `{ path, label, message }[]`.
+`renderError` is called while the form has an error of its own or one of a hidden
+field; `message` is `undefined` when there are only hidden ones:
+
+```tsx fragment
+<AsForm
+  def={def}
+  formData={formData}
+  types={types}
+  renderError={({ message, hiddenErrors, dismiss }) => (
+    <MyAlert onClose={dismiss}>
+      {message && <p>{message}</p>}
+      {hiddenErrors.map((error) => (
+        <p key={error.path}>
+          {error.label}: {error.message}
+        </p>
+      ))}
+    </MyAlert>
+  )}
+/>
+```
+
+:::
+
 ## Programmatic control
+
+::: vue
 
 The slots on `<AsForm>` expose imperative helpers:
 
@@ -720,6 +907,38 @@ The slots on `<AsForm>` expose imperative helpers:
 </AsForm>
 ```
 
+:::
+
+::: react
+
+The handle of `useAsForm` does all of it. Hand it to `<AsForm form={form}>`, and
+call its functions from your own buttons and effects:
+
+```tsx
+import { AsForm, createDefaultTypes, useAsForm, useAsFormDef } from "@atscript/react-form";
+import { ValidationForm } from "./ValidationForm.as";
+
+const types = createDefaultTypes();
+
+export function SignUpPage() {
+  const { def, formData } = useAsFormDef(ValidationForm);
+  const form = useAsForm({ def, formData, onSubmit: (data) => console.log(data) });
+  return (
+    <>
+      <button type="button" onClick={() => form.reset()}>
+        Reset
+      </button>
+      <button type="button" onClick={() => form.clearErrors()}>
+        Clear errors
+      </button>
+      <AsForm form={form} types={types} />
+    </>
+  );
+}
+```
+
+:::
+
 - `reset()` — returns the form to its empty state and clears all errors
   ([details below](#what-reset-does)).
 - `revert()` — with [change tracking](/forms/change-tracking) on, returns the
@@ -732,12 +951,14 @@ The slots on `<AsForm>` expose imperative helpers:
   after a server response). Each stays until the user edits its field; an
   edit of another field leaves it.
 
+::: vue
+
 `clearErrors` and `setErrors` are also exposed on the `<AsForm>`
 template ref (alongside `submit`, `reset`, `revert`, and the change-tracking
 surface), so a host shell can drive them without slot plumbing. `<AsForm>`
 is a generic component, so type the ref with `AsFormExposed`:
 
-```ts
+```ts fragment
 import type { AsFormExposed } from "@atscript/vue-form";
 
 const formRef = ref<AsFormExposed<typeof formData>>();
@@ -745,10 +966,12 @@ formRef.value?.clearErrors();
 formRef.value?.setErrors({ "address.street": "Unknown address" });
 ```
 
+:::
+
 ### What `reset()` does
 
 `reset()` gives every field of the form the value a newly created form holds
-— what `createAsFormDef` seeds a new form with:
+— the values a new form starts with:
 
 - each field takes the value of a new form: for example `""` for a
   required string, `0` for a number, `false` for a boolean, `[]` for an
@@ -774,7 +997,7 @@ formRef.value?.setErrors({ "address.street": "Unknown address" });
 - the field subtree is mounted afresh, so nothing typed before survives in
   a component (a union's remembered variants, a picker's search);
 - touched state and validation errors are cleared; a server error
-  (`:errors`) is dismissed on a field whose value the reset changed, as an
+  (`errors`) is dismissed on a field whose value the reset changed, as an
   edit would dismiss it — elsewhere it stays, and so does a form-level
   `__form` server error.
 
@@ -791,20 +1014,18 @@ returns `{}`.
 A reset keeps keyboard focus in the form. When the focused
 element is removed or disabled by the reset — an input in the fields when a
 keyboard shortcut resets the form, a button of a custom field, or a Reset
-button bound `:disabled="!isDirty"` that the now clean form disables — focus
+button that the now clean form disables — focus
 moves to the first field control that can take it instead of falling back to
 the page: an input of any kind (a checkbox, or the first radio button of a
 group, too), a select or a textarea. Buttons, and read-only, disabled, hidden
 or `tabindex="-1"` controls, are skipped. Focus anywhere else — on a Reset button
-in a `form.footer` slot that stays enabled, outside the form, or nowhere —
+that stays enabled, outside the form, or nowhere —
 stays where it is.
 
 ## Action-vs-submit
 
-Form actions (`AsAction` fields) fire `@action` instead of `@submit`
-and do **not** validate the entire form by default. See
-[Actions](/forms/actions) for action lifecycles and validation
-opt-ins.
+Form actions (`AsAction` fields) call your action handler, not the submit
+handler, and do **not** validate the form. See [Actions](/forms/actions).
 
 ## Next steps
 

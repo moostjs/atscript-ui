@@ -108,7 +108,7 @@ When a step's `@WfInput()` decorator (or a manual
    only matching keys off the context object.
 2. Builds the response: `{ inputRequired: { payload, transport,
    context: { email: ctx.email } } }`.
-3. The client form's `formContext` ref ends up as `{ email: "..." }`.
+3. The client form's `formContext` ends up as `{ email: "..." }`.
 
 Both `@WfInput()` and `useAtscriptWf().requireInput()` call
 `extractPassContext` under the hood, so the whitelist applies
@@ -123,10 +123,12 @@ If you re-pause with errors, errors merge into the context:
 }
 ```
 
-The client splits `errors` back off (it lives on the form's
-`errors` ref) and leaves the rest as `formContext`.
+The client splits `errors` back off (they are the form's
+`errors`) and leaves the rest as `formContext`.
 
 ## Reading context on the client
+
+::: vue
 
 ### From the `<AsWfForm>` slots
 
@@ -151,6 +153,45 @@ watch(wf.formContext, (ctx) => {
   console.log("server context:", ctx); // { email: "alice@example.com" }
 });
 ```
+
+:::
+
+::: react
+
+### Around the step
+
+Everything `<AsWfForm>` lets you render around the fields gets `formContext`:
+
+```tsx fragment
+<AsWfForm
+  path="/wf"
+  name="auth/login"
+  types={types}
+  renderHeader={({ formContext }) =>
+    typeof formContext?.email === "string" && <p>We sent a code to {formContext.email}.</p>
+  }
+/>
+```
+
+### From `useWfForm()`
+
+It is `formContext` of the workflow, and `onForm` is called with it for each new
+step:
+
+```tsx
+import { useWfForm } from "@atscript/react-wf";
+
+export function useLoginFlow() {
+  const wf = useWfForm({
+    path: "/wf",
+    name: "auth/login",
+    onForm: (_def, context) => console.log("server context:", context),
+  });
+  return { ...wf, email: wf.formContext.email as string | undefined };
+}
+```
+
+:::
 
 ### From dynamic form annotations
 
@@ -206,13 +247,11 @@ What each piece does:
   would be `undefined` on the client.
 - `ui.paragraph` marks the field as **phantom**. The form treats it as
   non-data chrome — no slot is allocated in `formData`, and the value
-  never crosses back to the server on submit. Phantom values reach the
-  renderer through `props.value`, not `props.model.value`.
+  never crosses back to the server on submit.
 - `@ui.form.fn.value` resolves the displayed value from the context.
-  Combine with `@ui.form.component 'qr-code'` / `'copy'` from
-  [`@atscript/vue-aooth`](/forms/aooth-components) — those components
-  read `props.value ?? props.model?.value`, so the same renderer works
-  for phantom and data-bound fields.
+  Combine with `@ui.form.component 'qr-code'` / `'copy'` of the
+  [Aooth components](/forms/aooth-components), which work for phantom and
+  data-bound fields.
 
 ::: warning Field-level fn signature
 Field-level functions are `(v, data, ctx, entry)`. Writing
@@ -226,8 +265,7 @@ two-argument `(data, ctx)` shape. See [Dynamic Fields](/forms/dynamic-fields#sco
 When the resolved value should land in the bound data slot — because a
 downstream column, audit log, or schema expects it — use a data field
 with `@meta.readonly` + `@ui.form.fn.value` instead of a phantom one.
-`AsField` resolves the function and writes the result into the bound
-path through a watcher. Phantom is the
+The form writes the result of the function into the data. Phantom is the
 cleaner shape whenever the value is purely display.
 
 ## Prefill an editable field from context

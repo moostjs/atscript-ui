@@ -4,12 +4,13 @@ outline: deep
 
 # Client: AsWfForm
 
-The Vue 3 mount point. `<AsWfForm>` is a Tier-1 component
-(auto-imported by `AsResolver`) that owns the HTTP round-trip and
-delegates rendering to `<AsForm>`. For full control over the chrome,
-drop down to the underlying `useWfForm()` composable.
+`<AsWfForm>` runs a workflow in the browser: it owns the HTTP round-trip and
+renders each step with `<AsForm>`. For full control over what is around the
+steps, use `useWfForm()`, which it is made of.
 
 ## Minimal mount
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -30,8 +31,38 @@ function onFinished(response: unknown) {
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+
+const types = createDefaultTypes();
+
+export function Login({ done }: { done: () => void }) {
+  return (
+    <AsWfForm
+      path="/api/wf"
+      name="auth/login"
+      types={types}
+      onFinished={(response) => {
+        // { finished: true, data, … }: `data` is what the step passed to `finishWf({ data })`.
+        console.log(response);
+        done();
+      }}
+    />
+  );
+}
+```
+
+:::
+
 That's the entire integration: pick a path, name the workflow,
-provide the type map, listen for the completion event.
+provide the type map, and say what happens at the end.
+
+::: vue
 
 ## Props
 
@@ -252,6 +283,81 @@ the consumer takes full responsibility for the finish UI (including any
 override a `#wf.finish.*` sub-slot instead. See
 [Finish Screens](/workflows/finish-screens) for the sub-slot contract.
 
+:::
+
+::: react
+
+## Options
+
+| Option                  | What it does                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `path`, `name`          | The endpoint, and the workflow to start (the id of `@Workflow` on the server)                                    |
+| `types`                 | The components of the fields, as for any form                                                                    |
+| `input`                 | Data for the first request                                                                                       |
+| `tokenTransport`        | How the token of the run travels: `"body"` (default), `"cookie"` or `"query"`                                    |
+| `initialToken`          | The token of a link, to go on with its run                                                                       |
+| `persistToken`          | `"session"`: a reload goes on with the run. See [The address of the page](#the-address-of-the-page)              |
+| `fetch`, `fetchOptions` | Headers, credentials, your own `fetch`. See [Custom fetch](#custom-fetch-auth-headers-interceptors-status-buses) |
+| `autoStart`             | `false`: nothing is sent until `start()`                                                                         |
+| `navigate`              | Goes to the target of a redirect with your router. See [Finish Screens](/workflows/finish-screens)               |
+
+All of them, and the callbacks (`onFinished`, `onError`, `onForm`, `onSubmit`, `onLoading`, `onToken`, `onLinkUsed`,
+`onFinishAction`, `onDismiss`), are in the [API reference](/api/react-wf).
+
+A component runs one workflow. The options may change at every render, and the next request reads the new ones, but
+none of them starts another run. For another workflow, give the component another `key`.
+
+An error is one to recover from: a request that failed or was refused. It has the `message`, the `status` and the
+`code` of the answer and its parsed `body`, so your page can react to a refusal of its own:
+`onError={({ code }) => code === "invite_limit" && setFull(true)}`.
+
+## Parts of your own
+
+The parts around the fields are those of any form, and have the same props here: `renderHeader`, `renderBefore`,
+`renderAfter`, `renderError`, `renderSubmit`, `renderFooter`, `renderLoading`, `components`, `hideRootTitle`,
+`hideSubmit`. See [Around the fields](/forms/customization#around-the-fields). Styling a step is styling a form.
+
+The workflow adds three screens:
+
+| Prop               | Shows                                                              | Gets                                   |
+| ------------------ | ------------------------------------------------------------------ | -------------------------------------- |
+| `renderWfLoading`  | Before the first step                                              |                                        |
+| `renderWfError`    | A failed request: above the step, or alone when there is none      | `error`, `retry`, `restart`, `expired` |
+| `renderWfFinished` | The end, instead of the [finish screen](/workflows/finish-screens) | `response`, `payload`                  |
+
+```tsx
+import { AsWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+
+const types = createDefaultTypes();
+
+export function Login() {
+  return (
+    <AsWfForm
+      path="/api/wf"
+      name="auth/login"
+      types={types}
+      renderWfLoading={() => <p>One moment…</p>}
+      renderWfError={({ error, retry, expired }) => (
+        <div role="alert">
+          <p>{error.message}</p>
+          <button type="button" onClick={() => retry()}>
+            {expired ? "Start over" : "Try again"}
+          </button>
+        </div>
+      )}
+      renderWfFinished={({ payload }) => <p>{payload?.message?.text ?? "Welcome!"}</p>}
+    />
+  );
+}
+```
+
+`payload` is what the server declared as the end; it is `null` when the run paused to go on elsewhere, for example
+with a link in an email. With `renderWfFinished` you take over the whole end, its redirects included. To change a
+button only, render [`<AsWfFinish>`](/workflows/finish-screens#customizing-the-screen) there.
+
+:::
+
 ## Expired runs
 
 The server answers `410` when it can't go on with a run: the token has
@@ -265,7 +371,7 @@ a token under `tokenName`, the run is dead, and:
 - `submit` and the actions send nothing.
 
 `<AsWfForm>` then shows the message and a **Start over** button (text code
-`UI_WF_START_OVER`) in place of the form, through the `wf.error` slot. The
+`UI_WF_START_OVER`) in place of the form. The
 button calls `restart()`, which gives a fresh form without a page reload:
 
 - **It sends the link** when there is one that hasn't itself been answered
@@ -277,8 +383,8 @@ button calls `restart()`, which gives a fresh form without a page reload:
 - **While a restart is under way**, another call joins it and sends nothing: a
   different `input` or a changed link is ignored.
 
-`retry()` and `start()` do the same once the run is expired, so a custom
-`wf.error` slot with a Retry button keeps working.
+`retry()` and `start()` do the same once the run is expired, so an error screen
+of your own with a Retry button keeps working.
 
 **The first `410` is not always final.** The server takes a run out of its
 store as a request arrives and puts it back once the step has run, and it goes
@@ -294,17 +400,19 @@ helps.
 
 **Restarting from a handler.** Prefer the button. If the app calls `restart()`
 by itself, react to `expired`, not to the status: a `410` can be a plain error.
-Called right in a watcher of `expired` or in `@error`, it ends by itself when the
+Called right when `expired` turns true or in the error callback, it ends by itself when the
 server refuses everything: the link is sent, then one new run, then the expired
 state stays. A handler that calls it later (after an `await` or a timer) sends one
 request per `410`, so count the attempts there.
 
 **Every error screen has a button.** Before any form has loaded, the default
-`wf.error` content shows the message with a Retry button (`UI_RETRY`), or Start
+error screen shows the message with a Retry button (`UI_RETRY`), or Start
 over once the run is expired.
 
 A page that makes no sense without its link (an invitation) can leave the
 button out:
+
+::: vue
 
 ```vue
 <template #wf.error="{ error, retry, expired }">
@@ -328,6 +436,28 @@ Headless, or in the default slot (`state.expired`, `actions.restart`):
 A custom default slot of the form "the form if `form.def`, else a spinner"
 needs a branch for `state.expired` or `state.error`. Without one, it spins forever
 once the run is gone.
+
+:::
+
+::: react
+
+```tsx fragment
+<AsWfForm
+  {...options}
+  renderWfError={({ error, retry, expired }) => (
+    <div role="alert">
+      <p>{error.message}</p>
+      {!expired && <button onClick={() => retry()}>Try again</button>}
+    </div>
+  )}
+/>
+```
+
+A shell of your own of the form "the step if there is one, else a spinner" needs
+a branch for `error` and `expired`. Without one, it spins forever once the run is
+gone.
+
+:::
 
 - **A saved run that is dead when the page opens** gives way to the link by
   itself: `start()` sends the link once, and no error shows in between.
@@ -370,7 +500,11 @@ point.
 
 Sometimes the button that fires a workflow action lives in the **host**
 around `<AsWfForm>`, not in the rendered form — most often a dialog's own
-_Cancel_ button. Reach the surface via a component `ref`: `action(name, data?)`
+_Cancel_ button.
+
+::: vue
+
+Reach the surface via a component `ref`: `action(name, data?)`
 fires the named action (auto-classifying — a `@wf.action.withData` action ships
 the current form payload, normalized like a submit's, a plain `@ui.form.action`
 action ships none), and
@@ -398,6 +532,45 @@ and gate inline without a `ref`. For the full pattern (hiding the built-in
 button, the server-side cleanup payoff) see
 [Calling actions from the client — from a host](/workflows/actions#from-a-host-around-aswfform);
 for the headless equivalent, see [`useWfForm()`](#usewfform-composable).
+
+:::
+
+::: react
+
+Make the workflow with `useWfForm`, and hand it to `<AsWfForm wf={wf}>`. Its
+functions are then there for the page:
+
+```tsx
+import { AsWfForm, useWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+
+const types = createDefaultTypes();
+
+export function MfaDialog() {
+  const wf = useWfForm({ path: "/api/wf", name: "auth/mfa" });
+  return (
+    <dialog open>
+      <AsWfForm wf={wf} types={types} />
+      {wf.supportsAction("cancel") && (
+        <button type="button" onClick={() => wf.dispatchAction("cancel")}>
+          Cancel
+        </button>
+      )}
+    </dialog>
+  );
+}
+```
+
+`dispatchAction(name)` sends the action as the step declares it: a
+`@wf.action.withData` action with the data of the step, normalized as for a
+submit, a plain `@ui.form.action` one without. `supportsAction(name)` says whether
+the current step declares it, by the **id of the action**, not the name of the
+field. The server refuses one that is not declared. See
+[Calling actions from the client](/workflows/actions#from-a-host-around-aswfform).
+
+:::
+
+::: vue
 
 ## `useWfForm()` composable
 
@@ -434,6 +607,40 @@ The reactive state (`formDef`, `formData`, `formContext`, `errors`,
 `submit`, `action`, `actionWithData`, `supportsAction`, `dispatchAction`, `retry`) are typed in
 [`UseWfFormReturn`](/api/vue-wf#usewfformreturn).
 
+:::
+
+::: react
+
+## `useWfForm()`
+
+The same without any markup. Use it when:
+
+- a button starts the workflow, not the page (`autoStart: false`, then `wf.start()`);
+- the page around it needs to know the step, or acts on the run;
+- the steps go into a layout of your own.
+
+It returns the workflow as it is now, as plain values (`formDef`, `formData`,
+`errors`, `loading`, `finished`, `error`, `expired`, …), and the functions to act
+on it: `start`, `restart`, `submit`, `dispatchAction`, `supportsAction`, `retry`.
+The full list is [`UseWfFormReturn`](/api/react-wf#usewfformreturn).
+
+```tsx
+import { AsWfForm, useWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+
+const types = createDefaultTypes();
+
+export function LoginOnDemand() {
+  const wf = useWfForm({ path: "/api/wf", name: "auth/login", autoStart: false });
+  if (!wf.formDef && !wf.loading && !wf.finished && !wf.error) {
+    return <button onClick={() => wf.start()}>Sign in</button>;
+  }
+  return <AsWfForm wf={wf} types={types} />;
+}
+```
+
+:::
+
 ### What `start()` sends
 
 `start(input?)` posts the workflow id, `input` (as `input.formData`) and
@@ -448,6 +655,10 @@ a token:
   `start()` begins a new run. With cookie transport the browser still
   sends the run's cookie until the server clears it. Once the run is
   [expired](#expired-runs), `start()` is `restart()`.
+
+::: vue
+
+### A shell of your own
 
 A rolled-your-own shell. Note that the placeholder text below is just
 illustrative — `<AsWfForm>` renders an `as-form-overlay` spinner on a
@@ -502,7 +713,69 @@ new schema. The default `<AsWfForm>` does this for you.
 wrapper, which outlives the keyed `<AsForm>`, applies the
 [focus rule](#keyboard-focus) when a new step remounts it.
 
+:::
+
+::: react
+
+### Markup of your own
+
+`<AsWfRoot>` hands the workflow to what is inside, which reads it with
+`useWfFormContext()`. A step is a form like any other: here with our fields, or
+with [your own](/forms/own-ui-react).
+
+```tsx
+import { AsWfRoot, useWfFocus, useWfForm, useWfFormContext } from "@atscript/react-wf";
+import { AsForm, createDefaultTypes } from "@atscript/react-form";
+
+const types = createDefaultTypes();
+
+export function Login() {
+  const wf = useWfForm({ path: "/api/wf", name: "auth/login" });
+  return (
+    <AsWfRoot wf={wf}>
+      <Screen />
+    </AsWfRoot>
+  );
+}
+
+function Screen() {
+  const wf = useWfFormContext();
+  const screen = useWfFocus();
+  if (wf.finished) return <p>Welcome!</p>;
+  if (!wf.formDef && !wf.error) return <p>One moment…</p>;
+  return (
+    <div ref={screen}>
+      {wf.error && <p role="alert">{wf.error.message}</p>}
+      {wf.formDef ? (
+        <AsForm
+          key={wf.formKey}
+          def={wf.formDef}
+          formData={wf.formData!}
+          formContext={wf.formContext}
+          errors={wf.errors}
+          loading={wf.loading}
+          types={types}
+          onSubmit={(data) => void wf.submit(data as Record<string, unknown>)}
+          onAction={(name, data) => void wf.dispatchAction(name, data)}
+        />
+      ) : (
+        <button onClick={() => wf.retry()}>{wf.expired ? "Start over" : "Try again"}</button>
+      )}
+    </div>
+  );
+}
+```
+
+- **`key={wf.formKey}`** starts a new form for each step. The same step with an error keeps
+  its key, and what the user typed.
+- **`useWfFocus()`** gives the ref for the element around the step, and keeps
+  [the focus](#keyboard-focus) as `<AsWfForm>` does.
+
+:::
+
 ## Custom fetch: auth headers, interceptors, status buses
+
+::: vue
 
 The `fetch` prop swaps the function used for every request. The most
 common reason: forward an Authorization header _and_ react to 401s
@@ -527,14 +800,43 @@ async function authedFetch(url: string, init?: RequestInit): Promise<Response> {
 <AsWfForm path="/api/wf" name="auth/login" :types="types" :fetch="authedFetch" />
 ```
 
+:::
+
+::: react
+
+The `fetch` option swaps the function used for every request. The most common
+reason: an Authorization header, and a page that reacts to a 401.
+
+```tsx
+import { AsWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+import { sessionEnded } from "./session";
+
+const types = createDefaultTypes();
+
+const authedFetch: typeof fetch = async (url, init) => {
+  const headers = new Headers(init?.headers);
+  const token = localStorage.getItem("token");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(url, { ...init, headers });
+  if (response.status === 401) sessionEnded();
+  return response;
+};
+
+export function Approve() {
+  return <AsWfForm path="/api/wf" name="orders/approve" types={types} fetch={authedFetch} />;
+}
+```
+
+:::
+
 A wrapper-friendly status bus typically wraps the global `fetch`
 once at app boot. The same wrapper passed here keeps the workflow
 client in sync with the rest of the app's HTTP behavior.
 
 ## Language
 
-`useWfForm` reads the locale `provideAsLocale` gives (`@atscript/vue-form`)
-and sends it as `Accept-Language` on every start, submit, action and resume —
+The workflow takes [the locale of the app](/guide/i18n) and sends it as `Accept-Language` on every start, submit, action and resume —
 unless `fetchOptions.headers` already sets an `Accept-Language` (any case;
 then the answer's `$i18n` texts are not merged — they are in the app's
 language, not the provided one). Without a provided locale no header is sent.
@@ -574,7 +876,63 @@ stop the server.
 
 The component also aborts on unmount.
 
+::: react
+
+## The address of the page
+
+A link in an email carries the token of a run. The server may renew that token
+as the run goes on, and the one of the link stops working. `persistToken: "session"`
+keeps the current one in this tab, so a reload goes on with the run. The link then
+has to leave the address, and only your router can do that:
+
+```tsx
+import { AsWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+import { useNavigate, useParams } from "react-router";
+
+const types = createDefaultTypes();
+
+/** The page of `/invite/:token?`. */
+export function AcceptInvite() {
+  const navigate = useNavigate();
+  const { token } = useParams();
+  return (
+    <AsWfForm
+      path="/api/wf"
+      name="users/invite"
+      types={types}
+      initialToken={token}
+      persistToken="session"
+      // The path has the token of the link in it, so the run needs a name of its own.
+      persistTokenKey="invite"
+      onLinkUsed={() => navigate("/invite", { replace: true })}
+      onFinished={() => navigate("/", { replace: true })}
+    />
+  );
+}
+```
+
+- **`persistTokenKey`** is needed when the token is a part of the path. Without it
+  the key is the path, and the path without the token is another one. For a token
+  in the query (`?wfs=…`) the default is fine.
+- **`onLinkUsed`** is called once, when the server has answered the link and the run
+  is saved. Replace the address, don't push a new one: the link must not stay in
+  the history.
+- **One route for both addresses.** `/invite/:token?` keeps the component on the
+  page when the token leaves the path. With two routes the page is mounted again
+  and goes on from the saved run, which costs another request.
+- **Other routers** work the same way: with Next.js `useRouter().replace("/invite")`
+  from `next/navigation`.
+
+While developing, the console says when one of the two is missing. What is stored,
+and when a saved run gives way to a link:
+[Keeping the current token across reloads](/workflows/outlets-resume#keeping-the-current-token-across-reloads).
+
+:::
+
 ## SSR
+
+::: vue
 
 `<AsWfForm>` calls `start(input)` from `onMounted` by default, which `fetch`es `path` to retrieve the first form schema. Under SSR (`createSSRApp`) `onMounted` runs at hydration time on the client — but if a parent mounts a child `<AsWfForm>` during server rendering (e.g. inside a `<Suspense>` boundary that awaits child effects), the `fetch` fires in Node and either crashes (no `globalThis.fetch` polyfill) or hits your own server from itself.
 
@@ -601,10 +959,31 @@ export function useHydrated() {
 
 The `<AsForm>` shell itself is SSR-safe — it has nothing to render until `formDef` is populated, so the only concern is the auto-`fetch` on mount. `useWfForm()` direct callers get the same `autoStart: false` knob.
 
+:::
+
+::: react
+
+A workflow starts in the browser only. The server renders nothing in its
+place and sends no request; the first step comes after hydration. The component is
+a client component: in Next.js, use it in a file with `"use client"`.
+
+:::
+
 ## Reference
+
+::: vue
 
 - Component: [`AsWfForm`](/api/vue-wf#component-aswfform)
 - Composable: [`useWfForm`](/api/vue-wf#composable-usewfform)
+
+:::
+
+::: react
+
+- Component: [`AsWfForm`](/api/react-wf#aswfform)
+- Hook: [`useWfForm`](/api/react-wf#usewfform-options)
+
+:::
 
 ## Where to go next
 

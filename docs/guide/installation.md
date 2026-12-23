@@ -1,8 +1,10 @@
 ---
 outline: deep
+framework: vue
+counterpart: /guide/installation-react
 ---
 
-# Installation
+# Installation with Vue
 
 A full reference for wiring atscript-ui into a Vue 3 + Vite project. The [Quick Start](./quick-start) gets you running in ten minutes; this page covers every knob.
 
@@ -201,7 +203,7 @@ Skip it entirely — don't install the package, don't call the function — if y
 
 The components ship with English texts for their built-in affordances ("Add item", "Clear filters", "Yes" / "No", workflow error messages). Provide the user's locale at the root of your app:
 
-```vue
+```vue fragment
 <!-- App.vue -->
 <script setup lang="ts">
 import { provideAsLocale } from "@atscript/vue-form";

@@ -4,7 +4,7 @@ A moost server with a translator serves workflow forms in the user's language:
 labels, placeholders, validation messages, finish screens and the built-in UI
 texts the browser shows. The browser only says which language it wants
 (`Accept-Language`, sent by `<AsWfForm>` from
-[`provideAsLocale`](/guide/i18n)).
+[the locale of the app](/guide/i18n)).
 
 ```ts
 // server: main.ts
@@ -111,7 +111,7 @@ hold. Error messages and finish texts are still translated per request.
 
 ## See also
 
-- [Language & Translations](/guide/i18n): the client side, `provideAsLocale`.
+- [Language & Translations](/guide/i18n): the client side.
 - [@atscript/moost-wf reference](/api/moost-wf): `serializeFormSchema`,
   `useAtscriptWf`, `finishWf`.
 - [Finish Screens](/workflows/finish-screens).

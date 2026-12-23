@@ -1,0 +1,124 @@
+---
+outline: deep
+framework: react
+---
+
+# React: What Stays the Same Between Renders
+
+A component runs again at every render, and an object written in its body is a new one each time. A form
+holds on to a few objects: hand it the same ones. Most of it comes for free with `useAsFormDef`; this page
+is the full list.
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { Contact } from "./contact.as";
+
+// Outside of the component: one map for the whole app.
+const types = createDefaultTypes();
+
+export function ContactForm({ save }: { save: (contact: Contact) => void }) {
+  // The same `def` and `formData` at every render.
+  const { def, formData } = useAsFormDef(Contact);
+  return <AsForm def={def} formData={formData} types={types} onSubmit={(data) => save(data)} />;
+}
+```
+
+## The list
+
+| What                                        | Keep it the same with                                 | Otherwise                                                        |
+| ------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------- |
+| `def`, `formData`                           | `useAsFormDef(type)`                                  | the form starts over at every render, and what was typed is lost |
+| `types`, `components`                       | a constant outside of the component                   | every field renders again                                        |
+| the components in these maps                | functions at the top level of a file                  | the field is taken off the page and put back: the focus is lost  |
+| `errors` (the answer of the server)         | `useState`                                            | an error comes back that the user has dealt with                 |
+| `translate` of `<AsLocaleProvider>`         | a function outside of the component, or `useCallback` | every text is read again                                         |
+| `clientFactory`, `sections`, `trackChanges` | read once, when the form starts                       | a later value has no effect                                      |
+
+While developing, the console says so when `def`, `formData`, `errors` or `translate` is another one at
+every render.
+
+These may be new every time:
+
+- **Callbacks** (`onSubmit`, `onChange`, …). The form calls the one of the last render. You need no
+  `useCallback`.
+- **`value` of `useAsFormDef`**. It is compared by its content: `value={{ name }}` is fine.
+- **`formContext`**. What the fields read from it is compared.
+- **`renderFooter` and the other `render…` props**.
+
+## Data from the server
+
+`useAsFormDef` takes the record as `value` and makes a copy, so the form never changes your state. Data
+with other content that comes later replaces what the form holds: that is how a form follows a reload.
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { Contact } from "./contact.as";
+
+const types = createDefaultTypes();
+
+export function EditContact({ contact, save }: { contact: Contact; save: (c: Contact) => void }) {
+  const { def, formData } = useAsFormDef(Contact, { value: contact, mode: "edit" });
+  return <AsForm def={def} formData={formData} types={types} onSubmit={(data) => save(data)} />;
+}
+```
+
+It also replaces what the user has typed since. For another record, let React start a new form:
+`<EditContact key={contact.id} contact={contact} />`. To take over a newer version and keep the edits of
+the user, use [`rebaseOnto`](/forms/change-tracking).
+
+The form edits its container in place, `formData.value`. So it is not state of React, and frozen state of
+Redux or Immer cannot take its place: `useAsFormDef` makes a copy of it.
+
+## Reading the form while rendering
+
+`useAsForm` returns a handle with functions for events: `form.submit()`, `form.reset()`. The handle never
+changes, so it does not make a component render. What a component shows comes from `useAsFormState`, which
+renders again when that value changes:
+
+```tsx
+import {
+  AsForm,
+  createDefaultTypes,
+  useAsForm,
+  useAsFormDef,
+  useAsFormState,
+} from "@atscript/react-form";
+import { Contact } from "./contact.as";
+
+const types = createDefaultTypes();
+
+export function ContactPage() {
+  const { def, formData } = useAsFormDef(Contact);
+  const form = useAsForm({ def, formData, trackChanges: true });
+  const isDirty = useAsFormState((state) => state.isDirty, form);
+  return (
+    <>
+      <button type="button" disabled={!isDirty} onClick={() => form.revert()}>
+        Undo
+      </button>
+      <AsForm form={form} types={types} />
+    </>
+  );
+}
+```
+
+With a function, only that value counts. Without one, `useAsFormState()` gives the whole state and the
+component renders at every change of it.
+
+## React Compiler
+
+Your components can be compiled. The rule above matters more then: the compiler keeps the result of a call
+whose arguments did not change, so `form.getChanges()` in the body of a component would show the first
+answer for good. `useAsFormState` is a hook and is not affected.
+
+## Strict Mode
+
+`<StrictMode>` mounts every component twice while developing. A form keeps its data, its open sections and
+its errors, and a workflow is started once.
+
+## See also
+
+- [`useAsFormDef`](/api/react-form#useasformdef-type-options), [`useAsForm`](/api/react-form#useasform-options),
+  [`useAsFormState`](/api/react-form#useasformstate-select-form)
+- [Your own UI](/forms/own-ui-react)
+- [Next.js](./nextjs): what a server component can hand to a form.

@@ -4,31 +4,33 @@ Every aspect of how a field renders is replaceable. Pick the smallest hammer
 that fits — atscript-ui exposes four layered override mechanisms, from a
 one-line global swap to a fully custom field render.
 
-| Level | Scope                      | Use when                                              |
-| ----- | -------------------------- | ----------------------------------------------------- |
-| 1     | Global type swap           | Every field of a given type should use your component |
-| 2     | Per-field named component  | One specific field needs a different widget           |
-| 3     | Wrap with `AsFieldShell`   | Custom control, standard label/error chrome           |
-| 4     | Full `AsForm` default slot | Take over the entire field-rendering loop             |
+| Level | Scope                     | Use when                                              |
+| ----- | ------------------------- | ----------------------------------------------------- |
+| 1     | Global type swap          | Every field of a given type should use your component |
+| 2     | Per-field named component | One specific field needs a different widget           |
+| 3     | Wrap with `AsFieldShell`  | Custom control, standard label/error chrome           |
+| 4     | A form root of your own   | Take over the entire field-rendering loop             |
 
 Mix as needed: a global swap for `text` plus a single per-field `'colorSwatch'`
 override is normal.
 
 ## Level 1 — Global type swap
 
-Pass a `:types` map to `<AsForm>`. The map's keys are the **built-in field
+Pass a `types` map to `<AsForm>`. The map's keys are the **built-in field
 type ids** resolved by `<AsField>`:
 `text`, `password`, `textarea`, `number`, `decimal`, `select`, `radio`,
 `checkbox`, `multiselect`, `paragraph`, `action`, `object`, `array`,
 `union`, `tuple`, `ref`, `date`, `datetime`, `time`.
 
+::: vue
+
 ```vue
 <script setup lang="ts">
 import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
-import { ContactForm } from "./ContactForm.as";
+import { Contact } from "./contact.as";
 import GrowingTextarea from "@/components/GrowingTextarea.vue";
 
-const { def, formData } = createAsFormDef(ContactForm);
+const { def, formData } = createAsFormDef(Contact);
 
 const types = {
   ...createDefaultTypes(),
@@ -41,12 +43,30 @@ const types = {
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { Contact } from "./contact.as";
+import { GrowingTextarea } from "./growing-textarea";
+
+const types = { ...createDefaultTypes(), text: GrowingTextarea };
+
+export function ContactForm() {
+  const { def, formData } = useAsFormDef(Contact);
+  return <AsForm def={def} formData={formData} types={types} />;
+}
+```
+
+:::
+
 Every `string` field on the form now renders with `GrowingTextarea`. Other
 types are untouched.
 
 `createDefaultTypes()` returns a freshly-built map of the built-in defaults
-(`AsInput`, `AsSelect`, …). Always spread it — the map shape is required by
-`TAsTypeComponents`.
+(`AsInput`, `AsSelect`, …). Spread it, so that every type keeps a component.
 
 To **flip one specific field** to a different built-in renderer without
 replacing the whole types map, use `@ui.form.type` (or the cross-cutting
@@ -69,7 +89,7 @@ components, third-party pickers — jump to Level 2.
 ## Level 2 — Per-field named component
 
 `@ui.form.component` is the dedicated mechanism for custom renderers. Tag the
-field with a name, then register that name in the `:components` map:
+field with a name, then register that name in the `components` map:
 
 ```atscript
 @meta.label 'Rating'
@@ -86,7 +106,9 @@ brandColor: string
 tags: string[]
 ```
 
-```vue
+::: vue
+
+```vue fragment
 <script setup lang="ts">
 import { StarRating, ColorSwatch, TagInput } from "@/components/custom";
 
@@ -102,6 +124,20 @@ const components = {
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx fragment
+import { ColorSwatch, StarRating, TagInput } from "./custom";
+
+const components = { stars: StarRating, "color-swatch": ColorSwatch, "tag-input": TagInput };
+
+<AsForm def={def} formData={formData} types={types} components={components} />;
+```
+
+:::
+
 `<AsField>`, a union's active variant and a table cell resolve their component
 in one order — [`resolveComponent`](/api/ui#misc-utilities):
 `@ui.form.component 'name'` in `components`, else `@ui.form.type 'name'` (a
@@ -110,8 +146,8 @@ name is on the field's def (`FormFieldDef.component`): a renderer
 of your own calls `resolveComponent(field, { components, types })`.
 
 :::tip Convention
-The `:types` map is reserved for **built-in renderer ids**. Custom
-components always go through `@ui.form.component` + the `:components` map.
+The `types` map is reserved for **built-in renderer ids**. Custom
+components always go through `@ui.form.component` + the `components` map.
 The same rule applies to `@ui.type` / `@ui.table.type` — built-ins only.
 :::
 
@@ -120,8 +156,11 @@ The same rule applies to `@ui.type` / `@ui.table.type` — built-ins only.
 When you want a custom control but the standard label / description / error /
 optional-toggle chrome should stay consistent with the rest of the form,
 compose your widget inside `<AsFieldShell>`. The shell is the same wrapper the
-built-in defaults use; it consumes the full `TAsComponentProps` contract via
-`v-bind="$props"` and exposes a `default` slot with the resolved `inputId`.
+built-in defaults use, and it takes the props of the field as they are.
+
+::: vue
+
+It exposes a `default` slot with the resolved `inputId`:
 
 ```vue
 <script setup lang="ts">
@@ -157,6 +196,45 @@ function pick(hex: string): void {
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsFieldShell, useAsGroupUse, type TAsComponentProps } from "@atscript/react-form";
+
+const PALETTE = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#0ea5e9"];
+
+export function ColorSwatch(props: TAsComponentProps<string>) {
+  const { value, onChange, onBlur, inputId, disabled } = props;
+  return (
+    <AsFieldShell {...props}>
+      <div
+        {...useAsGroupUse(onBlur)}
+        role="radiogroup"
+        aria-label={props.label || props.name}
+        aria-describedby={props.ariaDescribedBy}
+      >
+        {PALETTE.map((color, index) => (
+          <button
+            key={color}
+            id={index === 0 ? inputId : undefined}
+            type="button"
+            role="radio"
+            aria-checked={value === color}
+            style={{ backgroundColor: color }}
+            disabled={disabled}
+            onClick={() => onChange(color)}
+          />
+        ))}
+      </div>
+    </AsFieldShell>
+  );
+}
+```
+
+:::
+
 What you get for free by wrapping with `AsFieldShell`:
 
 - Label (`@meta.label` / `@ui.form.fn.label`)
@@ -167,6 +245,8 @@ What you get for free by wrapping with `AsFieldShell`:
   unset × of a technical optional field (`optionalMode`)
 - `aria-describedby` wiring via `errorId` / `descId` / `statusId`
 - The `data-dirty` change-tracking hook and its screen-reader status node
+
+::: vue
 
 ### `AsFieldShell` slots
 
@@ -187,154 +267,51 @@ always, except for an unset optional field in the
 [technical mode](/forms/validation#optional-fields), which shows its "Not
 set" placeholder instead.
 
+:::
+
+::: react
+
+### Parts of `AsFieldShell`
+
+| Prop           | What it does                                                             |
+| -------------- | ------------------------------------------------------------------------ |
+| `children`     | Your control                                                             |
+| `renderHeader` | Instead of the label; gets `isDirty`, `statusId`, `error`, `hint`        |
+| `renderStatus` | Instead of the error, the hint and the dirty announcement; gets the same |
+| `afterInput`   | Below the control                                                        |
+| `chromeless`   | Leaves out the label, the description, the unset button and "Not set"    |
+
+Without `renderStatus`, the footer shows the error or the hint, and a visually hidden
+"Modified" text for a changed field: see
+[Change tracking](/forms/change-tracking#announcing-it-to-screen-readers).
+
+:::
+
 A technical optional field the user just emptied keeps your control on screen
-while focus is inside the `default` slot's row; meanwhile `optionalEnabled`
-on `header` stays `true` and `isDirty` on `header` / `status` does not turn
+while focus is inside its row; meanwhile `isDirty` does not turn
 off. The "Not set" placeholder shows once focus leaves — see
 [Technical mode](/forms/validation#technical-mode-the-tri-state).
 
-`ColorSwatch.vue`, `StarRating.vue`, `TagInput.vue`,
-`NumberStepper.vue`, and `GrowingTextarea.vue` are typical working
-examples of this pattern.
+Stars for a rating, a tag input, a number stepper or a textarea that grows
+are typical components of this kind.
 
-## Level 4 — Default slot of `AsForm`
+## Level 4 — A form root of your own
 
-The default slot of `<AsForm>` (well, technically the body content — the field
-loop is `<AsField :field="def.rootField" />` inside the form template) lets you
-take over rendering entirely. In practice this means: don't use the default
-slot. Instead, build your own root component that calls `useAsForm()` directly
-and renders the field tree however you want.
+Write the `<form>` and its layout yourself, with our fields in it or with none:
 
-```vue
-<script setup lang="ts">
-import { useAsForm, AsField } from "@atscript/vue-form";
-import { getFieldMeta, META_LABEL } from "@atscript/ui";
-import { computed } from "vue";
+::: vue
 
-const props = defineProps<{ def; formData; types }>();
+[Your Own UI with Vue](/forms/own-ui).
 
-const form = useAsForm({
-  def: () => props.def,
-  formData: () => props.formData,
-  types: () => props.types,
-});
+:::
 
-// Resolve the root form title from the type's `@meta.label`.
-const title = computed(() => getFieldMeta(props.def.type, META_LABEL) as string | undefined);
-</script>
+::: react
 
-<template>
-  <form @submit.prevent="form.onSubmit">
-    <MyCustomHeader :title="title" />
-    <AsField
-      v-for="field in def.fields"
-      :key="`${form.remountKey.value}:${field.path}`"
-      :field="field"
-    />
-    <MySubmitFooter :disabled="form.submitDisabled.value">
-      {{ form.submitText.value }}
-    </MySubmitFooter>
-  </form>
-</template>
-```
+[Your Own UI with React](/forms/own-ui-react).
 
-`def.fields` is the flat list of root-level child fields; for the
-header label you can also render `<AsField :field="def.rootField" />`
-and let `AsForm`'s default chrome resolve the title for you.
+:::
 
-### Fields by name
-
-To put the fields where you want them, take each one by its name with
-[`fieldOf`](/api/ui#fieldof-def-path) instead of looping over `def.fields`:
-
-```vue
-<script setup lang="ts">
-import { AsField, createAsFormDef, createDefaultTypes, useAsForm } from "@atscript/vue-form";
-import { fieldOf } from "@atscript/ui";
-import { Contact } from "../forms/contact.as";
-
-const { def, formData } = createAsFormDef(Contact);
-const types = createDefaultTypes();
-const form = useAsForm({ def: () => def, formData: () => formData, types: () => types });
-</script>
-
-<template>
-  <form :key="form.remountKey.value" @submit.prevent="form.onSubmit">
-    <div class="names">
-      <AsField :field="fieldOf(def, 'firstName')" />
-      <AsField :field="fieldOf(def, 'lastName')" />
-    </div>
-    <AsField :field="fieldOf(def, 'email')" />
-    <button>Save</button>
-  </form>
-</template>
-```
-
-A misspelled name is a type error, and an error in the console that lists the
-form's fields. A field you leave out is still validated: its error blocks the
-submit, so show it (`@error`, or the form's own error) or leave out only fields
-that are optional.
-
-### Remounting the fields
-
-Bind `form.remountKey` into the fields' `key`, as above.
-`reset()` and `revert()` bump it so the fields mount afresh (with change tracking on, so
-does a data swap that lands another union variant). Without it, a union
-keeps showing the variant it had before the reset while its data holds
-another one, and a picker keeps its typed search.
-
-The remount also removes whatever element had focus inside the fields.
-`<AsForm>` then moves focus to the first field control (see
-[What `reset()` does](/forms/validation#what-reset-does)); `form.reset()`
-and `form.revert()` leave focus alone, because your root owns the DOM. To do the same,
-note `document.activeElement` before `await form.reset()` and, if it was
-inside your root and after `await nextTick()` is no longer in the document or
-is disabled (a Reset button bound to `isDirty`), focus your first field's
-control (a checkbox or radio counts).
-
-A root that freezes itself while busy — `inert` on its `<form>`, or a
-submit button disabled by `form.submitDisabled` — loses keyboard focus the
-same way. Pass the busy flag to `useAsForm` as `loading` (it disables the
-submit), bind `inert` and a template ref on the `<form>`, and call
-`useAsBusyFocus` with both to get [`<AsForm>`'s `loading` rule](#hide-props).
-The additions to the root above:
-
-```vue
-<script setup lang="ts">
-import { useAsBusyFocus, useAsForm } from "@atscript/vue-form";
-import { ref } from "vue";
-
-const props = defineProps<{ def; formData; types; loading?: boolean }>();
-
-const form = useAsForm({
-  // …def, formData, types as above
-  loading: () => props.loading,
-});
-
-const formEl = ref<HTMLFormElement>();
-useAsBusyFocus(
-  () => formEl.value,
-  () => props.loading,
-);
-</script>
-
-<template>
-  <form ref="formEl" :inert="loading" @submit.prevent="form.onSubmit">…</form>
-</template>
-```
-
-`form.onSubmit()` emits `submit` / `error` through `emits` and also returns
-the outcome, `{ ok: true, data }` or `{ ok: false, errors }` (see
-[The outcome of `submit()`](/forms/validation#the-outcome-of-submit)).
-A root that renders its own inputs with `useAsField()` and no `<AsField>` can
-leave `types` out. A root of your own renders the
-form-level banner too: `form.formError` and `form.hiddenErrors`, the errors of
-hidden fields (see
-[Errors of hidden fields](/forms/validation#errors-of-hidden-fields)).
-
-For lower-level access — replacing `<AsField>` itself with your own per-field
-component that calls `useAsField()` — see
-[Custom field components](/forms/custom-components).
+::: vue
 
 ## Slots & the `slotProps` bag
 
@@ -376,6 +353,71 @@ fields err. See [Errors of hidden fields](/forms/validation#errors-of-hidden-fie
 </template>
 ```
 
+:::
+
+::: react
+
+## Around the fields
+
+Short of a form root of your own, `<AsForm>` has a prop for each part around the
+fields. Each is a function that gets what the form shows and returns your markup.
+
+| Prop            | Gets besides the state | Renders                                    |
+| --------------- | ---------------------- | ------------------------------------------ |
+| `renderHeader`  |                        | At the top of the form                     |
+| `renderBefore`  |                        | Before the fields                          |
+| `renderAfter`   |                        | After the fields                           |
+| `renderError`   | `message`, `dismiss`   | Instead of the error banner                |
+| `renderSubmit`  | `text`                 | Instead of the submit button               |
+| `renderFooter`  |                        | At the bottom of the form                  |
+| `renderLoading` |                        | Instead of the spinner over a loading form |
+
+The state is what [`useAsFormState`](/api/react-form#useasformstate-select-form)
+returns (title, data, errors, `disabled`, `isDirty`, …), with `submit`, `action`,
+`reset`, `revert` and the `form` itself.
+
+`renderError` is called while the form has an error of its own (`message`) or
+errors of hidden fields (`hiddenErrors`); `message` is `undefined` when there are
+only hidden ones. See [Errors of hidden fields](/forms/validation#errors-of-hidden-fields).
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { Contact } from "./contact.as";
+
+const types = createDefaultTypes();
+
+export function ContactForm() {
+  const { def, formData } = useAsFormDef(Contact);
+  return (
+    <AsForm
+      def={def}
+      formData={formData}
+      types={types}
+      hideRootTitle
+      renderHeader={({ title, description }) => (
+        <>
+          <h2 className="as-form-title">{title}</h2>
+          {description && <p className="as-form-description">{description}</p>}
+        </>
+      )}
+      renderSubmit={({ text, disabled, reset }) => (
+        <>
+          <button type="button" onClick={() => reset()}>
+            Clear
+          </button>
+          <button disabled={disabled}>{text}</button>
+        </>
+      )}
+    />
+  );
+}
+```
+
+These functions are called while the form renders, so they may be written in
+place; hooks belong in a component, which the function can return.
+
+:::
+
 ### Hide props
 
 Three booleans on `<AsForm>` control the default chrome:
@@ -383,8 +425,8 @@ Three booleans on `<AsForm>` control the default chrome:
 - **`hideRootTitle`** — suppress the root field's title (use when the host
   chrome already shows the form's `@meta.label`, e.g. a dialog header) — this
   hides the title only; the field's `@meta.description` still renders. There is
-  no built-in switch to hide both; render your own header via the `form.header`
-  slot if you need full control.
+  no built-in switch to hide both; render your own header if you need full
+  control.
 - **`hideSubmit`** — suppress the default submit button (use when the host owns
   the submit affordance).
 - **`loading`** — freeze the form: the body becomes `inert` and a loading
@@ -401,6 +443,8 @@ Three booleans on `<AsForm>` control the default chrome:
   Focus that was outside the form when loading started, or that moved
   elsewhere meanwhile, is never pulled into the form.
 
+:::: vue
+
 ::: warning Empty slot ≠ hidden
 Vue 3 treats an empty `<template #form.submit />` as **"slot provided"**, which
 suppresses the default button's fallback content but still renders the slot
@@ -408,11 +452,13 @@ wrapper. To actually drop the default submit button, use the `hideSubmit` prop �
 not an empty slot.
 :::
 
+::::
+
 ### Restyling the chrome
 
 To restyle (not replace) the header, footer, submit, or error banner, override
 their `as-*` shortcuts — `as-form-title`, `as-form-description`, `as-submit-btn`,
-`as-form-error` — instead of writing a slot. See
+`as-form-error` — instead of writing your own. See
 [Overriding a built-in `as-*` shortcut](/styling/shortcuts#overriding-a-built-in-as-shortcut).
 
 ## Worked example — combining levels
@@ -423,7 +469,7 @@ mechanisms.
 **Section A** uses Level 1 — every `string` field on the form picks up
 `GrowingTextarea` via the types map:
 
-```typescript
+```ts
 const typesA = { ...createDefaultTypes(), text: GrowingTextarea };
 ```
 
@@ -432,7 +478,7 @@ renderer via `@ui.form.type`; the rest are `@ui.form.component '<name>'`
 widget swaps routed through the components map. `displayName: string` has no
 annotation and falls back to the default `text` renderer:
 
-```typescript
+```ts
 const componentsB = {
   stepper: NumberStepper,
   stars: StarRating,
@@ -446,10 +492,10 @@ const componentsB = {
 
 ## Picking between `@ui.form.type` and `@ui.form.component`
 
-| Annotation           | Looks up in   | Value space                               |
-| -------------------- | ------------- | ----------------------------------------- |
-| `@ui.form.type`      | `:types`      | Built-in ids only (`text`, `textarea`, …) |
-| `@ui.form.component` | `:components` | Any custom name you register              |
+| Annotation           | Looks up in  | Value space                               |
+| -------------------- | ------------ | ----------------------------------------- |
+| `@ui.form.type`      | `types`      | Built-in ids only (`text`, `textarea`, …) |
+| `@ui.form.component` | `components` | Any custom name you register              |
 
 Rule of thumb:
 
@@ -461,13 +507,24 @@ Rule of thumb:
   address card.
 
 The runtime resolver itself is open-ended — you _can_ stuff a custom name
-into `@ui.form.type` and it will be looked up in `:types`. Reserving the
+into `@ui.form.type` and it will be looked up in `types`. Reserving the
 types map for built-ins is the convention: schemas read more predictably and
 a future cleanup of unused custom entries is less likely to accidentally
 unhook a field.
 
 ## Next steps
 
+::: vue
+
 - [Custom field components](/forms/custom-components) — the `TAsComponentProps` contract in detail
-- [Locale & currency](/forms/locale) — common composables for custom date/decimal widgets
+
+:::
+
+::: react
+
+- [Custom field components](/forms/custom-components-react) — the `TAsComponentProps` contract in detail
+
+:::
+
+- [Locale & currency](/forms/locale) — how dates and amounts are written
 - [Validation](/forms/validation) — how errors reach your custom widget

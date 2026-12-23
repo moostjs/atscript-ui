@@ -1,6 +1,6 @@
 # The as-\* Shortcut System
 
-Every visual rule in `@atscript/vue-form`, `@atscript/vue-table`, and `@atscript/vue-wf` lives in a single shortcut tree shipped by `@atscript/ui-styles` ([reference](/api/ui-styles#shortcuts)). Components emit `as-*` class names; the shortcuts turn those into vunor-primitive compositions. Once you know the tree, theming and per-state tweaks happen in one place instead of scattered across your stylesheet.
+Every visual rule of our components lives in a single shortcut tree shipped by `@atscript/ui-styles` ([reference](/api/ui-styles#shortcuts)). Components emit `as-*` class names; the shortcuts turn those into vunor-primitive compositions. Once you know the tree, theming and per-state tweaks happen in one place instead of scattered across your stylesheet.
 
 ## Naming convention
 
@@ -38,7 +38,7 @@ Shortcuts are split into five logical groups. They merge into `allShortcuts` (wh
 | `formShortcuts`   | Form chrome: `as-form*`, `as-field*`, `as-default-field`, `as-checkbox-radio*`, `as-array*`, `as-object*`, `as-collapsible*`, `as-decimal-number*`, `as-dropdown*`, `as-ref*`, `as-action*`, `as-no-data*` (the "Not set" placeholder), `as-form-grid*`.                                       |
 | `tableShortcuts`  | Table chrome: `as-table*`, `as-cell-*`, `as-column-menu*`, `as-filter-dialog*`, `as-config-dialog*`, `as-filter-field*`, `as-fpill*`, `as-orderable-list*`, `as-preset-picker*`, `as-window-table*`, `as-window-skeleton*`, `as-row-actions*`, `as-sorter*`, `as-page*`, `as-confirm-dialog*`. |
 | `wfShortcuts`     | Workflow form chrome: `as-wf-form*`.                                                                                                                                                                                                                                                           |
-| `aoothShortcuts`  | Aooth auth-flow field chrome (`@atscript/vue-aooth`): `as-consent-array*`, `as-copy*`, `as-password-rules*`, `as-qr-code*`, `as-sso-provider*`.                                                                                                                                                |
+| `aoothShortcuts`  | Aooth auth-flow field chrome ([Aooth components](/forms/aooth-components)): `as-consent-array*`, `as-copy*`, `as-password-rules*`, `as-qr-code*`, `as-sso-provider*`.                                                                                                                          |
 
 Import them directly when you only need one:
 
@@ -202,7 +202,7 @@ Three levers, smallest first:
 | -------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------- |
 | Brand colors, radius, spacing, fingertip ladder                | `asPresetVunor({ palette, baseRadius, fingertip })` | [Theme & Palette](/styling/theme)             |
 | Restyle a specific `as-*` hook (weight, asterisk, one variant) | Shortcut override (this section)                    | here                                          |
-| Replace a field renderer entirely (custom widget)              | `:types` / `:components` prop map                   | [Forms — Customization](/forms/customization) |
+| Replace a field renderer entirely (custom widget)              | `types` / `components` map                          | [Forms — Customization](/forms/customization) |
 
 Theme tuning is the broadest brush — it repaints everything at once and needs no shortcut knowledge. Override a shortcut when the palette is right but one visual rule isn't. Swap a component when no amount of CSS gets you there and you need different markup.
 
@@ -247,7 +247,7 @@ overriding the shortcut at all:
 ```
 
 The dropdown is always additionally capped by `--reka-popper-available-width`,
-the space Reka measured to the viewport edge — raising `--as-dropdown-max-w`
+the space measured to the viewport edge — raising `--as-dropdown-max-w`
 can never push the panel off-screen.
 
 ## Composing with vunor primitives
@@ -389,10 +389,10 @@ Two pieces handle "which `as-*` classes ship in the consumer's CSS":
 - **`componentClasses`** — pre-computed `Record<kebab-name, string[]>` mapping each component (e.g. `as-form`, `as-filter-dialog`) to every class its template emits. Generated at our build time from the source.
 - **`helperAliases`** — pre-computed `Record<helperName, kebab-name[]>` for the default-bundle helpers (`createDefaultTypes`, `createDefaultControls`, `createDefaultCellTypes`). A call to `createDefaultControls()` in your code pulls in classes for every default it wires up.
 
-The custom extractor that `asPresetVunor()` registers walks your source for three signals:
+The custom extractor that `asPresetVunor()` registers walks your source for these signals:
 
-1. Subpath imports — `from "@atscript/vue-form/as-input"`.
-2. Barrel imports — `import { AsInput } from "@atscript/vue-form"`.
+1. Subpath imports — `from "@atscript/vue-form/as-input"` (`@atscript/react-form/as-input`).
+2. Imports by name — `import { AsInput } from "@atscript/vue-form"` (`@atscript/react-form`).
 3. Tags — `<AsInput>`, `<as-input>`.
 4. Helper calls — `createDefaultControls()`, `createDefaultTypes()`.
 

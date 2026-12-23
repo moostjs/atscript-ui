@@ -5,14 +5,14 @@ outline: deep
 # Field Types & the Type Map
 
 Every field rendered by `<AsForm>` is resolved against a **type map** —
-a record from string keys (the field's `type` / `customType`) to Vue
-components. The map is supplied as the `:types` prop. `createDefaultTypes()`
+a record from string keys (the field's `type` / `customType`) to
+components. The map is supplied as the `types` prop. `createDefaultTypes()`
 ships a complete set of unstyled defaults; you override entries to
 plug in your own design system.
 
 ## The default type map
 
-[`createDefaultTypes()`](/api/vue-form#createdefaulttypes) is a small factory that
+`createDefaultTypes()` is a small factory that
 returns a fresh map of every built-in type to a Tier-2 default
 component:
 
@@ -32,14 +32,14 @@ component:
 | `datetime`    | `AsDatetime`      | date + time picker                                              |
 | `time`        | `AsTime`          | time picker (`HH:MM` / `HH:MM:SS`)                              |
 | `paragraph`   | `AsParagraph`     | read-only paragraph — value from `@meta.default` / `fn.value`   |
-| `action`      | `AsAction`        | left-aligned link-styled button that emits `action` on the form |
+| `action`      | `AsAction`        | left-aligned link-styled button that runs an action of the form |
 | `object`      | `AsObject`        | nested object renderer (collapsible at depth)                   |
 | `array`       | `AsArray`         | dynamic +/− array of items                                      |
 | `union`       | `AsUnion`         | variant picker + dispatch to selected variant                   |
 | `tuple`       | `AsTuple`         | fixed-position positional list                                  |
 | `ref`         | `AsRef`           | searchable FK picker (driven by `@db.rel.FK` + `@db.http.path`) |
 
-All Tier-2 defaults are exported from `@atscript/vue-form` and can be
+All of them are exported from the form package and can be
 imported by name when you want to reuse one inside a custom renderer.
 An optional scalar field renders the same input as a required one; the
 "Not set" tri-state is the opt-in technical mode — see
@@ -52,9 +52,11 @@ field the database fills (`@db.default*`) is optional too — see
 `createDefaultTypes()` imports every default component, and the
 `@atscript/ui-styles` extractor then keeps every default's CSS. An app whose
 forms use a few field kinds can list just those: import each default by
-name (or from its `@atscript/vue-form/as-*` subpath) and build the map
+name (or from its `as-*` subpath) and build the map
 yourself. Only the imported components reach the bundle, and the extractor
 keeps only their CSS.
+
+::: vue
 
 ```ts
 import { AsInput, AsNumber, AsObject, AsSelect } from "@atscript/vue-form";
@@ -68,6 +70,25 @@ export const types: TAsTypeComponents = {
   select: AsSelect,
 };
 ```
+
+:::
+
+::: react
+
+```ts
+import { AsInput, AsNumber, AsObject, AsSelect } from "@atscript/react-form";
+import type { TAsTypeComponents } from "@atscript/react-form";
+
+export const types: TAsTypeComponents = {
+  object: AsObject, // always: renders the form's root
+  text: AsInput,
+  textarea: AsInput,
+  number: AsNumber,
+  select: AsSelect,
+};
+```
+
+:::
 
 Every key of `TAsTypeComponents` is optional. A field whose type has no
 entry renders a "No component for type" notice — add the entry, or use
@@ -159,12 +180,12 @@ sizes: string[]                             // explicit tag (same renderer)
 ```
 
 Value model is the array itself (`T[]`) — no wrapping, no positional
-sentinel. Swap the default `AsMultiSelect` through the `:types` map
+sentinel. Swap the default `AsMultiSelect` through the `types` map
 under the `multiselect` key.
 
 For **custom** renderers — anything outside the built-in id list — use
 `@ui.form.component` instead, with the name registered in the
-`:components` prop map. The `:types` map is reserved for built-ins.
+`components` map. The `types` map is reserved for built-ins.
 
 ## Free-entry arrays (tags)
 
@@ -189,7 +210,7 @@ synonyms: string[]
 Duplicates are refused when the array is `@expect.array.uniqueItems`;
 otherwise they are kept, as the type allows them. `number[]` items are
 stored as numbers. The `tags` key falls back to the `array` renderer in a
-`:types` map that has no `tags` entry. `'tags'` on a field that is not an
+`types` map that has no `tags` entry. `'tags'` on a field that is not an
 array is a compile error (and ignored at runtime).
 
 ## Component resolution
@@ -203,10 +224,10 @@ When `<AsField>` mounts it picks a component in this order:
 ```
 
 - `@ui.form.component` resolves a **named** component from the
-  `:components` prop map. Highest precedence — the dedicated mechanism
+  `components` map. Highest precedence — the dedicated mechanism
   for custom widgets.
 - `@ui.form.type` (and `@ui.type` on structured fields) resolves a
-  **built-in type entry** in the `:types` map. Use it to swap built-in
+  **built-in type entry** in the `types` map. Use it to swap built-in
   renderers, not to wire custom components.
 
 If no match is found, `<AsField>` renders a small in-place diagnostic
@@ -218,6 +239,8 @@ crashing the whole form.
 The most common customization: keep the entire default map but swap
 one entry for your design system's component.
 
+::: vue
+
 ```vue
 <script setup lang="ts">
 import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
@@ -226,6 +249,7 @@ import { BasicForm } from "../forms/BasicForm.as";
 
 const types = { ...createDefaultTypes(), text: MyInput, password: MyInput };
 const { def, formData } = createAsFormDef(BasicForm);
+const onSubmit = (data: BasicForm) => console.log(data);
 </script>
 
 <template>
@@ -239,11 +263,40 @@ in `<AsFieldShell>` is the fastest way to inherit the label /
 description / error chrome — see
 [Custom Components](/forms/custom-components).
 
+:::
+
+::: react
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { BasicForm } from "../forms/BasicForm.as";
+import { MyInput } from "./my-input";
+
+// Outside of the component: the same map at every render.
+const types = { ...createDefaultTypes(), text: MyInput, password: MyInput };
+
+export function MyForm() {
+  const { def, formData } = useAsFormDef(BasicForm);
+  return (
+    <AsForm def={def} formData={formData} types={types} onSubmit={(data) => console.log(data)} />
+  );
+}
+```
+
+`MyInput` is a React component with the props `TAsComponentProps` (value,
+onChange, label, error, ...). Wrapping it in `<AsFieldShell>` is the
+fastest way to get the label, the description and the error — see
+[Custom Components](/forms/custom-components-react).
+
+:::
+
 ## Wiring a custom component
 
 When you have a one-off custom field (an RGB color picker, a chip
 selector, a map widget), give it a name and register it in the
-`:components` prop map. Tag the field with `@ui.form.component`:
+`components` map. Tag the field with `@ui.form.component`:
+
+::: vue
 
 ```ts
 import RgbPicker from "./RgbPicker.vue";
@@ -252,6 +305,18 @@ const components = {
   "rgb-picker": RgbPicker,
 };
 ```
+
+:::
+
+::: react
+
+```ts
+import { RgbPicker } from "./rgb-picker";
+
+const components = { "rgb-picker": RgbPicker };
+```
+
+:::
 
 ```atscript
 @meta.label 'Brand color'
@@ -264,17 +329,17 @@ The structural type stays `tuple`, so removing the
 
 `@ui.form.component` is the dedicated mechanism for custom renderers
 and the highest-precedence resolution path. It ignores the type map
-entirely — the same custom name will not be looked up in `:types`,
+entirely — the same custom name will not be looked up in `types`,
 which keeps the two maps cleanly separated.
 
 :::tip Convention
 
-- `:types` map — built-in renderer ids only (`text`, `textarea`, `date`, …).
+- `types` map — built-in renderer ids only (`text`, `textarea`, `date`, …).
   Touched by `@ui.form.type` / `@ui.type`.
-- `:components` map — your custom renderers. Touched by `@ui.form.component`.
+- `components` map — your custom renderers. Touched by `@ui.form.component`.
 
-Don't mix the two: don't put custom components in `:types`, and don't
-duplicate built-in renderers in `:components`. The runtime allows it,
+Don't mix the two: don't put custom components in `types`, and don't
+duplicate built-in renderers in `components`. The runtime allows it,
 but the convention keeps schemas predictable.
 :::
 
@@ -293,7 +358,7 @@ but the convention keeps schemas predictable.
 | `AsDatetime`    | date + time                                                              |
 | `AsTime`        | time-only                                                                |
 | `AsParagraph`   | read-only displayed text (no input)                                      |
-| `AsAction`      | form-embedded button (fires `action` event)                              |
+| `AsAction`      | form-embedded button that runs an action of the form                     |
 | `AsObject`      | nested record fields                                                     |
 | `AsArray`       | dynamic-length lists                                                     |
 | `AsUnion`       | discriminated unions / "pick one of N shapes"                            |
@@ -307,5 +372,5 @@ but the convention keeps schemas predictable.
   into every type.
 - [Customization](/forms/customization) — bigger-picture overrides,
   per-form `clientFactory`, theme integration.
-- [Custom Components](/forms/custom-components) — building a Tier-2
-  swap target from scratch.
+- [Custom Components](/forms/custom-components) — building one
+  from scratch.

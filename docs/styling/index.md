@@ -1,6 +1,6 @@
 # Styling
 
-`@atscript/ui-styles` is the styling layer that powers every `@atscript/vue-*` package. It ships a UnoCSS preset, a Vite component resolver, a tree of `as-*` shortcut classes, baked icons, and pre-built CSS bundles. Forms, tables, and workflow forms all emit `as-*` class names and inherit the same theme from a single source of truth.
+`@atscript/ui-styles` is the styling layer that powers every `@atscript/vue-*` and `@atscript/react-*` package: the components of both have the same classes. It ships a UnoCSS preset, a tree of `as-*` shortcut classes, baked icons, and pre-built CSS bundles. Forms, tables, and workflow forms all emit `as-*` class names and inherit the same theme from a single source of truth.
 
 ## How styling is layered
 
@@ -37,7 +37,7 @@ The bundle ships every shortcut for every package, baked against the default vun
 
 ## The `as-*` shortcut model
 
-Components in `vue-form`, `vue-table`, and `vue-wf` render only `as-*` class names on their elements. The rules behind those classes live in `@atscript/ui-styles/src/shortcuts/{form,table,wf,common}/` and are composed from vunor primitives.
+Our components render only `as-*` class names on their elements. The rules behind those classes come from `@atscript/ui-styles` and are composed from vunor primitives.
 
 You have two ways to customize the look:
 
@@ -53,7 +53,7 @@ The first-class customization vectors are:
 
 ## Next steps
 
-- [Installation](/styling/installation) — wire UnoCSS, the resolver, and CSS into a Vite app.
+- [Installation](/styling/installation) — wire UnoCSS and the CSS into a Vite app.
 - [Theme & Palette](/styling/theme) — set brand colors, radius, and dark mode.
 - [Icons](/styling/icons) — swap baked icons, add brand glyphs.
 - [The as-\* Shortcut System](/styling/shortcuts) — extend or compose shortcuts.

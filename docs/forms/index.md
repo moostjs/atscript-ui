@@ -4,7 +4,7 @@ outline: deep
 
 # Forms
 
-`@atscript/vue-form` renders Vue 3 forms directly from an annotated `.as`
+`@atscript/vue-form` and `@atscript/react-form` render forms directly from an annotated `.as`
 type. You write the type once — labels, defaults, validation, layout,
 field components and submit text all flow from the same source of truth.
 No render boilerplate, no field-by-field wiring, no schema duplication
@@ -22,43 +22,87 @@ The pipeline is three short steps:
 1. **`.as` type.** A normal atscript interface decorated with `@meta.*`,
    `@expect.*`, `@ui.form.*` and optionally `@ui.form.fn.*` (dynamic).
    See [atscript.dev](https://atscript.dev) for the language; see
-   [Annotations](/forms/annotations) for everything vue-form reads.
+   [Annotations](/forms/annotations) for everything a form reads.
 
-2. **`createAsFormDef(MyType)`.** A one-liner that parses the type into
-   a framework-agnostic `FormDef` (from `@atscript/ui`) and returns a
-   reactive `formData` container shaped as `{ value: domainData }`.
+2. **The form definition.** One call parses the type into a
+   framework-agnostic `FormDef` and makes the data of the form, a container
+   shaped as `{ value: domainData }`.
 
-3. **`<AsForm :def :form-data :types @submit>`.** The Tier-1 component.
-   It walks the FormDef and dispatches each field to a Vue component
-   from the `types` map (defaults + your overrides).
+3. **`<AsForm>`.** It walks the FormDef and renders each field with a
+   component from the `types` map (defaults + your overrides).
 
-## Component tiers
+::: vue
 
-Every component in `vue-form` lives in one of three tiers (see
-`CLAUDE.md`):
+```vue
+<script setup lang="ts">
+import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
+import { BasicForm } from "./BasicForm.as";
 
-- **Tier 1 — Primary.** What users tag in templates: `AsForm`,
-  `AsField`, `AsIterator`, and `AsCollapsible` (the auto-resolved
-  section-chrome component for custom layouts). Auto-resolved by
-  `AsResolver()`.
-- **Tier 2 — Defaults.** Swappable via `:types` or `:components`:
-  `AsInput`, `AsNumber`, `AsDecimal`, `AsSelect`, `AsRadio`,
-  `AsCheckbox`, `AsDate`, `AsDatetime`, `AsTime`, `AsParagraph`,
-  `AsAction`, `AsObject`, `AsArray`, `AsUnion`, `AsTuple`, `AsRef`,
-  `AsFieldShell`. Importable from `@atscript/vue-form`, not
-  auto-imported.
-- **Tier 3 — Internals.** Composition helpers. Not exported.
+const types = createDefaultTypes();
+const { def, formData } = createAsFormDef(BasicForm);
+const save = (data: BasicForm) => console.log(data);
+</script>
 
-You will spend most of your time in Tier 1 + annotations. Reach for
-Tier 2 when you want to replace a default renderer; reach for the
-`types` map when you want to register a brand-new field type.
+<template>
+  <AsForm :def="def" :form-data="formData" :types="types" @submit="save" />
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { BasicForm } from "./BasicForm.as";
+
+const types = createDefaultTypes();
+
+export function MyForm() {
+  const { def, formData } = useAsFormDef(BasicForm);
+  return (
+    <AsForm def={def} formData={formData} types={types} onSubmit={(data) => console.log(data)} />
+  );
+}
+```
+
+:::
+
+## The components
+
+- **Primary**, the ones you write as tags: `AsForm`, `AsField`, `AsIterator`,
+  and `AsCollapsible` for sections of a layout of your own.
+- **Defaults**, one for each kind of field, which you can replace through the
+  `types` and `components` maps: `AsInput`, `AsNumber`, `AsDecimal`,
+  `AsSelect`, `AsMultiSelect`, `AsRadio`, `AsCheckbox`, `AsDate`,
+  `AsDatetime`, `AsTime`, `AsParagraph`, `AsAction`, `AsObject`, `AsArray`,
+  `AsUnion`, `AsTuple`, `AsRef`, and `AsFieldShell`, the frame around them.
+
+::: vue
+
+The primary ones are imported by themselves with `AsResolver()`; the defaults are
+always explicit imports from `@atscript/vue-form`.
+
+:::
+
+::: react
+
+Below the components are the hooks they are made of, all of them public:
+`useAsForm`, `useAsField` and the rest. With these alone a form has
+[no markup but yours](/forms/own-ui-react).
+
+:::
+
+You will spend most of your time with `<AsForm>` and annotations. Replace a
+default to change how a kind of field looks, and register a component by name for
+one field with a widget of its own: [Customization](/forms/customization).
 
 ## Where to go next
 
 - [Hello World](/forms/hello-world) — a full working form in 25 lines.
 - [Annotations](/forms/annotations) — the authoritative reference for
   every `@meta.*`, `@expect.*`, `@ui.form.*` and `@ui.form.fn.*` key
-  vue-form reads.
+  a form reads.
 - [Field Types](/forms/field-types) — the default type map and how
   component resolution works.
 - [Validation](/forms/validation) — `@expect.*`, custom rules, external
@@ -77,22 +121,37 @@ Tier 2 when you want to replace a default renderer; reach for the
   `@atscript/db` patch for edit flows (`getPatch()` → `table.updateOne()`),
   with `$cas` optimistic concurrency and a 3-way `rebaseOnto()` that folds
   fresh server data back into a form with unsaved edits.
+
+::: vue
+
 - [Customization](/forms/customization),
   [Custom Components](/forms/custom-components),
+  [Your Own UI](/forms/own-ui),
   [Locale](/forms/locale) — make it yours.
+
+:::
+
+::: react
+
+- [Customization](/forms/customization),
+  [Custom Components](/forms/custom-components-react),
+  [Your Own UI](/forms/own-ui-react),
+  [Locale](/forms/locale) — make it yours.
+
+:::
+
 - [Collapsible Sections](/forms/collapsible-sections) — wrap a custom
   component in `AsObject`'s section chrome with your own header actions, and
   full-bleed section dividers to a padded card's edges (`--as-inset`).
 - [Aooth Components](/forms/aooth-components) — pre-built field
   components for consent collection, password rules, QR-code enrolment,
-  one-shot copy values and SSO/social-login provider picking, shipped by
-  `@atscript/vue-aooth`.
+  one-shot copy values and SSO/social-login provider picking.
 
 ::: tip Related ecosystem docs
 The `.as` language, `asc` CLI, `@meta.*`, `@expect.*` and validators
 live in the [atscript core docs](https://atscript.dev). The `@db.*`
 annotations (FK, currency, units, precision) are covered in the
-[atscript-db docs](https://db.atscript.dev). vue-form reads several
+[atscript-db docs](https://db.atscript.dev). A form reads several
 of them too — see [References](/forms/references) and
 [Annotations](/forms/annotations#db-annotations-cross-cutting).
 :::

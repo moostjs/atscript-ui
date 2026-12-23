@@ -1,3 +1,8 @@
+---
+framework: vue
+counterpart: /api/react-form
+---
+
 # @atscript/vue-form
 
 Vue 3 form library backed by `@atscript/ui`. Three tiers of components, ~30 composables, two factories, and one auto-resolver entry. Every Tier-1 component you tag (`<AsForm>`, `<AsField>`, `<AsIterator>`) wraps a public composable, so apps can drop the renderer and rebuild their own form root without losing functionality.
@@ -956,7 +961,7 @@ function useAsTriStateCheckbox(options: UseAsTriStateCheckboxOptions): UseAsTriS
 
 ### `useAsBusyFocus(root, busy)`
 
-Applies [`<AsForm>`'s `loading` focus rule](/forms/customization#hide-props) to `root` while `busy()` makes it `inert` or disables its controls. Call it in a component's setup — for a [custom form root](/forms/customization#level-4-—-default-slot-of-asform) that sets `inert` itself, or around a keyed `<AsForm>` whose steps change ([custom workflow shell](/workflows/client#usewfform-composable)).
+Applies [`<AsForm>`'s `loading` focus rule](/forms/customization#hide-props) to `root` while `busy()` makes it `inert` or disables its controls. Call it in a component's setup — for a [custom form root](/forms/own-ui) that sets `inert` itself, or around a keyed `<AsForm>` whose steps change ([custom workflow shell](/workflows/client#usewfform-composable)).
 
 ```typescript
 function useAsBusyFocus(
@@ -1474,5 +1479,5 @@ Return type of [`useAsFormPatch()`](#useasformpatch) — the change-tracking sur
 - [Forms — Grid Layout](/forms/grid-layout)
 - [Forms — Actions](/forms/actions)
 - [Forms — References (FK)](/forms/references)
-- [Forms — Three Levels of Override](/forms/customization), [Custom Components](/forms/custom-components), [Locale & Currency](/forms/locale)
+- [Forms — Customization](/forms/customization), [Custom Components](/forms/custom-components), [Locale & Currency](/forms/locale)
 - [@atscript/ui](/api/ui), [@atscript/ui-fns](/api/ui-fns)

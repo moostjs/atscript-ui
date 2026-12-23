@@ -157,6 +157,8 @@ option.
 
 ## 3. Client: mount the form
 
+::: vue
+
 `src/views/HelloView.vue`:
 
 ```vue
@@ -179,10 +181,38 @@ function onFinished(response: unknown) {
 </template>
 ```
 
-Nine lines of Vue. `<AsWfForm>` posts `{ wfid: "hello" }` on mount,
-the server returns the `HelloForm` schema, the client renders it,
-the user submits, the server returns `{ finished: true, message }`,
-and `@finished` fires.
+:::
+
+::: react
+
+`src/hello.tsx`:
+
+```tsx
+import { AsWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+import { useState } from "react";
+
+const types = createDefaultTypes();
+
+export function Hello() {
+  const [greeting, setGreeting] = useState<string>();
+  if (greeting) return <p>{greeting}</p>;
+  return (
+    <AsWfForm
+      path="/wf"
+      name="hello"
+      types={types}
+      onFinished={(response) => setGreeting((response as { message: string }).message)}
+    />
+  );
+}
+```
+
+:::
+
+`<AsWfForm>` posts `{ wfid: "hello" }` when it appears, the server
+returns the `HelloForm` schema, the client renders it, the user submits,
+the server returns `{ finished: true, message }`, and the page gets it.
 
 ## The round-trip, traced
 
@@ -233,5 +263,5 @@ there is no server-side row to clean up either.
   decorator stack, branching, error returns.
 - [Form Input & Validation](/workflows/form-input) — `@WfInput()`,
   validation errors that re-render the same form.
-- [Client: AsWfForm](/workflows/client) — props, slots, the
-  composable form.
+- [Client: AsWfForm](/workflows/client) — its options, screens of
+  your own, a shell of your own.

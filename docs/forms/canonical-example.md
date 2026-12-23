@@ -4,7 +4,7 @@ outline: deep
 
 # The canonical example
 
-One complete edit form, end to end: a compiled `.as` type, `createAsFormDef`,
+One complete edit form, end to end: a compiled `.as` type, its form definition,
 the default type map plus one custom control, a PATCH built from the change
 tracker with optimistic concurrency, a version-mismatch recovery, and server
 validation errors mapped back onto the fields.
@@ -13,14 +13,18 @@ Every other forms page zooms in on one of those pieces. This page is the piece
 that shows how they fit together, so you don't have to guess which plausible
 combination is the real one.
 
+:::: vue
+
 ::: tip This page is executable
 The component below is type-checked and mounted by the library's test suite,
 which asserts the behaviours called out along the way.
 :::
 
+::::
+
 ## 1. The type
 
-`src/forms/ServiceTicket.as`. Nothing about the form lives in the Vue file that
+`src/forms/ServiceTicket.as`. Nothing about the form lives in the component that
 could live here instead.
 
 ```atscript
@@ -60,6 +64,8 @@ Three things the rest of the page depends on:
 - `@ui.form.hidden` keeps `id` / `version` in the data but off the screen.
 
 ## 2. The component
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -186,12 +192,129 @@ async function onSubmitFailed(e: unknown): Promise<void> {
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { ClientError, VersionMismatchError, type Client } from "@atscript/db-client";
+import { AsForm, createDefaultTypes, useAsForm, useAsFormDef } from "@atscript/react-form";
+import { useEffect, useState } from "react";
+import { ServiceTicket } from "../forms/ServiceTicket.as";
+import { TicketPriority } from "./ticket-priority";
+
+// One custom control, registered under the key `@ui.type 'priority'` names.
+// Everything else keeps its default renderer.
+const types = { ...createDefaultTypes(), priority: TicketPriority };
+
+interface TicketEditorProps {
+  /** Primary key of the row being edited. Give the component `key={id}` too. */
+  id: number;
+  /** `new Client<typeof ServiceTicket>("/api/tickets")`, made once in an app. */
+  client: Client<typeof ServiceTicket>;
+}
+
+export function TicketEditor({ id, client }: TicketEditorProps) {
+  const [row, setRow] = useState<ServiceTicket>();
+  // Server-side field errors, keyed by dotted path (`__form` = form-level banner).
+  const [errors, setErrors] = useState<Record<string, string>>();
+  const [notice, setNotice] = useState("");
+
+  // `mode: "edit"`: the form edits a stored row (server-stamped fields stay
+  // read-only and unsent; an emptied optional field holds its empty value).
+  // The row may come later: it replaces the defaults, and is what changes are
+  // tracked from.
+  const { def, formData } = useAsFormDef(ServiceTicket, { value: row, mode: "edit" });
+  const form = useAsForm({
+    def,
+    formData,
+    errors,
+    trackChanges: true,
+    loading: !row,
+    onSubmit: save,
+  });
+
+  useEffect(() => {
+    let current = true;
+    void client.one({ id }).then((found) => {
+      if (current && found) setRow(found);
+    });
+    return () => {
+      current = false;
+    };
+  }, [client, id]);
+
+  // `onSubmit` is called once the type's own validation passes. An edit form
+  // ignores the data it gets and sends a patch instead: `getPatch()` is the
+  // minimal diff against the loaded row, and it carries `$cas: { version }`
+  // because the type has a `@db.column.version` column.
+  async function save() {
+    const patch = form.getPatch();
+    if (Object.keys(patch).length === 0) {
+      setNotice("No changes");
+      return;
+    }
+    setErrors(undefined);
+    setNotice("");
+    try {
+      // `getPatch()` is a runtime diff (`Record<string, unknown>`), so the client's
+      // typed write signature needs a cast at this boundary.
+      await client.update({ id, ...patch } as never);
+      // Saved. The write returns no new version, so read the row again and fold it
+      // in: it becomes the baseline, the saved edits drop out clean, and the next
+      // patch carries the new `$cas`.
+      const fresh = await client.one({ id });
+      if (fresh) form.rebaseOnto({ value: fresh });
+      setNotice("Saved");
+    } catch (error) {
+      await saveFailed(error);
+    }
+  }
+
+  async function saveFailed(error: unknown) {
+    // 409: somebody else wrote the row first. Put the fresh values under the
+    // user's unsaved edits, so nothing they typed is lost.
+    if (error instanceof VersionMismatchError) {
+      const fresh = await client.one({ id });
+      const { conflicts } = form.rebaseOnto({ value: fresh }, { conflict: "ours" });
+      setNotice(
+        conflicts.length
+          ? `Row changed on the server. Kept your edits to: ${conflicts.join(", ")}`
+          : "Row changed on the server. Your edits were merged in.",
+      );
+      return;
+    }
+    // 400: `{ message, statusCode, errors: [{ path, message }] }`. Onto the
+    // fields; an entry without a path becomes the form banner.
+    if (error instanceof ClientError) {
+      const mapped: Record<string, string> = {};
+      for (const { path, message } of error.errors) mapped[path || "__form"] = message;
+      if (Object.keys(mapped).length === 0) mapped.__form = error.message;
+      setErrors(mapped);
+      return;
+    }
+    throw error;
+  }
+
+  return (
+    <div className="ticket-editor">
+      {notice && <p className="ticket-notice">{notice}</p>}
+      <AsForm form={form} types={types} />
+    </div>
+  );
+}
+```
+
+:::
+
 ## 3. The custom control
 
-`TicketPriority.vue` — the component behind `@ui.type 'priority'`. It receives
+The component behind `@ui.type 'priority'`. It receives
 the whole resolved field state as props (`TAsComponentProps<T>`), including the
 `options` that `@atscript/ui` already derived from the literal union, so the
 control owns the **look** only, never the option list.
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -234,22 +357,60 @@ function pick(next: string): void {
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { optKey, optLabel } from "@atscript/ui";
+import { AsFieldShell, type TAsComponentProps } from "@atscript/react-form";
+
+export function TicketPriority(props: TAsComponentProps<string>) {
+  const { value, options = [], onChange, onBlur, disabled, inputId } = props;
+  return (
+    <AsFieldShell {...props} fieldClass="ticket-priority">
+      <div
+        id={inputId}
+        className="ticket-priority-group"
+        role="group"
+        aria-describedby={props.ariaDescribedBy}
+      >
+        {options.map((option) => (
+          <button
+            key={optKey(option)}
+            type="button"
+            className="ticket-priority-option"
+            disabled={disabled}
+            aria-pressed={value === optKey(option)}
+            onClick={() => {
+              onChange(optKey(option));
+              onBlur();
+            }}
+          >
+            {optLabel(option)}
+          </button>
+        ))}
+      </div>
+    </AsFieldShell>
+  );
+}
+```
+
+:::
+
 Wrapping `AsFieldShell` inherits label, description, error, dirty marker and
-`aria-describedby` wiring. See [Custom components](/forms/custom-components)
-for the full contract.
+`aria-describedby` wiring.
 
-## What the example proves
-
-Each bullet is an assertion in the accompanying spec, not a claim.
+## What the example shows
 
 ### The form-data contract
 
-`createAsFormDef(type)` returns `{ def, formData }`, and `formData` is the
-**wrapped** container `{ value: domainData }` — that is what `:form-data`
-expects. `@submit` goes the other way and hands you the **unwrapped** domain
-data. See [Hello World](/forms/hello-world#how-the-three-pieces-line-up).
+`formData` is the **wrapped** container `{ value: domainData }`. The submit
+handler goes the other way and hands you the **unwrapped** domain data. See [Hello World](/forms/hello-world#how-the-three-pieces-line-up).
 
 ### Fill the container whenever you like
+
+::: vue
 
 The example mounts `<AsForm>` immediately and assigns the row into `formData`
 when the fetch resolves — no `v-if` gate. Replacing the
@@ -263,13 +424,28 @@ has unsaved edits, assigning a new row keeps the old baseline (dropping their
 work silently would be the wrong default), so call `asForm.value!.rebase()`
 yourself — or `rebaseOnto()` to keep the edits on top of the new row.
 
+:::
+
+::: react
+
+The example renders `<AsForm>` at once and gives `useAsFormDef` the row as `value`
+when the request has answered. Data that arrives while the form is **clean** is
+the new state to track changes from, so the form is not born dirty against the
+defaults of a new form.
+
+A later `value` with other content replaces what the form holds, edits included.
+That is why the example keeps the row it loaded first in state, and folds in the
+fresh ones with `rebaseOnto()`.
+
+:::
+
 ### An unchanged submit sends nothing
 
 `getPatch()` returns `{}` when nothing changed — and because it is empty it
 carries **no `$cas` either**, so there is nothing to mistake for a write. The
-example returns before touching the client, and the spec asserts the client was
-never called. That's the whole reason to submit a patch rather than the
-`@submit` payload: a full-object write would have re-sent every field.
+example returns before touching the client. That's the whole reason to send a
+patch rather than the data of the submit: a full-object write would have re-sent
+every field.
 
 ### A changed submit sends the diff plus `$cas`
 
@@ -295,7 +471,7 @@ diverged, and the new baseline carries the fresh version — so the retry lifts
 
 `ClientError.errors` is the structured envelope
 (`{ path, message, details? }[]`) from a 400. Map it to
-`Record<path, message>` and hand it to `:errors`; an entry with no path belongs
+`Record<path, message>` and hand it to `errors`; an entry with no path belongs
 under `__form`, which renders the form-level banner. The errors auto-dismiss as
 the user edits the offending field — see
 [Validation](/forms/validation#external-errors).
@@ -306,6 +482,19 @@ the user edits the offending field — see
   reference.
 - [Validation](/forms/validation) — local rules and the external-error
   lifecycle.
+
+::: vue
+
 - [Custom components](/forms/custom-components) — the `TAsComponentProps`
   contract in full.
+
+:::
+
+::: react
+
+- [Custom components](/forms/custom-components-react) — the props of a control
+  in full.
+
+:::
+
 - [References (FK)](/forms/references) — value-help pickers for foreign keys.

@@ -4,7 +4,7 @@ outline: deep
 
 # Arrays
 
-`vue-form` renders any `T[]` field through the `AsArray` Tier-2 default.
+A form renders any `T[]` field through the `AsArray` component.
 Add and remove are wired automatically, length constraints flow from
 `@expect.minLength` / `@expect.maxLength`, and the item-noun for the
 "Add" button is configurable.
@@ -114,6 +114,8 @@ export interface ArrayShowcaseForm {
 Mount the form the usual way and every array gets +/− buttons, count
 badges, and per-item validation for free:
 
+::: vue
+
 ```vue
 <script setup lang="ts">
 import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
@@ -121,12 +123,33 @@ import { ArrayShowcaseForm } from "./ArrayShowcase.as";
 
 const types = createDefaultTypes();
 const { def, formData } = createAsFormDef(ArrayShowcaseForm);
+const onSave = (data: ArrayShowcaseForm) => console.log(data);
 </script>
 
 <template>
   <AsForm :def="def" :form-data="formData" :types="types" @submit="onSave" />
 </template>
 ```
+
+:::
+
+::: react
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { ArrayShowcaseForm } from "./ArrayShowcase.as";
+
+const types = createDefaultTypes();
+
+export function ArrayShowcase() {
+  const { def, formData } = useAsFormDef(ArrayShowcaseForm);
+  return (
+    <AsForm def={def} formData={formData} types={types} onSubmit={(data) => console.log(data)} />
+  );
+}
+```
+
+:::
 
 ## Add / Remove constraints
 
@@ -168,8 +191,19 @@ This is what makes per-item validation behave correctly — a fresh-just-
 added item stays fresh; an existing item that gets edited promotes out
 of freshness, no matter what its current array index is.
 
+::: vue
+
 The key is exposed on `useAsArray()`'s `itemKeys` array if you write
 a custom array renderer.
+
+:::
+
+::: react
+
+In a component of your own the key is `row.key` of `useAsArray()`: use it as
+the `key` of the row.
+
+:::
 
 ## Nested arrays
 
@@ -188,6 +222,8 @@ wipes the item's data — see [Unions](/forms/unions) for the underlying
 behaviour and how to preserve user input across switches.
 
 ## Custom array renderer
+
+::: vue
 
 If you want a fully custom array UI — a sortable list, a chip input,
 an SAP-like detail-master — call `useAsArray(field)` from a Tier-2
@@ -226,7 +262,7 @@ const {
 </template>
 ```
 
-Register it via the `:components` map and opt-in per field with
+Register it via the `components` map and opt-in per field with
 `@ui.form.component 'sortable-array'`.
 
 A disabled or read-only array — its own flag or an enclosing object's,
@@ -237,6 +273,58 @@ your own rule instead.
 
 `removeItem` leaves focus alone: your component owns the DOM, so move it from
 the button that goes with the row.
+
+:::
+
+::: react
+
+For an array UI of your own (a sortable list, cards, a table), call
+`useAsArray(field)` in a component of your own:
+
+```tsx
+import { AsField, AsFieldShell, useAsArray, type TAsComponentProps } from "@atscript/react-form";
+
+export function PlainList(props: TAsComponentProps) {
+  const { rows, canAdd, canRemove, addItem } = useAsArray(props.field);
+  return (
+    <AsFieldShell {...props}>
+      <div>
+        {rows.map((row) => (
+          <div key={row.key}>
+            <AsField field={row.field} />
+            <button type="button" disabled={!canRemove} onClick={row.remove}>
+              Remove
+            </button>
+          </div>
+        ))}
+        <button type="button" disabled={!canAdd} onClick={() => addItem()}>
+          Add
+        </button>
+      </div>
+    </AsFieldShell>
+  );
+}
+PlainList.readsValue = false;
+```
+
+Register it in the `components` map and opt in per field with
+`@ui.form.component 'plain-list'`. `readsValue = false` says that the component
+does not use `value`, so it does not render at every key typed in a row.
+
+For an array of a union `variants` lists the kinds of rows, and `addItem(1)`
+adds one of the second kind. The whole list is in
+[`useAsArray`](/api/react-form#useasarray-field-options).
+
+A disabled or read-only array, by its own flag or that of a field around it, is
+locked without passing anything: `canAdd` and `canRemove` are `false`, and
+adding and removing do nothing. The option `locked` sets a rule of your own
+instead.
+
+Removing a row leaves the focus alone: your component owns the elements, so move
+it from the button that goes with the row, or use
+[`removeRowKeepingFocus`](/api/react-form#focus).
+
+:::
 
 ## Phantom helpers
 
@@ -251,5 +339,5 @@ button text. Prefer `@ui.form.label.singular`.
 - [Unions](/forms/unions) — union-item arrays in depth.
 - [Validation](/forms/validation) — how `@expect.minLength` /
   `maxLength` errors surface.
-- [Custom Components](/forms/custom-components) — building a Tier-2
-  swap with `useAsArray`.
+- [Custom Components](/forms/custom-components) — the props a
+  component of your own gets.

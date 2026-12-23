@@ -12,19 +12,21 @@ atscript-ui sits inside a three-site family. They share one source-of-truth (the
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [**atscript.dev**](https://atscript.dev)       | The `.as` language: `@meta.*`, `@expect.*`, primitives, `asc` codegen, `unplugin-atscript`, the `Validator`, JSON Schema export, VSCode LSP, plugin authoring.                 |
 | [**db.atscript.dev**](https://db.atscript.dev) | The DB layer: `@db.*` annotations, adapters (sqlite / postgres / mysql / mongo), `DbSpace`, `BaseDbAdapter`, schema sync, relations, queries, `moost-db` REST, browser Client. |
-| **ui.atscript.dev** (this site)                | The UI layer: forms, tables, workflows, styling. The `@ui.*` and `@wf.*` annotation families. Vue 3 today; framework-agnostic core ready for React / Solid bindings tomorrow.  |
+| **ui.atscript.dev** (this site)                | The UI layer: forms, tables, workflows, styling. The `@ui.*` and `@wf.*` annotation families. Components for Vue 3 and React 19 on a framework-agnostic core.                  |
 
-The boundary is clean — atscript doesn't know about HTTP, atscript-db doesn't know about Vue, atscript-ui doesn't know about your SQL dialect. A `.as` file flows through all three.
+The boundary is clean — atscript doesn't know about HTTP, atscript-db doesn't know about your UI framework, atscript-ui doesn't know about your SQL dialect. A `.as` file flows through all three.
 
 ::: tip Built on top: Atscript OData
 [**Atscript OData**](https://odata.atscript.dev) — typed OData v2/v4 apps: models from `$metadata`, Vue tables, forms and value helps.
 :::
 
 ::: tip Built on top: Aooth
-[**Aooth**](https://aooth.moost.org) — auth + RBAC for the Moost / atscript ecosystem — ships login, password-recovery, and invite workflows whose `.as` form models are rendered client-side by `<AsWfForm>` from `@atscript/vue-wf`. A working example of the four-layer story: `.as` → DB → server workflow → rendered UI.
+[**Aooth**](https://aooth.moost.org) — auth + RBAC for the Moost / atscript ecosystem — ships login, password-recovery, and invite workflows whose `.as` form models are rendered client-side by `<AsWfForm>`. A working example of the four-layer story: `.as` → DB → server workflow → rendered UI.
 :::
 
 ## Package dependency graph
+
+::: vue
 
 ```
 @atscript/ui                ← framework-agnostic core: FormDef, TableDef,
@@ -60,15 +62,66 @@ The boundary is clean — atscript doesn't know about HTTP, atscript-db doesn't 
                               for table-preset persistence
 ```
 
+:::
+
+::: react
+
+```
+@atscript/ui                ← framework-agnostic core: FormDef, TableDef,
+  │                          annotation keys, FieldResolver, validators
+  │
+  ├─ @atscript/ui-fns       ← opt-in: dynamic @ui.fn.* computed props
+  │                          (uses new Function)
+  │
+  ├─ @atscript/ui-table     ← framework-agnostic: filter model,
+  │                          filter→Uniquery, presets
+  │
+  ├─ @atscript/ui-core      ← reactive state and behaviour the react-* pkgs
+  │                          share (installed with them)
+  │
+  ├─ @atscript/ui-styles    ← shared UnoCSS preset + as-* shortcuts +
+  │                          icons (consumed by every react-* pkg)
+  │
+  ├─ @atscript/react-form   ← React 19 form components + hooks
+  │
+  ├─ @atscript/react-wf     ← React 19 workflow form: HTTP round-trip loop
+  │                          driven by atscript metadata
+  │
+  ├─ @atscript/react-aooth  ← Aooth-flavoured fields: consents, password
+  │                          rules, QR code, SSO buttons
+  │
+  ├─ @atscript/moost-wf     ← Moost server-side workflow:
+  │                          decorators, interceptors, AsWfStore
+  │
+  └─ @atscript/moost-ui-presets ← Moost controller + atscript schema
+                              for table-preset persistence
+```
+
+:::
+
 External deps each package leans on:
+
+- `moost-wf` and `moost-ui-presets` depend on [Moost](https://moost.org/) and live alongside any server adapter you already use.
+
+::: vue
 
 - All client packages depend on Vue 3 and consume `@atscript/ui-styles`.
 - `vue-wf` and `vue-table` also consume `@atscript/vue-form` (the form is how steps and value-help dialogs render).
 - `vue-aooth` consumes `@atscript/vue-form` (its components implement `TAsComponentProps`) and `@atscript/ui-fns` (for evaluating policy rule strings via `compileFieldFn`).
-- `moost-wf` and `moost-ui-presets` depend on [Moost](https://moost.org/) and live alongside any server adapter you already use.
 - `vue-table`'s URL data path expects a [`moost-db`](https://db.atscript.dev/http/) compatible endpoint. Any `(params) => { data, total }` function works as an alternative — see [Tables: Query function](/tables/query-function).
 
+:::
+
+::: react
+
+- All client packages need React 19 and consume `@atscript/ui-styles`. The package `vue` comes with them, for its reactivity: [Pick your packages](./installation-react#pick-your-packages).
+- `react-wf` and `react-aooth` also consume `@atscript/react-form`, which you install next to them.
+
+:::
+
 ## When to use which package
+
+::: vue
 
 | I want…                                               | Install                                                                                                                                                                |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -81,13 +134,27 @@ External deps each package leans on:
 | My own framework binding (React / Solid / Svelte)     | Port from `@atscript/ui` + `@atscript/ui-table`. Re-use `@atscript/ui-styles`' pre-built CSS (`@atscript/ui-styles/css/all`) or the UnoCSS preset.                     |
 | To author a new annotation namespace                  | Read the plugin guide on [atscript.dev](https://atscript.dev). atscript-ui's plugins (`@atscript/ui/plugin`, `@atscript/ui-fns/plugin`) are reference implementations. |
 
-`@atscript/ui` and `@atscript/ui-table` are plain TypeScript without a framework: the form and table definitions built from `.as` metadata, validation, value help, filters and preset snapshots. The `vue-*` packages add the components and the live state of a form, a table or a workflow, which is built on Vue's reactivity. A binding of your own can use the definitions, the validation and the pre-built CSS as they are; it brings its own state and components.
+:::
+
+::: react
+
+| I want…                                             | Install                                                                 |
+| --------------------------------------------------- | ----------------------------------------------------------------------- |
+| Forms                                               | `@atscript/ui` `@atscript/ui-styles` `@atscript/react-form`             |
+| Forms + HTTP workflows                              | + `@atscript/react-wf` (client), `@atscript/moost-wf` (server)          |
+| Aooth consent + password-policy UI in those forms   | + `@atscript/react-aooth`                                               |
+| Dynamic, schema-defined computed props (`@ui.fn.*`) | + `@atscript/ui-fns` (and call `installDynamicResolver()`)              |
+| My own markup and components                        | The hooks of `@atscript/react-form`: [Your own UI](/forms/own-ui-react) |
+
+:::
+
+`@atscript/ui` and `@atscript/ui-table` are plain TypeScript without a framework: the form and table definitions built from `.as` metadata, validation, value help, filters and preset snapshots. The `vue-*` and `react-*` packages add the components and the live state of a form, a table or a workflow. A binding of your own for another framework can use the definitions, the validation and the pre-built CSS as they are; it brings its own state and components.
 
 ## Glossary
 
 A one-line definition of every term that recurs in the docs. Click through for the full API.
 
-- **FormDef** — the materialised form descriptor `createAsFormDef()` returns as `def`. Fields, validators, layout, submit action, all resolved from `.as` metadata. [API](/api/ui).
+- **FormDef** — the materialised form descriptor (`def`) made from a type. Fields, validators, layout, submit action, all resolved from `.as` metadata. [API](/api/ui).
 - **TableDef** — the materialised table descriptor `<AsTableRoot>` builds. Columns, filterable fields, sortable fields, default sort, value-help wiring. [API](/api/ui).
 - **FieldResolver** — the indirection layer between annotations and rendered components. Reads `@ui.*` from the `.as` runtime descriptor; `ui-fns` swaps in a dynamic version that also evaluates `@ui.fn.*`. [API](/api/ui).
 - **FilterCondition** — a single applied filter (`{ field, op, value }`). Mutated by filter chips / dialogs. [API](/api/ui-table).

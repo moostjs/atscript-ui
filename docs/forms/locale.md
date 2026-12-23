@@ -1,11 +1,11 @@
 # Locale & Currency
 
 Decimal separators, thousands grouping, currency symbols, and date/time
-formatting all key off a single BCP-47 locale string. `<AsForm>` resolves it
-through `useAsLocale()`, which reads from the nearest `provideAsLocale()`
-ancestor — typically the app shell.
+formatting all key off a single BCP-47 locale string, which the app provides once.
 
 ## Provide once at the shell
+
+::: vue
 
 `provideAsLocale(getter)` takes a function that returns a BCP-47 locale (or
 `undefined`). Wire it from your app prefs / user-settings reactive source:
@@ -50,7 +50,42 @@ The same provider sets the language of the built-in texts ("Add item",
 "Clear filters", …) — `provideAsLocale(getter, translate?)`; `t` reads them.
 See [Language & Translations](/guide/i18n).
 
+:::
+
+::: react
+
+Put `<AsLocaleProvider>` around the app:
+
+```tsx
+import { AsLocaleProvider } from "@atscript/react-form";
+import { useState, type ReactNode } from "react";
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const [language, setLanguage] = useState("de-DE");
+  return (
+    <AsLocaleProvider locale={language}>
+      <select value={language} onChange={(event) => setLanguage(event.target.value)}>
+        <option value="de-DE">Deutsch</option>
+        <option value="en-US">English</option>
+      </select>
+      {children}
+    </AsLocaleProvider>
+  );
+}
+```
+
+`useAsLocale()` returns `{ locale, t }`. Without a provider, or without its
+`locale`, numbers and dates follow the browser. With server rendering, always
+name the locale: a server has another one than the browser.
+
+The same provider sets the language of the built-in texts ("Add item",
+"Not set", …); `t` reads them. See [Language & Translations](/guide/i18n).
+
+:::
+
 ## Inside a custom field
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -66,6 +101,25 @@ const formatted = computed(() => {
 });
 </script>
 ```
+
+:::
+
+::: react
+
+```tsx
+import { useAsLocale, type TAsComponentProps } from "@atscript/react-form";
+
+export function ReadOnlyNumber({ value, className }: TAsComponentProps<number>) {
+  const { locale } = useAsLocale();
+  if (value === undefined) return null;
+  return <output className={className}>{new Intl.NumberFormat(locale).format(value)}</output>;
+}
+```
+
+For an input that is read and written this way there are
+[`useAsNumberInput`, `useAsDecimal` and `useAsDate`](/api/react-form#inputs).
+
+:::
 
 The same source feeds the built-in `AsNumber`, `AsDecimal`, `AsDate`,
 `AsDatetime`, and `AsTime` defaults — they all read `useAsLocale()` internally.
@@ -111,7 +165,7 @@ The resolved `currencyCode` and `prefix` flow through `TAsComponentProps`:
 | `prefix`       | The locale-aware narrow symbol (`'$'`, `'€'`, `'¥'`) |
 | `scale`        | Effective fractional digits (currency-clamped)       |
 
-Both are reactive — flip the sibling's value and the prefix updates.
+They follow the sibling: change its value and the prefix updates.
 
 ## Units of measure
 
@@ -176,8 +230,7 @@ types map, as does a `string.isoDate` (a `string.date` routes through
 form leaves it unset (see
 [`createFormData`](/api/ui#createformdata-type-resolver)).
 
-The timezone is **not** owned by `provideAsLocale` — only the language. For
-table cells, `provideCellLocale` carries both `language` and `timezone`. Form
+The locale is the language only, not the timezone. Form
 date inputs use the runtime timezone by default; pass an explicit timezone via
 `@ui.form.attr` or a custom `AsDate` swap if you need a fixed one.
 
@@ -185,11 +238,15 @@ Forms and tables read a stored date the same way, and a date-only value
 (`2026-10-05`) shows the same day in every zone — see
 [`toDate`](/api/ui#misc-utilities) for which values follow the zone.
 
+::: vue
+
 ## Tables, briefly
 
 The table side has its own provider, `provideCellLocale`, exported from
 `@atscript/vue-table`. It carries `{ language, timezone }`. Wire both from the
 same source at the shell — see [Table cells](/tables/cells).
+
+:::
 
 ## Worked example — multi-currency line item
 
@@ -228,12 +285,22 @@ export interface LineItem {
 }
 ```
 
-Inside a `<AsForm>` mounted under a `provideAsLocale(() => 'de-DE')` ancestor,
-`unitPrice` reads as `€ 1.234,50`. Switch the currency dropdown to `'JPY'` and
+With the locale `de-DE`, `unitPrice` reads as `€ 1.234,50`. Switch the currency dropdown to `'JPY'` and
 it becomes `¥ 1235` — display scale drops to 0, no fractional digits.
 
 ## Next steps
 
 - [Field types](/forms/field-types) — built-in renderers and their adornments
+
+::: vue
+
 - [Custom components](/forms/custom-components) — call `useAsLocale` inside your own widget
 - [Table cells](/tables/cells) — `provideCellLocale` and per-cell formatting
+
+:::
+
+::: react
+
+- [Custom components](/forms/custom-components-react) — a widget of your own
+
+:::

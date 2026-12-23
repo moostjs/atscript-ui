@@ -62,9 +62,21 @@ export interface CustomersTable {
 Mount the form, and the union renders with a variant picker (Email /
 Phone / Postal) plus the selected variant's fields below:
 
+::: vue
+
 ```vue
 <AsForm :def="def" :form-data="formData" :types="types" @submit="onSave" />
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsForm def={def} formData={formData} types={types} onSubmit={save} />
+```
+
+:::
 
 ## Variant detection
 
@@ -91,28 +103,27 @@ make one variant's email property optional.
 
 ## Switching variants
 
-Picking a different variant calls `changeVariant(newIndex)` on
-[`useAsUnion`](/api/vue-form#useasunion-props).
-The composable:
+Picking a different variant:
 
 1. **Keeps** the current variant's data, for when the user comes back
    to it.
 2. **Fills in** what the user had in the new variant before, otherwise
    the defaults of its type.
-3. Updates `localUnionIndex`.
-4. Fires a `change` event of the type `'union-switch'`; an error shown
-   for the field goes away.
+3. Reports a change of the type `'union-switch'` to the form; an error
+   shown for the field goes away.
 
-The stash lives on the component instance — flipping Email → Phone →
+The form keeps this data while the field is on the page — flipping Email → Phone →
 Email returns the original Email data. Unmounting the form discards
 the stash.
+
+::: vue
 
 ## `useAsUnion`
 
 For custom variant pickers (cards, segmented control, dropdown menu),
 call the composable directly. It returns:
 
-```ts
+```ts fragment
 const {
   unionField, // FormUnionFieldDef | undefined
   hasMultipleVariants, // ComputedRef<boolean>
@@ -129,10 +140,25 @@ object variants, `AsField` for primitive itemField variants). For
 custom layouts you can also iterate the variant's nested fields
 yourself.
 
+:::
+
+::: react
+
+## `useAsUnion`
+
+For a variant picker of your own (cards, a segmented control, a menu) call the
+hook. It has the `variants`, the `currentIndex`, `changeVariant(index)`, the
+field of the current variant as `innerField`, and the `position` for the fields
+inside. All of it: [`useAsUnion`](/api/react-form#useasunion-field-options).
+
+:::
+
 ## Custom union renderer
 
-A `ContactCard.vue` custom union renderer — three icon cards across the
-top, the active variant's fields below.
+A component with a button for each variant, and the fields of the current
+one below.
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -191,6 +217,63 @@ language: a generated name ("1. String") through `t`, a declared `@meta.label`
 through the model-text translator. `v.label` alone is the English or source
 text — see [Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
 
+:::
+
+::: react
+
+```tsx
+import { isObjectField } from "@atscript/ui";
+import {
+  AsFieldScope,
+  AsFieldShell,
+  AsIterator,
+  useAsLocale,
+  useAsModelTexts,
+  useAsUnion,
+  variantLabel,
+  type TAsComponentProps,
+} from "@atscript/react-form";
+
+export function ContactCard(props: TAsComponentProps) {
+  const { variants, currentIndex, changeVariant, innerField, position } = useAsUnion(props.field);
+  const { t } = useAsLocale();
+  const modelT = useAsModelTexts();
+  return (
+    <AsFieldShell {...props}>
+      <div>
+        <div role="radiogroup" aria-label={props.label || props.name}>
+          {variants.map((variant, index) => (
+            <button
+              key={index}
+              type="button"
+              role="radio"
+              aria-checked={index === currentIndex}
+              disabled={props.disabled}
+              onClick={() => index !== currentIndex && changeVariant(index)}
+            >
+              {variantLabel(variant, t, modelT)}
+            </button>
+          ))}
+        </div>
+        {innerField && isObjectField(innerField) && (
+          <AsFieldScope position={position}>
+            <AsIterator def={innerField.objectDef} />
+          </AsFieldScope>
+        )}
+      </div>
+    </AsFieldShell>
+  );
+}
+ContactCard.readsValue = false;
+```
+
+`variantLabel` writes a variant's label in the app's language: a generated name
+("1. String") as well as a declared `@meta.label`. `variant.label` alone is the
+English or source text — see
+[Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
+
+:::
+
 Opt in per field with `@ui.form.component`:
 
 ```atscript
@@ -204,11 +287,23 @@ Register the renderer in the components map:
 const components = { "contact-card": ContactCard };
 ```
 
+::: vue
+
 Wrap with `<AsFieldShell>` — `useAsUnion` does **not** itself provide
 the union context that `AsFieldShell` would inject; only the default
 `AsUnion` component does. That means the shell will render label /
 description / error / required marker but **not** paint its own
 variant picker on top of yours.
+
+:::
+
+::: react
+
+`<AsFieldShell>` shows the label, the description and the error, and no switch of
+its own next to yours. A component for one **variant** sits inside `AsUnion`:
+there the shell shows the switch, and `hideVariantPicker` leaves it out.
+
+:::
 
 ## Preserving variant data
 
@@ -221,9 +316,6 @@ you have two options:
 2. **Merge into one type.** If the variants genuinely share fields,
    collapse them into one type with optional fields per branch and use
    a discriminant tag.
-
-The `ContactCard` pattern works for the in-mount case; persistence
-across mounts is out-of-scope for vue-form.
 
 ::: warning Only the current variant is in the form's data
 The other variants' data is never submitted, and it is gone once the
@@ -258,7 +350,7 @@ with its own variant state. See [Arrays](/forms/arrays).
 ## Next steps
 
 - [Tuples](/forms/tuples) — fixed-length positional structures.
-- [Custom Components](/forms/custom-components) — the full Tier-2
-  swap-target workflow.
+- [Custom Components](/forms/custom-components) — the props a
+  component of your own gets.
 - [References](/forms/references) — FK pickers, another structural
   field with similar dispatch logic.

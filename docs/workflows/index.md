@@ -4,7 +4,8 @@ outline: deep
 
 # Workflows
 
-`@atscript/vue-wf` (client) and `@atscript/moost-wf` (server) implement
+A client package (`@atscript/vue-wf` or `@atscript/react-wf`) and
+`@atscript/moost-wf` on the server implement
 **HTTP round-trip workflow forms**: long, multi-step user flows where
 the _server_ decides which screen comes next.
 
@@ -74,9 +75,11 @@ keeps going until `finished: true`.
 
 ## The two packages
 
+::: vue
+
 ### `@atscript/vue-wf` — the client
 
-One Vue 3 component (Tier 1, auto-imported by `AsResolver`):
+One Vue 3 component (auto-imported by `AsResolver`):
 
 ```vue
 <AsWfForm path="/api/wf" name="auth/login" :types="types" @finished="onFinished" />
@@ -87,12 +90,32 @@ roll your own UI shell around the round-trip.
 
 See [Client: AsWfForm](/workflows/client) for the full API.
 
+:::
+
+::: react
+
+### `@atscript/react-wf` — the client
+
+One React component:
+
+```tsx fragment
+<AsWfForm path="/api/wf" name="auth/login" types={types} onFinished={onFinished} />
+```
+
+Or the hook `useWfForm({ ... })`, for a page that acts on the workflow or has
+markup of its own.
+
+See [Client: AsWfForm](/workflows/client) and the
+[API reference](/api/react-wf).
+
+:::
+
 ### `@atscript/moost-wf` — the server
 
 A thin layer on top of [`@moostjs/event-wf`](https://moost.org)
 that:
 
-- Wraps each step's input/output in the wire format the Vue client
+- Wraps each step's input/output in the wire format the client
   expects (`{ inputRequired: { payload, transport, context } }`).
 - Caches the serialized atscript schema per type (so the payload is
   built once per type, not once per step run).

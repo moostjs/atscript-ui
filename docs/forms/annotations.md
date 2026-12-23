@@ -4,21 +4,21 @@ outline: deep
 
 # Annotations Reference
 
-This is the authoritative list of every annotation `@atscript/vue-form`
+This is the authoritative list of every annotation a form
 reads. Keep it open while you write `.as` types — most form questions
 ("how do I hide this field on weekends?", "how do I add a prefix `$`
 to a price input?") resolve to "find the right annotation key".
 
 Annotations come from three families:
 
-- **`@meta.*`** and **`@expect.*`** — defined by atscript core. vue-form
+- **`@meta.*`** and **`@expect.*`** — defined by atscript core. A form
   reads them; the language defines them. Full reference at
   [atscript.dev](https://atscript.dev).
 - **`@ui.form.*`** — static UI configuration, defined by `@atscript/ui`.
 - **`@ui.form.fn.*`** — dynamic JS-expression equivalents of the static
   keys. Require [`@atscript/ui-fns`](/forms/dynamic-fields) to evaluate.
 - **`@ui.type`** — cross-cutting render-type override.
-- **`@db.*`** — defined by `@atscript/db`. vue-form reads a few of them
+- **`@db.*`** — defined by `@atscript/db`. A form reads a few of them
   for measurement adornments and FK pickers. See
   [db.atscript.dev](https://db.atscript.dev).
 
@@ -31,7 +31,7 @@ the [annotation key constants](/api/ui#annotation-key-constants) exported by
 Defined by the atscript core (`@atscript/typescript`). These describe
 **what the field means**, independent of how it's rendered.
 
-| Annotation              | Arg    | Effect in vue-form                                                              |
+| Annotation              | Arg    | Effect in a form                                                                |
 | ----------------------- | ------ | ------------------------------------------------------------------------------- |
 | `@meta.label 'X'`       | string | Field title / structured-section title; on the type itself it titles the form.  |
 | `@meta.description 'X'` | string | Help text rendered below the field label.                                       |
@@ -58,9 +58,9 @@ list of meta annotations the language ships with.
 
 ## `@expect.*` — validation
 
-Defined by atscript core. `vue-form` runs them through the standard
+Defined by atscript core. A form runs them through the standard
 atscript validator (`getFormValidator(def)`) — no extra wiring on the
-Vue side.
+page.
 
 | Annotation                      | Effect                            |
 | ------------------------------- | --------------------------------- |
@@ -115,7 +115,7 @@ bio?: string
 
 For **custom** renderers, use `@ui.form.component` (and
 `@ui.table.component` on the table side) instead. Those routes look up
-in the dedicated `:components` map — see
+in the dedicated `components` map — see
 [Custom Components](/forms/custom-components) and
 [Field Types](/forms/field-types).
 
@@ -272,7 +272,7 @@ form-level rule. See [Validation](/forms/validation) and
 | Annotation                     | Effect                                                                                                                                                                                                                     |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@ui.form.type 'textarea'`     | Flips to a different **built-in** renderer (`text`, `password`, `textarea`, `number`, `decimal`, `select`, `radio`, `checkbox`, `multiselect`, `date`, `datetime`, `time`, `paragraph`, `action`). Reserved for built-ins. |
-| `@ui.form.component 'MyInput'` | Resolves a **named** component from the `:components` map (highest precedence). The dedicated mechanism for custom renderers.                                                                                              |
+| `@ui.form.component 'MyInput'` | Resolves a **named** component from the `components` map (highest precedence). The dedicated mechanism for custom renderers.                                                                                               |
 
 Resolution precedence:
 
@@ -349,7 +349,7 @@ the static keys when it doesn't.
 
 ## DB annotations (cross-cutting)
 
-vue-form reads these even though they're defined by `@atscript/db`.
+A form reads these even though they're defined by `@atscript/db`.
 Use them on `.as` types that are shared between the form and the
 database layer — you write the metadata once and both surfaces pick it
 up. Full coverage at [db.atscript.dev](https://db.atscript.dev).

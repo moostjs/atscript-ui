@@ -5,13 +5,13 @@ outline: deep
 # Finish Screens
 
 When a workflow terminates, the server returns a `WfFinished` envelope.
-`<AsWfForm>` reads it, fires `@finished`, and — by default — renders an
+`<AsWfForm>` reads it, tells the page that the run is finished, and — by default — renders an
 `AsWfFinish` screen that drives the next user action: a redirect, a
 countdown, a button choice, or just a final message.
 
 This page documents the envelope shape, the workflow-author helpers
-that produce it, the slot contract for customizing the rendering, and
-the event contract for hooking the actions into your router.
+that produce it, how to customize the rendering, and how to hook the
+actions into your router.
 
 ## Why a unified terminal shape
 
@@ -69,8 +69,8 @@ type WfAction =
 - **`finished: true`** — required marker. The HTTP adapter wraps bare
   step results to add it; the helpers below already include it, so
   wrapping is a no-op for them.
-- **`data`** — your domain payload. Whatever the consumer reads on
-  `@finished`. Type-parameterize via `WfFinished<MyShape>`.
+- **`data`** — your domain payload. Whatever the page reads when the run
+  is finished. Type-parameterize via `WfFinished<MyShape>`.
 - **`message`** — optional banner rendered at the top of the finish
   screen. Use for "you're signed in" / "submission saved" toasts that
   the screen itself shows for a beat before navigating.
@@ -105,8 +105,8 @@ stable across upgrades.
 
 ### Terminal data
 
-Domain payload, no transition UI. The client reads `data` on
-`@finished` and is responsible for what happens next.
+Domain payload, no transition UI. The page gets `data` with the finish
+and is responsible for what happens next.
 
 ```ts
 import { finishWf } from "@atscript/moost-wf";
@@ -155,7 +155,7 @@ finishWf({
 });
 ```
 
-`WfAction`'s `reason` field is propagated via `@action` for analytics or
+`WfAction`'s `reason` field reaches the page with the action, for analytics or
 branching. `skipButton.behavior` defaults to `"now"` (fire the action
 immediately); set it to `"cancel"` to only clear the timer.
 
@@ -219,9 +219,8 @@ finishWf({
 ## Rendering on the client
 
 `<AsWfForm>` renders the finish screen automatically. The default
-behaviour ships in `AsWfFinish` (Tier-2 swappable), wired to
-`<AsWfForm>` so consumers get correct rendering without any
-template work.
+behaviour ships in `AsWfFinish`, wired to
+`<AsWfForm>`, so there is nothing to do on the page.
 
 The three triggers:
 
@@ -243,9 +242,11 @@ The three triggers:
   envelope, only the countdown text renders.
 - **`manual`** — `message` banner + buttons. The primary button (if
   provided), else the first option, is the Enter-key target; options
-  render alongside. The first button of the row — a `wf.finish.primary`
-  slot's own button too — gets initial focus, unless something else on
+  render alongside. The first button of the row — also one of
+  your own — gets initial focus, unless something else on
   the page holds focus when the screen appears.
+
+::: vue
 
 ## Customizing via slots
 
@@ -280,11 +281,66 @@ The `trigger` callback runs the action (redirect / reload / dismiss)
 exactly as the default button would. Custom UI never needs to
 re-implement the redirect-or-emit decision.
 
+:::
+
+::: react
+
+## Customizing the screen
+
+`renderWfFinished` of `<AsWfForm>` replaces the whole screen. To change a part of
+it, render `<AsWfFinish>` there with the part of your own:
+
+```tsx
+import { AsWfFinish, AsWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+import { useNavigate } from "react-router";
+import { BrandButton } from "./brand-button";
+
+const types = createDefaultTypes();
+
+export function Checkout() {
+  const navigate = useNavigate();
+  return (
+    <AsWfForm
+      path="/api/wf"
+      name="checkout"
+      types={types}
+      renderWfFinished={({ payload }) => (
+        <AsWfFinish
+          payload={payload}
+          navigate={(url) => navigate(url)}
+          renderPrimary={({ button, trigger }) => (
+            <BrandButton onClick={trigger}>{button.label}</BrandButton>
+          )}
+        />
+      )}
+    />
+  );
+}
+```
+
+| Prop of `<AsWfFinish>` | Replaces                           | Gets                                                 |
+| ---------------------- | ---------------------------------- | ---------------------------------------------------- |
+| `renderMessage`        | The message                        | `message`                                            |
+| `renderCountdown`      | The text that counts down (`auto`) | `secondsRemaining`, `totalSeconds`, `skip`, `cancel` |
+| `renderSkip`           | The button that skips it (`auto`)  | `button`, `trigger`                                  |
+| `renderPrimary`        | The primary button (`manual`)      | `button`, `trigger`                                  |
+| `renderOption`         | Each other button (`manual`)       | `button`, `index`, `trigger`                         |
+
+`trigger` runs the action as the built-in button does. An `<AsWfFinish>` of yours
+takes `navigate`, `onAction` and `onDismiss` itself: those of `<AsWfForm>` are for
+the built-in one. For a screen without any of our markup there is
+[`useWfFinish`](/api/react-wf#usewffinish-options).
+
+:::
+
 ## Routing
 
 `redirect` actions go through a `navigate` prop on `<AsWfForm>`. The
 prop is a function that receives the target URL — your handler decides
 cross-origin vs in-app routing.
+
+::: vue
 
 ```ts
 import { useRouter } from "vue-router";
@@ -296,6 +352,30 @@ const navigate = (url: string) => router.push(url);
 <AsWfForm path="/api/wf" name="checkout" :types="types" :navigate="navigate" />
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+import { useNavigate } from "react-router";
+
+const types = createDefaultTypes();
+
+export function Checkout() {
+  const navigate = useNavigate();
+  return (
+    <AsWfForm path="/api/wf" name="checkout" types={types} navigate={(url) => navigate(url)} />
+  );
+}
+```
+
+With Next.js it is `navigate={(url) => router.push(url)}`, with `useRouter` of
+`next/navigation`.
+
+:::
+
 If no `navigate` prop is provided, `AsWfFinish` falls back to
 `window.location.assign(url)`. In an SSR or non-browser context with
 no prop and no browser `location`, it logs `console.error` and does
@@ -304,6 +384,8 @@ nothing — better than crashing the render path.
 The same `navigate` handler can be passed to `@atscript/db-client`'s
 `Client({ navigate })` option, so one navigation function covers both
 workflow redirects and `processor: 'navigate'` DB actions.
+
+::: vue
 
 ## Events
 
@@ -326,13 +408,27 @@ defineEmits<{
   `reason` for analytics or telemetry, without intercepting
   navigation.
 
+:::
+
+::: react
+
+## Callbacks
+
+- **`onDismiss`**: the action was `dismiss`. The screen stays: your page decides
+  what to do (close a dialog, start over).
+- **`onFinishAction`**: called before every action, a redirect and a reload
+  included, with the action and its `reason`, for analytics. On an `<AsWfFinish>`
+  of your own it is `onAction`.
+
+:::
+
 ## Aborted flows
 
-A workflow that calls `abortWf(reason)` still fires `@finished` on the
-client — `aborted` and `reason` are exposed on the envelope alongside
+A workflow that calls `abortWf(reason)` is finished on the
+client too — `aborted` and `reason` are exposed on the envelope alongside
 `data`. Treat them like a soft-error: render a banner via the `message`
-field (if you set one) or branch on `payload.aborted` inside the
-`wf.finished` slot for full control.
+field (if you set one) or branch on `payload.aborted` in a finish
+screen of your own.
 
 ## Reusing the progress-button primitive
 
@@ -341,6 +437,8 @@ family in `@atscript/ui-styles`. The same primitive composes any
 "fills then fires" UI — hold-to-confirm CTAs, timed confirmations, any
 button you want to double as its own progress indicator. The three
 classes:
+
+::: vue
 
 ```html
 <button
@@ -351,6 +449,23 @@ classes:
   <span class="c8-progress-label">Confirm</span>
 </button>
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+<button
+  type="button"
+  className="c8-filled scope-primary c8-progress h-fingertip-m px-$m"
+  style={{ "--progress-duration": "4000ms" } as CSSProperties}
+>
+  <span className="c8-progress-fill" />
+  <span className="c8-progress-label">Confirm</span>
+</button>
+```
+
+:::
 
 - `c8-progress` — adds `relative overflow-hidden`. Layer it on top of
   any `c8-*` base (`c8-filled`, `c8-flat`, `c8-light`).
@@ -368,12 +483,23 @@ for the broader shortcut tree.
 ## Reference
 
 - Types and helpers: [finish-screen envelope](/api/moost-wf#finish-screen-envelope) (`@atscript/moost-wf`)
+
+::: vue
+
 - Default component and client wiring: [`AsWfForm`](/api/vue-wf#component-aswfform) (`@atscript/vue-wf`)
+
+:::
+
+::: react
+
+- Default component and client wiring: [`AsWfForm`](/api/react-wf#aswfform) (`@atscript/react-wf`)
+
+:::
 
 ## Where to go next
 
-- [Client: AsWfForm](/workflows/client) — props, emits, full slot
-  list, custom fetch.
+- [Client: AsWfForm](/workflows/client) — its options, parts of
+  your own, custom fetch.
 - [Server-Side Authoring](/workflows/server-authoring) — the
   surrounding decorator stack the helpers plug into.
 - [Outlets & Resume](/workflows/outlets-resume) — `{ sent: true }`

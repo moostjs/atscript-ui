@@ -59,8 +59,8 @@ the email by holding the token). It can change between pauses; see
 
 ## Returning an outlet from a step
 
-The engine ships built-in helpers; the email outlet is the one used
-in the demo:
+The engine ships built-in helpers; the email outlet is the most
+common one:
 
 ```ts
 import { outletEmail, type WfOutletRequest } from "@moostjs/event-wf";
@@ -158,15 +158,17 @@ crosses the wire on _resume_. Three places it can live:
 `write: "cookie"`.
 
 Configured globally on the controller — the _client_ picks how to
-read the initial token via `<AsWfForm tokenTransport="...">` or the
-`initialToken` prop (see below).
+read the initial token with its options `tokenTransport` and
+`initialToken` (see below).
 
 ## The client side: resuming
 
 ### Option A: `initialToken` prop
 
-The cleanest: the host route knows where the token lives (Vue Router
-param, app state, query, …) and hands it to the form:
+The cleanest: the page knows where the token lives (a param of the
+route, app state, the query, …) and hands it to the form:
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -177,6 +179,7 @@ import { createDefaultTypes } from "@atscript/vue-form";
 const route = useRoute();
 const types = createDefaultTypes();
 const wfs = route.query.wfs as string;
+const onFinished = (response: unknown) => console.log(response);
 </script>
 
 <template>
@@ -190,6 +193,33 @@ const wfs = route.query.wfs as string;
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+import { useSearchParams } from "react-router";
+
+const types = createDefaultTypes();
+
+export function AcceptInvite() {
+  const [query] = useSearchParams();
+  return (
+    <AsWfForm
+      path="/api/wf"
+      name="users/invite"
+      types={types}
+      initialToken={query.get("wfs") ?? undefined}
+      onFinished={(response) => console.log(response)}
+    />
+  );
+}
+```
+
+:::
+
 `initialToken` is included in the first request, so the server
 resumes the paused flow instead of starting a new one. Works
 regardless of `tokenTransport`.
@@ -199,21 +229,44 @@ regardless of `tokenTransport`.
 If the token sits in `window.location.search`, the form auto-reads
 it on mount:
 
+::: vue
+
 ```vue
 <AsWfForm path="/api/wf" name="users/invite" token-transport="query" :types="types" />
 ```
 
-The composable's `readInitialToken()` pulls `?wfs=...` from the URL
-and seeds the first request.
+:::
+
+::: react
+
+```tsx fragment
+<AsWfForm path="/api/wf" name="users/invite" tokenTransport="query" types={types} />
+```
+
+:::
+
+It takes `?wfs=...` from the URL into the first request.
 
 ### Option C: `tokenTransport: "cookie"`
 
 The browser sends the cookie automatically; the form just mounts. No
 token wiring at all:
 
+::: vue
+
 ```vue
 <AsWfForm path="/api/wf" name="auth/login" token-transport="cookie" :types="types" />
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsWfForm path="/api/wf" name="auth/login" tokenTransport="cookie" types={types} />
+```
+
+:::
 
 Good for "save and continue later" on the same machine.
 
@@ -234,7 +287,9 @@ ends up in the history, the address bar and anything the user copies.
 
 `persistToken: "session"` keeps the run in this tab's `sessionStorage`
 instead. It survives a reload and never enters the history. Turn it on,
-and remove the link from the address when `@link-used` fires:
+and remove the link from the address when the form says that it is used:
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -266,22 +321,90 @@ function dropLink() {
 </template>
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+import { useSearchParams } from "react-router";
+
+const types = createDefaultTypes();
+
+export function AcceptInvite() {
+  const [query, setQuery] = useSearchParams();
+
+  function dropLink() {
+    setQuery(
+      (current) => {
+        current.delete("wfs");
+        return current;
+      },
+      { replace: true },
+    );
+  }
+
+  return (
+    <AsWfForm
+      path="/api/wf"
+      name="users/invite"
+      types={types}
+      initialToken={query.get("wfs") ?? undefined}
+      persistToken="session"
+      onLinkUsed={dropLink}
+    />
+  );
+}
+```
+
+For a token in the path (`/invite/:token`) the run needs a `persistTokenKey` too:
+[The address of the page](/workflows/client#the-address-of-the-page).
+
+:::
+
 What the option does:
 
 - **One entry per workflow and page**: key `wf:<page>:<name>`, holding
   `{ link, token }`, plus `pending: true` while a request with that token has no
-  answer (see [Expired runs](/workflows/client#expired-runs)). With Vue Router, the page is the route pattern with its
+  answer (see [Expired runs](/workflows/client#expired-runs)). An admin page and an
+  invitee's link page that run the same workflow never share a run. Set
+  `persistTokenKey` when one page runs the same workflow twice.
+
+::: vue
+
+- **The page**, with Vue Router, is the route pattern with its
   params filled in, except a param that holds the link. So
   `/projects/:id/setup` becomes `/projects/42/setup` (each project keeps its
   own run), and `/invite/:token?` becomes `/invite`, which stays the same
-  when the link leaves the URL. An admin page and an invitee's link page
-  that run the same workflow never share a run. Set `persist-token-key`
-  when one page runs the same workflow twice.
+  when the link leaves the URL.
 - **The `location.pathname` fallback** is used without a router, before
   the router's first navigation, and for `useWfForm()` outside a component.
   It can't tell a path-param link apart, so set `persist-token-key` there.
   Hash routing without Vue Router has the same pathname on every page, so
   its runs are kept per workflow name only.
+- **Without a `@link-used` handler**, an app without Vue Router has
+  `?wfs=` removed with `history.replaceState`. An app with Vue Router keeps
+  the link and gets a dev warning: the router's next navigation rewrites
+  the current entry from its own record, which would undo a
+  `history.replaceState`. Only the app's router can remove the link for
+  good.
+
+:::
+
+::: react
+
+- **The page** is `location.pathname`: `/projects/42/setup` keeps a run for each
+  project. It can't tell a token in the path apart, so set `persistTokenKey` there.
+  With hash routing the path is the same on every page: set it too, when two pages
+  run the same workflow.
+- **Without `onLinkUsed`**, `?wfs=` is removed from the address with
+  `history.replaceState`, which your router does not hear of: its next navigation
+  can bring the link back. Set the callback in an app with a router. While
+  developing, the console says so.
+
+:::
+
 - **On start, the saved token wins over no link or the same link.**
   Opening the emailed link again in that tab, after the server renewed the
   token, resumes the run. A different link (a re-sent invitation) starts
@@ -293,16 +416,9 @@ What the option does:
   keeps it. A refused request keeps it too, so a reload gets the same
   answer, unless the run is dead: then the entry goes (see
   [Expired runs](/workflows/client#expired-runs)).
-- **Without a `@link-used` handler**, an app without Vue Router has
-  `?wfs=` removed with `history.replaceState`. An app with Vue Router keeps
-  the link and gets a dev warning: the router's next navigation rewrites
-  the current entry from its own record, which would undo a
-  `history.replaceState`. Only the app's router can remove the link for
-  good.
 - **Storage that fails** (disabled, full) leaves the run in memory and the
   link in the URL. The run goes on, and a reload starts again from the
-  link. Under SSR, setup touches neither `window` nor `sessionStorage`
-  (Node 25 and later define a process-wide one).
+  link.
 - **Cookie transport stores nothing**, since the httpOnly cookie already
   survives a reload. The option only drops the link. Without that, a reload
   would send the link in the start body, where the default `token.read`
@@ -311,10 +427,11 @@ What the option does:
   an in-flight cookie token from a dead one. Within one page, `start()`
   waits for the request in flight instead (see
   [Aborting](/workflows/client#aborting)).
-- `persistToken` and `persistTokenKey` are read once, at setup.
+- `persistToken` and `persistTokenKey` are read once, at the start.
 
-`@link-used` (the `onLinkUsed` option, with or without `persistToken`)
-fires once per link, when it is no longer needed. That means the server has
+The form reports the link as used (`onLinkUsed`, in a Vue template
+`@link-used`; with or without `persistToken`) once per link, when it is no
+longer needed. That means the server has
 answered a request sent while the link was present (not a network error),
 and the run is held elsewhere:
 
@@ -322,14 +439,25 @@ and the run is held elsewhere:
 - With cookie transport, the answer succeeded or was a `410` (the link is
   dead then). The server sets the cookie only on success, so after any
   other refusal the link is still the only copy. `start()` keeps sending it,
-  and `@link-used` waits.
+  and the callback waits.
 - Otherwise, on the first answer (your own storage holds the run).
+
+::: vue
 
 Remove the link there with `router.replace`, never a push (on a page your router has no route for, `router.replace` fails — use `history.replaceState(history.state, "", url)` there). For a path
 param, make it optional (`/invite/:token?`) and drop it with a named
 replace, `router.replace({ name: "invite" })`, which leaves an optional
 param out. A handler that throws doesn't affect the answer; in
 development the error is logged.
+
+:::
+
+::: react
+
+Remove the link there with a replace of your router, never a push. A callback that
+throws doesn't affect the answer; in development the error is logged.
+
+:::
 
 `sessionStorage` on a shared computer has trade-offs. Reopening a closed
 tab, or a restored browser session, brings the entry back. Duplicating the
@@ -339,8 +467,9 @@ client state.
 
 ### Doing it yourself
 
-`@token`, and `token` on `useWfForm()`, are the low-level API the option
-is built on. They report every change of the token the next request
+The `token` of the workflow (`token` of `useWfForm()`, and the callback
+`onToken`, in a Vue template `@token`) is the low-level API the option
+is built on. It reports every change of the token the next request
 sends:
 
 | When                                                                    | `token`                          |
@@ -355,6 +484,8 @@ sends:
 | The run [expired](/workflows/client#expired-runs) (`410` with no `wfs`) | `undefined`                      |
 | Any other refused request with no `wfs`                                 | does not fire                    |
 
+::: vue
+
 To keep the token somewhere else, follow the option's rules. Save the start
 token yourself before the first request, because `@token` doesn't fire for
 it. Write on every `@token`, and remove the entry on `undefined`. Also
@@ -362,7 +493,7 @@ remove it on `@finished` when there is no in-band token to keep: `@token`
 is silent when the token was already `undefined`. Drop the link in
 `@link-used`, once your save has succeeded:
 
-```ts
+```ts fragment
 const link = typeof route.query.wfs === "string" ? route.query.wfs : undefined;
 const saved = loadRun(); // your storage: { link, token } or undefined
 const run = saved && (!link || saved.link === link) ? saved : { link, token: link };
@@ -378,15 +509,41 @@ function keepToken(token: string | undefined) {
 <AsWfForm :initial-token="run.token" @token="keepToken" @link-used="dropLink" … />
 ```
 
+:::
+
+::: react
+
+To keep the token somewhere else, follow the option's rules. Save the start token
+yourself before the first request: `onToken` isn't called for it. Write on every
+`onToken`, and remove the entry on `undefined`. Remove it in `onFinished` too when
+there is no in-band token to keep. Drop the link in `onLinkUsed`, once your save has
+succeeded.
+
+```tsx fragment
+<AsWfForm
+  {...options}
+  initialToken={run.token}
+  onToken={(token) => (token ? saveRun({ link: run.link, token }) : clearRun())}
+  onLinkUsed={dropLink}
+/>
+```
+
+:::
+
 - **Tokens that carry no privilege** may follow in the URL instead: replace
-  `wfs` (or the path param) on every `@token` and bind `:initial-token` to
-  the route. Don't share that URL. Its token is live until the run is over.
+  `wfs` (or the path param) on every change of the token and take `initialToken`
+  from the route. Don't share that URL. Its token is live until the run is over.
 - **A start sends `initialToken` only until a request carrying it has been
   answered**, or after its value changes. See
   [What `start()` sends](/workflows/client#what-start-sends).
-- **Cookie transport: `@token` never fires.** The cookie follows the run on
+- **Cookie transport: the token is never reported.** The cookie follows the run on
   its own; only drop the link from the URL.
-- Headless: `watch(wf.token, keepToken)`.
+
+::: vue
+
+Headless: `watch(wf.token, keepToken)`.
+
+:::
 
 ## How resume works on the wire
 
@@ -452,7 +609,7 @@ Hours later, from Alice's browser via magic link:
 - Alice fills it in, submits.
 - Engine advances to `invite-issue-session` → the step writes the
   session cookie and calls `finishWf({ data })`.
-- Alice sees `@finished` with the session payload.
+- Alice's page is told that the run is finished, with the session payload.
 
 ## Custom outlets
 

@@ -3,7 +3,7 @@
 Forms ship with a single Submit button by default. To add extra buttons —
 "Save draft", "Discard", "Send for review", workflow step transitions — declare
 them as **phantom fields** annotated with `@ui.form.action`. The form renders a
-button per action and emits an `action` event when the user clicks it. No data
+button per action and tells the page when the user clicks it. No data
 is collected for these fields.
 
 ## The annotation
@@ -13,10 +13,12 @@ is collected for these fields.
 fieldName: ui.action
 ```
 
-- `'actionId'` is the id emitted back to the host.
+- `'actionId'` is the id the page gets.
 - `'Button label'` is the rendered text.
 - The `ui.action` primitive marks the field as a phantom — no value is stored
   on `formData`, no validator runs.
+
+::: vue
 
 ## Listen with `@action`
 
@@ -28,7 +30,7 @@ whatever the user has typed so far
 The form itself keeps what the user typed. `unsupported-action` carries the
 same normalized data.
 
-```vue
+```vue fragment
 <script setup lang="ts">
 import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
 import { OrderForm } from "./order-form.as";
@@ -60,7 +62,7 @@ A template ref to `<AsForm>` exposes `action(name)`: it fires
 a form action as its button would — `action` (or `unsupported-action` for an
 id the form doesn't declare) is emitted with the same normalized data.
 
-```vue
+```vue fragment
 <script setup lang="ts">
 import { ref } from "vue";
 
@@ -72,6 +74,54 @@ const form = ref<{ action: (name: string) => void }>();
   <button type="button" @click="form?.action('save-draft')">Save draft</button>
 </template>
 ```
+
+:::
+
+::: react
+
+## Listen with `onAction`
+
+`onAction` of the form is called with the id and the data a submit would send:
+normalized (`@normalize.*` applied) and without the navigation fields the form
+leaves out — but **not validated**: an action is not a submit, so it runs
+whatever the user has typed so far
+([Normalized before validation](/forms/validation#normalized-before-validation)).
+The form itself keeps what the user typed.
+
+```tsx
+import { AsForm, createDefaultTypes, useAsForm, useAsFormDef } from "@atscript/react-form";
+import { OrderForm } from "./order-form.as";
+import { saveDraft, submitOrder } from "./orders";
+
+const types = createDefaultTypes();
+
+export function Order() {
+  const { def, formData } = useAsFormDef(OrderForm);
+  const form = useAsForm({
+    def,
+    formData,
+    onSubmit: (data) => submitOrder(data),
+    onAction: (name, data) => {
+      if (name === "save-draft") saveDraft(data);
+      if (name === "discard") void form.reset();
+    },
+  });
+  return <AsForm form={form} types={types} />;
+}
+```
+
+## Run an action from around the form
+
+`form.action(name)` does what the button of the action does, for a button of your
+own in a toolbar or a menu:
+
+```tsx fragment
+<button type="button" onClick={() => form.action("save-draft")}>
+  Save draft
+</button>
+```
+
+:::
 
 ## Multi-action form
 
@@ -157,7 +207,7 @@ behaves identically server-driven.
 `@ui.form.action` may also sit on a regular input field (string, password,
 number, …) instead of a `ui.action` phantom. It then renders as a link-styled
 button in the field's footer, right-aligned next to any error or hint, and
-emits the same `action` event. Disabling the field also dims the link.
+runs the action the same way. Disabling the field also dims the link.
 
 Typical use — a "Forgot password?" link below a password input:
 
@@ -174,8 +224,8 @@ export interface LoginForm {
 }
 ```
 
-In a workflow form (`<AsWfForm>`), the action is forwarded to
-`useWfForm().action(id)` and resolved server-side via `@WfAction(Form)`
+In a workflow form (`<AsWfForm>`), the action is sent to the server and
+resolved there via `@WfAction(Form)`
 from `@atscript/moost-wf`:
 
 ```ts
@@ -211,6 +261,8 @@ export interface Registration { ... }
 
 To suppress the built-in Submit button entirely (host chrome owns it):
 
+::: vue
+
 ```vue
 <AsForm :def="def" :form-data="formData" :types="types" hide-submit />
 ```
@@ -225,16 +277,60 @@ Or override the slot:
 </AsForm>
 ```
 
+:::
+
+::: react
+
+```tsx fragment
+<AsForm form={form} types={types} hideSubmit />
+```
+
+Or put your own button in its place:
+
+```tsx fragment
+<AsForm
+  form={form}
+  types={types}
+  renderSubmit={({ text, disabled }) => (
+    <MyPrimaryButton type="submit" disabled={disabled}>
+      {text}
+    </MyPrimaryButton>
+  )}
+/>
+```
+
+A submit button outside of the form names it: `<AsForm id="order" …>` and
+`<button form="order">Save</button>`; or it calls `form.submit()`.
+
+:::
+
 ## Unsupported actions
 
-When the emitted action id doesn't match any `@ui.form.action` (or
-`@wf.action.withData`) in the def, `<AsForm>` fires
-`unsupported-action` instead of `action`. Useful as a no-op guard rail when
-controllers refactor action ids.
+When the id of an action doesn't match any `@ui.form.action` (or
+`@wf.action.withData`) of the form's type, the form reports it as unsupported
+instead of running it. Useful as a guard when action ids change.
+
+::: vue
 
 ```vue
 <AsForm @action="onAction" @unsupported-action="(name) => console.warn('Unknown action:', name)" />
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsForm
+  def={def}
+  formData={formData}
+  types={types}
+  onAction={onAction}
+  onUnsupportedAction={(name) => console.warn("Unknown action:", name)}
+/>
+```
+
+:::
 
 ## Workflow actions
 
@@ -246,12 +342,14 @@ full picture.
 
 ## The AsAction component
 
-The default `AsAction` component (Tier 2 swap target) is intentionally minimal:
-an optional prefix `text`, then a `<button type="button">` that emits `action`
-with its `formAction.id`. The link styling (`as-field-action-link`) sits on the
+The default `AsAction` component is intentionally minimal:
+an optional prefix `text`, then a `<button type="button">` that runs the action
+`formAction.id`. The link styling (`as-field-action-link`) sits on the
 button itself, so its hover/focus underline stays scoped to the link — not the
 whole row — and the row's `align` (left by default) positions it. Swap the
-component through the `:types` map to use your design system's button:
+component through the `types` map to use your design system's button.
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -282,6 +380,36 @@ const emit = defineEmits<TAsComponentEmits>();
 
 See [Custom field components](/forms/custom-components) for the full
 `TAsComponentProps` contract.
+
+:::
+
+::: react
+
+It gets `formAction` with the id and the label, and `onAction` to run it:
+
+```tsx
+import { createDefaultTypes, type TAsComponentProps } from "@atscript/react-form";
+
+export function MyActionButton({ formAction, onAction, className, disabled }: TAsComponentProps) {
+  if (!formAction) return null;
+  return (
+    <button
+      type="button"
+      className={className}
+      disabled={disabled}
+      onClick={() => onAction(formAction.id)}
+    >
+      {formAction.label}
+    </button>
+  );
+}
+
+export const types = { ...createDefaultTypes(), action: MyActionButton };
+```
+
+See [Custom Field Components](/forms/custom-components-react) for all the props.
+
+:::
 
 ## Next steps
 

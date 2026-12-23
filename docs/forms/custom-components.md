@@ -1,4 +1,9 @@
-# Building Custom Field Components
+---
+framework: vue
+counterpart: /forms/custom-components-react
+---
+
+# Custom Field Components with Vue
 
 `AsField` resolves each field's metadata, picks the right component, and passes
 **the full resolved field state** as props. A custom field component is any Vue

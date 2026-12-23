@@ -182,9 +182,11 @@ Gotchas:
 
 Vunor's `layer-*` / `surface-*` / `c8-*` primitives already include `dark:` rules internally, so most `as-*` shortcuts don't need to spell them out. Where a shortcut does need explicit dark handling (e.g. an input's explicit text color or a hand-painted scrollbar), it uses paired `text-scope-dark-0 dark:text-scope-light-0` / `dark:` variant keys — see the decimal input and the window-table scrollbar shortcuts in the [shortcut reference](/api/ui-styles#shortcuts).
 
-To wire up a toggle, drive the class with VueUse:
+To wire up a toggle, drive the class yourself:
 
-```vue
+::: vue
+
+```vue fragment
 <script setup lang="ts">
 import { useDark, useToggle } from "@vueuse/core";
 
@@ -198,6 +200,28 @@ const toggleDark = useToggle(isDark);
   </button>
 </template>
 ```
+
+:::
+
+::: react
+
+```tsx
+import { useEffect, useState } from "react";
+
+export function DarkToggle() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
+  return (
+    <button type="button" aria-label="Dark mode" onClick={() => setDark(!dark)}>
+      <span className={dark ? "i-as-sun" : "i-as-moon"} />
+    </button>
+  );
+}
+```
+
+:::
 
 ## Reference: full config
 

@@ -36,7 +36,7 @@ Every compiled function body sees these variables in scope:
 | --------- | ----------------------------------------------------------------------------------------- |
 | `v`       | Current value of the annotated field                                                      |
 | `data`    | Unwrapped domain data (`formData.value`)                                                  |
-| `context` | The `:form-context` prop passed to `<AsForm>`, or `{}`                                    |
+| `context` | The form context passed to `<AsForm>` (`formContext`), or `{}`                            |
 | `entry`   | Per-field evaluated snapshot (name, type, disabled, options, …)                           |
 | `action`  | Dispatched action id when the evaluation was kicked off by an action click                |
 | `t`       | `t(text, params?)` — `text` in the app's language ([below](#texts-in-the-users-language)) |
@@ -165,7 +165,9 @@ export interface EventRegistration {
 }
 ```
 
-The matching Vue page is a normal `<AsForm>`:
+The page is a normal `<AsForm>`:
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -181,9 +183,26 @@ const types = createDefaultTypes();
 </template>
 ```
 
-No imperative wiring. Every dependent prop re-evaluates whenever `formData`
-mutates, because each `@ui.form.fn.*` resolver reads through the same reactive
-`data` getter exposed to `<AsField>`.
+:::
+
+::: react
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { EventRegistration } from "./schemas/EventRegistration.as";
+
+const types = createDefaultTypes();
+
+export function Registration() {
+  const { def, formData } = useAsFormDef(EventRegistration);
+  return <AsForm def={def} formData={formData} types={types} />;
+}
+```
+
+:::
+
+No imperative wiring: whatever depends on another value of the form is
+evaluated again when that value changes.
 
 ## Common patterns
 
@@ -204,12 +223,24 @@ city: ui.select
 ```
 
 `citiesByCountry` must be in scope. Functions only see `v`, `data`, `context`,
-`entry`. To inject an external lookup table, pass it through the `:form-context`
-prop on `<AsForm>` and read `context.citiesByCountry` instead.
+`entry`. To inject an external lookup table, pass it as the form context
+to `<AsForm>` and read `context.citiesByCountry` instead.
+
+::: vue
 
 ```vue
 <AsForm :def="def" :form-data="formData" :form-context="{ citiesByCountry }" :types="types" />
 ```
+
+:::
+
+::: react
+
+```tsx fragment
+<AsForm def={def} formData={formData} formContext={{ citiesByCountry }} types={types} />
+```
+
+:::
 
 ```atscript
 @ui.form.fn.options '(v, data, ctx) => ctx.citiesByCountry[data.country] ?? []'

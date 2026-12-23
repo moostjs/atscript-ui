@@ -4,17 +4,36 @@ outline: deep
 
 # Quick Start
 
-Build a working form and a working table from `.as` schemas in about ten minutes. By the end you'll have:
+Build a working form from an `.as` schema in about ten minutes.
+
+::: vue
+
+By the end you'll have:
 
 - A Vue 3 + Vite app with `unplugin-atscript`, UnoCSS, and `AsResolver` wired up.
 - A `Contact.as` schema rendering as `<AsForm>` with labels, validation, and a submit button.
 - A `Product.as` schema rendering as `<AsTable>` against a `moost-db` REST endpoint with filtering and sort.
 
+:::
+
+::: react
+
+By the end you'll have:
+
+- A React 19 + Vite app with `unplugin-atscript` and UnoCSS wired up.
+- A `Contact.as` schema rendering as `<AsForm>` with labels, validation, and a submit button.
+
+With Next.js the setup is another one: [Next.js](./nextjs).
+
+:::
+
 ::: info Prerequisites
-This guide assumes you already have a Vue 3 + Vite project and you're comfortable installing the atscript toolchain. If `asc` and `.as.d.ts` are new concepts, run through the [atscript Quick Start](https://atscript.dev/packages/typescript/quick-start) first — it takes five minutes and explains the compilation model that drives every page below.
+This guide assumes you already have a Vite project with Vue 3 or React 19 and you're comfortable installing the atscript toolchain. If `asc` and `.as.d.ts` are new concepts, run through the [atscript Quick Start](https://atscript.dev/packages/typescript/quick-start) first — it takes five minutes and explains the compilation model that drives every page below.
 :::
 
 ## 1. Install
+
+::: vue
 
 ```bash
 pnpm add @atscript/ui @atscript/ui-fns @atscript/ui-styles @atscript/vue-form @atscript/vue-table @atscript/db-client @uniqu/core vunor
@@ -33,7 +52,31 @@ What each package does:
 - **`@unocss/reset`** — the CSS reset the styles build on.
 - **`unplugin-vue-components`** — auto-imports `<AsForm>` / `<AsTable>` etc. via `AsResolver()`.
 
+:::
+
+::: react
+
+```bash
+pnpm add @atscript/ui @atscript/ui-fns @atscript/ui-styles @atscript/react-form @atscript/db-client
+pnpm add -D @atscript/core @atscript/typescript unplugin-atscript unocss @unocss/reset vunor
+```
+
+What each package does:
+
+- **`@atscript/ui`** — framework-agnostic core (FieldResolver, FormDef, validators).
+- **`@atscript/ui-styles`** — UnoCSS preset, the `as-*` styles, baked icon set.
+- **`@atscript/react-form`** — the React components and hooks. It brings the package `vue` along for the state of the forms; there is nothing to set up for it ([why](./installation-react#pick-your-packages)).
+- **`@atscript/db-client`** — what a form uses to look up references; its types are shared with your app.
+- **`vunor`** — the internal shortcuts/styling engine atscript-ui composes its `as-*` classes on top of.
+- **`@atscript/typescript`** + **`unplugin-atscript`** — compile `.as` files to `.as.d.ts` and `.as.js` (the bundler does this in-memory at dev time).
+- **`@atscript/ui-fns`** — opt-in dynamic resolver (for `@ui.form.fn.*` and `@ui.form.validate`).
+- **`@unocss/reset`** — the CSS reset the styles build on.
+
+:::
+
 ## 2. Configure atscript
+
+::: vue
 
 Create `atscript.config.js` at the project root. Register the TypeScript plugin (so `.as` codegen runs) and the plugins that teach the compiler their annotations: `@db.*`, `@ui.*` and `@ui.fn.*`. The compiler rejects a key no plugin declares:
 
@@ -49,9 +92,40 @@ export default {
 };
 ```
 
+:::
+
+::: react
+
+Create `atscript.config.js` at the project root. Register the TypeScript plugin (so `.as` codegen runs) and the plugins that teach the compiler their annotations: `@ui.*` and the dynamic `@ui.form.fn.*`. The compiler rejects a key no plugin declares:
+
+```js
+// atscript.config.js
+import ts from "@atscript/typescript";
+import uiPlugin from "@atscript/ui/plugin";
+import uiFnsPlugin from "@atscript/ui-fns/plugin";
+
+export default {
+  plugins: [ts(), uiPlugin(), uiFnsPlugin()],
+};
+```
+
+:::
+
+::: vue
+
 For workflow forms add `wfPlugin()` too, see [Installation](./installation#atscript-config).
 
+:::
+
+::: react
+
+For database types and workflow forms there are plugins too, see [Installation](./installation-react#the-as-compiler).
+
+:::
+
 ## 3. Wire up Vite
+
+::: vue
 
 The Vite config does three things: compile `.as` files (`unplugin-atscript`), auto-import primary atscript-ui components (`AsResolver`), and process UnoCSS (`UnoCSS`).
 
@@ -70,6 +144,26 @@ export default defineConfig({
 ```
 
 `AsResolver()` only auto-imports Tier-1 components — the ones you write as tags: `<AsForm>`, `<AsField>`, `<AsIterator>`, `<AsTable>`, `<AsTableRoot>`, `<AsWindowTable>`, `<AsFilters>`, `<AsPresetPicker>`, `<AsWfForm>`. Default field components (`AsInput`, `AsSelect`, …) and composables (`useAsForm`, `useTable`, …) are always explicit imports — see [Installation](./installation#dynamic-resolver-opt-in) for the rationale.
+
+:::
+
+::: react
+
+Two plugins next to the one of React: one compiles `.as` files, one makes the styles.
+
+```ts
+// vite.config.ts
+import react from "@vitejs/plugin-react";
+import atscript from "unplugin-atscript/vite";
+import UnoCSS from "unocss/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [atscript(), UnoCSS(), react()],
+});
+```
+
+:::
 
 ## 4. Wire up UnoCSS
 
@@ -94,6 +188,8 @@ export default defineConfig({
 
 ## 5. App entry
 
+::: vue
+
 ```ts
 // src/main.ts
 import { createApp } from "vue";
@@ -106,10 +202,28 @@ installDynamicResolver();
 createApp(App).mount("#app");
 ```
 
+:::
+
+::: react
+
+```tsx
+// src/main.tsx
+import { installDynamicResolver } from "@atscript/ui-fns";
+import { createRoot } from "react-dom/client";
+import "@unocss/reset/tailwind.css";
+import "virtual:uno.css";
+import { App } from "./app";
+
+installDynamicResolver();
+createRoot(document.getElementById("root")!).render(<App />);
+```
+
+:::
+
 ::: warning installDynamicResolver
 `installDynamicResolver()` activates `@ui.fn.*` and `@ui.form.validate` — both compile annotation strings into runtime functions via `new Function`. Only call it if you trust every `.as` file in your build. Skip the call (and the import) if you only use static annotations.
 
-**SSR**: call it from both the client and the server entry (`entry-client.ts` and `entry-server.ts`). Forms render on the server too, and the server HTML must resolve the same values the client hydrates — see [Install the resolver](/forms/dynamic-fields#install-the-resolver).
+**SSR**: call it from both the client and the server entry (`entry-client` and `entry-server`). Forms render on the server too, and the server HTML must resolve the same values the client hydrates — see [Install the resolver](/forms/dynamic-fields#install-the-resolver).
 :::
 
 ## 6. Your first form
@@ -139,6 +253,8 @@ export interface Contact {
     message: string
 }
 ```
+
+::: vue
 
 Render it in a view:
 
@@ -177,6 +293,48 @@ import ContactView from "./views/Contact.vue";
 </template>
 ```
 
+:::
+
+::: react
+
+Render it in a component:
+
+```tsx
+// src/contact-form.tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { Contact } from "./forms/contact.as";
+
+// The component for each field type: the default set. One map for the whole app.
+const types = createDefaultTypes();
+
+export function ContactForm() {
+  // `def` describes what to render; `formData` holds the data, in a container `{ value }`.
+  const { def, formData } = useAsFormDef(Contact);
+  return (
+    <AsForm
+      def={def}
+      formData={formData}
+      types={types}
+      // Called once the type's own validation passes, with the form's data.
+      onSubmit={(data) => console.log("Submitted:", data)}
+    />
+  );
+}
+```
+
+Show it in the app:
+
+```tsx
+// src/app.tsx
+import { ContactForm } from "./contact-form";
+
+export function App() {
+  return <ContactForm />;
+}
+```
+
+:::
+
 Start the dev server (`pnpm dev`) and the form is on the page. What you get out of the box:
 
 - Labels and placeholders from `@meta.label` / `@ui.form.placeholder`.
@@ -189,7 +347,19 @@ Start the dev server (`pnpm dev`) and the form is on the page. What you get out 
 The full forms guide at [/forms/](/forms/) covers arrays, nested objects, unions, refs, dynamic fields, and validation with runnable examples. For the edit-form end of the spectrum — loading a row, sending a PATCH with `$cas`, and mapping server errors back onto fields — jump to [the canonical example](/forms/canonical-example).
 :::
 
-## 7. Your first table
+## 7. Build the schemas
+
+When you change a `.as` file at dev time, `unplugin-atscript` regenerates the runtime descriptor in-memory and HMR picks it up. For production builds, run `asc` to emit `.as.d.ts` files alongside your sources so TypeScript can resolve the imports:
+
+```bash
+npx asc
+```
+
+You only need to run this when types change. The vite plugin handles the rest.
+
+:::: vue
+
+## 8. Your first table
 
 Annotate a `.as` schema. With [atscript-db](https://db.atscript.dev) on the server, the same file is your DB table.
 
@@ -262,19 +432,18 @@ What this does:
 Pass your own fetcher as `:query-fn` (the table still reads the `/meta` shape), or render rows you already have with `:rows` + `:columns` and no endpoint at all. See [Query function](/tables/query-function) for both.
 :::
 
-## 8. Build the schemas
-
-When you change a `.as` file at dev time, `unplugin-atscript` regenerates the runtime descriptor in-memory and HMR picks it up. For production builds, run `asc` to emit `.as.d.ts` files alongside your sources so TypeScript can resolve the imports:
-
-```bash
-npx asc
-```
-
-You only need to run this when types change. The vite plugin handles the rest.
+::::
 
 ## What's next
 
 - [The `.as` file](./the-as-file) — the five annotation families (`@meta.*`, `@expect.*`, `@ui.*`, `@db.*`, `@wf.*`) and how they compose.
+
+::: react
+
+- [What stays the same between renders](./react-renders) — the one rule to know before the second form.
+
+:::
+
 - [Forms](/forms/) — field types, arrays, nested objects, unions, dynamic fields, custom components.
 - [Tables](/tables/) — filtering, sorting, custom cells, presets, URL state, value-help.
 - [Workflows](/workflows/) — multi-step HTTP forms with server-driven state.

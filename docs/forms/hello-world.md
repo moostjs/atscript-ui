@@ -5,18 +5,34 @@ outline: deep
 # Hello World
 
 This page builds a full working form end-to-end. It is the canonical
-"prove the pipeline runs" example: a `.as` type, a Vue 3 mount, a
-submit handler.
+"prove the pipeline runs" example: a `.as` type, a component that shows
+it, a submit handler.
 
 ## Install
+
+::: vue
 
 ```bash
 pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/vue-form @atscript/db-client
 ```
 
+:::
+
+::: react
+
+```bash
+pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/react-form @atscript/db-client
+```
+
+:::
+
 Make sure your `atscript.config.*` enables the TypeScript plugin so
 `.as` imports compile to runtime metadata. See the
 [atscript docs](https://atscript.dev) for compiler setup.
+
+`@ui.form.validate` and the `@ui.form.fn.*` annotations need one call more,
+see [Dynamic Fields](/forms/dynamic-fields#install-the-resolver). This page
+uses neither.
 
 ## 1. Write the type
 
@@ -78,6 +94,8 @@ A few things to notice without diving in yet:
 
 ## 2. Mount the form
 
+::: vue
+
 `src/views/MyForm.vue` — the consumer side.
 
 ```vue
@@ -98,9 +116,39 @@ function onSubmit(data: unknown) {
 </template>
 ```
 
-That is the entire form. Twelve lines of Vue, including imports.
+:::
+
+::: react
+
+`src/views/my-form.tsx`:
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { BasicForm } from "../forms/BasicForm.as";
+
+// One map for the whole app, made outside of the components.
+const types = createDefaultTypes();
+
+export function MyForm() {
+  const { def, formData } = useAsFormDef(BasicForm);
+  return (
+    <AsForm
+      def={def}
+      formData={formData}
+      types={types}
+      onSubmit={(data) => console.log("BasicForm submitted:", data)}
+    />
+  );
+}
+```
+
+:::
+
+That is the entire form.
 
 ## How the three pieces line up
+
+::: vue
 
 **`createAsFormDef(BasicForm)`** parses the imported type's runtime
 metadata into a `FormDef` (the framework-agnostic shape from
@@ -108,10 +156,23 @@ metadata into a `FormDef` (the framework-agnostic shape from
 declared defaults already applied — see
 [`createAsFormDef`](/api/vue-form#createasformdef-type-context-opts).
 
+:::
+
+::: react
+
+**`useAsFormDef(BasicForm)`** parses the imported type's runtime metadata
+into a `FormDef` (the framework-agnostic shape from `@atscript/ui`) and
+makes the `formData` container with all declared defaults already applied.
+It does so once for the component: both are the same objects at every
+render, which the form relies on. See
+[`useAsFormDef`](/api/react-form#useasformdef-type-options), and
+[What has to stay the same](/guide/react-renders) for the rule behind it.
+
+:::
+
 The returned `formData` is **wrapped**: `{ value: domainData }`. This
 wrapping lets `getByPath`/`setByPath` treat the root the same way as
-any other path. Read `formData.value` when you want the raw form
-data (or just hand the whole thing to JSON.stringify for debugging).
+any other path. The callbacks of the form hand you the data without it.
 
 ```ts
 formData.value ===
@@ -126,7 +187,7 @@ formData.value ===
 
 **`createDefaultTypes()`** returns a fresh map of every built-in field
 type (`text`, `number`, `password`, `select`, `object`, `array`, …) to
-its default Vue component. Spread it to override one type while
+its default component. Spread it to override one type while
 keeping the rest:
 
 ```ts
@@ -135,7 +196,9 @@ const types = { ...createDefaultTypes(), text: MyDesignSystemInput };
 
 See [Field Types](/forms/field-types) for the full map.
 
-**`<AsForm>`** is the Tier-1 component. Required props:
+**`<AsForm>`** renders it. Its main props:
+
+::: vue
 
 | Prop        | Type                | Why                                                         |
 | ----------- | ------------------- | ----------------------------------------------------------- |
@@ -155,7 +218,28 @@ The full prop surface is in the [`AsForm` reference](/api/vue-form#asform)
 (e.g. `errors`, `firstValidation`, `loading`, `hideRootTitle`,
 `clientFactory`, `components`).
 
+:::
+
+::: react
+
+| Prop       | Type                | Why                                                         |
+| ---------- | ------------------- | ----------------------------------------------------------- |
+| `def`      | `FormDef`           | What to render — from `useAsFormDef`.                       |
+| `types`    | `TAsTypeComponents` | Type-to-component map. Use `createDefaultTypes()` to start. |
+| `formData` | object              | Container `{ value: domainData }`, from `useAsFormDef`.     |
+
+Without `formData` the form starts empty: **no `@meta.default` values are
+applied**. Pass the one of `useAsFormDef`.
+
+Any other attribute (`id`, `className`, `data-…`) goes to the `<form>`
+element. The full prop surface is in the
+[`AsForm` reference](/api/react-form#asform).
+
+:::
+
 ## Submit flow
+
+::: vue
 
 `@submit` fires with the **unwrapped domain data** (no `value`
 wrapper) once submit-time validation passes. If validation fails,
@@ -177,11 +261,47 @@ function onErrors(errors: TAsFormError[]) {
 }
 ```
 
+:::
+
+::: react
+
+`onSubmit` is called with the **unwrapped domain data** (no `value`
+wrapper) once submit-time validation passes. If validation fails,
+`onError` is called instead, with `{ path, message }[]`. Like every
+callback of the form, they are always the ones of the last render: no
+`useCallback` is needed.
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { BasicForm } from "../forms/BasicForm.as";
+
+const types = createDefaultTypes();
+
+export function MyForm() {
+  const { def, formData } = useAsFormDef(BasicForm);
+  return (
+    <AsForm
+      def={def}
+      formData={formData}
+      types={types}
+      onSubmit={(data) => {
+        // data: { firstName, lastName, age, email?, password }
+      }}
+      onError={(errors) => console.warn("validation failed:", errors)}
+    />
+  );
+}
+```
+
+:::
+
 Validation runs through the atscript validator
 (`getFormValidator(def)`) so every `@expect.*`, `@meta.required` and
 `string.email` constraint baked into the type is enforced
 automatically. Add custom rules with `@ui.form.validate`; see
 [Validation](/forms/validation).
+
+:::: vue
 
 ::: info Where state lives
 `<AsForm>` calls [`useAsForm()`](/api/vue-form#useasform-options) under the
@@ -190,6 +310,20 @@ data container, validator, external-error dismissal, action dispatch
 and change-merging logic. You can call `useAsForm()` directly from a
 custom form root if you need a non-standard chrome.
 :::
+
+::::
+
+:::: react
+
+::: info Where state lives
+`<AsForm>` calls [`useAsForm()`](/api/react-form#useasform-options) under the
+hood. Call it yourself to act on the form from around it (reset it, submit
+it from a toolbar), and hand the form over: `<AsForm form={form} types={types} />`.
+With your own markup instead of `<AsForm>`, see
+[Your own UI](/forms/own-ui-react).
+:::
+
+::::
 
 ## Next steps
 

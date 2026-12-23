@@ -27,16 +27,18 @@ The package exposes five CSS subpaths:
 | Subpath                         | Contents                                                                    |
 | ------------------------------- | --------------------------------------------------------------------------- |
 | `@atscript/ui-styles/css/all`   | Every shortcut from every package — pick this if you use more than one.     |
-| `@atscript/ui-styles/css/form`  | `commonShortcuts` + `formShortcuts` only — for `@atscript/vue-form` apps.   |
-| `@atscript/ui-styles/css/table` | `commonShortcuts` + `tableShortcuts` only — for `@atscript/vue-table` apps. |
-| `@atscript/ui-styles/css/wf`    | `commonShortcuts` + `wfShortcuts` only — for `@atscript/vue-wf` apps.       |
-| `@atscript/ui-styles/css/aooth` | `commonShortcuts` + `aoothShortcuts` only — for `@atscript/vue-aooth` apps. |
+| `@atscript/ui-styles/css/form`  | `commonShortcuts` + `formShortcuts` only — for apps with forms alone.       |
+| `@atscript/ui-styles/css/table` | `commonShortcuts` + `tableShortcuts` only — for apps with tables alone.     |
+| `@atscript/ui-styles/css/wf`    | `commonShortcuts` + `wfShortcuts` only — for apps with workflows alone.     |
+| `@atscript/ui-styles/css/aooth` | `commonShortcuts` + `aoothShortcuts` only — for the Aooth components alone. |
 
 The per-package bundles are **independently complete** — each one ships its own copy of `commonShortcuts` and vunor primitives so it stands alone. That means they overlap on shared rules: **don't combine `form.css` + `table.css`** in the same app, use `all.css` instead.
 
 ## Vite / webpack / Rollup
 
 Import once at your app entry:
+
+::: vue
 
 ```typescript
 // src/main.ts
@@ -47,6 +49,21 @@ import App from "./App.vue";
 
 createApp(App).mount("#app");
 ```
+
+:::
+
+::: react
+
+```tsx
+// src/main.tsx
+import "@atscript/ui-styles/css/all";
+import { createRoot } from "react-dom/client";
+import { App } from "./app";
+
+createRoot(document.getElementById("root")!).render(<App />);
+```
+
+:::
 
 For finer-grained loading, e.g. a forms-only product:
 
@@ -72,6 +89,8 @@ For non-bundled setups, copy the file from `node_modules` into your `public/` di
 </html>
 ```
 
+::: vue
+
 A minimal Vue mount looks identical to the UnoCSS path — the only thing that changes is the CSS source:
 
 ```typescript
@@ -86,6 +105,8 @@ const types = createDefaultTypes();
 
 createApp({ render: () => h(AsForm, { def, formData, types }) }).mount("#app");
 ```
+
+:::
 
 ## Brand-color overrides without UnoCSS
 

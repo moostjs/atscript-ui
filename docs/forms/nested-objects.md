@@ -177,6 +177,8 @@ export interface NestedForm {
 
 Mount it like any other form:
 
+::: vue
+
 ```vue
 <script setup lang="ts">
 import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
@@ -184,12 +186,33 @@ import { NestedForm } from "./NestedForm.as";
 
 const types = createDefaultTypes();
 const { def, formData } = createAsFormDef(NestedForm);
+const onSave = (data: NestedForm) => console.log(data);
 </script>
 
 <template>
   <AsForm :def="def" :form-data="formData" :types="types" @submit="onSave" />
 </template>
 ```
+
+:::
+
+::: react
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
+import { NestedForm } from "./NestedForm.as";
+
+const types = createDefaultTypes();
+
+export function Company() {
+  const { def, formData } = useAsFormDef(NestedForm);
+  return (
+    <AsForm def={def} formData={formData} types={types} onSubmit={(data) => console.log(data)} />
+  );
+}
+```
+
+:::
 
 ## How nesting renders
 
@@ -210,7 +233,7 @@ arrow.
 ## Path provision
 
 `AsField` provides its path to the fields inside, which read it with
-[`useAsPath`](/api/vue-form#useaspath-useastypemap-useasdata). Each level's
+`useAsPath()`. Each level's
 prefix is the parent's prefix joined with this field's prop name:
 
 ```text
@@ -225,8 +248,8 @@ root:                  ""
 ```
 
 You see these absolute paths in external errors
-(`{ "address.street": "Unknown address" }`), in change events emitted
-by `<AsForm>`, and in dynamic `data.*` accesses inside
+(`{ "address.street": "Unknown address" }`), in what the form
+reports as changed, and in dynamic `data.*` accesses inside
 `@ui.form.fn.*` expressions.
 
 ## Optional toggle on object fields
@@ -252,8 +275,8 @@ section.
 
 ## Error-aware auto-open
 
-`useAsForm` watches every error path and walks ancestors, opening
-each section along the way. After a
+The form follows the path of every error and opens the sections
+around it. After a
 submit with errors in `address.country.code`, both the `address` and
 `address.country` sections are open before the next paint.
 
@@ -263,6 +286,8 @@ sections.
 
 ### Reading the error counts yourself
 
+::: vue
+
 The same data that drives the collapsed-section badge is available to
 your own components via `useAsDescendantErrorCounts()`. It returns a
 `ComputedRef<Map<string, number>>` keyed by every dotted-path prefix
@@ -271,7 +296,7 @@ is the total error count anywhere under `address`. `AsObject` reads
 this map for its badge; you read it to badge a **custom** section shell
 (a tabbed layout, a side-nav) or to jump to the first errored section.
 
-```vue
+```vue fragment
 <script setup lang="ts">
 import { useAsDescendantErrorCounts } from "@atscript/vue-form";
 
@@ -296,14 +321,46 @@ The composable returns `undefined` when no `<AsForm>` ancestor supplies
 the map — guard the `.value` access as above. The map is computed, so
 the counts update reactively as validation runs.
 
+:::
+
+::: react
+
+The same data that drives the badge of a closed section is available to your own
+components with `useAsDescendantErrorCounts()`: a map from each path to the
+number of errors at it and below. Use it for sections of your own, such as tabs
+or a side navigation:
+
+```tsx
+import { useAsDescendantErrorCounts } from "@atscript/react-form";
+
+export function SectionLinks({ sections }: { sections: { path: string; label: string }[] }) {
+  const errors = useAsDescendantErrorCounts();
+  return (
+    <nav>
+      {sections.map(({ path, label }) => (
+        <a key={path} href={`#${path}`}>
+          {label} {errors.get(path) ?? ""}
+        </a>
+      ))}
+    </nav>
+  );
+}
+```
+
+It works inside the form, for example in `renderBefore` of `<AsForm>`.
+
+:::
+
 The map mirrors **what fields display right now**, not just the last
-submit: a live rule error (per the form's `first-validation` gating)
+submit: a live rule error (per the form's `firstValidation` gating)
 counts the moment the field shows it, and fixing a value — typed or
 programmatic (e.g. a "discard changes" data restore) — drops the count
 immediately, no second submit needed. Submit-time errors for paths no
 mounted field owns (a not-selected union variant, an optional-disabled
 subtree) stay counted until the data is corrected or the next submit.
-External `:errors` entries count until dismissed by an edit.
+External `errors` entries count until dismissed by an edit.
+
+::: vue
 
 ## Shared sections store
 
@@ -345,7 +402,52 @@ own. A form rendered inside another form (in a custom field, a dialog)
 keeps its own: the outer form's store reaches it only when a store is
 provided between the two.
 
+:::
+
+::: react
+
+## Expand all, from the page
+
+A form keeps which of its sections are open. To open and close them from around
+the form, make the store in the page and hand it to the form:
+
+```tsx
+import {
+  AsForm,
+  createAsNestedSectionsStore,
+  createDefaultTypes,
+  useAsFormDef,
+  useAsNestedSections,
+} from "@atscript/react-form";
+import { useState } from "react";
+import { NestedForm } from "./NestedForm.as";
+
+const types = createDefaultTypes();
+
+export function CompanyPage() {
+  const { def, formData } = useAsFormDef(NestedForm);
+  // One store for the life of the page.
+  const [sections] = useState(() => createAsNestedSectionsStore());
+  const { expandAll, collapseAll, allOpen } = useAsNestedSections(sections);
+  return (
+    <>
+      <button type="button" onClick={allOpen ? collapseAll : expandAll}>
+        {allOpen ? "Collapse all" : "Expand all"}
+      </button>
+      <AsForm def={def} formData={formData} types={types} sections={sections} />
+    </>
+  );
+}
+```
+
+Inside a form `useAsNestedSections()` needs no argument. One store can serve
+several forms of a page.
+
+:::
+
 ### Sections open from the start
+
+::: vue
 
 Sections start closed (array rows and required arrays aside). Set
 `default-open-sections` on the form to start them open:
@@ -358,15 +460,46 @@ It also covers a section that appears later, such as an optional object the
 user adds. With a lifted store, say it there:
 `provideAsNestedSectionsStore({ defaultOpen: true })`.
 
+:::
+
+::: react
+
+Sections start closed (array rows and required arrays aside). Set
+`defaultOpenSections` on the form to start them open:
+
+```tsx fragment
+<AsForm def={def} formData={formData} types={types} defaultOpenSections />
+```
+
+It also covers a section that appears later, such as an optional object the
+user adds. With a store of the page, say it there:
+`createAsNestedSectionsStore({ defaultOpen: true })`.
+
+:::
+
 ## Custom object renderer
 
 Replace `AsObject` for one shape (e.g. an address card with a map
 preview) via the components map:
 
+::: vue
+
 ```ts
 import AddressCard from "./AddressCard.vue";
 const components = { "address-card": AddressCard };
 ```
+
+:::
+
+::: react
+
+```ts
+import { AddressCard } from "./address-card";
+
+const components = { "address-card": AddressCard };
+```
+
+:::
 
 ```atscript
 @ui.form.component 'address-card'
@@ -375,6 +508,8 @@ address: {
     city: string
 }
 ```
+
+::: vue
 
 Inside `AddressCard.vue`, iterate `field.objectDef.fields` with
 `<AsField>` to recurse into the children (or use `AsIterator` for the
@@ -405,6 +540,34 @@ children — a tabbed shell, side-nav, or wizard — reach for the container-ren
 kit (`useAsVisibleFields`, `useAsFieldScope`, `useAsOptionalField`,
 `useAsLevel` / `provideAsNestedLevel`, and `AsIterator`'s `:fields` / `:path-prefix`
 / `:levels` props). See [Container renderers](/forms/custom-components#container-renderers).
+
+:::
+
+::: react
+
+The component renders the fields inside with `<AsIterator>`, or with one
+`<AsField>` each:
+
+```tsx
+import { isObjectField } from "@atscript/ui";
+import { AsFieldShell, AsIterator, type TAsComponentProps } from "@atscript/react-form";
+
+export function AddressCard(props: TAsComponentProps) {
+  return (
+    <AsFieldShell {...props}>
+      <div>{isObjectField(props.field) && <AsIterator def={props.field.objectDef} />}</div>
+    </AsFieldShell>
+  );
+}
+// It does not use `value`, so it need not render at every key typed inside.
+AddressCard.readsValue = false;
+```
+
+`<AsFieldShell>` keeps the label, the description and the error as the other
+fields have them. For a layout of its own, such as tabs or a wizard, see
+[Components that hold other fields](/forms/custom-components-react#components-that-hold-other-fields).
+
+:::
 
 ## Dynamic visibility on nested fields
 

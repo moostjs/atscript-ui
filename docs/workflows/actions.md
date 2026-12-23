@@ -183,8 +183,7 @@ re-pauses with a `__form` error `"Action "<name>" is not supported"`.
 ## Calling actions from the client
 
 The client side mirrors the server: the rendered form has buttons
-labeled with each action; clicking one fires the action via the
-underlying composable.
+labeled with each action; clicking one sends the action.
 
 ### From the default `<AsWfForm>`
 
@@ -193,6 +192,8 @@ annotations, classifies each action as plain vs with-data (based on
 which annotation it carries), and POSTs the right body.
 
 ### From `useWfForm()` directly
+
+::: vue
 
 ```ts
 import { useWfForm } from "@atscript/vue-wf";
@@ -209,6 +210,32 @@ wf.actionWithData("saveDraft", currentFormData);
 // a withData action sends the step's formData, normalized.
 if (wf.supportsAction("saveDraft")) wf.dispatchAction("saveDraft");
 ```
+
+:::
+
+::: react
+
+```tsx
+import { useWfForm } from "@atscript/react-wf";
+
+export function VerifyActions() {
+  const wf = useWfForm({ path: "/wf", name: "auth/login" });
+  return (
+    <>
+      {/* Plain action: no body besides token + action name. */}
+      <button onClick={() => wf.action("resend")}>Send again</button>
+      {/* As the current step declares it: with its data for a withData action. */}
+      {wf.supportsAction("saveDraft") && (
+        <button onClick={() => wf.dispatchAction("saveDraft")}>Save draft</button>
+      )}
+    </>
+  );
+}
+```
+
+`wf.actionWithData(name, data)` sends data of your own.
+
+:::
 
 Bodies:
 
@@ -233,8 +260,9 @@ Sometimes the affordance that fires an action lives in the **host**,
 not the rendered form — most often a dialog's own _Cancel_ button,
 where closing the dialog should _be_ the `cancel` action. Declare the
 action on the form and hide its built-in button
-(`@ui.form.fn.hidden '() => true'`), then drive it from a `ref` to
-`<AsWfForm>`:
+(`@ui.form.fn.hidden '() => true'`), then run it from the host:
+
+::: vue
 
 ```vue
 <script setup lang="ts">
@@ -252,7 +280,35 @@ const form = ref<InstanceType<typeof AsWfForm>>();
 </template>
 ```
 
-`action(name, data?)` auto-classifies: a `@wf.action.withData` action
+:::
+
+::: react
+
+```tsx
+import { AsWfForm, useWfForm } from "@atscript/react-wf";
+import { createDefaultTypes } from "@atscript/react-form";
+
+const types = createDefaultTypes();
+
+export function MfaDialog({ close }: { close: () => void }) {
+  const wf = useWfForm({ path: "/api/auth/flow", name: "auth/mfa", onFinished: close });
+  return (
+    <dialog open>
+      <AsWfForm wf={wf} types={types} />
+      {/* The host's own button: closing is cancelling. */}
+      {wf.supportsAction("cancel") && (
+        <button type="button" onClick={() => wf.dispatchAction("cancel")}>
+          Cancel
+        </button>
+      )}
+    </dialog>
+  );
+}
+```
+
+:::
+
+The call classifies the action by itself: a `@wf.action.withData` action
 ships the current form payload, **normalized** (`@normalize.*` applied, as a
 submit sends it); a plain `@ui.form.action` action ships none — the host
 never needs to know which kind it is.
@@ -272,6 +328,8 @@ immediately instead of lingering until its TTL. That cleanup is
 author-wired on the server — firing `cancel` doesn't guarantee it — but
 the host needs only to fire the action.
 
+::: vue
+
 Slot-based hosts get the same two wrappers in the `<AsForm>` slot bag's
 `actions`, so a custom shell can fire and gate inline without a `ref`:
 
@@ -287,6 +345,8 @@ Slot-based hosts get the same two wrappers in the `<AsForm>` slot bag's
   </AsWfForm>
 </template>
 ```
+
+:::
 
 ## Common patterns
 

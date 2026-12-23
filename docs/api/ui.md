@@ -207,7 +207,7 @@ A field of a form by its path, for a form you lay out yourself: `<AsField :field
 
 With a def made from a compiled `.as` type a name the type does not have is a type error; at runtime it throws an error that lists the form's fields. A field without data (`ui.action`, `ui.paragraph`) is not in the type of the data: take the def as a plain one, `fieldOf(def as FormDef, "help")`.
 
-[Example: a form with a layout of its own](/forms/customization#fields-by-name)
+[Example: a form with a layout of its own](/forms/own-ui#fields-by-name)
 
 ### `getDeclaredFormActions(def)` / `getDeclaredFormAction(def, id)`
 

@@ -23,7 +23,7 @@ contact.as
    │  asc / unplugin-atscript
    ▼
 contact.as.d.ts   ← TypeScript sees this when you `import { Contact } from './contact.as'`
-contact.as.js     ← Vue components read this at runtime via the FieldResolver
+contact.as.js     ← the components read this at runtime via the FieldResolver
 ```
 
 You import from `'./contact.as'` and both halves are wired up. See the [atscript Build Setup guide](https://atscript.dev/packages/typescript/build-setup) for the full compilation model.

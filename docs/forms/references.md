@@ -94,7 +94,7 @@ that:
    once. See the [API reference](/api/ui#setvaluehelpcachettl-ms-invalidatevaluehelpcache-client).
 
 The client is created lazily and shared by every ref field in the form — pass
-`<AsForm>`'s [`clientFactory`](/api/vue-form#asform) prop to build it your way.
+`<AsForm>`'s [`clientFactory`](#authenticated-fetches-clientfactory) prop to build it your way.
 
 ## Binding without a foreign key: `@ui.valueHelp`
 
@@ -394,7 +394,7 @@ color?: string
   `Berlin (BER)` — the code alone without one — not the option text
   `Berlin — Capital`.
 
-Without Vue, [`listsDictionary`](/api/ui#valuehelpdropdown-rows-resolved-info-listsdictionary-holder)
+Without our components, [`listsDictionary`](/api/ui#valuehelpdropdown-rows-resolved-info-listsdictionary-holder)
 tells whether a field lists its dictionary, and `valueHelpDropdown` lists the
 options a read of it brings.
 
@@ -404,6 +404,8 @@ see [Value-help filters](/tables/filtering#value-help-filters).
 
 For union labels see [Union labels](/tables/filtering#union-labels); for
 distinct-value filters, [Distinct values](/tables/filtering#distinct-values).
+
+::: vue
 
 ## A picker dialog: `AsRefPicker`
 
@@ -441,6 +443,57 @@ The dialog is a component of its own: a custom picker opens it with the
 field's `selectItem`, `scope` and client factory, which `AsRef`'s `trailing`
 slot (after the input) and `list-end` slot (under the list) hand over —
 see the [vue-table API](/api/vue-table#asvaluehelpdialog).
+
+:::
+
+::: react
+
+## A picker of your own next to the list
+
+`<AsRef>` has a place for another way to pick, such as a dialog with a table:
+`renderTrailing` next to the input, `renderListEnd` below the rows of its list.
+Both get what a picker needs: the typed text, the `scope` the search is narrowed
+to, `selectItem` for the row, and `close` and `focus`.
+
+```tsx
+import { AsRef, createDefaultTypes, type TAsComponentProps } from "@atscript/react-form";
+import { useState } from "react";
+import { CustomerDialog } from "./customer-dialog";
+
+export function RefWithDialog(props: TAsComponentProps) {
+  const [open, setOpen] = useState(false);
+  return (
+    <AsRef
+      {...props}
+      renderTrailing={({ searchText, selectItem, focus }) => (
+        <>
+          <button type="button" disabled={props.disabled} onClick={() => setOpen(true)}>
+            Browse
+          </button>
+          {open && (
+            <CustomerDialog
+              search={searchText}
+              onPick={(row: Record<string, unknown>) => selectItem(row)}
+              onClose={() => {
+                setOpen(false);
+                focus();
+              }}
+            />
+          )}
+        </>
+      )}
+    />
+  );
+}
+
+export const types = { ...createDefaultTypes(), ref: RefWithDialog };
+```
+
+`selectItem(row)` does what a pick from the list does: it commits the value,
+writes the [fills](#a-pick-fills-other-fields-ui-valuehelp-fill) from that row and
+validates the field.
+
+:::
 
 ## A code with its text: `@ui.dict.label`
 
@@ -489,9 +542,7 @@ export interface Product {
   `$1`, when the row is loaded and its text is not empty (the key alone
   otherwise). For the label alone, declare `@ui.dict.label 'text'` on the
   label field. The table always fetches the label field, hidden column or
-  not. A custom dialog reads the same text from
-  `state.identifierText(id)` (and [`state.actionForm`](/api/vue-table#action-form)'s
-  `identifierTexts`).
+  not.
 - **The value stays the code.** Sorting, filtering and search use the code;
   only the chip that shows a filter value reads the label.
 - **Loading.** The texts are read from the dictionary's own controller by key,
@@ -561,13 +612,27 @@ and that the label is a string field of its dictionary; the editor completes
 the dictionary's fields and jumps to them. Like
 `@ui.valueHelp.column`, it is passed through references.
 
+::: vue
+
 Custom controls and custom tables read the same texts: a form's
 `displayText` ([`props.displayText()`](/api/vue-form#tascomponentprops-v) in a
 control, [`useAsData().displayText`](/api/vue-form#useaspath-useastypemap-useasdata)
 elsewhere in a form — the `<AsForm>` slot's is the same), a table's
 [`state.cellText` / `state.valueText`](/api/vue-table#value-texts), or, without
-Vue, [`displayValue`](/api/ui#displayvalue-holder-value-opts-codeof-value) with
+our components, [`displayValue`](/api/ui#displayvalue-holder-value-opts-codeof-value) with
 [`valueHelpText`](/api/ui#value-help-texts).
+
+:::
+
+::: react
+
+A component of your own reads the same texts:
+[`useTracked(props.displayText)`](/forms/custom-components-react#a-value-as-text)
+for its own field, `displayText(field, value)` of
+[`useAsFieldScope()`](/api/react-form#useasfieldscope) for another one, and
+[`useValueHelpTexts()`](/api/react-form#language-and-texts) outside of a form.
+
+:::
 
 ## A code with a text of the row: `@ui.valueLabel`
 
@@ -663,7 +728,9 @@ The default `clientFactory` builds a plain `Client(url)` — no auth headers. To
 inject a session token (or any other transport concern) pass a `clientFactory`
 prop to `<AsForm>` (or `<AsWfForm>`):
 
-```vue
+::: vue
+
+```vue fragment
 <script setup lang="ts">
 import { AsForm, type ClientFactory } from "@atscript/vue-form";
 import { Client } from "@atscript/db-client";
@@ -694,6 +761,36 @@ setDefaultClientFactory(
 );
 ```
 
+:::
+
+::: react
+
+```tsx
+import { AsForm, createDefaultTypes, useAsFormDef, type ClientFactory } from "@atscript/react-form";
+import { Client } from "@atscript/db-client";
+import { getToken } from "./session";
+import { Office } from "./office.as";
+
+const types = createDefaultTypes();
+
+// Outside of the component: the form reads it once.
+const clientFactory: ClientFactory = (url, options) =>
+  new Client(url, {
+    ...options,
+    fetch: (request) => fetch(request, { headers: { Authorization: `Bearer ${getToken()}` } }),
+  });
+
+export function OfficeForm() {
+  const { def, formData } = useAsFormDef(Office);
+  return <AsForm def={def} formData={formData} types={types} clientFactory={clientFactory} />;
+}
+```
+
+For an app-wide default, call `setDefaultClientFactory(clientFactory)` once,
+before the first render.
+
+:::
+
 Per-form `clientFactory` props override the default. Both fall back to the
 built-in `new Client(url, options)` factory when unset. Spread the second
 argument into the `Client` options: it carries the
@@ -702,12 +799,12 @@ library's `metaKey` / `metaStore` requests — see
 
 ## Picker UX
 
-The default `AsRef` component is a Reka-ui Combobox with:
+The default `AsRef` component is a combobox with:
 
 - Inline text search (debounced; `$search` for fulltext targets, `$or` regex
   fallback for non-searchable ones).
-- Keyboard-navigable list of results (`data-highlighted` / `data-state` driven
-  by Reka).
+- Keyboard-navigable list of results (`data-highlighted` / `data-state` for
+  your styles).
 - Display of the binding's label (`@ui.valueHelp.label`, else `@ui.dict.label`)
   plus a faint secondary `@ui.dict.descr` line.
 - A clear button (×) that clears the field's value and the search text —
@@ -716,13 +813,27 @@ The default `AsRef` component is a Reka-ui Combobox with:
   pick [filled](#clearing-filled-fields).
 - One pick path: a pick commits the value, writes the binding's fills and
   validates the field (`selectItem`) — with the row picked, never one looked
-  up by its value. The field is marked touched at once and the form emits
-  `change` for it; it does not wait for blur. The list marks the row picked
+  up by its value. The field is marked touched at once and the form reports
+  the change; it does not wait for blur. The list marks the row picked
   (`data-state="checked"`), not every row that holds its value.
 - A read-only reference field opens no list.
+
+::: vue
+
 - Loading and empty-state slots, a `trailing` slot after the input and a
   `list-end` slot under the list (`AsRefPicker` fills them). The root
   (`as-ref-root`) is a flex row: the input, then what `trailing` adds.
+
+:::
+
+::: react
+
+- `renderTrailing` and `renderListEnd` for
+  [a picker of your own](#a-picker-of-your-own-next-to-the-list), and
+  `popupContainer`, the element the list is put into. By default the list is in
+  place, below the input.
+
+:::
 
 For deeper customisation (column layout, filters, mini-tables) swap the `ref`
 entry in the types map — see [Customization](/forms/customization).
@@ -735,7 +846,7 @@ A scalar reference field the form renders as a picker — a scalar
 as a [dropdown from a dictionary](#a-dropdown-from-a-dictionary), or through a
 component of your own named with `@ui.form.component`) — starts
 unset, whatever its key type and whether it is required: in a new form (what
-`createAsFormDef` seeds and what
+a form starts with and what
 [`reset()`](/forms/validation#what-reset-does) writes back), in its nested
 objects, and in an object row added to an array. A `@meta.default` or
 `@ui.form.fn.value` default still applies.
@@ -822,7 +933,6 @@ The × empties the field as emptying an input does
 
 ## Next steps
 
-- [Customization](/forms/customization) — swap `AsRef` for your own picker,
-  or for `AsRefPicker` (a picker dialog)
+- [Customization](/forms/customization) — swap `AsRef` for your own picker
 - [Validation](/forms/validation) — error messages for required FKs
 - [Locale & currency](/forms/locale) — formatting nearby decimal columns
