@@ -1,0 +1,15 @@
+// @vitest-environment node
+import { expect, it } from "vitest";
+import { exactTypesOf, vueWordsOf } from "../../../react-form/src/__tests__/types-program";
+
+// WHY: `initialToken={params.token}` did not compile in an app with `exactOptionalPropertyTypes`.
+it("an optional prop takes `undefined`", { timeout: 60_000 }, () => {
+  const { Control, ...types } = exactTypesOf(new URL("./exact-optional.types.ts", import.meta.url));
+  expect(Control).toBe('"a"');
+  expect(Object.entries(types).filter(([, refused]) => refused !== "never")).toEqual([]);
+});
+
+// WHY: the option types come from the core, which `@atscript/vue-wf` shows too.
+it("the docs of what is exported do not speak of Vue", { timeout: 60_000 }, () => {
+  expect(vueWordsOf(new URL("../index.ts", import.meta.url))).toEqual([]);
+});

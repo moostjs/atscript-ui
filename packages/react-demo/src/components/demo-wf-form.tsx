@@ -1,25 +1,20 @@
 import type { ReactNode } from "react";
-import { AsWfForm, type AsWfFormProps } from "@atscript/react-wf";
+import { AsWfForm, type AsWfFormOptionsProps } from "@atscript/react-wf";
 import { sharedFetch } from "@atscript/vue-demo/src/client/api/fetch";
 import { types } from "./showcase";
 
-type Props = Omit<Extract<AsWfFormProps, { wf?: undefined }>, "path" | "types">;
+interface Props extends Omit<AsWfFormOptionsProps, "path" | "types"> {
+  /** The text of the button when the step names none; `fixed`: whatever the step says. */
+  submit: string;
+  busy: string;
+  fixed?: boolean;
+}
 
 export const submitClass =
   "c8-filled scope-primary h-fingertip-m px-$m rounded-base font-600 disabled:opacity-50";
 
 /** A workflow of the demo's server, with the button of its pages. */
-export function DemoWfForm({
-  submit,
-  busy,
-  fixed,
-  ...form
-}: Props & {
-  /** The text of the button when the step names none; `fixed`: whatever the step says. */
-  submit: string;
-  busy: string;
-  fixed?: boolean;
-}) {
+export function DemoWfForm({ submit, busy, fixed, ...form }: Props) {
   return (
     <AsWfForm
       path="/api/wf"
@@ -37,10 +32,7 @@ export function DemoWfForm({
 }
 
 /** The same for the pages of an account, which wait and fail with a word. */
-export function AccountWfForm({
-  wait = "Loading…",
-  ...form
-}: Parameters<typeof DemoWfForm>[0] & { wait?: string }) {
+export function AccountWfForm({ wait = "Loading…", ...form }: Props & { wait?: string }) {
   return (
     <DemoWfForm
       renderWfLoading={() => <div className="p-4 text-sm opacity-60">{wait}</div>}

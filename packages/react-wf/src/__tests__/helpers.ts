@@ -2,7 +2,14 @@ import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { serializeAnnotatedType } from "@atscript/typescript/utils";
 import { vi } from "vitest";
 
-export { button, click, render, settle, type } from "../../../react-form/src/__tests__/helpers";
+export {
+  button,
+  click,
+  markupOf,
+  render,
+  settle,
+  type,
+} from "../../../react-form/src/__tests__/helpers";
 
 export interface Answer {
   status?: number;

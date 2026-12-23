@@ -5,23 +5,29 @@ import { useWfFinish, type UseWfFinishOptions, type UseWfFinishReturn } from "..
 
 export interface AsWfFinishProps extends UseWfFinishOptions {
   /** Instead of the message. */
-  renderMessage?: (state: { message: WfMessage }) => ReactNode;
+  renderMessage?: ((state: { message: WfMessage }) => ReactNode) | undefined;
   /** Instead of the text that counts down. */
-  renderCountdown?: (state: {
-    secondsRemaining: number;
-    totalSeconds: number;
-    skip: () => void;
-    cancel: () => void;
-  }) => ReactNode;
+  renderCountdown?:
+    | ((state: {
+        secondsRemaining: number;
+        totalSeconds: number;
+        skip: () => void;
+        cancel: () => void;
+      }) => ReactNode)
+    | undefined;
   /** Instead of the button that skips or cancels the countdown. */
-  renderSkip?: (state: {
-    button: NonNullable<UseWfFinishReturn["skipButton"]>;
-    trigger: () => void;
-  }) => ReactNode;
+  renderSkip?:
+    | ((state: {
+        button: NonNullable<UseWfFinishReturn["skipButton"]>;
+        trigger: () => void;
+      }) => ReactNode)
+    | undefined;
   /** Instead of the primary button. */
-  renderPrimary?: (state: { button: WfButton; trigger: () => void }) => ReactNode;
+  renderPrimary?: ((state: { button: WfButton; trigger: () => void }) => ReactNode) | undefined;
   /** Instead of each other button. */
-  renderOption?: (state: { button: WfButton; index: number; trigger: () => void }) => ReactNode;
+  renderOption?:
+    | ((state: { button: WfButton; index: number; trigger: () => void }) => ReactNode)
+    | undefined;
 }
 
 /** The end of a workflow: its message, and a redirect, a countdown to one, or buttons. */

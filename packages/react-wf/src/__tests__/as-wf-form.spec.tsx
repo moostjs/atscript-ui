@@ -1,10 +1,29 @@
 import { StrictMode, useState } from "react";
 import { createDefaultTypes } from "@atscript/react-form";
 import { describe, expect, it, vi } from "vitest";
-import { AsWfFinish, AsWfForm, useWfForm, type AsWfFormProps, type WfFinished } from "../index";
+import {
+  AsWfFinish,
+  AsWfForm,
+  useWfForm,
+  type AsWfFormOptionsProps,
+  type AsWfFormProps,
+  type WfFinished,
+} from "../index";
 import { LoginForm } from "./fixtures/login-form.as";
 import { MfaForm } from "./fixtures/mfa-form.as";
-import { button, click, finish, gone, render, server, settle, step, type Answer } from "./helpers";
+import {
+  button,
+  click,
+  finish,
+  gone,
+  render,
+  server,
+  settle,
+  step,
+  type,
+  markupOf,
+  type Answer,
+} from "./helpers";
 
 const types = createDefaultTypes();
 
@@ -116,12 +135,17 @@ describe("<AsWfForm>", () => {
     const done = { body: manual() as unknown as Record<string, unknown> };
     const navigate = vi.fn();
     const { container, submit } = await open([down, step(LoginForm), done], {
-      navigate,
       renderWfError: ({ error, retry, expired }) => (
         <button onClick={retry}>{`${error.message} ${expired}`}</button>
       ),
-      renderFinishPrimary: ({ button: { label }, trigger }) => (
-        <button onClick={trigger}>{`* ${label}`}</button>
+      renderWfFinished: ({ payload }) => (
+        <AsWfFinish
+          payload={payload}
+          navigate={navigate}
+          renderPrimary={({ button: { label }, trigger }) => (
+            <button onClick={trigger}>{`* ${label}`}</button>
+          )}
+        />
       ),
     });
     await click(button(container, "Down false"));
@@ -131,7 +155,58 @@ describe("<AsWfForm>", () => {
   });
 });
 
+describe("the props of <AsWfForm>", () => {
+  // A component around it, as an app has one, without type tricks.
+  interface FlowProps extends Omit<AsWfFormOptionsProps, "path" | "types"> {
+    tenant: string;
+  }
+  const Flow = ({ tenant, ...props }: FlowProps) => (
+    <AsWfForm path={`/${tenant}`} types={types} {...props} />
+  );
+
+  it("`onFinishAction` hears the actions of the finish, not those of a step", async () => {
+    const onFinishAction = vi.fn();
+    const done = { body: manual() as unknown as Record<string, unknown> };
+    const { requests, fetch } = server(step(LoginForm), done);
+    const { container } = await render(
+      <Flow
+        tenant="acme"
+        name="login"
+        fetch={fetch}
+        navigate={() => {}}
+        onFinishAction={onFinishAction}
+      />,
+    );
+    expect(requests[0]!.url).toBe("/acme");
+    container.querySelector("form")!.requestSubmit();
+    await settle();
+    await click(button(container, "Continue"));
+    expect(onFinishAction.mock.calls).toEqual([[{ type: "redirect", target: "/home" }]]);
+  });
+
+  it("neither a token nor a typed password is in the page", async () => {
+    const { container, input } = await open([step(LoginForm, { token: "run-token" })], {
+      initialToken: "link-token",
+      fetchOptions: { headers: { authorization: "access-token" } },
+    });
+    await type(input("password"), "hunter2-typed");
+    expect(input("password").value).toBe("hunter2-typed");
+    expect(markupOf(container)).not.toMatch(/-token|hunter2/);
+  });
+});
+
 describe("<AsWfFinish>", () => {
+  it("a payload that comes later than the screen gives its button the focus", async () => {
+    const { container, rerender } = await render(<AsWfFinish payload={null} />);
+    expect(document.activeElement).toBe(document.body);
+    await rerender(<AsWfFinish payload={manual()} />);
+    expect(document.activeElement).toBe(button(container, "Continue"));
+    // The same payload again takes the focus from nowhere.
+    button(container, "Continue").blur();
+    await rerender(<AsWfFinish payload={manual()} />);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   // WHY: a redirect that runs again takes the user back to where they just left.
   it("runs a redirect once, in StrictMode and for a payload that is made at every render", async () => {
     const navigate = vi.fn();

@@ -7,6 +7,7 @@ import {
   type UseWfFormOptions,
   type UseWfFormReturn,
 } from "../hooks";
+import type { OrUndefined } from "../or-undefined";
 import { AsWfRoot, type WfFormSource } from "./as-wf-root";
 import { AsWfFinish, type AsWfFinishProps } from "./defaults/as-wf-finish";
 
@@ -15,47 +16,61 @@ export interface AsWfErrorState extends Pick<UseWfFormReturn, "retry" | "restart
   error: WfFormError;
 }
 
-interface AsWfFormViewProps extends Pick<
-  AsFormProps,
-  | "types"
-  | "components"
-  | "firstValidation"
-  | "clientFactory"
-  | "hideRootTitle"
-  | "defaultOpenSections"
-  | "hideSubmit"
-  | "renderHeader"
-  | "renderBefore"
-  | "renderAfter"
-  | "renderError"
-  | "renderSubmit"
-  | "renderFooter"
-  | "renderLoading"
+interface AsWfFormViewProps extends OrUndefined<
+  Pick<
+    AsFormProps,
+    | "types"
+    | "components"
+    | "firstValidation"
+    | "clientFactory"
+    | "hideRootTitle"
+    | "defaultOpenSections"
+    | "hideSubmit"
+    | "renderHeader"
+    | "renderBefore"
+    | "renderAfter"
+    | "renderError"
+    | "renderSubmit"
+    | "renderFooter"
+    | "renderLoading"
+  >
 > {
   /** The user submitted a step; its data goes out after this. */
-  onSubmit?: (data: unknown) => void;
+  onSubmit?: ((data: unknown) => void) | undefined;
   /** The finish screen runs an action: a redirect, a reload or a dismissal. */
-  onAction?: (action: WfActionRequest) => void;
+  onFinishAction?: ((action: WfActionRequest) => void) | undefined;
   /** The user closed the finish screen. */
-  onDismiss?: () => void;
+  onDismiss?: (() => void) | undefined;
   /** Goes to the target of a redirect, with your router. Left out, the browser loads the address. */
-  navigate?: AsWfFinishProps["navigate"];
+  navigate?: AsWfFinishProps["navigate"] | undefined;
   /** Instead of the spinner before the first step. */
-  renderWfLoading?: () => ReactNode;
+  renderWfLoading?: (() => ReactNode) | undefined;
   /** Instead of the message of a failed request: above the step, or alone when there is none. */
-  renderWfError?: (state: AsWfErrorState) => ReactNode;
-  /** Instead of the finish screen. */
-  renderWfFinished?: (state: { response: unknown; payload: WfFinished | null }) => ReactNode;
-  /** The parts of the finish screen, as the render props of `<AsWfFinish>`. */
-  renderFinishMessage?: AsWfFinishProps["renderMessage"];
-  renderFinishCountdown?: AsWfFinishProps["renderCountdown"];
-  renderFinishSkip?: AsWfFinishProps["renderSkip"];
-  renderFinishPrimary?: AsWfFinishProps["renderPrimary"];
-  renderFinishOption?: AsWfFinishProps["renderOption"];
+  renderWfError?: ((state: AsWfErrorState) => ReactNode) | undefined;
+  /**
+   * Instead of the finish screen; or that one with parts of your own. It gets its own `navigate`
+   * and callbacks then:
+   *
+   * ```tsx
+   * renderWfFinished={({ payload }) => (
+   *   <AsWfFinish payload={payload} navigate={navigate} renderPrimary={…} />
+   * )}
+   * ```
+   */
+  renderWfFinished?:
+    | ((state: { response: unknown; payload: WfFinished | null }) => ReactNode)
+    | undefined;
+}
+
+/** The props of an `<AsWfForm>` that makes its own workflow form; for a component around it. */
+export interface AsWfFormOptionsProps extends AsWfFormViewProps, UseWfFormOptions {
+  wf?: undefined;
 }
 
 /** With `wf` the options are those of its `useWfForm`. */
-export type AsWfFormProps = AsWfFormViewProps & WfFormSource;
+export type AsWfFormProps =
+  | AsWfFormOptionsProps
+  | (AsWfFormViewProps & Extract<WfFormSource, { wf: UseWfFormReturn }>);
 
 /**
  * A workflow, step by step: each step's form, the wait, a failure, and the end.
@@ -81,17 +96,12 @@ export function AsWfForm(props: AsWfFormProps) {
     renderFooter,
     renderLoading,
     onSubmit,
-    onAction,
+    onFinishAction,
     onDismiss,
     navigate,
     renderWfLoading,
     renderWfError,
     renderWfFinished,
-    renderFinishMessage,
-    renderFinishCountdown,
-    renderFinishSkip,
-    renderFinishPrimary,
-    renderFinishOption,
     ...source
   } = props;
   const form = {
@@ -123,13 +133,8 @@ export function AsWfForm(props: AsWfFormProps) {
             <AsWfFinish
               payload={payload}
               navigate={navigate}
-              onAction={onAction}
+              onAction={onFinishAction}
               onDismiss={onDismiss}
-              renderMessage={renderFinishMessage}
-              renderCountdown={renderFinishCountdown}
-              renderSkip={renderFinishSkip}
-              renderPrimary={renderFinishPrimary}
-              renderOption={renderFinishOption}
             />
           ))
         }
@@ -221,7 +226,7 @@ function Failure({ wf, error }: { wf: UseWfFormReturn; error: WfFormError }) {
 
 type StepProps = Omit<AsFormProps, keyof UseWfFormOptions | "form" | "onSubmit"> & {
   wf: UseWfFormReturn;
-  onSubmit?: (data: unknown) => void;
+  onSubmit?: ((data: unknown) => void) | undefined;
 };
 
 function Step({ wf, onSubmit, ...form }: StepProps) {

@@ -1,3 +1,4 @@
+import { AsWfFinish } from "@atscript/react-wf";
 import { useNavigate } from "react-router";
 import { DemoWfForm, WfDemoPage } from "../../components/demo-wf-form";
 
@@ -9,7 +10,7 @@ export default function Page() {
       lead={
         <>
           The user decides how it goes on. Enter presses the primary button, which this page renders
-          itself with <code>renderFinishPrimary</code>.
+          itself with <code>renderPrimary</code> of <code>&lt;AsWfFinish&gt;</code>.
         </>
       }
     >
@@ -17,15 +18,20 @@ export default function Page() {
         name="api/wf-demo/finish-manual"
         submit="Run"
         busy="Running…"
-        navigate={(url) => navigate(url)}
-        renderFinishPrimary={({ button, trigger }) => (
-          <button
-            type="button"
-            className="c8-filled scope-primary h-fingertip-m px-$m rounded-base font-600 shadow-popup"
-            onClick={trigger}
-          >
-            ★ {button.label}
-          </button>
+        renderWfFinished={({ payload }) => (
+          <AsWfFinish
+            payload={payload}
+            navigate={(url) => navigate(url)}
+            renderPrimary={({ button, trigger }) => (
+              <button
+                type="button"
+                className="c8-filled scope-primary h-fingertip-m px-$m rounded-base font-600 shadow-popup"
+                onClick={trigger}
+              >
+                ★ {button.label}
+              </button>
+            )}
+          />
         )}
       />
     </WfDemoPage>

@@ -11,6 +11,7 @@ import {
   type WfFormError,
 } from "@atscript/ui-core/wf";
 import { WfFormContext } from "./context";
+import type { OrUndefined } from "../or-undefined";
 import { createLinkCheck } from "./link-check";
 
 type Actions = Pick<
@@ -19,16 +20,16 @@ type Actions = Pick<
 >;
 
 /** Everything a workflow form asks for but its look. It may be another object at every render. */
-export interface UseWfFormOptions extends SessionOptions {
+export interface UseWfFormOptions extends OrUndefined<SessionOptions> {
   /** The run is over for this page: a finish, or a pause that goes on elsewhere (an email). */
-  onFinished?: (response: unknown) => void;
+  onFinished?: ((response: unknown) => void) | undefined;
   /** A request failed or was refused. `status` 410 with `expired`: the run is dead. */
-  onError?: (error: WfFormError) => void;
+  onError?: ((error: WfFormError) => void) | undefined;
   /** A step was shown, or its context changed. */
-  onForm?: (def: FormDef, context: Record<string, unknown>) => void;
-  onLoading?: (loading: boolean) => void;
+  onForm?: ((def: FormDef, context: Record<string, unknown>) => void) | undefined;
+  onLoading?: ((loading: boolean) => void) | undefined;
   /** The token the next request sends changed; `undefined`: none left. Never with cookie transport. */
-  onToken?: (token: string | undefined) => void;
+  onToken?: ((token: string | undefined) => void) | undefined;
 }
 
 /**

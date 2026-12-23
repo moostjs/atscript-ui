@@ -1,4 +1,9 @@
-export { AsWfForm, type AsWfErrorState, type AsWfFormProps } from "./components/as-wf-form";
+export {
+  AsWfForm,
+  type AsWfErrorState,
+  type AsWfFormOptionsProps,
+  type AsWfFormProps,
+} from "./components/as-wf-form";
 export { AsWfRoot, type AsWfRootProps, type WfFormSource } from "./components/as-wf-root";
 export { AsWfFinish, type AsWfFinishProps } from "./components/defaults";
 
