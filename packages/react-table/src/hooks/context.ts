@@ -1,4 +1,5 @@
 import { createContext, use } from "react";
+import { useHydrating } from "@atscript/react-form/reactivity";
 import type { ReactiveTableState } from "@atscript/ui-core/table";
 import type { ComputedRef } from "@atscript/ui-core/reactivity";
 import type { AsTableMaps } from "../components/types";
@@ -21,12 +22,17 @@ export function useRequiredContext(hook: string): TableContextValue {
   return context;
 }
 
-/** The core of the table around the caller, or of `table`. */
+/**
+ * The core of the table around the caller, or of `table`, to show: while the caller hydrates, the
+ * one that says what the server said.
+ */
 export function useCore(hook: string, table?: AsTableHandle): AsTableCore {
   const around = use(TableContext)?.table;
+  const hydrating = useHydrating();
   const handle = table ?? around;
   if (!handle) throw new Error(`${hook} works inside <AsTableRoot>, or with a table's handle.`);
-  return coreOf(handle);
+  const core = coreOf(handle);
+  return hydrating ? core.atFirst() : core;
 }
 
 /** Its state. */

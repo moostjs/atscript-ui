@@ -16,7 +16,7 @@ import {
   type ReactiveTableState,
   type TableOptions,
 } from "@atscript/ui-core/table";
-import { ref, shallowRef, watch, type Unit } from "@atscript/ui-core/reactivity";
+import { ref, shallowRef, watch, type Ref, type Unit } from "@atscript/ui-core/reactivity";
 import {
   arraysEqual,
   DEV,
@@ -28,7 +28,7 @@ import {
 import type { SortControl } from "@atscript/ui";
 import type { FilterExpr } from "@uniqu/core";
 import type { QuerySelection } from "@atscript/ui-core/table";
-import { useMaybeTableContext, useTableContext } from "./context";
+import { useCore, useTableContext } from "./context";
 import { useModel } from "./model";
 import { nativeOf } from "../events";
 import { createOwnRows, useRenderedRows, useRowsAround, viewAhead } from "./own-rows";
@@ -230,77 +230,64 @@ export function useTable(options: UseTableOptions): AsTableHandle {
   const presetsApp = usePresetsApp(options.rows ? undefined : options.preset);
   useSetupOnlyCheck(options);
 
-  const models = {
-    filters: useModel(
-      options.filters,
-      () => options.defaultFilters ?? {},
-      options.onFiltersChange,
-      deepEqual,
-    ),
+  const [initial] = useState(() => initialModels(options));
+  const models: Models = {
+    filters: useModel(options.filters, initial.filters, options.onFiltersChange, deepEqual),
     filterFields: useModel(
       options.filterFields,
-      () => options.defaultFilterFields ?? [],
+      initial.filterFields,
       options.onFilterFieldsChange,
       deepEqual,
     ),
-    sorters: useModel(
-      options.sorters,
-      () => options.defaultSorters ?? [],
-      options.onSortersChange,
-      deepEqual,
-    ),
+    sorters: useModel(options.sorters, initial.sorters, options.onSortersChange, deepEqual),
     columnNames: useModel(
       options.columnNames,
-      () => options.defaultColumnNames ?? [],
+      initial.columnNames,
       options.onColumnNamesChange,
       deepEqual,
     ),
     columnWidths: useModel(
       options.columnWidths,
-      () => options.defaultColumnWidths ?? {},
+      initial.columnWidths,
       options.onColumnWidthsChange,
       deepEqual,
     ),
     pagination: useModel(
       options.pagination,
-      () =>
-        options.defaultPagination ?? {
-          page: 1,
-          itemsPerPage: options.limit ?? DEFAULT_ITEMS_PER_PAGE,
-        },
+      initial.pagination,
       options.onPaginationChange,
       deepEqual,
     ),
     searchTerm: useModel(
       options.searchTerm,
-      () => options.defaultSearchTerm ?? "",
+      initial.searchTerm,
       options.onSearchTermChange,
       Object.is,
     ),
     ignoreSortersWhenSearched: useModel(
       options.ignoreSortersWhenSearched,
-      () => options.defaultIgnoreSortersWhenSearched ?? false,
+      initial.ignoreSortersWhenSearched,
       options.onIgnoreSortersWhenSearchedChange,
       Object.is,
     ),
+    selectedRows: useModel(
+      options.selectedRows,
+      initial.selectedRows,
+      options.onSelectedRowsChange,
+      sameRows,
+    ),
+    querySelection: useModel(
+      options.querySelection,
+      initial.querySelection,
+      options.onQuerySelectionChange,
+      deepEqual,
+    ),
   };
-  const selectedRows = useModel(
-    options.selectedRows,
-    () => options.defaultSelectedRows ?? [],
-    options.onSelectedRowsChange,
-    sameRows,
-  );
-  const querySelection = useModel<QuerySelection | null>(
-    options.querySelection,
-    () => options.defaultQuerySelection ?? null,
-    options.onQuerySelectionChange,
-    deepEqual,
-  );
 
   const syncsUrl = options.onUrlQueryChange !== undefined;
   const urlQuery = useModel(
     syncsUrl ? (options.urlQuery ?? "") : undefined,
-    () => "",
+    options.urlQuery ?? "",
     options.onUrlQueryChange,
     sameQuery,
   );
@@ -330,8 +317,8 @@ export function useTable(options: UseTableOptions): AsTableHandle {
       rowValueFn: rowValueFn && ((row) => (handlers.current.rowValueFn ?? rowValueFn)(row)),
       resolveHref: resolveHref && ((href) => (handlers.current.resolveHref ?? resolveHref)(href)),
     };
-    if (rows !== undefined) {
-      const source = shallowRef(rows);
+    const makeLocal = (given: AsRow[], { selectedRows, querySelection, ...model }: Models) => {
+      const source = shallowRef(given);
       const local = createLocalTable(
         {
           ...common,
@@ -340,65 +327,94 @@ export function useTable(options: UseTableOptions): AsTableHandle {
           searchPaths: options.searchPaths,
           localSort: options.localSort,
           selection: { rowValueFn: functions.rowValueFn, selectedRows, querySelection },
-          model: models,
+          model,
           actions: { resolveHref: functions.resolveHref, onResolved: onActionResolved },
         },
         env,
       );
       const unit = together(local, policies(local.state, live, handlers));
       const own = createOwnRows(local, source);
-      return createTableHandle(
-        { state: local.state, unit, client: () => undefined, own },
-        reportError,
-      );
-    }
-    if (!url) throw new Error("[react-table] A table needs a `url`, or `rows` with `columns`.");
+      return { state: local.state, unit, client: () => undefined, own };
+    };
 
-    const urlQueryReady = ref(!syncsUrl);
-    const remote = createTable(
-      url,
-      {
-        ...common,
-        ...models,
-        selectedRows,
-        querySelection,
-        ...functions,
-        queryFn: queryFn && ((...args) => (handlers.current.queryFn ?? queryFn)(...args)),
-        blockSize: options.blockSize,
-        dragReleaseDebounceMs: options.dragReleaseDebounceMs,
-        metaKey: options.metaKey,
-        preset: options.preset,
-        urlQuerySync: options.urlQuerySync,
-        forceFilters: () => live.forceFilters,
-        forceSorters: () => live.forceSorters,
-        alwaysSelected: () => live.alwaysSelected,
-        weekStart: () => live.weekStart,
-        blockQuery: () => live.blockQuery === true,
-        refreshOnAction: () => live.refreshOnAction !== false,
-        onActionResolved,
-        onSelectionReset: (event) => handlers.current.onSelectionReset?.(event),
-        onUnsupportedFilter: (issue) =>
-          (handlers.current.onUnsupportedFilter ?? warnUnsupportedFilter)(issue),
-        onFieldsDropped: (report) =>
-          (handlers.current.onFieldsDropped ?? warnFieldsDropped)(report),
-        urlQueryReady: syncsUrl ? urlQueryReady : undefined,
-        onUrlQueryChange: syncsUrl
-          ? (query) => {
-              urlQuery.value = query;
-            }
-          : undefined,
-      },
-      env,
-    );
-    const { state } = remote;
-    const units = [remote, policies(state, live, handlers)];
-    if (syncsUrl) units.push(createUrlQuerySync(state, urlQuery, urlQueryReady));
-    const { client } = remote;
-    return createTableHandle({ state, unit: together(...units), client }, reportError);
+    const makeRemote = (endpoint: string, model: Models) => {
+      const urlQueryReady = ref(!syncsUrl);
+      const remote = createTable(
+        endpoint,
+        {
+          ...common,
+          ...model,
+          ...functions,
+          queryFn: queryFn && ((...args) => (handlers.current.queryFn ?? queryFn)(...args)),
+          blockSize: options.blockSize,
+          dragReleaseDebounceMs: options.dragReleaseDebounceMs,
+          metaKey: options.metaKey,
+          preset: options.preset,
+          urlQuerySync: options.urlQuerySync,
+          forceFilters: () => live.forceFilters,
+          forceSorters: () => live.forceSorters,
+          alwaysSelected: () => live.alwaysSelected,
+          weekStart: () => live.weekStart,
+          blockQuery: () => live.blockQuery === true,
+          refreshOnAction: () => live.refreshOnAction !== false,
+          onActionResolved,
+          onSelectionReset: (event) => handlers.current.onSelectionReset?.(event),
+          onUnsupportedFilter: (issue) =>
+            (handlers.current.onUnsupportedFilter ?? warnUnsupportedFilter)(issue),
+          onFieldsDropped: (report) =>
+            (handlers.current.onFieldsDropped ?? warnFieldsDropped)(report),
+          urlQueryReady: syncsUrl ? urlQueryReady : undefined,
+          onUrlQueryChange: syncsUrl
+            ? (query) => {
+                urlQuery.value = query;
+              }
+            : undefined,
+        },
+        env,
+      );
+      const { state } = remote;
+      const units = [remote, policies(state, live, handlers)];
+      if (syncsUrl) units.push(createUrlQuerySync(state, urlQuery, urlQueryReady));
+      return { state, unit: together(...units), client: remote.client };
+    };
+
+    if (!rows && !url) {
+      throw new Error("[react-table] A table needs a `url`, or `rows` with `columns`.");
+    }
+    const make = (model: Models) => (rows ? makeLocal(rows, model) : makeRemote(url!, model));
+    return createTableHandle(make(models), reportError, () => make(modelsOf(initial)));
   });
   const rows = useRenderedRows(coreOf(made).own, options.rows);
   return useMemo(() => (rows ? withRows(made, rows) : made), [made, rows]);
 }
+
+type Models = {
+  [K in keyof ReturnType<typeof initialModels>]: Ref<ReturnType<typeof initialModels>[K]>;
+};
+
+/** What the parts of a table start with. */
+function initialModels(options: UseTableOptions) {
+  const { limit = DEFAULT_ITEMS_PER_PAGE } = options;
+  return {
+    filters: options.filters ?? options.defaultFilters ?? {},
+    filterFields: options.filterFields ?? options.defaultFilterFields ?? [],
+    sorters: options.sorters ?? options.defaultSorters ?? [],
+    columnNames: options.columnNames ?? options.defaultColumnNames ?? [],
+    columnWidths: options.columnWidths ?? options.defaultColumnWidths ?? {},
+    pagination: options.pagination ?? options.defaultPagination ?? { page: 1, itemsPerPage: limit },
+    searchTerm: options.searchTerm ?? options.defaultSearchTerm ?? "",
+    ignoreSortersWhenSearched:
+      options.ignoreSortersWhenSearched ?? options.defaultIgnoreSortersWhenSearched ?? false,
+    selectedRows: options.selectedRows ?? options.defaultSelectedRows ?? [],
+    querySelection: options.querySelection ?? options.defaultQuerySelection ?? null,
+  };
+}
+
+/** Models nobody else has. */
+const modelsOf = (values: ReturnType<typeof initialModels>): Models =>
+  Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [name, shallowRef(value)]),
+  ) as unknown as Models;
 
 /** What the props say about the rows' actions and the selection, and the listener of the main action. */
 function policies(
@@ -540,10 +556,7 @@ export function useTableState(
   select?: (state: AsTableState) => unknown,
   table?: AsTableHandle,
 ): unknown {
-  const around = useMaybeTableContext()?.table;
-  const handle = table ?? around;
-  if (!handle) throw new Error("useTableState needs a table: pass its handle, or call it inside.");
-  const { view: now, own } = coreOf(handle);
+  const { view: now, own } = useCore("useTableState", table);
   const rowsAround = useRowsAround(own);
   const rows = (table && rowsOf(table)) ?? rowsAround;
   const view = useMemo(() => (own && rows ? viewAhead(now, own, rows) : now), [now, own, rows]);

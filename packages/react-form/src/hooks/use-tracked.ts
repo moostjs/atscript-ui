@@ -37,6 +37,17 @@ function tracked<T>(source: WatchSource<T>) {
   };
 }
 
+/**
+ * `true` while the component takes over the HTML of a server: it has to say then what it said
+ * there. State that other components share may have moved on, as a `<Suspense>` boundary hydrates
+ * later than what is around it; this tells to show what was so at first. The component renders
+ * again at once with `false`.
+ */
+export const useHydrating = (): boolean => useSyncExternalStore(neverChanges, no, yes);
+const neverChanges = () => () => {};
+const no = () => false;
+const yes = () => true;
+
 let untold: Set<() => void> | undefined;
 
 /**

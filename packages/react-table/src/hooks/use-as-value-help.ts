@@ -73,7 +73,7 @@ function createDictionaryTable({ info, live, env, host, selectedRows }: Dictiona
     ({ row }) => live.onPick?.(row),
     () => live.onPick !== undefined,
   );
-  return createTableHandle({ state, client, unit: together(dictionary, opener, picking) });
+  return { state, client, unit: together(dictionary, opener, picking) };
 }
 
 /**
@@ -88,9 +88,11 @@ export function useValueHelpTable(
   const env = useTableEnv();
   const live = useLive(options);
   const around = useMaybeTableContext()?.table;
-  const [table] = useState(() =>
-    createDictionaryTable({ info, live, env, host: around && coreOf(around).state }),
-  );
+  const [table] = useState(() => {
+    const host = around && coreOf(around).state;
+    const make = () => createDictionaryTable({ info, live, env, host });
+    return createTableHandle(make(), undefined, make);
+  });
   return table;
 }
 
@@ -117,7 +119,7 @@ export function useAsFilterValues(
     const picker = createFilterValueHelp(options.column, modelOf(live), host, env);
     const { info, selection } = picker;
     const own = info
-      ? coreOf(createDictionaryTable({ info, live: {}, env, host, selectedRows: selection }))
+      ? createDictionaryTable({ info, live: {}, env, host, selectedRows: selection })
       : { state: picker.table!.state, client: () => undefined, unit: { start: () => () => {} } };
     return {
       isDictionary: !!info,

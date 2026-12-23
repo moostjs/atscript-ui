@@ -101,6 +101,11 @@ export interface AsTableCore {
   own?: OwnRows;
   /** Tells the app; without its `onError`, the console. */
   reportError: (error: Error, kind: AsTableErrorKind) => void;
+  /**
+   * The table as it was made, for what hydrates after it was started: this one before its first
+   * start, else another that is never started.
+   */
+  atFirst: () => AsTableCore;
   /** {@link AsTableHandle.getState}: each property reads the table when it is read. */
   view: AsTableState;
 }
@@ -119,9 +124,13 @@ export const withRows = (table: AsTableHandle, rows: RenderedRows): AsTableHandl
 
 let lastId = 0;
 
+type TableParts = Pick<AsTableCore, "state" | "unit" | "client" | "own">;
+
+/** `makeAgain` makes another table like `core`, for {@link AsTableCore.atFirst}. */
 export function createTableHandle(
-  core: Pick<AsTableCore, "state" | "unit" | "client" | "own">,
+  core: TableParts,
   reportError: AsTableCore["reportError"] = (error) => console.error(error),
+  makeAgain?: () => TableParts,
 ): AsTableHandle {
   const { state, unit } = core;
   const view = Object.defineProperties(
@@ -133,6 +142,8 @@ export function createTableHandle(
     },
   ) as AsTableState;
   let running = 0;
+  let wasStarted = false;
+  let first: AsTableHandle | undefined;
   const handle: AsTableHandle = {
     ...functionsOf(state),
     set(models) {
@@ -151,8 +162,14 @@ export function createTableHandle(
       reportError,
       id: ++lastId,
       view,
+      atFirst() {
+        if (!wasStarted || !makeAgain) return coreOf(handle);
+        first ??= createTableHandle(makeAgain(), reportError);
+        return coreOf(first);
+      },
       unit: {
         start() {
+          wasStarted = true;
           warnTwice(++running);
           const stop = unit.start();
           return () => {

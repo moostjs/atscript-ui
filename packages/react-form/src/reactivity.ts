@@ -2,5 +2,5 @@
 // `@atscript/ui-core`.
 export { Start, useLive, useTracked, useUnit } from "./hooks/use-tracked";
 /** @internal Shared with `@atscript/react-table`. */
-export { useHandedDown, writeShown } from "./hooks/use-tracked";
+export { useHandedDown, useHydrating, writeShown } from "./hooks/use-tracked";
 export type { Unit } from "@atscript/ui-core/reactivity";

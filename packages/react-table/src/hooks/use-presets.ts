@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { OrUndefined } from "@atscript/react-form";
 import { useAsUnitTexts } from "@atscript/react-form/locale";
-import { useUnit } from "@atscript/react-form/reactivity";
+import { useHydrating, useUnit } from "@atscript/react-form/reactivity";
 import {
   createPresets,
   sharedAppPrefs,
@@ -37,8 +37,12 @@ export function useAppPrefs(options: UseAppPrefsOptions): Plain<UseAppPrefsRetur
     prefs.bindTexts(texts);
     prefs.start();
   }, [prefs, texts]);
-  return useView(prefs.handle);
+  const view = useView(prefs.handle);
+  return useHydrating() ? { ...view, ...ON_A_SERVER } : view;
 }
+
+/** What a server says, which loads nothing. */
+const ON_A_SERVER = { prefs: {}, loading: false, error: null, available: true };
 
 /**
  * The presets of a table by themselves, without a table: for a page that lists them. Inside a

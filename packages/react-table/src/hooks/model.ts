@@ -11,13 +11,14 @@ import { useLatest } from "./use-latest";
  */
 export function useModel<T>(
   value: T | undefined,
-  initial: () => T,
+  /** Of the first render. */
+  initial: T,
   onChange: ((value: T) => void) | undefined,
   same: (a: T, b: T) => boolean,
 ): Ref<T> {
   const report = useLatest(onChange);
   const [model] = useState(() => {
-    const own = shallowRef(value ?? initial());
+    const own = shallowRef(initial);
     let seen = value;
     const echoes = createEchoes(same);
     return {
