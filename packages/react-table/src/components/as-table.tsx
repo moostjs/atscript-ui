@@ -6,6 +6,7 @@ import {
   type FocusEvent,
   type ReactNode,
 } from "react";
+import { useSame } from "@atscript/react-form/internal";
 import { cx } from "../class-names";
 import {
   useAsCellComponents,
@@ -32,7 +33,6 @@ import {
 } from "./internal/table-parts";
 import { STOCK, TableRow, type CellRenderers } from "./internal/table-row";
 import { useColumnCheck } from "./internal/use-column-check";
-import { useStableMap } from "./internal/use-stable-map";
 import type { AsCells, AsHeaders, AsSelectCellState, AsSelectHeaderState } from "./types";
 
 /** What `<AsTable>` and `<AsWindowTable>` render in place of ours. */
@@ -126,6 +126,8 @@ export function Table(props: { grid: AsGrid; className: string; children: ReactN
   );
 }
 
+const NO_CELLS: AsCells = {};
+
 /** How the cells are rendered: the same object while columns and components are. */
 export function useCellRenderers(
   grid: AsGrid,
@@ -133,7 +135,7 @@ export function useCellRenderers(
 ): CellRenderers {
   const { columns } = useAsTableLayout(grid);
   const components = useAsCellComponents(columns);
-  const custom = useStableMap(cells);
+  const custom = useSame(cells) ?? NO_CELLS;
   useColumnCheck("cells", custom, columns);
   const ownSelect = !!renderSelectCell;
   return useMemo(

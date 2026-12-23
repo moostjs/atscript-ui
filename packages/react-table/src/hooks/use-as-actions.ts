@@ -1,4 +1,5 @@
 import { useState, type ComponentPropsWithoutRef, type MouseEvent, type PointerEvent } from "react";
+import { useSame } from "@atscript/react-form/internal";
 import { useAsUnitTexts, useUnit } from "@atscript/react-form/reactivity";
 import {
   createActionsToolbar,
@@ -15,9 +16,10 @@ import {
   isLinkTrigger,
   type TTableActionInfo,
 } from "@atscript/ui-table";
-import { shallowRef } from "@atscript/ui-core/reactivity";
+import { computed, shallowRef } from "@atscript/ui-core/reactivity";
 import { useCoreState } from "./context";
 import { asCoreEvent, forReact, type AsTableEvent } from "../events";
+import { keptRef } from "./keep-same";
 import { useView } from "./plain";
 import type { AsRow, AsTableHandle } from "./table-types";
 import { useLatest } from "./use-latest";
@@ -64,6 +66,9 @@ export function useAsRowActions(
   options: UseAsRowActionsOptions,
   table?: AsTableHandle,
 ): UseAsRowActionsReturn {
+  const { row } = options;
+  const pk = useSame(options.pk);
+  const own = useSame(options.actions);
   const state = useCoreState("useAsRowActions", table);
   const actions = useUnit(
     (live) => {
@@ -77,9 +82,9 @@ export function useAsRowActions(
         actions: () => live.actions,
         onRowChange: () => setOpen(false),
       });
-      return { ...unit, isOpen: open, setOpen };
+      return { ...unit, view: keptRef(unit.view), isOpen: open, setOpen };
     },
-    options,
+    { row, pk, actions: own },
     [state],
   );
   return forReact(useView(actions, ["hrefFor"]));
@@ -117,10 +122,17 @@ export function useAsActionsToolbar(
   const state = useCoreState("useAsActionsToolbar", table);
   const { t } = useAsUnitTexts();
   const toolbar = useUnit(
-    (live) => ({
-      ...createActionsToolbar(state, { level: () => live.level ?? "auto", t }),
-      running: state.actions.invoking,
-    }),
+    (live) => {
+      const unit = createActionsToolbar(state, { level: () => live.level ?? "auto", t });
+      const kept = keptRef(unit.resolved);
+      // Its row is one of the app, which may tell it by identity: always the last one.
+      const resolved = computed(() => {
+        const shown = { ...kept.value };
+        const row = { enumerable: true, get: () => unit.resolved.value.row };
+        return "row" in shown ? Object.defineProperty(shown, "row", row) : shown;
+      });
+      return { ...unit, resolved, running: state.actions.invoking };
+    },
     options,
     [state, t],
   );

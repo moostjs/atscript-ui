@@ -13,7 +13,7 @@ import {
 import { computed, shallowRef } from "@atscript/ui-core/reactivity";
 import { DEFAULT_ROW_HEIGHT_PX } from "@atscript/ui-table";
 import { useCore, useCoreState } from "./context";
-import { createKeepSame } from "./keep-same";
+import { createKeepRows } from "./keep-same";
 import { asCoreEvent } from "../events";
 import { createRowKeys } from "./row-key";
 import type { AsTableHandle } from "./table-types";
@@ -22,11 +22,11 @@ import {
   measured,
   selectOf,
   useGridOf,
+  useGridOptions,
   type AsGrid,
   type AsGridOptions,
   type AsMeasuredProps,
   type AsRowAttributes,
-  type AsRowView,
 } from "./use-as-grid";
 import { useElement } from "./use-element";
 import { together } from "./use-table";
@@ -52,9 +52,10 @@ export interface AsWindowGrid extends AsGrid {
  * which reuses the elements, or with `key={view.key}` when a cell has state of its own.
  */
 export function useAsWindowTableGrid(
-  options: UseAsWindowTableGridOptions = {},
+  given: UseAsWindowTableGridOptions = {},
   table?: AsTableHandle,
 ): AsWindowGrid {
+  const options = useGridOptions(given);
   const core = useCore("useAsWindowTableGrid", table);
   const grid = useUnit(
     (live) => {
@@ -83,7 +84,7 @@ export function useAsWindowTableGrid(
           hooks: () => ({ rowClass: live.rowClass, rowAttrs: live.rowAttrs as never }),
           peekRow: () => viewport.peekRow.value,
         });
-        const keep = createKeepSame<AsRowView>((view) => view.slot, ["attributes"]);
+        const keep = createKeepRows();
         const keysOf = createRowKeys(state);
         const viewsOf = (slots: WindowSlot[]) => {
           const keys = keysOf(slots.map(({ row, s }) => ({ row, place: s })));

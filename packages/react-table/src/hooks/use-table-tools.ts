@@ -34,7 +34,7 @@ import type {
   AsTableActionsState,
   AsTableHandle,
 } from "./table-types";
-import type { AsGridOptions } from "./use-as-grid";
+import { useGridOptions, type AsGridOptions } from "./use-as-grid";
 import { useCellLocaleRefs } from "./use-cell-locale";
 import { useLatest } from "./use-latest";
 
@@ -244,7 +244,8 @@ export interface UseTableRendererOptions extends Pick<
  * columns to render, with the one for the rows' actions when it is asked for. `<AsTable>` and
  * `<AsWindowTable>` do it themselves.
  */
-export function useTableRenderer(options: UseTableRendererOptions, table?: Table): ColumnDef[] {
+export function useTableRenderer(given: UseTableRendererOptions, table?: Table): ColumnDef[] {
+  const options = useGridOptions(given);
   const state = useCoreState("useTableRenderer", table);
   const renderer = useUnit(
     (live) =>

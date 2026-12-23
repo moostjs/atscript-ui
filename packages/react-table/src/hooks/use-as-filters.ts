@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ColumnDef } from "@atscript/ui";
+import { useSame } from "@atscript/react-form/internal";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { useAsUnitTexts, useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
@@ -146,7 +147,8 @@ export interface UseAsFilterFieldReturn {
  * The inline filter of one column: its chips, the text being typed, and the dropdown with the
  * column's values when it has them (`hasPicker`).
  */
-export function useAsFilterField(column: ColumnDef, table?: AsTableHandle): UseAsFilterFieldReturn {
+export function useAsFilterField(given: ColumnDef, table?: AsTableHandle): UseAsFilterFieldReturn {
+  const column = useSame(given);
   const state = useCoreState("useAsFilterField", table);
   const env = useTableEnv();
   // Its values are asked for again in another language, and from another source when the user may
@@ -277,20 +279,25 @@ export interface UseAsFilterInputReturn {
 /** The value of one condition: one or two boxes, a choice of yes and no, or dates. */
 export function useAsFilterInput(options: UseAsFilterInputOptions): UseAsFilterInputReturn {
   const { t } = useAsUnitTexts();
-  const input = useUnit((live: UseAsFilterInputOptions) => {
-    const own = createFilterInput({
-      column: () => live.column,
-      condition: () => live.condition,
-      filterType: () => live.filterType,
-      onChange: (next) => live.onChange(next),
-      t,
-    });
-    return {
-      ...own,
-      texts: computed(() => [own.boxText(0), own.boxText(1)] as const),
-      start: () => () => {},
-    };
-  }, options);
+  const column = useSame(options.column);
+  const condition = useSame(options.condition);
+  const input = useUnit(
+    (live: UseAsFilterInputOptions) => {
+      const own = createFilterInput({
+        column: () => live.column,
+        condition: () => live.condition,
+        filterType: () => live.filterType,
+        onChange: (next) => live.onChange(next),
+        t,
+      });
+      return {
+        ...own,
+        texts: computed(() => [own.boxText(0), own.boxText(1)] as const),
+        start: () => () => {},
+      };
+    },
+    { ...options, column, condition },
+  );
   return useView(input);
 }
 

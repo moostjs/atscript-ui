@@ -1,5 +1,6 @@
 import { useMemo, type DragEvent, type KeyboardEvent } from "react";
 import type { ColumnDef, SortControl } from "@atscript/ui";
+import { useSame } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   createChipRow,
@@ -91,7 +92,7 @@ export function useAsChipRow(texts: readonly string[]): UseAsChipRowReturn {
   const measure = useElement();
   const chips = useUnit(
     (live) => createChipRow({ texts: () => live.texts, row: row.el, measure: measure.el }),
-    { texts },
+    { texts: useSame(texts) },
   );
   return { ...useView(chips), rowRef: row.ref, measureRef: measure.ref };
 }
@@ -200,6 +201,9 @@ export interface UseAsOrderableListReturn<T> {
 export function useAsOrderableList<T>(
   options: UseAsOrderableListOptions<T>,
 ): UseAsOrderableListReturn<T> {
+  const items = useSame(options.items);
+  const value = useSame(options.value);
+  const disabled = useSame(options.disabled);
   const list = useUnit(
     (live: UseAsOrderableListOptions<T>) => ({
       ...createOrderableList<T>({
@@ -211,7 +215,7 @@ export function useAsOrderableList<T>(
       }),
       disabled: computed(() => live.disabled ?? []),
     }),
-    options,
+    { ...options, items, value, disabled },
   );
   return forReact(useView(list, ["isDisabled"]));
 }
@@ -246,18 +250,23 @@ export interface UseAsSorterListReturn {
 
 /** The sorters being edited: which fields, in which order and direction. */
 export function useAsSorterList(options: UseAsSorterListOptions): UseAsSorterListReturn {
-  const list = useUnit((live: UseAsSorterListOptions) => {
-    const own = createSorterList({ model: modelOf(live), forceSorters: () => live.forceSorters });
-    const sorters = computed(() =>
-      own.selected.value.map((field, index) => ({
-        field,
-        direction: own.directionOf(field),
-        priority: index + 1,
-        forced: own.isForced(field),
-      })),
-    );
-    return { ...own, sorters, start: () => () => {} };
-  }, options);
+  const value = useSame(options.value);
+  const forceSorters = useSame(options.forceSorters);
+  const list = useUnit(
+    (live: UseAsSorterListOptions) => {
+      const own = createSorterList({ model: modelOf(live), forceSorters: () => live.forceSorters });
+      const sorters = computed(() =>
+        own.selected.value.map((field, index) => ({
+          field,
+          direction: own.directionOf(field),
+          priority: index + 1,
+          forced: own.isForced(field),
+        })),
+      );
+      return { ...own, sorters, start: () => () => {} };
+    },
+    { ...options, value, forceSorters },
+  );
   return {
     sorters: useTracked(list.sorters),
     setFields: list.setSelected,

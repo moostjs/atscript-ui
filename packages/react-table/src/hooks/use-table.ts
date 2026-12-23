@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { deepEqual, stableValueKey, type ColumnDef, type PaginationControl } from "@atscript/ui";
-import type { OrUndefined } from "@atscript/react-form/internal";
+import { useSame, type OrUndefined } from "@atscript/react-form/internal";
 import { useAsUnitTexts, useLive, useTracked } from "@atscript/react-form/reactivity";
 import {
   createLocalTable,
@@ -29,6 +29,7 @@ import type { SortControl } from "@atscript/ui";
 import type { FilterExpr } from "@uniqu/core";
 import type { QuerySelection } from "@atscript/ui-core/table";
 import { useCore, useTableContext } from "./context";
+import { createKeepRowActions } from "./keep-same";
 import { useModel } from "./model";
 import { reactEventOf, type AsTableEvent } from "../events";
 import { createOwnRows, useRenderedRows, useRowsAround, viewAhead } from "./own-rows";
@@ -217,7 +218,13 @@ const sameRows = (a: unknown[], b: unknown[]) => a === b || arraysEqual(a, b);
  * );
  * ```
  */
-export function useTable(options: UseTableOptions): AsTableHandle {
+export function useTable(given: UseTableOptions): AsTableHandle {
+  const options: UseTableOptions = {
+    ...given,
+    forceFilters: useSame(given.forceFilters),
+    forceSorters: useSame(given.forceSorters),
+    alwaysSelected: useSame(given.alwaysSelected),
+  };
   const live = useLive(options);
   const handlers = useLatest(options);
   const texts = useAsUnitTexts();
@@ -417,6 +424,7 @@ function policies(
   live: UseTableOptions,
   handlers: { readonly current: UseTableOptions },
 ): Unit {
+  const keepRowActions = createKeepRowActions();
   const mainAction = createMainActionListener(
     state,
     ({ row, absIndex, event }) =>
@@ -429,7 +437,7 @@ function policies(
         watch(
           () => live.rowActions,
           (config) => {
-            state.rowActions.value = config;
+            state.rowActions.value = keepRowActions(config);
           },
           { immediate: true },
         ),
@@ -563,9 +571,12 @@ export function useTableState(
   table?: AsTableHandle,
 ): unknown {
   const { view: now, own } = useCore("useTableState", table);
-  const rowsAround = useRowsAround(own);
-  const rows = (table && rowsOf(table)) ?? rowsAround;
-  const view = useMemo(() => (own && rows ? viewAhead(now, own, rows) : now), [now, own, rows]);
+  const around = useRowsAround(own);
+  const rendered = (table && rowsOf(table)) ?? around?.rendered;
+  const view = useMemo(
+    () => (own && rendered ? viewAhead(now, { own, rendered }) : now),
+    [now, own, rendered],
+  );
   const read = useCallback(() => (select ? select(view) : { ...view }), [select, view]);
   return useTracked(read);
 }

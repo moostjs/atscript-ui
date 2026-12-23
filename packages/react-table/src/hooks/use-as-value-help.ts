@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ClientFactory, ColumnDef, ValueHelpInfo, ValuePickerMode } from "@atscript/ui";
+import { useSame } from "@atscript/react-form/internal";
 import { useLive, useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   createFilterValueHelp,
@@ -87,7 +88,9 @@ export function useValueHelpTable(
   options: UseValueHelpTableOptions = {},
 ): AsTableHandle {
   const env = useTableEnv();
-  const live = useLive(options);
+  const filter = useSame(options.filter);
+  const pinned = useSame(options.pinned);
+  const live = useLive({ ...options, filter, pinned });
   const around = useMaybeTableContext()?.table;
   const [table] = useState(() => {
     const host = around && coreOf(around).state;
@@ -122,7 +125,7 @@ export function useAsFilterValues(
 ): UseAsFilterValuesReturn {
   const host = useCoreState("useAsFilterValues", table);
   const env = useTableEnv();
-  const live = useLive(options);
+  const live = useLive({ ...options, value: useSame(options.value) });
   const [values] = useState(() => {
     const picker = createFilterValueHelp(options.column, modelOf(live), host, env);
     const { info, selection } = picker;

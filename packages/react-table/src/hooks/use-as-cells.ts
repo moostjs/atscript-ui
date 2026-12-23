@@ -1,5 +1,6 @@
 import { useMemo, type ComponentPropsWithoutRef } from "react";
 import { resolveComponent, type ColumnDef } from "@atscript/ui";
+import { saysSame } from "@atscript/react-form/internal";
 import { useTracked } from "@atscript/react-form/reactivity";
 import { hasCellBindings, ROW_ACTIONS_TYPE } from "@atscript/ui-core/table";
 import { computed } from "@atscript/ui-core/reactivity";
@@ -83,7 +84,9 @@ export function useAsRowCells(
 ): AsCellView[] {
   const { state } = coreOf(useRequiredContext("useAsRowCells").table);
   const cells = useMemo(() => {
-    const keep = createKeepSame<AsCellView>((cell) => cell.path, ["attributes"]);
+    const keep = createKeepSame<AsCellView>((cell) => cell.path, {
+      same: { attributes: saysSame },
+    });
     return computed(() => {
       const bound = hasCellBindings(state.tableDef.value);
       return keep(

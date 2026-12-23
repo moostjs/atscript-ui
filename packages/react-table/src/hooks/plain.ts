@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { keep, sameParts } from "@atscript/react-form/internal";
 import { useTracked } from "@atscript/react-form/reactivity";
 import { computed, isRef, plainOf, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
 
@@ -21,20 +22,24 @@ export type PlainModels<T> = {
 
 const views = new WeakMap<object, object>();
 
-/** `source` with getters for its refs: reads what is so now, and is followed like the refs. */
+/**
+ * `source` with getters for its refs: reads what is so now, and is followed like the refs. A list or
+ * an object of the same parts as before is no change.
+ */
 export function plainView<T extends object>(source: T): Plain<T> {
   let view = views.get(source);
   if (!view) {
     view = {};
-    for (const key of Object.keys(source)) {
+    for (const [key, { value }] of Object.entries(Object.getOwnPropertyDescriptors(source))) {
       if (key === "start") continue;
-      Object.defineProperty(view, key, {
-        enumerable: true,
-        get() {
-          const value = (source as Record<string, unknown>)[key];
-          return isRef(value) ? plainOf(value.value) : value;
-        },
-      });
+      if (value !== undefined && !isRef(value)) {
+        Object.defineProperty(view, key, { enumerable: true, value });
+        continue;
+      }
+      // A ref, or a getter that reads some.
+      const read = () => (isRef(value) ? plainOf(value.value) : source[key as keyof T]);
+      const part = computed((before) => keep(before, read(), sameParts));
+      Object.defineProperty(view, key, { enumerable: true, get: () => part.value });
     }
     views.set(source, view);
   }
