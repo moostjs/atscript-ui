@@ -32,7 +32,7 @@ const rootClass = computed(() =>
     @mouseenter="hovered = !!onEdit"
     @mouseleave="hovered = false"
     @click="onEdit?.()"
-    @keydown.enter="onEdit?.()"
+    @keydown.enter.prevent="onEdit?.()"
     @keydown.space.prevent="onEdit?.()"
   >
     <span class="as-no-data-icon" aria-hidden="true">

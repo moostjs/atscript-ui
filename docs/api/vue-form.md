@@ -967,7 +967,7 @@ function useAsBusyFocus(
 
 ### `useAsFocusFirstAfter()` / `focusFirstAfter(...)` / `focusNewFocusableAfter(...)`
 
-Focus utilities for "after-toggle" flows (switching an optional field on — a technical scalar or an optional object, array, tuple or union — adding a row): run an action, wait for the DOM to update, then move focus into a region. They focus inputs, selects and textareas only — not checkboxes, radio buttons or buttons, which the user reaches with Tab.
+Focus utilities for "after-toggle" flows (switching an optional field on — a technical scalar or an optional object, array, tuple or union — adding a row): run an action, wait for the DOM to update, then move focus into a region. They focus inputs, selects and textareas only — not checkboxes, radio buttons or buttons, which the user reaches with Tab. The Enter or Space that started the action does nothing more while it stays down: its repeats would submit the form from the new input, or type into it.
 
 ```typescript
 /** Run `action`, wait `ticks` (default 1) `nextTick`s, focus the first input in `scope()`. */

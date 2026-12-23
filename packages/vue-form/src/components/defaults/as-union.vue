@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { emptiedValue, isFieldRequired, resolveComponent, variantLabel } from "@atscript/ui";
+import { ignoreHeldEnter } from "@atscript/ui-core/form";
 import type { TAsComponentProps, TAsUnionContext } from "../types";
 import { computed, inject, provide, ref } from "vue";
 import { useAsUnion } from "../../composables/use-as-union";
@@ -120,6 +121,7 @@ const modelT = useAsModelTexts();
         :disabled="locked"
         :aria-expanded="pickerOpen"
         :aria-describedby="error ? errorId : undefined"
+        @keydown="ignoreHeldEnter"
         @click="handleEmptyClick"
       >
         <span class="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />

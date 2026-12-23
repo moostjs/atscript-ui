@@ -70,6 +70,7 @@ export {
   focusFirstAfter,
   focusNewFocusableAfter,
   focusQuietly,
+  ignoreEnterUntilReleased,
   ignoreHeldEnter,
   isQuietFocus,
   removeKeepingFocus,

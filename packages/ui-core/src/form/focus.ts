@@ -14,6 +14,7 @@ export async function focusFirstAfter(
   scope: () => HTMLElement | null | undefined,
   ticks = 1,
 ): Promise<void> {
+  ignoreEnterUntilReleased();
   action();
   for (let i = 0; i < ticks; i++) await nextTick();
   const root = scope();
@@ -34,6 +35,7 @@ export async function focusNewFocusableAfter(
   scope: () => HTMLElement | null | undefined,
   ticks = 1,
 ): Promise<void> {
+  ignoreEnterUntilReleased();
   const before = scope();
   const known = before ? new Set(before.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) : null;
   action();
@@ -61,6 +63,7 @@ const FIELD_CONTROL_SELECTOR = [
 
 /** Focus the first of `controls` that takes it (`tabindex="-1"` skipped); `true` once one did. */
 function focusFirstTaking(controls: Iterable<HTMLElement>, taken: () => boolean): boolean {
+  ignoreEnterUntilReleased();
   for (const el of controls) {
     if (el.tabIndex < 0) continue;
     el.focus(); // a disabled or hidden control refuses it: try the next one
@@ -183,6 +186,34 @@ export function ignoreHeldEnter(event: KeyboardEvent): void {
   if (event.repeat && event.key === "Enter") event.preventDefault();
 }
 
+const isPress = ({ key }: KeyboardEvent) => key === "Enter" || key === " ";
+
+let ignoringEnter: AbortController | undefined;
+/**
+ * For a press that moves the focus to an input: until Enter is released, its repeats go nowhere.
+ * They would submit the form from that input, or pick in its list; Space, which presses some
+ * controls too, would type. Call it before the focus moves.
+ */
+export function ignoreEnterUntilReleased(): void {
+  ignoringEnter?.abort();
+  const over = (ignoringEnter = new AbortController());
+  const options = { capture: true, signal: over.signal };
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (!isPress(event)) return;
+      if (event.repeat) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      } else {
+        over.abort(); // pressed anew: released before, maybe outside the window
+      }
+    },
+    options,
+  );
+  window.addEventListener("keyup", (event) => isPress(event) && over.abort(), options);
+}
+
 let quiet = false;
 function quietly(focus: () => void): void {
   quiet = true;
@@ -195,6 +226,7 @@ function quietly(focus: () => void): void {
 
 /** Focuses `el`; a picker does not open its list for it ({@link isQuietFocus}). */
 export function focusQuietly(el: HTMLElement | null | undefined): void {
+  ignoreEnterUntilReleased();
   quietly(() => el?.focus());
 }
 
@@ -242,6 +274,7 @@ export function createBusyFocus(
     const taken = () => !focusFree(now);
     if (taken()) return;
     if (now.contains(focused)) {
+      ignoreEnterUntilReleased();
       (focused as HTMLElement).focus();
       if (taken()) return;
     }

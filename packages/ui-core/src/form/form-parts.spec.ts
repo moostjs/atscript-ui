@@ -2,7 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, reactive, ref, shallowRef } from "vue";
 import { createDropdown } from "./dropdown";
 import { createEditingHold, createFieldShell, type FieldShellProps } from "./field-shell";
-import { createBusyFocus, isQuietFocus, removeRowKeepingFocus } from "./focus";
+import {
+  createBusyFocus,
+  focusFirstAfter,
+  focusNewFocusableAfter,
+  focusQuietly,
+  ignoreEnterUntilReleased,
+  isQuietFocus,
+  removeRowKeepingFocus,
+} from "./focus";
 import { createSection } from "./section";
 import { createNestedSectionsStore } from "./sections-store";
 
@@ -81,6 +89,15 @@ describe("createBusyFocus", () => {
     await nextTick();
     await nextTick();
     expect(document.activeElement).toBe(input);
+    // Enter held since the submit does not submit again
+    const held = new KeyboardEvent("keydown", {
+      key: "Enter",
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(held);
+    expect(held.defaultPrevented).toBe(true);
     stop();
     expect(listeners.size).toBe(0);
   });
@@ -148,6 +165,83 @@ describe("removeRowKeepingFocus", () => {
     other.blur();
     await remove(0);
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("ignoreEnterUntilReleased", () => {
+  it("holds back the repeats of Enter until a key is released", () => {
+    const input = render("<input>").querySelector("input")!;
+    const heard: string[] = [];
+    input.addEventListener("keydown", (e) => heard.push(e.key));
+    const press = (type: string, init: KeyboardEventInit) => {
+      const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init });
+      input.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    ignoreEnterUntilReleased();
+    expect(press("keydown", { key: "Enter", repeat: true })).toBe(true);
+    expect(press("keydown", { key: "a", repeat: true })).toBe(false);
+    expect(press("keydown", { key: "Enter", repeat: true })).toBe(true);
+    press("keyup", { key: "Enter" });
+    expect(press("keydown", { key: "Enter", repeat: true })).toBe(false);
+
+    ignoreEnterUntilReleased();
+    expect(press("keydown", { key: "Enter" })).toBe(false);
+    expect(press("keydown", { key: "Enter", repeat: true })).toBe(false);
+    expect(heard).toEqual(["a", "Enter", "Enter", "Enter"]);
+  });
+
+  // WHY: "Add" moves the focus into the new input while Enter is still down: each repeat of the
+  // key submitted the form there.
+  const add = (el: HTMLElement) => () => el.append(document.createElement("input"));
+  /** Whether a repeat of a key held since before does nothing in `el`. */
+  function ignored(el: HTMLElement, key: string): boolean {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    return !el.dispatchEvent(event);
+  }
+  const keyup = (key: string) => window.dispatchEvent(new KeyboardEvent("keyup", { key }));
+
+  it.each<[string, (el: HTMLElement) => unknown]>([
+    ["focusNewFocusableAfter", (el) => focusNewFocusableAfter(add(el), () => el)],
+    ["focusFirstAfter", (el) => focusFirstAfter(add(el), () => el)],
+    ["focusQuietly", (el) => (add(el)(), focusQuietly(el.querySelector("input")))],
+    [
+      "removeRowKeepingFocus",
+      (el) => {
+        el.innerHTML = "<p><button></button></p><p><input></p><button disabled></button>";
+        el.querySelector("button")!.focus();
+        return removeRowKeepingFocus(() => el.querySelector("p")!.remove(), 0, {
+          rows: () => [...el.querySelectorAll("p")],
+          removeButton: () => null,
+          addButton: () => el.querySelector<HTMLElement>("button:disabled"),
+        });
+      },
+    ],
+  ])("%s: the key that moved the focus does nothing in the input while held", async (_, move) => {
+    const el = render("");
+    await move(el);
+    const input = el.querySelector("input")!;
+    expect(document.activeElement).toBe(input);
+    expect([ignored(input, "Enter"), ignored(input, " ")]).toEqual([true, true]);
+    // Shift of a held Shift+Enter
+    keyup("Shift");
+    expect(ignored(input, "Enter")).toBe(true);
+    keyup("Enter");
+    expect(ignored(input, "Enter")).toBe(false);
+  });
+
+  it("leaves no more than one pair of listeners behind, however often it is called", () => {
+    const add = vi.spyOn(window, "addEventListener");
+    for (let i = 0; i < 3; i++) ignoreEnterUntilReleased();
+    const signals = add.mock.calls.map(([, , o]) => (o as AddEventListenerOptions).signal!);
+    expect(signals.filter((s) => !s.aborted)).toHaveLength(2);
+    keyup("Enter");
+    expect(signals.every((s) => s.aborted)).toBe(true);
   });
 });
 
