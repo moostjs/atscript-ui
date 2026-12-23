@@ -1,13 +1,13 @@
-import { useMemo, type FocusEvent, type FormEvent } from "react";
+import { useMemo, type FocusEvent, type FormEvent, type MouseEvent } from "react";
 import { createGroupUse } from "@atscript/ui-core/form";
 import { useLatest } from "./use-latest";
 import { useUnit } from "./use-tracked";
 
 /** The props for the element around the inputs. */
 export interface UseAsGroupUseReturn {
-  onFocus: () => void;
+  onFocus: (event: FocusEvent) => void;
   onBlur: (event: FocusEvent) => void;
-  onMouseDown: () => void;
+  onMouseDown: (event: MouseEvent) => void;
   onChange: (event: FormEvent) => void;
 }
 
