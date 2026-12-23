@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AsFieldScope,
   AsFormRoot,
+  AsLocaleProvider,
   createAsFormDef,
   fieldOf,
   useAsArray,
@@ -307,6 +308,15 @@ describe("in development", () => {
     expect(said()).toContain("`formData` is another object at every render");
     expect(said()).toContain("`errors` is another object at every render");
     expect(said()).not.toContain("`def` is another");
+  });
+
+  it("says when `translate` is another function at every render", async () => {
+    const said = complaints();
+    const { rerender } = await render(<AsLocaleProvider translate={() => undefined} />);
+    for (let i = 0; i < 2; i++) await rerender(<AsLocaleProvider translate={() => undefined} />);
+    expect(said()).toBe("");
+    await rerender(<AsLocaleProvider translate={() => undefined} />);
+    expect(said()).toContain("`translate` of <AsLocaleProvider> is another function");
   });
 
   it("refuses frozen data", async () => {
