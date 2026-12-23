@@ -1,4 +1,4 @@
-// Section 47: the first field of an action's form has the focus.
+// Section 50: the first field of an action's form has the focus.
 
 import { expect, test } from "../fixtures";
 import {
@@ -18,7 +18,7 @@ const openForm = async (page: Page, action: string, user: string) => {
   await expect(page.locator(".as-action-form-content")).toBeVisible();
 };
 
-test("47.1 the first field, also when the form was there at once", async ({ page }) => {
+test("50.1 the first field, also when the form was there at once", async ({ page }) => {
   await gotoTable(page, "users");
   for (let time = 0; time < 2; time++) {
     await openForm(page, "Suspend", "alice");
@@ -28,7 +28,7 @@ test("47.1 the first field, also when the form was there at once", async ({ page
   }
 });
 
-test("47.2 a picker as the first field stays closed, and a held Enter does nothing", async ({
+test("50.2 a picker as the first field stays closed, and a held Enter does nothing", async ({
   page,
 }) => {
   await gotoTable(page, "users");
@@ -48,7 +48,7 @@ test("47.2 a picker as the first field stays closed, and a held Enter does nothi
   await expect(page.locator(".as-ref-content .as-ref-item").first()).toContainText("Berlin");
 });
 
-test("47.3 a form that comes later: its first field, or where the user has gone", async ({
+test("50.3 a form that comes later: its first field, or where the user has gone", async ({
   page,
 }) => {
   let arrive = () => {};

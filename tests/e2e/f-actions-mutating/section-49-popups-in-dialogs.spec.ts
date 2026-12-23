@@ -1,4 +1,4 @@
-// Section 46: what opens in a dialog lies above it.
+// Section 49: what opens in a dialog lies above it.
 
 import { expect, test } from "../fixtures";
 import {
@@ -17,7 +17,7 @@ const isOnTop = (element: Locator) =>
     return node.contains(document.elementFromPoint(left + width / 2, top + height / 2));
   });
 
-test("46.1 the column menu of a dictionary in a filter dialog, and the dialogs it opens", async ({
+test("49.1 the column menu of a dictionary in a filter dialog, and the dialogs it opens", async ({
   page,
 }) => {
   await gotoTable(page, "products");
@@ -36,7 +36,7 @@ test("46.1 the column menu of a dictionary in a filter dialog, and the dialogs i
   await expect.poll(() => isOnTop(dialogs.nth(1))).toBe(true);
 });
 
-test("46.2 the list of a multi-select in the form of an action", async ({ page }) => {
+test("49.2 the list of a multi-select in the form of an action", async ({ page }) => {
   await gotoTable(page, "orders");
   const row = page
     .locator("table[data-as-main-table] tbody tr[id]")
