@@ -27,7 +27,7 @@ test("goes through the steps by keyboard; the page starts one run", async ({ pag
   await expect(page.getByTestId("own-step")).toHaveText("Step 2");
   // The first field of the new step has the focus.
   await expect(form.getByRole("radio").first()).toBeFocused();
-  await form.getByRole("radio").nth(1).check();
+  await page.keyboard.press("Space");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("own-step")).toHaveText("Step 3");
   await expect(form.getByRole("checkbox")).toBeFocused();
