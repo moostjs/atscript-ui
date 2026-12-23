@@ -76,6 +76,10 @@ export function press(element: Element, key: string, init: KeyboardEventInit = {
   return event;
 }
 
+/** What the page says about its inputs, but for what they hold: that is theirs. */
+export const markupOf = (root: Element) =>
+  root.outerHTML.replaceAll(/ value="[^"]*"/g, "").replaceAll(/>[^<]*<\/textarea>/g, ">");
+
 /** The shell of the field with this label. */
 export function field(root: ParentNode, label: string): HTMLElement {
   const found = [...root.querySelectorAll(".as-field-label")].find(

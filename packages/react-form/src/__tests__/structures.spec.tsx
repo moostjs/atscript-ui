@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AsField, AsFieldShell, useAsArray, type TAsComponentProps } from "../index";
 import { ListsForm, ProfileForm, TeamForm } from "./fixtures/forms.as";
 import { renderForm, types } from "./form-helpers";
-import { button, click, control, field, press, section, settle, type } from "./helpers";
+import { button, click, control, field, markupOf, press, section, settle, type } from "./helpers";
 
 const team = () => ({
   members: [
@@ -291,4 +291,14 @@ describe("the focus after a field is unset or cleared", () => {
       "as-array-add-btn",
     );
   });
+});
+
+// WHY: scripts and recordings of the page read attributes, and what a user types may be a secret.
+it("no text a user typed is in an attribute beyond the value of its input", async () => {
+  const { container } = await renderForm(ProfileForm, { address: { city: "" } });
+  const boxes = [...container.querySelectorAll<HTMLInputElement>("input[type=text], textarea")];
+  expect(boxes.length).toBeGreaterThanOrEqual(3);
+  for (const box of boxes) if (!box.readOnly) await type(box, "987654");
+  expect(boxes[0]!.value).toBe("987654");
+  expect(markupOf(container)).not.toContain("987654");
 });
