@@ -648,9 +648,6 @@ importers:
 
   packages/react-table:
     dependencies:
-      '@atscript/react-form':
-        specifier: workspace:^
-        version: link:../react-form
       '@atscript/ui':
         specifier: workspace:^
         version: link:../ui
@@ -679,6 +676,9 @@ importers:
       '@atscript/db-client':
         specifier: 'catalog:'
         version: 0.1.237(@atscript/db@0.1.237)(@atscript/typescript@0.2.50)
+      '@atscript/react-form':
+        specifier: workspace:^
+        version: link:../react-form
       '@atscript/typescript':
         specifier: 'catalog:'
         version: 0.2.50(@atscript/core@0.2.50)(@atscript/db@0.1.237)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.8)(@wooksjs/event-core@0.8.16)(wooks@0.8.16)

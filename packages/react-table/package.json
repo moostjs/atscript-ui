@@ -306,7 +306,6 @@
     "check": "vp check"
   },
   "dependencies": {
-    "@atscript/react-form": "workspace:^",
     "@atscript/ui": "workspace:^",
     "@atscript/ui-core": "workspace:^",
     "@atscript/ui-table": "workspace:^",
@@ -318,6 +317,7 @@
     "@atscript/core": "catalog:",
     "@atscript/db": "catalog:",
     "@atscript/db-client": "catalog:",
+    "@atscript/react-form": "workspace:^",
     "@atscript/typescript": "catalog:",
     "@atscript/ui-fns": "workspace:^",
     "@types/react": "catalog:",
@@ -332,6 +332,7 @@
   },
   "peerDependencies": {
     "@atscript/db-client": "catalog:",
+    "@atscript/react-form": "workspace:^",
     "@atscript/typescript": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

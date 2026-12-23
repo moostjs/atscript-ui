@@ -6,7 +6,7 @@ React 19 app: packages, Vite, Next.js, styles, language, and the rules of render
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Every app                         | `pnpm add @atscript/ui @atscript/ui-styles @atscript/db-client @atscript/typescript` + `pnpm add -D @atscript/core unplugin-atscript @unocss/reset` |
 | Forms                             | `@atscript/react-form`                                                                                                                              |
-| Tables                            | `@atscript/react-table` (brings react-form)                                                                                                         |
+| Tables                            | `@atscript/react-table` + `@atscript/react-form`                                                                                                    |
 | Workflows                         | `@atscript/react-wf` + `@atscript/react-form`                                                                                                       |
 | Sign-up / sign-in fields          | `@atscript/react-aooth` + `@atscript/react-form` + `@atscript/ui-fns`; `qrcode` for `AsQrCode`                                                      |
 | `@ui.form.fn.*`, `@ui.table.fn.*` | `@atscript/ui-fns`, the same version as the others                                                                                                  |

@@ -21,10 +21,10 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. Form
 ## Install
 
 ```sh
-pnpm add @atscript/react-table @atscript/ui-styles @atscript/db-client @atscript/typescript
+pnpm add @atscript/react-table @atscript/react-form @atscript/ui-styles @atscript/db-client @atscript/typescript
 ```
 
-Peer requirements: `react@^19`, `react-dom@^19`, `@atscript/db-client`, `@atscript/typescript`.
+Peer requirements: `react@^19`, `react-dom@^19`, `@atscript/react-form`, `@atscript/db-client`, `@atscript/typescript`.
 
 ## Use
 
