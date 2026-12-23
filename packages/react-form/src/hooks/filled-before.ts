@@ -65,7 +65,7 @@ function changeOf(element: HTMLElement): (() => void) | undefined {
   // As the browser shows what the server sent: without the spaces around an e-mail, for example.
   const sent = control.cloneNode() as Control;
   sent.value = control.defaultValue;
-  const { value } = control;
+  const { value, selectionStart, selectionEnd } = control;
   if (value === sent.value) return undefined;
   return () => {
     if (control.getAttribute("role") === "combobox") {
@@ -73,7 +73,11 @@ function changeOf(element: HTMLElement): (() => void) | undefined {
       control.value = control.defaultValue;
       return;
     }
-    if (control.value !== value) valueOf(control).set!.call(control, value);
+    if (control.value !== value) {
+      // The change of another control has rendered this one with the old text.
+      valueOf(control).set!.call(control, value);
+      if (selectionStart !== null) control.setSelectionRange(selectionStart, selectionEnd);
+    }
     // React skips an event that brings the text it knows. The copy keeps the input as it is, with
     // its caret and a word being composed.
     Object.getOwnPropertyDescriptor(control, "value")?.set?.call(sent, sent.value);
