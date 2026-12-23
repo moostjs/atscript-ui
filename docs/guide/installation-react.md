@@ -30,7 +30,7 @@ pnpm add -D @atscript/core @atscript/typescript unplugin-atscript unocss @unocss
 
 An app with the [pre-built stylesheet](#without-unocss) needs neither `unocss` nor `vunor`.
 
-The React packages need **React 19**. `@atscript/db-client` and `@atscript/typescript` are peers as well: your
+The React packages need **React 19**, and work with TypeScript 6 and 7. `@atscript/db-client` and `@atscript/typescript` are peers as well: your
 app and the forms share one copy of each. pnpm and npm install a missing peer for you.
 
 ::: info `vue` is in the lockfile

@@ -28,6 +28,13 @@ pnpm add @uniqu/core   # with @atscript/ui-table / @atscript/vue-table
 pnpm add -D unocss @unocss/reset unplugin-atscript unplugin-vue-components @atscript/typescript
 ```
 
+### TypeScript 6
+
+Install TypeScript 6 (`pnpm add -D typescript@6`); 5.9 works too. Vue does not work with TypeScript 7 yet, in
+any Vue app: `vue-tsc` does not start, and Vue's compiler cannot read a props type from another file, as in
+`defineProps<TAsComponentProps<string>>()` of a [custom component](/forms/custom-components). The build then stops
+with "No fs option provided to `compileScript`". Without a version, npm and pnpm install 7.
+
 ### Ecosystem versions
 
 The packages peer on the ecosystem release they were built against. The current peer ranges:
