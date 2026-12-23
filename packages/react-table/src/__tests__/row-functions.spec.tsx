@@ -579,3 +579,106 @@ it("a handler gets the row, and is that of the last render", async () => {
   shownRows(container)[0]!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
   expect(ran).toEqual(["3 p2", "menu 3"]);
 });
+
+describe("after a render that React drops", () => {
+  /** A page whose next render never gets on the page, and a component that renders by itself. */
+  async function dropped(first: AsRow[], next: AsRow[], own: { before: AsRow; after: AsRow }) {
+    const never = new Promise<never>(() => {});
+    const Wait = ({ wait }: { wait: boolean }) => (wait ? use(never) : null);
+    let set!: (state: { rows: AsRow[]; wait: boolean }) => void;
+    let again!: (count: number) => void;
+    let show!: (row: AsRow) => void;
+    const made = new Map<unknown, string>();
+    function Alone() {
+      const [row, setRow] = useState(own.before);
+      useEffect(() => {
+        show = setRow;
+      }, []);
+      return <Links row={row} />;
+    }
+    const alone = <Alone />;
+    function Page() {
+      const [{ rows, wait }, setState] = useState({ rows: first, wait: false });
+      const [count, setCount] = useState(0);
+      useEffect(() => {
+        set = setState;
+        again = setCount;
+      }, []);
+      const who = wait ? "dropped" : `${count}`;
+      const say = (name: string) => (row: AsRow) => {
+        made.set(name, who);
+        if (!rows.includes(row) && row !== own.after)
+          wrong.add(`${name} ${who}: ${String(row.id)}`);
+        return `${who} ${String(row.id)}`;
+      };
+      return (
+        <Suspense>
+          <AsTableRoot
+            rows={rows}
+            columns={COLUMNS}
+            types={types}
+            rowActions={{
+              extra: [
+                { name: "a", label: "A", href: say("href") },
+                { name: "b", label: "B", enabled: (row) => !!say("enabled")(row) },
+              ],
+            }}
+          >
+            <AsTable {...GRID} rowClass={say("rowClass")} rowSelectable={say("rowSelectable")} />
+            {alone}
+          </AsTableRoot>
+          <Wait wait={wait} />
+        </Suspense>
+      );
+    }
+    const { container } = await render(<Page />);
+    startTransition(() => set({ rows: next, wait: true }));
+    await settle();
+    expect(made.get("rowClass")).toBe("dropped");
+    made.clear();
+    return {
+      made,
+      container,
+      again: (count: number) => flushSync(() => again(count)),
+      show: (row: AsRow) => flushSync(() => show(row)),
+      set: (rows: AsRow[]) => flushSync(() => set({ rows, wait: false })),
+      own,
+    };
+  }
+  const links = (root: ParentNode) =>
+    [...root.querySelectorAll("a[href]")].map((link) => link.getAttribute("href"));
+
+  it("the page that renders again with its rows calls its own functions", async () => {
+    const own = { before: DATA[0]!, after: DATA[0]! };
+    const { again, made, container } = await dropped(some(0, 1), some(1, 2), own);
+    again(1);
+    await settle();
+    // React tries the other one again after it, with the rows of that.
+    expect(made.get("rowClass")).toBeDefined();
+    expect([...wrong]).toEqual([]);
+    expect(shownRows(container).map((row) => row.className)).toEqual(["1 p0", "1 p1"]);
+  });
+
+  it("rows of that render that come with another one have the functions of that", async () => {
+    const own = { before: DATA[0]!, after: DATA[0]! };
+    const { set, made, container } = await dropped(some(0, 1), some(1, 2), own);
+    set(some(2, 0));
+    await settle();
+    expect(new Set(made.values())).toEqual(new Set(["0"]));
+    expect([...wrong]).toEqual([]);
+    expect(shownRows(container).map((row) => row.className)).toEqual(["0 p2", "0 p0"]);
+  });
+
+  // To be fixed: it has those of the render that was dropped, which said last what is next.
+  it.fails.each([
+    ["a row of no render", 5],
+    ["a row of the dropped one", 2],
+  ])("a component that renders by itself has those of the page: %s", async (_, place) => {
+    const own = { before: DATA[0]!, after: DATA[place]! };
+    const { show, made, container } = await dropped(some(0, 1), some(1, 2), own);
+    show(own.after);
+    await settle();
+    expect(links(container)).toEqual([`0 p${place}`]);
+    expect([...made.values()]).not.toContain("dropped");
+  });
+});

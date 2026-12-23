@@ -1,10 +1,4 @@
-import {
-  useInsertionEffect,
-  useLayoutEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { DEV } from "@atscript/ui";
 import {
   computed,
@@ -31,41 +25,23 @@ import { differenceOf, keep, sameParts } from "./same";
  */
 export function useTracked<T>(source: WatchSource<T>): T {
   const [shown] = useState(createShown<T>);
-  const now = useMemo(() => tracked(source, shown), [source, shown]);
-  const value = useSyncExternalStore(now.subscribe, now.get, now.get);
-  useInsertionEffect(() => {
-    shown.set(value, now);
-    return () => shown.leave();
-  });
+  const { get, subscribe } = useMemo(() => tracked(source, shown), [source, shown]);
+  const value = useSyncExternalStore(subscribe, get, get);
+  useLayoutEffect(() => shown.set(value));
   return value;
 }
 
 function tracked<T>(source: WatchSource<T>, shown: Shown<T>) {
   const read = isRef(source) ? () => source.value : source;
   // Another `source` at every render goes on from what the page shows.
-  const said = computed<T>((before) => {
-    const { by } = shown;
-    // React follows the source of the last render for a moment longer, also of a component that is
-    // gone. It is not asked any more: a function of the app may not get what came after it.
-    if (self.wasShown && by !== self) return by ? by.get() : before!;
-    return keep(before ?? shown.value(), read(), sameParts);
-  });
-  const self: Tracked<T> = {
-    wasShown: false,
-    get: () => said.value,
+  const value = computed<T>((before) => keep(before ?? shown.value(), read(), sameParts));
+  return {
+    get: () => value.value,
     // `sync`: React has to hear of a change inside the event that made it. Told later, it has
     // already put the old text back into a controlled input, and the caret jumps to the end.
     subscribe: (changed: () => void) =>
-      watch(said, () => void (untold ? untold.add(changed) : changed()), { flush: "sync" }),
+      watch(value, () => void (untold ? untold.add(changed) : changed()), { flush: "sync" }),
   };
-  return self;
-}
-
-interface Tracked<T> {
-  /** A render with it has been on the page. */
-  wasShown: boolean;
-  get: () => T;
-  subscribe: (changed: () => void) => () => void;
 }
 
 type Shown<T> = ReturnType<typeof createShown<T>>;
@@ -77,16 +53,9 @@ const LOOP = 40;
 function createShown<T>() {
   let last: T | undefined;
   let changes = 0;
-  const shown = {
+  return {
     value: () => last,
-    /** What says it; none while the component is not on the page. */
-    by: undefined as Tracked<T> | undefined,
-    leave() {
-      shown.by = undefined;
-    },
-    set(next: T, by: Tracked<T>) {
-      shown.by = by;
-      by.wasShown = true;
+    set(next: T) {
       if (DEV && !Object.is(next, last)) {
         changes++;
         // Events and answers of a server come in tasks of their own.
@@ -96,7 +65,6 @@ function createShown<T>() {
       last = next;
     },
   };
-  return shown;
 }
 
 let isSaid = false;

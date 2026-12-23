@@ -133,6 +133,36 @@ export function useRowWith<F>(own: RowFunctions<F>, row: AsRow | undefined): voi
   useInsertionEffect(() => row && own.hold(row), [own, row]);
 }
 
+/**
+ * `read`, which calls a function of the app. React follows that of the last render for a moment
+ * longer, also of a component that is gone: it is not asked any more then, and says what it said.
+ */
+export function useWhileShown<T>(read: () => T): () => T {
+  const [page] = useState((): { shows?: object } => ({}));
+  const now = useMemo(() => createWhileShown(read, page), [read, page]);
+  useInsertionEffect(() => now.show(), [now]);
+  return now.read;
+}
+
+function createWhileShown<T>(read: () => T, page: { shows?: object }) {
+  let last: { said: T } | undefined;
+  let wasShown = false;
+  const self = {
+    read(this: void): T {
+      if (!wasShown || page.shows === self || !last) last = { said: read() };
+      return last.said;
+    },
+    show() {
+      page.shows = self;
+      wasShown = true;
+      return () => {
+        if (page.shows === self) page.shows = undefined;
+      };
+    },
+  };
+  return self;
+}
+
 /** Those of the options of a table; `undefined`: it has none. */
 export interface TableRowFunctions {
   rowValueFn: ((row: AsRow) => unknown) | undefined;

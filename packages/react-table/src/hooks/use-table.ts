@@ -35,6 +35,7 @@ import { reactEventOf, type AsTableEvent } from "../events";
 import {
   useRowFunctions,
   useRowsWith,
+  useWhileShown,
   type RowFunctions,
   type TableRowFunctions,
 } from "./row-functions";
@@ -598,7 +599,7 @@ export function useTableState(
     [now, own, rendered],
   );
   const read = useCallback(() => (select ? select(view) : { ...view }), [select, view]);
-  return useTracked(read);
+  return useTracked(useWhileShown(read));
 }
 
 export { useTableContext };
