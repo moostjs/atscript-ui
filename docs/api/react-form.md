@@ -357,6 +357,7 @@ interface AsFormState<TFormData, TFormContext> {
   data: TFormData;
   errors: Record<string, string | undefined> | undefined;
   formError: string | undefined;
+  /** [Errors no field shows](/forms/validation#where-an-error-shows): `{ path, label, message }[]`. */
   hiddenErrors: readonly TAsHiddenError[];
   /** Whether the submit button is disabled. */
   disabled: boolean;

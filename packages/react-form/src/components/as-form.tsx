@@ -41,7 +41,7 @@ interface AsFormViewProps<TFormData, TFormContext> extends Pick<
   renderBefore?: Render<TFormData, TFormContext> | undefined;
   /** After the fields. */
   renderAfter?: Render<TFormData, TFormContext> | undefined;
-  /** Instead of the banner with the form's own error and those of hidden fields. */
+  /** Instead of the banner with the form's own error and those no field shows. */
   renderError?:
     | Render<TFormData, TFormContext, { message: string | undefined; dismiss: () => void }>
     | undefined;

@@ -85,10 +85,15 @@ export function ContactPage({ save }: { save: (contact: ContactCard) => void }) 
 }
 
 function SubmitButton() {
-  const { submitText, disabled, formError } = useAsFormState();
+  const { submitText, disabled, formError, hiddenErrors } = useAsFormState();
   return (
     <>
       {formError && <p role="alert">{formError}</p>}
+      {hiddenErrors.map(({ path, label, message }) => (
+        <p key={path} role="alert">
+          {label}: {message}
+        </p>
+      ))}
       <button disabled={disabled}>{submitText}</button>
     </>
   );
@@ -99,8 +104,9 @@ function SubmitButton() {
   and at run time an error that lists the ones there are.
 - **`form.formProps`** has the submit handler, the ref and the method for your `<form>`. A button without a `type`
   submits it, as in any form.
-- **A field you leave out is still validated.** Its error stops the submit, and nobody sees it unless you show it:
-  `onError` gets all of them, and `useAsFormState().formError` is the form's own.
+- **A field you leave out is still validated.** Its error stops the submit, and nobody sees it unless you show
+  `useAsFormState().hiddenErrors`: the errors [no field on the page shows](/forms/validation#where-an-error-shows).
+  `formError` is the form's own.
 - To loop over the fields, use `<AsIterator def={def} />`, or `def.fields` with `<AsField key={field.path} …>`.
 
 ### In a grid of your own

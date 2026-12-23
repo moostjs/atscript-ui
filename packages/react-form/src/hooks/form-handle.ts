@@ -37,7 +37,7 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
   readonly errors: Readonly<Record<string, string | undefined>> | undefined;
   /** The form's own error: a failing rule of its interface, else `__form` of `errors`. */
   readonly formError: string | undefined;
-  /** The errors of hidden fields, each with the field's label: the form's banner lists them. */
+  /** The errors no field on the page shows (hidden ones, a path without a field), each with a label: the form's banner lists them. */
   readonly hiddenErrors: readonly TAsHiddenError[];
   /** Whether the submit button is disabled (`@ui.form.fn.submitDisabled`, or `loading`). */
   readonly disabled: boolean;
