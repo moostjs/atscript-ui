@@ -15,7 +15,7 @@
   },
   "type": "module",
   "scripts": {
-    "ready": "vp fmt && vp run -r build && vp run check:declarations && vp run -r test && vp run -r typecheck && vp lint",
+    "ready": "vp fmt && vp run -r build && vp run check:declarations && vp run -r test && vp run -r typecheck && pnpm docs:examples && vp lint",
     "dev": "pnpm --filter @atscript/vue-demo run dev",
     "demo:dev": "pnpm --filter @atscript/vue-demo run dev",
     "docs:dev": "pnpm --filter docs run dev",
