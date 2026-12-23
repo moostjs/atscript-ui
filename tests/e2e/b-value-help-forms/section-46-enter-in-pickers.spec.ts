@@ -100,6 +100,45 @@ test.describe("Section 46 — Enter in pickers", () => {
     await expect(preview).not.toContainText('"value": "S"');
   });
 
+  test("a reference cleared in the open list marks no row, and Enter does not write one back", async ({
+    page,
+  }) => {
+    await page.goto("/forms-demo/value-help");
+    await page.waitForLoadState("networkidle");
+    const submits = await countSubmits(page);
+    const preview = page.getByTestId("value-help-preview");
+    const field = page.getByTestId("value-help-form").locator(".as-default-field", {
+      has: page.locator(".as-field-label", { hasText: /^Value$/ }),
+    });
+    const input = field.locator(".as-ref-input");
+    const items = page.locator(".as-ref-item");
+    const marked = page.locator(".as-ref-item[data-highlighted]");
+    await input.click();
+    // The first row: the one a list marks by itself.
+    await items.first().click();
+    await expect(items).toHaveCount(0);
+    await expect(preview).toContainText('"value": "');
+    // Once as it opened, once with the mark on the row the user went to.
+    for (const key of ["", "Home"]) {
+      await input.click();
+      await expect(marked).toHaveCount(1);
+      if (key) await page.keyboard.press(key);
+      await field.getByRole("button", { name: "Clear Value" }).click();
+      await expect(preview).not.toContainText('"value": "');
+      await expect(items).toHaveCount(3);
+      await expect(marked).toHaveCount(0);
+      await expect(input).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(items).toHaveCount(3);
+      await expect(preview).not.toContainText('"value": "');
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await expect(preview).toContainText('"value": "');
+      await expect(items).toHaveCount(0);
+    }
+    expect(await submits()).toBe(0);
+  });
+
   test("a multiselect without a match does not submit", async ({ page }) => {
     await page.goto("/forms-demo/array-showcase");
     await page.waitForLoadState("networkidle");
