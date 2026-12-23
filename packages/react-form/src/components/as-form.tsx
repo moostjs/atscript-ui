@@ -276,7 +276,7 @@ interface SubmitState {
 
 function Submit({ render }: { render?: Render<unknown, unknown, SubmitState> }) {
   const text = useAsFormState((state) => state.submitText);
-  const disabled = useAsFormState((state) => state.disabled);
+  const disabled = useAsFormState((state) => state.submitDisabled);
   if (render) return <Rendered render={render} more={{ text }} />;
   return (
     <button type="submit" className="as-submit-btn" disabled={disabled}>

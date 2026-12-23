@@ -23,7 +23,7 @@ async function mountPayment(trackChanges: boolean, first?: PaymentRecord) {
     useEffect(() => {
       load = setValue;
     }, []);
-    const { def, formData } = useAsFormDef(PaymentForm, { value: value as never });
+    const { def, formData } = useAsFormDef(PaymentForm, { data: value as never });
     return <AsForm {...{ def, formData, types, trackChanges, onSubmit }} />;
   }
   const { container } = await render(

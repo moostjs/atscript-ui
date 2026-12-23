@@ -102,6 +102,7 @@ export {
 } from "./form/focus";
 export {
   createAsFormPatch,
+  isDataFor,
   type AsFormPatch,
   type AsFormPatchHandle,
   type RebaseOntoResult,

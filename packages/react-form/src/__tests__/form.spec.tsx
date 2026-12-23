@@ -165,7 +165,9 @@ describe("the render props of AsForm", () => {
         types={types}
         trackChanges
         renderHeader={({ isDirty }) => <i>{isDirty ? "changed" : "clean"}</i>}
-        renderSubmit={({ text, disabled }) => <button disabled={disabled}>{text}!</button>}
+        renderSubmit={({ text, submitDisabled }) => (
+          <button disabled={submitDisabled}>{text}!</button>
+        )}
         renderError={({ message, dismiss }) => <b onClick={dismiss}>{message}</b>}
         errors={{ __form: "No connection" }}
       />,
@@ -186,7 +188,7 @@ describe("useAsForm", () => {
     const saved = vi.fn();
     function Page() {
       const { def, formData } = useAsFormDef(TwoFieldsForm, {
-        value: { first: "a", second: "b" },
+        data: { first: "a", second: "b" },
       });
       const form = useAsForm({ def, formData, trackChanges: true });
       handles.add(form);
@@ -219,7 +221,7 @@ describe("useAsForm", () => {
     const results = vi.fn();
     function Page() {
       const [saving, setSaving] = useState(false);
-      const { def, formData } = useAsFormDef(TwoFieldsForm, { value: { first: "a", second: "b" } });
+      const { def, formData } = useAsFormDef(TwoFieldsForm, { data: { first: "a", second: "b" } });
       const form = useAsForm({
         def,
         formData,
@@ -251,7 +253,7 @@ describe("useAsForm", () => {
     const sent: unknown[] = [];
     function Page() {
       const { def, formData } = useAsFormDef(TwoFieldsForm, {
-        value: { first: "A", second: "b" },
+        data: { first: "A", second: "b" },
         mode: "edit",
       });
       const form = useAsForm({ def, formData, trackChanges: true, onSubmit: save });
@@ -261,7 +263,7 @@ describe("useAsForm", () => {
         sent.push(form.getPatch());
         await new Promise<void>((resolve) => (answer = resolve));
         form.rebase(data);
-        form.rebaseOnto({ value: { ...data.value, second: "from the server" } });
+        form.rebaseOnto({ ...data, second: "from the server" });
       }
       return (
         <>
@@ -326,7 +328,7 @@ describe("useAsFormDef", () => {
     function Page() {
       const [value, setValue] = useState(one);
       load = setValue;
-      const { def, formData } = useAsFormDef(TwoFieldsForm, { value });
+      const { def, formData } = useAsFormDef(TwoFieldsForm, { data: value });
       return <AsForm def={def} formData={formData} types={types} />;
     }
     const { container } = await render(<Page />);

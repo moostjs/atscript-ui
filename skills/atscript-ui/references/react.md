@@ -81,7 +81,7 @@ const types = createDefaultTypes();
 
 export function ContactForm({ contact }: { contact?: Contact }) {
   const { def, formData } = useAsFormDef(Contact, {
-    value: contact,
+    data: contact,
     mode: contact ? "edit" : "create",
   });
   const [errors, setErrors] = useState<Record<string, string>>();

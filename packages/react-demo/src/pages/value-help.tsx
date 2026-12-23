@@ -23,7 +23,7 @@ const OFFICE = {
 export default function Page() {
   // Every committed edit, in order: a pick commits its field and each field it fills.
   const [changes, setChanges] = useState<string[]>([]);
-  const variant = useAsFormDef(VariantPickerForm, { value: { attribute: "size" } as never });
+  const variant = useAsFormDef(VariantPickerForm, { data: { attribute: "size" } as never });
   const form = useAsForm({
     ...variant,
     firstValidation: "on-submit",
@@ -31,12 +31,12 @@ export default function Page() {
     onSubmit: (data) => console.log("VariantPickerForm submitted:", data),
   });
   const office = useAsForm({
-    ...useAsFormDef(OfficePickerForm, { value: OFFICE }),
+    ...useAsFormDef(OfficePickerForm, { data: OFFICE }),
     firstValidation: "on-submit",
   });
   const loaded = useMe() !== undefined;
   const lines = useAsFormDef(OrderLinesForm, {
-    value: { lines: [{ size: "S" }, { size: "M" }, { size: "L" }] } as never,
+    data: { lines: [{ size: "S" }, { size: "M" }, { size: "L" }] } as never,
   });
   return (
     <DemoPage

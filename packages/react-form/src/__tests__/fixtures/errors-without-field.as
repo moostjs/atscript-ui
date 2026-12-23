@@ -37,3 +37,6 @@ export interface FormLevelForm {
         name: string
     }[]
 }
+
+@meta.label 'Contact alone'
+export type AnyContact = EmailContact | PhoneContact

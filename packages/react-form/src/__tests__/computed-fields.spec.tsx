@@ -30,9 +30,7 @@ function page(options: { onChange?: () => void; trackChanges?: boolean } = {}) {
   function Page() {
     form = useAsForm<any>({ def, formData, ...options });
     dirty.push(useAsFormState((state) => state.isDirty, form));
-    return (
-      <AsForm form={form} types={types} renderAfter={({ data: d }) => <i>{d.value.total}</i>} />
-    );
+    return <AsForm form={form} types={types} renderAfter={({ data: d }) => <i>{d.total}</i>} />;
   }
   return { element: <Page />, data, dirty, form: () => form };
 }

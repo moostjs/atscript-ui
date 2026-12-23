@@ -52,7 +52,7 @@ export function refuseFrozen(formData: object): void {
   if (Object.isFrozen(formData) || (typeof value === "object" && value && Object.isFrozen(value))) {
     throw new Error(
       "[react-form] The form's data is frozen, as state of Redux or Immer is, and a form edits " +
-        "its data in place. Give `useAsFormDef(type, { value })` the record: it makes a copy.",
+        "its data in place. Give `useAsFormDef(type, { data })` the record: it makes a copy.",
     );
   }
 }

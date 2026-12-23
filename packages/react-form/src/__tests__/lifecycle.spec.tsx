@@ -148,7 +148,7 @@ describe("hooks alone", () => {
     // A derived value and a loaded one are written by the units as they start.
     let form!: AsFormHandle<any>;
     function Page() {
-      const { def, formData } = useAsFormDef(TwoFieldsForm, { value: { first: "a", second: "b" } });
+      const { def, formData } = useAsFormDef(TwoFieldsForm, { data: { first: "a", second: "b" } });
       form = useAsForm<any>({ def, formData, trackChanges: true });
       const isDirty = useAsFormState((state) => state.isDirty, form);
       return (
@@ -198,7 +198,7 @@ describe("hooks alone", () => {
 describe("a server render", () => {
   const page = (type: any, value?: object): ReactNode => {
     function Page() {
-      const { def, formData } = useAsFormDef(type as typeof ProfileForm, { value: value as never });
+      const { def, formData } = useAsFormDef(type as typeof ProfileForm, { data: value as never });
       return <AsForm def={def} formData={formData} types={types} defaultOpenSections />;
     }
     return <Page />;

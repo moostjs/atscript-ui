@@ -45,7 +45,7 @@ function Page({
   errors?: Record<string, string>;
   onForm?: (form: AsFormHandle) => void;
 }) {
-  const form = useAsForm({ ...useAsFormDef(FormLevelForm, { value: RECORD() as never }), errors });
+  const form = useAsForm({ ...useAsFormDef(FormLevelForm, { data: RECORD() as never }), errors });
   onForm?.(form as AsFormHandle);
   return <AsForm form={form} types={types} />;
 }

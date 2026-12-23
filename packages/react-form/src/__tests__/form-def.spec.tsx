@@ -18,7 +18,7 @@ function Page({
   row?: Ticket;
   onForm?: (form: AsFormHandle, def: FormDef) => void;
 }) {
-  const { def, formData } = useAsFormDef(TicketForm, { value: row as never, ...options });
+  const { def, formData } = useAsFormDef(TicketForm, { data: row as never, ...options });
   const form = useAsForm({ def, formData, trackChanges: true });
   onForm?.(form as AsFormHandle, def);
   return <AsForm form={form} types={types} />;
@@ -64,7 +64,7 @@ it("follows `metaFields` and `versionColumn`, and keeps what was typed", async (
 // WHY: the defaults of a new form were made and thrown away, and one that throws took the page.
 it("given a record, makes no defaults", async () => {
   function Greedy() {
-    const { def, formData } = useAsFormDef(GreedyForm, { value: { city: "Rome" } });
+    const { def, formData } = useAsFormDef(GreedyForm, { data: { city: "Rome" } });
     return <AsForm def={def} formData={formData} types={types} />;
   }
   const { container } = await render(<Greedy />);
@@ -78,10 +78,10 @@ describe("a record that is read again", () => {
     let form!: AsFormHandle;
     function Edit({ row, onForm }: { row: Ticket; onForm: (own: AsFormHandle) => void }) {
       const [first] = useState(row);
-      const { def, formData } = useAsFormDef(TicketForm, { value: first as never, mode: "edit" });
+      const { def, formData } = useAsFormDef(TicketForm, { data: first as never, mode: "edit" });
       const own = useAsForm({ def, formData, trackChanges: true });
       useEffect(() => {
-        own.rebaseOnto({ value: row });
+        own.rebaseOnto(row as never);
       }, [own, row]);
       onForm(own as AsFormHandle);
       return <AsForm form={own} types={types} />;
@@ -98,7 +98,7 @@ describe("a record that is read again", () => {
     expect(log).not.toHaveBeenCalled();
   });
 
-  it("as `value` of a form with edits is reported", async () => {
+  it("as `data` of a form with edits is reported", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const { container, rerender } = await render(<Page row={ROW} mode="edit" />);
     await rerender(<Page row={{ ...ROW, title: "B" }} mode="edit" />);

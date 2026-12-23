@@ -467,11 +467,18 @@ function isContainerFor(
   if (typeof value !== "object" || value === null || !Object.keys(value).includes("value")) {
     return false;
   }
-  const held = (value as Record<string, unknown>).value;
+  return isDataFor((value as Record<string, unknown>).value, data.value, def);
+}
+
+/**
+ * Whether `held` can be data of the form of `def`, whose data is `current`. For the type of an
+ * object by its keys, for that of an array by being one; any other type takes anything.
+ */
+export function isDataFor(held: unknown, current: unknown, def: FormDef): boolean {
   const type = def.type.type;
   if (type.kind !== "object") return type.kind !== "array" || Array.isArray(held);
   // No row at all is the content of a form without data only.
-  if (held === undefined || held === null) return (data.value ?? null) === null;
+  if (held === undefined || held === null) return (current ?? null) === null;
   if (typeof held !== "object" || Array.isArray(held)) return false;
   const keys = Object.keys(held);
   return (

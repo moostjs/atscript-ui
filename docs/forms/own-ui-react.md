@@ -85,7 +85,7 @@ export function ContactPage({ save }: { save: (contact: ContactCard) => void }) 
 }
 
 function SubmitButton() {
-  const { submitText, disabled, formError, hiddenErrors } = useAsFormState();
+  const { submitText, submitDisabled, formError, hiddenErrors } = useAsFormState();
   return (
     <>
       {formError && <p role="alert">{formError}</p>}
@@ -94,7 +94,7 @@ function SubmitButton() {
           {label}: {message}
         </p>
       ))}
-      <button disabled={disabled}>{submitText}</button>
+      <button disabled={submitDisabled}>{submitText}</button>
     </>
   );
 }

@@ -312,7 +312,7 @@ An **edit form** is one whose def is built with `mode: "edit"`:
 ::: react
 
 An **edit form** is one whose def is built with `mode: "edit"`:
-`useAsFormDef(type, { value: record, mode: "edit" })`.
+`useAsFormDef(type, { data: record, mode: "edit" })`.
 
 :::
 
@@ -1031,7 +1031,7 @@ field the new record has the same value for. So begin the new record with
 
 ::: react
 
-Another `value` of `useAsFormDef` puts another record into the form. The fields
+Other `data` of `useAsFormDef` puts another record into the form. The fields
 stay as they are, with what the user did in them: an error of the last submit
 stays on a field the new record has the same value for. So begin the new record
 with `form.clearErrors()`, or with a form of its own, by a `key` on the component

@@ -36,7 +36,7 @@ function Page({
   value,
   ...props
 }: Pick<UseAsFormOptions, "onSubmit" | "onChange"> & { value?: object }) {
-  const { def, formData } = useAsFormDef(ProfileForm, { value: { ...VALUE, ...value } as never });
+  const { def, formData } = useAsFormDef(ProfileForm, { data: { ...VALUE, ...value } as never });
   return <AsForm def={def} formData={formData} types={types} trackChanges {...(props as object)} />;
 }
 
@@ -109,7 +109,7 @@ describe.each(Object.entries(wraps))("what is filled in before the script (%s)",
       );
     }
     function OwnPage() {
-      const { def, formData } = useAsFormDef(ProfileForm, { value: VALUE as never });
+      const { def, formData } = useAsFormDef(ProfileForm, { data: VALUE as never });
       const form = useAsForm({ def, formData });
       return (
         <AsFormRoot form={form}>

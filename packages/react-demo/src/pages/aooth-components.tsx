@@ -132,7 +132,7 @@ function Section(props: {
   const { def, formData } = useAsFormDef(props.type);
   const form = useAsForm({
     def,
-    formData: formData as object,
+    formData,
     firstValidation: "on-submit",
     onSubmit: (data) => console.log(`${title} submitted:`, data),
     ...props.form,

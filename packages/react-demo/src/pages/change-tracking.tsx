@@ -31,7 +31,7 @@ const codeClass = "overflow-auto text-callout font-mono m-0 whitespace-pre-wrap"
 
 export default function Page() {
   // An edit form: an emptied optional field holds its empty value, so the patch clears it.
-  const { def, formData } = useAsFormDef(ChangeTrackingOrder, { value: ORDER, mode: "edit" });
+  const { def, formData } = useAsFormDef(ChangeTrackingOrder, { data: ORDER, mode: "edit" });
   const [saved, setSaved] = useState<object>();
   const form = useAsForm({
     def,
@@ -44,7 +44,7 @@ export default function Page() {
     const patch = form.getPatch();
     if (Object.keys(patch).length === 0) return;
     // An app sends it here, with `const sent = form.getState().data` from before the request, and
-    // after it calls `form.rebase(sent)` and `form.rebaseOnto({ value: fresh })` with the row read
+    // after it calls `form.rebase(sent)` and `form.rebaseOnto(fresh)` with the row read
     // again: what was typed meanwhile stays an edit, and the next save has the new version.
     setSaved(patch);
     form.rebase();

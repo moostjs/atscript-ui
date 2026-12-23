@@ -235,9 +235,9 @@ function useAsFormDef<T extends TAtscriptAnnotatedType>(
   options?: UseAsFormDefOptions,
 ): AsFormDefOf<T>;
 
-interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
+interface UseAsFormDefOptions<TFormData> extends CreateFormDefOptions {
   /** The data to edit. The form gets a copy; other data that comes later replaces it. */
-  value?: TValue;
+  data?: TFormData;
   /** What `@ui.form.fn.value` reads as its context while the defaults are made. */
   context?: Record<string, unknown>;
   /** What the data belongs to: with the same key, a type that is read again keeps it. */
@@ -249,7 +249,7 @@ interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
 }
 ```
 
-The definition of a form and its data, `{ def, formData }`, made once for the component. `value` is compared by its content. Another `mode`, `metaFields` or `versionColumn` makes the definition again and keeps the data, so `mode: row ? "edit" : "create"` works for a record that comes later. `dataKey` is for a type that is read again, such as in
+The definition of a form and its data, `{ def, formData }`, made once for the component. `data` is compared by its content. Another `mode`, `metaFields` or `versionColumn` makes the definition again and keeps the data, so `mode: row ? "edit" : "create"` works for a record that comes later. `dataKey` is for a type that is read again, such as in
 [another language](/guide/i18n#types-compiled-into-the-client); name the source and the record in it. See [What stays the same](/guide/react-renders) and, for `mode`, [Emptied inputs](/forms/validation#emptied-inputs).
 
 `createAsFormDef(type, context?, options?)` does the same outside of a component, each time it is called.
@@ -261,8 +261,8 @@ function useAsForm(options: UseAsFormOptions): AsFormHandle;
 
 interface UseAsFormOptions<TFormData, TFormContext> {
   def: FormDef;
-  /** `{ value }`, the same object at every render. Left out: the form starts empty. */
-  formData?: TFormData;
+  /** The one of `useAsFormDef`: the same object at every render. Left out: the form starts empty. */
+  formData?: { value: TFormData };
   /** For the form's rules and functions: `context` in `@ui.form.fn.*`. */
   formContext?: TFormContext;
   /** Default `"on-change"`. */
@@ -309,9 +309,9 @@ interface AsFormHandle<TFormData, TFormContext> {
   getPatch(options?: FormDiffOptions): Record<string, unknown>;
   getChanges(): FormFieldChange[];
   isDirtyPath(path: string): boolean;
-  /** `snapshot`: the data as it was sent, `getState().data` from when the save began. */
-  rebase(snapshot?: { value }): void;
-  rebaseOnto(upstream: { value }, options?: FormRebaseOptions): RebaseOntoResult;
+  /** `sent`: `getState().data` from when the save began. */
+  rebase(sent?: TFormData): void;
+  rebaseOnto(row: TFormData, options?: FormRebaseOptions): RebaseOntoResult;
   getState(): AsFormState;
   /** `<form {...form.formProps}>` */
   formProps: AsFormElementProps;
@@ -335,9 +335,9 @@ interface RebaseOntoResult {
 | `getState`                                                      | What the form shows now, for an event handler                                                              |
 
 `rebase(sent)` after a save makes what was sent the baseline: what the user typed since stays an edit
-([After a successful save](/forms/change-tracking#after-a-successful-save-rebase)). Without a snapshot, or as an
-event handler (`onClick={form.rebase}`), the current data becomes the baseline. An argument that is no snapshot
-does the same, and is reported in development.
+([After a successful save](/forms/change-tracking#after-a-successful-save-rebase)). Without an argument, or as an
+event handler (`onClick={form.rebase}`), the current data becomes the baseline. An argument that is no data of
+this form (`undefined` too) does the same, and is reported in development.
 
 They are for events and effects. While rendering, read the form with `useAsFormState`.
 
@@ -353,14 +353,14 @@ interface AsFormState<TFormData, TFormContext> {
   mountKey: number;
   title: string | undefined;
   description: string | undefined;
-  /** A copy of the data, `{ value }`. */
+  /** A copy of the data. */
   data: TFormData;
   errors: Record<string, string | undefined> | undefined;
   formError: string | undefined;
   /** [Errors no field shows](/forms/validation#where-an-error-shows): `{ path, label, message }[]`. */
   hiddenErrors: readonly TAsHiddenError[];
   /** Whether the submit button is disabled. */
-  disabled: boolean;
+  submitDisabled: boolean;
   loading: boolean;
   submitText: string;
   formContext: TFormContext | undefined;

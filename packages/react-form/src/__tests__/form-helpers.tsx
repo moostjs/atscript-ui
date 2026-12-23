@@ -21,7 +21,13 @@ export async function renderForm(
   const { def, formData } = createAsFormDef(type, undefined, defOptions);
   if (value) Object.assign(formData.value as object, value);
   const page = (more: Options = {}) => (
-    <AsForm def={def} formData={formData as object} types={types} {...options} {...more} />
+    <AsForm
+      def={def}
+      formData={formData as { value: unknown }}
+      types={types}
+      {...options}
+      {...more}
+    />
   );
   const rendered = await render(page());
   return {

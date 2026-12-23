@@ -4,12 +4,15 @@ import type {
   FormDef,
   FormDiffOptions,
   FormFieldChange,
+  FormRebaseOptions,
   TOptionalMode,
 } from "@atscript/ui";
 import {
+  isDataFor,
   resetKeepingFocus,
   type AsFormPatchHandle,
   type Form,
+  type RebaseOntoResult,
   type TAsFormSubmitResult,
   type TAsHiddenError,
 } from "@atscript/ui-core/form";
@@ -31,7 +34,7 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
   /** The form's title, from `@ui.form.fn.title` / `@meta.label`. */
   readonly title: string | undefined;
   readonly description: string | undefined;
-  /** A copy of the form's data, `{ value }`: a new one after each change. */
+  /** A copy of the form's data: a new one after each change. */
   readonly data: TFormData;
   /** The app's `errors`, without those the user has dealt with. */
   readonly errors: Readonly<Record<string, string | undefined>> | undefined;
@@ -40,7 +43,7 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
   /** The errors no field on the page shows (hidden ones, a path without a field), each with a label: the form's banner lists them. */
   readonly hiddenErrors: readonly TAsHiddenError[];
   /** Whether the submit button is disabled (`@ui.form.fn.submitDisabled`, or `loading`). */
-  readonly disabled: boolean;
+  readonly submitDisabled: boolean;
   readonly loading: boolean;
   readonly submitText: string;
   readonly formContext: TFormContext | undefined;
@@ -58,6 +61,29 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
   readonly edit: boolean;
 }
 
+// By the type of a method, a handle of any form goes where one of `unknown` data is asked for.
+type Rebase<TFormData> = {
+  /**
+   * Takes the current data as saved: for a save during which nothing could be typed. It can be
+   * an event handler as it is; the event is ignored.
+   */
+  bivarianceHack(): void;
+  /**
+   * Takes `sent` as saved: the form's data when the save began, `form.getState().data`. The
+   * form's data stays as it is, and what the user changed since is an edit. When the server has
+   * more to tell (a new version, fields of its own), {@link AsFormHandle.rebaseOnto} the row
+   * read after the save next.
+   *
+   * Not what `onSubmit` gets: that is normalized and lacks the fields the server owns. With
+   * anything but data of this form, `undefined` too, the current data is taken as saved, and
+   * development reports it.
+   */
+  bivarianceHack(sent: TFormData): void;
+}["bivarianceHack"];
+type RebaseOnto<TFormData> = {
+  bivarianceHack(row: TFormData, options?: FormRebaseOptions): RebaseOntoResult;
+}["bivarianceHack"];
+
 /**
  * A form, from `useAsForm`: what to do with it. The object is the same for the life of the
  * component that made it. Its functions are for events and effects: one called while rendering
@@ -65,17 +91,33 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
  * first answer). What the form shows is read with `useAsFormState`, which has `isDirtyPath`,
  * `getPatch` and `changes` too.
  *
- * `TFormData` is the container `{ value }` of the form's data.
+ * `TFormData` is the type of the form's data.
  */
 export interface AsFormHandle<TFormData = unknown, TFormContext = unknown> extends Pick<
   AsFormPatchHandle,
-  "getPatch" | "getChanges" | "isDirtyPath" | "rebase" | "rebaseOnto"
+  "getPatch" | "getChanges" | "isDirtyPath"
 > {
+  /**
+   * Starts to track from new data after a save, so that the form counts as unchanged. The fields
+   * keep their state. Does nothing without `trackChanges`.
+   */
+  rebase: Rebase<TFormData>;
+  /**
+   * Takes over a newer version of the record, with the user's edits on top: fields the user has not
+   * changed take the value of `row`, the edits stay. A field changed on both sides, to different
+   * values, is a conflict: `options.conflict` `"ours"` (default) keeps the user's value, `"theirs"`
+   * takes that of `row`. The next `getPatch()` has the edits that were kept, and nothing else.
+   *
+   * No row at all (`undefined`), or something else than data of this form, changes nothing and is
+   * reported in development. Returns the paths in conflict and the edits that were kept: none
+   * without `trackChanges`.
+   */
+  rebaseOnto: RebaseOnto<TFormData>;
   /**
    * Validates and submits, as the submit button does: `onSubmit` or `onError` is called, and the outcome returned.
    * While the form is `loading` it does nothing, and returns `{ ok: false, errors: [] }`.
    */
-  submit: () => TAsFormSubmitResult<TFormData>;
+  submit: () => TAsFormSubmitResult<{ value: TFormData }>;
   /** Runs a form action as its button does: `onAction`, or `onUnsupportedAction`, gets the data, not validated. */
   action: (name: string) => void;
   /** Gives the fields the values of a new form and clears all errors. Also the new state to track changes from. */
@@ -128,19 +170,56 @@ export const coreOf = (handle: Pick<AsFormHandle, typeof CORE>): AsFormCore => h
 let lastId = 0;
 
 const NO_CHANGES: FormFieldChange[] = [];
-const NO_PATCH: Pick<
-  AsFormPatchHandle,
-  "getPatch" | "getChanges" | "isDirtyPath" | "rebase" | "rebaseOnto"
-> = {
+const NO_PATCH: Pick<AsFormPatchHandle, "getPatch" | "getChanges" | "isDirtyPath"> = {
   getPatch: (_options?: FormDiffOptions) => ({}),
   getChanges: () => [],
   isDirtyPath: () => false,
-  rebase: () => {},
-  rebaseOnto: () => ({ conflicts: [], reapplied: [] }),
 };
 
+/** The core tracks its container `{ value }`; an app has the record itself. */
+function rebasesOf<TFormData>(
+  { patch, data }: Form,
+  def: () => FormDef,
+): Pick<AsFormHandle<TFormData>, "rebase" | "rebaseOnto"> {
+  function fits(value: unknown) {
+    const current = (data.value as { value?: unknown }).value;
+    return (value !== undefined || current === undefined) && isDataFor(value, current, def());
+  }
+  const report = (message: string) => {
+    if (DEV) console.error(`[react-form] ${message}`);
+  };
+  return {
+    // `rebase()` and `rebase(undefined)`, the answer of a save without one, are not the same.
+    rebase(...given: [sent?: unknown]) {
+      if (!patch) return;
+      const [sent] = given;
+      if (given.length === 0 || isEvent(sent)) return patch.rebase();
+      if (fits(sent)) return patch.rebase({ value: sent });
+      report(
+        "rebase() got something that is no data of this form, and took the current data as saved, " +
+          "with anything typed during the save. Give it the data from when the save began, " +
+          "`form.getState().data`, or nothing: `.then(() => form.rebase())`, not " +
+          "`.then(form.rebase)`.",
+      );
+      patch.rebase();
+    },
+    rebaseOnto(row, options) {
+      if (!patch) return { conflicts: [], reapplied: [] };
+      if (fits(row)) return patch.rebaseOnto({ value: row }, options);
+      report(
+        "rebaseOnto() got something that is no data of this form, and did nothing, as it would " +
+          "have emptied the form. Give it the row itself: `form.rebaseOnto(row)`.",
+      );
+      return { conflicts: [], reapplied: patch.getChanges() };
+    },
+  };
+}
+
+const isEvent = (value: unknown) =>
+  typeof (value as { preventDefault?: unknown } | null | undefined)?.preventDefault === "function";
+
 export function createFormHandle<TFormData, TFormContext>(
-  form: Form<TFormData, TFormContext>,
+  form: Form<{ value: TFormData }, TFormContext>,
   {
     def,
     loading,
@@ -148,7 +227,7 @@ export function createFormHandle<TFormData, TFormContext>(
   }: { def: () => FormDef; loading: () => boolean; clientFactory?: ClientFactory },
 ): AsFormHandle<TFormData, TFormContext> {
   const { patch } = form;
-  const { getPatch, getChanges, isDirtyPath, rebase, rebaseOnto } = patch ?? NO_PATCH;
+  const { getPatch, getChanges, isDirtyPath } = patch ?? NO_PATCH;
   const state: AsFormState<TFormData, TFormContext> = {
     get def() {
       return def();
@@ -163,7 +242,8 @@ export function createFormHandle<TFormData, TFormContext>(
       return form.description.value;
     },
     get data() {
-      return plainOf((form.handle.shownData ?? form.data).value) as TFormData;
+      const { value } = (form.handle.shownData ?? form.data).value as { value: TFormData };
+      return plainOf(value);
     },
     get errors() {
       return form.errors.value;
@@ -174,7 +254,7 @@ export function createFormHandle<TFormData, TFormContext>(
     get hiddenErrors() {
       return form.hiddenErrors.value;
     },
-    get disabled() {
+    get submitDisabled() {
       return form.submitDisabled.value;
     },
     get loading() {
@@ -233,8 +313,7 @@ export function createFormHandle<TFormData, TFormContext>(
     getPatch,
     getChanges,
     isDirtyPath,
-    rebase,
-    rebaseOnto,
+    ...rebasesOf<TFormData>(form as unknown as Form, def),
     getState: () => state,
     formProps: {
       method: "post",

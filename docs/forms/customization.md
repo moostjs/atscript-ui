@@ -373,7 +373,7 @@ fields. Each is a function that gets what the form shows and returns your markup
 | `renderLoading` |                        | Instead of the spinner over a loading form |
 
 The state is what [`useAsFormState`](/api/react-form#useasformstate-select-form)
-returns (title, data, errors, `disabled`, `isDirty`, …), with `submit`, `action`,
+returns (title, data, errors, `submitDisabled`, `isDirty`, …), with `submit`, `action`,
 `reset`, `revert` and the `form` itself.
 
 `renderError` is called while the form has an error of its own (`message`) or
@@ -400,12 +400,12 @@ export function ContactForm() {
           {description && <p className="as-form-description">{description}</p>}
         </>
       )}
-      renderSubmit={({ text, disabled, reset }) => (
+      renderSubmit={({ text, submitDisabled, reset }) => (
         <>
           <button type="button" onClick={() => reset()}>
             Clear
           </button>
-          <button disabled={disabled}>{text}</button>
+          <button disabled={submitDisabled}>{text}</button>
         </>
       )}
     />

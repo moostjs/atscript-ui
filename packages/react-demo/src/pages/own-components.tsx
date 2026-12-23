@@ -29,7 +29,7 @@ const ORDER = {
 };
 
 export default function Page() {
-  const { def, formData } = useAsFormDef(ChangeTrackingOrder, { value: ORDER, mode: "edit" });
+  const { def, formData } = useAsFormDef(ChangeTrackingOrder, { data: ORDER, mode: "edit" });
   const [sent, setSent] = useState<unknown>();
   const form = useAsForm({
     def,
