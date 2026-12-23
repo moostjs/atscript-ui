@@ -26,6 +26,7 @@ import {
   refText,
   EXPECT_MAX_LENGTH,
   logValueError,
+  parentPrefix,
   META_DEFAULT,
   META_DESCRIPTION,
   META_LABEL,
@@ -677,9 +678,13 @@ export function createFieldModel(
       const written = ref(false);
       unwritten = computed(() => (written.value ? undefined : value.value));
       derive = () => {
+        const stored = () => getByPath(absolutePath.value);
+        const holder = () => getByPath(parentPrefix(absolutePath.value).slice(0, -1));
+        // Also when it comes out the same: the data may have lost it, with the object that held it
+        // (another record, another row) or alone. Another value the app writes there stays.
         const stop = watch(
-          value,
-          (newVal) => {
+          [value, holder, () => stored() == null],
+          ([newVal]) => {
             if (newVal !== undefined) setByPath(absolutePath.value, newVal);
           },
           { immediate: true },
@@ -711,6 +716,11 @@ export function createFieldModel(
       lock: { disabled: shownDisabled, readonly: shownReadonly },
     }),
     ...(hidden !== false && { hidden: shownHidden }),
+    // An optional object that is switched off: its fields would switch it on again.
+    ...(isContainer &&
+      prop.optional && {
+        gone: computed(() => unref(position.gone) || getByPath(absolutePath.value) == null),
+      }),
   };
 
   // ── Required marker (`isFieldRequired`) ──────
