@@ -16,7 +16,7 @@ Pick the row that matches your goal — the additional packages on the right are
 | Goal                                   | Install                                                                                                                                                |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Forms only (Vue)                       | `pnpm add @atscript/ui @atscript/vue-form @atscript/ui-styles @atscript/db-client`                                                                     |
-| Forms with dynamic `@ui.fn.*`          | `pnpm add @atscript/ui @atscript/ui-fns @atscript/vue-form @atscript/ui-styles @atscript/db-client`                                                    |
+| Forms with dynamic `@ui.form.fn.*`     | `pnpm add @atscript/ui @atscript/ui-fns @atscript/vue-form @atscript/ui-styles @atscript/db-client`                                                    |
 | Forms + tables (Vue)                   | `pnpm add @atscript/ui @atscript/ui-table @atscript/vue-form @atscript/vue-table @atscript/ui-styles @atscript/db-client @uniqu/core`                  |
 | Forms + tables + workflow forms (Vue)  | `pnpm add @atscript/ui @atscript/ui-table @atscript/vue-form @atscript/vue-table @atscript/vue-wf @atscript/ui-styles @atscript/db-client @uniqu/core` |
 | Server-side preset persistence (Moost) | `pnpm add @atscript/moost-ui-presets` (in addition to the table client)                                                                                |
@@ -30,22 +30,23 @@ The ecosystem packages (`@atscript/*`, `unplugin-atscript`, `moost` / `@moostjs/
 
 ## atscript.config.ts
 
-The compiler must know about every annotation namespace you use. Register `uiPlugin()` to unlock `@ui.*`. Add `uiFnsPlugin()` only when consuming dynamic `@ui.fn.*` or `@ui.form.validate`. Add `wfPlugin()` on the server side when authoring workflow models that use `@wf.*`.
+`ts()` writes the code and the types: ALWAYS first in the list. Without it `asc -f dts` writes nothing and exits 0. The compiler must know about every annotation namespace you use. Register `uiPlugin()` to unlock `@ui.*`. Add `uiFnsPlugin()` only when consuming dynamic `@ui.form.fn.*` or `@ui.form.validate`. Add `wfPlugin()` on the server side when authoring workflow models that use `@wf.*`.
 
 ```typescript
+import { defineConfig } from "@atscript/core";
+import ts from "@atscript/typescript";
 import uiPlugin from "@atscript/ui/plugin";
-import uiFnsPlugin from "@atscript/ui-fns/plugin"; // optional — only when using ui.fn.*
+import uiFnsPlugin from "@atscript/ui-fns/plugin"; // optional — only when using ui.form.fn.* / ui.table.fn.*
 import wfPlugin from "@atscript/moost-wf/plugin"; // optional — server side only
 import dbPlugin from "@atscript/db/plugin"; // optional — when using @db.*
-import type { TAtscriptUserConfig } from "@atscript/core";
 
-const config: TAtscriptUserConfig = {
-  plugins: [uiPlugin(), uiFnsPlugin(), wfPlugin(), dbPlugin()],
-  files: ["src/**/*.as"],
-};
-
-export default config;
+export default defineConfig({
+  rootDir: "src",
+  plugins: [ts(), uiPlugin(), uiFnsPlugin(), wfPlugin(), dbPlugin()],
+});
 ```
+
+`npx asc -f dts` writes a `.as.d.ts` next to each `.as` file. The app's `tsconfig.json` needs `"skipLibCheck": true`, else each of them fails with `TS6054` (they reference the `.as` file). A complete server for a table and a form — type, SQLite, schema sync, controller, start: https://ui.atscript.dev/guide/server.
 
 `dbPlugin({ manifest: "src/models.gen.ts" })` additionally emits a generated model manifest module (exports `atscriptModels`, `dbTables`, `dbViews`, `modelsBySpace`) on every atscript build — feed `atscriptModels` to `buildModelRoutes` from `@atscript/ui` to derive router/nav entries from models. See [annotations.md](annotations.md#uinav-model-level-navigation).
 
@@ -54,7 +55,7 @@ export default config;
 Add the atscript unplugin and (Vue only) the auto-import resolver from `@atscript/ui-styles/vite`. The resolver only auto-imports Tier-1 (`as-*` root) components; Tier-2 defaults stay explicit.
 
 ```typescript
-import { defineConfig } from "vite-plus";
+import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import atscript from "unplugin-atscript/vite";
 import Components from "unplugin-vue-components/vite";
@@ -77,7 +78,7 @@ export default defineConfig({
 
 ## installDynamicResolver
 
-`@atscript/ui` ships with a `StaticFieldResolver` that ignores `@ui.fn.*` keys. Calling `installDynamicResolver()` swaps in `DynamicFieldResolver` (compiles fn strings via `new Function`) and registers `uiFnsValidatorPlugin()` as a default validator plugin so `@ui.form.validate` strings run automatically.
+`@atscript/ui` ships with a `StaticFieldResolver` that ignores `@ui.form.fn.*` keys. Calling `installDynamicResolver()` swaps in `DynamicFieldResolver` (compiles fn strings via `new Function`) and registers `uiFnsValidatorPlugin()` as a default validator plugin so `@ui.form.validate` strings run automatically.
 
 Call exactly once at app startup, **before any `createFormDef` / `createTableDef` call**:
 

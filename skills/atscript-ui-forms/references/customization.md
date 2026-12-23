@@ -566,7 +566,10 @@ Every `AsObject` renders a 12-column CSS grid; fields default to the full row. T
 ```atscript
 @ui.form.grid.colSpan '6'          // columns: '1'..'12' or aliases 'full' (12), 'half' (6), 'third' (4)
 @ui.form.grid.rowSpan '2'          // rows: positive numeric strings only, no aliases
+bio: string
+
 @ui.form.grid.colSpan '4', '6'     // optional 2nd arg = span on narrow containers
+city: string
 ```
 
 | Rule                                                                                                                                                                                                                                    |

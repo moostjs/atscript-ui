@@ -33,14 +33,15 @@ Framework-agnostic core for type-driven UIs. Reads compiled Atscript metadata, b
 `@atscript/ui/plugin` exposes the build-time plugin that registers every static `@ui.*` annotation key. Wire it in `atscript.config.ts`:
 
 ```typescript
+import ts from "@atscript/typescript";
 import uiPlugin from "@atscript/ui/plugin";
 
 export default {
-  plugins: [uiPlugin()],
+  plugins: [ts(), uiPlugin()],
 };
 ```
 
-For dynamic `@ui.fn.*` and `@ui.form.validate`, also register [`@atscript/ui-fns/plugin`](/api/ui-fns).
+`ts()` writes the code and the types: without it `asc` writes no file, and says nothing about it. For dynamic `@ui.form.fn.*` and `@ui.form.validate`, also register [`@atscript/ui-fns/plugin`](/api/ui-fns).
 
 ## Form types
 
@@ -95,7 +96,7 @@ interface FormFieldDef<V = unknown> {
   component?: string;
   phantom: boolean;
   name: string;
-  /** True when no `ui.fn.*` keys exist on the prop — perf flag. */
+  /** True when no `ui.form.fn.*` keys exist on the prop — perf flag. */
   allStatic: boolean;
   /** `@ui.form.pushDown` — render below the submit button instead of in the main grid. */
   pushDown: boolean;

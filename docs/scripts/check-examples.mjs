@@ -1,11 +1,13 @@
-// Type-checks the examples of the docs against the built packages: `pnpm docs:examples`, after a
-// build. Which blocks it takes, and what `fragment` means: `docs/README.md`.
+// Checks the examples of the docs and the skills against the built packages: `pnpm docs:examples`,
+// after a build. Which blocks it takes, and what `fragment` means: `docs/README.md`.
 import { spawnSync } from "node:child_process";
 import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { build } from "@atscript/core";
 import dbPlugin from "@atscript/db/plugin";
 import wfPlugin from "@atscript/moost-wf/plugin";
+import tsPlugin from "@atscript/typescript";
 import { prepareFixtures } from "@atscript/typescript/test-utils";
 import uiFnsPlugin from "@atscript/ui-fns/plugin";
 import uiPlugin from "@atscript/ui/plugin";
@@ -13,6 +15,8 @@ import uiPlugin from "@atscript/ui/plugin";
 const docs = fileURLToPath(new URL("..", import.meta.url));
 const out = join(docs, ".examples");
 const only = process.argv.slice(2);
+const asked = (page) => !only.length || only.some((part) => page.includes(part));
+const plugins = [dbPlugin(), uiPlugin(), uiFnsPlugin(), wfPlugin()];
 
 // ── The blocks of a page ────────────────────────────────────
 
@@ -21,7 +25,7 @@ const only = process.argv.slice(2);
 /** @returns {Block[]} */
 function blocksOf(page) {
   const lines = readFileSync(join(docs, page), "utf8").split("\n");
-  const [, own = page.startsWith("..") ? "react" : undefined] =
+  const [, own = /^\.\..*\/react[^/]*$/.test(page) ? "react" : undefined] =
     /^framework: (\w+)$/m.exec(lines.slice(0, 12).join("\n")) ?? [];
   const blocks = [];
   const containers = [];
@@ -48,6 +52,10 @@ function blocksOf(page) {
   return blocks.map((b) => ({ ...b, code: b.lines.join("\n") }));
 }
 
+function ofDocs(block) {
+  return !block.page.startsWith("..");
+}
+
 /** An example that has to compile. What else a page shows is there to be read. */
 function isExample({ lang, words, framework, code }) {
   if (words.includes("fragment")) return false;
@@ -55,16 +63,19 @@ function isExample({ lang, words, framework, code }) {
   return framework === "react" && (lang === "tsx" || lang === "ts");
 }
 
+const byName = (a, b) => a.localeCompare(b);
 const pages = [
   ...globSync("**/*.md", { cwd: docs, exclude: ["node_modules/**", ".vitepress/**"] }).filter(
     (page) => page !== "README.md",
   ),
-  // What agents read about React.
-  ...globSync("../skills/*/references/react*.md", { cwd: docs }),
-].toSorted((a, b) => a.localeCompare(b));
+  // What agents read.
+  ...globSync("../skills/*/**/*.md", { cwd: docs }),
+].toSorted(byName);
 const all = pages.flatMap(blocksOf);
+// The Vue examples of the skills leave out what the page around them says.
 const examples = all.filter(
-  (block) => isExample(block) && (!only.length || only.some((part) => block.page.includes(part))),
+  (block) =>
+    isExample(block) && asked(block.page) && (ofDocs(block) || block.framework === "react"),
 );
 
 // ── What an example imports ─────────────────────────────────
@@ -77,6 +88,7 @@ const fileOf = (block) => {
 const written = new Map();
 const problems = [];
 const stubs = new Set();
+const unknownTypes = new Set();
 
 const declares = {
   atscript: (code, name) => new RegExp(`^export (?:interface|type) ${name}\\b`, "m").test(code),
@@ -85,8 +97,6 @@ const declares = {
       code,
     ),
 };
-
-const ofDocs = (block) => !block.page.startsWith("..");
 
 /** The nearest block of the page that declares all the names, else one of another page. */
 function declaring(block, names, kind) {
@@ -179,17 +189,100 @@ function stub(path, named, defaultName) {
   return name;
 }
 
+// ── The `.as` examples ──────────────────────────────────────
+
+/**
+ * Compiles every `atscript` block, one file each. Lines without a type around them are put into one,
+ * and a type that another block of the page declares is imported from there.
+ */
+async function checkTypes() {
+  const dir = join(out, "types");
+  mkdirSync(dir, { recursive: true });
+  const files = new Map();
+  for (const block of all) {
+    if (block.lang !== "atscript" || block.words.includes("fragment")) continue;
+    files.set(basename(fileOf(block)), { block, imports: new Map(), hidden: new Set() });
+  }
+  const texts = new Map();
+  for (const [file, { block }] of files) {
+    const code = block.code.replace(/^import .*$/gm, "");
+    const last = code.split("\n").findLast((line) => /^\s*[^\s/]/.test(line)) ?? "";
+    const whole = /^\s*(?:export\s+)?(?:interface|type|annotate)\b/m.test(code);
+    // On the first line: the lines of a message stay those of the page.
+    const end = /^\s*@/.test(last) ? "\n field: string }" : "\n}";
+    texts.set(file, whole ? code : `export interface Example { ${code}${end}`);
+  }
+  let messages;
+  let known;
+  // Again with the types that were missing; a type found may need another one.
+  for (let found = true; found;) {
+    found = false;
+    for (const [file, { imports }] of files) {
+      const lines = [...imports].map(([name, from]) => `import { ${name} } from './${from}'; `);
+      writeFileSync(join(dir, file), lines.join("") + texts.get(file));
+    }
+    const repo = await build({
+      rootDir: dir,
+      plugins: [tsPlugin(), ...plugins],
+      include: ["**/*.as"],
+    });
+    const [first] = files.keys();
+    known = repo.getDoc(pathToFileURL(join(dir, first)).href).config.annotations;
+    messages = await repo.diagnostics();
+    for (const [id, list] of messages) {
+      const { block, imports, hidden } = files.get(basename(id));
+      for (const { message } of list) {
+        const [, name] = /^Unknown identifier "(\w+)"/.exec(message) ?? [];
+        if (!name || imports.has(name) || hidden.has(name)) continue;
+        const target = declaring(block, [name], "atscript");
+        if (target?.page === block.page) imports.set(name, fileOf(target).replace(/\.as$/, ""));
+        else hidden.add(name);
+        found ||= imports.has(name);
+      }
+    }
+  }
+  for (const [id, list] of messages) {
+    const { block, hidden } = files.get(basename(id));
+    if (!asked(block.page)) continue;
+    for (const name of hidden) unknownTypes.add(name);
+    for (const { severity, message, range } of list) {
+      if (severity !== 1) continue;
+      if (hidden.size && /^Unknown |does not exist on|is not a field of/.test(message)) continue;
+      const line = block.line + range.start.line + 1;
+      problems.push(`${join("docs", block.page)}:${line} ${message}`);
+    }
+  }
+  checkNames(known);
+  return files.size;
+}
+
+/** Annotations named in the text: those of the plugins, or of an app that adds its own. */
+function checkNames(known) {
+  const own = /^ui\.form\.(fn\.)?tab\b/;
+  const name = /(?<![\w/])@((?:db|emit|expect|meta|normalize|ui|wf)(?:\.[a-zA-Z]\w*)+)(?![\w/-])/g;
+  for (const page of pages.filter(asked)) {
+    const lines = readFileSync(join(docs, page), "utf8").split("\n");
+    lines.forEach((line, index) => {
+      for (const [, path] of line.matchAll(name)) {
+        if (own.test(path) || path.split(".").reduce((tree, key) => tree?.[key], known)) continue;
+        problems.push(`${join("docs", page)}:${index + 1} no annotation @${path}`);
+      }
+    });
+  }
+}
+
 // ── The check ───────────────────────────────────────────────
 
 const started = performance.now();
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const block of examples) write(block);
+const types = await checkTypes();
 
 try {
   await prepareFixtures({
     rootDir: out,
-    plugins: [dbPlugin(), uiPlugin(), uiFnsPlugin(), wfPlugin()],
+    plugins,
     formats: ["dts"],
   });
 } catch (error) {
@@ -251,11 +344,14 @@ const count = (framework) =>
   examples.filter((block) => (block.lang === "vue" ? "vue" : block.framework) === framework).length;
 console.log(problems.join("\n"));
 console.log(
-  `${count("react")} examples for React and ${count("vue")} for Vue, ` +
+  `${types} \`.as\` examples, ${count("react")} for React and ${count("vue")} for Vue, ` +
     `${problems.filter((line) => !line.startsWith("    ")).length} problems, ` +
     `${((performance.now() - started) / 1000).toFixed(1)} s.` +
     (stubs.size
-      ? ` Not shown on the pages, so \`any\`: ${[...stubs].toSorted((a, b) => a.localeCompare(b)).join(", ")}.`
+      ? ` Not shown on the pages, so \`any\`: ${[...stubs].toSorted(byName).join(", ")}.`
+      : "") +
+    (unknownTypes.size
+      ? ` Types not shown: ${[...unknownTypes].toSorted(byName).join(", ")}.`
       : ""),
 );
 if (!problems.length) rmSync(out, { recursive: true, force: true });

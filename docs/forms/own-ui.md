@@ -80,6 +80,28 @@ form's fields. A field you leave out is still validated: its error blocks the
 submit, so show it (`@error`, or the form's own error) or leave out only fields
 that are optional.
 
+### In a grid of your own
+
+A field brings the class of its width along: the full row, or what
+`@ui.form.grid.colSpan` says. As a direct child of your own CSS grid it would take
+the whole row there, so give each field an element of yours:
+
+```vue
+<div class="names">
+  <div><AsField :field="fieldOf(def, 'firstName')" /></div>
+  <div><AsField :field="fieldOf(def, 'lastName')" /></div>
+</div>
+```
+
+To place the fields by their annotations instead, take our grid:
+`<div class="as-form-grid">` with the fields as its children.
+
+A nested object placed with `<AsField>` shows its title and its fields, without
+the section that `<AsForm>` puts around them. For the sections, call
+[`provideAsNestedLevel()`](/api/vue-form#provideasnestedlevel-levels)
+in the component that calls `useAsForm`: it says that your markup stands for the
+form's own level.
+
 ## Remounting the fields
 
 Bind `form.remountKey` into the fields' `key`, as above.

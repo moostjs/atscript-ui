@@ -125,7 +125,7 @@ async function onSubmit(data: unknown) {
           `${e.currentVersion}). Reload the page to continue.`,
       );
     } else {
-      throw e;
+      showError((e as Error).message); // also when the server did not answer
     }
   }
 }
@@ -179,7 +179,7 @@ async function onSubmit(data: unknown) {
         `Row changed since you opened the form ` +
         `(current version: ${e.currentVersion}). Reload to continue.`;
     } else {
-      throw e;
+      error.value = (e as Error).message; // also when the server did not answer
     }
   }
 }
@@ -244,10 +244,11 @@ export function EditPage({ url, id }: { url: string; id: string | number }) {
     try {
       await client.update(data as never);
     } catch (reason) {
-      if (!(reason instanceof VersionMismatchError)) throw reason;
       setError(
-        `Row changed since you opened the form ` +
-          `(current version: ${reason.currentVersion}). Reload to continue.`,
+        reason instanceof VersionMismatchError
+          ? `Row changed since you opened the form ` +
+              `(current version: ${reason.currentVersion}). Reload to continue.`
+          : (reason as Error).message, // also when the server did not answer
       );
     }
   }

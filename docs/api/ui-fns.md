@@ -1,6 +1,6 @@
 # @atscript/ui-fns
 
-Opt-in dynamic resolver that wires `@ui.form.fn.*`, `@ui.table.fn.*`, and `@ui.form.validate` annotation strings into the global resolver in [`@atscript/ui`](/api/ui). Without this package every `@ui.fn.*` annotation is silently ignored.
+Opt-in dynamic resolver that wires `@ui.form.fn.*`, `@ui.table.fn.*`, and `@ui.form.validate` annotation strings into the global resolver in [`@atscript/ui`](/api/ui). Without this package they are silently ignored.
 
 ## Contents
 
@@ -16,16 +16,19 @@ Opt-in dynamic resolver that wires `@ui.form.fn.*`, `@ui.table.fn.*`, and `@ui.f
 
 ## Plugin
 
-`@atscript/ui-fns/plugin` registers the build-time `@ui.fn.*` annotation keys (form + table) and `@ui.form.validate`. Add it next to `uiPlugin()` in `atscript.config.ts`:
+`@atscript/ui-fns/plugin` registers the build-time `@ui.form.fn.*` and `@ui.table.fn.*` annotation keys and `@ui.form.validate`. Add it next to `uiPlugin()` in `atscript.config.ts`:
 
 ```typescript
+import ts from "@atscript/typescript";
 import uiPlugin from "@atscript/ui/plugin";
 import uiFnsPlugin from "@atscript/ui-fns/plugin";
 
 export default {
-  plugins: [uiPlugin(), uiFnsPlugin()],
+  plugins: [ts(), uiPlugin(), uiFnsPlugin()],
 };
 ```
+
+`ts()` writes the code and the types: without it `asc` writes no file, and says nothing about it.
 
 ## Installer
 
@@ -39,7 +42,7 @@ import { installDynamicResolver } from "@atscript/ui-fns";
 installDynamicResolver();
 ```
 
-After this, every `resolveFieldProp`/`resolveFormProp` call walks the `ui.fn.*` keys first and compiles them on demand. Static annotations still work exactly as in `@atscript/ui`.
+After this, every `resolveFieldProp`/`resolveFormProp` call walks the `ui.form.fn.*` / `ui.table.fn.*` keys first and compiles them on demand. Static annotations still work exactly as in `@atscript/ui`.
 
 ## Dynamic resolver
 

@@ -428,7 +428,9 @@ Three booleans on `<AsForm>` control the default chrome:
   no built-in switch to hide both; render your own header if you need full
   control.
 - **`hideSubmit`** — suppress the default submit button (use when the host owns
-  the submit affordance).
+  the submit affordance). A submit button of yours outside the form
+  [names the form](/forms/actions#customising-the-submit-button), so that Enter
+  in a field still submits.
 - **`loading`** — freeze the form: the body becomes `inert` and a loading
   overlay paints over the whole form area. `<AsWfForm>` wires this to its
   server round-trip. `inert` takes keyboard focus away from the element that
@@ -506,11 +508,8 @@ Rule of thumb:
   date range picker, a domain-specific color swatch, a tag input, an
   address card.
 
-The runtime resolver itself is open-ended — you _can_ stuff a custom name
-into `@ui.form.type` and it will be looked up in `types`. Reserving the
-types map for built-ins is the convention: schemas read more predictably and
-a future cleanup of unused custom entries is less likely to accidentally
-unhook a field.
+Names of your own belong to `@ui.form.component` and the `components` map alone;
+`@ui.form.type`, `@ui.type` and the `types` map hold the built-in ids.
 
 ## Next steps
 

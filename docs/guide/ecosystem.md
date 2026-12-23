@@ -32,7 +32,7 @@ The boundary is clean — atscript doesn't know about HTTP, atscript-db doesn't 
 @atscript/ui                ← framework-agnostic core: FormDef, TableDef,
   │                          annotation keys, FieldResolver, validators
   │
-  ├─ @atscript/ui-fns       ← opt-in: dynamic @ui.fn.* computed props
+  ├─ @atscript/ui-fns       ← opt-in: dynamic @ui.form.fn.* computed props
   │                          (uses new Function)
   │
   ├─ @atscript/ui-table     ← framework-agnostic: filter model,
@@ -70,7 +70,7 @@ The boundary is clean — atscript doesn't know about HTTP, atscript-db doesn't 
 @atscript/ui                ← framework-agnostic core: FormDef, TableDef,
   │                          annotation keys, FieldResolver, validators
   │
-  ├─ @atscript/ui-fns       ← opt-in: dynamic @ui.fn.* computed props
+  ├─ @atscript/ui-fns       ← opt-in: dynamic @ui.form.fn.* computed props
   │                          (uses new Function)
   │
   ├─ @atscript/ui-table     ← framework-agnostic: filter model,
@@ -127,30 +127,30 @@ External deps each package leans on:
 
 ::: vue
 
-| I want…                                               | Install                                                                                                                                                                |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Just forms (no tables, no workflows)                  | `@atscript/ui` `@atscript/ui-styles` `@atscript/vue-form`                                                                                                              |
-| Forms + tables                                        | + `@atscript/ui-table` `@atscript/vue-table`                                                                                                                           |
-| Forms + tables + HTTP workflows                       | + `@atscript/vue-wf` (client), `@atscript/moost-wf` (server)                                                                                                           |
-| Aooth consent + password-policy UI in those forms     | + `@atscript/vue-aooth`                                                                                                                                                |
-| Server-side preset persistence (saved-views per user) | + `@atscript/moost-ui-presets`                                                                                                                                         |
-| Dynamic, schema-defined computed props (`@ui.fn.*`)   | + `@atscript/ui-fns` (and call `installDynamicResolver()`)                                                                                                             |
-| My own framework binding (Solid / Svelte)             | Port from `@atscript/ui` + `@atscript/ui-table`. Re-use `@atscript/ui-styles`' pre-built CSS (`@atscript/ui-styles/css/all`) or the UnoCSS preset.                     |
-| To author a new annotation namespace                  | Read the plugin guide on [atscript.dev](https://atscript.dev). atscript-ui's plugins (`@atscript/ui/plugin`, `@atscript/ui-fns/plugin`) are reference implementations. |
+| I want…                                                  | Install                                                                                                                                                                |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Just forms (no tables, no workflows)                     | `@atscript/ui` `@atscript/ui-styles` `@atscript/vue-form`                                                                                                              |
+| Forms + tables                                           | + `@atscript/ui-table` `@atscript/vue-table`                                                                                                                           |
+| Forms + tables + HTTP workflows                          | + `@atscript/vue-wf` (client), `@atscript/moost-wf` (server)                                                                                                           |
+| Aooth consent + password-policy UI in those forms        | + `@atscript/vue-aooth`                                                                                                                                                |
+| Server-side preset persistence (saved-views per user)    | + `@atscript/moost-ui-presets`                                                                                                                                         |
+| Dynamic, schema-defined computed props (`@ui.form.fn.*`) | + `@atscript/ui-fns` (and call `installDynamicResolver()`)                                                                                                             |
+| My own framework binding (Solid / Svelte)                | Port from `@atscript/ui` + `@atscript/ui-table`. Re-use `@atscript/ui-styles`' pre-built CSS (`@atscript/ui-styles/css/all`) or the UnoCSS preset.                     |
+| To author a new annotation namespace                     | Read the plugin guide on [atscript.dev](https://atscript.dev). atscript-ui's plugins (`@atscript/ui/plugin`, `@atscript/ui-fns/plugin`) are reference implementations. |
 
 :::
 
 ::: react
 
-| I want…                                             | Install                                                                                 |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Forms                                               | `@atscript/ui` `@atscript/ui-styles` `@atscript/react-form`                             |
-| Forms + tables                                      | + `@atscript/react-table`                                                               |
-| Forms + HTTP workflows                              | + `@atscript/react-wf` (client), `@atscript/moost-wf` (server)                          |
-| Aooth consent + password-policy UI in those forms   | + `@atscript/react-aooth`                                                               |
-| Dynamic, schema-defined computed props (`@ui.fn.*`) | + `@atscript/ui-fns` (and call `installDynamicResolver()`)                              |
-| Saved views of a table, for each user               | + `@atscript/moost-ui-presets` (server)                                                 |
-| My own markup and components                        | The hooks of the packages: [forms](/forms/own-ui-react), [tables](/tables/own-ui-react) |
+| I want…                                                  | Install                                                                                 |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Forms                                                    | `@atscript/ui` `@atscript/ui-styles` `@atscript/react-form`                             |
+| Forms + tables                                           | + `@atscript/react-table`                                                               |
+| Forms + HTTP workflows                                   | + `@atscript/react-wf` (client), `@atscript/moost-wf` (server)                          |
+| Aooth consent + password-policy UI in those forms        | + `@atscript/react-aooth`                                                               |
+| Dynamic, schema-defined computed props (`@ui.form.fn.*`) | + `@atscript/ui-fns` (and call `installDynamicResolver()`)                              |
+| Saved views of a table, for each user                    | + `@atscript/moost-ui-presets` (server)                                                 |
+| My own markup and components                             | The hooks of the packages: [forms](/forms/own-ui-react), [tables](/tables/own-ui-react) |
 
 :::
 
@@ -162,11 +162,11 @@ A one-line definition of every term that recurs in the docs. Click through for t
 
 - **FormDef** — the materialised form descriptor (`def`) made from a type. Fields, validators, layout, submit action, all resolved from `.as` metadata. [API](/api/ui).
 - **TableDef** — the materialised table descriptor `<AsTableRoot>` builds. Columns, filterable fields, sortable fields, default sort, value-help wiring. [API](/api/ui).
-- **FieldResolver** — the indirection layer between annotations and rendered components. Reads `@ui.*` from the `.as` runtime descriptor; `ui-fns` swaps in a dynamic version that also evaluates `@ui.fn.*`. [API](/api/ui).
+- **FieldResolver** — the indirection layer between annotations and rendered components. Reads `@ui.*` from the `.as` runtime descriptor; `ui-fns` swaps in a dynamic version that also evaluates `@ui.form.fn.*`. [API](/api/ui).
 - **FilterCondition** — a single condition of a filter (`{ type, value }`). Changed by filter chips / dialogs. [API](/api/ui-table).
 - **FieldFilters** — the applied conditions by field, `{ status: [{ type, value }] }`. Independent of which filter inputs are shown (`filterFields`). [API](/api/ui-table).
 - **PresetSnapshot** — the `{ columns, filters, filterOps, sorters, itemsPerPage }` users save as a "saved view". Persisted by `moost-ui-presets`. [API](/api/ui-table).
-- **TFnScope** — what a `@ui.fn.*` function string reads: `v`, `data`, `context`, `entry` and `t`. [API](/api/ui-fns).
+- **TFnScope** — what a `@ui.form.fn.*` function string reads: `v`, `data`, `context`, `entry` and `t`. [API](/api/ui-fns).
 - **AsWfStore** — server-side workflow state container. Tracks current step, persisted form data, context, outlets. [API](/api/moost-wf).
 - **`@WfInput()`** / **`useAtscriptWf(Form)`** — how a workflow step reads the data of its form. The type they name is what `<AsWfForm>` renders. [API](/api/moost-wf).
 - **AsResolver** — the `unplugin-vue-components` resolver that auto-imports the components you write as tags in Vue templates. Shipped from `@atscript/ui-styles/vite`. [API](/api/ui-styles).

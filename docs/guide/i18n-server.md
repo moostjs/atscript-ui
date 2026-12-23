@@ -21,7 +21,8 @@ setTranslator({
 ```
 
 That is all: `@atscript/moost-wf` registers the message catalogs its forms
-need when it is imported, and every form step answers in the request's
+need when it is imported (`VALIDATOR_MESSAGES` of `@atscript/typescript/utils` and
+`AS_UI_MESSAGES` of `@atscript/ui/messages` list all codes), and every form step answers in the request's
 language. `setTranslator` also takes a function (i18next, FormatJS, …) — see
 moost's i18n docs for the translator contract and how the request's locale is
 picked.

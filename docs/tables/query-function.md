@@ -220,8 +220,7 @@ to the table as `forceFilters`, or give `<AsTableRoot>` another `key`.
 `getMetaEntry`, and the built-in client uses it for the `/meta` fetch
 unless you also supply a custom `clientFactory`. For fully-custom
 backends, the most common pattern is to expose `<your-base>/meta` that
-returns a `MetaResponse`, and route `<your-base>/q` through your
-`queryFn`.
+returns a `MetaResponse`, and to load the rows in your `queryFn`.
 
 ::: tip Already have the rows?
 Don't wrap an in-memory array in a fake client — use

@@ -19,15 +19,18 @@ pnpm add @atscript/vue-form @atscript/vue-wf
 ```
 
 Both packages depend on `@atscript/core` + `@atscript/typescript` for
-`.as` compilation. Make sure your `atscript.config.*` registers the
-`moost-wf` plugin so the `@wf.*` annotations resolve:
+`.as` compilation. Your `atscript.config.*` needs `ts()`, which writes the code and
+the types, and the plugins of the annotations: `@ui.*` for the form, `@wf.*` for
+the workflow:
 
 ```ts
 // atscript.config.ts
+import ts from "@atscript/typescript";
+import uiPlugin from "@atscript/ui/plugin";
 import wfPlugin from "@atscript/moost-wf/plugin";
 
 export default {
-  plugins: [wfPlugin()],
+  plugins: [ts(), uiPlugin(), wfPlugin()],
 };
 ```
 

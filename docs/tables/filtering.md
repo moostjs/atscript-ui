@@ -360,11 +360,25 @@ input leaves its conditions alone, and the other way round.
 `filterFields` prop shows other ones instead: a fixed choice for one
 toolbar.
 
+It has no element of its own: the fields are children of the element you put it
+in, and that element gives them their row and the space between them:
+
+```css
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+```
+
 ::: vue
 
 ```vue
 <AsTableRoot url="/db/tables/products">
-  <AsFilters />
+  <div class="filters">
+    <AsFilters />
+  </div>
   <AsTable />
 </AsTableRoot>
 ```
@@ -375,7 +389,9 @@ toolbar.
 
 ```tsx fragment
 <AsTableRoot url="/db/tables/products" defaultFilterFields={["name", "category"]}>
-  <AsFilters />
+  <div className="filters">
+    <AsFilters />
+  </div>
   <AsTable />
 </AsTableRoot>
 ```
@@ -424,10 +440,6 @@ The cap is count-based and deterministic: `<AsFilters>` never measures the
 toolbar. Width-driven responsiveness stays with the host, which knows its own
 breakpoints — pass a smaller `maxVisible` (or fewer `filterFields`) from
 your own media query or container query.
-
-`<AsFilters>` has no element of its own — it renders the fields and the
-overflow trigger, which are direct children of whatever
-toolbar row you wrap them in, and you style that row.
 
 Styling hooks: `as-filters-overflow-trigger`, `as-filters-overflow-badge`,
 `as-filters-overflow`.
@@ -1291,6 +1303,5 @@ field filter and the others are reported as `unsupported` — the split
 
 - [Sorting](/tables/sorting) — multi-sort and force-sort semantics.
 - [URL State](/tables/url-state) — shareable filter URLs.
-- [Annotations Reference](/tables/annotations) — how `@db.index.*`
-  drives `meta.fields[*].filterable` and what flips operator
-  availability.
+- [Annotations Reference](/tables/annotations) — which columns the server
+  lets users filter, and what flips operator availability.

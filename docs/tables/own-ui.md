@@ -36,7 +36,7 @@ import TablePagination from "./TablePagination.vue";
     :limit="12"
     v-slot="{ results, querying }"
   >
-    <AsFilters />
+    <div class="filters"><AsFilters /></div>
     <section :aria-busy="querying">
       <article v-for="user in results" :key="String(user.id)">
         <img :src="String(user.avatar)" alt="" />

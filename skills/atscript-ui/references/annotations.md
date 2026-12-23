@@ -216,6 +216,9 @@ The compiler reports a wrong target or field, a host / field type mismatch, a fi
 @ui.nav.group 'Sales'
 @ui.nav.order 1
 export interface OrdersTable {
+    @meta.id
+    id: number
+}
 ```
 
 Full pipeline + router/nav mapping examples: https://ui.atscript.dev/tables/model-routes
@@ -250,7 +253,7 @@ interface ApprovalFlow {
   approver?: string
 
   @wf.action.withData 'saveDraft'
-  saveDraft: action
+  saveDraft: ui.action
 }
 ```
 

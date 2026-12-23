@@ -245,11 +245,11 @@ Never store user-authored annotation strings and feed them into `installDynamicR
 
 The compiler does NOT sandbox. There is no allow-list of identifiers.
 
-**Content-Security-Policy:** every function string (`@ui.form.fn.*`, `@ui.fn.*`, `@ui.table.fn.*`, `@ui.form.validate`) is compiled in the browser with `new Function`. A page with a CSP runs them only if its `script-src` allows `'unsafe-eval'` — otherwise the browser refuses to compile them. Under a CSP without `'unsafe-eval'`, keep these annotations off the models that page renders.
+**Content-Security-Policy:** every function string (`@ui.form.fn.*`, `@ui.table.fn.*`, `@ui.form.validate`) is compiled in the browser with `new Function`. A page with a CSP runs them only if its `script-src` allows `'unsafe-eval'` — otherwise the browser refuses to compile them. Under a CSP without `'unsafe-eval'`, keep these annotations off the models that page renders.
 
 ## allStatic optimization
 
-`FormFieldDef.allStatic === true` when the field's prop carries NO `@ui.form.fn.*` / `@ui.table.fn.*` / `@ui.fn.*` annotations. AsField's hot path checks this:
+`FormFieldDef.allStatic === true` when the field's prop carries NO `@ui.form.fn.*` / `@ui.table.fn.*` annotations. AsField's hot path checks this:
 
 ```typescript
 if (props.field.allStatic) {
@@ -263,7 +263,7 @@ if (props.field.allStatic) {
 - Without dynamic fns, all field props are plain values (no reactive subscriptions, no scope construction).
 - The `emptyScope` is a module-level singleton shared across every `allStatic` AsField mount.
 
-When at least one `@ui.fn.*` is present, AsField takes the dynamic path:
+When at least one `@ui.form.fn.*` is present, AsField takes the dynamic path:
 
 - Computes the field-level scope lazily (`baseScope` for boolean constraints, `fullScope` adds `entry`).
 - Wraps every annotation read in a `computed()` that subscribes to the scope changes.

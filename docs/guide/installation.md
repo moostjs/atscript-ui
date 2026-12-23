@@ -18,7 +18,7 @@ You only need the packages whose components you actually render.
 | Forms + tables                 | `@atscript/ui` `@atscript/ui-table` `@atscript/ui-styles` `@atscript/vue-form` `@atscript/vue-table` |
 | Forms + tables + workflows     | + `@atscript/vue-wf` on the client, `@atscript/moost-wf` on the server                               |
 | Server-side preset persistence | + `@atscript/moost-ui-presets` on the server                                                         |
-| Dynamic annotations            | + `@atscript/ui-fns` (opt-in: enables `@ui.fn.*` and `@ui.form.validate`)                            |
+| Dynamic annotations            | + `@atscript/ui-fns` (opt-in: enables `@ui.form.fn.*` and `@ui.form.validate`)                       |
 
 Every flavour also wants `vunor` (the internal shortcuts engine atscript-ui composes against) and `@atscript/db-client`, a table app `@uniqu/core` too, and `unocss`, `@unocss/reset`, `unplugin-atscript`, `unplugin-vue-components`, and `@atscript/typescript` as dev deps:
 
@@ -177,13 +177,17 @@ export default {
 };
 ```
 
-Each plugin teaches the compiler about its annotation namespace (`@ui.*`, `@db.*`, `@wf.*`, `@ui.fn.*`). Skip a plugin and the compiler will reject those annotations as unknown. The full atscript-config reference is at [atscript.dev/packages/typescript](https://atscript.dev/packages/typescript).
+Each plugin teaches the compiler about its annotation namespace (`@ui.*`, `@db.*`, `@wf.*`, `@ui.form.fn.*` and `@ui.table.fn.*`). Skip a plugin and the compiler will reject those annotations as unknown. Keep `ts()` in the list: without it `asc` writes no file, and says nothing about it. The full atscript-config reference is at [atscript.dev/packages/typescript](https://atscript.dev/packages/typescript).
+
+The bundler compiles the files as it serves and builds. For the types, run `npx asc`: it writes a `.as.d.ts`
+next to each `.as` file. The generated files point at their `.as` file, which TypeScript refuses to open (`TS6054`). Keep
+`"skipLibCheck": true` in the `tsconfig.json`, as the Vite templates have it: then it does not look.
 
 ## Dynamic resolver (opt-in)
 
 `@atscript/ui-fns` enables two things on top of static annotations:
 
-- **`@ui.fn.*`** — any `@ui.*` value can be expressed as a function-string that gets compiled to a live computed property. Lets you say "this field is hidden when `formData.value.kind === 'guest'`" or "this column's title depends on the row".
+- **`@ui.form.fn.*` and `@ui.table.fn.*`** — a function string in place of a fixed value, computed anew as the data changes: "this field is hidden while `kind` is `'guest'`", "this cell is red when the invoice is late". See [Dynamic Fields](/forms/dynamic-fields).
 - **`@ui.form.validate`** — cross-field validators expressed as function-strings; run after per-field `@expect.*` checks.
 
 Activate by calling it once at startup — under SSR in both the client and the server entry ([why](/forms/dynamic-fields#install-the-resolver)):

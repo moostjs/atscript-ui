@@ -62,15 +62,19 @@ Defined by atscript core. A form runs them through the standard
 atscript validator (`getFormValidator(def)`) — no extra wiring on the
 page.
 
-| Annotation                      | Effect                            |
-| ------------------------------- | --------------------------------- |
-| `@expect.min N, 'msg'`          | numeric lower bound               |
-| `@expect.max N, 'msg'`          | numeric upper bound               |
-| `@expect.exclusiveMin N, 'msg'` | numeric lower bound, N excluded   |
-| `@expect.exclusiveMax N, 'msg'` | numeric upper bound, N excluded   |
-| `@expect.minLength N, 'msg'`    | string / array length lower bound |
-| `@expect.maxLength N, 'msg'`    | string / array length upper bound |
-| `@expect.pattern '/re/', 'msg'` | regex match                       |
+| Annotation                             | Effect                                     |
+| -------------------------------------- | ------------------------------------------ |
+| `@expect.min N, 'msg'`                 | numeric lower bound                        |
+| `@expect.max N, 'msg'`                 | numeric upper bound                        |
+| `@expect.exclusiveMin N, 'msg'`        | numeric lower bound, N excluded            |
+| `@expect.exclusiveMax N, 'msg'`        | numeric upper bound, N excluded            |
+| `@expect.minLength N, 'msg'`           | string / array length lower bound          |
+| `@expect.maxLength N, 'msg'`           | string / array length upper bound          |
+| `@expect.pattern 're', 'flags', 'msg'` | regex match; no slashes, `''` for no flags |
+| `@expect.int`                          | whole numbers only                         |
+
+The limits of numbers are for `number` fields. A `decimal` or `long` holds text and takes none of them: see
+[Limits of numbers](/forms/validation#limits-of-numbers).
 
 On arrays, `@expect.minLength` and `@expect.maxLength` also drive the
 `canAdd` / `canRemove` toggles on the rendered `AsArray` — see
@@ -137,9 +141,8 @@ props. For values that depend on other field data, use the matching
 | `@ui.array.remove.label 'Remove tag'` | string | tooltip and accessible name of each item's remove button                                                     |
 | `@ui.form.submit.text 'X'`            | string | submit button text (on the type, not on a field)                                                             |
 
-Field descriptions come from `@meta.description` — there is no
-`@ui.form.description` static counterpart. For dynamic descriptions
-use `@ui.form.fn.description` (see [Dynamic Fields](/forms/dynamic-fields)).
+Field descriptions come from `@meta.description`; `@ui.form.*` has no
+annotation of its own for them. For dynamic descriptions use `@ui.form.fn.description` (see [Dynamic Fields](/forms/dynamic-fields)).
 
 ### Behaviour
 

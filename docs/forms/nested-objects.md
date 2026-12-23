@@ -91,9 +91,15 @@ To edit related rows inside the form anyway, annotate the navigation field
 with any `@ui.form.*` — even just its position:
 
 ```atscript
-@db.rel.from
-@ui.form.order 5
-lines?: OrderLine[]   // rendered; `OrderLine.order` (the way back) stays out
+@db.table 'orders'
+export interface Order {
+    @meta.id
+    id: number
+
+    @db.rel.from
+    @ui.form.order 5
+    lines?: OrderLine[]   // rendered; `OrderLine.order` (the way back) stays out
+}
 ```
 
 An opted-in navigation object (`@db.rel.to`) always renders as its own

@@ -104,14 +104,13 @@ any annotation:
 | `.as` type                 | → field type  | Notes                                                                  |
 | -------------------------- | ------------- | ---------------------------------------------------------------------- |
 | `string`                   | `text`        | also `string.email`, `string.url`, `string.uuid`, …                    |
-| `number`                   | `number`      | use `@db.column.precision` for decimal placement                       |
+| `number`                   | `number`      | also `number.int`; one input, the value is a JavaScript number         |
 | `decimal`                  | `decimal`     | the value is text (`"12.50"`); a `@meta.default` keeps its text        |
 | `long`                     | `text`        | the value stays canonical integer text, never a JS number              |
 | `boolean`                  | `checkbox`    | tri-state only for a technical optional boolean                        |
 | `number.timestamp`         | `datetime`    | epoch milliseconds; a new form leaves it unset                         |
 | `string.date`              | `date`        | a picked day is `YYYY-MM-DD`                                           |
 | `string.isoDate`           | `datetime`    | a picked moment is an ISO instant (`…Z`)                               |
-| `Date`                     | `date`        | flip to `datetime` / `time` with `@ui.form.type`                       |
 | `T[]`                      | `array`       | item type recurses                                                     |
 | `('a' \| 'b')[]`           | `multiselect` | array of a literal union — options extracted from the item type        |
 | `T[]` + `@ui.form.options` | `multiselect` | primitive-item array with an option list — `T` is `string` or `number` |
@@ -119,6 +118,11 @@ any annotation:
 | `A \| B \| C`              | `union`       | discriminated union by required-prop fingerprint                       |
 | `{ … }`                    | `object`      | nested structure — renders via AsObject                                |
 | `RefToTable`               | `ref`         | only when `@db.rel.FK` + `@db.http.path` are present                   |
+
+What a date or time input stores follows the type: epoch milliseconds in a
+`number`, an ISO instant in a `string.isoDate`, `YYYY-MM-DD` in a `string.date`,
+`HH:mm` with `@ui.form.type 'time'` (use a `string` for it). Which numbers take
+a minimum or a maximum: [Limits of numbers](/forms/validation#limits-of-numbers).
 
 A picked day is committed as `YYYY-MM-DD`. A `string.date` whose own
 `@expect.pattern` takes another format declares `@ui.form.type 'text'` (or
@@ -148,8 +152,8 @@ role: string                 // static options
 @ui.form.type 'textarea'
 bio?: string                 // multi-line input
 
-@ui.form.type 'datetime'
-when: Date                   // upgrade Date → datetime picker
+@ui.form.type 'date'
+born: number.timestamp       // the day alone; `datetime` is the default
 ```
 
 ## Multi-select arrays

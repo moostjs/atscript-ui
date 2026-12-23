@@ -54,9 +54,10 @@ async function onSubmit(data: unknown) {
   try {
     await client.update(data as never);
   } catch (e) {
-    if (e instanceof VersionMismatchError) {
-      error.value = `Row changed (current version: ${e.currentVersion}). Reload to continue.`;
-    } else throw e;
+    error.value =
+      e instanceof VersionMismatchError
+        ? `Row changed (current version: ${e.currentVersion}). Reload to continue.`
+        : (e as Error).message; // also when the server did not answer
   }
 }
 </script>
@@ -83,7 +84,7 @@ async function onSubmit(data: unknown) {
 | 3a  | `versionColumn` is the LOGICAL field name ([`MetaResponse`](https://ui.atscript.dev/api/ui#metaresponse)). `@db.column.derived` / `@db.compute` / `@db.compute.host` need no option; `metaFields` makes every field `/meta` marks `readOnly` (a writable view's join columns too) read-only and never sent, unless the form writes it — see `atscript-ui-forms` `references/customization.md`. |
 | 3b  | `mode: "edit"` marks `@db.onUpdate.now` / `.inc` fields (e.g. `number.timestamp.updated`) `derived`: read-only, never validated, never in the patch — the server sets them on every update and ignores sent values. So is a `@db.writable.create` field (an update never writes it — `atscript-ui-forms` `customization.md`). Omit it for an insert form.                                      |
 | 4   | `createTableDef` applies the same skip on the table side: the version column never appears as a column or in column-picker / filter / sort dialogs, and `TableDef.versionColumn` carries the name.                                                                                                                                                                                             |
-| 5   | `VersionMismatchError` (subclass of `ClientError`) is thrown by the client when the server response body has `kind: 'version_mismatch'`; its `currentVersion` getter exposes the row's current server-side version. Always rethrow non-matches.                                                                                                                                                |
+| 5   | `VersionMismatchError` (subclass of `ClientError`) is thrown by the client when the server response body has `kind: 'version_mismatch'`; its `currentVersion` getter exposes the row's current server-side version. Show every other error too, a `TransportError` (no answer) included: a rethrow in a submit handler reaches nobody.                                                         |
 | 6   | Simplest conflict UX wins: tell the user the row changed and ask them to reload. Auto-merge / retry-with-reapplied-edits flows are easy to get wrong — only build them with a specific reason.                                                                                                                                                                                                 |
 | 6a  | The quick start is done after its save: the form still holds the version it loaded, so a second save from it is a mismatch. A form that stays open: `track-changes` with `rebase(sent)` + `rebaseOnto({ value: fresh })` — `atscript-ui-forms` `references/canonical-example.md`.                                                                                                              |
 | 7   | DB-side mechanics (`$cas`, version increment, schema sync, `withOptimisticRetry`) live in the `atscript-db` skill — load it for server behavior.                                                                                                                                                                                                                                               |

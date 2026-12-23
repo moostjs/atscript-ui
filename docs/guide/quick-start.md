@@ -48,7 +48,7 @@ What each package does:
 - **`@atscript/vue-form` / `@atscript/vue-table`** — Vue 3 components.
 - **`vunor`** — the internal shortcuts/styling engine atscript-ui composes its `as-*` classes on top of.
 - **`@atscript/typescript`** + **`unplugin-atscript`** — compile `.as` files to `.as.d.ts` and `.as.js` (the bundler does this in-memory at dev time).
-- **`@atscript/ui-fns`** — opt-in dynamic resolver (we'll use it for `@ui.fn.*` and `@ui.form.validate`).
+- **`@atscript/ui-fns`** — opt-in dynamic resolver (we'll use it for `@ui.form.fn.*` and `@ui.form.validate`).
 - **`@atscript/db`** — here only its compiler plugin, for the `@db.*` annotations of the table's schema.
 - **`@unocss/reset`** — the CSS reset the styles build on.
 - **`unplugin-vue-components`** — auto-imports `<AsForm>` / `<AsTable>` etc. via `AsResolver()`.
@@ -80,7 +80,7 @@ What each package does:
 
 ::: vue
 
-Create `atscript.config.js` at the project root. Register the TypeScript plugin (so `.as` codegen runs) and the plugins that teach the compiler their annotations: `@db.*`, `@ui.*` and `@ui.fn.*`. The compiler rejects a key no plugin declares:
+Create `atscript.config.js` at the project root. Register the TypeScript plugin (so `.as` codegen runs) and the plugins that teach the compiler their annotations: `@db.*`, `@ui.*` and `@ui.form.fn.*`. The compiler rejects a key no plugin declares:
 
 ```js
 // atscript.config.js
@@ -224,7 +224,7 @@ createRoot(document.getElementById("root")!).render(<App />);
 :::
 
 ::: warning installDynamicResolver
-`installDynamicResolver()` activates `@ui.fn.*` and `@ui.form.validate` — both compile annotation strings into runtime functions via `new Function`. Only call it if you trust every `.as` file in your build. Skip the call (and the import) if you only use static annotations.
+`installDynamicResolver()` activates `@ui.form.fn.*` and `@ui.form.validate` — both compile annotation strings into runtime functions via `new Function`. Only call it if you trust every `.as` file in your build. Skip the call (and the import) if you only use static annotations.
 
 **SSR**: call it from both the client and the server entry (`entry-client` and `entry-server`). Forms render on the server too, and the server HTML must resolve the same values the client hydrates — see [Install the resolver](/forms/dynamic-fields#install-the-resolver).
 :::
@@ -358,11 +358,12 @@ When you change a `.as` file at dev time, `unplugin-atscript` regenerates the ru
 npx asc
 ```
 
-You only need to run this when types change. The vite plugin handles the rest.
+You only need to run this when types change. The vite plugin handles the rest. The generated files point at their `.as` file, which TypeScript refuses to open (`TS6054`). Keep
+`"skipLibCheck": true` in the `tsconfig.json`, as the Vite templates have it: then it does not look.
 
 ## 8. Your first table
 
-Annotate a `.as` schema. With [atscript-db](https://db.atscript.dev) on the server, the same file is your DB table.
+Annotate a `.as` schema. With [atscript-db](https://db.atscript.dev) on the server, the same file is your DB table. [A server for tables and forms](./server) has a complete one, which runs in the same Vite dev server.
 
 ```atscript
 // src/schemas/Product.as
@@ -383,7 +384,6 @@ export interface Product {
     @meta.label 'Price'
     @db.amount.currency 'USD'
     @db.column.precision 10, 2
-    @db.index.plain 'products_price_idx'
     price: decimal
 
     @meta.label 'Tags'
@@ -403,7 +403,9 @@ Render the table. `<AsTableRoot>` owns query state (filters, sort, pagination); 
 <!-- src/views/Products.vue -->
 <template>
   <AsTableRoot url="/api/products">
-    <AsFilters :filter-fields="['sku', 'price']" />
+    <div class="filters">
+      <AsFilters :filter-fields="['sku', 'price']" />
+    </div>
     <AsTable />
   </AsTableRoot>
 </template>
@@ -435,7 +437,9 @@ import { AsFilters, AsTable, AsTableRoot } from "@atscript/react-table";
 export function Products() {
   return (
     <AsTableRoot url="/api/products">
-      <AsFilters filterFields={["sku", "price"]} />
+      <div className="filters">
+        <AsFilters filterFields={["sku", "price"]} />
+      </div>
       <AsTable />
     </AsTableRoot>
   );
@@ -464,12 +468,12 @@ export function App() {
 What this does:
 
 - `AsTableRoot` reads the table from the endpoint: it fetches `/meta`, which carries the field metadata and the serialized `Product` type, and builds a `TableDef` from it. Every annotated field becomes a column candidate.
-- `AsFilters` renders a filter input per listed field. Without `filterFields` it shows the fields the user adds in the settings of the table. The filter input for each field is inferred from its type — string → text, number → range, enum → multi-select.
+- `AsFilters` renders a filter input per listed field. Without `filterFields` it shows the fields the user adds in the settings of the table. The filter input for each field is inferred from its type — string → text, number → range, enum → multi-select. It has no element of its own; the one around it sets the row and the space: `.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }`.
 - `AsTable` renders the header and the rows of the current page. Each column's header menu sorts and filters it. Pair it with a [pagination of your own](/tables/pagination#build-your-own-pagination), or use `<AsWindowTable>`, which loads more as the user scrolls: see [Pagination](/tables/pagination).
 - The `url="/api/products"` is a [`moost-db`](https://db.atscript.dev/http/) REST endpoint. The table writes its filter/sort/page state as a [Uniquery](https://db.atscript.dev) query string and reads the page back as `{ data, count }`.
 
 ::: tip Don't have a server yet?
-Pass your own fetcher as `queryFn` (the table still reads the `/meta` shape), or render rows you already have with `rows` and `columns` and no endpoint at all. See [Query function](/tables/query-function) for both.
+[Copy this one](./server). Or pass your own fetcher as `queryFn` (the table still reads the `/meta` shape), or render rows you already have with `rows` and `columns` and no endpoint at all. See [Query function](/tables/query-function) for both.
 :::
 
 ## What's next

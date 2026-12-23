@@ -462,16 +462,27 @@ async function onSave() {
 </script>
 
 <template>
-  <AsForm ref="asForm" :def="def" :form-data="formData" :types="types" track-changes hide-submit>
+  <AsForm
+    ref="asForm"
+    :def="def"
+    :form-data="formData"
+    :types="types"
+    track-changes
+    hide-submit
+    @submit="onSave"
+  >
     <template #form.footer="{ isDirty }">
-      <button type="button" :disabled="!isDirty || saving" @click="onSave">Save</button>
+      <button :disabled="!isDirty || saving">Save</button>
     </template>
   </AsForm>
 </template>
 ```
 
 `hide-submit` suppresses the built-in Submit button so the footer owns the
-save affordance. The Save button is dead until the user changes something,
+save affordance. The footer is inside the `<form>`, so a button without a
+`type` submits it: the data is checked, then `@submit` saves, and Enter in a
+field does the same. What to do when the save fails is in
+[the canonical example](/forms/canonical-example). The Save button is dead until the user changes something,
 and goes dead again the instant they revert their edits. A type with a version
 column also folds in the stored row — see
 [After a successful save](#after-a-successful-save-rebase).
@@ -605,8 +616,8 @@ export function EditProduct({ product }: { product: ProductCard }) {
 
   return (
     <>
-      <AsForm form={form} types={types} hideSubmit />
-      <button type="button" disabled={!changes} onClick={() => form.submit()}>
+      <AsForm id="product" form={form} types={types} hideSubmit />
+      <button form="product" disabled={!changes}>
         Save
       </button>
       {changes > 0 && <p>{changes} unsaved change(s)</p>}
@@ -615,8 +626,10 @@ export function EditProduct({ product }: { product: ProductCard }) {
 }
 ```
 
-`form.submit()` validates first and calls `onSubmit` when the data is valid. The
-button is off until the user changes something, and off again as soon as the
+The button names the form it submits: the data is checked, then `onSubmit`
+saves, and Enter in a field does the same. (A `type="button"` that calls
+`form.submit()` saves too, but then Enter does nothing.) What to do when the save
+fails is in [the canonical example](/forms/canonical-example). The button is off until the user changes something, and off again as soon as the
 edits are taken back. Why the save goes in this order:
 [After a successful save](#after-a-successful-save-rebase).
 
@@ -628,16 +641,22 @@ returns the one of the form around it, and `useAsFormState` reads that form.
 ```tsx
 import { useAsFormContext, useAsFormState } from "@atscript/react-form";
 
-export function SaveButton({ save }: { save: (patch: Record<string, unknown>) => void }) {
-  const { getPatch } = useAsFormContext();
+export function FormButtons() {
+  const { revert } = useAsFormContext();
   const isDirty = useAsFormState((state) => state.isDirty);
   return (
-    <button type="button" disabled={!isDirty} onClick={() => save(getPatch())}>
-      Save
-    </button>
+    <>
+      <button disabled={!isDirty}>Save</button>
+      <button type="button" disabled={!isDirty} onClick={() => revert()}>
+        Discard changes
+      </button>
+    </>
   );
 }
 ```
+
+Put it into `renderSubmit={() => <FormButtons />}`. A button without a `type`
+submits the form around it.
 
 Without `trackChanges` nothing here fails: `isDirty` is `false`, `changes` is
 empty and `getPatch()` returns `{}`. A Save button that never comes on is a form
@@ -788,7 +807,7 @@ fields go back to the baseline — the loaded row, or the data the last
 ```vue
 <AsForm :def="def" :form-data="formData" :types="types" track-changes hide-submit>
   <template #form.footer="{ isDirty, revert }">
-    <button type="button" :disabled="!isDirty" @click="onSave">Save</button>
+    <button :disabled="!isDirty">Save</button>
     <button type="button" :disabled="!isDirty" @click="revert">Discard changes</button>
   </template>
 </AsForm>
@@ -1107,7 +1126,7 @@ the table stores or patches the value:
   leaves an emptied child out, and the table, which merges, keeps that child's
   old value.
 
-```atscript
+```atscript fragment
 export interface ProductForm {
     @db.json
     synonyms: Product.synonyms
