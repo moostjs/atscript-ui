@@ -124,6 +124,9 @@ What a date or time input stores follows the type: epoch milliseconds in a
 `HH:mm` with `@ui.form.type 'time'` (use a `string` for it). Which numbers take
 a minimum or a maximum: [Limits of numbers](/forms/validation#limits-of-numbers).
 
+A `number` takes any decimals; `number.int` and `@expect.int` make its input
+count in ones, and the browser then refuses to submit a fraction.
+
 In a `decimal` a minus flips the sign wherever the caret is; typed over a
 selected amount, it starts a new negative one.
 

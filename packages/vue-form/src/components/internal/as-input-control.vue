@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { numberStep } from "@atscript/ui";
 import { computed } from "vue";
 import type { TAsComponentProps } from "../types";
 
@@ -76,6 +77,7 @@ function onFocus(e: FocusEvent): void {
     :autocomplete="autocomplete"
     :name="name"
     :type="inputType"
+    :step="inputType === 'number' ? numberStep(field?.prop) : undefined"
     :disabled="disabled"
     :readonly="readonly"
     :aria-required="required || undefined"

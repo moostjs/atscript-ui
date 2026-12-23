@@ -1,20 +1,10 @@
 // Enter in a picker: only a result of the typed text is picked, and an open list never lets the
 // form be submitted. The dictionary answers slowly, so the keys come before the results.
 
-import { type Page, expect, test } from "../fixtures";
-import { addFilterPill, gotoTable } from "../helpers";
+import { expect, test } from "../fixtures";
+import { addFilterPill, countSubmits, gotoTable } from "../helpers";
 
 const DICT = /\/api\/db\/tables\/attribute-values\/query\?/;
-
-/** Counts the submits of the page's forms. */
-async function countSubmits(page: Page): Promise<() => Promise<number>> {
-  await page.evaluate(() => {
-    const counter = window as unknown as { submits: number };
-    counter.submits = 0;
-    document.addEventListener("submit", () => counter.submits++, true);
-  });
-  return () => page.evaluate(() => (window as unknown as { submits: number }).submits);
-}
 
 test.describe("Section 46 — Enter in pickers", () => {
   test("a reference picks what was typed, however slow the search, and submits when closed", async ({

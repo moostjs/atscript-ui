@@ -72,6 +72,9 @@ export {
 // Pagination (Section 10).
 export { clickPaginationNext, clickPaginationPage, setItemsPerPage } from "./pagination";
 
+// Submits of the forms of a page (Sections 41, 46 and 48).
+export { countSubmits } from "./submit";
+
 // Row identity / cell access (Sections 2, 8, 10 — hot paths in batches A/E/F/G).
 export { columnCellIndex, rowByCellText, texts, userRowByName } from "./rows";
 

@@ -254,8 +254,8 @@ export {
   // Internal: shared with `@atscript/vue-form`.
   refText,
 } from "./form/measurement";
-// Internal: shared with `@atscript/vue-form`.
-export { dateTypeOfTags, numberAdornment } from "./form/field-type";
+// Internal: shared with `@atscript/vue-form` and `@atscript/react-form`.
+export { dateTypeOfTags, numberAdornment, numberStep } from "./form/field-type";
 export { soleValueMember } from "./form/db-column";
 export type { Measurement, MeasurementInfo } from "./form/measurement";
 
