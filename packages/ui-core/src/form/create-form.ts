@@ -11,6 +11,7 @@ import {
   setByPath,
   getFormValidator,
   keptPaths,
+  FORM_ERROR_KEY,
   hasFieldMeta,
   isFieldHidden,
   iteratePathAncestors,
@@ -166,11 +167,11 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    */
   formError: ComputedRef<string | undefined>;
   /**
-   * The errors of the fields hidden where they are — by their own
-   * `@ui.form.hidden` / `@ui.form.fn.hidden` or an enclosing field's, rendered
-   * or not — each with the field's label (post banner-dismissal): what the
-   * form's banner lists below {@link formError}. Every source counts — a
-   * submit, live validation, a server error at the path or below the field.
+   * The errors no field on the page shows, each with a label (post banner-dismissal): what the
+   * form's banner lists below {@link formError}. Those of fields hidden where they are — by their
+   * own `@ui.form.hidden` / `@ui.form.fn.hidden` or an enclosing field's, rendered or not — and
+   * those at a path where no field is. Every source counts — a submit, live validation, a server
+   * error at the path or below the field, `setErrors`.
    */
   hiddenErrors: ComputedRef<TAsHiddenError[]>;
   /** Errors discovered by the local validator on the most-recent submit. */
@@ -205,7 +206,10 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    * error map that feeds the descendant-count badges.
    */
   clearErrors: () => void;
-  /** Imperatively set external-error messages by path. */
+  /**
+   * Set errors by path, `__form` for the form's own; those set before go. One where no field is on
+   * the page is listed in {@link hiddenErrors}, and moves to its field when that comes.
+   */
   setErrors: (errors: Record<string, string>) => void;
   /**
    * Trigger submit. Applies the type's `@normalize.*` (trim, case) to the data,
@@ -391,13 +395,17 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
         context: (formContext.value ?? {}) as Record<string, unknown>,
         t,
       }),
+    hasFieldAt: (path) => {
+      const container = data.value as Record<string, unknown>;
+      const above = getByPath(container, path.slice(0, Math.max(0, path.lastIndexOf("."))));
+      return above != null && fieldsAlongPath(options.def(), path, container).at(-1)?.path === path;
+    },
   });
   const {
     formState,
     clearErrors: clearFieldErrors,
     reset: resetState,
     submit,
-    setErrors,
     clearErrorsAt,
     restate,
     liveErrors,
@@ -482,7 +490,12 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     omitPaths(internalErrors.value, registeredPaths.value),
   );
   const allErrors = computed(() =>
-    mergeErrorMaps(orphanInternalErrors.value, liveErrors.value, ext.effective.value),
+    mergeErrorMaps(
+      orphanInternalErrors.value,
+      state.unplaced.value,
+      liveErrors.value,
+      ext.effective.value,
+    ),
   );
 
   // Full clear = per-field state (touched/blur/submit/external) AND the
@@ -491,7 +504,22 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   function clearErrors() {
     internalErrors.value = {};
     bannerDismissed.value = false;
+    setFormError.value = undefined;
     clearFieldErrors();
+  }
+
+  function setErrors(errors: Record<string, string>) {
+    bannerDismissed.value = false;
+    // `""` is the path of the form's own data, whose field may not be there to show it.
+    setFormError.value =
+      errors[FORM_ERROR_KEY] ?? (registeredPaths.value.has("") ? undefined : errors[""]);
+    state.setErrors(errors);
+  }
+
+  // A field drops the error `setErrors` gave it by itself.
+  function dismissError(path: string) {
+    ext.dismissAt(path);
+    state.dropUnplaced(path);
   }
 
   // ── Form-level error (banner) ──────────────────────────────
@@ -503,17 +531,23 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   // submit — or until `reset` / `revert` / `clearErrors` or a fresh `errors`
   // object re-arm it: a later whole-value replacement re-touches the root
   // field, so its error can go live without a submit.
-  // `internalErrors.__form` is intentionally not read here (the banner shows
-  // the root field's live error); `__form` is kept for the emitted `error`.
+  // `internalErrors.__form`, the same verdict at the last submit, is read only where no
+  // root field is on the page (a form root that renders its own inputs).
   // Dismissed while both hold: `bannerDismissed` (the next submit / reset /
   // revert / clearErrors clears it) and `ext`'s dismissal (a fresh `errors` clears it).
   const bannerDismissed = ref(false);
   const bannerHidden = () => bannerDismissed.value && ext.isFormDismissed.value;
-  const formError = computed<string | undefined>(
-    () => (bannerHidden() ? undefined : liveErrors.value[""]) ?? ext.formError.value,
-  );
+  /** `__form` of `setErrors`: until it is dismissed, or the next submit. */
+  const setFormError = ref<string>();
+  const formError = computed<string | undefined>(() => {
+    const own = registeredPaths.value.has("")
+      ? liveErrors.value[""]
+      : internalErrors.value[FORM_ERROR_KEY];
+    return (bannerHidden() ? undefined : own) ?? setFormError.value ?? ext.formError.value;
+  });
   function dismissFormError() {
     bannerDismissed.value = true;
+    setFormError.value = undefined;
     ext.dismissForm();
   }
 
@@ -528,6 +562,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   async function writeFields(source: Record<string, unknown>) {
     internalErrors.value = {};
     bannerDismissed.value = false;
+    setFormError.value = undefined;
     const container = data.value as Record<string, unknown>;
     const errorPaths = Object.keys(ext.effective.value ?? {});
     const before = errorPaths.map((path) => getByPath(container, path));
@@ -647,7 +682,14 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   const title = computed(() => resolveRootProp(UI_FORM_FN_TITLE, META_LABEL));
   const description = computed(() => resolveRootProp(UI_FORM_FN_DESCRIPTION, META_DESCRIPTION));
 
-  // ── Errors of hidden fields (banner) ────────
+  // ── Errors no field shows (banner) ────────
+  // At a path without a field on the page: the app does not render it, the data holds another
+  // variant or has no such row, or the form has no such field. Told apart only once the fields
+  // are there: before, and in a server render, no path has one.
+  const mounted = ref(false);
+  const isUnplaced = (path: string) =>
+    mounted.value && path !== "" && path !== FORM_ERROR_KEY && !registeredPaths.value.has(path);
+
   // The server raises them too, so a hidden field's errors are not dropped:
   // each error at a field hidden there — by its own `@ui.form.hidden` /
   // `@ui.form.fn.hidden` or an enclosing field's, judged as `<AsField>` judges
@@ -659,8 +701,12 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     if (!bannerHidden()) {
       for (const [path, message] of Object.entries(allErrors.value)) {
         const along = fieldsAlongPath(options.def(), path, data.value as Record<string, unknown>);
-        if (along.some((at) => isFieldHidden(at.field.prop, scopeIf(UI_FORM_FN_HIDDEN, at)))) {
-          list.push({ path, label: labelAlong(along, along.length - 1), message });
+        if (
+          isUnplaced(path) ||
+          along.some((at) => isFieldHidden(at.field.prop, scopeIf(UI_FORM_FN_HIDDEN, at)))
+        ) {
+          const label = along.length > 0 ? labelAlong(along, along.length - 1) : path;
+          list.push({ path, label, message });
         }
       }
     }
@@ -716,7 +762,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     revert,
     clearErrors,
     setErrors,
-    dismissError: ext.dismissAt,
+    dismissError,
     dismissFormError,
     formContext: formContext.value,
     // Change-tracking surface. When tracking is OFF the form is never dirty,
@@ -748,7 +794,8 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   function handleChange(type: TAsChangeType, path: string, value: unknown) {
     // Covers programmatic value commits (union-switch, array-add) that
     // bypass the leaf model watcher's per-keystroke dismissal.
-    ext.dismissAt(path);
+    dismissError(path);
+    if (type !== "array-add") state.replaced(path);
     // Field-local watches clear scalar errors on direct edits, but a parent
     // struct/array error never sees a model identity change when a child
     // mutates — so drop the submit's errors at the changed path + ancestors
@@ -774,6 +821,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   // ── Submit ────────────────────────────────────────────────
   function onSubmit(): TAsFormSubmitResult<TFormData> {
     bannerDismissed.value = false;
+    setFormError.value = undefined;
     // `@normalize.*` (trim, case) applies to what is validated and submitted,
     // as on the server; the form keeps showing what the user typed.
     const data = formValidator.value.normalize(domainData());
@@ -798,8 +846,10 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   const defs = createWatcher(
     () => options.def(),
     (def, last) => {
-      if (!isSameForm(last, def)) remountKey.value++;
-      else if (last.type !== def.type) internalErrors.value = restate(internalErrors.value);
+      if (!isSameForm(last, def)) {
+        clearErrors();
+        remountKey.value++;
+      } else if (last.type !== def.type) internalErrors.value = restate(internalErrors.value);
     },
     { flush: "sync" },
   );
@@ -832,7 +882,15 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     // A section the user closed over the same errors stays closed at a restart.
     if (!deepEqual(allErrors.value, shownErrors)) openSections(allErrors.value);
     stops.push(watch(allErrors, openSections, { flush: "post" }));
+    let running = true;
+    if (typeof window !== "undefined") {
+      void nextTick(() => {
+        mounted.value = running;
+      });
+    }
     return () => {
+      running = false;
+      mounted.value = false;
       for (const stop of stops) stop();
     };
   }
@@ -852,7 +910,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
       patch,
       normalizedData,
       errors: ext.effective,
-      dismissError: ext.dismissAt,
+      dismissError,
       t,
       modelT,
     },
@@ -876,7 +934,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     description,
     slotProps,
     invokeAction,
-    dismissError: ext.dismissAt,
+    dismissError,
     dismissFormError,
     formContext,
     handleChange,

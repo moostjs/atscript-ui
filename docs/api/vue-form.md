@@ -454,9 +454,9 @@ interface UseAsFormReturn<TFormData, TFormContext> {
   errors: ComputedRef<Record<string, string | undefined> | undefined>;
   formError: ComputedRef<string | undefined>;
   /**
-   * The errors of hidden fields — every source, at the field's path or below it, rendered or
-   * not — that the banner lists below `formError`; `[]` while the banner is dismissed. See
-   * [Errors of hidden fields](/forms/validation#errors-of-hidden-fields).
+   * The errors no field on the page shows — every source: those of hidden fields, and those at
+   * a path without a field — that the banner lists below `formError`; `[]` while the banner is
+   * dismissed. See [Where an error shows](/forms/validation#where-an-error-shows).
    */
   hiddenErrors: ComputedRef<TAsHiddenError[]>;
   internalErrors: Ref<Record<string, string>>;

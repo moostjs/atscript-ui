@@ -92,7 +92,9 @@ export function createExternalErrors(options: UseAsExternalErrorsOptions): Exter
 
   const formError = computed<string | undefined>(() => {
     if (formDismissed.value) return undefined;
-    return options.source()?.[FORM_ERROR_KEY];
+    const errs = options.source();
+    // `""` is the path of the form's own data.
+    return errs?.[FORM_ERROR_KEY] ?? errs?.[""];
   });
 
   const isFormDismissed = computed(() => formDismissed.value);

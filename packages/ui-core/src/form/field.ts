@@ -103,6 +103,8 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
   const submitError = ref<string>();
   const before = rendered?.state;
   const externalError = ref(before?.externalError);
+  /** The value {@link externalError} was set for. */
+  let erredValue: unknown;
   const touched = ref(before?.touched ?? false);
   const blur = ref(before?.blur ?? false);
 
@@ -185,6 +187,10 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
   const registration: TValidatedRegistration = {
     validated: !!rendered,
     path: opts.path,
+    leftError: () =>
+      isInLeftRow(opts.path()) || !Object.is(model.value, erredValue)
+        ? undefined
+        : externalError.value,
     callbacks: {
       validate: () => {
         submitError.value = validate();
@@ -201,6 +207,7 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
       },
       setExternalError: (msg?: string) => {
         externalError.value = msg;
+        erredValue = model.value;
       },
       // Live-error feed: reading the cached `error` computed inside the
       // form's aggregation computed subscribes it to THIS field's displayed

@@ -154,9 +154,9 @@ the outcome, `{ ok: true, data }` or `{ ok: false, errors }` (see
 [The outcome of `submit()`](/forms/validation#the-outcome-of-submit)).
 A root that renders its own inputs with `useAsField()` and no `<AsField>` can
 leave `types` out. A root of your own renders the
-form-level banner too: `form.formError` and `form.hiddenErrors`, the errors of
-hidden fields (see
-[Errors of hidden fields](/forms/validation#errors-of-hidden-fields)).
+form-level banner too: `form.formError` and `form.hiddenErrors`, the errors no
+field on the page shows, so also those of a field you left out (see
+[Where an error shows](/forms/validation#where-an-error-shows)).
 
 For lower-level access — replacing `<AsField>` itself with your own per-field
 component that calls `useAsField()` — see

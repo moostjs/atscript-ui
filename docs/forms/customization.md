@@ -338,9 +338,9 @@ Slot list (each gets the bag, plus the extras noted):
 | `form.loading` | —                    | Contents of the loading overlay |
 
 The `form.error` slot renders while the form has a form-level error
-(`message`, the bag's `formError`) or errors of hidden fields (the bag's
-`hiddenErrors`): `message` is `undefined` when only hidden
-fields err. See [Errors of hidden fields](/forms/validation#errors-of-hidden-fields).
+(`message`, the bag's `formError`) or errors no field shows (the bag's
+`hiddenErrors`): `message` is `undefined` when there are only
+those. See [Where an error shows](/forms/validation#where-an-error-shows).
 
 ```vue
 <template>
@@ -377,8 +377,8 @@ returns (title, data, errors, `disabled`, `isDirty`, …), with `submit`, `actio
 `reset`, `revert` and the `form` itself.
 
 `renderError` is called while the form has an error of its own (`message`) or
-errors of hidden fields (`hiddenErrors`); `message` is `undefined` when there are
-only hidden ones. See [Errors of hidden fields](/forms/validation#errors-of-hidden-fields).
+errors no field shows (`hiddenErrors`); `message` is `undefined` when there are
+only those. See [Where an error shows](/forms/validation#where-an-error-shows).
 
 ```tsx
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
