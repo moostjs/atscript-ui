@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { DEV } from "@atscript/ui";
 import {
   computed,
   isRef,
@@ -8,6 +9,7 @@ import {
   type Unit,
   type WatchSource,
 } from "@atscript/ui-core/reactivity";
+import { differenceOf, keep, sameParts } from "./same";
 
 /**
  * What reactive state of the core says now. The component renders again when that changes, and
@@ -17,17 +19,22 @@ import {
  * b.value)`. Reactive state read while rendering, outside this hook, is not followed: the
  * component keeps showing what it was.
  *
- * Return a value or a new object, never a reactive array or object of the core itself: changed in
- * place, it is still the same one, so nothing renders. `plainOf` of `@atscript/react-form/reactivity`
- * makes a copy.
+ * Return a value or a new object, never a reactive array or object of the core itself, nor one inside
+ * of a new object: changed in place, it is still the same one, so nothing renders. `plainOf` of `@atscript/react-form/reactivity`
+ * makes a copy. A new object or array with the same parts as the last one is that one again.
  */
 export function useTracked<T>(source: WatchSource<T>): T {
-  const { get, subscribe } = useMemo(() => tracked(source), [source]);
-  return useSyncExternalStore(subscribe, get, get);
+  const [shown] = useState(createShown<T>);
+  const { get, subscribe } = useMemo(() => tracked(source, shown), [source, shown]);
+  const value = useSyncExternalStore(subscribe, get, get);
+  useLayoutEffect(() => shown.set(value));
+  return value;
 }
 
-function tracked<T>(source: WatchSource<T>) {
-  const value = isRef(source) ? source : computed(source);
+function tracked<T>(source: WatchSource<T>, shown: Shown<T>) {
+  const read = isRef(source) ? () => source.value : source;
+  // Another `source` at every render goes on from what the page shows.
+  const value = computed<T>((before) => keep(before ?? shown.value(), read(), sameParts));
   return {
     get: () => value.value,
     // `sync`: React has to hear of a change inside the event that made it. Told later, it has
@@ -35,6 +42,44 @@ function tracked<T>(source: WatchSource<T>) {
     subscribe: (changed: () => void) =>
       watch(value, () => void (untold ? untold.add(changed) : changed()), { flush: "sync" }),
   };
+}
+
+type Shown<T> = ReturnType<typeof createShown<T>>;
+
+/** So many changes in one task are a loop. React gives up after 50. */
+const LOOP = 40;
+
+/** What the last render on the page had. */
+function createShown<T>() {
+  let last: T | undefined;
+  let changes = 0;
+  return {
+    value: () => last,
+    set(next: T) {
+      if (DEV && !Object.is(next, last)) {
+        changes++;
+        // Events and answers of a server come in tasks of their own.
+        if (changes === 5) setTimeout(() => (changes = 0));
+        if (changes === LOOP) sayLoop(differenceOf(last, next));
+      }
+      last = next;
+    },
+  };
+}
+
+let isSaid = false;
+
+function sayLoop(place: string): void {
+  // Those below the component render with it, and React does it all once more before it gives up.
+  if (isSaid) return;
+  isSaid = true;
+  setTimeout(() => (isSaid = false));
+  console.error(
+    "[atscript-ui] A component renders again and again, for each of its own renders: it reads " +
+      `something${place && ` (\`${place}\`)`} that is made of what it passes in, and that is new each ` +
+      "time. Make it with `useMemo`, from the data it depends on, or outside of the component: " +
+      "rows, options, or a context with functions or elements in them.",
+  );
 }
 
 /**

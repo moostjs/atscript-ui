@@ -30,6 +30,7 @@ import {
   type FormContextValue,
 } from "./context";
 import { useAsUnitTexts } from "./use-as-locale";
+import { useSame } from "./same";
 import { useFieldUnit, type Model } from "./use-live-field";
 import { useTracked, useUnit } from "./use-tracked";
 
@@ -77,10 +78,10 @@ export interface UseAsFieldReturn<V = unknown> extends AsComponentProps<V> {
  * the component of the form's maps.
  */
 export function useAsField<V = unknown>(
-  field: FormFieldDef<V> | FormFieldDef,
+  given: FormFieldDef<V> | FormFieldDef,
   options: UseAsFieldOptions = {},
 ): UseAsFieldReturn<V> {
-  givenField(field, "useAsField");
+  const field = useSame(givenField(given, "useAsField"));
   const { error, onRemove, canRemove, removeLabel, arrayIndex, followValue } = options;
   const context = useFormContext("useAsField");
   const position = useAsPosition();

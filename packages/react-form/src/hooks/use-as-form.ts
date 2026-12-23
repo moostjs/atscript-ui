@@ -24,6 +24,7 @@ import { refuseFrozen, sayWhenEdited, useKnowsEdits, useSaysWhenNew } from "./de
 import { useAsUnitTexts } from "./use-as-locale";
 import { storeOf, type AsNestedSectionsStore } from "./sections-store";
 import type { OrUndefined } from "../or-undefined";
+import { useSame } from "./same";
 import { useLatest } from "./use-latest";
 import { useLive, useTracked } from "./use-tracked";
 
@@ -194,7 +195,7 @@ export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
 export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   options: UseAsFormOptions<TFormData, TFormContext>,
 ): AsFormHandle<TFormData, TFormContext> {
-  const { def, formContext, formData, ...others } = options;
+  const { def, formContext: context, formData, ...others } = options;
   const { onSubmit, onError, onAction, onUnsupportedAction, onChange, ...rest } = others;
   // Those of the last render also for a submit in a layout effect of it.
   const handlers = useLatest({ onSubmit, onError, onAction, onUnsupportedAction, onChange });
@@ -205,6 +206,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
     "`errors` is another object at every render, which shows an error again that the user has " +
       "dealt with. Keep the server's answer in state, and hand that on.",
   );
+  const formContext = useSame(context);
   // In this order: with a new definition and new data at once, the data is read by its own definition.
   const live = useLive({ def, formContext, ...rest, formData });
   const texts = useAsUnitTexts();

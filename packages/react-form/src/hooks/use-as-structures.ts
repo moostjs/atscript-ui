@@ -18,6 +18,7 @@ import {
 import { computed, ref, unref } from "@atscript/ui-core/reactivity";
 import type { AsFieldPosition, AsUnionVariant, PositionOption } from "./context";
 import { toOpaque, useFieldDeps, useInsideField } from "./context";
+import { useSame } from "./same";
 import { useTracked, useUnit } from "./use-tracked";
 
 /** A row of an array. */
@@ -72,7 +73,8 @@ export interface UseAsArrayReturn {
  * );
  * ```
  */
-export function useAsArray(field: FormFieldDef, options: UseAsArrayOptions = {}): UseAsArrayReturn {
+export function useAsArray(given: FormFieldDef, options: UseAsArrayOptions = {}): UseAsArrayReturn {
+  const field = useSame(given);
   const { form, inside } = useInsideField("useAsArray", field, options);
   const { scope } = inside;
   const { itemName, locked } = options;
@@ -150,7 +152,8 @@ export interface AsTuplePosition {
 }
 
 /** The positions of a tuple field, as `useAsArray`. */
-export function useAsTuple(field: FormFieldDef, options: UseAsTupleOptions = {}): UseAsTupleReturn {
+export function useAsTuple(given: FormFieldDef, options: UseAsTupleOptions = {}): UseAsTupleReturn {
+  const field = useSame(given);
   const { form, inside } = useInsideField("useAsTuple", field, options);
   const { scope } = inside;
   const create = (live: { field: FormFieldDef }) => {
@@ -189,7 +192,8 @@ export interface UseAsUnionReturn extends AsUnionVariant {
  * The variants of a union field, as `useAsArray`. Switched back, a variant has the data again
  * that it had.
  */
-export function useAsUnion(field: FormFieldDef, options: UseAsUnionOptions = {}): UseAsUnionReturn {
+export function useAsUnion(given: FormFieldDef, options: UseAsUnionOptions = {}): UseAsUnionReturn {
+  const field = useSame(given);
   const { form, inside } = useInsideField("useAsUnion", field, options);
   const { scope, level, model } = inside;
   const create = (live: UnionFieldProps) => {

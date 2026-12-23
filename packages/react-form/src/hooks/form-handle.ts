@@ -17,7 +17,14 @@ import {
   type TAsHiddenError,
 } from "@atscript/ui-core/form";
 import { DEV } from "@atscript/ui";
-import { computed, plainOf, type ComputedRef, type Unit } from "@atscript/ui-core/reactivity";
+import { keptParts } from "./same";
+import {
+  computed,
+  plainOf,
+  reactive,
+  type ComputedRef,
+  type Unit,
+} from "@atscript/ui-core/reactivity";
 
 /**
  * What a form shows, as plain values. Read it with `useAsFormState`; the same names are what the
@@ -215,6 +222,10 @@ function rebasesOf<TFormData>(
   };
 }
 
+/** Data of the form, which it edits in place, as another object after each edit. */
+const copyOf = (value: unknown) =>
+  typeof value === "object" && value !== null ? plainOf(reactive(value)) : value;
+
 const isEvent = (value: unknown) =>
   typeof (value as { preventDefault?: unknown } | null | undefined)?.preventDefault === "function";
 
@@ -228,7 +239,7 @@ export function createFormHandle<TFormData, TFormContext>(
 ): AsFormHandle<TFormData, TFormContext> {
   const { patch } = form;
   const { getPatch, getChanges, isDirtyPath } = patch ?? NO_PATCH;
-  const state: AsFormState<TFormData, TFormContext> = {
+  const state = keptParts<AsFormState<TFormData, TFormContext>>({
     get def() {
       return def();
     },
@@ -270,7 +281,8 @@ export function createFormHandle<TFormData, TFormContext>(
       return patch?.isDirty.value ?? false;
     },
     get changes() {
-      return plainOf(patch?.changes.value ?? NO_CHANGES);
+      if (!patch) return NO_CHANGES;
+      return patch.changes.value.map((change) => ({ ...change, after: copyOf(change.after) }));
     },
     // Other functions after each change: what was rendered with one is rendered again.
     get isDirtyPath() {
@@ -287,7 +299,7 @@ export function createFormHandle<TFormData, TFormContext>(
     get edit() {
       return form.handle.optional.edit.value;
     },
-  };
+  });
   let element: HTMLFormElement | null = null;
   let running = false;
   function submit() {

@@ -4,6 +4,7 @@
  *
  * @packageDocumentation
  */
+export { keep, keptParts, sameParts, saysSame, useSame } from "./hooks/same";
 export { useLatest } from "./hooks/use-latest";
 export { Start, useHandedDown, useHydrating, writeShown } from "./hooks/use-tracked";
 export type { OrUndefined } from "./or-undefined";

@@ -11,6 +11,7 @@ import { computed, type Ref } from "@atscript/ui-core/reactivity";
 import type { AsComponentProps } from "../components/types";
 import { useMaybeFormContext, useMaybeFormPosition } from "./context";
 import { useAsUnitTexts } from "./use-as-locale";
+import { useSame } from "./same";
 import { useFieldUnit, type ValueProps } from "./use-live-field";
 import { useTracked } from "./use-tracked";
 
@@ -68,7 +69,7 @@ export interface UseAsValueHelpReturn extends Pick<
  */
 export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpReturn {
   const { form, scope, env } = useValueHelpContext();
-  const { info } = options;
+  const info = useSame(options.info);
   const unit = useFieldUnit(
     (live) => {
       const help = createValueHelp(
@@ -181,6 +182,7 @@ const NO_SCOPE: ValueHelpScope = {} as ValueHelpScope;
 /** The state of a reference field: its dictionary, its list and the text of its input. Takes the props of the field's component. */
 export function useAsRefPicker(options: UseAsRefPickerOptions): UseAsRefPickerReturn {
   const { form, scope, env } = useValueHelpContext();
+  const valueHelp = useSame(options.valueHelp);
   const unit = useFieldUnit(
     (live) => {
       const picker = createRefPicker(form, scope, live, env);
@@ -230,8 +232,8 @@ export function useAsRefPicker(options: UseAsRefPickerOptions): UseAsRefPickerRe
         start: () => picker.start(),
       };
     },
-    options,
-    [options.valueHelp, form, scope],
+    { ...options, valueHelp },
+    [valueHelp, form, scope],
   );
   const { picker, setOpen, type, searchNow } = unit;
   return {
