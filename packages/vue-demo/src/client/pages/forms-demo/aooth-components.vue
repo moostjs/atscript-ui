@@ -57,6 +57,12 @@ const componentsC = { AsSsoProviders };
 
 const lastActionC = ref<{ name: string; data: unknown } | undefined>();
 
+// Every change the form reports, for the e2e.
+const changesA = ref<unknown[]>([]);
+function onChangeA(type: string, path: string, value: unknown) {
+  changesA.value.push([type, path, value]);
+}
+
 function onSubmitA(data: unknown) {
   console.log("ConsentReviewForm submitted:", data);
 }
@@ -123,6 +129,7 @@ function onSubmitC(data: unknown) {
           hide-root-title
           first-validation="on-submit"
           data-testid="aooth-components-section-a-form"
+          @change="onChangeA"
           @submit="onSubmitA"
         />
         <!--
@@ -140,6 +147,9 @@ function onSubmitC(data: unknown) {
         >
           push alt error
         </button>
+        <output class="sr-only" data-testid="aooth-section-a-changes">{{
+          JSON.stringify(changesA)
+        }}</output>
         <details class="layer-0 border-1 rounded-r2 p-$m text-callout">
           <summary class="cursor-pointer font-600 text-current-muted">
             Section A · model preview

@@ -406,6 +406,31 @@ test.describe("Section 26 — array-showcase", () => {
       await expect(add).toBeFocused();
     });
 
+    test("Clear on a closed section: to its header; a held Enter leaves it closed", async ({
+      page,
+    }) => {
+      const { remove } = await headers(page);
+      const section = arraySection(page, "HTTP headers");
+      const header = section.locator(":scope > summary");
+      await header.press("Enter");
+      await expect(section).not.toHaveAttribute("open");
+      await section.getByRole("button", { name: /^Clear/ }).focus();
+      for (let i = 0; i < 3; i++) await page.keyboard.down("Enter");
+      await page.keyboard.up("Enter");
+      await expect(remove).toHaveCount(0);
+      await expect(header).toBeFocused();
+      await expect(section).not.toHaveAttribute("open");
+    });
+
+    test("Unset on an optional array: to the button that adds it again", async ({ page }) => {
+      await page.goto("/forms-demo/array-showcase");
+      await page.waitForLoadState("networkidle");
+      const add = page.getByRole("button", { name: "Add Tags", exact: true });
+      await add.click();
+      await page.getByRole("button", { name: "Unset Tags", exact: true }).press("Enter");
+      await expect(add).toBeFocused();
+    });
+
     test("a click with a picker in the next row opens no list", async ({ page }) => {
       await page.goto("/forms-demo/value-help");
       await page.waitForLoadState("networkidle");

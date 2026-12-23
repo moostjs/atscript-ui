@@ -103,6 +103,31 @@ test.describe("Section 36 — aooth Tier-1 components", () => {
     expect((await readValue<{ consents: string[] }>(page, "a")).consents).toEqual([]);
   });
 
+  // ── A10. The group is one field ─────────────────────────────────
+  test("Section A — the change is reported once, when the whole group is left", async ({
+    page,
+  }) => {
+    // WHY: every checkbox passed by reported a change, so an app that saves
+    // on `change` saved a half-made choice. Pressing the text of a checkbox
+    // takes the focus away for a moment, and Safari never focuses the
+    // checkbox: neither leaves the group, and the group is left all the same.
+    const a = section(page, "a");
+    const changes = page.getByTestId("aooth-section-a-changes");
+    const boxes = a.getByRole("checkbox");
+    await boxes.nth(1).focus();
+    await page.keyboard.press("Space");
+    await boxes.nth(2).focus();
+    await page.keyboard.press("Space");
+    await a.getByText("Allow my anonymised usage").click();
+    await expect(boxes.nth(3)).toBeChecked();
+    await expect(boxes.nth(3)).toBeFocused();
+    await expect(changes).toHaveText("[]");
+    await page.getByRole("heading", { name: "Aooth components" }).click();
+    await expect(changes).toHaveText(
+      JSON.stringify([["update", "consents", ["privacy", "marketing", "research"]]]),
+    );
+  });
+
   // ── A5. Submit with no consents → per-row required errors ───────
   test("Section A — submit with no consents renders per-row errors on required rows only", async ({
     page,

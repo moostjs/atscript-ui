@@ -34,7 +34,12 @@ export {
   type UseAsDecimalOptions,
   type UseAsDecimalReturn,
 } from "./form/decimal";
-export { createControlUse, type ControlUse } from "./form/control-use";
+export {
+  createControlUse,
+  createGroupUse,
+  type ControlUse,
+  type GroupUse,
+} from "./form/control-use";
 export { createDropdown, type Dropdown } from "./form/dropdown";
 export {
   createDualInput,
@@ -76,6 +81,7 @@ export {
   type FocusLeave,
 } from "./form/field-shell";
 export {
+  clearKeepingFocus,
   createBusyFocus,
   focusFirstAfter,
   focusNewFocusableAfter,
@@ -85,6 +91,7 @@ export {
   isQuietFocus,
   removeKeepingFocus,
   removeRowKeepingFocus,
+  replacementOf,
   resetKeepingFocus,
   type RowFocusTargets,
 } from "./form/focus";

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 import type { TAsComponentProps } from "../types";
 import { useAsTriStateCheckbox } from "../../composables/use-as-tri-state-checkbox";
 import AsFieldShell from "./as-field-shell.vue";
 import AsOptionalClear from "../internal/as-optional-clear.vue";
 import { isTriState } from "@atscript/ui";
+import { clearKeepingFocus } from "@atscript/ui-core/form";
 
 const props = defineProps<TAsComponentProps<boolean | undefined>>();
 
@@ -19,6 +20,7 @@ const checkbox = useAsTriStateCheckbox({
   },
 });
 const { checked, indeterminate, onChange } = checkbox;
+const rowRef = useTemplateRef<HTMLElement>("rowRef");
 
 // Read-only: the value reads as its label (`displayText`: `@ui.literalLabel`, Yes / No by
 // default) — a native checkbox ignores `readonly` and would still toggle.
@@ -27,7 +29,7 @@ const { checked, indeterminate, onChange } = checkbox;
 <template>
   <AsFieldShell v-bind="$props" field-class="as-checkbox-field" :chromeless="true">
     <template #default="{ inputId }">
-      <div class="as-checkbox-row">
+      <div ref="rowRef" class="as-checkbox-row">
         <template v-if="readonly">
           <span :id="`${inputId}-label`" class="as-field-label">{{ label }}</span>
           <span
@@ -64,7 +66,7 @@ const { checked, indeterminate, onChange } = checkbox;
         <!-- Treat both undefined and null as 'unset' — DB-roundtripped null otherwise renders as "set". -->
         <AsOptionalClear
           v-if="triState && !readonly && !disabled && model.value != null"
-          @clear="onToggleOptional?.(false)"
+          @clear="clearKeepingFocus(() => onToggleOptional?.(false), rowRef)"
         />
       </div>
     </template>

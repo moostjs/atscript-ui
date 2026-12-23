@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, reactive, ref, shallowRef } from "vue";
-import { createControlUse } from "./control-use";
+import { createControlUse, createGroupUse } from "./control-use";
 import { createDropdown } from "./dropdown";
 import { createEditingHold, createFieldShell, type FieldShellProps } from "./field-shell";
 import {
+  clearKeepingFocus,
   createBusyFocus,
   focusFirstAfter,
   focusNewFocusableAfter,
@@ -112,6 +113,129 @@ describe("createControlUse", () => {
     use.onEdited();
     use.onInputBlur();
     expect(left).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("createGroupUse", () => {
+  function group() {
+    const el = render(
+      "<div><label>A<input type=checkbox></label><label>B<input type=checkbox></label></div><input>",
+    );
+    const left = vi.fn();
+    const use = createGroupUse(left);
+    const inside = el.firstElementChild!;
+    inside.addEventListener("focusin", use.onFocusin);
+    inside.addEventListener("focusout", (event) => use.onFocusout(event as FocusEvent));
+    inside.addEventListener("mousedown", use.onMousedown);
+    inside.addEventListener("change", use.onChange);
+    const [a, b, outside] = el.querySelectorAll("input");
+    return { use, left, a: a!, b: b!, outside: outside! };
+  }
+  const press = (el: Element) => el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  const release = async (el: Element) => {
+    el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+
+  // WHY: a group of checkboxes reported a change, and validated, at every checkbox passed by.
+  it("is left once, with the last of its inputs", () => {
+    const { left, a, b, outside } = group();
+    a.focus();
+    b.focus();
+    a.focus();
+    expect(left).not.toHaveBeenCalled();
+    outside.focus();
+    expect(left).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not left by a press on a label, which takes the focus away for a moment", async () => {
+    const { left, a, b } = group();
+    a.focus();
+    press(b.parentElement!);
+    a.blur();
+    expect(left).not.toHaveBeenCalled();
+    b.focus();
+    await release(b);
+    expect(left).not.toHaveBeenCalled();
+    press(b.parentElement!);
+    b.blur();
+    await release(b);
+    expect(left).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not left by a press alone, without an input in use", async () => {
+    const { left, a } = group();
+    press(a.parentElement!);
+    await release(a);
+    expect(left).not.toHaveBeenCalled();
+  });
+
+  // WHY: Safari does not focus a clicked checkbox, and the change was never reported.
+  it("a changed input gets the focus, so that it can be left", () => {
+    const { left, a, outside } = group();
+    a.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(document.activeElement).toBe(a);
+    outside.focus();
+    expect(left).toHaveBeenCalledTimes(1);
+  });
+
+  it("stopped during a press, it is not left", async () => {
+    const { use, left, a } = group();
+    const stop = use.start();
+    a.focus();
+    press(a);
+    a.blur();
+    stop();
+    await release(a);
+    expect(left).not.toHaveBeenCalled();
+  });
+});
+
+describe("clearKeepingFocus", () => {
+  function section(html: string, replaced?: string) {
+    const root = render(`<p></p>${html}`);
+    const field = root.children[1] as HTMLElement;
+    const pressed = field.querySelector<HTMLElement>(".x")!;
+    pressed.focus();
+    const clear = () => {
+      if (replaced) field.outerHTML = replaced;
+      else pressed.remove();
+    };
+    return { root, field, clear };
+  }
+
+  it("to the button given, else the header of a section that stays", async () => {
+    const html =
+      "<details open><summary tabindex=0><button class=x></button></summary><button class=add></button></details>";
+    const open = section(html);
+    const add = open.field.querySelector<HTMLElement>(".add")!;
+    await clearKeepingFocus(open.clear, open.field, () => add);
+    expect(document.activeElement).toBe(add);
+
+    const closed = section(html);
+    const hidden = closed.field.querySelector<HTMLButtonElement>(".add")!;
+    hidden.disabled = true; // happy-dom focuses what a closed section hides
+    await clearKeepingFocus(closed.clear, closed.field, () => hidden);
+    expect(document.activeElement).toBe(closed.field.querySelector("summary"));
+  });
+
+  it("to what sets it again, where that takes the place of the field", async () => {
+    const { root, field, clear } = section(
+      "<details><summary><button class=x></button></summary></details>",
+      "<div><button>Add</button></div>",
+    );
+    await clearKeepingFocus(clear, field);
+    expect(document.activeElement).toBe(root.querySelector("button"));
+  });
+
+  it("leaves the focus alone where it went elsewhere", async () => {
+    const other = render("<input>").querySelector("input")!;
+    const { field, clear } = section("<div><button class=x></button><button></button></div>");
+    await clearKeepingFocus(() => {
+      clear();
+      other.focus();
+    }, field);
+    expect(document.activeElement).toBe(other);
   });
 });
 

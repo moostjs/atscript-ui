@@ -1,8 +1,19 @@
 import { formatIndexedLabelParts, isTriState, type TOptionalMode } from "@atscript/ui";
 import { computed, ref, type ComputedRef, type Ref, type Unit } from "../reactivity";
 
-/** What {@link EditingHold.onFocusout} reads of its event. */
+/** What {@link staysWithin} reads of a `focusout` event. */
 export type FocusLeave = Pick<FocusEvent, "currentTarget" | "relatedTarget">;
+
+/**
+ * Whether the focus stays in the element that handles its `focusout`: it moves between two
+ * elements inside, or the window loses it. The browser then names no `relatedTarget`, but the
+ * input stays the document's active element (on a move to another element of the page it is
+ * `<body>` during `focusout`).
+ */
+export function staysWithin({ currentTarget, relatedTarget }: FocusLeave): boolean {
+  const element = currentTarget as HTMLElement;
+  return element.contains(relatedTarget as Node | null) || element.contains(document.activeElement);
+}
 
 /**
  * Whether focus is in an element: an emptied input of a technical optional field commits
@@ -29,14 +40,7 @@ export function createEditingHold(container?: Ref<boolean>): EditingHold {
   return {
     editing,
     onFocusin: () => set(true),
-    // Focus moving between two elements of the row keeps `editing`, and so does the window losing
-    // focus: the browser then fires `focusout` with no `relatedTarget`, but the input stays the
-    // document's active element (on a move to another element of the page it is `<body>`
-    // during `focusout`).
-    onFocusout: (e) => {
-      const row = e.currentTarget as HTMLElement;
-      set(row.contains(e.relatedTarget as Node | null) || row.contains(document.activeElement));
-    },
+    onFocusout: (e) => set(staysWithin(e)),
     start: () => () => {
       if (editing.value) set(false);
     },

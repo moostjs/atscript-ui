@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TAsComponentProps } from "../types";
-import { createFieldShell, ignoreHeldEnter } from "@atscript/ui-core/form";
+import { clearKeepingFocus, createFieldShell, ignoreHeldEnter } from "@atscript/ui-core/form";
 import { useAsUnionVariant } from "../../composables/use-form-context";
 import { useAsFocusFirstAfter } from "../../composables/focus-after-toggle";
 import AsNoData from "../internal/as-no-data.vue";
@@ -103,7 +103,10 @@ const { t } = useAsTexts();
       </div>
 
       <div v-if="showOptionalClear || showRemove" class="as-field-header-actions">
-        <AsOptionalClear v-if="showOptionalClear" @clear="onToggleOptional?.(false)" />
+        <AsOptionalClear
+          v-if="showOptionalClear"
+          @clear="clearKeepingFocus(() => onToggleOptional?.(false), focusFirst.rootRef.value)"
+        />
         <button
           v-else-if="showRemove"
           type="button"

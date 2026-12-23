@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import { isObjectField, type FormObjectFieldDef } from "@atscript/ui";
-import { ignoreHeldEnter } from "@atscript/ui-core/form";
+import { clearKeepingFocus, ignoreHeldEnter } from "@atscript/ui-core/form";
 import type { TAsComponentEmits, TAsComponentProps } from "../types";
 import { useAsUnionVariant } from "../../composables/use-form-context";
 import { useAsOptionalAddFlow } from "../../composables/use-as-optional-add-flow";
@@ -34,6 +34,7 @@ const level = computed(() => props.level ?? 0);
 const isRoot = computed(() => level.value <= 0);
 
 const collapsibleRef = useTemplateRef<{
+  $el: HTMLElement;
   runAndFocusNew: (action: () => void, ticks?: number) => void;
 }>("collapsibleRef");
 
@@ -100,7 +101,7 @@ const { t } = useAsTexts();
       <AsOptionalClear
         v-else-if="optional && optionalEnabled && !locked"
         :label="title"
-        @clear="onToggleOptional?.(false)"
+        @clear="clearKeepingFocus(() => onToggleOptional?.(false), collapsibleRef?.$el)"
       />
     </template>
 

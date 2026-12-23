@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { FormArrayFieldDef, FormFieldDef } from "@atscript/ui";
 import {
+  clearKeepingFocus,
   ignoreHeldEnter,
-  removeKeepingFocus,
   removeRowKeepingFocus,
   type RowFocusTargets,
 } from "@atscript/ui-core/form";
@@ -65,6 +65,7 @@ const addDropdownRef = ref<HTMLElement | null>(null);
 const { isOpen: addOpen, toggle: toggleAdd, select: selectAdd } = useAsDropdown(addDropdownRef);
 
 const collapsibleRef = useTemplateRef<{
+  $el: HTMLElement;
   runAndFocusNew: (action: () => void, ticks?: number) => void;
 }>("collapsibleRef");
 
@@ -156,7 +157,7 @@ function handleEnableOptional() {
         :label="title"
         :optional="isOptional"
         :disabled="locked"
-        @clear="removeKeepingFocus(clear, addButton)"
+        @clear="clearKeepingFocus(clear, collapsibleRef?.$el, addButton)"
       />
     </template>
 

@@ -117,33 +117,67 @@ export async function resetKeepingFocus(
   focusFirstTaking(created, focusTaken);
 }
 
+type MaybeElement = HTMLElement | null | undefined;
+
 /**
  * Runs `remove`. When that took the focused element out of the page and nothing else took focus,
- * calls `refocus` with the check whether an element has focus again. `button`: one that stays.
+ * calls `refocus` with the element there is now (`after`) and the check whether one has focus
+ * again.
  */
 async function refocusAfter(
   remove: () => void,
-  button: () => HTMLElement | null | undefined,
-  refocus: (button: HTMLElement, taken: () => boolean) => void,
+  before: MaybeElement,
+  after: () => MaybeElement,
+  refocus: (now: HTMLElement, taken: () => boolean) => void,
 ): Promise<void> {
-  const root = button()?.getRootNode() as Document | ShadowRoot | undefined;
+  const root = before?.getRootNode() as Document | ShadowRoot | undefined;
   const focused = root?.activeElement;
   remove();
   await nextTick();
-  const now = button();
+  const now = after();
   if (focused && !focused.isConnected && now && focusFree(now)) {
-    const { ownerDocument: doc } = now;
     // `focusFree` counts `now` itself as around it.
-    refocus(now, () => (root ?? doc).activeElement === now || !focusFree(now));
+    refocus(now, () => (root ?? now.ownerDocument).activeElement === now || !focusFree(now));
   }
 }
 
-/** Runs `remove`; when that removed the focused element, `button()` gets the focus. */
-export function removeKeepingFocus(
-  remove: () => void,
-  button: () => HTMLElement | null | undefined,
+/** What stands in the page where `element` stood, once a render has replaced it. */
+export function replacementOf(element: Element | null | undefined): () => HTMLElement | null {
+  const before = element?.previousElementSibling;
+  const parent = element?.parentElement;
+  return () => {
+    const now = element?.isConnected
+      ? element
+      : before
+        ? before.nextElementSibling
+        : parent?.firstElementChild;
+    return (now ?? null) as HTMLElement | null;
+  };
+}
+
+/** In the order they take the focus; a `[role=button]` is the "Not set" of an input. */
+const PLACES = ["summary", "[role=button]", FIELD_CONTROL_SELECTOR, "button"];
+
+/**
+ * Runs `clear`, which empties or unsets the value of `field` (its element). When that removed the
+ * focused element and nothing else took focus, it goes to `button()`, else to the header of the
+ * section, else, where the field shows that it is not set, to what sets it again.
+ */
+export function clearKeepingFocus(
+  clear: () => void,
+  field: MaybeElement,
+  button?: () => MaybeElement,
 ): Promise<void> {
-  return refocusAfter(remove, button, (el) => el.focus());
+  return refocusAfter(clear, field, replacementOf(field), (now, taken) => {
+    const places = PLACES.flatMap((place) => [...now.querySelectorAll<HTMLElement>(place)]);
+    const add = button?.();
+    quietly(() => focusFirstTaking(add ? [add, ...places] : places, taken));
+  });
+}
+
+/** {@link clearKeepingFocus} for a button that stays, as `@atscript/vue-form` 0.1.238 calls it. */
+export function removeKeepingFocus(remove: () => void, button: () => MaybeElement): Promise<void> {
+  return clearKeepingFocus(remove, button(), button);
 }
 
 /** Where the focus can go after a row of an array is removed. */
@@ -166,7 +200,7 @@ export function removeRowKeepingFocus(
   index: number,
   { rows, removeButton, addButton }: RowFocusTargets,
 ): Promise<void> {
-  return refocusAfter(remove, addButton, (add, taken) => {
+  return refocusAfter(remove, addButton(), addButton, (add, taken) => {
     const now = rows();
     const near = [now[index], now[index - 1]].filter((row) => row !== undefined);
     const buttons = [...near.map(removeButton), add].filter((el) => !!el);

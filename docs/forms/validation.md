@@ -382,7 +382,9 @@ required from `aria-required` and reads the label without the star.
 In the technical mode an emptied input stays in place while focus is in it, so
 the user can keep typing — also through a window or app switch. The clear
 button and the "modified" marker stay too. Once focus leaves, the field shows
-its "Not set" placeholder, as after the clear button. An optional union (in
+its "Not set" placeholder, as after the clear button. Pressing that button
+moves keyboard focus to what sets the field again: the placeholder, or the
+"Add" button of an object, array, tuple or union. An optional union (in
 either mode) keeps its variant the same way and shows its "Add" button once
 focus leaves.
 

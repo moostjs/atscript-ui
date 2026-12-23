@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { FormTupleFieldDef } from "@atscript/ui";
+import { clearKeepingFocus } from "@atscript/ui-core/form";
 import { computed, useTemplateRef } from "vue";
 import type { TAsComponentProps } from "../types";
 import { useAsUnionVariant } from "../../composables/use-form-context";
@@ -30,6 +31,7 @@ const level = computed(() => props.level ?? 0);
 const defaultOpen = !isOptional;
 
 const collapsibleRef = useTemplateRef<{
+  $el: HTMLElement;
   runAndFocusNew: (action: () => void, ticks?: number) => void;
 }>("collapsibleRef");
 
@@ -71,7 +73,11 @@ function handleEnableOptional() {
     </template>
 
     <template v-if="isOptional && optionalEnabled && !locked" #actions>
-      <AsArrayClearBtn :optional="true" :label="title" @clear="clear" />
+      <AsArrayClearBtn
+        :optional="true"
+        :label="title"
+        @clear="clearKeepingFocus(clear, collapsibleRef?.$el)"
+      />
     </template>
 
     <template #body>

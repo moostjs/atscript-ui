@@ -64,6 +64,8 @@ interface AsConsentArrayProps extends TAsComponentProps<string[]> {
 - Required misses surface their `required` string under the row; the shell
   footer is suppressed to avoid duplicate messaging. A submit is refused while
   a required consent is unchecked.
+- The group is one field: the form's `change` event, and the validation on
+  blur, come once, when the focus leaves the last of its checkboxes.
 - Only `http://`, `https://`, and `mailto:` link schemes render as anchors —
   anything else falls back to verbatim text.
 

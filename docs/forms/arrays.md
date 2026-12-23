@@ -31,7 +31,7 @@ After a remove, keyboard focus that was in the row or on its button moves to
 the Remove button of the next row, else of the one before it, else to the Add
 button (as while `@expect.minLength` disables Remove). Pressing Enter twice
 removes two rows; holding it removes one. "Clear" moves the focus to the Add
-button too.
+button too, or to the section's header while the section is closed.
 
 A row your own component renders is found by the Remove button of
 `<AsFieldShell>` when that is the component's root. With a button of its own,
@@ -174,8 +174,8 @@ a custom array renderer.
 ## Nested arrays
 
 Nested arrays just work — `AsArray` recurses through `AsField` →
-`AsArray`. Each level provides its own `PATH_PREFIX_KEY` so child
-fields compute absolute paths automatically (`team.0.members.2`).
+`AsArray`. Child fields compute their absolute paths
+automatically (`team.0.members.2`).
 Required/optional toggles cascade naturally: an optional outer array
 is collapsed until enabled; a required inner array under it starts
 with the inner constraint.
