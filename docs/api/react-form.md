@@ -745,7 +745,7 @@ The keyboard and the ARIA of an input with a list below it. Filtering the option
 
 When the options come from a search, say with `pending` that they are still those of an earlier text, or Enter picks the first of them. `onEnter` is then the place to search at once:
 
-```tsx
+```tsx fragment
 const picker = useAsRefPicker(props);
 const list = useAsPicker({
   items: picker.rows,

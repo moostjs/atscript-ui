@@ -321,7 +321,7 @@ import { useRef } from "react";
 
 export function LockedForm(props: {
   def: FormDef;
-  formData: object;
+  formData: { value: unknown };
   types: AsTypeComponents;
   saving: boolean;
 }) {

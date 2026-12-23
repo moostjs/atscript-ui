@@ -75,7 +75,8 @@ function changeOf(element: HTMLElement): (() => void) | undefined {
     }
     if (control.value !== value) {
       // The change of another control has rendered this one with the old text.
-      valueOf(control).set!.call(control, value);
+      const own = Object.getPrototypeOf(control);
+      Object.getOwnPropertyDescriptor(own, "value")!.set!.call(control, value);
       if (selectionStart !== null) control.setSelectionRange(selectionStart, selectionEnd);
     }
     // React skips an event that brings the text it knows. The copy keeps the input as it is, with
@@ -84,6 +85,3 @@ function changeOf(element: HTMLElement): (() => void) | undefined {
     control.dispatchEvent(new Event("input", { bubbles: true }));
   };
 }
-
-const valueOf = (control: Control) =>
-  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(control), "value")!;

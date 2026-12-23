@@ -337,6 +337,10 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
     // user's unsaved edits, so nothing they typed is lost.
     if (error instanceof VersionMismatchError) {
       const fresh = await client.one(id);
+      if (!fresh) {
+        setNotice("Somebody has deleted this row.");
+        return;
+      }
       const { conflicts } = form.rebaseOnto(fresh, { conflict: "ours" });
       setNotice(
         conflicts.length
