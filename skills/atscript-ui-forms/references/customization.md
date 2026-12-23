@@ -203,7 +203,7 @@ const form = useAsForm({
 </template>
 ```
 
-Bind `form.remountKey` as the field tree's `:key`: `reset()` bumps it to remount the fields, as does a `def` of another form (and, with `trackChanges`, a data swap landing another union variant). Without it a union shows its pre-reset variant over the reset data and a picker keeps its typed search.
+Bind `form.remountKey` as the field tree's `:key`: `reset()` bumps it to remount the fields, as does a `def` of another form (and, with `trackChanges`, a `rebaseOnto()` landing another union variant). Without it a union offers what its variants held before the reset and a picker keeps its typed search.
 
 The remount also removes the focused element if focus was inside the fields. `<AsForm>` then focuses the first field control; `form.reset()` leaves focus alone — a custom root mirrors it: note `document.activeElement` before `await form.reset()`, and if it was inside the root and after `await nextTick()` is disconnected or `:disabled` (Reset button bound to `isDirty`), focus the first field control (checkbox / radio included).
 

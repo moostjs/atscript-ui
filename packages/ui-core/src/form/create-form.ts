@@ -10,7 +10,6 @@ import {
   getDeclaredFormAction,
   setByPath,
   getFormValidator,
-  unionVariantChanged,
   keptPaths,
   hasFieldMeta,
   isFieldHidden,
@@ -275,8 +274,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    * Remount key for the field subtree. Bound as `:key` on the root `<AsField>`
    * (and on the pushed-down fields). Bumped by every `reset()` / `revert()`, by a `def` of another
    * form (not by the same form's type read again, whose fields go on), and — with
-   * `trackChanges` — when `patch.rebaseOnto` or a swap of the data's `value`
-   * lands a different union variant, forcing the variant picker to re-detect.
+   * `trackChanges` — when `patch.rebaseOnto` lands a different union variant.
    */
   remountKey: Ref<number>;
   /** Dispatch an action — invoked by `<AsAction>`. */
@@ -407,9 +405,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   } = state;
 
   // Remount key for the field subtree, bumped by every `reset()` / `revert()` and by a
-  // `patch.rebaseOnto` or data swap (via the `onRebased` callback) that lands a
-  // different union variant — `<AsUnion>` detects its index once at setup and won't
-  // re-detect on a data swap, so the subtree must remount to re-pick.
+  // `patch.rebaseOnto` (via the `onRebased` callback) that lands a different union variant.
   const remountKey = ref(0);
 
   // ── Loaded data ─────────────────────────────────────────────
@@ -808,19 +804,13 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     { flush: "sync" },
   );
   // A type read again that comes with other data is a form of another record: its fields are new
-  // ones, as a union picks its variant when it mounts. So they are when the data came before and
-  // has another variant than the fields show.
-  let shownValue = loadedValue();
+  // ones.
   const records = createWatcher(
     [() => options.def().type, loadedValue],
     ([type, value], [lastType, lastValue]) => {
-      if (type === lastType) return;
-      const isOther = value !== lastValue;
-      if (isOther) clearErrors();
-      if (isOther || unionVariantChanged(options.def(), { value: shownValue }, { value })) {
-        remountKey.value++;
-      }
-      shownValue = value;
+      if (type === lastType || value === lastValue) return;
+      clearErrors();
+      remountKey.value++;
     },
   );
 

@@ -527,8 +527,7 @@ interface UseAsFormReturn<TFormData, TFormContext> {
    * grid of `@ui.form.pushDown` fields, if it renders one). Bumped by
    * every `reset()` and `revert()`, by a `def` of another form (not of the
    * same form read again, unless it comes with other data), and — with `trackChanges` — by a
-   * `rebaseOnto()` or a swap of `formData.value` that lands a different union
-   * variant, so the fields mount afresh.
+   * `rebaseOnto()` that lands a different union variant, so the fields mount afresh.
    */
   remountKey: Ref<number>;
 }
@@ -746,7 +745,7 @@ interface UseAsTupleReturn {
 
 ### `useAsUnion(props)`
 
-Powers `AsUnion`. Owns the locally-selected variant index and stashes per-variant data so toggling back restores prior input. Pass the component's resolved `TAsComponentProps` (`AsUnion` reads `props.field` + `props.model`). A locked union — disabled or read-only, its own or an enclosing field's — keeps its variant: `changeVariant` does nothing.
+Powers `AsUnion`. `localUnionIndex` is the variant the data has, also of data that arrives later or is replaced, until `changeVariant` picks another one. It stashes per-variant data so toggling back restores prior input. Pass the component's resolved `TAsComponentProps` (`AsUnion` reads `props.field` + `props.model`). A locked union — disabled or read-only, its own or an enclosing field's — keeps its variant: `changeVariant` does nothing.
 
 ```typescript
 function useAsUnion(props: TAsComponentProps): UseAsUnionReturn;

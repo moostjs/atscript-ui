@@ -106,9 +106,8 @@ form's own level.
 
 Bind `form.remountKey` into the fields' `key`, as above.
 `reset()` and `revert()` bump it so the fields mount afresh, as does a `def` of another
-form (with change tracking on, also a data swap that lands another union variant). Without it, a union
-keeps showing the variant it had before the reset while its data holds
-another one, and a picker keeps its typed search.
+form (with change tracking on, also a `rebaseOnto()` that lands another union variant). Without it, a union
+offers what its variants held before the reset, and a picker keeps its typed search.
 
 The remount also removes whatever element had focus inside the fields.
 `<AsForm>` then moves focus to the first field control (see

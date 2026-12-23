@@ -86,10 +86,17 @@ against the current data shape. The first variant whose required props
 all appear in the data wins. If the data is `null`/`undefined`,
 detection returns index 0 (the first variant).
 
-An item the user adds to an array of a union, and a variant the user
-switches to, keep that variant even while the value does not show it yet —
-an object whose fields start unset, a tuple of unset dates. Detection by
-required props applies to the data the form receives.
+Detection applies to the data the form receives, whenever that is: a record
+that arrives after the form is on the page, or replaces another one, shows
+its own variant, also in the rows of an array and in a union inside a
+union. The other fields keep their inputs and the focus.
+
+What the user does keeps the variant. An item added to an array of a union,
+a variant the user switches to, and one whose fields are being edited stay
+as they are even while the value does not show the variant — an object
+whose fields start unset, an emptied required field. The form takes a
+value for other data when the app puts another object (or another plain
+value) in its place, with other content: one you change in place keeps its variant.
 
 This is what "fingerprinting" means in the schema comment — variants
 need a distinct required-prop set to be unambiguously detectable.
@@ -114,7 +121,7 @@ Picking a different variant:
 
 The form keeps this data while the field is on the page — flipping Email → Phone →
 Email returns the original Email data. Unmounting the form discards
-the stash.
+the stash, and so does other data for the union.
 
 ::: vue
 

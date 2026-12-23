@@ -78,6 +78,7 @@ import { createFieldAccess, isReportedWrite } from "./field-access";
 import { fieldDisplayText } from "./field-data";
 import { createOptionalField } from "./optional-field";
 import { isUnchangedField } from "./same-form";
+import { noteOwnWrite } from "./union-field";
 import type { ValueHelpEnvironment } from "./value-help";
 import { createValueHelpOptions } from "./value-help-options";
 
@@ -268,11 +269,9 @@ export function createFieldModel(
 
   // A structured field or a union: a union takes a level slot too, as the variant's chrome must
   // render at the union's own depth (not as root).
+  const isUnion = isUnionField(props.field);
   const isContainer =
-    isObjectField(props.field) ||
-    isArrayField(props.field) ||
-    isTupleField(props.field) ||
-    isUnionField(props.field);
+    isUnion || isObjectField(props.field) || isArrayField(props.field) || isTupleField(props.field);
   const level = isContainer ? env.level + 1 : undefined;
   // Root field marker — the structured field rendered directly under the form
   // (its prop IS the form's annotated interface). Root title/description are
@@ -427,7 +426,12 @@ export function createFieldModel(
   }
 
   // ── Optional toggle ─────────────────────────────────────────
-  const { toggle: toggleOptional } = createOptionalField(form, position, props.field);
+  const { toggle } = createOptionalField(form, position, props.field);
+  function toggleOptional(on: boolean) {
+    // Switched off by the user, a union keeps what its variants held.
+    if (isUnion && !on) noteOwnWrite(fixed.model, { value: undefined });
+    toggle(on);
+  }
 
   // ── Optional mode + emptied value (static per mount) ──
   const optionalMode = prop.optional
@@ -826,6 +830,7 @@ export function createFieldModel(
         return model.value;
       },
       set value(v: unknown) {
+        if (isUnion) noteOwnWrite(fixed.model, { value: v });
         if (boundOptions && !boundOptions.overflow.value) boundOptions.pick(v);
         else if (isContainer) writeWhole(v);
         else model.value = v;
@@ -850,6 +855,8 @@ export function createFieldModel(
     optionalMode,
     emptiedValue: emptied,
   };
+
+  if (isUnion) noteOwnWrite(fixed.model, {});
 
   // For allStatic fields this computed reads only the app's texts (the locale, the
   // served dicts) and the form def — never the data.

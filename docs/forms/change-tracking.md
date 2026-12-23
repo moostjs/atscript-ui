@@ -115,12 +115,8 @@ discard the edits, or
 [`rebaseOnto()`](#folding-in-fresh-server-data-rebaseonto) to keep them on top
 of the new row.
 
-A swap that lands a different union variant — a fresh copy
-of the loaded row assigned after the user switched a union, a loaded row whose
-variant differs from the seeded default — remounts the fields, so the
-variant picker shows the variant of the new data. The variant is read from
-the data: a just-switched variant whose fields still fail validation (an
-empty required field) can't be told apart from the first variant.
+A union shows the variant of the new data, with change tracking or without: see
+[Variant detection](/forms/unions#variant-detection).
 
 ## The two outputs
 
