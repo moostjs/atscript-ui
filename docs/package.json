@@ -21,6 +21,7 @@
     "@atscript/ui": "workspace:^",
     "@atscript/ui-fns": "workspace:^",
     "@atscript/ui-styles": "workspace:^",
+    "@atscript/ui-table": "workspace:^",
     "@atscript/vue-aooth": "workspace:^",
     "@atscript/vue-form": "workspace:^",
     "@atscript/vue-table": "workspace:^",

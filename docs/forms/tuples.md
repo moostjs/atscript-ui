@@ -87,21 +87,21 @@ const rgbCss = computed(() => `rgb(${r.value}, ${g.value}, ${b.value})`);
         min="0"
         max="255"
         :value="r"
-        @input="(e) => setChannel(0, +e.target.value)"
+        @input="(e) => setChannel(0, +(e.target as HTMLInputElement).value)"
       />
       <input
         type="range"
         min="0"
         max="255"
         :value="g"
-        @input="(e) => setChannel(1, +e.target.value)"
+        @input="(e) => setChannel(1, +(e.target as HTMLInputElement).value)"
       />
       <input
         type="range"
         min="0"
         max="255"
         :value="b"
-        @input="(e) => setChannel(2, +e.target.value)"
+        @input="(e) => setChannel(2, +(e.target as HTMLInputElement).value)"
       />
       <div :style="{ backgroundColor: rgbCss }" />
     </template>

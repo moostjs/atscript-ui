@@ -348,7 +348,7 @@ icons, and dropdown menu chrome. We swap `rowActions` while letting
 the table own the action invocation — its confirm, its input form and
 its links.
 
-```vue
+```vue fragment
 <!-- DesignSystemRowActions.vue -->
 <script setup lang="ts">
 import { computed } from "vue";

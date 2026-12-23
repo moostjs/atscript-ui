@@ -237,6 +237,9 @@ importers:
       '@atscript/ui-styles':
         specifier: workspace:^
         version: link:../packages/ui-styles
+      '@atscript/ui-table':
+        specifier: workspace:^
+        version: link:../packages/ui-table
       '@atscript/vue-aooth':
         specifier: workspace:^
         version: link:../packages/vue-aooth

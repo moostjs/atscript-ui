@@ -519,7 +519,10 @@ const router = useRouter();
 </script>
 
 <template>
-  <AsTableRoot url="/api/db/tables/customers" :resolve-href="(url) => router.resolve(url).href" />
+  <AsTableRoot
+    url="/api/db/tables/customers"
+    :resolve-href="(url: string) => router.resolve(url).href"
+  />
 </template>
 ```
 

@@ -267,8 +267,10 @@ action on the form and hide its built-in button
 ```vue
 <script setup lang="ts">
 import { ref } from "vue";
+import { createDefaultTypes } from "@atscript/vue-form";
 import { AsWfForm } from "@atscript/vue-wf";
 
+const types = createDefaultTypes();
 const form = ref<InstanceType<typeof AsWfForm>>();
 </script>
 

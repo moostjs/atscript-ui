@@ -1532,7 +1532,7 @@ interface ActionFormState {
 
 The stock dialog shows `identifierTexts` as its target chips. A `controls.actionFormDialog` replacement renders it, answers with `state.acceptActionForm(input)` (the form's submit payload; it runs the action, and the request ends when the run succeeds) or `state.dismissActionForm()`, and calls `state.releaseActionForm()` once its surface has left:
 
-```vue
+```vue fragment
 <script setup lang="ts">
 import { computed } from "vue";
 import { AsForm, createDefaultTypes } from "@atscript/vue-form";

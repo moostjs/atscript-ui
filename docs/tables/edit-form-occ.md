@@ -146,15 +146,16 @@ A complete edit-page wiring loads a row, builds the form def with
 
 ```vue
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import { AsForm } from "@atscript/vue-form";
+import { ref, shallowRef, watch } from "vue";
+import { AsForm, createDefaultTypes } from "@atscript/vue-form";
 import { createFormDef, deserializeServedType, type FormDef } from "@atscript/ui";
 import { VersionMismatchError, Client } from "@atscript/db-client";
 
 const props = defineProps<{ url: string; id: string | number }>();
 
 const client = new Client(props.url);
-const formDef = ref<FormDef | null>(null);
+const types = createDefaultTypes();
+const formDef = shallowRef<FormDef | null>(null);
 const record = ref<Record<string, unknown> | null>(null);
 const error = ref<string | null>(null);
 

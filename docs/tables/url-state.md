@@ -370,6 +370,10 @@ the same key:
 
 ```vue
 <script setup lang="ts">
+import { computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { AsTableRoot, useTableUrlQuery } from "@atscript/vue-table";
+
 const route = useRoute();
 const urlQuery = useTableUrlQuery(route, useRouter(), { preserveKeys: ["status"] });
 const forceFilters = computed(() =>

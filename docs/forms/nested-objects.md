@@ -511,20 +511,26 @@ address: {
 
 ::: vue
 
-Inside `AddressCard.vue`, iterate `field.objectDef.fields` with
+Inside `AddressCard.vue`, iterate the fields of the object with
 `<AsField>` to recurse into the children (or use `AsIterator` for the
 default grid):
 
 ```vue
 <script setup lang="ts">
+import { computed } from "vue";
+import { isObjectField } from "@atscript/ui";
 import { AsField, AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
+
 const props = defineProps<TAsComponentProps>();
+const fields = computed(() =>
+  props.field && isObjectField(props.field) ? props.field.objectDef.fields : [],
+);
 </script>
 
 <template>
   <AsFieldShell v-bind="$props">
     <template #default>
-      <div v-for="child of props.field.objectDef.fields" :key="child.name">
+      <div v-for="child of fields" :key="child.name">
         <AsField :field="child" />
       </div>
     </template>

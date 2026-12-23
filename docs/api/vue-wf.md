@@ -183,10 +183,16 @@ restart(input?: Record<string, unknown>): Promise<void>;
 
 ```vue
 <script setup lang="ts">
-import { AsWfForm } from "@atscript/vue-wf";
+import { useRouter } from "vue-router";
+import { AsWfForm, type WfFormError } from "@atscript/vue-wf";
 import { createDefaultTypes } from "@atscript/vue-form";
 
 const types = createDefaultTypes();
+const router = useRouter();
+
+function onError(error: WfFormError) {
+  console.warn(error.status, error.message);
+}
 </script>
 
 <template>
@@ -194,11 +200,11 @@ const types = createDefaultTypes();
     path="/api/auth/flow"
     name="auth/login"
     :types="types"
-    @finished="onLogin"
+    @finished="router.push('/')"
     @error="onError"
   >
     <template #wf.finished="{ payload }">
-      <p>Welcome back, {{ payload?.data?.user?.email }}!</p>
+      <p>{{ payload?.message?.text ?? "You are signed in." }}</p>
     </template>
   </AsWfForm>
 </template>
