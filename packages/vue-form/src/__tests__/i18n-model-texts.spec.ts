@@ -34,6 +34,8 @@ const DICT: Record<string, Record<string, string>> = {
     "per month": "pro Monat",
     Phones: "Telefone",
     "phone number": "Telefonnummer",
+    "New word": "Neues Wort",
+    "Remove word": "Wort entfernen",
     Payment: "Zahlung",
     "By card": "Mit Karte",
     "By transfer": "Per Überweisung",
@@ -49,7 +51,13 @@ const DICT: Record<string, Record<string, string>> = {
     // a translated text that equals another source text must not be translated again
     "Name (de)": "Doppelt übersetzt",
   },
-  fr: { Order: "Commande", Name: "Nom", "Place order": "Commander", "By card": "Par carte" },
+  fr: {
+    Order: "Commande",
+    "Remove word": "Supprimer le mot",
+    Name: "Nom",
+    "Place order": "Commander",
+    "By card": "Par carte",
+  },
 };
 const translator: UiTranslate = (id, _params, locale) => DICT[locale ?? ""]?.[id];
 
@@ -159,6 +167,26 @@ describe("a type compiled into the client, translated at render time", () => {
     expect(wrapper.text()).toContain("Par carte");
     expect(wrapper.text()).not.toContain("Mit Karte");
     expect(wrapper.find("input").element).toBe(input.element);
+    wrapper.unmount();
+  });
+
+  it("names the buttons of an array in the language, and in the one switched to", async () => {
+    const { ArrayButtonsForm } = await import("./fixtures/array-forms.as");
+    const lang = ref("de");
+    const { wrapper } = mountUnder(ArrayButtonsForm, () => lang.value, translator, {
+      words: ["a"],
+      people: [],
+      codes: [],
+      notes: [],
+    });
+    const buttons = () => [
+      wrapper.find(".as-array-add-btn").text(),
+      wrapper.find(".as-field-remove-btn").attributes("aria-label"),
+    ];
+    expect(buttons()).toEqual(["Neues Wort", "Wort entfernen"]);
+    lang.value = "fr";
+    await nextTick();
+    expect(buttons()).toEqual(["New word", "Supprimer le mot"]);
     wrapper.unmount();
   });
 

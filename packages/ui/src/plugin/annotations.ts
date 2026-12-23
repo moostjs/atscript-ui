@@ -1126,7 +1126,14 @@ export const uiAnnotations: TAnnotationsTree = {
     array: {
       add: {
         label: new AnnotationSpec({
-          description: 'Label for the add-item button (default: "Add item")',
+          description:
+            "Text of the button that adds an item to the array. Default: `Add <singular>`, " +
+            "with the name of `@ui.form.label.singular`." +
+            "\n\n**Example:**\n" +
+            "```atscript\n" +
+            "@ui.array.add.label 'New phone'\n" +
+            "phones: string[]\n" +
+            "```\n",
           nodeType: ["prop"],
           argument: {
             name: "label",
@@ -1138,7 +1145,14 @@ export const uiAnnotations: TAnnotationsTree = {
       },
       remove: {
         label: new AnnotationSpec({
-          description: 'Label for the remove-item button (default: "Remove")',
+          description:
+            "Name of the button that removes an item of the array: its tooltip, and what a " +
+            "screen reader says. Default: `Remove`." +
+            "\n\n**Example:**\n" +
+            "```atscript\n" +
+            "@ui.array.remove.label 'Remove phone'\n" +
+            "phones: string[]\n" +
+            "```\n",
           nodeType: ["prop"],
           argument: {
             name: "label",

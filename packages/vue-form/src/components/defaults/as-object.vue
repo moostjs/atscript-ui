@@ -91,8 +91,8 @@ const { t } = useAsTexts();
         type="button"
         class="as-field-remove-btn"
         :disabled="!canRemove"
-        :aria-label="t('UI_REMOVE')"
-        :title="t('UI_REMOVE')"
+        :aria-label="removeLabel || t('UI_REMOVE')"
+        :title="removeLabel || t('UI_REMOVE')"
         @keydown="ignoreHeldEnter"
         @click.stop.prevent="onRemove"
       >

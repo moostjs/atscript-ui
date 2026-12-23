@@ -8,10 +8,33 @@ export interface MinLengthArrayForm {
     items: string[]
 }
 
-export interface CustomAddLabelArray {
-    @ui.array.add.label 'Add tag'
-    items: string[]
+export interface ArrayButtonsForm {
+    @meta.label 'Words'
+    @ui.form.label.singular 'word'
+    @ui.array.add.label 'New word'
+    @ui.array.remove.label 'Remove word'
+    words: string[]
+
+    @meta.label 'People'
+    @ui.array.remove.label 'Remove person'
+    people: {
+        @meta.label 'Name'
+        name: string
+    }[]
+
+    @meta.label 'Codes'
+    @ui.array.add.label 'New code'
+    @ui.array.remove.label 'Remove code'
+    codes: (string | number)[]
+
+    @meta.label 'Notes'
+    @ui.form.label.singular 'note'
+    notes: string[]
 }
+
+/// A form that is an array itself
+@meta.label 'Names'
+export type NamesForm = string[]
 
 export interface SingularLabelArray {
     @ui.form.label.singular 'tag'

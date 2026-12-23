@@ -90,6 +90,32 @@ describe("AsArray", () => {
     expect(addBtn.text()).toBe("Add tag");
   });
 
+  // WHY: nothing read the two annotations, though they were declared and documented.
+  it("the buttons are named by @ui.array.add.label and @ui.array.remove.label", async () => {
+    const { ArrayButtonsForm } = await import("./fixtures/array-forms.as");
+    const { wrapper } = mountForm(ArrayButtonsForm, {
+      initialValue: { words: ["a", "b"], people: [{ name: "Ann" }], codes: [1], notes: ["x"] },
+    });
+    const adds = wrapper.findAll(".as-array-add-btn").map((button) => button.text());
+    expect(adds).toEqual(["New word", "Add item", "New code", "Add note"]);
+    const removes = wrapper.findAll(".as-field-remove-btn").map((button) => button.attributes());
+    const names = ["Remove word", "Remove word", "Remove person", "Remove code", "Remove"];
+    expect(removes.map((button) => button["aria-label"])).toEqual(names);
+    expect(removes.map((button) => button.title)).toEqual(names);
+  });
+
+  it("as the form itself (level 0) is a card with its title and buttons, and starts open", async () => {
+    const { NamesForm } = await import("./fixtures/array-forms.as");
+    const { wrapper, formData } = mountForm(NamesForm, { initialValue: ["a"] });
+    const card = wrapper.find<HTMLDetailsElement>("details");
+    expect(card.attributes("data-object-level")).toBe("0");
+    expect(card.classes()).toContain("as-collapsible-island");
+    expect(card.element.open).toBe(true);
+    expect(card.find("h3").text()).toBe("Names");
+    await card.find(".as-array-add-btn").trigger("click");
+    expect(formData.value).toEqual(["a", ""]);
+  });
+
   it("optional empty placeholder reads 'Add <label>' (uses @meta.label, not singular)", async () => {
     const { OptionalLabelArrayForm } = await import("./fixtures/array-forms.as");
     const { wrapper } = mountForm(OptionalLabelArrayForm);
