@@ -27,8 +27,7 @@
     "directory": "packages/vue-table"
   },
   "files": [
-    "dist",
-    "styles.d.ts"
+    "dist"
   ],
   "type": "module",
   "sideEffects": [
@@ -296,10 +295,6 @@
         "types": "./dist/as-window-table.d.cts",
         "default": "./dist/as-window-table.cjs"
       }
-    },
-    "./styles": {
-      "types": "./styles.d.ts",
-      "default": "./dist/style.css"
     },
     "./package.json": "./package.json"
   },

@@ -27,8 +27,6 @@ import { chromium } from "@playwright/test";
 const KNOWN = [
   // `vunor` is ESM only.
   "@atscript/ui-styles: Package subpath './theme' is not defined by \"exports\"",
-  '@atscript/vue-form: "./styles" names ./dist/style.css, which is missing',
-  '@atscript/vue-table: "./styles" names ./dist/style.css, which is missing',
 ];
 
 const run = promisify(execFile);

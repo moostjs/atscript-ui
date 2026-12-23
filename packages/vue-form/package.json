@@ -25,8 +25,7 @@
     "directory": "packages/vue-form"
   },
   "files": [
-    "dist",
-    "styles.d.ts"
+    "dist"
   ],
   "type": "module",
   "sideEffects": [
@@ -264,10 +263,6 @@
         "types": "./dist/as-union.d.cts",
         "default": "./dist/as-union.cjs"
       }
-    },
-    "./styles": {
-      "types": "./styles.d.ts",
-      "default": "./dist/style.css"
     },
     "./locale": {
       "import": {
