@@ -102,7 +102,8 @@ function Toolbar() {
         <button
           key={action.name}
           type="button"
-          disabled={!!action.disabled}
+          aria-disabled={!!action.disabledReason}
+          title={action.disabledReason}
           onClick={(event) => void actions.trigger(action, event.nativeEvent)}
         >
           {action.label}
@@ -212,7 +213,8 @@ function RowActions({ row }: { row: AsRow }) {
     <button
       key={action.name}
       type="button"
-      disabled={!!action.disabled}
+      aria-disabled={!!action.disabledReason}
+      title={action.disabledReason}
       onClick={(event) => {
         event.stopPropagation();
         void trigger(action, event.nativeEvent);

@@ -218,6 +218,29 @@ describe("in development the console says", () => {
     expect(said()[0]).toContain("`limit` changed after the table was made");
   });
 
+  it("which function came or went after the table was made, and what the table does then", async () => {
+    const { url, clientFactory } = server();
+    const said = warnings();
+    let table!: AsTableHandle;
+    function Page(props: Pick<UseTableOptions, "resolveHref" | "rowValueFn">) {
+      const own = useTable({ url, clientFactory, ...props });
+      useEffect(() => {
+        table = own;
+      });
+      return <AsTableRoot table={own} />;
+    }
+    const { rerender } = await render(<Page resolveHref={(to) => `/a${to}`} />);
+    await rerender(<Page resolveHref={(to) => `/b${to}`} />);
+    expect(said()).toEqual([]);
+    await rerender(<Page rowValueFn={(row) => row.id} />);
+    expect(table.resolveHref("/x")).toBe("/a/x");
+    expect(table.rowValueFn({ id: "p1" })).toEqual({ id: "p1" });
+    expect(said()).toEqual([
+      expect.stringContaining("`rowValueFn` came after the table was made without one"),
+      expect.stringContaining("`resolveHref` is gone, and the table goes on with its first one"),
+    ]);
+  });
+
   it("which key of `cells` and `headers` is no column", async () => {
     const { url, clientFactory } = server();
     const said = warnings();

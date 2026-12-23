@@ -80,7 +80,6 @@ export type {
   MainActionRequest,
   NavKeyOptions,
   OrderableItem,
-  PresetConfig,
   PresetManagerRow,
   PresetManagerSection,
   PresetPickerItem,

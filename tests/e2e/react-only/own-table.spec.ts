@@ -1,5 +1,5 @@
 // A table with the hooks of `@atscript/react-table` alone: none of our components with markup,
-// none of our classes (`packages/react-demo/src/tables/own-table.tsx`). It searches, filters,
+// none of our classes (`packages/react-demo/src/pages/own-table.tsx`). It searches, filters,
 // sorts, selects, runs actions and is operated by keyboard like one with our components.
 
 import { expect, test, type Page } from "../fixtures";
@@ -72,4 +72,22 @@ test("asks in its own dialog before a row is deleted", async ({ page }) => {
   await expect(rows.first().locator("td").nth(1)).not.toHaveText(id!);
   expect(requests).toHaveLength(1);
   await expect(own.getByRole("alert")).toHaveCount(0);
+});
+
+test("an action is disabled in the rows that do not allow it, with the reason", async ({
+  page,
+}) => {
+  const { own, rows } = await open(page);
+  const start = (row: number) => rows.nth(row).getByRole("button", { name: "Start" });
+  const requests: string[] = [];
+  page.on("request", (request) => request.method() === "POST" && requests.push(request.url()));
+  await own.getByLabel("Status").selectOption("done");
+  await expect(rows.locator("td:nth-child(4)").filter({ hasNotText: "Done" })).toHaveCount(0);
+  await expect(start(0)).toHaveAttribute("aria-disabled", "true");
+  await expect(start(0)).toHaveAttribute("title", "Only open tasks can be started");
+  await start(0).click({ force: true });
+  await own.getByLabel("Status").selectOption("open");
+  await expect(rows.locator("td:nth-child(4)").filter({ hasNotText: "Open" })).toHaveCount(0);
+  await expect(start(0)).toHaveAttribute("aria-disabled", "false");
+  expect(requests.filter((url) => url.includes("/actions/"))).toEqual([]);
 });

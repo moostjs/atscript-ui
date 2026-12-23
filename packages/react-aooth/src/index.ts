@@ -7,8 +7,8 @@ export { AsSsoProviders } from "./components/as-sso-providers";
 export * from "./hooks";
 
 // The rules behind AsPasswordRules and AsConsentArray, for a component of your own
+export { consentRule } from "./consent-rule";
 export {
-  consentRule,
   evaluatePasswordPolicies,
   type AsConsentArrayItem,
   type AsPasswordPolicyResult,

@@ -34,24 +34,44 @@
   "types": "dist/index.d.mts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./as-wf-finish": {
-      "types": "./dist/as-wf-finish.d.mts",
-      "import": "./dist/as-wf-finish.mjs",
-      "require": "./dist/as-wf-finish.cjs"
+      "import": {
+        "types": "./dist/as-wf-finish.d.mts",
+        "default": "./dist/as-wf-finish.mjs"
+      },
+      "require": {
+        "types": "./dist/as-wf-finish.d.cts",
+        "default": "./dist/as-wf-finish.cjs"
+      }
     },
     "./as-wf-form": {
-      "types": "./dist/as-wf-form.d.mts",
-      "import": "./dist/as-wf-form.mjs",
-      "require": "./dist/as-wf-form.cjs"
+      "import": {
+        "types": "./dist/as-wf-form.d.mts",
+        "default": "./dist/as-wf-form.mjs"
+      },
+      "require": {
+        "types": "./dist/as-wf-form.d.cts",
+        "default": "./dist/as-wf-form.cjs"
+      }
     },
     "./as-wf-root": {
-      "types": "./dist/as-wf-root.d.mts",
-      "import": "./dist/as-wf-root.mjs",
-      "require": "./dist/as-wf-root.cjs"
+      "import": {
+        "types": "./dist/as-wf-root.d.mts",
+        "default": "./dist/as-wf-root.mjs"
+      },
+      "require": {
+        "types": "./dist/as-wf-root.d.cts",
+        "default": "./dist/as-wf-root.cjs"
+      }
     },
     "./package.json": "./package.json"
   },

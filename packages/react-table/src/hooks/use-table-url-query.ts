@@ -34,11 +34,11 @@ export interface UseTableUrlQueryReturn {
  * With React Router:
  *
  * ```tsx
- * const { search } = useLocation();
+ * const { search, hash } = useLocation();
  * const navigate = useNavigate();
  * const urlQuery = useTableUrlQuery({
  *   search,
- *   replace: (search) => navigate({ search }, { replace: true }),
+ *   replace: (search) => navigate({ search, hash }, { replace: true }),
  * });
  * return <AsTableRoot url="/db/products" {...urlQuery}>…</AsTableRoot>;
  * ```
