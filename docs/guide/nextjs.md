@@ -199,11 +199,11 @@ export default async function Page() {
 
 The browser hydrates what the server sends:
 
-| Component | In the server's HTML                                                       | In the browser                                                    |
-| --------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Form      | The fields with their values, and the texts of `@ui.form.fn.*`             | Read-only values of `@ui.form.fn.value`; times in the user's zone |
-| Table     | An empty table that is loading, also when it gets its `rows` from the page | The columns and the rows                                          |
-| Workflow  | Nothing                                                                    | The first step                                                    |
+| Component | In the server's HTML                                                       | In the browser           |
+| --------- | -------------------------------------------------------------------------- | ------------------------ |
+| Form      | The fields with their values, and what `@ui.form.fn.*` gives               | Times in the user's zone |
+| Table     | An empty table that is loading, also when it gets its `rows` from the page | The columns and the rows |
+| Workflow  | Nothing                                                                    | The first step           |
 
 ## Saving with a server action
 
