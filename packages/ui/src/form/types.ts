@@ -106,6 +106,9 @@ export interface FormFieldDef<V = unknown> {
  * Complete form definition — produced by createFormDef().
  * Form-level metadata (title, submit) resolved on demand via resolveFormProp.
  *
+ * One of two forms, `cond ? orderDef : userDef`, gets the type of the first: write
+ * `const def: FormDef = …` when `fieldOf` is not to take it for that form.
+ *
  * @typeParam TData - The type of the form's data, for `fieldOf`
  */
 export interface FormDef<TData = unknown> {

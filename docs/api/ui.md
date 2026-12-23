@@ -65,6 +65,8 @@ interface FormDef<TData = unknown> {
 }
 ```
 
+One of two forms, `cond ? orderDef : userDef`, gets the type of the first: write `const def: FormDef = …` when `fieldOf` is not to take it for that form.
+
 ### `FormFieldDef`
 
 Thin pointer to one atscript prop. Metadata lives on `prop.metadata` and is resolved on demand.
