@@ -169,12 +169,15 @@ export interface AsFormPatch extends Unit {
  *                  the app's own may have picked its variant when it mounted.
  * @param prepare   what the form does to loaded data when it starts: done to the first
  *                  baseline's copy too, so that is no edit.
+ * @param compute   writes into a copy of a container what the form's computed fields write into
+ *                  `source`, the container copied: another change, and still no edit of the user's.
  */
 export function createAsFormPatch(
   def: () => FormDef,
   getData: () => Record<string, unknown>,
   onRebased?: () => void,
   prepare?: (value: unknown) => void,
+  compute?: (copy: Record<string, unknown>, source: Record<string, unknown>) => void,
 ): AsFormPatch {
   // Deep-clone baseline snapshot. `undefined` until real (wrapped) data first
   // becomes available (async form data). A revision counter bumps the dependent
@@ -234,8 +237,19 @@ export function createAsFormPatch(
       return;
     }
     // Clean swap → adopt. Dirty swap → keep the baseline (and the edits).
-    if (prev !== undefined && buildFormDiff(def(), baseline, { value: prev }).isDirty) return;
+    if (prev !== undefined && isEdited(baseline, { value: prev })) return;
     capture();
+  }
+  /** Whether the user changed `current`: a record may come without the values of computed fields. */
+  function isEdited(loaded: Record<string, unknown>, current: Record<string, unknown>): boolean {
+    if (!buildFormDiff(def(), loaded, current).isDirty) return false;
+    if (!compute) return true;
+    const [before, after] = [loaded, current].map((source) => {
+      const copy = deepClone(source, toRaw);
+      compute(copy, source);
+      return copy;
+    });
+    return buildFormDiff(def(), before!, after!).isDirty;
   }
   function start(): () => void {
     // A value replaced since the creation or the last stop is adopted now, by the same rule —

@@ -107,7 +107,11 @@ row whenever the request resolves; the form is not born dirty.
 
 :::
 
-A swap on a **dirty** form is deliberately left alone: the baseline stays put
+Values the form [computed](/forms/dynamic-fields) into a record that came
+without them show as changes, as a save has to send them. They are no edits of
+the user's: another record still becomes the baseline.
+
+A swap on a form **with edits** is deliberately left alone: the baseline stays put
 and the user's unsaved edits keep showing as changes, because silently
 adopting the new row would drop work they never agreed to lose. Move the
 baseline yourself there — [`rebase()`](#after-a-successful-save-rebase) to

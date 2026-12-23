@@ -436,10 +436,13 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     if (started.value || !hasComputedFields(def)) return own;
     const copy = deepClone(own);
     normalizeEmpty(copy.value);
-    const context = (formContext.value ?? {}) as Record<string, unknown>;
-    writeComputedValues(def, copy, own, { context, t }, modelT());
+    compute(copy, own);
     return copy;
   });
+  function compute(copy: Record<string, unknown>, source: Record<string, unknown>) {
+    const context = (formContext.value ?? {}) as Record<string, unknown>;
+    writeComputedValues(options.def(), copy, source, { context, t }, modelT());
+  }
 
   const loadedValue = () => (data.value as { value?: unknown }).value;
   let normalized: unknown;
@@ -465,6 +468,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
           remountKey.value++;
         },
         normalizeEmpty,
+        compute,
       )
     : undefined;
   const patch = tracker?.handle;
