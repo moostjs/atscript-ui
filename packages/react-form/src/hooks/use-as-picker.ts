@@ -32,6 +32,8 @@ export interface UseAsPickerOptions<T> {
 export interface UseAsPickerReturn<T> {
   /** Marks the first option again, for when the text searched for changed. */
   markFirst: () => void;
+  /** Marks the selected option, or none, as an opened list does: for when the value was cleared. */
+  markSelected: () => void;
   /** For the text input. The focus stays there while the list is open. */
   inputProps: {
     role: AriaRole;
@@ -143,6 +145,7 @@ export function useAsPicker<T>(options: UseAsPickerOptions<T>): UseAsPickerRetur
 
   return {
     markFirst: () => setMark("first"),
+    markSelected: () => setMark("selected"),
     inputProps: {
       role: "combobox",
       autoComplete: "off",
