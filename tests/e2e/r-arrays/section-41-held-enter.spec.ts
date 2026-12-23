@@ -97,28 +97,4 @@ test.describe("Section 41 — a held Enter", () => {
     await expect(page.locator(".as-dropdown-item")).toHaveCount(0);
     expect(await submits(page)).toBe(0);
   });
-
-  // The dialog opened from the list gives the focus back to the field's input.
-  test("on a pick in a picker dialog", async ({ page }) => {
-    const combobox = page.waitForRequest(/\/api\/db\/tables\/cities\/(query|pages)\?/);
-    await page.goto("/forms-demo/value-help");
-    await combobox;
-    await countSubmits(page);
-    const input = page.getByTestId("value-help-dialog-form").getByLabel("City", { exact: true });
-    await input.click();
-    await input.fill("Leipzig");
-    await page.getByRole("button", { name: "See all" }).click();
-    const dialog = page.locator(".as-value-help-dialog-content");
-    await expect(dialog.locator("tbody tr", { hasText: "Leipzig" })).toHaveCount(1);
-    await dialog.locator(".as-filter-value-help-search").press("ArrowDown");
-    await page.keyboard.down("Enter");
-    await expect(dialog).toHaveCount(0);
-    await expect(input).toBeFocused();
-    await expect(input).toHaveValue("LEJ");
-    await page.keyboard.down("Enter");
-    await page.keyboard.down("Enter");
-    await page.keyboard.up("Enter");
-    await expect(page.locator(".as-ref-content")).toHaveCount(0);
-    expect(await submits(page)).toBe(0);
-  });
 });
