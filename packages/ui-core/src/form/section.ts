@@ -5,7 +5,7 @@ import { opensByDefault, type AsNestedSectionsStore } from "./sections-store";
 export interface SectionProps {
   /** Its key in the store: the absolute path of its field. */
   path: string;
-  /** Its nesting level; the root (0) is no section: always open, and not in the store. */
+  /** Its nesting level; the root (0), a form that is an array itself, starts open and is not in the store. */
   level: number;
   /** Starts open. */
   defaultOpen?: boolean;
