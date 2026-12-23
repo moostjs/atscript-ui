@@ -518,3 +518,17 @@ describe("AsWfForm", () => {
     }
   });
 });
+
+// WHY: with the token of a run anybody goes on with it; scripts and recordings read attributes.
+it("neither a token nor a typed password is in the page", async () => {
+  const { LoginForm } = await import("./fixtures/login-form.as");
+  mockFetch([mockInputRequired(LoginForm, { token: "run-token" })]);
+  const wrapper = mountAsWfForm({
+    initialToken: "link-token",
+    fetchOptions: { headers: { authorization: "access-token" } },
+  });
+  await flushPromises();
+  for (const box of wrapper.findAll("input")) await box.setValue("hunter2-typed");
+  expect(wrapper.findAll("input").length).toBeGreaterThanOrEqual(2);
+  expect(wrapper.html()).not.toMatch(/-token|hunter2/);
+});

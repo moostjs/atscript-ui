@@ -3,6 +3,7 @@ import { createCopyText } from "@atscript/ui-core/aooth";
 import { computed, onScopeDispose } from "vue";
 import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { shellProps } from "../shell-props";
 
 const props = defineProps<
   TAsComponentProps<string | undefined> & {
@@ -35,7 +36,7 @@ function onFocus(e: FocusEvent) {
 </script>
 
 <template>
-  <AsFieldShell v-bind="$props" field-class="as-copy" :error="error">
+  <AsFieldShell v-bind="shellProps($props)" field-class="as-copy" :error="error">
     <div class="as-copy-row">
       <input
         :id="inputId"

@@ -226,3 +226,9 @@ describe("AsConsentArray in a form", () => {
     ]);
   });
 });
+
+it("its own props are no attributes of its root", () => {
+  const wrapper = mount(AsConsentArray, { props: baseProps({ pendingConsents: sampleConsents }) });
+  const root = wrapper.find(".as-default-field").element;
+  expect(root.getAttributeNames()).toEqual(["class"]);
+});

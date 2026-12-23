@@ -3,6 +3,7 @@ import { computed } from "vue";
 import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
 import type { AsSsoProvider } from "../types";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { shellProps } from "../shell-props";
 
 const props = defineProps<
   TAsComponentProps<string | undefined> & {
@@ -67,7 +68,7 @@ const { t } = useAsTexts();
     the action in a single click — so a separate footer "Continue" is a
     redundant control that would fire with NO provider chosen. `select()` still
     reads `props.formAction` internally to emit the action; only the shell's own
-    footer link is suppressed. Overrides `v-bind="$props".formAction` — the
+    footer link is suppressed. Overrides `v-bind="shellProps($props)".formAction` — the
     explicit binding wins via `mergeProps` semantics (same technique as
     as-consent-array's `:error="undefined"`).
 
@@ -78,7 +79,7 @@ const { t } = useAsTexts();
   -->
   <AsFieldShell
     v-if="providers && providers.length > 0"
-    v-bind="$props"
+    v-bind="shellProps($props)"
     :chromeless="true"
     :form-action="undefined"
     field-class="as-sso-providers"

@@ -155,3 +155,25 @@ describe("AsPasswordRules", () => {
     german.unmount();
   });
 });
+
+// WHY: Vue makes an attribute of each prop the shell does not declare, and the password as it was
+// typed stood in the DOM, for every script and every recording of the page.
+it("the password is nowhere in the page", async () => {
+  const policies = [{ rule: "(p) => p.length >= 8", description: "Minimum length 8" }];
+  const wrapper = mount(AsPasswordRules, {
+    props: baseProps({ policies, password: "hunter2-typed" }),
+  });
+  expect(wrapper.html()).toContain("Minimum length 8");
+  expect(wrapper.element.outerHTML).not.toContain("hunter2-typed");
+  await wrapper.setProps({ password: "hunter2-typed-on" } as object);
+  expect(wrapper.element.outerHTML).not.toContain("hunter2-typed");
+  expect(wrapper.element.getAttributeNames()).toEqual(["class"]);
+});
+
+it("an attribute the field declares still goes to its root", () => {
+  const wrapper = mount(AsPasswordRules, {
+    props: baseProps({ policies: [{ rule: "() => true", description: "Any" }] }),
+    attrs: { "data-testid": "rules" },
+  });
+  expect(wrapper.attributes("data-testid")).toBe("rules");
+});

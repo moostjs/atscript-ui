@@ -4,6 +4,7 @@ import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { evaluatePasswordPolicies } from "../rules";
 import type { AsPasswordRulesPolicy } from "../types";
+import { shellProps } from "../shell-props";
 
 const props = defineProps<
   TAsComponentProps & {
@@ -20,7 +21,7 @@ const evaluated = computed(() => evaluatePasswordPolicies(props.policies, props.
 <template>
   <AsFieldShell
     v-if="evaluated.length > 0"
-    v-bind="$props"
+    v-bind="shellProps($props)"
     :chromeless="true"
     field-class="as-password-rules"
   >

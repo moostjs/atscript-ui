@@ -200,3 +200,11 @@ describe("AsSsoProviders", () => {
     expect(secondaryIcons[0].classes()).toContain("i-logos-discord-icon");
   });
 });
+
+it("its own props are no attributes of its root", () => {
+  const wrapper = mount(AsSsoProviders, {
+    props: baseProps({ providers: [{ id: "g", text: "Google" }] }),
+  });
+  const root = wrapper.find(".as-default-field").element;
+  expect(root.getAttributeNames()).toEqual(["class"]);
+});

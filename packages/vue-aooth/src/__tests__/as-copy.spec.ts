@@ -157,3 +157,11 @@ describe("AsCopy — UI texts", () => {
     expect(failing.text()).toContain("Fehler");
   });
 });
+
+it("its own props are no attributes of its root", () => {
+  const wrapper = mount(AsCopy, {
+    props: baseProps({ copyLabel: "Take it", copiedLabel: "Taken" }),
+  });
+  const root = wrapper.find(".as-default-field").element;
+  expect(root.getAttributeNames()).toEqual(["class"]);
+});

@@ -16,6 +16,7 @@ import {
 } from "@atscript/ui-core/aooth";
 import { createGroupUse } from "@atscript/ui-core/form";
 import type { AsConsentArrayItem } from "../types";
+import { shellProps } from "../shell-props";
 
 const props = defineProps<
   TAsComponentProps<string[]> & {
@@ -109,7 +110,7 @@ const consentSegments = computed(() => {
     backend / submit error string would otherwise render here AND under
     each missing-required item (per-item rendering is the canonical
     display, see `rows`) — that's the duplication we deliberately
-    avoid. Must override `v-bind="$props".error`; the explicit binding
+    avoid. Must override `v-bind="shellProps($props)".error`; the explicit binding
     wins via `mergeProps` semantics.
 
     `:class="{ error: showRequiredErrors }"` still paints the wrapper
@@ -118,7 +119,7 @@ const consentSegments = computed(() => {
   -->
   <AsFieldShell
     v-if="consents.length > 0"
-    v-bind="$props"
+    v-bind="shellProps($props)"
     :label="explicitLabel"
     :error="undefined"
     :class="{ error: showRequiredErrors }"

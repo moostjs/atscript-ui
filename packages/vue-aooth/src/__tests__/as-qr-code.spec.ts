@@ -119,3 +119,18 @@ describe("AsQrCode", () => {
     expect(wrapper.find(".as-qr-code-secret").text()).toBe("JBSWY3DPEHPK3PXP");
   });
 });
+
+// WHY: the URI holds the secret of the second factor. It is in the picture, and as a text only
+// where the field shows it.
+it("neither the URI nor its secret is in an attribute", async () => {
+  const wrapper = mount(AsQrCode, {
+    props: baseProps({ model: { value: URI_WITH_SECRET }, value: URI_WITH_SECRET, size: 100 }),
+  });
+  await flushPromises();
+  await flushPromises();
+  expect(wrapper.find(".as-qr-code-secret").text()).toBe("JBSWY3DPEHPK3PXP");
+  await wrapper.setProps({ manualSecret: false } as object);
+  expect(wrapper.find(".as-qr-code-svg").exists()).toBe(true);
+  expect(wrapper.element.outerHTML).not.toContain("JBSWY3DPEHPK3PXP");
+  expect(wrapper.element.getAttributeNames()).toEqual(["class"]);
+});

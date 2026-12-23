@@ -3,6 +3,7 @@ import { createQrCode } from "@atscript/ui-core/aooth";
 import { computed, onScopeDispose } from "vue";
 import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { shellProps } from "../shell-props";
 
 const props = withDefaults(
   defineProps<
@@ -39,7 +40,7 @@ const { svg, secret, error } = qrCode;
 </script>
 
 <template>
-  <AsFieldShell v-bind="$props" field-class="as-qr-code" :error="error">
+  <AsFieldShell v-bind="shellProps($props)" field-class="as-qr-code" :error="error">
     <div v-if="uri" class="as-qr-code-stack">
       <div v-if="svg" class="as-qr-code-svg" v-html="svg" />
       <div v-if="manualSecret && secret" class="as-qr-code-secret">{{ secret }}</div>

@@ -123,6 +123,10 @@ Notes:
   label/description/error and, in the technical mode, the optional toggle —
   the shell reads `optionalMode` for that: given `optional` without it, it
   renders the business chrome.
+- When your component declares props besides the contract's (a `@ui.form.attr`
+  or `@ui.form.fn.attr` it reads), pass the shell the contract's props only:
+  Vue turns every other one into an attribute of the shell's root element,
+  where scripts and session recordings can read a password or a token.
 - The shell exposes the resolved `inputId` via the default slot scope — put it
   on your innermost control so the shell's `<label :for>` works.
 - `onBlur` is a prop (not an emit). Call it from your control's blur handler.
