@@ -13,6 +13,8 @@ import {
 
 test.describe.configure({ mode: "serial" });
 test.beforeAll(resetSeed);
+// Two products are deleted here; other files on this worker count them.
+test.afterAll(resetSeed);
 
 const MORE = ".as-row-actions-more";
 
