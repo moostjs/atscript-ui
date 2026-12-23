@@ -476,7 +476,7 @@ interface AsGrid {
 }
 ```
 
-The same object for the life of its component; with `rows` of its own, or made with the handle of a table with `rows`, for as long as the rows are the same ones. What it shows is read with these:
+The same object for the life of its component while `select` is the same; with `rows` of its own, or made with the handle of a table with `rows`, for as long as the rows are the same ones too. What it shows is read with these:
 
 | Hook                       | What it returns                                                                                                                                                                                                                               |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

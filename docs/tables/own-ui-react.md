@@ -173,7 +173,7 @@ function UserCards() {
 ## A table of your own
 
 `useAsTableGrid` is `<AsTable>` without its markup: selection, keyboard, the order and the width of the columns, the
-column for the row actions. It returns a **grid**, the same object at every render, or with `rows` for as long as they are the same ones. What the grid shows is read with
+column for the row actions. It returns a **grid**, the same object at every render while `select` is the same, or with `rows` for as long as they are the same ones too. What the grid shows is read with
 a hook for each part, in the component that shows it, so that a selected row does not render the header.
 
 ```tsx

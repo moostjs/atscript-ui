@@ -107,6 +107,10 @@ component renders at every change of it. The function may return a new object or
 `(state) => ({ dirty: state.isDirty, text: state.submitText })` renders when one of its values is another.
 `useTableState` and `useWfFormState` work the same way.
 
+Replace what you pass in, never edit it. A copy of an edited list of columns or filters is still seen as another
+one, but a row is known by its identity: an edited row is the same one, also in a new array. Write
+`rows.map((row) => (row.id === id ? { ...row, name } : row))`.
+
 ## When a component renders without end
 
 A component that passes something in and reads what comes of it can render again for each of its own renders,
