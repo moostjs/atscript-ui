@@ -11,9 +11,11 @@ export function createLinkCheck(options: UseWfFormOptions): () => void {
   return () => {
     if (!DEV || checked) return;
     checked = true;
-    const { initialToken: link, persistToken, persistTokenKey, onLinkUsed, name } = options;
-    if (persistToken !== "session" || !link) return;
+    const { persistToken, persistTokenKey, onLinkUsed, name, tokenTransport } = options;
     const { pathname, href, search } = window.location;
+    const inQuery = new URLSearchParams(search).get(options.tokenName ?? "wfs");
+    const link = options.initialToken ?? (tokenTransport === "query" ? inQuery : undefined);
+    if (persistToken !== "session" || !link) return;
     if (persistTokenKey === undefined && has(pathname, link)) {
       console.error(
         "[react-wf] `persistToken` saves the run under the path of the page, and the token of the " +
@@ -21,11 +23,10 @@ export function createLinkCheck(options: UseWfFormOptions): () => void {
           `yourself: \`persistTokenKey: "wf:${name}"\`.`,
       );
     }
-    const removed = new URLSearchParams(search).get(options.tokenName ?? "wfs") === link;
-    if (!onLinkUsed && !removed && has(href, link)) {
+    if (!onLinkUsed && has(href, link)) {
       console.error(
-        "[react-wf] `persistToken` keeps the token out of the address, but the one of the link " +
-          "stays there. Remove it with your router when the server has answered it: " +
+        "[react-wf] `persistToken` keeps the token out of the address, but your router has the " +
+          "one of the link there. Remove it with the router when the server has answered it: " +
           '`onLinkUsed: () => navigate("/invite", { replace: true })`.',
       );
     }

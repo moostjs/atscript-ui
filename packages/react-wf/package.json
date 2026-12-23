@@ -81,6 +81,7 @@
     "happy-dom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-router": "catalog:",
     "typescript": "catalog:",
     "unplugin-atscript": "catalog:",
     "vitest": "catalog:"

@@ -19,11 +19,11 @@ export interface UseWfFinishOptions {
    * Goes to the target of a redirect: `navigate={(url) => navigate(url)}` with the `navigate` of
    * your router. Left out, the browser loads the address.
    */
-  navigate?: (url: string) => void | Promise<void>;
+  navigate?: ((url: string) => void | Promise<void>) | undefined;
   /** An action runs: a redirect, a reload or a dismissal. */
-  onAction?: (action: WfActionRequest) => void;
+  onAction?: ((action: WfActionRequest) => void) | undefined;
   /** The user closed the screen. */
-  onDismiss?: () => void;
+  onDismiss?: (() => void) | undefined;
 }
 
 export interface UseWfFinishReturn {
@@ -60,6 +60,10 @@ export function useWfFinish({ payload, ...others }: UseWfFinishOptions): UseWfFi
       navigate: () => live.navigate,
       onAction: (action) => live.onAction?.(action),
       onDismiss: () => live.onDismiss?.(),
+      // Once the layout effects of all components have run: a parent's `useNavigate` of React
+      // Router goes nowhere before its own. Also when the screen is gone by then: it was the end
+      // of the run, and the server says where that leads.
+      defer: (run) => queueMicrotask(run),
     });
     const shown = computed(() => ({
       next: finish.next.value,
@@ -74,11 +78,13 @@ export function useWfFinish({ payload, ...others }: UseWfFinishOptions): UseWfFi
     return { ...finish, shown };
   };
   const finish = useUnit(create, { ...others, payload: useSame(payload) });
+  const shown = useTracked(finish.shown);
   const actionsRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => focusFirstButton(actionsRef.current), []);
+  // With the buttons of each payload: it may come later than the screen.
+  useLayoutEffect(() => focusFirstButton(actionsRef.current), [shown.next]);
   const { skipAuto, cancelAuto, triggerButton: trigger, onKeydown } = finish;
   return {
-    ...useTracked(finish.shown),
+    ...shown,
     skipAuto,
     cancelAuto,
     trigger,

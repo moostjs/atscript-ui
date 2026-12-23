@@ -183,6 +183,21 @@ describe("a link in the address, with `persistToken`", () => {
     expect(texts[1]).toContain("onLinkUsed");
   });
 
+  // WHY: the core takes `?wfs=` out of the address behind the router, which then brings it back.
+  it.each([
+    ["given as `initialToken`", { initialToken: "abc" }],
+    ["read from the address", { tokenTransport: "query" }],
+  ] as const)("a link in the query, %s: an error without `onLinkUsed`", async (_, how) => {
+    const said = errors();
+    history.replaceState(null, "", "/invite?wfs=abc");
+    const { requests, fetch } = server(step(LoginForm));
+    const options = { path: "/wf", name: "invite", persistToken: "session", fetch } as const;
+    await render(<Probe {...options} {...how} />);
+    expect(requests[0]!.body.wfs).toBe("abc");
+    expect(said).toHaveBeenCalledTimes(1);
+    expect(said.mock.calls[0]![0]).toContain("onLinkUsed");
+  });
+
   it("with both it drops the link once, and a reload resumes the run", async () => {
     const said = errors();
     history.replaceState(null, "", "/invite/abc");
