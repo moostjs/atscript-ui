@@ -1,10 +1,9 @@
-import { lazy, Suspense, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AsRef, type AsRefProps } from "@atscript/react-form/as-ref";
 import { useAsLocale } from "@atscript/react-form/locale";
+import { lazyPart } from "../internal/lazy-part";
 
-const Dialog = lazy(async () => ({
-  default: (await import("./as-value-help-dialog")).AsValueHelpDialog,
-}));
+const Dialog = lazyPart(async () => (await import("./as-value-help-dialog")).AsValueHelpDialog);
 
 export type AsRefPickerProps = Omit<AsRefProps, "renderTrailing" | "renderListEnd">;
 
@@ -41,23 +40,25 @@ export function AsRefPicker(props: AsRefPickerProps) {
             <span className="i-as-value-help" aria-hidden="true" />
           </button>
           {dialog && (
-            <Suspense>
-              <Dialog
-                info={valueHelp}
-                open={dialog.open}
-                onOpenChange={(open) => setDialog({ ...dialog, open })}
-                onPick={selectItem}
-                scope={scope}
-                search={dialog.search}
-                title={field}
-                clientFactory={clientFactory}
-                onCloseAutoFocus={(event) => {
-                  if (!focusInput.current) return;
-                  event.preventDefault();
-                  focusInput.current();
-                }}
-              />
-            </Suspense>
+            <Dialog
+              info={valueHelp}
+              onFailed={(error) => {
+                setDialog(undefined);
+                console.error(error);
+              }}
+              open={dialog.open}
+              onOpenChange={(open) => setDialog({ ...dialog, open })}
+              onPick={selectItem}
+              scope={scope}
+              search={dialog.search}
+              title={field}
+              clientFactory={clientFactory}
+              onCloseAutoFocus={(event) => {
+                if (!focusInput.current) return;
+                event.preventDefault();
+                focusInput.current();
+              }}
+            />
           )}
         </>
       )}

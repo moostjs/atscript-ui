@@ -4,7 +4,13 @@
 // The table
 export { useTable, useTableState, type TableModelProps, type UseTableOptions } from "./use-table";
 export { useTableContext } from "./context";
-export type { AsRow, AsTableHandle, AsTableModels, AsTableState } from "./table-handle";
+export type {
+  AsRow,
+  AsTableErrorKind,
+  AsTableHandle,
+  AsTableModels,
+  AsTableState,
+} from "./table-handle";
 
 // Its rows, header and columns
 export {

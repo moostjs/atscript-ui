@@ -25,7 +25,7 @@ import {
 } from "@atscript/ui-table";
 import type { SortControl } from "@atscript/ui";
 import type { FilterExpr } from "@uniqu/core";
-import type { QueryErrorKind, QuerySelection } from "@atscript/ui-core/table";
+import type { QuerySelection } from "@atscript/ui-core/table";
 import { useMaybeTableContext, useTableContext } from "./context";
 import { useModel } from "./model";
 import { nativeOf } from "./native-event";
@@ -33,6 +33,7 @@ import {
   coreOf,
   createTableHandle,
   type AsRow,
+  type AsTableErrorKind,
   type AsTableHandle,
   type AsTableState,
 } from "./table-handle";
@@ -174,8 +175,13 @@ export interface UseTableOptions extends CoreOptions, TableModelProps {
   urlQuery?: string;
   /** The table's part of the address changed. Turns the address sync on when it is there at the start. */
   onUrlQueryChange?: (query: string) => void;
-  /** A request for rows failed: each failure once, also of a block a window table loads. */
-  onError?: (error: Error, kind: QueryErrorKind) => void;
+  /**
+   * A request for rows failed: each failure once, also of a block a window table loads. With the
+   * kind `"dialog"`: the code of a dialog could not be loaded, so the dialog did not open. The next
+   * try asks for it again, but browsers keep the failure of a module: with a bundler that uses
+   * those, such as Vite, only loading the page anew helps.
+   */
+  onError?: (error: Error, kind: AsTableErrorKind) => void;
   /** A row was opened: a double click, or Enter. Without it the row's default action runs. */
   onMainAction?: (row: AsRow, index: number, event: TableEvent) => void;
   /** An action ran or was refused; one of the app (`processor: "custom"`) is run here. */
@@ -290,6 +296,12 @@ export function useTable(options: UseTableOptions): AsTableHandle {
     const onActionResolved: TableOptions["onActionResolved"] = (action, ids, result, event) =>
       handlers.current.onAction?.(action, ids, result, event && nativeOf(event));
 
+    const reportError = (error: Error, kind: AsTableErrorKind) => {
+      const { onError } = handlers.current;
+      if (onError) onError(error, kind);
+      else console.error(error);
+    };
+
     const { url, rows } = options;
     if (rows !== undefined) {
       const local = createLocalTable(
@@ -305,11 +317,8 @@ export function useTable(options: UseTableOptions): AsTableHandle {
         },
         env,
       );
-      return createTableHandle({
-        state: local.state,
-        unit: together(local, policies(local.state, live, handlers)),
-        client: () => undefined,
-      });
+      const unit = together(local, policies(local.state, live, handlers));
+      return createTableHandle({ state: local.state, unit, client: () => undefined }, reportError);
     }
     if (!url) throw new Error("[react-table] A table needs a `url`, or `rows` with `columns`.");
 
@@ -355,7 +364,8 @@ export function useTable(options: UseTableOptions): AsTableHandle {
       const urlQuery = computed(() => live.urlQuery) as Ref<string | undefined>;
       units.push(createUrlQuerySync(state, urlQuery, urlQueryReady));
     }
-    return createTableHandle({ state, unit: together(...units), client: remote.client });
+    const { client } = remote;
+    return createTableHandle({ state, unit: together(...units), client }, reportError);
   });
   return table;
 }

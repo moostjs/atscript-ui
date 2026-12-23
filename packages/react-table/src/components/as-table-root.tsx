@@ -2,10 +2,15 @@ import { useState, type ReactNode } from "react";
 import { Start, useLive } from "@atscript/react-form/reactivity";
 import { computed } from "@atscript/ui-core/reactivity";
 import { TableContext, type TableContextValue } from "../hooks/context";
-import { coreOf, type AsTableHandle, type AsTableState } from "../hooks/table-handle";
+import {
+  coreOf,
+  type AsTableCore,
+  type AsTableHandle,
+  type AsTableState,
+} from "../hooks/table-handle";
 import { CellLocaleScope, useCellLocaleRefs } from "../hooks/use-cell-locale";
 import { useTable, useTableState, type UseTableOptions } from "../hooks/use-table";
-import { TableDialogs } from "./internal/table-dialogs";
+import { TableDialogs, type LoadedDialog } from "./internal/table-dialogs";
 import type { AsTableMaps } from "./types";
 
 interface RootProps extends AsTableMaps {
@@ -25,8 +30,8 @@ export type AsTableRootProps = RootProps &
 
 /**
  * A table without any markup of its own: runs it while it is on the page, and hands it to the
- * components and hooks inside. Its dialogs (filter, settings, presets, confirmation, an action's
- * form) are loaded when they are first needed; `controls` replaces them or leaves them out.
+ * components and hooks inside. Its dialogs for filters, settings, presets and the form of an
+ * action are loaded when they are first needed; `controls` replaces them or leaves them out.
  *
  * ```tsx
  * <AsTableRoot url="/db/tables/products">
@@ -63,10 +68,23 @@ function Root(props: RootProps & { table: AsTableHandle }) {
       <CellLocaleScope locale={cellLocale}>
         <Start unit={unit} />
         {typeof children === "function" ? <WithState render={children} /> : children}
-        <TableDialogs />
+        <TableDialogs onFailed={(dialog, error) => closeFailed(coreOf(table), dialog, error)} />
       </CellLocaleScope>
     </TableContext>
   );
+}
+
+/** Closes a dialog that could not be loaded, and tells why. */
+function closeFailed(core: AsTableCore, dialog: LoadedDialog, error: Error): void {
+  const { state } = core;
+  if (dialog === "filter") state.filterDialogColumn.value = null;
+  else if (dialog === "config") state.configDialogOpen.value = false;
+  else if (dialog === "preset") state.preset.dialogOpen.value = false;
+  else {
+    state.dismissActionForm();
+    state.releaseActionForm();
+  }
+  core.reportError(error, "dialog");
 }
 
 function WithState({ render }: { render: (state: AsTableState) => ReactNode }) {

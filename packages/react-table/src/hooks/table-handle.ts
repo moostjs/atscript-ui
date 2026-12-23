@@ -1,6 +1,11 @@
 import type { ClientLike } from "@atscript/db-client";
 import { DEV } from "@atscript/ui";
-import type { PresetSurface, ReactiveTableState, TableActionsState } from "@atscript/ui-core/table";
+import type {
+  PresetSurface,
+  QueryErrorKind,
+  ReactiveTableState,
+  TableActionsState,
+} from "@atscript/ui-core/table";
 import type { Unit } from "@atscript/ui-core/reactivity";
 import { functionsOf, plainView, setModels, type FunctionsOf, type Plain } from "./plain";
 
@@ -61,6 +66,9 @@ export interface AsTableHandle extends Omit<FunctionsOf<ReactiveTableState>, "cl
   readonly [CORE]: AsTableCore;
 }
 
+/** What failed: a request for rows, or `"dialog"`, the loading of a dialog's code. */
+export type AsTableErrorKind = QueryErrorKind | "dialog";
+
 const CORE = Symbol("react-table.core");
 
 /** What the hooks of a table use, and the app does not get. */
@@ -71,6 +79,8 @@ export interface AsTableCore {
   unit: Unit;
   /** None before the first start. */
   client: () => ClientLike | undefined;
+  /** Tells the app; without its `onError`, the console. */
+  reportError: (error: Error, kind: AsTableErrorKind) => void;
   /** {@link AsTableHandle.getState}: each property reads the table when it is read. */
   view: AsTableState;
 }
@@ -81,6 +91,7 @@ let lastId = 0;
 
 export function createTableHandle(
   core: Pick<AsTableCore, "state" | "unit" | "client">,
+  reportError: AsTableCore["reportError"] = (error) => console.error(error),
 ): AsTableHandle {
   const { state, unit } = core;
   const view = Object.defineProperties(
@@ -100,6 +111,7 @@ export function createTableHandle(
     preset: functionsOf(state.preset),
     [CORE]: {
       ...core,
+      reportError,
       id: ++lastId,
       view,
       unit: {
