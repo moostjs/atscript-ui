@@ -2,8 +2,8 @@
 
 Opt-in dirty tracking + `@atscript/db` patch building for `<AsForm>`: enable
 `track-changes`, gate Save on `isDirty`, feed `getPatch()` to
-`table.updateOne()`, `rebase()` after a save (a versioned type: re-read the row
-and `rebaseOnto()` it). `rebaseOnto()` (3-way merge) folds
+`table.updateOne()`, `rebase(sent)` after a save, then re-read the row and
+`rebaseOnto()` it. `rebaseOnto()` (3-way merge) folds
 fresh server data into a form with unsaved edits. Revert-aware; `$cas` OCC
 auto-lifts from `@db.column.version`.
 
@@ -22,13 +22,14 @@ auto-lifts from `@db.column.version`.
 Turn it on with the boolean `track-changes` prop (composable form:
 `useAsForm({ trackChanges: () => true })`). OFF by default = zero overhead. Gate
 a Save button on `isDirty` in `#form.footer`, hand `getPatch()` to your table
-client, and `rebase()` after the write so the form goes clean again — no remount.
-On a versioned type re-read the saved row and `rebaseOnto({ value: fresh })`
-instead (invariant 11).
+client, and after the write `rebase(sent)` with a copy of the container made when
+the save began: the form goes clean again without a remount, and what the user
+typed meanwhile stays an edit (invariant 11).
 
 ```vue
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { deepClone } from "@atscript/ui";
 import {
   AsForm,
   createAsFormDef,
@@ -54,18 +55,28 @@ watch(
   { immediate: true },
 );
 
+const saving = ref(false);
 async function onSave() {
-  const patch = asForm.value!.getPatch(); // @atscript/db patch — only changed fields
+  const form = asForm.value!;
+  const patch = form.getPatch(); // @atscript/db patch — only changed fields
   if (Object.keys(patch).length === 0) return; // nothing to do
-  await table.updateOne({ id: props.id, ...patch });
-  asForm.value!.rebase(); // form is clean again (versioned type: see invariant 11)
+  const sent = deepClone(formData); // the container, as this request sends it
+  saving.value = true;
+  try {
+    await table.updateOne({ id: props.id, ...patch });
+    form.rebase(sent); // what was typed since `sent` stays an edit
+    // versioned type / server-set fields: re-read and fold in
+    form.rebaseOnto({ value: await table.one(props.id) });
+  } finally {
+    saving.value = false;
+  }
 }
 </script>
 
 <template>
   <AsForm ref="asForm" :def="def" :form-data="formData" :types="types" track-changes hide-submit>
     <template #form.footer="{ isDirty }">
-      <button type="button" :disabled="!isDirty" @click="onSave">Save</button>
+      <button type="button" :disabled="!isDirty || saving" @click="onSave">Save</button>
     </template>
   </AsForm>
 </template>
@@ -86,7 +97,7 @@ control lives:
 | Descendant composable                | `const { isDirty, getPatch } = useAsFormPatch()`      | Save button is nested UNDER `<AsForm>` (toolbar/dialog). |
 | Parent template ref (`defineExpose`) | `asForm.value.getPatch()` / `.rebase()` / `.revert()` | A parent owns `<AsForm>` and drives it from outside.     |
 
-`useAsFormPatch()` also exposes `rebase()`; `isDirty`/`changes` arrive as
+`useAsFormPatch()` also exposes `rebase(sent?)`; `isDirty`/`changes` arrive as
 `ComputedRef`s there (plain values in slot props / on the instance).
 
 ## Per-field dirty
@@ -224,7 +235,7 @@ isPathDirty(changes, "address.city");
 | 8   | **Absolute values only — never `$inc`/`$dec`/`$mul`.** A value diff sees `5 → 6`, not the intent "add one". The patch emits the absolute result. Set atomic field ops on the patch yourself if you need them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 9   | **`$cas` OCC lifts automatically** when ALL hold: the type has a `@db.column.version` field, `opts.cas !== false` (default `true`), AND the baseline version is a populated integer. Result carries `$cas: { [versionColumn]: baselineVersion }`. Opt out per call with `getPatch({ cas: false })`. A `null`/missing/non-integer version → no `$cas` (proceeds last-write-wins; make sure your load query selects the version column). A `@db.column.version.token` field (a store-issued string, e.g. an entity tag) lifts its non-empty baseline string; on it a patch of navigation fields only carries NO `$cas` (the server refuses that).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 10  | **The version column is NEVER emitted as a SET.** It is server-managed (a direct write is rejected by `@atscript/db`); it only ever round-trips through `$cas`. Excluded from the field diff regardless of `opts.cas`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| 11  | **`rebase()` after a successful save; `reset()` re-baselines too.** `rebase()` makes current data the new baseline → form clean (`isDirty === false`) without a remount, next edit diffs the just-saved state. On a VERSIONED type (integer `@db.column.version` or a version token) the write returns no new version: `rebase()` keeps the loaded one and the next save is a 409 — re-read the saved row and `rebaseOnto({ value: fresh })` instead (the saved edits drop out clean, the baseline carries the new version; [canonical-example.md](canonical-example.md)). `reset()` also re-baselines — onto the form with its fields EMPTIED (edit forms too, not back to the loaded row; [forms.md](forms.md#reset--clearerrors--seterrors)): clean, fields emptied, version column kept (`$cas` still the stored version). "Discard changes" = `revert()`: fields back to the baseline (loaded row / last `rebase` / `rebaseOnto`) with `reset()`'s remount + error clearing, but no `resetValue`s, no re-baseline → clean; no-op without tracking.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 11  | **Save: `sent = deepClone(formData)` → write → `rebase(sent)` → `rebaseOnto({ value: fresh })`.** `rebase(sent)` makes the copy the baseline and leaves the live data alone (no remount), so whatever was typed during the save stays an edit — also a value typed back to the one BEFORE the save, which `rebaseOnto` alone takes for untouched and overwrites. Then re-read and fold in: on a VERSIONED type (integer `@db.column.version` or a version token) the write returns no new version, so without it the next save is a 409; elsewhere it brings server-set fields and normalized text, and may be left out. Copy the CONTAINER, not the `@submit` payload (normalized, without server-owned fields). One save at a time (ignore a submit while one runs); a failed save calls neither. `rebase()` without argument = current data: only when nothing can be typed during the save (`:loading="saving"`, no request), else that text counts as saved. An event counts as no argument; any other argument (bare row, a response via `.then(rebase)`) leaves the baseline as is + dev `console.error`. [canonical-example.md](canonical-example.md). `reset()` also re-baselines — onto the form with its fields EMPTIED (edit forms too, not back to the loaded row; [forms.md](forms.md#reset--clearerrors--seterrors)): clean, fields emptied, version column kept (`$cas` still the stored version). "Discard changes" = `revert()`: fields back to the baseline (loaded row / last `rebase` / `rebaseOnto`) with `reset()`'s remount + error clearing, but no `resetValue`s, no re-baseline → clean; no-op without tracking.                                                                                                                                                                                                                            |
 | 12  | **Baseline is captured once real data is available.** With an async `:form-data` ref the tracker waits for `formData.value` to resolve to real data, so a fetch-then-fill edit page baselines the LOADED row, not the empty placeholder.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 13  | **A CLEAN container swap re-baselines.** Replacing `formData.value` by identity while `isDirty === false` re-captures the baseline onto the new value — so a form mounted over `createAsFormDef`'s seeded defaults and filled later is NOT born dirty, and no `v-if` gate is needed. A swap on a DIRTY form keeps the old baseline (the unsaved edits would be lost silently): call `rebase()` to discard them or `rebaseOnto()` to keep them on top of the new row. Any swap landing another union variant remounts the fields (the variant is read from the data, so a just-switched variant failing validation reads as the first).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 14  | **`@db.json` / `@db.encrypted` arrays are sent WHOLE.** A `@db.json` or `@db.encrypted` field is one stored value and takes no array ops: a changed `@db.json` or `@db.encrypted` array is a plain array in the patch (`null` when cleared); an array inside a `@db.json` object, or inside an inlined non-`merge` object, rides with its whole sub-object. Arrays in a plain `merge` object keep their ops. A form field declared by reference (`tags: Article.tags`) does NOT inherit `@db.json` / `@db.encrypted` / `@db.patch.strategy`: restate them on the form field, or its patch shape differs from what the table expects. The compiler warns (outside a `@db.table`/`@db.view`) when the field misses `@db.json`/`@db.encrypted` on an array or `@db.patch.strategy "merge"` its target carries; on a type embedded in a table (restating would change that table's storage) declare the field type directly instead. Don't post-process ops out of the patch.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -237,8 +248,9 @@ edits — baseline becomes `upstream`, the local diff is reapplied on top, so
 untouched fields adopt the server's new values while the user's edits survive.
 Use for out-of-band server writes to a bound field, post-save reloads that pick
 up server-computed fields while other sections are dirty, and
-concurrent/collaborative edits. NOT the same as `rebase()` (re-baselines to
-CURRENT post-save data) or a hard reset (replaces `formData`, drops edits).
+concurrent/collaborative edits. NOT the same as `rebase(sent?)` (moves the
+baseline only; after your own save it comes FIRST, invariant 11) or a hard reset
+(replaces `formData`, drops edits).
 
 `rebaseOnto` is a METHOD on the `AsFormPatchHandle` — reach it via
 `useAsFormPatch()` (descendant) or the `<AsForm>` template ref (`defineExpose`).
@@ -261,7 +273,7 @@ other changed something inside it). `reapplied` = the surviving local diff = wha
 
 | #   | Invariant                                                                                                                                                                                                                                                                            |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | **`upstream` is the WRAPPED container.** Pass `{ value: domainData }` (same shape as `:form-data` / what a table client's `one()` returns), not the bare domain object.                                                                                                              |
+| 1   | **`upstream` is the WRAPPED container.** Pass `{ value: domainData }` (same shape as `:form-data`), not the bare row a table client's `one()` returns.                                                                                                                               |
 | 2   | **Conflict policy = `opts.conflict`.** `'ours'` (default) keeps the local edit; `'theirs'` takes upstream's value and drops the local edit. EITHER way the path is recorded in `conflicts`. Changed on only ONE side never conflicts (local-only reapplies; upstream-only flows in). |
 | 3   | **Same value on both sides is NOT a conflict.** Revert-aware: if local and upstream landed the identical value it drops out clean (no entry in `conflicts`, `next` already holds it). A `decimal` / `long` by value: local `"36.00"` = re-read `"36"`.                               |
 | 4   | **Keyed arrays merge WHOLE-ARRAY.** If both sides touch the same array it is ONE whole-array conflict resolved by `opts.conflict` — no per-element 3-way merge.                                                                                                                      |
@@ -274,8 +286,8 @@ other changed something inside it). `reapplied` = the surviving local diff = wha
 | 11  | **Single reactive write.** The bound `:form-data` container identity is preserved (one mutation, one watch pass); the new baseline is a deep clone of `upstream`, so the next `getPatch()` carries exactly the surviving local diff.                                                 |
 
 ```ts
-const fresh = await client.one(id); // wrapped { value }
-const { conflicts } = asForm.value.rebaseOnto(fresh, { conflict: "ours" });
+const fresh = await client.one(id);
+const { conflicts } = asForm.value.rebaseOnto({ value: fresh }, { conflict: "ours" });
 if (conflicts.length)
   notify("Some fields changed on the server", "Kept your edits to: " + conflicts.join(", "));
 ```

@@ -43,7 +43,9 @@ export default function Page() {
   function save() {
     const patch = form.getPatch();
     if (Object.keys(patch).length === 0) return;
-    // An app sends it here: `await table.updateOne(id, patch)`.
+    // An app sends it here, with `const sent = form.getState().data` from before the request, and
+    // after it calls `form.rebase(sent)` and `form.rebaseOnto({ value: fresh })` with the row read
+    // again: what was typed meanwhile stays an edit, and the next save has the new version.
     setSaved(patch);
     form.rebase();
   }

@@ -64,6 +64,7 @@ Three things the rest of the page depends on:
 ```vue
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { deepClone } from "@atscript/ui";
 import { ClientError, VersionMismatchError, type Client } from "@atscript/db-client";
 import {
   AsForm,
@@ -75,7 +76,7 @@ import { ServiceTicket } from "../forms/ServiceTicket.as";
 import TicketPriority from "./TicketPriority.vue";
 
 const props = defineProps<{
-  /** Primary key of the row being edited. */
+  /** Primary key of the row being edited. Mount with `:key="id"`: a form for each row. */
   id: number;
   /** `new Client<typeof ServiceTicket>('/api/tickets')` in an app. */
   client: Client<typeof ServiceTicket>;
@@ -118,27 +119,40 @@ watch(() => props.id, load, { immediate: true });
 // instead: `getPatch()` is the minimal diff against the loaded row, and it
 // carries `$cas: { version }` because the type has a `@db.column.version`
 // column. Nothing changed ⇒ `{}` ⇒ no request at all.
+//
+// The form stays open during the save, and the user may go on typing. One save
+// at a time: the next patch is made against what this one has stored.
+let saving = false;
 async function onSubmit(): Promise<void> {
-  const patch = asForm.value!.getPatch();
+  if (saving) return;
+  const form = asForm.value!;
+  const patch = form.getPatch();
   if (Object.keys(patch).length === 0) {
     notice.value = "No changes";
     return;
   }
   serverErrors.value = {};
   notice.value = "";
+  // The form's data as this request sends it.
+  const sent = deepClone(formData);
+  saving = true;
   try {
     // `getPatch()` is a runtime diff (`Record<string, unknown>`), so the client's
     // typed write signature needs a cast at this boundary.
     await props.client.update({ id: props.id, ...patch } as never);
-    // Saved. The write returns no new version, so re-read the row and fold it
-    // in: the stored row (with its new version) becomes the baseline, the saved
-    // edits drop out clean, and the next patch carries the new `$cas`. A plain
-    // `rebase()` would keep the old version, and the next save would be a 409.
+    // Saved: what was sent is the new baseline, and what was typed since is an
+    // unsaved edit, also a value typed back to what it was before the save.
+    form.rebase(sent);
+    // The write returns no new version, so re-read the row and fold it in: the
+    // next patch then carries the new `$cas`. Without it, the next save would be
+    // a 409.
     const fresh = await props.client.one({ id: props.id });
-    if (fresh) asForm.value!.rebaseOnto({ value: fresh });
+    if (fresh) form.rebaseOnto({ value: fresh });
     notice.value = "Saved";
   } catch (e) {
     await onSubmitFailed(e);
+  } finally {
+    saving = false;
   }
 }
 
@@ -275,12 +289,21 @@ never called. That's the whole reason to submit a patch rather than the
 
 One edited field produces `{ subject: "…", $cas: { version: 3 } }` — no other
 field, and never `version` as a normal column (it is server-managed). After the
-write, the example re-reads the row and folds it in with `rebaseOnto()`: the
-form is clean again without a remount, so an immediate second submit sends
-nothing, and the next edit's `$cas` carries the version the save wrote. A plain
-`rebase()` keeps the loaded version (the write returns none), so the next save
-would be answered as a version mismatch; see
-[Change tracking](/forms/change-tracking#folding-in-fresh-server-data-rebaseonto).
+write, `rebase(sent)` makes what was sent the baseline, and the re-read row is
+folded in with `rebaseOnto()`: the form is clean again without a remount, so an
+immediate second submit sends nothing, and the next edit's `$cas` carries the
+version the save wrote. Without the re-read the baseline keeps the loaded
+version (the write returns none), and the next save would be answered as a
+version mismatch.
+
+### What is typed during a save is kept
+
+The form stays open while the request runs. `sent` is a copy of the form's data
+from the moment of the submit, so everything typed since is an unsaved edit that
+the next save sends — also a subject typed back to the one from before the save.
+A submit during a save does nothing: the form is still dirty afterwards, and the
+user saves again. See
+[After a successful save](/forms/change-tracking#after-a-successful-save-rebase).
 
 ### Version mismatch is recoverable
 

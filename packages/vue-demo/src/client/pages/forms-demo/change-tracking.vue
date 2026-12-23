@@ -63,10 +63,11 @@ function onSave() {
   // In a real app: await table.updateOne(id, patch). Here we just echo it…
   lastSaved.value = patch;
   console.log("ChangeTrackingOrder save patch:", patch);
-  // …then re-baseline so the form goes clean again without a remount. A real
-  // save of this versioned row re-reads it and calls `rebaseOnto({ value: fresh })`
-  // instead: the write returns no new version, so `rebase()` would keep the old
-  // one and the next save would be a 409.
+  // …then re-baseline so the form goes clean again without a remount. Nothing
+  // can be typed in between here. A real save takes `sent = deepClone(formData)`
+  // before the request, and after it calls `rebase(sent)` and, with the re-read
+  // row, `rebaseOnto({ value: fresh })`: what was typed meanwhile stays an edit,
+  // and the next save has the new version.
   asForm.value?.rebase();
 }
 
