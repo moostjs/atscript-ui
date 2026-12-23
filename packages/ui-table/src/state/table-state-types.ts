@@ -110,20 +110,17 @@ export interface QueryOptions {
 }
 
 /**
- * Methods that any table state implementation must provide.
- *
- * The table is model-driven: these mutators are thin wrappers that each touch
- * exactly one entity (`filterFields` OR `filters`, never both). Side effects
- * like pagination reset or re-query happen in watchers on the root state arrays,
- * not inside the mutators — so any writer (dialog, external v-model, custom
- * toolbar) gets identical behaviour.
+ * What changes a table. Each method that changes something touches one part alone
+ * (`filterFields` OR `filters`, never both). The table reacts to the change itself — it goes
+ * back to page 1, asks for the rows — whoever made it: a method, a dialog or the
+ * app, which writes the same state.
  */
 export interface TableStateMethods {
   /**
    * Microtask-coalesced refresh. Synchronously sets `querying = true` so
    * consumers see the loading state immediately, then schedules the actual
-   * fetch on the next microtask. Multiple `query()` calls and watcher-driven
-   * scheduleQuery calls in the same synchronous block coalesce into one
+   * fetch on the next microtask. Several calls, and changes of the table made
+   * with them in the same synchronous block, make one
    * fetch. The query reads the live filters and search term, so it also
    * drops a pending debounced filter / search query. Use this from dialogs /
    * mutators where you don't need to await.

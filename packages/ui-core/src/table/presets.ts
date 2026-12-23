@@ -35,7 +35,7 @@ import {
 } from "../reactivity";
 
 export interface UsePresetsOptions {
-  /** App namespace; defaults to `inject(AS_PRESETS_APP)`. */
+  /** The name of the app the presets belong to. Default: the one the app provides. */
   app?: string;
   /** Per-table identifier. Required. */
   tableKey: string;
@@ -43,9 +43,9 @@ export interface UsePresetsOptions {
   url: string;
   /** Custom client factory (auth-configured). */
   clientFactory?: ClientFactory;
-  /** Consumer-defined synthetic presets (`sys:*` namespace). */
+  /** Presets the app itself brings along (`sys:*`); they are not stored. */
   systemPresets?: SystemPresetInput[];
-  /** Auto-load on setup. Default `true`. */
+  /** Loads the presets at once. Default `true`; else call `reload()`. */
   autoLoad?: boolean;
 }
 
@@ -111,9 +111,9 @@ export interface UsePresetsReturn {
   batch<T>(fn: () => Promise<T>): Promise<T>;
 
   /**
-   * Overwrite the active preset's content. The caller supplies the
-   * snapshot — the table-state composable uses `state.captureSnapshot()`
-   * here. Throws when the active preset is a system preset (never saveable).
+   * Overwrite the active preset's content with `snapshot`, for example what
+   * `captureSnapshot()` of a table returns. Throws when the active preset is a
+   * system preset (never saveable).
    */
   savePreset(snapshot: PresetSnapshot): Promise<void>;
 

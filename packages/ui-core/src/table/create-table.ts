@@ -48,41 +48,39 @@ export interface TableOptions {
    * Selection write policy applied on every results-replacement.
    * - `"clear"` — drop everything on refresh.
    * - `"trim"` (default) — keep the subset of PKs that still exist in the new results.
-   * - `"persist"` — never write to `selectedRows`; full consumer ownership.
+   * - `"persist"` — the table never writes to `selectedRows`: the app does.
    */
   selectionPersistence?: SelectionPersistence;
-  /** External ref for filter field names (from defineModel). */
+  /** Ref of the app for the filter field names. */
   filterFields?: Ref<string[]>;
-  /** External ref for visible column names (from defineModel). */
+  /** Ref of the app for the names of the visible columns. */
   columnNames?: Ref<string[]>;
-  /** External ref for per-column widths (from defineModel). */
+  /** Ref of the app for the width of each column. */
   columnWidths?: Ref<ColumnWidthsMap>;
-  /** External ref for sorters (from defineModel). */
+  /** Ref of the app for the sorters. */
   sorters?: Ref<SortControl[]>;
-  /** External ref for the applied field filters. */
+  /** Ref of the app for the applied field filters. */
   filters?: Ref<FieldFilters>;
-  /** External ref for the search text. */
+  /** Ref of the app for the search text. */
   searchTerm?: Ref<string>;
-  /** External ref for the page and its size; the size wins over `limit`. */
+  /** Ref of the app for the page and its size; the size wins over `limit`. */
   pagination?: Ref<PaginationControl>;
   /**
    * Opt-in for relevance-ranked backends: while true AND a search term is
    * active, user sorters are omitted from the query (`forceSorters` still
-   * apply). Pass a boolean to set the configured default, or a `Ref` (from
-   * `defineModel`) to also v-model the runtime flag — the ref's initial
-   * value is the default the flag resets to on each new search session.
+   * apply). A boolean is the default; a `Ref` also shows and sets the flag
+   * while the table runs, and its first value is the default. Each new search
+   * starts with the default.
    * Default `false`.
    */
   ignoreSortersWhenSearched?: boolean | Ref<boolean>;
   /**
-   * External ref for selected rows (from `defineModel`/v-model or any external
-   * source). Identity is preserved — the framework reads from and writes to
-   * this ref directly.
+   * Ref of the app for the selected rows. The table reads and writes this very
+   * ref.
    */
   selectedRows?: Ref<unknown[]>;
   /**
-   * External ref for the "every row matching the query" selection
-   * (`v-model:query-selection`).
+   * Ref of the app for the "every row matching the query" selection.
    */
   querySelection?: Ref<QuerySelection | null>;
   /**
@@ -129,7 +127,7 @@ export interface TableOptions {
   blockQuery?: boolean | (() => boolean);
   /** Page-alignment unit for `loadRange` and the `queryNext` extension. */
   blockSize?: number;
-  /** Debounce window for the topIndex/viewportRowCount watcher. */
+  /** How long, in ms, a window table rests after a jump (a dragged scrollbar) before it asks for the rows there. */
   dragReleaseDebounceMs?: number;
   /** Factory to create a client from a URL. Only honored on the first `useTable`/`resolveValueHelp` call per URL — subsequent callers reuse the cached client. */
   clientFactory?: ClientFactory;
@@ -161,8 +159,8 @@ export interface TableOptions {
   ) => void;
   /**
    * Gate the initial `scheduleQuery("initial")` until this ref is `true`.
-   * `<AsTableRoot>` sets it `false` while it hydrates from `v-model:urlQuery`
-   * so the first fetch composes URL + defaults into one request. Omit when
+   * `<AsTableRoot>` keeps it `false` until it has read `urlQuery`, so that the
+   * first request has both the address and the defaults. Omit when
    * not using the URL bridge — the gate stays implicitly open.
    */
   urlQueryReady?: Ref<boolean>;
@@ -173,7 +171,7 @@ export interface TableOptions {
   onUrlQueryChange?: (urlString: string) => void;
   /**
    * Per-aspect opt-in/out for the URL bridge — gate filters / sorters /
-   * search / pagination independently. Static; captured once at setup.
+   * search / pagination independently. Read once.
    * Default (omitted): full sync.
    */
   urlQuerySync?: UrlQuerySync;
@@ -197,7 +195,7 @@ export interface TableOptions {
 
   /**
    * Client-owned columns merged into the server's column list — see
-   * {@link DisplayColumnDef}. Captured once at setup.
+   * {@link DisplayColumnDef}. Read once.
    */
   displayColumns?: readonly DisplayColumnDef[];
 }

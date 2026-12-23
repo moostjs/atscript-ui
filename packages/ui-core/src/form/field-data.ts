@@ -48,7 +48,7 @@ export interface UseAsDataReturn {
     options?: readonly TFormEntryOptions[],
   ) => string;
   /**
-   * The form's optional mode — `<AsForm optional-mode>` (`useAsForm({ optionalMode })`),
+   * The form's optional mode — `optionalMode` of `<AsForm>` or `useAsForm` —
    * `undefined` for the app-wide default — for a field you render without
    * `AsField`: `resolveOptionalMode(field, optionalMode.value)`. With
    * {@link edit}, what `emptiedValue` and `isFieldRequired` take. Outside a

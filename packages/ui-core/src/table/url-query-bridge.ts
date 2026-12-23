@@ -26,7 +26,7 @@ export interface TableUrlQueryRoute {
  */
 export interface TableUrlQueryRouter {
   replace(to: { query: UrlQueryRecord }): unknown;
-  /** Required only for `mode: "push"` (checked at setup). */
+  /** Required only for `mode: "push"` (checked once, at the start). */
   push?(to: { query: UrlQueryRecord }): unknown;
 }
 

@@ -27,8 +27,8 @@ export interface SystemPresetInput {
 }
 
 /**
- * Resolve the consumer's `:system-presets` prop into the canonical render
- * order: Standard at index 0 (consumer override or default empty fallback),
+ * The `systemPresets` of a table in the order they are shown: Standard at
+ * index 0 (the app's own one, else an empty one),
  * named system presets in array order. Duplicate ids are dropped with a
  * console.warn (first wins).
  */

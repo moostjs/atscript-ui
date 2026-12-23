@@ -64,7 +64,7 @@ export interface MetaEntryOptions {
    */
   metaKey?: string;
   /**
-   * The app's UI texts (default: the active ones, see `setUiLocale`; the Vue
+   * The app's UI texts (default: the active ones, see `setUiLocale`; our
    * components pass their app's). Their current locale picks the entry and is
    * passed to the {@link ClientFactory} as `locale`; the texts `/meta` serves
    * for it (`type.$i18n`) are merged into them. Pass them on a server render,

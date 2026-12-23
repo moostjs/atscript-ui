@@ -52,9 +52,9 @@ export function evaluatePasswordPolicies(
 
 /**
  * The validation rule of a consent group — what `AsConsentArray` validates
- * with: `true` when the value holds the id of every required
- * consent, else the first missing one's `required` message. Pass it in
- * `useAsField({ rules })`; `consents` may be a ref or a getter.
+ * with: `true` when the value holds the id of every required consent, else the
+ * first missing one's `required` message. For the `rules` of a field of your
+ * own. Give a function for consents that change, or that arrive later.
  */
 export function consentRule(
   consents: MaybeRefOrGetter<readonly AsConsentArrayItem[] | undefined>,

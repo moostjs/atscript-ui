@@ -1,20 +1,14 @@
 import { ref, toValue, type MaybeRefOrGetter, type Ref } from "../reactivity";
 
 /**
- * Reactive open/closed registry for collapsible object sections rendered
- * by `AsObject`. One per form, so the entire form shares it; consumers (page
- * chrome, devtools, dialogs) read it from the context to drive Expand-all /
- * Collapse-all UI without prop drilling.
- *
- * **Default state is closed** (see `defaultOpen` of
- * {@link createNestedSectionsStore}). IDs otherwise only enter `open` when explicitly
- * expanded (user click, native `<details>` toggle, programmatic
- * `setOpen` / `expandAll`). The native `<details>` toggle event syncs
- * back via `setOpen(id, open)` (idempotent, so browser find-in-page
- * auto-opens don't fight the store).
+ * Which sections of a form are open, each by the path of its field. A form has one of its own; a
+ * page that makes it can open and close them all, also those of several forms. Sections start
+ * closed, but for `defaultOpen`.
  */
 export interface AsNestedSectionsStore {
+  /** The paths of the open sections. */
   open: Ref<Set<string>>;
+  /** Tells of a section that is on the page: `expandAll` opens those. */
   register: (id: string) => void;
   unregister: (id: string) => void;
   toggle: (id: string) => void;
@@ -22,6 +16,7 @@ export interface AsNestedSectionsStore {
   isOpen: (id: string) => boolean;
   expandAll: () => void;
   collapseAll: () => void;
+  /** Whether every section on the page is open. */
   allOpen: () => boolean;
 }
 

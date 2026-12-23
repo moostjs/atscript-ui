@@ -18,8 +18,8 @@ const PEEK = { peek: true };
  * with its text, as the cells show it (the query keeps the code).
  * `opts.draft`: the chips of conditions still being edited (the filter
  * dialog's) use only the texts already known (`valueText`'s `peek`), so typing
- * asks the dictionary nothing. Reads reactive sources, so call the returned
- * functions inside `computed` / templates.
+ * asks the dictionary nothing. A dictionary's text may arrive later, so call the
+ * returned functions while rendering.
  */
 export function createConditionFormat(state: ReactiveTableState, opts: { draft?: boolean } = {}) {
   const textOptions = opts.draft

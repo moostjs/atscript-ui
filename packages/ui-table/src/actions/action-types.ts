@@ -7,17 +7,21 @@ export const REMOVE_PROCESSOR = "__remove";
  * Action descriptor used everywhere in the table. Widens `processor` to admit
  * the UI-side `__remove` sentinel without leaking into db-client.
  */
-export type TTableActionInfo = Omit<TDbActionInfo, "processor"> & {
+export type TTableActionInfo = Omit<TDbActionInfo, "processor" | "disabled"> & {
   processor: TDbActionProcessor | typeof REMOVE_PROCESSOR;
+  /**
+   * NOT whether the action is disabled: the source text of the server's rule, there for every row
+   * of an action that has one. Test {@link disabledReason} for a button of your own.
+   */
+  disabled?: TDbActionInfo["disabled"];
   /**
    * Set when the action is shown DISABLED for the targeted row(s): the
    * reason the server's `disabled` predicate returned (row
    * `$disabledReasons`), or a client-only action's `enabled(row)` string.
    * Built-in surfaces render it greyed with `aria-disabled` and the reason,
    * and never trigger it; an app's own button or menu item should render
-   * the reason too. Not to be confused with `TDbActionInfo.disabled` — the
-   * server predicate's source. Only on the gated copies a surface renders,
-   * never on `state.actions.*`.
+   * the reason too: `aria-disabled={!!action.disabledReason}`. Only on the
+   * gated copies a surface renders, never on `state.actions.*`.
    */
   disabledReason?: string;
 };
