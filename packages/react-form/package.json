@@ -338,7 +338,7 @@
     "@atscript/ui": "workspace:^",
     "@atscript/ui-core": "workspace:^",
     "radix-ui": "catalog:",
-    "vue": "catalog:"
+    "vue": "catalog:react"
   },
   "devDependencies": {
     "@atscript/core": "catalog:",
