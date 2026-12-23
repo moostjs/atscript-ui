@@ -45,6 +45,7 @@ import {
 import { useCellLocaleRefs } from "./use-cell-locale";
 import { useLatest } from "./use-latest";
 import { usePresetsApp } from "./presets-app";
+import { sameQuery } from "./same-query";
 
 type TableEvent = KeyboardEvent | MouseEvent;
 
@@ -301,7 +302,7 @@ export function useTable(options: UseTableOptions): AsTableHandle {
     syncsUrl ? (options.urlQuery ?? "") : undefined,
     () => "",
     options.onUrlQueryChange,
-    Object.is,
+    sameQuery,
   );
 
   const [made] = useState(() => {

@@ -7,7 +7,8 @@ import {
 } from "@atscript/ui-core/table";
 import { computed, shallowRef } from "@atscript/ui-core/reactivity";
 import { parseSearch, stringifySearch, type UrlQueryRecord } from "@atscript/ui-table";
-import { createEchoes } from "./echoes";
+import { createEchoes, ECHO_MS } from "./echoes";
+import { sameQuery } from "./same-query";
 import { useLatest } from "./use-latest";
 
 export interface UseTableUrlQueryOptions extends OrUndefined<UrlQueryBridgeOptions> {}
@@ -53,9 +54,20 @@ export function useTableUrlQuery(
   const { search } = adapter;
   const latest = useLatest({ adapter, options });
   const [bridge] = useState(() => createBridge(search, latest));
+  useLayoutEffect(() => bridge.join(), [bridge]);
   useLayoutEffect(() => bridge.follow(search), [bridge, search]);
   return { urlQuery: useTracked(bridge.urlQuery), onUrlQueryChange: bridge.write };
 }
+
+/** A hook on the page, for the others. */
+interface OtherTable {
+  /** The address as the app's router has it. */
+  seen: () => string;
+  /** Another table writes this one. */
+  hear: (search: string) => void;
+}
+
+const onThePage = new Set<OtherTable>();
 
 function createBridge(
   first: string,
@@ -64,12 +76,26 @@ function createBridge(
   // What the table wrote counts at once: a router may take a moment to change the address.
   const current = shallowRef(first);
   let seen = first;
-  const echoes = createEchoes<string>(Object.is);
+  // What another table wrote meanwhile: what this one writes has to keep it.
+  let written: { search: string; at: number } | undefined;
+  const echoes = createEchoes<string>(sameQuery);
   const query = computed(() => parseSearch(current.value));
+  const self: OtherTable = {
+    seen: () => seen,
+    hear(search) {
+      written = { search, at: Date.now() };
+      echoes.sent(search);
+    },
+  };
   const go = (how: "replace" | "push") => (to: { query: UrlQueryRecord }) => {
-    current.value = stringifySearch(to.query);
-    echoes.sent(current.value);
-    latest.current.adapter[how]?.(current.value);
+    const search = stringifySearch(to.query);
+    current.value = search;
+    written = undefined;
+    echoes.sent(search);
+    for (const other of onThePage) {
+      if (other !== self && other.seen() === seen) other.hear(search);
+    }
+    latest.current.adapter[how]?.(search);
   };
   const { adapter, options } = latest.current;
   const route = {
@@ -89,13 +115,21 @@ function createBridge(
   return {
     urlQuery,
     write: (next: string) => {
+      if (written && written.at >= Date.now() - ECHO_MS) current.value = written.search;
       urlQuery.value = next;
     },
     /** The address is another one: Back, a link, or what was written here. */
     follow(next: string) {
       if (next === seen) return;
       seen = next;
-      if (!echoes.isLate(next)) current.value = next;
+      if (echoes.isLate(next)) return;
+      written = undefined;
+      // The router may spell it its own way: the table keeps the one it knows.
+      if (!sameQuery(next, current.value)) current.value = next;
+    },
+    join() {
+      onThePage.add(self);
+      return () => void onThePage.delete(self);
     },
   };
 }

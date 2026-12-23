@@ -1,5 +1,5 @@
 /** Time in which an app may hand back what it was told, in ms. */
-const ECHO_MS = 2000;
+export const ECHO_MS = 2000;
 
 /**
  * What an app was told and has not handed back yet. One that stores a value later than it hears of
