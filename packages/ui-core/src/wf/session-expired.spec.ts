@@ -502,6 +502,31 @@ describe("the edges", () => {
     expect(wf.token.value).toBe("run-2");
   });
 
+  // WHY: a double click on the button of the error screen started two runs.
+  it("two retries at once are one restart; one after its failure sends again", async () => {
+    const api = server(await form("run-1"), gone(), offline, await form("run-2"));
+    const { wf } = await started({ fetch: api.fetch });
+    await wf.submit({});
+    await Promise.all([wf.retry(), wf.retry()]);
+    expect(api.bodies).toHaveLength(3);
+    expect(wf.error.value).toMatchObject({ message: "offline" });
+    await wf.retry();
+    expect(api.bodies.slice(2)).toEqual([FRESH, FRESH]);
+    expect(wf.formDef.value).not.toBeNull();
+  });
+
+  it("a retry in the handler of the restart's own failure is not lost", async () => {
+    const api = server(await form("run-1"), gone(), offline, await form("run-2"));
+    const { wf } = await started({ fetch: api.fetch });
+    await wf.submit({});
+    const stop = watch(wf.error, (error) => error && void wf.retry());
+    await wf.retry();
+    await flushPromises();
+    stop();
+    expect(api.bodies.slice(2)).toEqual([FRESH, FRESH]);
+    expect(wf.formDef.value).not.toBeNull();
+  });
+
   it("cookie: the link and the cookie are one run: no answer to one makes the other's 410 plain", async () => {
     const api = server(await form(), offline, gone(), gone());
     const { wf } = await started({

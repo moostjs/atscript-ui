@@ -64,7 +64,10 @@ interface AsWfFormProps {
   // ── HTTP options ───────────────────────────────────────────
   /** Initial form data, sent as the first request's `input.formData`. */
   input?: Record<string, unknown>;
-  /** Custom fetch options (headers, credentials, AbortSignal). */
+  /**
+   * Custom fetch options (headers, credentials), read at each request: a header
+   * that changes, such as a renewed access token, goes out with the next one.
+   */
   fetchOptions?: RequestInit;
   /** Override the global fetch — for auth interceptors / status buses. */
   fetch?: typeof fetch;

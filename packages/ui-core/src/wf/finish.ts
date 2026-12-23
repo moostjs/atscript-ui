@@ -8,6 +8,8 @@ export interface WfFinishOptions {
   /** Every action, just before it runs. */
   onAction: (action: WfActionRequest) => void;
   onDismiss: () => void;
+  /** Runs an `immediate` action when it is time for it; default at once, with the start. */
+  defer?: (run: () => void) => void;
 }
 
 /**
@@ -145,7 +147,8 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
     if (!n) return;
     if (n.trigger === "immediate") {
       donePayload = opts.payload();
-      runAction(n.action);
+      if (opts.defer) opts.defer(() => runAction(n.action));
+      else runAction(n.action);
       return;
     }
     if (n.trigger === "auto") {

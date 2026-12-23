@@ -92,6 +92,24 @@ describe("createWfFinish", () => {
     expect(onAction).toHaveBeenCalledOnce();
   });
 
+  it("`defer` says when an `immediate` action runs, once", () => {
+    const onDismiss = vi.fn();
+    const due: (() => void)[] = [];
+    const finish = createWfFinish({
+      payload: () => immediate,
+      navigate: () => undefined,
+      onAction: vi.fn(),
+      onDismiss,
+      defer: (run) => due.push(run),
+    });
+    finish.start()();
+    finish.start();
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(due).toHaveLength(1);
+    due[0]!();
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+
   it("a new payload runs its own mode while started only", async () => {
     const { payload, onDismiss, finish } = finishOf(auto);
     const stop = finish.start();

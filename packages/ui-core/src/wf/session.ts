@@ -81,8 +81,9 @@ export interface UseWfFormOptions {
   /** Workflow ID parameter name (default: 'wfid') */
   wfidName?: string;
   /**
-   * Custom fetch options (headers, credentials, etc.). Requests carry an
-   * `Accept-Language` of the locale `provideAsLocale` gives, unless these
+   * Custom fetch options (headers, credentials, etc.), read at each request: a
+   * header that changes, such as a renewed access token, goes out with the next
+   * one. A request carries the app's locale as `Accept-Language`, unless these
    * headers set one.
    */
   fetchOptions?: RequestInit;
@@ -96,7 +97,7 @@ export interface UseWfFormOptions {
   autoStart?: boolean;
   /**
    * Pre-existing workflow state token to resume from. Use when the token lives
-   * outside `window.location.search` — e.g. encoded in a Vue Router path param
+   * outside `window.location.search` — e.g. in a path param of a route
    * (`/invite/:token`) or pulled from app state. Included in the first request
    * so the server resumes the paused workflow instead of starting a new one.
    * Takes precedence over `tokenTransport: "query"` auto-detection. `start()`
@@ -117,11 +118,11 @@ export interface UseWfFormOptions {
    */
   persistToken?: "session";
   /**
-   * `sessionStorage` key for `persistToken`. Default `wf:<page>:<name>`, the page
-   * being the Vue Router route pattern with its params filled in, except one
-   * holding the link (`/projects/42/setup`, `/invite`); else `location.pathname`,
-   * which cannot tell a path-param link apart (set the key there). Set it also
-   * for two runs of one workflow on a page.
+   * `sessionStorage` key for `persistToken`. Default `wf:<page>:<name>`. The page
+   * is the path of the app's route, where the framework lets the form read it,
+   * without the param that holds the link (`/projects/42/setup`, `/invite`); else
+   * `location.pathname`, which cannot tell a link in the path apart (set the key
+   * there). Set it also for two runs of one workflow on a page.
    */
   persistTokenKey?: string;
   /**
@@ -129,13 +130,12 @@ export interface UseWfFormOptions {
    * "query"`) is no longer needed: the server has answered it and the run is
    * held elsewhere (the saved entry with `persistToken`, the cookie after a
    * successful answer or a `410`). Once per link. Remove the link from the URL
-   * here (e.g. `router.replace`). Without it, `persistToken` in an app with no Vue Router
-   * removes `?<tokenName>=` via `history.replaceState`.
+   * here, with your router and without a new entry in the history.
    */
   onLinkUsed?: () => void;
 }
 
-/** A failed round-trip, as `error` holds it (and `AsWfForm` emits it). */
+/** A failed round-trip. */
 export interface WfFormError {
   /** Text to show: the answer's `message` (or `error`), else a friendly text for the status. */
   message: string;
@@ -177,7 +177,7 @@ export interface UseWfFormReturn {
   formData: ShallowRef<Record<string, unknown> | null>;
   formContext: ShallowRef<Record<string, unknown>>;
   errors: ShallowRef<Record<string, string>>;
-  /** Increments each time the form schema changes — use as :key on AsForm to force remount. */
+  /** Increments each time the form schema changes: the key of the step's form, which remounts it. */
   formKey: Ref<number>;
   loading: Ref<boolean>;
   finished: Ref<boolean>;
@@ -625,8 +625,6 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     const sent = payload[tokenName] as string | undefined;
     // The run it spends, if any. With cookie transport the link and the cookie are one.
     const spends = transport === "cookie" ? "" : sent;
-    if (spends !== undefined && unanswered.has(spends)) unsure.add(spends);
-    setUnanswered(spends, true);
 
     loading.value = true;
     error.value = null;
@@ -635,15 +633,14 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     // The locale this request is made in: its served texts belong to it, even
     // when the app has switched locale by the time it answers.
     const locale = texts.locale();
-    const { init, ownLanguage } = fetchInit(locale);
 
     try {
+      const { init, ownLanguage } = fetchInit(locale);
+      const request = { ...init, signal, body: JSON.stringify(payload) };
+      if (spends !== undefined && unanswered.has(spends)) unsure.add(spends);
+      setUnanswered(spends, true);
       const doFetch = options.fetch ?? fetch;
-      const res = await doFetch(options.path, {
-        ...init,
-        signal,
-        body: JSON.stringify(payload),
-      });
+      const res = await doFetch(options.path, request);
       const wasUnsure = spends !== undefined && unsure.delete(spends);
       if (abortController.signal === signal) setUnanswered(spends, false);
       if (sentIn !== runId) return;
@@ -822,7 +819,8 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
   async function retry(): Promise<void> {
     if (lastRequestBody && wfidName in lastRequestBody && startWaits()) await settleInFlight();
-    if (expired.value) await restart();
+    // Also the second of two calls: the restart of the first is on its way, with no outcome yet.
+    if (expired.value || (restarting && !error.value)) await restart();
     else if (lastRequestBody) await post(lastRequestBody, unusedLink(lastRequestLink));
   }
 

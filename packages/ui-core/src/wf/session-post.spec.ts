@@ -491,3 +491,49 @@ describe("createWfSession — error response handling", () => {
     });
   });
 });
+
+// WHY: the options are read at each request, and what they threw left the form loading for ever.
+describe("fetch options that cannot be sent", () => {
+  it.each<[string, () => RequestInit]>([
+    ["a header outside Latin-1", () => ({ headers: { "x-tenant": "Łódź" } })],
+    [
+      "options that throw",
+      () => {
+        throw new TypeError("no token");
+      },
+    ],
+  ])("%s: an error, and no spinner; a retry sends the request", async (_, options) => {
+    // As in a browser; happy-dom takes any text.
+    class StrictHeaders extends Headers {
+      constructor(init: Record<string, string>) {
+        super(init);
+        for (const value of Object.values(init)) {
+          if (/[^\0-\xff]/.test(value)) throw new TypeError("not a ByteString");
+        }
+      }
+    }
+    vi.stubGlobal("Headers", StrictHeaders);
+    let current = options;
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => {
+      return { ok: true, status: 200, json: async () => ({ finished: true }) } as Response;
+    });
+    const { result } = startSession({
+      path: "/api/wf",
+      name: "flow",
+      initialToken: "link",
+      fetch: fetchMock as unknown as typeof fetch,
+      get fetchOptions() {
+        return current();
+      },
+    });
+    await flushPromises();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result.loading.value).toBe(false);
+    expect(result.error.value).toMatchObject({ message: expect.any(String) });
+
+    current = () => ({ headers: { "x-tenant": "Lodz" } });
+    await result.retry();
+    expect(result.error.value).toBeNull();
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body as string)).toMatchObject({ wfs: "link" });
+  });
+});

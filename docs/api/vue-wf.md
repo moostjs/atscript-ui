@@ -53,7 +53,7 @@ interface AsWfFormProps {
   tokenName?: string;
   /** Workflow id parameter name. Default `"wfid"`. */
   wfidName?: string;
-  /** Additional `RequestInit` merged into every POST. */
+  /** Additional `RequestInit`, read at each request and merged into the POST. */
   fetchOptions?: RequestInit; // Accept-Language from provideAsLocale is added unless these headers set one
   /** Custom fetch (e.g. for status-code bus hooks). Default `globalThis.fetch`. */
   fetch?: typeof fetch;
