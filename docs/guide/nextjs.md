@@ -11,11 +11,15 @@ and a server component hands it the data.
 ## Install
 
 ```bash
-pnpm add @atscript/ui @atscript/ui-styles @atscript/react-form @atscript/db-client @atscript/typescript
-pnpm add -D @atscript/core unplugin-atscript
+pnpm add @atscript/ui @atscript/ui-fns @atscript/ui-styles @atscript/react-form @atscript/db-client @atscript/typescript
+pnpm add -D @atscript/core unplugin-atscript @unocss/reset
 ```
 
-`atscript.config.js` is the same as in any app: [The `.as` compiler](./installation-react#the-as-compiler).
+`@atscript/ui-fns` is for `@ui.form.fn.*` and `@ui.form.validate`: leave it out without them.
+
+The config of the compiler is the same as in any app: [The `.as` compiler](./installation-react#the-as-compiler).
+Name it `atscript.config.mjs`: a Next.js app has no `"type": "module"`, and Node warns about a `.js` file with
+`import` in it.
 
 ## Compile the types
 
@@ -50,7 +54,9 @@ export default {
 }
 ```
 
-Without the flag Next takes Turbopack. `asc` writes the types that TypeScript reads, a `.as.d.ts` next to each
+An app with a `next.config.ts` adds the same `webpack` function there. Without the flag Next takes Turbopack.
+
+`asc` writes the types that TypeScript reads, a `.as.d.ts` next to each
 `.as` file: `next build` checks them, and so does your editor.
 
 ### With Turbopack
@@ -59,7 +65,7 @@ The plugin does not run in Turbopack, and Turbopack cannot read a `.as` file. `a
 and the types, and the app imports these:
 
 ```js
-// atscript.config.js
+// atscript.config.mjs
 import ts from "@atscript/typescript";
 import uiPlugin from "@atscript/ui/plugin";
 
