@@ -10,6 +10,7 @@ exports[`built-in English texts are unchanged > arrays: add / remove / clear 1`]
           <!--v-if--></div><span class="as-array-items-chip">1 items</span>
         <!-- Hide Clear only when required+empty: optional arrays keep it
            so the user can collapse back to undefined. --><button type="button" class="as-optional-clear" aria-label="Clear items">Clear</button>
+        <!--v-if-->
         <!--v-if--><span class="as-collapsible-chevron" aria-hidden="true"></span></summary>
       <div class="as-collapsible-body"><!--v-if-->
         <details open="" class="as-collapsible-island as-collapsible-island-even as-grid-item as-grid-item" data-object-level="2"><summary class="as-collapsible-summary group"><div class="as-collapsible-header"><div class="as-collapsible-title-row"><h4 class="as-collapsible-title-nested">Item<span class="as-collapsible-title-index">&nbsp;#1</span></h4></div>
@@ -77,6 +78,7 @@ exports[`built-in English texts are unchanged > arrays: add / remove / clear 4`]
           <!--v-if--></div><span class="as-array-items-chip">2 items</span>
         <!-- Hide Clear only when required+empty: optional arrays keep it
            so the user can collapse back to undefined. --><button type="button" class="as-optional-clear" aria-label="Clear items">Clear</button>
+        <!--v-if-->
         <!--v-if--><span class="as-collapsible-chevron" aria-hidden="true"></span></summary>
       <div class="as-collapsible-body"><!--v-if-->
         <div class="as-default-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->

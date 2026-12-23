@@ -92,9 +92,11 @@ Each item renders as an `AsObject` (collapsible — see below).
 
 ### Nested array
 
+A direct array of arrays (`string[][]`) needs a `@ui.form.component` of your own: without one the form leaves the field out. Rows that are objects with arrays, tuples, or unions with an array variant work with the defaults, each row with its remove button:
+
 ```atscript
-@ui.form.label.singular 'Phone'
-phoneNumbers: string[][]   // array of arrays
+@ui.array.remove.label 'Remove point'
+points: [number, number][]
 ```
 
 `useAsArray` invariants compose — each level paths as `parent.0.0`, etc.

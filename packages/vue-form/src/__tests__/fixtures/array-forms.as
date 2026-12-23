@@ -32,6 +32,21 @@ export interface ArrayButtonsForm {
     notes: string[]
 }
 
+/// Rows that are arrays or tuples themselves.
+export interface RowsOfRowsForm {
+    @meta.label 'Points'
+    @ui.array.remove.label 'Remove point'
+    @expect.minLength 1
+    points: [number, number][]
+
+    @meta.label 'Mixed'
+    mixed: (string | string[])[]
+
+    @meta.label 'Fixed'
+    @meta.readonly
+    fixed: [number, number][]
+}
+
 /// A form that is an array itself
 @meta.label 'Names'
 export type NamesForm = string[]

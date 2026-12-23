@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from "vue";
 import { isObjectField, type FormObjectFieldDef } from "@atscript/ui";
-import { clearKeepingFocus, ignoreHeldEnter } from "@atscript/ui-core/form";
+import { clearKeepingFocus } from "@atscript/ui-core/form";
 import type { TAsComponentEmits, TAsComponentProps } from "../types";
 import { useAsUnionVariant } from "../../composables/use-form-context";
 import { useAsOptionalAddFlow } from "../../composables/use-as-optional-add-flow";
 import AsIterator from "../as-iterator.vue";
 import AsCollapsible from "../as-collapsible.vue";
 import AsOptionalClear from "../internal/as-optional-clear.vue";
+import AsRemoveBtn from "../internal/as-remove-btn.vue";
 import AsVariantPicker from "../internal/as-variant-picker.vue";
-import { useAsTexts } from "../../composables/use-as-locale";
 
 const props = defineProps<TAsComponentProps>();
 // Declared so Vue doesn't warn about the framework-bound `@action` listener
@@ -48,7 +48,6 @@ function handleAddData(): void {
     2,
   );
 }
-const { t } = useAsTexts();
 </script>
 
 <template>
@@ -86,18 +85,12 @@ const { t } = useAsTexts();
     </template>
 
     <template #actions>
-      <button
+      <AsRemoveBtn
         v-if="onRemove && !locked"
-        type="button"
-        class="as-field-remove-btn"
-        :disabled="!canRemove"
-        :aria-label="removeLabel || t('UI_REMOVE')"
-        :title="removeLabel || t('UI_REMOVE')"
-        @keydown="ignoreHeldEnter"
+        :label="removeLabel"
+        :can-remove="canRemove"
         @click.stop.prevent="onRemove"
-      >
-        <span class="as-field-remove-btn-icon" aria-hidden="true" />
-      </button>
+      />
       <AsOptionalClear
         v-else-if="optional && optionalEnabled && !locked"
         :label="title"

@@ -16,6 +16,7 @@ import AsField from "../as-field.vue";
 import AsCollapsible from "../as-collapsible.vue";
 import AsItemsChip from "../internal/as-items-chip.vue";
 import AsArrayClearBtn from "../internal/as-array-clear-btn.vue";
+import AsRemoveBtn from "../internal/as-remove-btn.vue";
 import AsVariantPicker from "../internal/as-variant-picker.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useAsModelTexts } from "../../composables/use-as-model-texts";
@@ -161,6 +162,12 @@ function handleEnableOptional() {
         :optional="isOptional"
         :disabled="locked"
         @clear="clearKeepingFocus(clear, collapsibleRef?.$el, addButton)"
+      />
+      <AsRemoveBtn
+        v-if="onRemove && !locked"
+        :label="$props.removeLabel"
+        :can-remove="$props.canRemove"
+        @click.stop.prevent="onRemove"
       />
     </template>
 
