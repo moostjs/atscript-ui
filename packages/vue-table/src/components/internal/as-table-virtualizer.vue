@@ -18,6 +18,10 @@ const props = withDefaults(
      * here.
      */
     scrollPaddingStart?: number;
+    /** The active row; `-1` or left out: none. */
+    activeIndex?: number;
+    /** Its element's id: `aria-activedescendant`, while the row is rendered. */
+    activeId?: string;
   }>(),
   {
     estimateSize: 40,
@@ -53,6 +57,14 @@ const plan = computed(() =>
   }),
 );
 
+const activeDescendant = computed(() => {
+  const { activeIndex = -1, activeId, bypass, options } = props;
+  const rendered = bypass
+    ? activeIndex >= 0 && activeIndex < options.length
+    : plan.value.indexes.includes(activeIndex);
+  return rendered ? activeId : undefined;
+});
+
 defineExpose({
   /**
    * Scroll the parent container so row `index` is visible. No-op when
@@ -69,7 +81,7 @@ defineExpose({
 </script>
 
 <template>
-  <Primitive v-if="bypass">
+  <Primitive v-if="bypass" :aria-activedescendant="activeDescendant">
     <slot
       v-for="(item, index) of options"
       :key="index"
@@ -77,7 +89,7 @@ defineExpose({
     >
     </slot>
   </Primitive>
-  <Primitive v-else>
+  <Primitive v-else :aria-activedescendant="activeDescendant">
     <tr v-if="plan.paddingTop > 0" aria-hidden="true">
       <td :style="{ height: `${plan.paddingTop}px`, padding: '0', border: 'none' }" />
     </tr>

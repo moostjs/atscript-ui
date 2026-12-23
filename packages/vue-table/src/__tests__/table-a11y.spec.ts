@@ -59,6 +59,32 @@ it("<AsWindowTable> names no active row that is scrolled away", async () => {
   expect(active()).toBeUndefined();
 });
 
+it("<AsTable> with `virtualRowHeight` names no active row that is not rendered", async () => {
+  const rows = Array.from({ length: 1000 }, (_, id) => ({ id, name: `r${id}` }));
+  const { state, wrapper } = mountWithTableContext(AsTable, {
+    columns: [mockColumn("name")],
+    seedRows: rows,
+    props: { virtualRowHeight: 30 },
+  });
+  const box = wrapper.find("[data-virtual-scroll]").element as HTMLElement;
+  // happy-dom lays nothing out: a box of ten rows.
+  Object.defineProperty(box, "offsetHeight", { value: 300 });
+  Object.defineProperty(box, "offsetWidth", { value: 300 });
+  await flushPromises();
+  await wrapper.setProps({});
+  state.setActive(0);
+  await flushPromises();
+  const active = () => wrapper.find("tbody").attributes("aria-activedescendant");
+  expect(active()).toBe(state.rowId(0));
+  expect(document.getElementById(active()!)).not.toBeNull();
+  box.scrollTop = 15_000;
+  box.dispatchEvent(new Event("scroll"));
+  await flushPromises();
+  expect(document.getElementById(state.rowId(0))).toBeNull();
+  expect(state.activeIndex.value).toBe(0);
+  expect(active()).toBeUndefined();
+});
+
 describe("the dropdown of <AsFilterField>", () => {
   it("is a list box whose options have no table around them", async () => {
     const column = mockColumn("status", {

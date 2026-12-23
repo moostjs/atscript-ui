@@ -283,12 +283,6 @@ const ariaRowCount = computed(() => {
   return ctx.state.totalCountKnown.value ? ctx.state.totalCount.value + 1 : -1;
 });
 
-const ariaActiveDescendant = computed(() => {
-  if (!isStandalone.value || !ctx) return undefined;
-  const idx = ctx.state.activeIndex.value;
-  return idx < 0 ? undefined : ctx.state.rowId(idx);
-});
-
 function rowIdFor(index: number): string | undefined {
   if (!isStandalone.value || !ctx) return undefined;
   return ctx.state.rowId(index);
@@ -472,7 +466,8 @@ function rowTextValue(row: Record<string, unknown>): string {
         :bypass="!virtualRowHeight"
         as="tbody"
         :tabindex="0"
-        :aria-activedescendant="ariaActiveDescendant"
+        :active-index="ctx?.state.activeIndex.value"
+        :active-id="rowIdFor(ctx?.state.activeIndex.value ?? -1)"
         @keydown="onTbodyKeydown"
       >
         <template #default="{ item, index, spaceBefore }">
