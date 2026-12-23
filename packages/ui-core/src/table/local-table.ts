@@ -21,7 +21,10 @@ export interface LocalTableOptions extends CreateStaticTableStateOptions {
 export interface LocalRows {
   /** All it lists: searched, and in the order of the sorters. */
   list: Row[];
-  /** Those of the page: the array of `state.results`, when these are the same rows. */
+  /**
+   * The loaded ones: those of the page, in a window table of the blocks in view. The array of
+   * `state.results`, when these are the same rows.
+   */
   page: Row[];
 }
 
@@ -70,7 +73,7 @@ export function createLocalTable(opts: LocalTableOptions, env: TableEnv): LocalT
     if (!shown) {
       shown = computed(() => {
         const list = matching(rows);
-        const { start, end } = internals.pageOf(list.length);
+        const { start, end } = internals.partOf(list.length);
         const page = list.slice(start, end);
         const { value: results } = state.results;
         return { list, page: arraysEqual(page, results) ? results : page };

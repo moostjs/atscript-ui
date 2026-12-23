@@ -156,6 +156,22 @@ describe("createLocalTable", () => {
       expect(setup().table.preview(next)).toBeUndefined();
     });
 
+    it("tells it of a window table too: the blocks in view", async () => {
+      const { rows, table, state } = await started();
+      state.viewportRowCount.value = 10;
+      rows.value = Array.from({ length: 400 }, (_, id) => ({ id }));
+      table.refresh();
+      state.topIndex.value = 195;
+      await flushPromises();
+      const next = Array.from({ length: 400 }, (_, id) => ({ id: id + 1 }));
+      const { page } = table.preview(next)!;
+      expect(page).toContain(next[195]);
+      expect(page).not.toContain(next[0]);
+      rows.value = next;
+      table.refresh();
+      expect(state.results.value).toBe(page);
+    });
+
     it("wins over a query under way, and leaves the first one alone", async () => {
       const { rows, table, state } = setup();
       table.start();

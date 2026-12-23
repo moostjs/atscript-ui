@@ -397,10 +397,15 @@ export interface TableStateInternals {
   resetPagination(): void;
   /**
    * Shows `list`, all rows that match, in the place of the loaded ones: at once, without a query, a
-   * sign of loading or a jump of the scroll position. `page`: those of its {@link pageOf}. Not
+   * sign of loading or a jump of the scroll position. `data`: those of its {@link partOf}. Not
    * before {@link hasRows}.
    */
-  replaceRows(list: Row[], page: Row[]): void;
+  replaceRows(list: Row[], data: Row[]): void;
+  /**
+   * The part of `count` rows the table has loaded: its page, in a window table the blocks in view.
+   * `top`: where that one is scrolled to then.
+   */
+  partOf(count: number): { page: number; start: number; end: number; top: number };
   /** Whether a query has brought rows, or that there are none. */
   hasRows(): boolean;
   /** The part of `count` rows the pagination names; past the end, the last page. */
@@ -1395,30 +1400,26 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     return { page, start, end: Math.min(start + itemsPerPage, count) };
   }
 
-  function replaceRows(list: Row[], page: Row[]): void {
+  function partOf(count: number) {
+    const viewport = viewportRowCount.value;
+    if (viewport <= 0) return { ...pageOf(count), top: topIndex.value };
+    const top = Math.max(0, Math.min(topIndex.value, count - viewport));
+    const end = blockStartFor(top + viewport - 1, blockSize) + blockSize;
+    return { page: pagination.value.page, start: blockStartFor(top, blockSize), end, top };
+  }
+
+  function replaceRows(list: Row[], data: Row[]): void {
     // A query under way read the rows of before. One that is only scheduled reads the new ones.
     generation++;
     clearSettlements();
     if (!queryFlush) querying.value = false;
-    const count = list.length;
-    const viewport = viewportRowCount.value;
-    let data = page;
-    let top = topIndex.value;
-    let start: number;
-    if (viewport > 0) {
-      top = Math.max(0, Math.min(top, count - viewport));
-      start = blockStartFor(top, blockSize);
-      data = list.slice(start, blockStartFor(top + viewport - 1, blockSize) + blockSize);
-    } else {
-      const shown = pageOf(count);
-      ({ start } = shown);
-      if (shown.page !== pagination.value.page) {
-        skipPaginationWatch++;
-        pagination.value = { ...pagination.value, page: shown.page };
-      }
+    const { page, start, top } = partOf(list.length);
+    if (page !== pagination.value.page) {
+      skipPaginationWatch++;
+      pagination.value = { ...pagination.value, page };
     }
     const cache = new Map(data.map((row, i) => [start + i, row]));
-    land({ data, start, cache, count, top });
+    land({ data, start, cache, count: list.length, top });
     preloadTexts(data);
   }
 
@@ -2241,6 +2242,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     replaceRows,
     hasRows: () => landed,
     pageOf,
+    partOf,
   };
 
   return { state, internals, start };
