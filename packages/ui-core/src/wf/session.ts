@@ -89,7 +89,7 @@ export interface UseWfFormOptions {
   fetchOptions?: RequestInit;
   /**
    * Override the global `fetch` — lets the host wire its own status-code
-   * bus or interceptors (e.g. a wrapper that emits on `on410` so the app's
+   * bus or interceptors (e.g. a wrapper that reports a 410 so that the app's
    * expiry banner lights up). Defaults to `globalThis.fetch`.
    */
   fetch?: typeof fetch;

@@ -3,8 +3,8 @@ import { computed, shallowRef, type ComputedRef, type ShallowRef, type Unit } fr
 
 /**
  * The texts the server served during a server render (`/meta` `$i18n`, …), per
- * locale (`""` = no locale): what {@link getAsServedTexts} collects and
- * `provideAsServedTexts` hands to the browser app. Plain JSON.
+ * locale (`""` = no locale): {@link getAsServedTexts} collects them for the browser
+ * app, which starts with them. Plain JSON.
  */
 export type AsServedTexts = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
@@ -92,12 +92,11 @@ function pinUnserved(
 
 /**
  * Server side: the texts the server served while rendering this app (merged
- * into its `provideAsLocale` texts, e.g. `/meta` `$i18n`) — pass the context
- * object you gave `renderToString(app, ssrContext)`, after it resolves.
- * `undefined` when nothing was served (or the app has no `provideAsLocale`).
- * Put it into the state your server transfers to the browser and give it to
- * `provideAsServedTexts` there, so the browser renders the same texts
- * before its own requests come back.
+ * into its UI texts, e.g. `/meta` `$i18n`) — pass the context object of the
+ * render, after it is done. `undefined` when nothing was served (or the app has
+ * no locale of its own). Put it into the state your server transfers to the
+ * browser and start the app's texts with it there, so the browser renders the
+ * same texts before its own requests come back.
  *
  * A text the render looked up before the server served it shows the fallback
  * everywhere in that render and is left out: the hydrating browser shows the

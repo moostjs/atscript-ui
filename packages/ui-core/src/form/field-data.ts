@@ -24,7 +24,7 @@ export interface UseAsDataReturn {
    * containers are created: an array where the next segment is an index,
    * else an object; an empty form root too). The write is a committed edit:
    * change tracking sees it, the field at that path re-validates like one the
-   * user changed, and `AsForm` emits `change` with type `"update"`. Outside a
+   * user changed, and `AsForm` reports a change of the type `"update"`. Outside a
    * form, a no-op.
    */
   setValueAt: (path: string, value: unknown) => void;
@@ -38,7 +38,7 @@ export interface UseAsDataReturn {
    * The text `value` of `field` shows as (`TFormState.displayText`), with the
    * field's own `options` and its `@ui.valueLabel` sibling read next to it —
    * what `AsField` hands a control as `displayText`, for a custom control;
-   * the `<AsForm>` slot's and `useAsForm`'s are the same.
+   * the form's own is the same.
    * Call it where the text shows: a dictionary text is read only then.
    * Outside a form, `""`.
    */

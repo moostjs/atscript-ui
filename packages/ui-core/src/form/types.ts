@@ -18,8 +18,7 @@ export type TAsFormError = { path: string; message: string };
 /**
  * An error of a field hidden where it is — by its own `@ui.form.hidden` /
  * `@ui.form.fn.hidden` or an enclosing field's — which the form's banner lists
- * as `<label>: <message>` (`hiddenErrors` of `useAsForm` and of the `<AsForm>`
- * slots). `path` is where the error is; `label` the field's own label
+ * as `<label>: <message>` (the form's `hiddenErrors`). `path` is where the error is; `label` the field's own label
  * (`@ui.form.fn.label` / `@meta.label`, else its name) — an array item or tuple
  * position without one is named in context: its array's label, numbered `#n`.
  */
@@ -70,7 +69,7 @@ export interface TFormState {
    * through the form's client factory, the code alone until it arrives; else
    * the value as text, `""` for none. Reactive. Call it where the text shows:
    * the dictionary is read only then. `useAsData().displayText` — also the
-   * `<AsForm>` slot's and `useAsForm`'s — reads the sibling for you; `AsField`
+   * form's — reads the sibling for you; `AsField`
    * hands its result to every control as `displayText`.
    */
   displayText: (
@@ -93,7 +92,7 @@ export interface TFormDisplayTextOptions {
 }
 
 /**
- * Discriminated type for the `change` event emitted by `AsForm`.
+ * What a user changed in the data, as `AsForm` reports it with a change.
  *
  * - `'update'` — leaf field value committed (blur)
  * - `'array-add'` — array item added

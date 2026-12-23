@@ -29,7 +29,7 @@ export type ClientFactoryOptions = Pick<ClientOptions, "metaKey" | "metaStore"> 
  * Factory that creates a `Client` for a given URL.
  *
  * Single contract shared by every atscript-ui primitive that needs to talk
- * to an atscript-db-compatible endpoint: table composables, FK value-help,
+ * to an atscript-db-compatible endpoint: tables, FK value-help,
  * and any future consumer. Produces a `Client` configured with whatever
  * transport / auth wiring the host application wants. Forward the optional
  * second argument ({@link ClientFactoryOptions}) into the `Client` options.

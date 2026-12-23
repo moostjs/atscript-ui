@@ -50,13 +50,13 @@ export interface FormFieldDef<V = unknown> {
   component?: string;
   phantom: boolean;
   name: string;
-  /** True when no `ui.fn.*` metadata keys exist. Vue perf flag. */
+  /** True when no `ui.fn.*` metadata keys exist: nothing of the field is computed. */
   allStatic: boolean;
   /**
    * `@ui.form.pushDown` — render this field below the submit button in its
    * own grid, instead of in the main field grid above submit. Set on
    * top-level form fields (typically secondary `ui.action` links). The field
-   * stays in `fields[]` for validation/data; only its render slot moves.
+   * stays in `fields[]` for validation/data; only the place where it renders moves.
    */
   pushDown: boolean;
   /**

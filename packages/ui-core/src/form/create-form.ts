@@ -141,10 +141,9 @@ export type TAsFormValue<TFormData> = 0 extends 1 & TFormData
     : unknown;
 
 /**
- * What a submit returns (`useAsForm().onSubmit()`, `submit()` on an `<AsForm>`
- * template ref and in its slots), next to the `submit` / `error` it emits:
- * `{ ok: true, data }` with the data `submit` carries, or `{ ok: false, errors }`
- * with the errors `error` carries. With `firstValidation: "none"` nothing is
+ * What a submit from code returns (`useAsForm().onSubmit()`, `submit()` of an
+ * `<AsForm>`), next to what the form reports itself: `{ ok: true, data }` with the
+ * submitted data, or `{ ok: false, errors }` with the errors that stopped it. With `firstValidation: "none"` nothing is
  * validated, so a submit always returns `ok: true`.
  */
 export type TAsFormSubmitResult<TFormData> =
