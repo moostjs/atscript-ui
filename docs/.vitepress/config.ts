@@ -198,6 +198,7 @@ const guideSidebar = [
       vue("Installation", "/guide/installation"),
       react("Installation", "/guide/installation-react"),
       { text: "The .as File", link: "/guide/the-as-file" },
+      { text: "A Server for Tables & Forms", link: "/guide/server" },
       react("What Stays the Same", "/guide/react-renders"),
       react("Next.js", "/guide/nextjs"),
       { text: "Ecosystem Map", link: "/guide/ecosystem" },

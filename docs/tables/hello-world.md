@@ -10,7 +10,8 @@ components. No column definitions, no row mappers, no AJAX glue.
 
 ::: info Prerequisites
 This guide assumes you have a moost-db backend serving the `/meta` +
-CRUD HTTP surface for an `.as` table. If you don't, jump to
+CRUD HTTP surface for an `.as` table. [A server for tables and forms](/guide/server)
+is a complete one to copy. With a backend of another kind, jump to
 [Query Function](/tables/query-function) for the custom `queryFn`
 escape hatch — it lets you skip moost-db entirely.
 :::
@@ -41,7 +42,6 @@ export interface ProductsTable {
     inStock: boolean
 
     @meta.label 'Category'
-    @db.index.plain 'category_idx'
     category: 'electronics' | 'clothing' | 'food' | 'books' | 'toys' | 'other'
 
     @meta.label 'SKU'
@@ -63,9 +63,10 @@ A handful of annotations carry a lot of weight here:
 - `@db.index.fulltext` — server-side `$search` index. Makes the table
   searchable (`tableDef.searchable === true`); the search box wires up
   automatically.
-- `@db.index.plain` / `@db.index.unique` — flag the column as
-  `filterable` / `sortable` in `/meta.fields[*]`, which in turn enables
-  the column menu's filter and sort entries.
+- `@db.index.unique` — no two products with the same SKU. Sorting and
+  filtering need no index: every column offers them, unless the table says
+  `'manual'` (see [Annotations](/tables/annotations)). An index makes them fast
+  in a large table.
 - The `'electronics' | 'clothing' | …` literal union becomes a
   preset list of options for the filter dialog without any extra
   wiring.
@@ -77,10 +78,11 @@ See [Annotations Reference](/tables/annotations) for the complete list.
 With moost-db wired up, the same `.as` file becomes a REST endpoint via
 `@db.http.path` (or via your moost-db routing). For the example below
 we assume `/db/tables/products` resolves to the standard
-`AsDbReadableController` (`/meta`, `/q`, CRUD, actions, value-help).
+`AsDbController` (`/meta`, `/pages`, `/query`, CRUD, actions, value-help).
 
 ::: tip
-moost-db is documented in detail at
+The whole server, from the `.as` type to the start of the app, is on one page:
+[A server for tables and forms](/guide/server). moost-db is documented in detail at
 [db.atscript.dev — HTTP CRUD](https://db.atscript.dev/http/crud).
 :::
 
@@ -101,7 +103,9 @@ const types = createDefaultCellTypes();
 
 <template>
   <AsTableRoot url="/db/tables/products" :types="types" :limit="10">
-    <AsFilters />
+    <div class="filters">
+      <AsFilters />
+    </div>
     <AsTable :column-menu="{ sort: true, filters: true, hide: true, resetWidth: true }" />
     <TablePagination />
   </AsTableRoot>
@@ -124,7 +128,9 @@ const types = createDefaultCellTypes();
 export function ProductsPage() {
   return (
     <AsTableRoot url="/db/tables/products" types={types} limit={10}>
-      <AsFilters />
+      <div className="filters">
+        <AsFilters />
+      </div>
       <AsTable columnMenu={{ sort: true, filters: true, hide: true, resetWidth: true }} />
       <TablePagination />
     </AsTableRoot>
@@ -137,6 +143,9 @@ of its own. [Pagination](/tables/pagination#build-your-own-pagination) has one t
 
 :::
 
+`<AsFilters>` has no element of its own; the one around it sets the row and the
+space between the fields: `.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }`.
+
 That's the whole client.
 
 ## Anatomy of the mount
@@ -148,7 +157,7 @@ builds the `TableDef`, and owns the state of the table. Key props:
 
 | Prop           | Purpose                                                                                                                                 |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`          | The data endpoint. moost-db serves `/meta` and `/q` (paged data) under the same path.                                                   |
+| `url`          | The data endpoint. moost-db serves `/meta`, `/pages` and `/query` under the same path.                                                  |
 | `limit`        | Default page size. `<AsWindowTable>` loads by `blockSize`.                                                                              |
 | `types`        | Cell-type → component dispatch map. Seed with `createDefaultCellTypes()`, override entries as you go.                                   |
 | `components`   | Named component overrides looked up via `@ui.table.component "name"`.                                                                   |

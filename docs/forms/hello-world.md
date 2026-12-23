@@ -6,7 +6,8 @@ outline: deep
 
 This page builds a full working form end-to-end. It is the canonical
 "prove the pipeline runs" example: a `.as` type, a component that shows
-it, a submit handler.
+it, a submit handler. To save what the form sends, see
+[A server for tables and forms](/guide/server).
 
 ## Install
 
