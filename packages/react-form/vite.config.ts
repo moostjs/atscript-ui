@@ -14,7 +14,12 @@ export default defineConfig({
     ],
   },
   pack: {
-    entry: { ...getEntries(), locale: "src/locale.ts", reactivity: "src/reactivity.ts" },
+    entry: {
+      ...getEntries(),
+      internal: "src/internal.ts",
+      locale: "src/locale.ts",
+      reactivity: "src/reactivity.ts",
+    },
     // Without the tests: their `.as` fixtures are no input of the declarations.
     tsconfig: "tsconfig.build.json",
     dts: true,

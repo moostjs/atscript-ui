@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
+import type { OrUndefined } from "@atscript/react-form/internal";
 import { useTracked } from "@atscript/react-form/reactivity";
-import type { OrUndefined } from "@atscript/react-form";
 import {
   createUrlQueryBridge,
   type UseTableUrlQueryOptions as UrlQueryBridgeOptions,

@@ -12,7 +12,7 @@ Forms from annotated `.as` types, for React 19: the components, and the hooks th
 pnpm add @atscript/react-form @atscript/ui @atscript/ui-styles @atscript/db-client @atscript/typescript
 ```
 
-Everything is exported from the package itself. Each component has a file of its own too, with the same name: `import { AsInput } from "@atscript/react-form/as-input"`. The return type of a hook has the hook's name with `Return` (`UseAsPickerReturn`). Two more subpaths hold parts without components: `/locale` ([Language and texts](#language-and-texts)) and `/reactivity` ([Following the state](#following-the-state)).
+Everything is exported from the package itself. Each component has a file of its own too, with the same name: `import { AsInput } from "@atscript/react-form/as-input"`. The return type of a hook has the hook's name with `Return` (`UseAsPickerReturn`). The subpath `/locale` has the part without components ([Language and texts](#language-and-texts)). `/internal` is for our own packages: any release may change it. The React packages are released together and need the same version of each other: update them together.
 
 The components can be rendered on a server. They are client components: a file of a React Server Components app that uses them has `"use client"` ([Next.js](/guide/nextjs)).
 
@@ -638,16 +638,14 @@ function useAsTextInput(
 ```typescript
 function useAsNumberInput(options: UseAsNumberOptions): { inputProps: AsNumberInputProps };
 
-interface UseAsNumberOptions<V> extends ValueProps<V> {
+interface UseAsNumberOptions<V> {
+  value: V | undefined;
+  onChange(value: V | undefined): void;
   emptiedValue?: unknown;
   prefix?: string;
   suffix?: string;
   readonly?: boolean;
   onBlur?: () => void;
-}
-interface ValueProps<V> {
-  value: V | undefined;
-  onChange(value: V | undefined): void;
 }
 ```
 
@@ -680,7 +678,9 @@ A decimal in two inputs, before and after the separator, that behave like one. N
 ```typescript
 function useAsDate(options: UseAsDateOptions): { inputProps: AsDateInputProps };
 
-interface UseAsDateOptions<V> extends ValueProps<V> {
+interface UseAsDateOptions<V> {
+  value: V | undefined;
+  onChange(value: V | undefined): void;
   kind: "date" | "datetime" | "time";
   emptiedValue?: unknown;
   /** Whether it stores a text or a timestamp. */
@@ -727,7 +727,9 @@ The keyboard and the ARIA of an input with a list below it. Filtering the option
 ```typescript
 function useAsTags(options: UseAsTagsOptions): UseAsTagsReturn;
 
-interface UseAsTagsOptions extends ValueProps<(string | number)[]> {
+interface UseAsTagsOptions {
+  value: (string | number)[] | undefined;
+  onChange(value: (string | number)[] | undefined): void;
   field?: FormFieldDef;
   onBlur?: () => void;
 }
@@ -782,7 +784,9 @@ The state of [`AsRef`](/forms/references): its list, its search and the text of 
 ```typescript
 function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpReturn;
 
-interface UseAsValueHelpOptions extends ValueProps<unknown> {
+interface UseAsValueHelpOptions {
+  value: unknown;
+  onChange(value: unknown): void;
   /** `valueHelp` of the props. */
   info: ValueHelpInfo;
   onBlur?: () => void;
@@ -859,7 +863,7 @@ One, around the app. See [Language & Translations](/guide/i18n).
 function useAsLocale(): { locale: string | undefined; t: UiT };
 ```
 
-The app's locale, and `t("UI_CANCEL")` for its texts. `useAsUnitTexts()` returns the texts for code that follows them itself.
+The app's locale, and `t("UI_CANCEL")` for its texts.
 
 ### `useAsModelTexts()` {#useasmodeltexts}
 
@@ -875,15 +879,13 @@ Returns `text(field, code)`, a code with its dictionary text, for a view that is
 
 ## Following the state
 
-From `@atscript/react-form` or `@atscript/react-form/reactivity`.
-
 ```typescript
-function useTracked<T>(source: () => T): T;
+function useTracked<T>(read: () => T): T;
 ```
 
-The value of a function that reads the state of a form, such as `displayText` or the ones of `useAsFieldScope()`. The component renders again when it changes. Return a value or a new object.
+The value of a function that reads the state of a form, such as `displayText` or the ones of `useAsFieldScope()`. The component renders again when it changes.
 
-`useUnit`, `useLive` and `Start` connect a component to the state the package itself is built on. An app needs none of them.
+The subpath `/reactivity` ties a component to the state the packages themselves are built on (`useTracked` for a ref too, `useUnit`, `useLive`, `useAsUnitTexts`, `plainOf`). An app needs none of it, and the types of Vue show there.
 
 ## Types
 
@@ -976,7 +978,6 @@ type TAsTypeComponents = { text?: TAsFieldComponent<string>; … } & TAsFieldCom
 | `classOf(value)`  | `className` from a text, an object with the names that are on, or a list of these, as `@ui.form.classes` and the hooks give it |
 | `styleOf(styles)` | `style` from CSS text, an object with CSS or script names, or a list of both, as `@ui.form.styles` gives it                    |
 | `cx(...names)`    | The names that are set, joined for `className`                                                                                 |
-| `OrUndefined<T>`  | A type: `T` whose optional properties may be `undefined`, for an app that compiles with `exactOptionalPropertyTypes`           |
 
 ## Re-exports
 

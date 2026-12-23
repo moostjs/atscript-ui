@@ -61,7 +61,6 @@ export {
   type AsControlsOf,
 } from "./use-as-cells";
 export { useAsColumnMenu, type UseAsColumnMenuOptions } from "./use-as-column-menu";
-export { useStableMap } from "./use-stable-map";
 export { createDefaultCellTypes } from "./create-default-cell-types";
 
 // Search, export, the keyboard, single filters
@@ -163,6 +162,3 @@ export {
   type AsCellLocaleProviderProps,
   type UseCellLocaleReturn,
 } from "./use-cell-locale";
-
-export { asCoreEvent } from "./native-event";
-export type { FunctionsOf, Plain, PlainModels, UnitView } from "./plain";

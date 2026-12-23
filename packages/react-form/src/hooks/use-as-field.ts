@@ -20,11 +20,13 @@ import type { TAsComponentProps, TAsFieldComponent } from "../components/types";
 import { classesOn, cx, styleOf } from "../class-names";
 import {
   givenField,
+  toOpaque,
   useAsPosition,
   useFieldDeps,
   useFormContext,
   useFormPosition,
   type AsFieldPosition,
+  type FieldPosition,
   type FormContextValue,
 } from "./context";
 import { useAsUnitTexts } from "./use-as-locale";
@@ -156,7 +158,7 @@ const followProps = (live: Live) => ({
 /** Where a field is: another one there, once the form's type was read again, takes its state over. */
 interface FieldPlace {
   path: string;
-  around: AsFieldPosition;
+  around: FieldPosition;
   mountKey: number;
 }
 
@@ -220,7 +222,7 @@ function createFieldUnit(
     props: field.phantom
       ? propsWithoutValue
       : computed(() => ({ ...propsWithoutValue.value, value: plainOf(value.value) })),
-    position: { scope: model.scope, level: fixed.level ?? at.around.level, model: value },
+    position: toOpaque({ scope: model.scope, level: fixed.level ?? at.around.level, model: value }),
     start: () => model.start(),
   };
 }

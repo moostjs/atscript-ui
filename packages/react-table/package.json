@@ -306,7 +306,7 @@
     "check": "vp check"
   },
   "dependencies": {
-    "@atscript/react-form": "workspace:^",
+    "@atscript/react-form": "workspace:*",
     "@atscript/ui": "workspace:^",
     "@atscript/ui-core": "workspace:^",
     "@atscript/ui-table": "workspace:^",

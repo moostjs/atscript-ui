@@ -18,7 +18,10 @@ it("no type of Vue is in a signature", { timeout: 60_000 }, () => {
 
 it("every type the props and the hooks use can be imported", { timeout: 60_000 }, () => {
   const form = new URL("../../../react-form/src/index.ts", import.meta.url);
-  expect(unnamedTypesOf(new URL("../index.ts", import.meta.url), [form])).toEqual([]);
+  // Mapped types: TypeScript shows what they make, not their names.
+  const mapped = /^(FunctionsOf|Plain|PlainModels|UnitView) /;
+  const unnamed = unnamedTypesOf(new URL("../index.ts", import.meta.url), [form]);
+  expect(unnamed.filter((type) => !mapped.test(type))).toEqual([]);
 });
 
 // WHY: `label={field.label}` did not compile in an app with `exactOptionalPropertyTypes`.

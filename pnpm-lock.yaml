@@ -440,7 +440,7 @@ importers:
         specifier: 'catalog:'
         version: 0.2.50
       '@atscript/react-form':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../react-form
       '@atscript/typescript':
         specifier: 'catalog:'
@@ -649,7 +649,7 @@ importers:
   packages/react-table:
     dependencies:
       '@atscript/react-form':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../react-form
       '@atscript/ui':
         specifier: workspace:^
@@ -732,7 +732,7 @@ importers:
         specifier: workspace:^
         version: link:../moost-wf
       '@atscript/react-form':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../react-form
       '@atscript/typescript':
         specifier: 'catalog:'

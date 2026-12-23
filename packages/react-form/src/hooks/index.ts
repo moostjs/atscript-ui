@@ -92,9 +92,9 @@ export {
 } from "./use-as-number";
 export {
   useAsTriStateCheckbox,
+  type UseAsTriStateCheckboxOptions,
   type UseAsTriStateCheckboxReturn,
 } from "./use-as-tri-state-checkbox";
-export type { ValueProps } from "./use-live-field";
 
 // Pickers
 export {
@@ -142,6 +142,6 @@ export {
   type RowFocusTargets,
 } from "@atscript/ui-core/form";
 
-// Texts, and what ties a component to the core
+// Texts, and what a function reads of the form's state
 export * from "../locale";
-export * from "../reactivity";
+export { useTracked } from "./use-tracked-read";

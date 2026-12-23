@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import type { DragEvent, KeyboardEvent } from "react";
 import type { SortControl } from "@atscript/ui";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
@@ -12,6 +12,7 @@ import {
 import { computed, type Ref } from "@atscript/ui-core/reactivity";
 import { tabOfKey, type ConfigTab } from "@atscript/ui-table";
 import { useCoreState } from "./context";
+import { asCoreEvent } from "./native-event";
 import { setModels, useView } from "./plain";
 import type { AsTableHandle } from "./table-handle";
 import { useElement } from "./use-element";
@@ -129,7 +130,13 @@ export function useAsOrderableList<T>(options: UseAsOrderableListOptions<T>) {
     }),
     options,
   );
-  return useView(list, ["isDisabled"]);
+  return {
+    ...useView(list, ["isDisabled"]),
+    /** For the handle that is dragged. */
+    onDragStart: (index: number, event: DragEvent) => list.onDragStart(index, asCoreEvent(event)),
+    /** For every item, on `dragenter` and `dragover`. */
+    onDragOver: (index: number, event: DragEvent) => list.onDragOver(index, asCoreEvent(event)),
+  };
 }
 
 /** `value` and `onChange` of a component as a ref of the core. */

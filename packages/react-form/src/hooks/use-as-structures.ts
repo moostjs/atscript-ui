@@ -17,7 +17,7 @@ import {
 } from "@atscript/ui-core/form";
 import { computed, ref } from "@atscript/ui-core/reactivity";
 import type { AsFieldPosition, AsUnionVariant, PositionOption } from "./context";
-import { useFieldDeps, useInsideField } from "./context";
+import { toOpaque, useFieldDeps, useInsideField } from "./context";
 import { useTracked, useUnit } from "./use-tracked";
 
 /** A row of an array. */
@@ -206,13 +206,14 @@ export function useAsUnion(field: FormFieldDef, options: PositionOption = {}): U
   const variants = variantsOf(useTracked(unit.unionField) ?? field);
   const currentIndex = useTracked(unit.localUnionIndex);
   const position = useMemo(
-    (): AsFieldPosition => ({
-      scope,
-      level,
-      model,
-      variant: { variants, currentIndex, changeVariant },
-      editing,
-    }),
+    () =>
+      toOpaque({
+        scope,
+        level,
+        model,
+        variant: { variants, currentIndex, changeVariant },
+        editing,
+      }),
     [scope, level, model, variants, currentIndex, changeVariant, editing],
   );
   return {

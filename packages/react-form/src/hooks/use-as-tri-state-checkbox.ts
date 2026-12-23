@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, type ChangeEvent, type RefObject } from "react";
 import type { ValueProps } from "./use-live-field";
 
+export interface UseAsTriStateCheckboxOptions extends ValueProps<boolean> {}
+
 export interface UseAsTriStateCheckboxReturn {
   /** The props of the `<input type="checkbox">`. */
   inputProps: {
@@ -18,7 +20,7 @@ export interface UseAsTriStateCheckboxReturn {
 export function useAsTriStateCheckbox({
   value,
   onChange,
-}: ValueProps<boolean>): UseAsTriStateCheckboxReturn {
+}: UseAsTriStateCheckboxOptions): UseAsTriStateCheckboxReturn {
   const ref = useRef<HTMLInputElement>(null);
   const indeterminate = value === undefined;
   // Only a property of the element, and a click ends it. So after every render.

@@ -1,7 +1,13 @@
 import { useMemo, type ReactNode } from "react";
 import { joinPath } from "@atscript/ui";
 import { computed } from "@atscript/ui-core/reactivity";
-import { PositionContext, useAsPosition, type AsFieldPosition } from "../hooks/context";
+import {
+  fromOpaque,
+  PositionContext,
+  useAsPosition,
+  type AsFieldPosition,
+  type FieldPosition,
+} from "../hooks/context";
 
 export interface AsFieldScopeProps {
   /** `position` of `useAsField`, for the field whose fields are inside. Default: the one around. */
@@ -23,8 +29,8 @@ export interface AsFieldScopeProps {
  */
 export function AsFieldScope({ position, pathPrefix, levels = 0, children }: AsFieldScopeProps) {
   const around = useAsPosition();
-  const from = position ?? around;
-  const inside = useMemo((): AsFieldPosition => {
+  const from = fromOpaque(position) ?? around;
+  const inside = useMemo((): FieldPosition => {
     if (pathPrefix === undefined && levels === 0) return from;
     const { scope, level } = from;
     const path = computed(() => joinPath(scope.path.value, pathPrefix ?? ""));

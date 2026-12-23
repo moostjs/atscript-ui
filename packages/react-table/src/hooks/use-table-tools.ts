@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import type { ColumnDef } from "@atscript/ui";
-import { useAsUnitTexts } from "@atscript/react-form/locale";
-import { useTracked, useUnit } from "@atscript/react-form/reactivity";
+import { useAsUnitTexts, useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   createConditionFormat,
   createDistinctPicker,

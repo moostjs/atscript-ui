@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useAsPicker } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { cx } from "../../class-names";
-import { asCoreEvent, useAsOrderableList, type UseAsOrderableListOptions } from "../../hooks";
+import { useAsOrderableList, type UseAsOrderableListOptions } from "../../hooks";
 
 export interface OrderableListProps<T> extends UseAsOrderableListOptions<T> {
   /** In place of the label. */
@@ -83,11 +83,11 @@ export function OrderableList<T>({ renderLabel, renderExtra, ...options }: Order
               )}
               onDragEnter={(event) => {
                 event.preventDefault();
-                list.onDragOver(index, asCoreEvent(event));
+                list.onDragOver(index, event);
               }}
               onDragOver={(event) => {
                 event.preventDefault();
-                list.onDragOver(index, asCoreEvent(event));
+                list.onDragOver(index, event);
               }}
               onDrop={(event) => {
                 event.preventDefault();
@@ -105,7 +105,7 @@ export function OrderableList<T>({ renderLabel, renderExtra, ...options }: Order
                   aria-hidden="true"
                   // The item would keep the press from starting a drag.
                   onPointerDown={(event) => event.stopPropagation()}
-                  onDragStart={(event) => list.onDragStart(index, asCoreEvent(event))}
+                  onDragStart={(event) => list.onDragStart(index, event)}
                   onDragEnd={list.onDragEnd}
                   onClick={(event) => event.stopPropagation()}
                 />

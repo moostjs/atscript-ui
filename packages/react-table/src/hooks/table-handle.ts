@@ -1,5 +1,5 @@
 import type { ClientLike } from "@atscript/db-client";
-import type { OrUndefined } from "@atscript/react-form";
+import type { OrUndefined } from "@atscript/react-form/internal";
 import { DEV } from "@atscript/ui";
 import type {
   PresetSurface,

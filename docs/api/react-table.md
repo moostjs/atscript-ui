@@ -527,8 +527,6 @@ interface UseAsSelectionBannerReturn {
 | `useAsColumnMenu(options)`             | The menu of a column: `showSort`, `showFilters`, `showResetWidth`, `showHide`, `hasAnyItem`, `filledCount`, `sort(direction)`, `open`, `setOpen` |
 | `useTableNavBridge({ mode }?, table?)` | `onKeyDown` for an input outside the table: the arrows move the active row, Enter opens it                                                       |
 | `useTableRenderer(options, table?)`    | For rows rendered without `useAsTable`: tells the table how they are selected and about the row actions, and returns the columns                 |
-| `useStableMap(map)`                    | The same object while a map has the same values                                                                                                  |
-| `asCoreEvent(event)`                   | The native event of a React event, for the functions of the handle that take one                                                                 |
 
 ## Search and filters
 
@@ -740,7 +738,7 @@ Next to the ones above, the package exports the types of what its props, hooks a
 - **Presets**: `PresetConfig`, `PresetSnapshot`, `PresetSnapshotWire`, `PresetData`, `PresetAspect`, `PresetCapabilities`, `PresetColumnWidthEntry`, `PresetFilterOpEntry`, `PresetSorterEntry`, `SystemPreset`, `SystemPresetInput`, `ActivePresetView`, `AsPresetEntryRow`, `AsPresetEntryData`, `UserConfData`, `AppConfData`, `PresetPickerItem`, `PresetPickerSection`, `PresetManagerRow`, `PresetManagerSection`, `PresetRowKind`
 - **Export**: `ExportRowsOptions`, `ExportResult`, `ExportResultBase`, `ExportProgress`, `ExportCellFormatter`, `ExportScalar`, `CsvOptions`
 - **Settings**: `ConfigTab`, `ConfigSummary`, `OrderableItem`, `AsSorterEntry`
-- **Hooks**: their options and results by the name of the hook (`UseAsRowActionsOptions`, `UseTableSearchReturn`, …), `AsTableLayout`, `AsControlsOf`, `AsConditionKeys`, `TableNavBridge`, `TableUrlQueryAdapter`; `Plain`, `FunctionsOf`, `PlainModels` and `UnitView` are how they are made from the state of the table
+- **Hooks**: their options and results by the name of the hook (`UseAsRowActionsOptions`, `UseTableSearchReturn`, …), `AsTableLayout`, `AsControlsOf`, `AsConditionKeys`, `TableNavBridge`, `TableUrlQueryAdapter`
 
 ## See also
 

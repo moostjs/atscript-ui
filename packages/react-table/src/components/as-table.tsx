@@ -6,7 +6,6 @@ import {
   useAsTableLayout,
   useAsTableProps,
   useAsTableRows,
-  useStableMap,
   type AsGrid,
   type AsRow,
   type UseAsSelectionBannerReturn,
@@ -23,6 +22,7 @@ import {
 } from "./internal/table-parts";
 import { STOCK, TableRow, type CellRenderers } from "./internal/table-row";
 import { useColumnCheck } from "./internal/use-column-check";
+import { useStableMap } from "./internal/use-stable-map";
 import type { AsCells, AsHeaders, AsSelectCell, AsSelectHeader } from "./types";
 
 /** What `<AsTable>` and `<AsWindowTable>` render in place of ours. */

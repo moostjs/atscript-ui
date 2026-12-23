@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useAsUnitTexts } from "@atscript/react-form/locale";
+import { useAsUnitTexts } from "@atscript/react-form/reactivity";
 import type { TableEnv } from "@atscript/ui-core/table";
 import { useCellLocaleRefs } from "./use-cell-locale";
 

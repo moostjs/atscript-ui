@@ -92,7 +92,7 @@
   "devDependencies": {
     "@atscript/core": "catalog:",
     "@atscript/moost-wf": "workspace:^",
-    "@atscript/react-form": "workspace:^",
+    "@atscript/react-form": "workspace:*",
     "@atscript/typescript": "catalog:",
     "@atscript/ui-fns": "workspace:^",
     "@types/react": "catalog:",
@@ -106,7 +106,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@atscript/react-form": "workspace:^",
+    "@atscript/react-form": "workspace:*",
     "@atscript/typescript": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

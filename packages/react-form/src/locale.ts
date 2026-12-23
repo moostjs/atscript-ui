@@ -4,7 +4,6 @@ export {
   AsLocaleProvider,
   getAsServedTexts,
   useAsLocale,
-  useAsUnitTexts,
   useValueHelpTexts,
   type AsLocaleProviderProps,
   type AsServedTexts,
