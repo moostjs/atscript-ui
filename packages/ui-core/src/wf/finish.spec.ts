@@ -124,3 +124,103 @@ describe("createWfFinish", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+// WHY: a router cannot leave its app. React Router threw on the address of a sign-in provider and
+// Vue Router showed its own "not found", with a run that was over.
+describe("where a redirect goes", () => {
+  const assign = vi.fn();
+  const logged = vi.fn();
+
+  function redirectTo(target: string, navigate?: (url: string) => void | Promise<void>) {
+    const finish = createWfFinish({
+      payload: () => ({
+        finished: true,
+        next: { trigger: "immediate", action: { type: "redirect", target } },
+      }),
+      navigate: () => navigate,
+      onAction: vi.fn(),
+      onDismiss: vi.fn(),
+    });
+    finish.start();
+    return vi.advanceTimersByTimeAsync(0);
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(logged);
+    vi.stubGlobal("location", { href: "https://app.example/shop/cart?step=2", assign });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    assign.mockReset();
+    logged.mockReset();
+  });
+
+  it.each([
+    "/home",
+    "home?tab=1",
+    "../orders",
+    "?done",
+    "#end",
+    "",
+    "https://app.example/home",
+    "https://app.example:443/home",
+    "//app.example/home",
+  ])("%j, of this origin, goes to `navigate` as the server sent it", async (target) => {
+    const navigate = vi.fn();
+    await redirectTo(target, navigate);
+    expect(navigate.mock.calls).toEqual([[target]]);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "https://idp.example/authorize?client_id=1",
+    "http://app.example/home",
+    "https://app.example:8443/home",
+    "//idp.example/authorize",
+    "/\\idp.example",
+    "HTTPS://IDP.example",
+    "myapp://signed-in",
+  ])("%j, elsewhere, is loaded by the browser", async (target) => {
+    const navigate = vi.fn();
+    await redirectTo(target, navigate);
+    expect(navigate).not.toHaveBeenCalled();
+    expect(assign.mock.calls).toEqual([[target]]);
+  });
+
+  // An app in a shell has a scheme of its own, which has no origin.
+  it("a path in an app that is no web page goes to `navigate`", async () => {
+    vi.stubGlobal("location", { href: "capacitor://localhost/login", assign });
+    const navigate = vi.fn();
+    await redirectTo("/home", navigate);
+    expect(navigate).toHaveBeenCalledWith("/home");
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it.each(["javascript:alert(1)", " java\nscript:alert(1)"])("%j goes nowhere", async (target) => {
+    for (const navigate of [undefined, vi.fn()]) {
+      await redirectTo(target, navigate);
+      if (navigate) expect(navigate).not.toHaveBeenCalled();
+    }
+    expect(assign).not.toHaveBeenCalled();
+    expect(logged).toHaveBeenCalledTimes(2);
+  });
+
+  // WHY: the run is over and its form is gone, so the page stayed empty for good.
+  it.each<[string, () => void | Promise<void>]>([
+    [
+      "throws",
+      () => {
+        throw new Error("no such route");
+      },
+    ],
+    ["rejects", () => Promise.reject(new Error("a chunk is missing"))],
+  ])(
+    "the browser loads the target when `navigate` %s, and the console says why",
+    async (_, fails) => {
+      await redirectTo("/home", fails);
+      expect(assign.mock.calls).toEqual([["/home"]]);
+      expect(logged).toHaveBeenCalledOnce();
+    },
+  );
+});

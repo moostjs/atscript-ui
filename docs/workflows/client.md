@@ -121,9 +121,9 @@ interface AsWfFormProps {
 
   // ── Finish screen routing ──────────────────────────────────
   /**
-   * Forwarded to `<AsWfFinish>`. Invoked with the redirect target URL
-   * when a `redirect` action fires. Matches the `navigate` option on
-   * `@atscript/db-client`'s `Client` so one handler covers both.
+   * Forwarded to `<AsWfFinish>`. Your router, for a redirect to a page of
+   * the same origin; any other target is loaded by the browser. Matches the
+   * `navigate` option on `@atscript/db-client`'s `Client`.
    */
   navigate?: (url: string) => void | Promise<void>;
 }
