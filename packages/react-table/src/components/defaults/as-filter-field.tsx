@@ -74,7 +74,9 @@ function useChips(field: Field) {
     chipsRef: ref,
     scrollToEnd,
     onKey: (event: KeyboardEvent) => {
-      if (event.key === "Backspace") field.removeLast(event.ctrlKey || event.metaKey);
+      const all = event.ctrlKey || event.metaKey;
+      // Held down to delete the typed words, it leaves the chips.
+      if (event.key === "Backspace" && !(all && event.repeat)) field.removeLast(all);
       if (event.key !== "F4") return;
       event.preventDefault();
       field.openDialog();
