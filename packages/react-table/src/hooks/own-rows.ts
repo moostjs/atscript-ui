@@ -88,8 +88,13 @@ export function useAhead<T>(
   }, [own, rendered, now, of]);
 }
 
+/** One for all who read the table in a render, by its rows. */
+const views = new WeakMap<RenderedRows, { view: AsTableState; ahead: AsTableState }>();
+
 /** `view`, with what follows from the rows as it is with those of a render. */
 export function viewAhead(view: AsTableState, own: OwnRows, rendered: RenderedRows): AsTableState {
+  const known = views.get(rendered);
+  if (known?.view === view) return known.ahead;
   const of = <K extends "results" | "renderedResults" | "totalCount" | "loadedCount">(
     name: K,
     read: (rows: LocalRows) => AsTableState[K],
@@ -100,11 +105,13 @@ export function viewAhead(view: AsTableState, own: OwnRows, rendered: RenderedRo
       return rows ? read(rows) : view[name];
     },
   });
-  return Object.defineProperties({} as AsTableState, {
+  const ahead = Object.defineProperties({} as AsTableState, {
     ...Object.getOwnPropertyDescriptors(view),
     results: of("results", ({ page }) => page),
     renderedResults: of("renderedResults", ({ page }) => page),
     totalCount: of("totalCount", ({ list }) => list.length),
     loadedCount: of("loadedCount", ({ page }) => page.length),
   });
+  views.set(rendered, { view, ahead });
+  return ahead;
 }

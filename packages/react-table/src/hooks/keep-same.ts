@@ -1,4 +1,5 @@
 import { deepEqual } from "@atscript/ui";
+import { arraysEqual } from "@atscript/ui-table";
 
 /**
  * For a list made anew at each change: an item that says the same as before is the same object
@@ -10,16 +11,22 @@ export function createKeepSame<T extends object>(
   deep: readonly (keyof T)[] = [],
 ): (next: T[]) => T[] {
   let last: T[] = [];
-  let byKey = new Map<unknown, T>();
   return (next) => {
-    const kept = next.map((item) => {
-      const before = byKey.get(keyOf(item));
+    let byKey: Map<unknown, T> | undefined;
+    // Most items are where they were.
+    function beforeOf(item: T, i: number): T | undefined {
+      const key = keyOf(item);
+      const there = last[i];
+      if (there && keyOf(there) === key) return there;
+      byKey ??= new Map(last.map((one) => [keyOf(one), one]));
+      return byKey.get(key);
+    }
+    const kept = next.map((item, i) => {
+      const before = beforeOf(item, i);
       return before && sameItem(before, item, deep) ? before : item;
     });
-    if (kept.length === last.length && kept.every((item, i) => item === last[i])) return last;
-    last = kept;
-    byKey = new Map(kept.map((item) => [keyOf(item), item]));
-    return kept;
+    if (!arraysEqual(kept, last)) last = kept;
+    return last;
   };
 }
 

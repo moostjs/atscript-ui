@@ -489,6 +489,8 @@ export function createGrid(
   };
 }
 
+const placesOf = (page: AsRow[]) => page.map((_, index) => index);
+
 /** The rows of the page, those in view of a long one. */
 function createPageRows(
   state: ReactiveTableState,
@@ -514,7 +516,7 @@ function createPageRows(
   const failed = computed(() => !!(state.queryError.value ?? state.metadataError.value));
   const indexes = computed(() => {
     if (failed.value) return [];
-    return options.virtualRowHeight ? virtual.plan.value.indexes : all.value.map((_, i) => i);
+    return options.virtualRowHeight ? virtual.plan.value.indexes : placesOf(all.value);
   });
 
   const keep = createKeepSame<AsRowView>((view) => view.index, ["attributes"]);
@@ -544,16 +546,28 @@ function createPageRows(
       }),
     );
   }
-  const rows = computed(() => viewsOf(all.value, indexes.value));
+  // By page: what a render shows of its rows ahead is what the table shows of them after it.
+  const whole = new WeakMap<AsRow[], ComputedRef<AsRowView[]>>();
+  function viewsOfPage(page: AsRow[]): AsRowView[] {
+    let views = whole.get(page);
+    if (!views) {
+      views = computed(() => viewsOf(page, placesOf(page)));
+      whole.set(page, views);
+    }
+    return views.value;
+  }
+  const rows = computed(() =>
+    options.virtualRowHeight || failed.value
+      ? viewsOf(all.value, indexes.value)
+      : viewsOfPage(all.value),
+  );
 
   return {
     rows,
     viewsOf({ page }) {
       if (options.rows || failed.value) return rows.value;
-      const shown = options.virtualRowHeight
-        ? virtual.planOf(page.length).indexes
-        : page.map((_, i) => i);
-      return viewsOf(page, shown);
+      if (!options.virtualRowHeight) return viewsOfPage(page);
+      return viewsOf(page, virtual.planOf(page.length).indexes);
     },
     spacers: computed(() => {
       if (!options.virtualRowHeight || failed.value) return NO_SPACERS;
