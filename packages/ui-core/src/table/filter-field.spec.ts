@@ -84,6 +84,10 @@ describe("a field without a picker", () => {
     field.removeLast();
     expect(filter()).toBeUndefined();
     state.setFieldFilter("name", [contains("1"), contains("2")]);
+    // As `@keydown.backspace="field.removeLast"` calls it.
+    field.removeLast(new KeyboardEvent("keydown") as never);
+    expect(filter()).toEqual([contains("1")]);
+    state.setFieldFilter("name", [contains("1"), contains("2")]);
     field.removeLast(true);
     expect(filter()).toBeUndefined();
     state.setFieldFilter("name", [contains("1")]);

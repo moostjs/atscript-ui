@@ -196,9 +196,10 @@ export function createFilterField(
     removeChip(chip) {
       setConditions(conditions().filter((c) => c !== chip.condition));
     },
-    removeLast(all = false) {
+    removeLast(all) {
       if (search.value !== "" || chips.value.length === 0) return;
-      setConditions(all ? [] : conditions().filter(isFilled).slice(0, -1));
+      // Bound to an event as it is, the event comes in here: that is no `true`.
+      setConditions(all === true ? [] : conditions().filter(isFilled).slice(0, -1));
     },
     clear() {
       state.removeFieldFilter(column().path);
