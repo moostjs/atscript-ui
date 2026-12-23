@@ -92,7 +92,7 @@ export type TBuildFieldEntryOpts = Partial<
 
 /**
  * Dynamic field resolver — extends static resolution with `new Function` compilation
- * for `ui.fn.*` annotation keys.
+ * for the keys of `@ui.form.fn.*` and `@ui.table.fn.*`.
  *
  * Install via `installDynamicResolver()` from the package index.
  */

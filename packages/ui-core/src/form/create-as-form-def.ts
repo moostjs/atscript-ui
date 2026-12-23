@@ -11,7 +11,7 @@ import { reactive } from "../reactivity";
  * The definition and the data of a form for an ATScript annotated type.
  *
  * @param type - An ATScript annotated type (imported from a `.as` file).
- * @param context - Optional context object forwarded to `ui.fn.value` resolvers during data creation.
+ * @param context - Optional context object forwarded to `@ui.form.fn.value` resolvers during data creation.
  *   Only effective when `@atscript/ui-fns` is installed (dynamic resolver).
  * @param opts - Options for `createFormDef`: `mode: "edit"` for a form that edits a stored row,
  *   `versionColumn`, `metaFields`.

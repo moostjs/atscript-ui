@@ -298,7 +298,7 @@ export function getDefaultValidatorPlugins(): TValidatorPlugin[] {
  * fields (every `derived` field, absent `@db.default*` / version) pass. A
  * required value left empty fails with code `REQUIRED` (every field; see
  * {@link missingValuePlugin}).
- * For custom `ui.fn.*` validators, install ui-fns and pass its plugin via `opts.plugins`.
+ * For custom `@ui.form.validate` rules, install ui-fns and pass its plugin via `opts.plugins`.
  *
  * It validates the data as given: apply `@normalize.*` first with its
  * `normalize(data)` and validate (and submit) the result, as the server does.

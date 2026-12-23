@@ -50,7 +50,7 @@ export interface FormFieldDef<V = unknown> {
   component?: string;
   phantom: boolean;
   name: string;
-  /** True when no `ui.fn.*` metadata keys exist: nothing of the field is computed. */
+  /** True when no `ui.form.fn.*` or `ui.table.fn.*` metadata keys exist: nothing of the field is computed. */
   allStatic: boolean;
   /**
    * `@ui.form.pushDown` — render this field below the submit button in its

@@ -34,7 +34,8 @@ export interface TResolveOptions<T> {
 /**
  * Pluggable resolver interface for field/form metadata.
  * @atscript/ui provides a static implementation (reads only static annotation values).
- * ui-fns extends it with dynamic `new Function` compilation for `ui.fn.*` keys.
+ * ui-fns extends it with dynamic `new Function` compilation for the keys of
+ * `@ui.form.fn.*` and `@ui.table.fn.*`.
  * A `scope` is the resolver's own (ui-fns' `TFnScope`): passed through, never read here.
  */
 export interface FieldResolver {
@@ -56,7 +57,7 @@ export interface FieldResolver {
     opts?: TResolveOptions<T>,
   ): T | undefined;
 
-  /** Check if a prop has dynamic annotations (ui.fn.*). */
+  /** Check if a prop has dynamic annotations (`@ui.form.fn.*`, `@ui.table.fn.*`). */
   hasComputedAnnotations(prop: TAtscriptAnnotatedType): boolean;
 }
 

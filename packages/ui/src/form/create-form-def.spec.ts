@@ -155,7 +155,7 @@ describe("createFormDef", () => {
       expect(def.fields[0]!.phantom).toBe(true);
     });
 
-    it("allStatic is true when no ui.fn.* annotations exist", () => {
+    it("allStatic is true when no ui.form.fn.* annotations exist", () => {
       const def = createFormDef(StaticObject);
 
       expect(def.fields[0]!.allStatic).toBe(true);

@@ -26,7 +26,7 @@ export type { TValidatorContext } from "./runtime/validator-plugin";
 
 /**
  * Installs the dynamic field resolver into @atscript/ui.
- * Call this once at app startup to enable `ui.fn.*` annotation resolution
+ * Call this once at app startup to enable `@ui.form.fn.*` and `@ui.table.fn.*` annotation resolution
  * and `@ui.form.validate` custom validator strings.
  *
  * ```ts
