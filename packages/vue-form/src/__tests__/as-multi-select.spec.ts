@@ -46,6 +46,21 @@ describe("AsMultiSelect", () => {
     expect(wrapper.find(".as-multi-select-root").exists()).toBe(true);
   });
 
+  // WHY: the label and the input had one id, so the input had no name for a screen reader.
+  it.each(["LiteralUnionMultiselect", "TagsForm"] as const)(
+    "the label names the input (%s)",
+    async (form) => {
+      const forms = await import("./fixtures/multiselect-forms.as");
+      const { wrapper } = mountForm(forms[form]);
+      const field = wrapper.find(".as-multi-select-field");
+      const input = field.find(".as-multi-select-input").element;
+      const label = field.find<HTMLLabelElement>("label.as-field-label").element;
+      expect(input.id).toBeTruthy();
+      expect(label.htmlFor).toBe(input.id);
+      expect(field.findAll(`[id="${input.id}"]`)).toHaveLength(1);
+    },
+  );
+
   it("plain string[] without options does NOT render as multiselect", async () => {
     const { PlainStringArray } = await import("./fixtures/multiselect-forms.as");
     const def = createFormDef(PlainStringArray);

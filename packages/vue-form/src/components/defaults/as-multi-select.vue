@@ -106,7 +106,7 @@ const { t } = useAsTexts();
 <template>
   <AsFieldShell v-bind="$props" field-class="as-multi-select-field">
     <template #header="{ inputId }">
-      <span :id="inputId" class="as-field-label">{{ label }}</span>
+      <label :for="inputId" class="as-field-label">{{ label }}</label>
     </template>
     <template #default="{ inputId }">
       <TagsInputRoot
