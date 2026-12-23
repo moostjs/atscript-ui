@@ -99,6 +99,8 @@ export interface AsFormHandle<TFormData = unknown, TFormContext = unknown> exten
 }
 
 export interface AsFormElementProps {
+  /** For a submit before the script runs: a GET would write what was typed into the address. */
+  method: "post";
   ref: (element: HTMLFormElement | null) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
@@ -233,6 +235,7 @@ export function createFormHandle<TFormData, TFormContext>(
     rebaseOnto,
     getState: () => state,
     formProps: {
+      method: "post",
       ref(next) {
         element = next;
       },

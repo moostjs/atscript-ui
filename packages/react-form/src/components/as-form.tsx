@@ -55,9 +55,14 @@ interface AsFormViewProps<TFormData, TFormContext> extends Pick<
 
 type FormAttributes = Omit<
   ComponentPropsWithoutRef<"form">,
-  // `action`: the form submits by `onSubmit`, and React would call neither.
   keyof UseAsFormOptions | "action" | "children" | "dangerouslySetInnerHTML" | "onReset"
->;
+> & {
+  /**
+   * Where the browser sends a form that is submitted before the script runs. No function: the form
+   * submits by `onSubmit`, and React would not call it.
+   */
+  action?: string | undefined;
+};
 
 /** With `form` the options are those of its `useAsForm`. */
 export type AsFormProps<TFormData = unknown, TFormContext = unknown> = AsFormViewProps<
@@ -167,6 +172,7 @@ function FormElement<TFormData, TFormContext>({
   renderFooter,
   renderLoading,
   className,
+  method = "post",
   ...attributes
 }: Omit<ViewProps<TFormData, TFormContext>, "types">) {
   const def = useAsFormState((state) => state.def);
@@ -178,6 +184,7 @@ function FormElement<TFormData, TFormContext>({
   return (
     <form
       {...attributes}
+      method={method}
       ref={(node) => {
         element.current = node;
         ref(node);

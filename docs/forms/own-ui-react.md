@@ -97,8 +97,8 @@ function SubmitButton() {
 
 - **`fieldOf(def, "firstName")`** finds a field by its name. A name that the type does not have is a type error,
   and at run time an error that lists the ones there are.
-- **`form.formProps`** has the submit handler and the ref for your `<form>`. A button without a `type` submits it,
-  as in any form.
+- **`form.formProps`** has the submit handler, the ref and the method for your `<form>`. A button without a `type`
+  submits it, as in any form.
 - **A field you leave out is still validated.** Its error stops the submit, and nobody sees it unless you show it:
   `onError` gets all of them, and `useAsFormState().formError` is the form's own.
 - To loop over the fields, use `<AsIterator def={def} />`, or `def.fields` with `<AsField key={field.path} …>`.
