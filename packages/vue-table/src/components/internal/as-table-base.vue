@@ -60,11 +60,14 @@ const props = withDefaults(
      * - `"standalone"` (default): plain `<tr>` driven by the custom keyboard
      *   nav layer; selection writes go to `state.selectedRows` directly.
      * - `"combobox"`: rows render as Reka `ComboboxItem` (used by the filter
-     *   input dropdown). Parent Reka `ComboboxRoot` owns ARIA + keyboard.
+     *   input dropdown). Parent Reka `ComboboxRoot` owns the keyboard; the
+     *   `<tbody>` is the list box (see `listbox`).
      * - `"listbox"`: rows render as Reka `ListboxItem` (used by the enum
      *   value-help dialog table). Parent Reka `ListboxRoot` owns ARIA + keyboard.
      */
     renderMode?: RenderMode;
+    /** `"combobox"`: the attributes of the list box, `id` and `aria-label`. */
+    listbox?: Record<string, string>;
     /** Extract unique value from a row (required when select !== 'none' or renderMode is combobox/listbox). */
     rowValueFn?: (row: Record<string, unknown>) => unknown;
     querying?: boolean;
@@ -333,7 +336,12 @@ function rowTextValue(row: Record<string, unknown>): string {
     renders AFTER </table> (but inside the scroll container) so its width is
     bound to the container, not the table's intrinsic fit-content width.
   -->
-  <div ref="scrollContainerRef" class="as-table-scroll-container" data-virtual-scroll>
+  <div
+    ref="scrollContainerRef"
+    class="as-table-scroll-container"
+    data-virtual-scroll
+    :tabindex="isCombobox ? -1 : undefined"
+  >
     <table
       class="as-table"
       :class="{
@@ -394,6 +402,7 @@ function rowTextValue(row: Record<string, unknown>): string {
           :overscan="virtualOverscan"
           :bypass="!virtualRowHeight"
           as="tbody"
+          v-bind="isCombobox ? { role: 'listbox', 'aria-multiselectable': 'true', ...listbox } : {}"
         >
           <template #default="{ item, index, spaceBefore }">
             <component

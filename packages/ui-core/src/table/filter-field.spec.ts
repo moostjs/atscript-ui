@@ -70,7 +70,7 @@ describe("a field without a picker", () => {
     expect(field.commitTyped()).toBe(false);
   });
 
-  it("removes a chip, the last one by Backspace in the empty input, or all", () => {
+  it("removes a chip, the last one or all by Backspace in the empty input, or all", () => {
     const { state, field, filter } = setup(mockColumn("name"));
     state.setFieldFilter("name", [contains("1"), contains("2"), contains("3")]);
     field.removeChip(field.chips.value[0]!);
@@ -82,6 +82,9 @@ describe("a field without a picker", () => {
     field.removeLast();
     expect(filter()).toEqual([contains("2")]);
     field.removeLast();
+    expect(filter()).toBeUndefined();
+    state.setFieldFilter("name", [contains("1"), contains("2")]);
+    field.removeLast(true);
     expect(filter()).toBeUndefined();
     state.setFieldFilter("name", [contains("1")]);
     field.clear();

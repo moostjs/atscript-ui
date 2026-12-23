@@ -54,6 +54,8 @@ const {
 } = field;
 
 const inputId = useId();
+// Reka's popup is not the list box: it also holds the table's header and the footer.
+const listId = `${inputId}-list`;
 const isTemporal = computed(() => isTemporalKind(columnFilterKind(props.column)));
 const noMatchText = computed(() =>
   textAround(t, "UI_TABLE_NO_MATCH_SEARCH", "term", { term: search.value }),
@@ -100,10 +102,16 @@ function onPickerEnter(event: KeyboardEvent) {
 
 // F4 on the search input opens the same filter dialog the value-help
 // button does. The button itself is `tabindex="-1"` so Tab moves cleanly
-// from one filter input to the next (same pattern as SAP UI5 ValueHelp).
+// from one filter input to the next (same pattern as SAP UI5 ValueHelp). So
+// are the buttons of the dropdown: F4 is its "See all", Ctrl/Cmd+Backspace in
+// the empty input its "Reset".
 function onF4(event: KeyboardEvent) {
   event.preventDefault();
   openDialog();
+}
+
+function onBackspace(event: KeyboardEvent) {
+  removeLast(event.ctrlKey || event.metaKey);
 }
 </script>
 
@@ -144,9 +152,10 @@ function onF4(event: KeyboardEvent) {
               <input
                 :id="inputId"
                 class="as-filter-field-search"
+                :aria-controls="open ? listId : undefined"
                 @input="onSearchInput"
                 @keydown.enter="onPickerEnter"
-                @keydown.backspace="removeLast"
+                @keydown.backspace="onBackspace"
                 @keydown.f4="onF4"
                 @focus="onPickerFocus"
               />
@@ -159,12 +168,17 @@ function onF4(event: KeyboardEvent) {
           :side-offset="4"
           align="start"
           position="popper"
+          :role="undefined"
+          :aria-multiselectable="undefined"
+          :aria-orientation="undefined"
           @open-auto-focus.prevent
         >
-          <ComboboxViewport>
+          <!-- Chromium makes a scrolling box a tab stop: Tab would land in the open dropdown. -->
+          <ComboboxViewport tabindex="-1">
             <div ref="dropdownBodyEl" class="as-filter-field-dropdown-body">
               <AsTableBase
                 render-mode="combobox"
+                :listbox="{ id: listId, 'aria-label': column.label }"
                 :row-value-fn="rowValueFn"
                 :columns="columns"
                 :rows="rows"
@@ -191,11 +205,16 @@ function onF4(event: KeyboardEvent) {
             </div>
           </ComboboxViewport>
 
-          <div v-if="chips.length > 0 || count > 10" class="as-filter-field-dropdown-footer">
-            <button v-if="chips.length > 0" type="button" @click="clear">
+          <!-- A press leaves the focus in the input, also when it removes its button. -->
+          <div
+            v-if="chips.length > 0 || count > 10"
+            class="as-filter-field-dropdown-footer"
+            @mousedown.prevent
+          >
+            <button v-if="chips.length > 0" type="button" tabindex="-1" @click="clear">
               <span>{{ t("UI_RESET") }}</span>
             </button>
-            <button v-if="count > 10" type="button" @click="openDialog">
+            <button v-if="count > 10" type="button" tabindex="-1" @click="openDialog">
               <span>{{ t("UI_FILTER_SEE_ALL", { count: countLabel }) }}</span>
               <span class="as-kbd">F4</span>
             </button>
@@ -225,7 +244,7 @@ function onF4(event: KeyboardEvent) {
           :value="search"
           :placeholder="isTemporal ? t('UI_FILTER_DATE_PLACEHOLDER') : undefined"
           @input="onSearchInput"
-          @keydown.backspace="removeLast"
+          @keydown.backspace="onBackspace"
           @keydown.enter.prevent="commitTyped"
           @keydown.f4="onF4"
           @focus="scrollChipsToEnd()"
