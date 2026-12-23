@@ -123,9 +123,9 @@ abortWf("rate-limited", {
 The default `AsWfFinish` (Tier-2, swappable) reads `payload.next.trigger`:
 
 - **`immediate`** — no DOM rendered; action fires on mount. `redirect`
-  invokes the `navigate` prop (if provided), otherwise falls back to
-  `window.location.assign`. In a non-browser context with no prop, logs
-  `console.error` and stays put.
+  goes to the `navigate` prop for a target of the page's own origin,
+  else to `window.location.assign`
+  ([Routing](#routing--events--navigate-prop-dismiss-action)).
 - **`auto`** — filled primary CTA (the skip button) whose background
   fills L→R with a `bg-black/20` darken overlay over `timeoutMs`, plus
   a smaller muted countdown line ("Continuing in N…") centered below.
@@ -190,15 +190,19 @@ defineEmits<{
 }>();
 ```
 
-- `navigate` prop — receives the redirect target URL. Wire to your router:
+- `navigate` prop — receives targets of the page's OWN origin only, as the
+  server sent them. Another origin (SSO), `mailto:`, `myapp://` →
+  `window.location.assign`, without a call; `javascript:` is refused. Wire to
+  your router, no check of the origin needed:
   ```ts
   const navigate = (url: string) => router.push(url);
   ```
   Matches the `navigate` option on `@atscript/db-client`'s `Client` so one
   handler covers both workflow redirects and DB `processor: 'navigate'`
-  actions. When omitted, `AsWfFinish` falls back to
-  `window.location.assign(url)`; in a non-browser context with no prop, it
-  logs `console.error` and stays put.
+  actions. Omitted, throwing or rejecting → `window.location.assign(url)`
+  (a failure is logged). Send PATHS (`/home`) from the server for pages of the
+  app, never a full address: Vue Router and React Router read one as a path and
+  find no page.
 - `@dismiss` — fires on `action.type === 'dismiss'`. Use to close modals or
   reset state — `AsWfFinish` does not navigate.
 - `@action` — fires on every action (redirect / reload / dismiss). Analytics

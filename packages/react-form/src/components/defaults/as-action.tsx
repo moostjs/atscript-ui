@@ -1,8 +1,8 @@
 import { cx } from "../../class-names";
 import { hiddenStyle } from "../internal/hidden-style";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 
-export interface AsActionProps extends TAsComponentProps {
+export interface AsActionProps extends AsComponentProps {
   /** The text before the button: `@ui.form.attr 'text', 'No account yet?'`. */
   text?: string | undefined;
   /** Where the row stands: `@ui.form.attr 'align', 'center'`. Default `"left"`. */

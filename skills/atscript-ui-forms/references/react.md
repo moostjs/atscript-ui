@@ -12,6 +12,7 @@ Annotations, validation, optional fields, dynamic expressions, value help and ch
 | `useAsFormPatch()`                                                                         | the handle in events, `useAsFormState((s) => s.isDirty)` while rendering                                       |
 | slots `form.header` / `.before` / `.after` / `.error` / `.submit` / `.footer` / `.loading` | `renderHeader`, `renderBefore`, `renderAfter`, `renderError`, `renderSubmit`, `renderFooter`, `renderLoading`  |
 | `props.model.value`                                                                        | `value` + `onChange(value)`                                                                                    |
+| the type `TAs…` (`TAsComponentProps`, `TAsTypeComponents`, `TAsCollapsibleProps`)          | `As…` (`AsComponentProps`, `AsTypeComponents`, `AsCollapsibleProps`)                                           |
 | `props.class`                                                                              | `className`                                                                                                    |
 | **`useAsField({ rules, … })`** (a value of your own)                                       | **`useAsCustomField`**. `useAsField(field)` is something else: `<AsField>` as a hook                           |
 | `useAsData()`                                                                              | `useAsSibling(name)`, `useAsValueAt(path)` → `[value, setValue]`                                               |
@@ -187,13 +188,13 @@ A type served by `/meta`: `createFormDef(deserializeServedType(meta.type), { mod
 For a field type `types={{ ...createDefaultTypes(), text: MyInput }}`; for single fields `@ui.form.component 'slug'` + `components={{ slug: SlugInput }}` (maps outside of the component).
 
 ```tsx
-import { AsFieldShell, useAsTextInput, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, useAsTextInput, type AsComponentProps } from "@atscript/react-form";
 
-export function SlugInput(props: TAsComponentProps<string>) {
+export function SlugInput(props: AsComponentProps<string>) {
   return (
     <AsFieldShell {...props}>
       <input
-        {...useAsTextInput(props.value, props.onChange).inputProps}
+        {...useAsTextInput(props.value, props.onChange, props).inputProps}
         id={props.inputId}
         onBlur={props.onBlur}
         placeholder={props.placeholder}
@@ -215,6 +216,7 @@ export function SlugInput(props: TAsComponentProps<string>) {
 | C3  | Emptied by the user → `onChange(props.emptiedValue)`, not `""` or `null` of your own.                                                                                                                                                                                                                                                                                           |
 | C4  | `onBlur()` once, when the focus leaves the whole control: `<div {...useAsGroupUse(onBlur).groupProps}>` around several buttons. Without it the form never hears of a finished change (`onChange`, validation "on-blur").                                                                                                                                                        |
 | C5  | Numbers, amounts, dates: `useAsNumberInput(props).inputProps`, `useAsDecimal(props)`, `useAsDate({ ...props, kind: "date" }).inputProps`. Not `type="number"` with `Number(…)`: decimals are strings, so `@expect.min` / `.max` do not compile on them. Which `.as` type gives which field and what each hook writes back: [forms.md](forms.md#atscript-primitive--field-type). |
+| C5a | Password, one-time code: `useAsTextInput(value, onChange, props)` with the field's `props` as the third argument, never `<input value>`: React copies `value` into the HTML. `inputProps` has a `ref`; for one of your own call both.                                                                                                                                           |
 | C6  | Read-only text: `useTracked(props.displayText)`, only where it shows (it may ask the server).                                                                                                                                                                                                                                                                                   |
 | C7  | A component for an object, array, tuple or union gets no `value` updates it needs: set `MyTabs.readsValue = false` and render the children with `<AsIterator>` / `<AsField>`. Read `field` while rendering, never keep it in state: it changes with the language.                                                                                                               |
 | C8  | A value outside of the type (captcha, terms): `useAsCustomField({ path, value, onChange, rules, resetValue })` in a component inside the form → `{ error, onBlur }`. It is not in the data of `onSubmit`.                                                                                                                                                                       |

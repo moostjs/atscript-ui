@@ -45,10 +45,10 @@ Imports from the package itself (`import { AsInput } from "@atscript/react-form"
 
 ```tsx
 import { AsForm, AsInput, AsNumber, AsObject, useAsFormDef } from "@atscript/react-form";
-import type { TAsTypeComponents } from "@atscript/react-form";
+import type { AsTypeComponents } from "@atscript/react-form";
 import { Contact } from "./contact.as";
 
-const types: TAsTypeComponents = { text: AsInput, number: AsNumber, object: AsObject };
+const types: AsTypeComponents = { text: AsInput, number: AsNumber, object: AsObject };
 
 export function ContactForm() {
   const { def, formData } = useAsFormDef(Contact);

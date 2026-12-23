@@ -1,7 +1,7 @@
 import type { AsSsoProvider } from "@atscript/ui-core/aooth";
-import type { TAsComponentProps } from "@atscript/react-form";
+import type { AsComponentProps } from "@atscript/react-form";
 
-export interface AsSsoProvidersProps extends TAsComponentProps<string> {
+export interface AsSsoProvidersProps extends AsComponentProps<string> {
   /** The providers to choose from. None: the field shows nothing. */
   providers?: readonly AsSsoProvider[] | undefined;
 }

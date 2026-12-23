@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Start, useLive } from "@atscript/react-form/reactivity";
+import { Start } from "@atscript/react-form/internal";
+import { useLive } from "@atscript/react-form/reactivity";
 import { computed } from "@atscript/ui-core/reactivity";
 import { TableContext, type TableContextValue } from "../hooks/context";
 import { RowsContext } from "../hooks/own-rows";

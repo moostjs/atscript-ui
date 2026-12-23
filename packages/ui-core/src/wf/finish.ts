@@ -3,7 +3,10 @@ import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../
 
 export interface WfFinishOptions {
   payload: () => WfFinished | null;
-  /** The app's handler for a redirect's target URL; without one the browser navigates. */
+  /**
+   * The app's router: gets the targets of the app's own origin, as the server sent them. Without
+   * one, for a target elsewhere, and when it fails, the browser loads the address.
+   */
   navigate: () => ((url: string) => void | Promise<void>) | undefined;
   /** Every action, just before it runs. */
   onAction: (action: WfActionRequest) => void;
@@ -33,15 +36,46 @@ export interface WfFinish extends Unit {
   onKeydown: (ev: KeyboardEvent) => void;
 }
 
+/** Where a target leads from the page at `href`; `undefined`: only a router may know. */
+function placeOf(
+  target: string,
+  href: string | undefined,
+): "app" | "elsewhere" | "script" | undefined {
+  try {
+    const url = new URL(target, href);
+    if (url.protocol === "javascript:") return "script";
+    const here = href === undefined ? undefined : new URL(href);
+    // Not `origin`: a page in an app's shell (`capacitor:`, `file:`) has none.
+    return url.protocol === here?.protocol && url.host === here.host ? "app" : "elsewhere";
+  } catch {
+    return undefined;
+  }
+}
+
 export function createWfFinish(opts: WfFinishOptions): WfFinish {
   // ── Action execution ───────────────────────────────────────
   async function dispatchRedirect(url: string): Promise<void> {
-    const navigate = opts.navigate();
-    if (navigate) {
-      await navigate(url);
+    const loc = (globalThis as { location?: Partial<Location> }).location;
+    const place = placeOf(url, loc?.href);
+    if (place === "script") {
+      console.error(
+        `[AsWfFinish] Refused to redirect to "${url}": it is a script, not an address.`,
+      );
       return;
     }
-    const loc = (globalThis as { location?: { assign?: (url: string) => void } }).location;
+    const navigate = place === "elsewhere" ? undefined : opts.navigate();
+    if (navigate) {
+      try {
+        await navigate(url);
+        return;
+      } catch (error) {
+        // The run is over and its form gone: without a page to go to, the user would be stuck.
+        console.error(
+          `[AsWfFinish] \`navigate\` failed for "${url}"; the browser loads it.`,
+          error,
+        );
+      }
+    }
     if (loc?.assign) {
       loc.assign(url);
       return;

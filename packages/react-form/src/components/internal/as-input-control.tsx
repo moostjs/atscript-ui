@@ -1,18 +1,20 @@
 import type { FocusEvent } from "react";
 import { codeOf } from "@atscript/ui";
 import { useAsTextInput, useTracked } from "../../hooks";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 import { controlProps } from "./control-props";
 
 const noText = () => "";
 
 /** A text, a password, a plain number or a textarea. */
-export function AsInputControl(props: TAsComponentProps) {
+export function AsInputControl(props: AsComponentProps) {
   const { type, value, readonly, placeholder, displayText, emptiedValue, onChange } = props;
   // Read-only, the value shows as text (`Berlin (BER)`), which may take a dictionary's row.
   const shownText = useTracked(readonly ? displayText : noText);
-  const text = useAsTextInput(readonly ? shownText : (value as string | number), (typed) =>
-    onChange(typed === "" ? emptiedValue : type === "number" ? numberOf(typed) : typed),
+  const text = useAsTextInput(
+    readonly ? shownText : (value as string | number),
+    (typed) => onChange(typed === "" ? emptiedValue : type === "number" ? numberOf(typed) : typed),
+    props,
   );
   const shared = { ...controlProps(props), ...text.inputProps, placeholder, readOnly: readonly };
   if (type === "textarea") return <textarea {...shared} maxLength={props.maxLength} />;

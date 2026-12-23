@@ -18,7 +18,7 @@ import {
  * component keeps showing what it was.
  *
  * Return a value or a new object, never a reactive array or object of the core itself: changed in
- * place, it is still the same one, so nothing renders. `plainOf` of `@atscript/ui-core/reactivity`
+ * place, it is still the same one, so nothing renders. `plainOf` of `@atscript/react-form/reactivity`
  * makes a copy.
  */
 export function useTracked<T>(source: WatchSource<T>): T {

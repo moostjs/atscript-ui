@@ -1,5 +1,5 @@
 import { createContext, use } from "react";
-import { useHydrating } from "@atscript/react-form/reactivity";
+import { useHydrating } from "@atscript/react-form/internal";
 import type { ReactiveTableState } from "@atscript/ui-core/table";
 import type { ComputedRef } from "@atscript/ui-core/reactivity";
 import type { AsTableMaps } from "../components/types";

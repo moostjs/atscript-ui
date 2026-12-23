@@ -1,8 +1,8 @@
-import { AsFieldShell, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, type AsComponentProps } from "@atscript/react-form";
 import { useAsQrCode, type UseAsQrCodeOptions } from "../hooks";
 
 export interface AsQrCodeProps
-  extends TAsComponentProps<string>, Pick<UseAsQrCodeOptions, "size" | "errorCorrection"> {
+  extends AsComponentProps<string>, Pick<UseAsQrCodeOptions, "size" | "errorCorrection"> {
   /** Shows the `secret` of an `otpauth://` URI below the code. Default `true`. */
   manualSecret?: boolean | undefined;
 }

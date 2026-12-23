@@ -1,10 +1,10 @@
 import type { ReactNode, Ref } from "react";
 import { useAsUnionVariant } from "../../hooks";
 import { AsCollapsible } from "../as-collapsible";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 import { AsVariantPicker } from "./as-variant-picker";
 
-export const lockedOf = ({ disabled, readonly }: TAsComponentProps) => !!disabled || !!readonly;
+export const lockedOf = ({ disabled, readonly }: AsComponentProps) => !!disabled || !!readonly;
 
 /** The section of an object, an array or a tuple, from the props of its field. */
 export function AsStructure({
@@ -12,7 +12,7 @@ export function AsStructure({
   ref,
   ...section
 }: {
-  props: TAsComponentProps;
+  props: AsComponentProps;
   ref: Ref<HTMLDetailsElement>;
   onAdd: () => void;
   defaultOpen: boolean;

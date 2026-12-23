@@ -1,4 +1,4 @@
-import type { TAsComponentProps } from "@atscript/react-form";
+import type { AsComponentProps } from "@atscript/react-form";
 import type { Refused } from "../../../react-form/src/__tests__/types-program";
 import type {
   AsConsentArrayProps,
@@ -10,7 +10,7 @@ import type {
 } from "../index";
 
 /** The props a component adds to those of every field. */
-type Own<T> = Refused<Omit<T, keyof TAsComponentProps>>;
+type Own<T> = Refused<Omit<T, keyof AsComponentProps>>;
 
 export type ConsentArray = Own<AsConsentArrayProps>;
 export type Copy = Own<AsCopyProps>;

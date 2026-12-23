@@ -8,7 +8,7 @@ import {
   type UseAsValueHelpStatus,
 } from "@atscript/ui-core/form";
 import { computed, type Ref } from "@atscript/ui-core/reactivity";
-import type { TAsComponentProps } from "../components/types";
+import type { AsComponentProps } from "../components/types";
 import { useMaybeFormContext, useMaybeFormPosition } from "./context";
 import { useAsUnitTexts } from "./use-as-locale";
 import { useFieldUnit, type ValueProps } from "./use-live-field";
@@ -114,12 +114,12 @@ export interface AsRefPickerRow {
   code: string;
   label: string | undefined;
   description: string | undefined;
-  /** The row itself, for {@link UseAsRefPickerReturn.pick}. */
+  /** The row itself, for {@link UseAsRefPickerReturn.selectItem}. */
   row: Record<string, unknown>;
 }
 
 export type UseAsRefPickerOptions = Pick<
-  TAsComponentProps,
+  AsComponentProps,
   | "value"
   | "onChange"
   | "onBlur"
@@ -153,7 +153,7 @@ export interface UseAsRefPickerReturn {
   onFocus: () => void;
   onBlur: () => void;
   /** Writes a row's value and the fields the binding fills from it. */
-  pick: (row: Record<string, unknown>) => void;
+  selectItem: (row: Record<string, unknown>) => void;
   /** Whether there is something to clear. */
   canClear: boolean;
   /** Empties the field, the search, and what the last pick filled. */
@@ -223,7 +223,7 @@ export function useAsRefPicker(options: UseAsRefPickerOptions): UseAsRefPickerRe
     type,
     onFocus: picker.onFocus,
     onBlur: picker.onBlur,
-    pick: picker.pickRow,
+    selectItem: picker.pickRow,
     clear: picker.clear,
   };
 }

@@ -1,6 +1,5 @@
 import { useState, type ComponentPropsWithoutRef, type MouseEvent, type PointerEvent } from "react";
-import { useAsUnitTexts } from "@atscript/react-form/locale";
-import { useUnit } from "@atscript/react-form/reactivity";
+import { useAsUnitTexts, useUnit } from "@atscript/react-form/reactivity";
 import {
   createActionsToolbar,
   createRowActions,

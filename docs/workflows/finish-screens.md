@@ -109,10 +109,10 @@ Domain payload, no transition UI. The page gets `data` with the finish
 and is responsible for what happens next.
 
 ```ts
-import { finishWf } from "@atscript/moost-wf";
+import { finishWf, WfInput } from "@atscript/moost-wf";
 
 @Step("invoice-submit-save")
-async save(@WorkflowParam("input") input: InvoiceInput) {
+async save(@WfInput() input: InvoiceForm) {
   const id = await invoices.insertOne(input);
   finishWf({ data: { ok: true, id } });
 }
@@ -225,9 +225,8 @@ behaviour ships in `AsWfFinish`, wired to
 The three triggers:
 
 - **`immediate`** — no DOM is rendered. The action fires on mount.
-  Redirects call the `navigate` prop you pass to `<AsWfForm>`; if no
-  prop is provided, the component falls back to
-  `window.location.assign`. The user sees a screen-reader-only
+  A redirect goes to your router or loads the page, see
+  [Routing](#routing). The user sees a screen-reader-only
   "Redirecting…" announcement and that's it.
 - **`auto`** — a filled primary CTA (the skip button) whose
   background fills left-to-right with a `bg-black/20` darken overlay
@@ -336,9 +335,9 @@ the built-in one. For a screen without any of our markup there is
 
 ## Routing
 
-`redirect` actions go through a `navigate` prop on `<AsWfForm>`. The
-prop is a function that receives the target URL — your handler decides
-cross-origin vs in-app routing.
+A `redirect` to a page of your app goes through the `navigate` prop on
+`<AsWfForm>`: a function that receives the target and hands it to your
+router.
 
 ::: vue
 
@@ -376,10 +375,21 @@ With Next.js it is `navigate={(url) => router.push(url)}`, with `useRouter` of
 
 :::
 
-If no `navigate` prop is provided, `AsWfFinish` falls back to
-`window.location.assign(url)`. In an SSR or non-browser context with
-no prop and no browser `location`, it logs `console.error` and does
-nothing — better than crashing the render path.
+| Target                                                                                    | What happens                                                       |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Of the page's own origin: `/home`, `?tab=2`                                               | `navigate` gets it, exactly as the server sent it                  |
+| Another origin (host, port or `http`/`https`): `https://idp.example/authorize`, `//cdn.…` | The browser loads it (`location.assign`). `navigate` is not called |
+| Another scheme: `mailto:`, `myapp://`                                                     | The same                                                           |
+| `javascript:`                                                                             | Refused, with an error in the console                              |
+
+So a sign-in with another site needs nothing in `navigate`. For a page of the
+app, let the server send a path (`/home`), not a full address: Vue Router and
+React Router read a full address as a path of the app, and find no page. They
+take the path from their own base (`base`, `basename`).
+
+Without `navigate`, or when it throws or rejects, the browser loads the target:
+the workflow is over by then, and the page has no form to go back to. The
+console says what went wrong. On a server nothing navigates.
 
 The same `navigate` handler can be passed to `@atscript/db-client`'s
 `Client({ navigate })` option, so one navigation function covers both

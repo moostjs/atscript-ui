@@ -213,6 +213,39 @@ describe("useAsForm", () => {
     expect(handles.size).toBe(1);
   });
 
+  // WHY: only the form's own button was disabled; everything else sent the record a second time.
+  it("sends one record while it is loading: a button outside, Enter, `submit()`", async () => {
+    const sent = vi.fn();
+    const results = vi.fn();
+    function Page() {
+      const [saving, setSaving] = useState(false);
+      const { def, formData } = useAsFormDef(TwoFieldsForm, { value: { first: "a", second: "b" } });
+      const form = useAsForm({
+        def,
+        formData,
+        loading: saving,
+        onSubmit: (data) => {
+          sent(data);
+          setSaving(true);
+        },
+      });
+      return (
+        <>
+          <AsForm form={form} types={types} id="record" hideSubmit />
+          <button form="record">Save</button>
+          <button onClick={() => results(form.submit())}>Send</button>
+        </>
+      );
+    }
+    const { container } = await render(<Page />);
+    await click(button(container, "Save"));
+    await click(button(container, "Save"));
+    container.querySelector("form")!.requestSubmit();
+    button(container, "Send").click();
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(results).toHaveBeenCalledWith({ ok: false, errors: [] });
+  });
+
   it("keeps what is typed during a save as an edit, also the text from before it", async () => {
     let answer!: () => void;
     const sent: unknown[] = [];

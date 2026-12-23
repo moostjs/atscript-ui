@@ -39,10 +39,10 @@ Inject it with `@WorkflowParam("context")`:
 ```ts
 @Step("login-credentials")
 async enterCredentials(
-  @WorkflowParam("input") input: { username?: string; password?: string } | undefined,
+  @WfInput() input: LoginForm,
   @WorkflowParam("context") ctx: LoginCtx,
 ) {
-  const user = await usersTable.findOne({ filter: { username: input!.username } });
+  const user = await usersTable.findOne({ filter: { username: input.username } });
   // Mutations persist into the next step
   ctx.userId = user!.id;
   ctx.email = user!.email;
@@ -82,6 +82,7 @@ Decorate the **form type** (not the field) with one or more
 export interface MfaPincodeForm {
     @meta.label 'Verification Code'
     @ui.form.placeholder '000000'
+    @ui.form.autocomplete 'one-time-code'
     @meta.required 'Code is required'
     @expect.minLength 6, '6 digits expected'
     @expect.maxLength 6, '6 digits expected'
@@ -175,11 +176,11 @@ Everything `<AsWfForm>` lets you render around the fields gets `formContext`:
 
 ### From `useWfForm()`
 
-It is `formContext` of the workflow, and `onForm` is called with it for each new
+It is `formContext` of `useWfFormState()`, and `onForm` is called with it for each new
 step:
 
 ```tsx
-import { useWfForm } from "@atscript/react-wf";
+import { useWfForm, useWfFormState } from "@atscript/react-wf";
 
 export function useLoginFlow() {
   const wf = useWfForm({
@@ -187,7 +188,8 @@ export function useLoginFlow() {
     name: "auth/login",
     onForm: (_def, context) => console.log("server context:", context),
   });
-  return { ...wf, email: wf.formContext.email as string | undefined };
+  const email = useWfFormState((state) => state.formContext.email as string | undefined, wf);
+  return { wf, email };
 }
 ```
 

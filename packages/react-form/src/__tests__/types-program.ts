@@ -174,6 +174,32 @@ export function unnamedTypesOf(url: URL, alsoFrom: URL[] = []): string[] {
 }
 
 /**
+ * The hooks the module at `url` exports that return an object or a pair whose type neither it nor
+ * the modules `alsoFrom` export by a name: an app cannot say what it hands on.
+ */
+export function unnamedReturnsOf(url: URL, alsoFrom: URL[] = []): string[] {
+  const { checker, symbols, exportsAt } = exportsOf(url, alsoFrom);
+  const known = new Set([...symbols, ...alsoFrom.flatMap(exportsAt)]);
+  const isNamed = (symbol: ts.Symbol | undefined) =>
+    !!symbol && (known.has(symbol) || (isForeign(symbol) && symbol.name !== "__type"));
+  const isPlain = (type: ts.Type) =>
+    !(type.flags & ts.TypeFlags.Object) || type.getCallSignatures().length > 0;
+  return symbols
+    .filter(({ name }) => /^use[A-Z]/.test(name))
+    .filter((hook) =>
+      checker
+        .getTypeOfSymbol(hook)
+        .getCallSignatures()
+        .map((signature) => signature.getReturnType())
+        .some((type) => {
+          if (isPlain(type) || isNamed(type.aliasSymbol)) return false;
+          return checker.isTupleType(type) || !isNamed(type.symbol);
+        }),
+    )
+    .map(({ name }) => name);
+}
+
+/**
  * The optional props that take no `undefined` under `exactOptionalPropertyTypes`, of every props
  * and options type the module at `url` exports: `UseAsTagsOptions.max`.
  */

@@ -1,5 +1,5 @@
 import type { ComponentPropsWithoutRef } from "react";
-import type { OrUndefined } from "@atscript/react-form";
+import type { OrUndefined } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   createElementHeight,

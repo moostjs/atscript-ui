@@ -87,12 +87,12 @@ export function Signup() {
 
 ## Components
 
-Each takes the props of a field component ([`TAsComponentProps`](/api/react-form#tascomponentprops-v)) and some of its own, which come from `@ui.form.attr` or `@ui.form.fn.attr`.
+Each takes the props of a field component ([`AsComponentProps`](/api/react-form#ascomponentprops-v)) and some of its own, which come from `@ui.form.attr` or `@ui.form.fn.attr`.
 
 ### `AsConsentArray`
 
 ```typescript
-interface AsConsentArrayProps extends TAsComponentProps<string[]> {
+interface AsConsentArrayProps extends AsComponentProps<string[]> {
   /** The consents to ask for. None: the field shows nothing. */
   pendingConsents?: readonly AsConsentArrayItem[];
 }
@@ -110,7 +110,7 @@ For a `string[]` field: the ids of the ticked consents, in the order of the clic
 ### `AsPasswordRules`
 
 ```typescript
-interface AsPasswordRulesProps extends TAsComponentProps {
+interface AsPasswordRulesProps extends AsComponentProps {
   policies?: readonly AsPasswordRulesPolicy[];
   password?: string;
 }
@@ -127,7 +127,7 @@ A list for display. Each row has `data-passed="true"` or `"false"`. The rules ar
 ### `AsQrCode`
 
 ```typescript
-interface AsQrCodeProps extends TAsComponentProps<string> {
+interface AsQrCodeProps extends AsComponentProps<string> {
   /** The width in pixels. Default 192. */
   size?: number;
   /** Default "M". */
@@ -142,7 +142,7 @@ Needs the package `qrcode`, which is loaded when the first code shows. Without i
 ### `AsCopy`
 
 ```typescript
-interface AsCopyProps extends TAsComponentProps<string> {
+interface AsCopyProps extends AsComponentProps<string> {
   copyLabel?: string;
   copiedLabel?: string;
 }
@@ -153,7 +153,7 @@ The labels are "Copy" and "Copied" in the app's language by default.
 ### `AsSsoProviders`
 
 ```typescript
-interface AsSsoProvidersProps extends TAsComponentProps<string> {
+interface AsSsoProvidersProps extends AsComponentProps<string> {
   providers?: readonly AsSsoProvider[];
 }
 interface AsSsoProvider {
@@ -174,14 +174,16 @@ Pressing a button writes its `id` into the field and runs the field's action (`@
 What the components do, without their markup.
 
 ```typescript
-function useAsConsentArray(props: AsConsentArrayProps): {
+function useAsConsentArray(props: AsConsentArrayProps): UseAsConsentArrayReturn;
+
+interface UseAsConsentArrayReturn {
   rows: AsConsentArrayRow[];
   /** For the element around the checkboxes: they are one field, left once. */
   groupProps: AsGroupUseProps;
   /** The field's own label; `undefined` when it has none. */
   label: string | undefined;
   showsErrors: boolean;
-};
+}
 
 interface AsConsentArrayRow {
   item: AsConsentArrayItem;
@@ -196,24 +198,35 @@ type ConsentSegment =
   | { kind: "text"; value: string }
   | { kind: "link"; label: string; href: string };
 
-function useAsSsoProviders(props: AsSsoProvidersProps): {
+function useAsSsoProviders(props: AsSsoProvidersProps): UseAsSsoProvidersReturn;
+
+interface UseAsSsoProvidersReturn {
   primary: AsSsoProvider[];
   secondary: AsSsoProvider[];
   select: (provider: AsSsoProvider) => void;
-};
+}
 
-function useAsQrCode(options: {
+function useAsQrCode(options: UseAsQrCodeOptions): UseAsQrCodeReturn;
+
+interface UseAsQrCodeOptions {
   uri: string | undefined;
   size?: number;
   errorCorrection?: "L" | "M" | "Q" | "H";
-}): { svg: string | undefined; secret: string | undefined; error: string | undefined };
+}
+interface UseAsQrCodeReturn {
+  svg: string | undefined;
+  secret: string | undefined;
+  error: string | undefined;
+}
 
-function useAsCopy(text: string): {
+function useAsCopy(text: string): UseAsCopyReturn;
+
+interface UseAsCopyReturn {
   /** `true` for a moment after a copy. */
   copied: boolean;
   error: string | undefined;
   copy: () => Promise<void>;
-};
+}
 ```
 
 `useAsQrCode` and `useAsCopy` work anywhere in the app, not in forms only:
@@ -261,10 +274,10 @@ function consentRule(
 - **`consentRule`**: the rule of a group of consents, for `rules` of [`useAsCustomField`](/api/react-form#useascustomfield-options). It returns `true`, or the `required` text of the first one that is missing. Keep the rule while the consents are the same (`useMemo`), or give a function that returns those of the moment.
 
 ```tsx
-import { useAsLocale, type TAsComponentProps } from "@atscript/react-form";
+import { useAsLocale, type AsComponentProps } from "@atscript/react-form";
 import { evaluatePasswordPolicies, type AsPasswordRulesPolicy } from "@atscript/react-aooth";
 
-type Props = TAsComponentProps & { policies?: AsPasswordRulesPolicy[]; password?: string };
+type Props = AsComponentProps & { policies?: AsPasswordRulesPolicy[]; password?: string };
 
 export function PasswordMeter({ policies, password }: Props) {
   const { t } = useAsLocale();

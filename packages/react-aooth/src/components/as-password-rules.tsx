@@ -1,7 +1,7 @@
 import { evaluatePasswordPolicies, type AsPasswordRulesPolicy } from "@atscript/ui-core/aooth";
-import { AsFieldShell, useAsLocale, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, useAsLocale, type AsComponentProps } from "@atscript/react-form";
 
-export interface AsPasswordRulesProps extends TAsComponentProps {
+export interface AsPasswordRulesProps extends AsComponentProps {
   /** The policies of the server. None: the field shows nothing. */
   policies?: readonly AsPasswordRulesPolicy[] | undefined;
   /** The password as it is typed. */

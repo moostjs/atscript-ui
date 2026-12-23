@@ -71,7 +71,10 @@ export interface AsFormHandle<TFormData = unknown, TFormContext = unknown> exten
   AsFormPatchHandle,
   "getPatch" | "getChanges" | "isDirtyPath" | "rebase" | "rebaseOnto"
 > {
-  /** Validates and submits, as the submit button does: `onSubmit` or `onError` is called, and the outcome returned. */
+  /**
+   * Validates and submits, as the submit button does: `onSubmit` or `onError` is called, and the outcome returned.
+   * While the form is `loading` it does nothing, and returns `{ ok: false, errors: [] }`.
+   */
   submit: () => TAsFormSubmitResult<TFormData>;
   /** Runs a form action as its button does: `onAction`, or `onUnsupportedAction`, gets the data, not validated. */
   action: (name: string) => void;

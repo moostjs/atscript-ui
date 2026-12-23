@@ -51,6 +51,7 @@ Whitelist a key from `wfContext` into `inputRequired.context` of the wire respon
 @wf.context.pass 'email'
 @wf.context.pass 'mfaEnabled'
 export interface MfaPincodeForm {
+    @ui.form.autocomplete 'one-time-code'
     @meta.label 'Verification code'
     code: string
 }
@@ -127,6 +128,7 @@ The strongest pattern: drive form rendering from context inside the `.as` schema
 @ui.form.fn.title '(data, ctx, t) => t("Verify code sent to {email}", { email: ctx.email })'
 @wf.context.pass 'email'
 export interface MfaPincodeForm {
+    @ui.form.autocomplete 'one-time-code'
     @meta.label 'Code'
     code: string
 }
@@ -146,6 +148,7 @@ End-to-end: server stamps email into ctx → client renders MFA form with the em
 @ui.form.fn.title '(data, ctx, t) => t("Verify code sent to {email}", { email: ctx.email })'
 @wf.context.pass 'email'
 export interface MfaPincodeForm {
+    @ui.form.autocomplete 'one-time-code'
     @meta.label 'Verification code'
     @expect.minLength 6
     @expect.maxLength 6

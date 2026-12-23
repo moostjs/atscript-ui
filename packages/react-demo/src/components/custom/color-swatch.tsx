@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from "react";
-import { AsFieldShell, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, type AsComponentProps } from "@atscript/react-form";
 import { leavesGroup } from "./leaves-group";
 
 const PALETTE = [
@@ -15,7 +15,7 @@ const PALETTE = [
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
 /** One color of a palette, as its hex text. */
-export function DemoColorSwatch(props: TAsComponentProps<string | null>) {
+export function DemoColorSwatch(props: AsComponentProps<string | null>) {
   const { value, onChange, onBlur, disabled, inputId } = props;
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>, index: number) {

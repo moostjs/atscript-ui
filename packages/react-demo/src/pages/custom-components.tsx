@@ -4,8 +4,8 @@ import {
   AsForm,
   useAsForm,
   useAsFormDef,
-  type TAsFieldComponents,
-  type TAsTypeComponents,
+  type AsFieldComponents,
+  type AsTypeComponents,
 } from "@atscript/react-form";
 import { BuilderProfile } from "@atscript/vue-demo/src/client/pages/forms-demo/schemas/custom-components-annotations.as";
 import { BuiltinOverrideForm } from "@atscript/vue-demo/src/client/pages/forms-demo/schemas/custom-components-builtin.as";
@@ -24,7 +24,7 @@ import { types } from "../components/showcase";
 const textareas = { ...types, text: DemoGrowingTextarea };
 // B: the fields that ask for it, by `@ui.form.type` and `@ui.form.component`.
 const withBio = { ...types, bio: DemoGrowingTextarea };
-const components: TAsFieldComponents = {
+const components: AsFieldComponents = {
   stepper: DemoNumberStepper,
   stars: DemoStarRating,
   "color-swatch": DemoColorSwatch,
@@ -72,8 +72,8 @@ function Section(props: {
   id: "a" | "b";
   title: string;
   type: TAtscriptAnnotatedType;
-  types: TAsTypeComponents;
-  components?: TAsFieldComponents;
+  types: AsTypeComponents;
+  components?: AsFieldComponents;
   children: ReactNode;
 }) {
   const { id, title } = props;

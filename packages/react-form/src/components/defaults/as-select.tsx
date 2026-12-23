@@ -2,11 +2,11 @@ import { useLayoutEffect, useRef } from "react";
 import { codeOf, isTriState, listsDictionary, optKey, optLabel, optionValue } from "@atscript/ui";
 import { useTracked } from "../../hooks";
 import { controlProps } from "../internal/control-props";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
 
 /** One of the options, in the browser's own dropdown. */
-export function AsSelect(props: TAsComponentProps) {
+export function AsSelect(props: AsComponentProps) {
   return (
     <AsFieldShell {...props}>
       {props.readonly ? <SelectedText {...props} /> : <Select {...props} />}
@@ -14,7 +14,7 @@ export function AsSelect(props: TAsComponentProps) {
   );
 }
 
-function Select(props: TAsComponentProps) {
+function Select(props: AsComponentProps) {
   const {
     value,
     onChange,
@@ -67,7 +67,7 @@ function Select(props: TAsComponentProps) {
 }
 
 /** Read-only: the value as text, as the browser would let a read-only select be changed. */
-function SelectedText(props: TAsComponentProps) {
+function SelectedText(props: AsComponentProps) {
   const { name, value, disabled, displayText, placeholder } = props;
   return (
     <>

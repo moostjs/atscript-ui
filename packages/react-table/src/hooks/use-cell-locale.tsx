@@ -1,5 +1,6 @@
 import { createContext, use, useMemo, useState, type ReactNode } from "react";
-import { useHandedDown, useTracked } from "@atscript/react-form/reactivity";
+import { useHandedDown } from "@atscript/react-form/internal";
+import { useTracked } from "@atscript/react-form/reactivity";
 import { cellLocaleOf, type CellLocaleRefs } from "@atscript/ui-core/locale";
 
 const CellLocaleContext = createContext<CellLocaleRefs | null>(null);

@@ -40,8 +40,8 @@ interface AsTableMaps {
   components?: AsCellTypeComponents;
   controls?: AsTableControls;
   /** The components of an action's form. Default: `createDefaultTypes()` of react-form. */
-  formTypes?: TAsTypeComponents;
-  formComponents?: TAsFieldComponents;
+  formTypes?: AsTypeComponents;
+  formComponents?: AsFieldComponents;
 }
 
 /** What is left out is ours. `null` for a dialog leaves it out. */

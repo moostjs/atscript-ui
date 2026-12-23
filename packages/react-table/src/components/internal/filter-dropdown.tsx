@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { ColumnDef } from "@atscript/ui";
-import { useAsLocale } from "@atscript/react-form/locale";
 import type { UseAsPickerReturn } from "@atscript/react-form";
+import { useAsLocale } from "@atscript/react-form/locale";
 import { columnWidthStyle } from "@atscript/ui-core/table";
 import { getCellValue, textAround } from "@atscript/ui-table";
 import {

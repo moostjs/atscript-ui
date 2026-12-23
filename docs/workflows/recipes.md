@@ -42,6 +42,7 @@ runs only if the user has MFA enabled.
 @meta.label 'Verify Identity'
 @ui.form.fn.title '(data, ctx) => `Enter the code sent to ${ctx.email}`'
 export interface MfaPincodeForm {
+    @ui.form.autocomplete 'one-time-code'
     @meta.required 'Code is required'
     @expect.minLength 6, '6 digits expected'
     code: string

@@ -16,4 +16,4 @@ export { AsNumber } from "./as-number";
 export { AsDate } from "./as-date";
 export { AsDatetime } from "./as-datetime";
 export { AsTime } from "./as-time";
-export type { DateFieldProps } from "../internal/as-date-field";
+export type { AsDateProps } from "../internal/as-date-field";

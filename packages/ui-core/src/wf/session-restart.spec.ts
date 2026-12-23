@@ -222,6 +222,41 @@ describe("createWfSession — a start after a stop", () => {
     expect(requests).toHaveLength(2);
   });
 
+  // WHY: the page was gone, and its `onLinkUsed` took the user back from the next one.
+  it.each<[string, "stop" | "abort"]>([
+    ["a stop", "stop"],
+    ["an abort", "abort"],
+  ])("the link is not reported as used after %s, but with the next start", async (_, end) => {
+    const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
+    let arrived!: () => void;
+    const answered = {
+      ok: true,
+      status: 200,
+      // The answer has begun when the page goes.
+      json: () => new Promise((resolve) => (arrived = () => resolve(mockInputRequired(LoginForm)))),
+    };
+    const onLinkUsed = vi.fn();
+    const session = sessionOf({
+      fetch: vi.fn(async () => answered as Response),
+      initialToken: "link",
+      persistToken: "session",
+      onLinkUsed,
+    });
+    const stop = session.start();
+    await flushPromises();
+    if (end === "stop") stop();
+    else session.abort();
+    await flushPromises();
+    arrived();
+    await flushPromises();
+    expect(onLinkUsed).not.toHaveBeenCalled();
+
+    session.start();
+    await flushPromises();
+    expect(session.wf.formDef.value).not.toBeNull();
+    expect(onLinkUsed).toHaveBeenCalledOnce();
+  });
+
   it("a stop leaves no timer, and `abort` aborts at once", () => {
     vi.useFakeTimers();
     const { fetch, requests } = manualServer();

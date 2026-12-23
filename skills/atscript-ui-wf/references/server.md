@@ -62,7 +62,7 @@ flow() {}
 
 `new Moost({ globalPrefix: "api" })` prepends the prefix to every `@Workflow("auth/login")` registration → the live wfid becomes `api/auth/login`. The `allow:` whitelist in `handleAsOutletRequest({ allow })` and the client's `name` prop on `<AsWfForm>` must match the prefixed id.
 
-`allow` fails closed: an entry must equal the registered flow id (pattern for a parametric flow; leading slashes ignored), `allow: []` admits nothing, and it is checked on resume too. Refusal → thrown `HttpError` `403` `WF_FORBIDDEN`, token not consumed. Put `resolveSchemaId: (wfid, opts) => wfApp.resolveSchemaId(wfid, { eventContext: opts?.eventContext as never })` in the hand-built `deps` — without it the trigger warns once and compares the id as sent.
+`allow` fails closed: an entry must equal the registered flow id (pattern for a parametric flow; leading slashes ignored), `allow: []` admits nothing, and it is checked on resume too. Refusal → thrown `HttpError` `403` `WF_FORBIDDEN`, token not consumed. Second argument of `handleAsOutletRequest` = the injected `MoostWf` (`this.wf`). NEVER hand-build it: a runner that drops `strategy` answers `500` at the first pause (`Workflow paused without stateStrategy`), one without `eventContext` loses cookies, one without `resolveSchemaId` compares the id as sent.
 
 ### Branching semantics
 

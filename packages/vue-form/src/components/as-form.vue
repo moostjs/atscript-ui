@@ -60,8 +60,8 @@ export interface Props<TF, TC> {
   hideSubmit?: boolean;
   /**
    * When true, freezes the form: the body becomes `inert` (blocks pointer
-   * events + keyboard focus) and a loading overlay paints over the entire
-   * form area. Used by `<AsWfForm>` to lock interaction during a server
+   * events + keyboard focus), a loading overlay paints over the entire form
+   * area, and nothing submits it: no button outside the form, no `submit()`. Used by `<AsWfForm>` to lock interaction during a server
    * round-trip so the user can't edit a field whose response is racing in.
    * Focus that was in the form when it froze comes back when it thaws: to
    * the same element, else the first field control (an invalid one first).

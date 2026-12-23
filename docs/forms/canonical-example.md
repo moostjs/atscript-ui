@@ -380,7 +380,7 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
 ## 3. The custom control
 
 The component behind `@ui.form.component 'priority'`. It receives
-the whole resolved field state as props (`TAsComponentProps<T>`), including the
+the whole resolved field state as props, including the
 `options` that `@atscript/ui` already derived from the literal union, so the
 control owns the **look** only, never the option list.
 
@@ -432,9 +432,9 @@ function pick(next: string): void {
 ::: react
 
 ```tsx
-import { AsFieldShell, optKey, optLabel, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, optKey, optLabel, type AsComponentProps } from "@atscript/react-form";
 
-export function TicketPriority(props: TAsComponentProps<string>) {
+export function TicketPriority(props: AsComponentProps<string>) {
   const { value, options = [], onChange, onBlur, disabled, inputId } = props;
   return (
     <AsFieldShell {...props} fieldClass="ticket-priority">

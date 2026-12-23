@@ -104,11 +104,11 @@
   "dependencies": {
     "@atscript/ui": "workspace:^",
     "@atscript/ui-core": "workspace:^",
-    "vue": "catalog:"
+    "vue": "catalog:react"
   },
   "devDependencies": {
     "@atscript/core": "catalog:",
-    "@atscript/react-form": "workspace:^",
+    "@atscript/react-form": "workspace:*",
     "@atscript/typescript": "catalog:",
     "@atscript/ui-fns": "workspace:^",
     "@types/qrcode": "^1.5.5",
@@ -124,7 +124,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@atscript/react-form": "workspace:^",
+    "@atscript/react-form": "workspace:*",
     "qrcode": "^1.5.4",
     "react": "catalog:",
     "react-dom": "catalog:"

@@ -1,5 +1,5 @@
 import { createContext, use, useLayoutEffect, useMemo } from "react";
-import { writeShown } from "@atscript/react-form/reactivity";
+import { writeShown } from "@atscript/react-form/internal";
 import type { LocalRows, LocalTable } from "@atscript/ui-core/table";
 import { computed, shallowRef, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
 import { arraysEqual } from "@atscript/ui-table";

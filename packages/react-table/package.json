@@ -311,13 +311,13 @@
     "@atscript/ui-table": "workspace:^",
     "@uniqu/core": "catalog:",
     "radix-ui": "catalog:",
-    "vue": "catalog:"
+    "vue": "catalog:react"
   },
   "devDependencies": {
     "@atscript/core": "catalog:",
     "@atscript/db": "catalog:",
     "@atscript/db-client": "catalog:",
-    "@atscript/react-form": "workspace:^",
+    "@atscript/react-form": "workspace:*",
     "@atscript/typescript": "catalog:",
     "@atscript/ui-fns": "workspace:^",
     "@types/react": "catalog:",
@@ -332,7 +332,7 @@
   },
   "peerDependencies": {
     "@atscript/db-client": "catalog:",
-    "@atscript/react-form": "workspace:^",
+    "@atscript/react-form": "workspace:*",
     "@atscript/typescript": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

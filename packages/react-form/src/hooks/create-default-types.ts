@@ -17,13 +17,13 @@ import {
   AsTuple,
   AsUnion,
 } from "../components/defaults";
-import type { TAsTypeComponents } from "../components/types";
+import type { AsTypeComponents } from "../components/types";
 
 /**
  * Our component for every field type, for the `types` of `<AsForm>`. Make it once, outside your
  * components, and add your own: `{ ...createDefaultTypes(), rating: Stars }`.
  */
-export function createDefaultTypes(): TAsTypeComponents {
+export function createDefaultTypes(): AsTypeComponents {
   return {
     text: AsInput,
     textarea: AsInput,

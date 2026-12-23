@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "../../class-names";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 
 /**
  * The border around an input with an icon, a prefix or a suffix. It shows as soon as the field
@@ -11,7 +11,7 @@ export function AsAdornmentShell({
   className = "as-input-shell",
   children,
 }: {
-  props: TAsComponentProps;
+  props: AsComponentProps;
   className?: string;
   children: ReactNode;
 }) {
@@ -39,7 +39,7 @@ export function AsAdornmentShell({
 }
 
 /** `children`, in an {@link AsAdornmentShell} if the field declares an adornment. */
-export function Adorned({ props, children }: { props: TAsComponentProps; children: ReactNode }) {
+export function Adorned({ props, children }: { props: AsComponentProps; children: ReactNode }) {
   return props.hasAdornment ? (
     <AsAdornmentShell props={props}>{children}</AsAdornmentShell>
   ) : (

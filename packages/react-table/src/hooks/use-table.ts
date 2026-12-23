@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { deepEqual, stableValueKey, type ColumnDef, type PaginationControl } from "@atscript/ui";
-import type { OrUndefined } from "@atscript/react-form";
-import { useAsUnitTexts } from "@atscript/react-form/locale";
-import { useLive, useTracked } from "@atscript/react-form/reactivity";
+import type { OrUndefined } from "@atscript/react-form/internal";
+import { useAsUnitTexts, useLive, useTracked } from "@atscript/react-form/reactivity";
 import {
   createLocalTable,
   createMainActionListener,

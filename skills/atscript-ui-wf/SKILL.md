@@ -4,7 +4,7 @@ description: >-
   Build HTTP round-trip multi-step workflow forms with `@atscript/vue-wf` (Vue)
   or `@atscript/react-wf` (React) on the client + `@atscript/moost-wf` (server).
   Use when working with `<AsWfForm>`, `<AsWfRoot>`, `useWfForm` or
-  `useWfFormContext`; when declaring server flows via `@Workflow` / `@Step` /
+  `useWfFormState`; when declaring server flows via `@Workflow` / `@Step` /
   `@WorkflowSchema` / `@WfInput` / `@WfAction` on top of `@moostjs/event-wf`;
   when calling `useAtscriptWf(Type)` inside step handlers; when serializing
   forms (`serializeFormSchema`) or passing context via `@wf.context.pass`; for
@@ -92,9 +92,11 @@ export class HelloWorkflow {
 <!-- src/views/HelloFlow.vue -->
 <script setup lang="ts">
 import { createDefaultTypes } from "@atscript/vue-form";
+import type { WfFinished } from "@atscript/vue-wf";
 const types = createDefaultTypes();
-function onFinished(r: { greeting: string }) {
-  alert(r.greeting);
+function onFinished(response: unknown) {
+  // what `finishWf({ data })` was given is in `data`
+  alert((response as WfFinished<{ greeting: string }>).data!.greeting);
 }
 </script>
 
@@ -107,14 +109,14 @@ function onFinished(r: { greeting: string }) {
 
 ```
 Client → server:
-  start          { wfid, input?, wfs? }
-  submit         { wfs, input }
-  action         { wfs, action }
-  actionWithData { wfs, action, input }
+  start          { wfid, wfs?, input?: { formData } }
+  submit         { wfs, input: { formData } }
+  action         { wfs, input: { action } }
+  actionWithData { wfs, input: { action, formData } }
 
 Server → client:
   next-step      { inputRequired: { payload, transport: 'http', context }, wfs }
-  finished       { finished: true, ...response }
+  finished       { finished: true, data?, message?, next? }
   outlet pause   { sent: true } | { outlet: '<name>' }
   error          { error: { message, status? } }
 

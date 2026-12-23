@@ -10,7 +10,7 @@ import {
 } from "@atscript/ui-core/form";
 import { plainOf, type ComputedRef } from "@atscript/ui-core/reactivity";
 import { storeOf, type AsNestedSectionsStore } from "./sections-store";
-import type { TAsFieldComponents, TAsTypeComponents } from "../components/types";
+import type { AsFieldComponents, AsTypeComponents } from "../components/types";
 import {
   useAsPosition,
   useFormContext,
@@ -34,10 +34,15 @@ export function useAsLevel(): number {
   return useAsPosition().level;
 }
 
-type ValueAndSetter<T> = [value: T | undefined, setValue: (value: T | undefined) => void];
+/** A value of the form's data, and what sets it. */
+export type UseAsValueAtReturn<T = unknown> = [
+  value: T | undefined,
+  setValue: (value: T | undefined) => void,
+];
+export type UseAsSiblingReturn<T = unknown> = UseAsValueAtReturn<T>;
 
 /** The value at a path of the form's data, and what sets it. A set one is an edit, as one of the user. */
-export function useAsValueAt<T = unknown>(path: string): ValueAndSetter<T> {
+export function useAsValueAt<T = unknown>(path: string): UseAsValueAtReturn<T> {
   const data = useFieldData();
   const source = useMemo(() => data.getValueAt(path), [data, path]);
   const setValue = useCallback((next?: T) => data.setValueAt(path, next), [data, path]);
@@ -45,7 +50,7 @@ export function useAsValueAt<T = unknown>(path: string): ValueAndSetter<T> {
 }
 
 /** The value of a field next to the component's own (`useAsPath`), and what sets it. */
-export function useAsSibling<T = unknown>(name: string): ValueAndSetter<T> {
+export function useAsSibling<T = unknown>(name: string): UseAsSiblingReturn<T> {
   const data = useFieldData();
   const source = useMemo(() => data.siblingValue(name), [data, name]);
   const setValue = useCallback((next?: T) => data.setSibling(name, next), [data, name]);
@@ -113,8 +118,8 @@ export function useAsOptionalField(field: FormFieldDef): UseAsOptionalFieldRetur
 }
 
 export interface UseAsTypeMapReturn {
-  types: TAsTypeComponents;
-  components: TAsFieldComponents | undefined;
+  types: AsTypeComponents;
+  components: AsFieldComponents | undefined;
 }
 
 /** The components of the form around the caller: its `types` and `components`. */

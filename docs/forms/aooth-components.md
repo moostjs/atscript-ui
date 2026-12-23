@@ -46,9 +46,9 @@ import {
   AsQrCode,
   AsSsoProviders,
 } from "@atscript/react-aooth";
-import type { TAsFieldComponents } from "@atscript/react-form";
+import type { AsFieldComponents } from "@atscript/react-form";
 
-export const components: TAsFieldComponents = {
+export const components: AsFieldComponents = {
   "consent-array": AsConsentArray,
   copy: AsCopy,
   "password-rules": AsPasswordRules,
@@ -78,7 +78,7 @@ interface AsConsentArrayItem {
   required?: string; // non-empty string ⇒ mandatory; doubles as the error message
 }
 
-interface AsConsentArrayProps extends TAsComponentProps<string[]> {
+interface AsConsentArrayProps {
   pendingConsents?: AsConsentArrayItem[];
 }
 ```
@@ -128,7 +128,7 @@ interface AsPasswordRulesPolicy {
   errorMessage?: string;
 }
 
-interface AsPasswordRulesProps extends TAsComponentProps {
+interface AsPasswordRulesProps {
   policies?: AsPasswordRulesPolicy[];
   password?: string;
 }
@@ -175,7 +175,7 @@ param as a manual-entry fallback so users on devices that can't scan can type
 the secret in by hand.
 
 ```typescript
-interface AsQrCodeProps extends TAsComponentProps<string | undefined> {
+interface AsQrCodeProps {
   size?: number; // SVG width in px, default 192
   errorCorrection?: "L" | "M" | "Q" | "H"; // default "M"
   manualSecret?: boolean; // default true — hide the secret fallback for non-otpauth use cases
@@ -211,7 +211,7 @@ button label to "Copied" for ~1.5 s; focusing the input selects the full value
 for fallback Ctrl+C / Cmd+C copy.
 
 ```typescript
-interface AsCopyProps extends TAsComponentProps<string | undefined> {
+interface AsCopyProps {
   copyLabel?: string; // default: the UI text UI_AOOTH_COPY ("Copy")
   copiedLabel?: string; // default: the UI text UI_AOOTH_COPIED ("Copied")
 }
@@ -249,7 +249,7 @@ interface AsSsoProvider {
   secondary?: boolean; // true ⇒ compact chip below the "or" divider; omitted ⇒ full-width button (default)
 }
 
-interface AsSsoProvidersProps extends TAsComponentProps<string | undefined> {
+interface AsSsoProvidersProps {
   providers?: AsSsoProvider[];
 }
 ```

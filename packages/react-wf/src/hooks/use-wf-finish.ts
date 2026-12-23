@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { deepEqual } from "@atscript/ui";
-import { useTracked, useUnit } from "@atscript/react-form";
+import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import { computed } from "@atscript/ui-core/reactivity";
 import {
   createWfFinish,
@@ -13,11 +13,12 @@ import {
 } from "@atscript/ui-core/wf";
 
 export interface UseWfFinishOptions {
-  /** `finishedPayload` of `useWfForm`. */
+  /** `finishedPayload` of `useWfFormState`. */
   payload: WfFinished | null;
   /**
-   * Goes to the target of a redirect: `navigate={(url) => navigate(url)}` with the `navigate` of
-   * your router. Left out, the browser loads the address.
+   * Your router, for a redirect to a page of the same origin: `navigate={(url) => navigate(url)}`
+   * gets the target as the server sent it. Any other target is loaded by the browser, and so is
+   * one this fails for.
    */
   navigate?: ((url: string) => void | Promise<void>) | undefined;
   /** An action runs: a redirect, a reload or a dismissal. */
@@ -33,11 +34,12 @@ export interface UseWfFinishReturn {
   totalSeconds: number;
   secondsRemaining: number;
   /** The countdown was cancelled: the run ends here. */
-  autoCancelled: boolean;
+  cancelled: boolean;
   /** The button that skips the countdown (`"now"`) or cancels it. */
   skipButton: { readonly label: string; readonly behavior: "now" | "cancel" } | null;
-  skipAuto: () => void;
-  cancelAuto: () => void;
+  /** Runs the action now, or cancels the countdown: what the skip button does. */
+  skip: () => void;
+  cancel: () => void;
   /** The buttons of a finish the user decides on. */
   primary: WfButton | null;
   options: readonly WfButton[];
@@ -70,7 +72,7 @@ export function useWfFinish({ payload, ...others }: UseWfFinishOptions): UseWfFi
       message: finish.message.value,
       totalSeconds: finish.totalSeconds.value,
       secondsRemaining: finish.secondsRemaining.value,
-      autoCancelled: finish.autoCancelled.value,
+      cancelled: finish.autoCancelled.value,
       skipButton: finish.skipScope.value,
       primary: finish.manualPrimary.value,
       options: finish.manualOptions.value,
@@ -82,11 +84,11 @@ export function useWfFinish({ payload, ...others }: UseWfFinishOptions): UseWfFi
   const actionsRef = useRef<HTMLDivElement>(null);
   // With the buttons of each payload: it may come later than the screen.
   useLayoutEffect(() => focusFirstButton(actionsRef.current), [shown.next]);
-  const { skipAuto, cancelAuto, triggerButton: trigger, onKeydown } = finish;
+  const { skipAuto: skip, cancelAuto: cancel, triggerButton: trigger, onKeydown } = finish;
   return {
     ...shown,
-    skipAuto,
-    cancelAuto,
+    skip,
+    cancel,
     trigger,
     onKeyDown: (event) => onKeydown(event.nativeEvent),
     actionsRef,

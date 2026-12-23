@@ -12,11 +12,11 @@ import {
   useAsCustomField,
   useAsGroupUse,
   useAsModelTexts,
-  type TAsComponentProps,
+  type AsComponentProps,
   type AsGroupUseProps,
 } from "@atscript/react-form";
 
-export interface AsConsentArrayProps extends TAsComponentProps<string[]> {
+export interface AsConsentArrayProps extends AsComponentProps<string[]> {
   /** The consents to ask for. None: the field shows nothing. */
   pendingConsents?: readonly AsConsentArrayItem[] | undefined;
 }

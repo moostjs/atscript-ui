@@ -1,5 +1,5 @@
 import type { ColumnDef, PaginationControl, SortControl, TableDef, ValueText } from "@atscript/ui";
-import type { OrUndefined } from "@atscript/react-form";
+import type { OrUndefined } from "@atscript/react-form/internal";
 import type {
   ActionQueryTarget,
   ActionResult,

@@ -22,21 +22,21 @@ Root component. Renders an HTML `<form>`, owns the form-state machine, wires pro
 
 ### Props
 
-| Prop                  | Type                                  | Default        | Description                                                                                                                                             |
-| --------------------- | ------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `def`                 | `FormDef`                             | —              | Required. The form definition.                                                                                                                          |
-| `formData`            | `{ value: TFormData }`                | internal `{}`  | External wrapped container.                                                                                                                             |
-| `formContext`         | `TFormContext`                        | `undefined`    | App-wide context for validators / dynamic fn scope.                                                                                                     |
-| `types`               | `TAsTypeComponents`                   | —              | Required. Built-in renderer-id → component map.                                                                                                         |
-| `components`          | `Record<string, Component>`           | `undefined`    | Custom-name → component map. Targeted by `@ui.form.component`.                                                                                          |
-| `errors`              | `Record<string, string \| undefined>` | `undefined`    | Server errors keyed by absolute path; `__form` for top-level.                                                                                           |
-| `firstValidation`     | `TFormState['firstValidation']`       | `'on-change'`  | See [firstValidation strategies](#firstvalidation-strategies).                                                                                          |
-| `hideRootTitle`       | `boolean`                             | `false`        | Suppress the root field's `@meta.label` heading.                                                                                                        |
-| `defaultOpenSections` | `boolean`                             | `false`        | Start the form's sections open, also ones that appear later. With a store lifted above the form: `provideAsNestedSectionsStore({ defaultOpen: true })`. |
-| `optionalMode`        | `'business' \| 'technical'`           | app default    | How optional scalar fields render. See [Optional fields](#optional-fields).                                                                             |
-| `hideSubmit`          | `boolean`                             | `false`        | Suppress the default submit button. Required because an empty `<template #form.submit />` does not suppress fallback.                                   |
-| `loading`             | `boolean`                             | `false`        | Apply `inert` to the body + paint a loading overlay; keyboard focus comes back when it ends.                                                            |
-| `clientFactory`       | `ClientFactory`                       | global default | Per-form factory for value-help HTTP clients.                                                                                                           |
+| Prop                  | Type                                  | Default        | Description                                                                                                                                                             |
+| --------------------- | ------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `def`                 | `FormDef`                             | —              | Required. The form definition.                                                                                                                                          |
+| `formData`            | `{ value: TFormData }`                | internal `{}`  | External wrapped container.                                                                                                                                             |
+| `formContext`         | `TFormContext`                        | `undefined`    | App-wide context for validators / dynamic fn scope.                                                                                                                     |
+| `types`               | `TAsTypeComponents`                   | —              | Required. Built-in renderer-id → component map.                                                                                                                         |
+| `components`          | `Record<string, Component>`           | `undefined`    | Custom-name → component map. Targeted by `@ui.form.component`.                                                                                                          |
+| `errors`              | `Record<string, string \| undefined>` | `undefined`    | Server errors keyed by absolute path; `__form` for top-level.                                                                                                           |
+| `firstValidation`     | `TFormState['firstValidation']`       | `'on-change'`  | See [firstValidation strategies](#firstvalidation-strategies).                                                                                                          |
+| `hideRootTitle`       | `boolean`                             | `false`        | Suppress the root field's `@meta.label` heading.                                                                                                                        |
+| `defaultOpenSections` | `boolean`                             | `false`        | Start the form's sections open, also ones that appear later. With a store lifted above the form: `provideAsNestedSectionsStore({ defaultOpen: true })`.                 |
+| `optionalMode`        | `'business' \| 'technical'`           | app default    | How optional scalar fields render. See [Optional fields](#optional-fields).                                                                                             |
+| `hideSubmit`          | `boolean`                             | `false`        | Suppress the default submit button. Required because an empty `<template #form.submit />` does not suppress fallback.                                                   |
+| `loading`             | `boolean`                             | `false`        | `inert` body + loading overlay; nothing submits meanwhile (outside button, `submit()` → `{ ok: false, errors: [] }`, no event); keyboard focus comes back when it ends. |
+| `clientFactory`       | `ClientFactory`                       | global default | Per-form factory for value-help HTTP clients.                                                                                                                           |
 
 ### Emits
 
@@ -50,7 +50,7 @@ Root component. Renders an HTML `<form>`, owns the form-state machine, wires pro
 
 ### Submit outcome + template ref
 
-`submit()` — on the template ref, in the slot props, and `useAsForm().onSubmit()` — returns `TAsFormSubmitResult` next to the event it emits: `{ ok: true, data }` (`data` = what `@submit` carries) or `{ ok: false, errors }` (= what `@error` carries). Several forms saved by one button: `const a = formA.value!.submit(), b = formB.value!.submit(); if (a.ok && b.ok) save(a.data, b.data)`. With `firstValidation: 'none'` nothing is validated → always `ok: true`.
+`submit()` — on the template ref, in the slot props, and `useAsForm().onSubmit()` — returns `TAsFormSubmitResult` next to the event it emits: `{ ok: true, data }` (`data` = what `@submit` carries) or `{ ok: false, errors }` (= what `@error` carries). Several forms saved by one button: `const a = formA.value!.submit(), b = formB.value!.submit(); if (a.ok && b.ok) save(a.data, b.data)`. With `firstValidation: 'none'` nothing is validated → always `ok: true`, unless `loading`.
 
 Type the template ref with `AsFormExposed<typeof formData>` (`ref<AsFormExposed<typeof formData>>()`); `InstanceType<typeof AsForm>` does not compile (`AsForm` is generic). Members: `submit`, `action`, `reset`, `revert`, `clearErrors`, `setErrors`, `isDirty`, `changes`, `getPatch`, `getChanges`, `isDirtyPath`, `rebase`, `rebaseOnto`.
 

@@ -13,8 +13,7 @@ validation, and the wire format.
 
 ### Manual: `@WorkflowParam("input")`
 
-The lowest-level option, shown throughout
-[Server-Side Authoring](/workflows/server-authoring):
+The lowest-level option:
 
 ```ts
 interface WfInputEnvelope {

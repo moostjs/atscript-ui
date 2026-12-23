@@ -454,11 +454,16 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         linkToDrop = usedLink;
       }
     }
-    if (linkToDrop && (transport === "cookie" || runSaved)) {
-      const link = linkToDrop;
-      linkToDrop = undefined;
-      linkUsed(link);
-    }
+    // Not from a page that is gone: its `onLinkUsed` would take the user back from the next one.
+    if (!abortController?.signal.aborted) dropLink();
+  }
+
+  function dropLink(): void {
+    if (!linkToDrop) return;
+    if (transport !== "cookie" && !runSaved) return;
+    const link = linkToDrop;
+    linkToDrop = undefined;
+    linkUsed(link);
   }
 
   /** The link is no longer needed: take it out of the URL. */
@@ -523,6 +528,13 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     formDef.value = null;
     formData.value = null;
     lastPayloadJson = undefined;
+  }
+
+  /** The run goes on, or a new one begins. */
+  function dropFinish(): void {
+    finished.value = false;
+    response.value = null;
+    finishedPayload.value = null;
   }
 
   /** The run is over for this client: a finish, or an outlet pause. */
@@ -601,7 +613,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
     formContext.value = remainingCtx;
     errors.value = (serverErrors as Record<string, string>) ?? {};
-    finished.value = false;
+    dropFinish();
     error.value = null;
   }
 
@@ -710,7 +722,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         runId++;
         diedWith = sent;
         expired.value = true;
-        finished.value = false;
+        dropFinish();
         dropForm();
       }
       if (!res.ok) {
@@ -799,7 +811,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     setToken(undefined);
     dropForm();
     expired.value = false;
-    finished.value = false;
+    dropFinish();
     error.value = null;
     // A stop before the answer: the next start sends it again.
     restartInput = input;
@@ -896,6 +908,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     abort,
     start() {
       stopped = false;
+      dropLink();
       if (options.autoStart !== false) void autoStart();
       return () => {
         stopped = true;

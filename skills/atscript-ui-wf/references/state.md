@@ -218,7 +218,6 @@ import {
   HandleStateStrategy,
   EncapsulatedStateStrategy,
   createEmailOutlet,
-  type WfOutletTriggerDeps,
 } from "@moostjs/event-wf";
 import { createAsHttpOutlet, handleAsOutletRequest } from "@atscript/moost-wf";
 import { AsWfStore } from "@atscript/moost-wf/store";
@@ -235,22 +234,7 @@ export class WorkflowsController {
   constructor(private readonly wf: MoostWf) {}
 
   @Post("wf")
-  async handle() {
-    const wfApp = this.wf.getWfApp();
-    const deps: WfOutletTriggerDeps = {
-      start: (schemaId, ctx, opts) =>
-        wfApp.start(schemaId, ctx as never, {
-          input: opts?.input,
-          eventContext: opts?.eventContext as never,
-        }),
-      resume: (state, opts) =>
-        wfApp.resume(state as never, {
-          input: opts?.input,
-          eventContext: opts?.eventContext as never,
-        }),
-      resolveSchemaId: (wfid, opts) =>
-        wfApp.resolveSchemaId(wfid, { eventContext: opts?.eventContext as never }),
-    };
+  handle() {
     return handleAsOutletRequest(
       {
         allow: ["auth/invite" /* ... */],
@@ -261,7 +245,7 @@ export class WorkflowsController {
         outlets: [createAsHttpOutlet(), createEmailOutlet(sendEmail)],
         token: { read: ["body", "query", "cookie"], write: "body", name: "wfs" },
       },
-      deps,
+      this.wf, // `MoostWf` itself: a hand-built runner that drops `strategy` or `eventContext` fails at the first pause
     );
   }
 }

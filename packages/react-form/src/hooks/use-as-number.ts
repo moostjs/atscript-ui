@@ -4,7 +4,7 @@ import {
   createDecimal,
   createDualInput,
   createNumberInput,
-  type UseAsDateReturn,
+  type UseAsDateReturn as CoreDate,
 } from "@atscript/ui-core/form";
 import { computed } from "@atscript/ui-core/reactivity";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
@@ -14,7 +14,7 @@ import { useFieldUnit, type ValueProps } from "./use-live-field";
 import { useTracked } from "./use-tracked";
 
 /** What the number hooks go by; the props of a field's component have all of it. */
-export interface UseAsNumberOptions<V> extends ValueProps<V> {
+export interface UseAsNumberInputOptions<V> extends ValueProps<V> {
   /** What an emptied input writes. Default `undefined`. */
   emptiedValue?: unknown;
   /** The field's own prefix and suffix (`$`, `kg`): a pasted text may carry them. */
@@ -32,8 +32,12 @@ export interface AsNumberInputProps extends AsTextInputProps {
   onBlur: (event: FocusEvent) => void;
 }
 
+export interface UseAsNumberInputReturn {
+  inputProps: AsNumberInputProps;
+}
+
 /** What a changed input writes: a `null` of the core is an emptied one. */
-function commitTo<V>(live: UseAsNumberOptions<V> & { model: { value: V | undefined } }) {
+function commitTo<V>(live: UseAsNumberInputOptions<V> & { model: { value: V | undefined } }) {
   return (value: string | number | null) => {
     live.model.value = (value === null ? live.emptiedValue : value) as V;
   };
@@ -45,8 +49,8 @@ function commitTo<V>(live: UseAsNumberOptions<V> & { model: { value: V | undefin
  * way to `10.7`) until focus leaves.
  */
 export function useAsNumberInput<V = number | string | null>(
-  options: UseAsNumberOptions<V>,
-): { inputProps: AsNumberInputProps } {
+  options: UseAsNumberInputOptions<V>,
+): UseAsNumberInputReturn {
   const texts = useAsUnitTexts();
   const number = useFieldUnit(
     (live) => ({
@@ -77,7 +81,7 @@ export function useAsNumberInput<V = number | string | null>(
 }
 const nothingToStart = () => () => {};
 
-export interface UseAsDecimalOptions<V> extends UseAsNumberOptions<V> {
+export interface UseAsDecimalOptions<V> extends UseAsNumberInputOptions<V> {
   /** How many decimals to show. Default: {@link precisionScale}, else 2. More, when the value has more. */
   scale?: number | undefined;
   /** How many decimals the database stores. */
@@ -185,15 +189,19 @@ export interface UseAsDateOptions<V> extends ValueProps<V> {
 }
 
 export interface AsDateInputProps {
-  type: UseAsDateReturn["inputType"];
+  type: CoreDate["inputType"];
   value: string;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+}
+
+export interface UseAsDateReturn {
+  inputProps: AsDateInputProps;
 }
 
 /** A date, a date with a time, or a time: `<input {...useAsDate({ ...props, kind: "date" }).inputProps} />`. */
 export function useAsDate<V = number | string | null>(
   options: UseAsDateOptions<V>,
-): { inputProps: AsDateInputProps } {
+): UseAsDateReturn {
   const { kind, field } = options;
   const date = useFieldUnit(
     (live) => ({
