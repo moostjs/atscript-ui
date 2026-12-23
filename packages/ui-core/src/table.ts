@@ -158,7 +158,7 @@ export {
   type RowVirtualizer,
   type RowVirtualizerOptions,
 } from "./table/row-virtualizer";
-export { clickRow, doubleClickRow } from "./table/row-clicks";
+export { clickRow, doubleClickRow, isStrayClick } from "./table/row-clicks";
 export {
   hasRowHooks,
   PLAIN_ROW_META,

@@ -28,6 +28,7 @@ import {
   createFillColumn,
   createTableScroll,
   doubleClickRow,
+  isStrayClick,
   hasCellBindings,
   hasRowHooks,
   PLAIN_ROW_META,
@@ -242,11 +243,13 @@ function isPkSelected(row: Record<string, unknown>): boolean {
 }
 
 function onRowClick(row: Record<string, unknown>, event: MouseEvent, index: number) {
+  if (isStrayClick(event)) return;
   emit("row-click", row, event);
   if (isStandalone.value && ctx) clickRow(ctx.state, row, index, props);
 }
 
 function onRowDblClick(row: Record<string, unknown>, event: MouseEvent, index: number) {
+  if (isStrayClick(event)) return;
   emit("row-dblclick", row, event);
   if (isStandalone.value && ctx) doubleClickRow(ctx.state, index, event);
 }

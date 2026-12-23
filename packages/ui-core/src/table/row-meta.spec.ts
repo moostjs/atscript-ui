@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { clickRow, doubleClickRow } from "./row-clicks";
+import { clickRow, doubleClickRow, isStrayClick } from "./row-clicks";
 import { hasRowHooks, resolveRowMeta } from "./row-meta";
 import { captureMainActions, seedWindowCache, startTableState } from "../__tests__/table-helpers";
 
@@ -64,5 +64,29 @@ describe("row clicks", () => {
     const { captured } = captureMainActions(state);
     doubleClickRow(state, 1, new MouseEvent("dblclick"));
     expect(captured.map((req) => req.row.id)).toEqual([2]);
+  });
+
+  it("the second click of a double click that began on a dialog is not meant for the row", () => {
+    table();
+    const [button, row] = [document.createElement("button"), document.createElement("p")];
+    const cell = row.appendChild(document.createElement("i"));
+    document.body.append(button, row);
+    const seen: boolean[] = [];
+    for (const type of ["click", "dblclick"]) {
+      row.addEventListener(type, (event) => seen.push(isStrayClick(event as MouseEvent)));
+    }
+    const click = (on: Element, type: string, detail: number) =>
+      on.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, detail }));
+    click(button, "click", 1);
+    button.remove();
+    click(cell, "click", 2);
+    click(cell, "dblclick", 2);
+    expect(seen.splice(0)).toEqual([true, true]);
+    // The cell may be rendered anew by the first click.
+    click(cell, "click", 1);
+    cell.remove();
+    click(row, "click", 2);
+    click(row, "dblclick", 2);
+    expect(seen).toEqual([false, false, false]);
   });
 });

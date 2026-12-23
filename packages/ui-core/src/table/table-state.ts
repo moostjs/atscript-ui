@@ -94,6 +94,7 @@ import { createActions } from "./actions";
 import { createSelectionApi, type SelectionApiOptions } from "./selection";
 import { createMainActionRegistry } from "./main-action-registry";
 import { createNavController } from "./nav-controller";
+import { firstClicks } from "./row-clicks";
 import { createPresetState } from "./preset-state";
 import { createWatcher, startUnits } from "../units";
 import { createWindowFetcher, type LoadedPage } from "./window-fetcher";
@@ -502,7 +503,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     windowOpts?.dragReleaseDebounceMs ?? DEFAULT_DRAG_RELEASE_DEBOUNCE_MS;
 
   /** What `start()` starts, in this order: it decides which reaction to a change runs first. */
-  const units: Unit[] = [];
+  const units: Unit[] = [firstClicks];
   /** Runs a handler on a change while started — and in the start, on one made before it. */
   const onChange = ((...args: Parameters<typeof createWatcher>) => {
     const watcher = createWatcher(...args);
