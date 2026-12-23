@@ -294,7 +294,7 @@ export interface ColumnDef extends MeasurementInfo {
   /**
    * Synthesised, locked-chrome column. When `true`: header-cell column-menu
    * skipped, resize handle skipped, drag-reorder excluded, NOT in the
-   * `columnNames` v-model. Used for the row-actions pseudo-column
+   * `columnNames` model. Used for the row-actions pseudo-column
    * (`path: '__actions'`).
    */
   fixed?: boolean;

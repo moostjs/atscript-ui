@@ -240,7 +240,7 @@ export type {
   TTableActionInfo,
 } from "./actions/action-types";
 export { REMOVE_PROCESSOR } from "./actions/action-types";
-export type { ActionBuckets } from "./actions/intent-scope";
+export type { ActionBuckets, ActionGate, ActionVerdict } from "./actions/intent-scope";
 export {
   actionIdentifiers,
   applyGate,

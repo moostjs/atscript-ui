@@ -35,7 +35,7 @@ export interface UseTableUrlQueryOptions {
   /**
    * Navigation mode for outbound writes.
    * - `"replace"` (default) — `router.replace`, no new history entry. Right
-   *   for tables that emit on every keystroke (search box) so back-button
+   *   for tables that change on every keystroke (search box) so back-button
    *   doesn't step through 30 typing-induced URLs.
    * - `"push"` — `router.push`, every state change becomes a discrete
    *   history entry. Choose when each filter/sort change should be

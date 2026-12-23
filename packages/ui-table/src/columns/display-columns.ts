@@ -9,8 +9,8 @@ import type { ColumnDef } from "@atscript/ui";
  */
 export interface DisplayColumnDef {
   /**
-   * Stable key. Becomes the column's `path`, so it is what `cell-<key>` /
-   * `header-<key>` slots, the `columnNames` model and presets refer to. Must
+   * Stable key. Becomes the column's `path`, so it is what the app's own
+   * cells and headers, the `columnNames` model and presets refer to. Must
    * not collide with a real field path.
    */
   key: string;

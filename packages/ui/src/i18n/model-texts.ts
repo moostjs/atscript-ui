@@ -7,9 +7,8 @@ import {
 
 /**
  * Translates one text of the model (a label, a hint, …): the translation, or
- * `undefined` to keep the text. A {@link UiT} is one (`provideAsLocale`'s
- * `t`): the model's texts are translated with the same keys as the server's —
- * the source text is the key.
+ * `undefined` to keep the text. A {@link UiT} is one: the model's texts
+ * are translated with the same keys as the server's, the source text is the key.
  */
 export type UserTextT = (text: string) => string | undefined;
 

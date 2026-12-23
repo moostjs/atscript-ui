@@ -15,7 +15,7 @@ export interface TFnScope<V = unknown, D = Record<string, unknown>, C = Record<s
    * `t(text, params?)` — a text in the app's language: the translation the
    * server served for it (exact match), else `text` itself, `{name}`
    * placeholders filled from `params`. The trailing argument of every fn.
-   * Default: the active UI texts (`provideAsLocale` / `setUiLocale`).
+   * Default: the active UI texts (those of the app, or of `setUiLocale`).
    */
   t?: UiT;
 }
