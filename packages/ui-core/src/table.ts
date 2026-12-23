@@ -30,6 +30,7 @@ export {
   type LocalTable,
   type LocalTableOptions,
 } from "./table/local-table";
+export { createEchoes, ECHO_MS } from "./table/echoes";
 export { createUrlQuerySync } from "./table/url-query-sync";
 export {
   createTableRenderer,

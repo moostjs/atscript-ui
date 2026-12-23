@@ -52,9 +52,11 @@ import {
   residualGateOwns,
   resolveAspectGate,
   sameColumnSet,
+  sameUrlQuery,
   sortRowsLocally,
   sortersEqual,
   stateToUrlQueryString,
+  tableSpelling,
   tableUrlPart,
   urlQueryStringToState,
   type CellTextOptions,
@@ -1773,23 +1775,6 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     );
   }
 
-  // Bridges that round-trip via `URLSearchParams` (e.g. the vue-router bridge
-  // in `useTableUrlQuery`) re-encode characters that `buildUrl` from
-  // `@uniqu/url` emits raw — `~` (operator marker in keys), `/`, `'` — so the
-  // string we emit and the string we receive back differ byte-wise even
-  // though they represent the same URL. Compare on decoded form so the echo
-  // guard catches the round-trip; without this every state mutation produces
-  // a duplicate query (one immediate from `applyUrlQuery`, one debounced from
-  // the filter watcher).
-  function urlsEquivalent(a: string, b: string): boolean {
-    if (a === b) return true;
-    try {
-      return decodeURIComponent(a) === decodeURIComponent(b);
-    } catch {
-      return false;
-    }
-  }
-
   function emitUrlIfChanged(): void {
     if (!queryOpts?.onUrlQueryChange) return;
     if (hydratingFromUrl) return;
@@ -1857,12 +1842,15 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     });
   }
 
-  function applyUrlQuery(urlString: string, opts?: ApplyUrlQueryOptions): void {
+  function applyUrlQuery(url: string, opts?: ApplyUrlQueryOptions): void {
+    const urlString = tableSpelling(url);
     captureUrlBaseline();
     const known = knownFields.value;
     // The page's own keys (`?utm=1`) are not in what the table wrote.
     const own = known ? tableUrlPart(urlString, (path) => known.columns.has(path)) : urlString;
-    if (urlsEquivalent(own, lastEmittedUrl)) return;
+    // A router or an app may spell what the table wrote its own way. Taken for another URL, it
+    // would send a second query for every change.
+    if (sameUrlQuery(own, lastEmittedUrl)) return;
     // Client-owned columns are not the URL's: no server query can filter on
     // them, so a piece correlating one with a server column is reported.
     const parsed = urlQueryStringToState(urlString, {

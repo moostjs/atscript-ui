@@ -10,11 +10,15 @@ import type { ReactiveTableState } from "./types";
  * with. So the first read waits for the table definition (the parsing follows the schema) and
  * the preset bootstrap; it then sets `ready`, which gates the first fetch (`urlQueryReady`).
  * `preset.ready` is `true` for a table without presets.
+ *
+ * `isLate` tells an older URL of the table that an app hands back while a newer one is on its way
+ * (see `createEchoes`): it is not read.
  */
 export function createUrlQuerySync(
   state: ReactiveTableState,
   urlQuery: Ref<string | undefined>,
   ready: Ref<boolean>,
+  isLate?: (query: string) => boolean,
 ): Unit {
   // The definition and the presets fire the watcher too. The echo guard of `applyUrlQuery` does
   // not cover that: after an overlay the table's URL also carries the baseline's fields and no
@@ -27,7 +31,7 @@ export function createUrlQuerySync(
         ([def, value, presetReady]) => {
           if (def === null || !presetReady) return;
           const query = typeof value === "string" ? value : "";
-          if (query !== lastSeen) state.applyUrlQuery(query);
+          if (query !== lastSeen && !isLate?.(query)) state.applyUrlQuery(query);
           lastSeen = query;
           ready.value = true;
         },

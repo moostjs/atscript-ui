@@ -211,6 +211,8 @@ export {
   urlQueryStringToRecord,
 } from "./query/url-query-record";
 export { parseSearch, stringifySearch } from "./query/search-string";
+// Internal: the echo guards of the URL.
+export { sameSearch, sameUrlQuery, tableSpelling } from "./query/same-query";
 export {
   URL_SNAPSHOT_KEY,
   gateOwns,

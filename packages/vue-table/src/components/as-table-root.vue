@@ -17,8 +17,9 @@ import type {
   UnsupportedFilter,
   UrlQuerySync,
 } from "@atscript/ui-table";
-import { DEV } from "@atscript/ui-table";
+import { DEV, sameUrlQuery } from "@atscript/ui-table";
 import {
+  createEchoes,
   createLocalTable,
   createUrlQuerySync,
   warnFieldsDropped,
@@ -299,6 +300,8 @@ const urlQuery = defineModel<string | undefined>("urlQuery", {
 });
 const urlQueryActive = useHasEmitListener("onUpdate:urlQuery").value;
 const urlQueryReady = ref(!urlQueryActive);
+// An app may keep the query in a store that takes a moment: what comes back late is not read.
+const urlEchoes = createEchoes(sameUrlQuery);
 
 /**
  * Local mode is decided once, at setup: `:rows` present means "render this
@@ -412,7 +415,12 @@ const state = localMode
       querySelection,
       onSelectionReset: (event) => emit("selection-reset", event),
       urlQueryReady: urlQueryActive ? urlQueryReady : undefined,
-      onUrlQueryChange: urlQueryActive ? (s: string) => (urlQuery.value = s) : undefined,
+      onUrlQueryChange: urlQueryActive
+        ? (query: string) => {
+            urlEchoes.sent(query);
+            urlQuery.value = query;
+          }
+        : undefined,
       urlQuerySync: props.urlQuerySync,
       // The listener is checked per report, not once at setup.
       onUnsupportedFilter: (issue) =>
@@ -505,7 +513,7 @@ watch(
 );
 
 if (urlQueryActive && !localMode) {
-  onScopeDispose(createUrlQuerySync(state, urlQuery, urlQueryReady).start());
+  onScopeDispose(createUrlQuerySync(state, urlQuery, urlQueryReady, urlEchoes.isLate).start());
 }
 
 useRegisterMainActionListener(

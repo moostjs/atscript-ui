@@ -109,4 +109,18 @@ describe("createUrlQuerySync", () => {
     sync.start();
     expect(apply).toHaveBeenLastCalledWith("status=closed");
   });
+
+  it("does not read a query the app hands back late", async () => {
+    const { init, apply, state, urlQuery, ready } = setup("");
+    init();
+    const sync = createUrlQuerySync(state, urlQuery, ready, (query) => query === "status=old");
+    sync.start();
+    apply.mockClear();
+    urlQuery.value = "status=old";
+    await settle();
+    expect(apply).not.toHaveBeenCalled();
+    urlQuery.value = "status=new";
+    await settle();
+    expect(apply.mock.calls).toEqual([["status=new"]]);
+  });
 });
