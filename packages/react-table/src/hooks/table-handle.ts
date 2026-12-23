@@ -4,6 +4,7 @@ import type { ReactiveTableState } from "@atscript/ui-core/table";
 import type { Unit } from "@atscript/ui-core/reactivity";
 import { forReact } from "../events";
 import type { OwnRows, RenderedRows } from "./own-rows";
+import { createRowFunctions, type RowFunctions, type TableRowFunctions } from "./row-functions";
 import { pick, plainView, setModels } from "./plain";
 import {
   CORE,
@@ -29,6 +30,8 @@ export interface AsTableCore {
   client: () => ClientLike | undefined;
   /** Of a table over rows of the app. */
   own?: OwnRows;
+  /** Those of its options. */
+  functions: RowFunctions<TableRowFunctions | undefined>;
   /** Tells the app; without its `onError`, the console. */
   reportError: (error: Error, kind: AsTableErrorKind) => void;
   /**
@@ -190,7 +193,8 @@ const PRESET: Names<AsTablePresetHandle> = {
 
 let lastId = 0;
 
-type TableParts = Pick<AsTableCore, "state" | "unit" | "client" | "own">;
+type TableParts = Pick<AsTableCore, "state" | "unit" | "client" | "own"> &
+  Partial<Pick<AsTableCore, "functions">>;
 
 /** `makeAgain` makes another table like `core`, for {@link AsTableCore.atFirst}. */
 export function createTableHandle(
@@ -213,6 +217,7 @@ export function createTableHandle(
     actions: pick(forReact(state.actions), ACTIONS, {}),
     preset: pick(state.preset, PRESET, {}),
     [CORE]: {
+      functions: createRowFunctions<TableRowFunctions | undefined>(undefined),
       ...core,
       // Read by nobody before it is there.
       get handle() {

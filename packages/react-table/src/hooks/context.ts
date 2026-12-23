@@ -1,7 +1,6 @@
 import { createContext, use } from "react";
 import { useHydrating } from "@atscript/react-form/internal";
 import type { ReactiveTableState } from "@atscript/ui-core/table";
-import type { ComputedRef } from "@atscript/ui-core/reactivity";
 import type { AsTableMaps } from "../components/types";
 import { coreOf, type AsTableCore } from "./table-handle";
 import type { AsTableHandle } from "./table-types";
@@ -9,11 +8,12 @@ import type { AsTableHandle } from "./table-types";
 /** What a table root hands down: one object, the same for as long as its table is. */
 export interface TableContextValue {
   table: AsTableHandle;
-  /** The maps as they are now. */
-  maps: ComputedRef<AsTableMaps>;
 }
 
 export const TableContext = createContext<TableContextValue | null>(null);
+
+/** The maps of the render around: a component in them is one for the rows of that render too. */
+export const MapsContext = createContext<AsTableMaps>({});
 
 export const useMaybeTableContext = (): TableContextValue | null => use(TableContext);
 

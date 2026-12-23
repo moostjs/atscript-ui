@@ -23,17 +23,18 @@ import type {
   TemporalShortcut,
 } from "@atscript/ui-table";
 import { createCellTexts } from "@atscript/ui-table";
-import { useCoreState, useMaybeTableContext } from "./context";
+import { useCore, useCoreState, useMaybeTableContext } from "./context";
 import { asCoreEvent, forReact } from "../events";
 import { setModels, useView } from "./plain";
-import { coreOf } from "./table-handle";
+import { followRow, gridFunctionsOf, useRowFunctions } from "./row-functions";
+import { coreOf, rowsOf } from "./table-handle";
 import type {
   AsRow,
   AsTableActionsHandle,
   AsTableActionsState,
   AsTableHandle,
 } from "./table-types";
-import { useGridOptions, type AsGridOptions } from "./use-as-grid";
+import { useGridOptions, useRowsOfGrid, type AsGridOptions } from "./use-as-grid";
 import { useCellLocaleRefs } from "./use-cell-locale";
 import { useLatest } from "./use-latest";
 
@@ -243,14 +244,16 @@ export interface UseTableRendererOptions extends Pick<
  */
 export function useTableRenderer(given: UseTableRendererOptions, table?: Table): ColumnDef[] {
   const options = useGridOptions(given);
-  const state = useCoreState("useTableRenderer", table);
+  const { state, own } = useCore("useTableRenderer", table);
+  const functions = useRowFunctions(gridFunctionsOf(options));
+  useRowsOfGrid(functions, options, own, table && rowsOf(table));
   const renderer = useUnit(
     (live) =>
       createTableRenderer(state, {
         select: () => live.select,
         rowActionsColumn: () => live.rowActionsColumn,
         rowDelete: () => live.rowDelete,
-        rowSelectable: () => live.rowSelectable,
+        rowSelectable: () => followRow(functions, live, "rowSelectable"),
         columns: () => live.columns,
         window: options.window,
       }),

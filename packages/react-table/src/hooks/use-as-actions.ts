@@ -23,10 +23,11 @@ import {
   type TTableActionInfo,
 } from "@atscript/ui-table";
 import { computed, shallowRef } from "@atscript/ui-core/reactivity";
-import { useCoreState } from "./context";
+import { useCore, useCoreState } from "./context";
 import { asCoreEvent, forReact, type AsTableEvent } from "../events";
 import { keptRef } from "./keep-same";
 import { useView } from "./plain";
+import { useRowWith } from "./row-functions";
 import type { AsRow, AsTableHandle } from "./table-types";
 import { useLatest } from "./use-latest";
 
@@ -75,7 +76,8 @@ export function useAsRowActions(
   const { row } = options;
   const pk = useSame(options.pk);
   const own = useSame(options.actions);
-  const state = useCoreState("useAsRowActions", table);
+  const { state, functions } = useCore("useAsRowActions", table);
+  useRowWith(functions, row);
   const actions = useUnit(
     (live) => {
       const open = shallowRef(false);
