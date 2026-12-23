@@ -1,5 +1,6 @@
 import type {
   TAtscriptAnnotatedType,
+  TAtscriptDataType,
   TAtscriptTypeArray,
   TAtscriptTypeComplex,
   TAtscriptTypeObject,
@@ -168,14 +169,17 @@ function unnamed(field: FormFieldDef): FormFieldDef {
  * A recursive object that would otherwise render inline (no `@ui.form.*`)
  * becomes a nested object field, since inlining it would never end.
  */
-export function createFormDef(type: TAtscriptAnnotatedType, opts?: CreateFormDefOptions): FormDef {
+export function createFormDef<T extends TAtscriptAnnotatedType>(
+  type: T,
+  opts?: CreateFormDefOptions,
+): FormDef<TAtscriptDataType<T>> {
   const write = opts?.mode === "edit" ? "edit" : "create";
   const def = buildFormDef(type, write, opts ?? {});
   // The marks travel with the def: a renderer reads them off the def, whatever wraps it (a
   // reactive proxy loses the identity of `type`).
   if (isServedType(type)) def.served = true;
   if (write === "edit") def.edit = true;
-  return def;
+  return def as FormDef<TAtscriptDataType<T>>;
 }
 
 /**

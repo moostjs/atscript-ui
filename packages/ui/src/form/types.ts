@@ -15,8 +15,10 @@ export interface TFormAction {
  *
  * All metadata (label, disabled, options, etc.) lives in `prop.metadata`
  * and is resolved on demand via resolve utilities.
+ *
+ * @typeParam V - The type of its value; known for a field from `fieldOf`
  */
-export interface FormFieldDef {
+export interface FormFieldDef<V = unknown> {
   /** Dot-separated path relative to the parent data context. `''` = root. */
   path: string;
   /** The prop the field edits — on a create form an optional view of a `@db.default*` one (see `CreateFormDefOptions.mode`). */
@@ -96,13 +98,17 @@ export interface FormFieldDef {
    * declares labels; pass it to `resolveOptions` as `labelsFrom`.
    */
   labelsFrom?: TAtscriptAnnotatedType;
+  /** Only a type, never set: carries `V`. */
+  readonly __value?: V;
 }
 
 /**
  * Complete form definition — produced by createFormDef().
  * Form-level metadata (title, submit) resolved on demand via resolveFormProp.
+ *
+ * @typeParam TData - The type of the form's data, for `fieldOf`
  */
-export interface FormDef {
+export interface FormDef<TData = unknown> {
   type: TAtscriptAnnotatedType;
   /** Root field representing the entire form. For interface types this is `type='object'`; for single-type forms it is a leaf field. */
   rootField: FormFieldDef;
@@ -130,6 +136,8 @@ export interface FormDef {
    * own def only.
    */
   edit?: true;
+  /** Only a type, never set: carries `TData`. */
+  readonly __data?: TData;
 }
 
 // ── Array, Object, Union, Tuple extensions ───────────────────

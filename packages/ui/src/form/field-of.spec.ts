@@ -1,0 +1,36 @@
+import { describe, expect, expectTypeOf, it } from "vitest";
+import { PhantomObject, SimpleObject } from "../__tests__/fixtures/create-form-def.as";
+import { createFormDef } from "./create-form-def";
+import { fieldOf } from "./field-of";
+import type { FormDef, FormFieldDef } from "./types";
+
+describe("fieldOf", () => {
+  it("finds a field by its name, with the type of its value", () => {
+    const def = createFormDef(SimpleObject);
+    const name = fieldOf(def, "name");
+    expect(name).toBe(def.fields.find((field) => field.name === "name"));
+    expectTypeOf(name).toEqualTypeOf<FormFieldDef<string>>();
+    expectTypeOf(fieldOf(def, "age")).toEqualTypeOf<FormFieldDef<number>>();
+  });
+
+  it("says which fields there are when there is none of the name", () => {
+    const def = createFormDef(SimpleObject);
+    // @ts-expect-error -- the type has no such name
+    const wrong = () => fieldOf(def, "nam");
+    expect(wrong).toThrow('no field "nam", only "name", "age", "active"');
+  });
+
+  it("takes any name for a def whose type is not known, or without data", () => {
+    const def: FormDef = createFormDef(PhantomObject);
+    expect(fieldOf(def, "note").phantom).toBe(true);
+    expect(() => fieldOf(def, "other")).toThrow('no field "other"');
+  });
+
+  it("knows the value below an object without a section of its own", () => {
+    type Order = { address?: { city: string } };
+    const def = createFormDef(SimpleObject) as FormDef<Order>;
+    const city = () => fieldOf(def, "address.city");
+    expectTypeOf(city).returns.toEqualTypeOf<FormFieldDef<string>>();
+    expect(city).toThrow('no field "address.city"');
+  });
+});

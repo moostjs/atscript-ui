@@ -240,6 +240,7 @@ export { variantLabel } from "./form/variant-label";
 // Internal: shared with `@atscript/vue-form`.
 export { heldOptions, isTriState, preserveShape, soleRow, tagItem, tagItems } from "./form/shape";
 // The logic of the lists and tags inputs a framework package draws itself
+export { fieldOf, type FieldPathOf, type FieldValueAt } from "./form/field-of";
 export { addTag, keyInTags, matchingOptions, moveInList, type TagsKey } from "./form/pickers";
 
 // ── Measurement annotations (framework-agnostic) ────────────
