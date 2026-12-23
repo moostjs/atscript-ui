@@ -16,15 +16,17 @@ import {
   type TFormRule,
 } from "@atscript/ui-core/form";
 import { computed, plainOf, type ComputedRef, type Unit } from "@atscript/ui-core/reactivity";
-import type { TAsComponentProps, TAsFieldComponent } from "../components/types";
+import type { AsComponentProps, AsFieldComponent } from "../components/types";
 import { classesOn, cx, styleOf } from "../class-names";
 import {
   givenField,
+  toOpaque,
   useAsPosition,
   useFieldDeps,
   useFormContext,
   useFormPosition,
   type AsFieldPosition,
+  type FieldPosition,
   type FormContextValue,
 } from "./context";
 import { useAsUnitTexts } from "./use-as-locale";
@@ -49,12 +51,12 @@ export interface UseAsFieldOptions {
   followValue?: boolean | "component" | undefined;
 }
 
-export interface UseAsFieldReturn<V = unknown> extends TAsComponentProps<V> {
+export interface UseAsFieldReturn<V = unknown> extends AsComponentProps<V> {
   /**
    * The component the form's maps have for the field, which takes the other properties as its
    * props; `undefined` when they have none.
    */
-  component: TAsFieldComponent | undefined;
+  component: AsFieldComponent | undefined;
   /** The position of the fields inside this one, for `<AsFieldScope position={…}>`. */
   position: AsFieldPosition;
 }
@@ -114,7 +116,7 @@ export function useAsField<V = unknown>(
     (followValue === "component" ? component?.readsValue !== false : followValue);
   const props = useTracked(follows ? unit.props : unit.propsWithoutValue);
   const returned = {
-    ...(props as TAsComponentProps<V>),
+    ...(props as AsComponentProps<V>),
     onRemove,
     canRemove,
     removeLabel,
@@ -156,7 +158,7 @@ const followProps = (live: Live) => ({
 /** Where a field is: another one there, once the form's type was read again, takes its state over. */
 interface FieldPlace {
   path: string;
-  around: AsFieldPosition;
+  around: FieldPosition;
   mountKey: number;
 }
 
@@ -167,9 +169,9 @@ interface FieldUnit extends Unit {
   at: FieldPlace;
   state: FieldModel["state"];
   holdsFields: boolean;
-  component: ComputedRef<TAsFieldComponent | undefined>;
-  props: ComputedRef<TAsComponentProps>;
-  propsWithoutValue: ComputedRef<TAsComponentProps>;
+  component: ComputedRef<AsFieldComponent | undefined>;
+  props: ComputedRef<AsComponentProps>;
+  propsWithoutValue: ComputedRef<AsComponentProps>;
   position: AsFieldPosition;
 }
 
@@ -214,13 +216,13 @@ function createFieldUnit(
         findComponent(model.renderedAs(), {
           components: components.value,
           types: types.value,
-        }) as TAsFieldComponent | undefined,
+        }) as AsFieldComponent | undefined,
     ),
     propsWithoutValue,
     props: field.phantom
       ? propsWithoutValue
       : computed(() => ({ ...propsWithoutValue.value, value: plainOf(value.value) })),
-    position: { scope: model.scope, level: fixed.level ?? at.around.level, model: value },
+    position: toOpaque({ scope: model.scope, level: fixed.level ?? at.around.level, model: value }),
     start: () => model.start(),
   };
 }

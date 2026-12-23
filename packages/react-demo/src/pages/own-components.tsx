@@ -56,7 +56,7 @@ export default function Page() {
 }
 
 function TextField({ field }: { field: FormFieldDef }) {
-  const { value, onChange, onBlur, label, required, error, inputId, errorId } =
+  const { value, onChange, type, autocomplete, onBlur, label, required, error, inputId, errorId } =
     useAsField<string>(field);
   return (
     <p>
@@ -65,7 +65,9 @@ function TextField({ field }: { field: FormFieldDef }) {
         {required && " *"}
       </label>{" "}
       <input
-        {...useAsTextInput(value, onChange).inputProps}
+        {...useAsTextInput(value, onChange, { type, autocomplete }).inputProps}
+        type={type}
+        autoComplete={autocomplete}
         id={inputId}
         onBlur={onBlur}
         aria-invalid={!!error}

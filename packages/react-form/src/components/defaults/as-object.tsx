@@ -5,18 +5,18 @@ import { cx } from "../../class-names";
 import { AsIterator } from "../as-iterator";
 import { AsStructure, lockedOf } from "../internal/as-structure";
 import { AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 
 /** An object: the form's own as a title and a grid of its fields, any other one as a section. */
-export function AsObject(props: TAsComponentProps) {
+export function AsObject(props: AsComponentProps) {
   return (props.level ?? 0) <= 0 ? <RootObject {...props} /> : <ObjectSection {...props} />;
 }
 AsObject.readsValue = false;
 
-const objectDefOf = ({ field }: TAsComponentProps) =>
+const objectDefOf = ({ field }: AsComponentProps) =>
   isObjectField(field) ? field.objectDef : undefined;
 
-function RootObject(props: TAsComponentProps) {
+function RootObject(props: AsComponentProps) {
   const { title, description, className } = props;
   const def = objectDefOf(props);
   return (
@@ -33,7 +33,7 @@ function RootObject(props: TAsComponentProps) {
   );
 }
 
-function ObjectSection(props: TAsComponentProps) {
+function ObjectSection(props: AsComponentProps) {
   const { title, path, arrayIndex, optional, isSet, onRemove, onToggleOptional } = props;
   const { rootRef, runAndFocusNew } = useAsFocusFirstAfter<HTMLDetailsElement>();
   const { openingSection } = useAsOptionalAddFlow({ path });

@@ -1,6 +1,7 @@
 import { ref } from "@atscript/ui-core/reactivity";
 import { describe, expect, it, vi } from "vitest";
-import { AsMultiSelect, useTracked, type AsMultiSelectProps } from "../index";
+import { AsMultiSelect, type AsMultiSelectProps } from "../index";
+import { useTracked } from "../reactivity";
 import { PickersForm } from "./fixtures/forms.as";
 import { renderForm, types } from "./form-helpers";
 import { button, click, control, field, input, press, settle, type } from "./helpers";

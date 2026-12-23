@@ -31,6 +31,7 @@ annotation:
 export interface MfaPincodeForm {
     @meta.label 'Verification Code'
     @ui.form.placeholder '000000'
+    @ui.form.autocomplete 'one-time-code'
     @meta.required 'Code is required'
     @expect.minLength 6, '6 digits expected'
     @expect.maxLength 6, '6 digits expected'
@@ -216,18 +217,17 @@ if (wf.supportsAction("saveDraft")) wf.dispatchAction("saveDraft");
 ::: react
 
 ```tsx
-import { useWfForm } from "@atscript/react-wf";
+import { useWfForm, useWfFormState } from "@atscript/react-wf";
 
 export function VerifyActions() {
   const wf = useWfForm({ path: "/wf", name: "auth/login" });
+  const canSave = useWfFormState((state) => state.supportsAction("saveDraft"), wf);
   return (
     <>
       {/* Plain action: no body besides token + action name. */}
       <button onClick={() => wf.action("resend")}>Send again</button>
       {/* As the current step declares it: with its data for a withData action. */}
-      {wf.supportsAction("saveDraft") && (
-        <button onClick={() => wf.dispatchAction("saveDraft")}>Save draft</button>
-      )}
+      {canSave && <button onClick={() => wf.dispatchAction("saveDraft")}>Save draft</button>}
     </>
   );
 }
@@ -287,18 +287,19 @@ const form = ref<InstanceType<typeof AsWfForm>>();
 ::: react
 
 ```tsx
-import { AsWfForm, useWfForm } from "@atscript/react-wf";
+import { AsWfForm, useWfForm, useWfFormState } from "@atscript/react-wf";
 import { createDefaultTypes } from "@atscript/react-form";
 
 const types = createDefaultTypes();
 
 export function MfaDialog({ close }: { close: () => void }) {
   const wf = useWfForm({ path: "/api/auth/flow", name: "auth/mfa", onFinished: close });
+  const canCancel = useWfFormState((state) => state.supportsAction("cancel"), wf);
   return (
     <dialog open>
       <AsWfForm wf={wf} types={types} />
       {/* The host's own button: closing is cancelling. */}
-      {wf.supportsAction("cancel") && (
+      {canCancel && (
         <button type="button" onClick={() => wf.dispatchAction("cancel")}>
           Cancel
         </button>

@@ -3,10 +3,10 @@ import { useAsFocusFirstAfter, useAsOptionalAddFlow, useAsTuple } from "../../ho
 import { AsField } from "../as-field";
 import { AsStructure, lockedOf } from "../internal/as-structure";
 import { AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 
 /** A tuple: a section with one field per position. */
-export function AsTuple(props: TAsComponentProps) {
+export function AsTuple(props: AsComponentProps) {
   const { field, title, path, isSet, onToggleOptional } = props;
   const { positions, isOptional, clear, fillMissing } = useAsTuple(field);
   const { rootRef, runAndFocusNew } = useAsFocusFirstAfter<HTMLDetailsElement>();

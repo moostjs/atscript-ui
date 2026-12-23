@@ -1,7 +1,8 @@
 import { Activity, StrictMode, useState } from "react";
 import { reactive, ref, type Unit } from "@atscript/ui-core/reactivity";
 import { describe, expect, it, vi } from "vitest";
-import { Start, useLive, useTracked, useUnit } from "../reactivity";
+import { Start } from "../internal";
+import { useLive, useTracked, useUnit } from "../reactivity";
 import { input, render, settle } from "./helpers";
 
 describe("useTracked", () => {

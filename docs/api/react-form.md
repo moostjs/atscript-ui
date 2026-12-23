@@ -12,7 +12,7 @@ Forms from annotated `.as` types, for React 19: the components, and the hooks th
 pnpm add @atscript/react-form @atscript/ui @atscript/ui-styles @atscript/db-client @atscript/typescript
 ```
 
-Everything is exported from the package itself. Each component has a file of its own too, with the same name: `import { AsInput } from "@atscript/react-form/as-input"`. The return type of a hook has the hook's name with `Return` (`UseAsPickerReturn`). Two more subpaths hold parts without components: `/locale` ([Language and texts](#language-and-texts)) and `/reactivity` ([Following the state](#following-the-state)).
+Everything is exported from the package itself. Each component has a file of its own too, with the same name: `import { AsInput } from "@atscript/react-form/as-input"`. The return type of a hook has the hook's name with `Return` (`UseAsPickerReturn`). The subpath `/locale` has the part without components ([Language and texts](#language-and-texts)). `/internal` is for our own packages: any release may change it. The React packages are released together and need the same version of each other: update them together.
 
 The components can be rendered on a server. They are client components: a file of a React Server Components app that uses them has `"use client"` ([Next.js](/guide/nextjs)).
 
@@ -24,8 +24,8 @@ The components can be rendered on a server. They are client components: a file o
 function AsForm(props: AsFormProps): ReactElement;
 
 type AsFormProps = {
-  types: TAsTypeComponents;
-  components?: TAsFieldComponents;
+  types: AsTypeComponents;
+  components?: AsFieldComponents;
   hideRootTitle?: boolean;
   hideSubmit?: boolean;
   renderHeader?: (state) => ReactNode;
@@ -49,8 +49,8 @@ A form with all its fields. Give it either the options of [`useAsForm`](#useasfo
 interface AsFormRootProps {
   form: AsFormHandle;
   /** For `<AsField>` inside. A form without one needs none. */
-  types?: TAsTypeComponents;
-  components?: TAsFieldComponents;
+  types?: AsTypeComponents;
+  components?: AsFieldComponents;
   hideRootTitle?: boolean;
   children?: ReactNode | ((state: AsFormState) => ReactNode);
 }
@@ -113,7 +113,7 @@ Puts the fields inside it below a field. `<AsField>` does it for its component; 
 ### `AsCollapsible`
 
 ```typescript
-interface TAsCollapsibleProps {
+interface AsCollapsibleProps {
   title?: string;
   description?: string;
   /** Odd: a section; even: a card. 0, for a form that is an array itself: a card that starts open. */
@@ -162,16 +162,16 @@ The popup below the input of a picker. Escape, a press outside and Tab out of it
 
 ### The fields {#fields}
 
-`AsInput`, `AsNumber`, `AsDecimal`, `AsSelect`, `AsMultiSelect`, `AsRadio`, `AsCheckbox`, `AsDate`, `AsDatetime`, `AsTime`, `AsParagraph`, `AsAction`, `AsRef`, `AsObject`, `AsArray`, `AsUnion`, `AsTuple`: one for each [field type](/forms/field-types). They take [`TAsComponentProps`](#tascomponentprops-v). Three have props of their own:
+`AsInput`, `AsNumber`, `AsDecimal`, `AsSelect`, `AsMultiSelect`, `AsRadio`, `AsCheckbox`, `AsDate`, `AsDatetime`, `AsTime`, `AsParagraph`, `AsAction`, `AsRef`, `AsObject`, `AsArray`, `AsUnion`, `AsTuple`: one for each [field type](/forms/field-types). They take [`AsComponentProps`](#ascomponentprops-v). Three have props of their own:
 
 ```typescript
-interface AsRefProps extends TAsComponentProps {
-  renderTrailing?: (picker: TAsRefSlotProps) => ReactNode;
-  renderListEnd?: (picker: TAsRefSlotProps) => ReactNode;
+interface AsRefProps extends AsComponentProps {
+  renderTrailing?: (picker: AsRefRenderState) => ReactNode;
+  renderListEnd?: (picker: AsRefRenderState) => ReactNode;
   popupContainer?: HTMLElement | null;
 }
 
-interface TAsRefSlotProps {
+interface AsRefRenderState {
   searchText: string;
   selectItem: (row: Record<string, unknown>) => void;
   scope: ValueHelpScope;
@@ -180,11 +180,11 @@ interface TAsRefSlotProps {
   focus: () => void;
 }
 
-interface AsMultiSelectProps extends TAsComponentProps {
+interface AsMultiSelectProps extends AsComponentProps {
   popupContainer?: HTMLElement | null;
 }
 
-interface AsActionProps extends TAsComponentProps {
+interface AsActionProps extends AsComponentProps {
   text?: string;
   align?: "left" | "center" | "right";
 }
@@ -195,7 +195,7 @@ See [A picker of your own next to the list](/forms/references#a-picker-of-your-o
 ### `AsFieldShell`
 
 ```typescript
-interface AsFieldShellProps extends Omit<TAsComponentProps, "value" | "onChange" | "displayText"> {
+interface AsFieldShellProps extends Omit<AsComponentProps, "value" | "onChange" | "displayText"> {
   children?: ReactNode;
   fieldClass?: string;
   chromeless?: boolean;
@@ -220,7 +220,7 @@ What the fields stand in: `<AsFieldShell {...props}>your control</AsFieldShell>`
 ### `createDefaultTypes()`
 
 ```typescript
-function createDefaultTypes(): TAsTypeComponents;
+function createDefaultTypes(): AsTypeComponents;
 ```
 
 A new map with our component for every field type. Make one, outside of your components.
@@ -402,9 +402,9 @@ interface UseAsFieldOptions {
   followValue?: boolean | "component";
 }
 
-interface UseAsFieldReturn<V> extends TAsComponentProps<V> {
+interface UseAsFieldReturn<V> extends AsComponentProps<V> {
   /** The component the maps have for the field. */
-  component: TAsFieldComponent | undefined;
+  component: AsFieldComponent | undefined;
   /** For `<AsFieldScope position>` around the fields inside. */
   position: AsFieldPosition;
 }
@@ -461,7 +461,7 @@ interface UseAsFieldShellReturn {
   showOptionalClear: boolean;
   showRemove: boolean;
   /** Whether to mark the field as changed. */
-  dirty: boolean;
+  isDirty: boolean;
   hint: string | undefined;
   statusId: string;
   placeholderDescribedBy: string | undefined;
@@ -546,11 +546,13 @@ interface UseAsUnionReturn {
 ### `useAsOptionalField(field)` {#useasoptionalfield-field}
 
 ```typescript
-function useAsOptionalField(field: FormFieldDef): {
+function useAsOptionalField(field: FormFieldDef): UseAsOptionalFieldReturn;
+
+interface UseAsOptionalFieldReturn {
   optional: boolean;
   enabled: boolean;
   toggle: (enabled: boolean) => void;
-};
+}
 ```
 
 Switches an optional field next to the component on, with its default value, and off.
@@ -591,11 +593,18 @@ About a field that you do not render. The functions read the form as it is now: 
 ### `useAsSection(options)` {#useassection-options}
 
 ```typescript
-function useAsSection(options: { path: string; level: number; defaultOpen?: boolean }): {
+function useAsSection(options: UseAsSectionOptions): UseAsSectionReturn;
+
+interface UseAsSectionOptions {
+  path: string;
+  level: number;
+  defaultOpen?: boolean;
+}
+interface UseAsSectionReturn {
   isOpen: boolean;
   setOpen: (open: boolean) => void;
   errorCount: number;
-};
+}
 ```
 
 `<AsCollapsible>` without its markup.
@@ -603,7 +612,9 @@ function useAsSection(options: { path: string; level: number; defaultOpen?: bool
 ### `useAsNestedSections(store?)` {#useasnestedsections-store}
 
 ```typescript
-function useAsNestedSections(store?: AsNestedSectionsStore): {
+function useAsNestedSections(store?: AsNestedSectionsStore): UseAsNestedSectionsReturn;
+
+interface UseAsNestedSectionsReturn {
   open: ReadonlySet<string>;
   isOpen: (path: string) => boolean;
   allOpen: boolean;
@@ -611,7 +622,7 @@ function useAsNestedSections(store?: AsNestedSectionsStore): {
   toggle: (path: string) => void;
   expandAll: () => void;
   collapseAll: () => void;
-};
+}
 function createAsNestedSectionsStore(options?: {
   /** Sections start open, also those that appear later. A function is asked for each. */
   defaultOpen?: boolean | (() => boolean | undefined);
@@ -628,26 +639,29 @@ The open sections of the form around the component, or of a store of the page: [
 function useAsTextInput(
   value: string | number | null | undefined,
   onText: (text: string, event: Event) => void,
-): { inputProps: AsTextInputProps };
+  options?: { type?: string; autocomplete?: string },
+): UseAsTextInputReturn; // { inputProps: AsTextInputProps }
 ```
 
 `<input {...useAsTextInput(value, onChange).inputProps} />`. While an input method composes a word, the text stays in the input.
 
+React writes the `value` of an input into the HTML of the page as well. Give the props of the field as `options`, and a password
+(`type` is `password`) or a one-time code (`autocomplete` has `one-time-code`, `current-password` or `new-password`)
+stays out of it: `inputProps` then has no `value`, and its `ref` writes the text. `<AsInput>` does so. For a `ref` of your own, call both.
+
 ### `useAsNumberInput(options)`
 
 ```typescript
-function useAsNumberInput(options: UseAsNumberOptions): { inputProps: AsNumberInputProps };
+function useAsNumberInput(options: UseAsNumberInputOptions): UseAsNumberInputReturn; // { inputProps: AsNumberInputProps }
 
-interface UseAsNumberOptions<V> extends ValueProps<V> {
+interface UseAsNumberInputOptions<V> {
+  value: V | undefined;
+  onChange(value: V | undefined): void;
   emptiedValue?: unknown;
   prefix?: string;
   suffix?: string;
   readonly?: boolean;
   onBlur?: () => void;
-}
-interface ValueProps<V> {
-  value: V | undefined;
-  onChange(value: V | undefined): void;
 }
 ```
 
@@ -658,7 +672,7 @@ A number in one `<input type="text">`, as the user's language writes it. The pro
 ```typescript
 function useAsDecimal(options: UseAsDecimalOptions): UseAsDecimalReturn;
 
-interface UseAsDecimalOptions<V> extends UseAsNumberOptions<V> {
+interface UseAsDecimalOptions<V> extends UseAsNumberInputOptions<V> {
   scale?: number;
   precisionScale?: number;
 }
@@ -678,9 +692,11 @@ A decimal in two inputs, before and after the separator, that behave like one. N
 ### `useAsDate(options)`
 
 ```typescript
-function useAsDate(options: UseAsDateOptions): { inputProps: AsDateInputProps };
+function useAsDate(options: UseAsDateOptions): UseAsDateReturn; // { inputProps: AsDateInputProps }
 
-interface UseAsDateOptions<V> extends ValueProps<V> {
+interface UseAsDateOptions<V> {
+  value: V | undefined;
+  onChange(value: V | undefined): void;
   kind: "date" | "datetime" | "time";
   emptiedValue?: unknown;
   /** Whether it stores a text or a timestamp. */
@@ -727,7 +743,9 @@ The keyboard and the ARIA of an input with a list below it. Filtering the option
 ```typescript
 function useAsTags(options: UseAsTagsOptions): UseAsTagsReturn;
 
-interface UseAsTagsOptions extends ValueProps<(string | number)[]> {
+interface UseAsTagsOptions {
+  value: (string | number)[] | undefined;
+  onChange(value: (string | number)[] | undefined): void;
   field?: FormFieldDef;
   onBlur?: () => void;
 }
@@ -762,7 +780,8 @@ interface UseAsRefPickerReturn {
   clientFactory: ClientFactory | undefined;
   onFocus: () => void;
   onBlur: () => void;
-  pick: (row: Record<string, unknown>) => void;
+  /** Writes the row's value and the fields the binding fills from it. */
+  selectItem: (row: Record<string, unknown>) => void;
   canClear: boolean;
   clear: () => void;
 }
@@ -782,7 +801,9 @@ The state of [`AsRef`](/forms/references): its list, its search and the text of 
 ```typescript
 function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpReturn;
 
-interface UseAsValueHelpOptions extends ValueProps<unknown> {
+interface UseAsValueHelpOptions {
+  value: unknown;
+  onChange(value: unknown): void;
   /** `valueHelp` of the props. */
   info: ValueHelpInfo;
   onBlur?: () => void;
@@ -809,12 +830,12 @@ The dictionary alone, for a picker that is no list below an input.
 
 ### Helpers for controls
 
-| Function                                   | For                                                                              |
-| ------------------------------------------ | -------------------------------------------------------------------------------- |
-| `useAsControlUse(onLeave)`                 | An input with a list or chips: calls `onLeave` once both are left (`ControlUse`) |
-| `useAsGroupUse(onLeave)`                   | Several inputs of one value: `<div {...useAsGroupUse(onBlur).groupProps}>`       |
-| `useAsOutsidePress(open, isInside, close)` | Closes a list on a press outside, and ends the press there                       |
-| `isComposing(event)`                       | Whether a key belongs to an input method                                         |
+| Function                                   | For                                                                        |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `useAsControlUse(onLeave)`                 | An input with a list or chips: calls `onLeave` once both are left          |
+| `useAsGroupUse(onLeave)`                   | Several inputs of one value: `<div {...useAsGroupUse(onBlur).groupProps}>` |
+| `useAsOutsidePress(open, isInside, close)` | Closes a list on a press outside, and ends the press there                 |
+| `isComposing(event)`                       | Whether a key belongs to an input method                                   |
 
 ## Focus
 
@@ -823,7 +844,7 @@ The dictionary alone, for a picker that is no list below an input.
 | `useAsBusyFocus(ref, busy)`                     | Keeps the focus in an element across a phase in which it is locked                                                                                   |
 | `useAsFocusFirstAfter()`                        | `{ rootRef, runAndFocus, runAndFocusNew }`: for a button that brings in fields                                                                       |
 | `useAsOptionalAddFlow({ path })`                | `{ openingSection }`: an "Add …" action that opens the section too                                                                                   |
-| `useAsDropdown(locked?)`                        | `{ ref, isOpen, toggle, close, select }`: a menu below a button                                                                                      |
+| `useAsDropdown({ locked }?)`                    | `{ ref, isOpen, toggle, close, select }`: a menu below a button                                                                                      |
 | `removeRowKeepingFocus(remove, index, targets)` | Removes a row; the focus goes to the button of the next one                                                                                          |
 | `clearKeepingFocus(clear, element, button?)`    | Empties a field; the focus stays at it                                                                                                               |
 | `focusNewFocusableAfter(action, …)`             | Runs an action, then focuses the first input that was not there before                                                                               |
@@ -856,10 +877,10 @@ One, around the app. See [Language & Translations](/guide/i18n).
 ### `useAsLocale()`
 
 ```typescript
-function useAsLocale(): { locale: string | undefined; t: UiT };
+function useAsLocale(): UseAsLocaleReturn; // { locale: string | undefined; t: UiT }
 ```
 
-The app's locale, and `t("UI_CANCEL")` for its texts. `useAsUnitTexts()` returns the texts for code that follows them itself.
+The app's locale, and `t("UI_CANCEL")` for its texts.
 
 ### `useAsModelTexts()` {#useasmodeltexts}
 
@@ -875,22 +896,20 @@ Returns `text(field, code)`, a code with its dictionary text, for a view that is
 
 ## Following the state
 
-From `@atscript/react-form` or `@atscript/react-form/reactivity`.
-
 ```typescript
-function useTracked<T>(source: () => T): T;
+function useTracked<T>(read: () => T): T;
 ```
 
-The value of a function that reads the state of a form, such as `displayText` or the ones of `useAsFieldScope()`. The component renders again when it changes. Return a value or a new object.
+The value of a function that reads the state of a form, such as `displayText` or the ones of `useAsFieldScope()`. The component renders again when it changes.
 
-`useUnit`, `useLive` and `Start` connect a component to the state the package itself is built on. An app needs none of them.
+The subpath `/reactivity` ties a component to the state the packages themselves are built on (`useTracked` for a ref too, `useUnit`, `useLive`, `useAsUnitTexts`, `plainOf`). An app needs none of it, and the types of Vue show there.
 
 ## Types
 
-### `TAsComponentProps<V>` {#tascomponentprops-v}
+### `AsComponentProps<V>` {#ascomponentprops-v}
 
 ```typescript
-interface TAsComponentProps<V> {
+interface AsComponentProps<V> {
   // The value
   value: V | undefined;
   onChange(value: V | undefined): void;
@@ -960,11 +979,11 @@ What a field component gets. The ones to know first are explained in [Custom Fie
 ### Component maps
 
 ```typescript
-type TAsFieldComponent<V> = JSXElementConstructor<TAsComponentProps<V>> & { readsValue?: boolean };
+type AsFieldComponent<V> = JSXElementConstructor<AsComponentProps<V>> & { readsValue?: boolean };
 /** By the name of `@ui.form.component`. */
-type TAsFieldComponents = Record<string, TAsFieldComponent>;
+type AsFieldComponents = Record<string, AsFieldComponent>;
 /** By field type: `text`, `number`, `select`, … */
-type TAsTypeComponents = { text?: TAsFieldComponent<string>; … } & TAsFieldComponents;
+type AsTypeComponents = { text?: AsFieldComponent<string>; … } & AsFieldComponents;
 ```
 
 `readsValue = false` on a component for an object, an array, a tuple or a union says that it does not use `value`: it then renders again only when something else of the field changes.
@@ -976,7 +995,6 @@ type TAsTypeComponents = { text?: TAsFieldComponent<string>; … } & TAsFieldCom
 | `classOf(value)`  | `className` from a text, an object with the names that are on, or a list of these, as `@ui.form.classes` and the hooks give it |
 | `styleOf(styles)` | `style` from CSS text, an object with CSS or script names, or a list of both, as `@ui.form.styles` gives it                    |
 | `cx(...names)`    | The names that are set, joined for `className`                                                                                 |
-| `OrUndefined<T>`  | A type: `T` whose optional properties may be `undefined`, for an app that compiles with `exactOptionalPropertyTypes`           |
 
 ## Re-exports
 

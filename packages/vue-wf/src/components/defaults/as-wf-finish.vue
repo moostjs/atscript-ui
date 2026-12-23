@@ -7,10 +7,10 @@ import { useAsTexts } from "@atscript/vue-form/locale";
 const props = defineProps<{
   payload: WfFinished | null;
   /**
-   * Consumer-provided navigation handler. Receives the redirect target URL —
-   * the consumer decides cross-origin vs in-app routing. Mirrors the
-   * `navigate` option on `@atscript/db-client`'s `Client`: one handler
-   * across the stack.
+   * Your router, for a redirect to a page of the same origin: gets the target
+   * as the server sent it. Any other target is loaded by the browser, and so is
+   * one this fails for. Mirrors the `navigate` option on
+   * `@atscript/db-client`'s `Client`.
    */
   navigate?: (url: string) => void | Promise<void>;
 }>();

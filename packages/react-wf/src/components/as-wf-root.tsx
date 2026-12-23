@@ -1,29 +1,34 @@
 import type { ReactNode } from "react";
 import { WfFormContext } from "../hooks/context";
+import type { AsWfFormHandle, AsWfFormState } from "../hooks/form-handle";
 import {
-  stateOf,
   useWfForm,
   useWfFormContext,
+  useWfFormState,
   type UseWfFormOptions,
-  type UseWfFormReturn,
 } from "../hooks/use-wf-form";
 
 /** Either the options of a workflow form, or one made with `useWfForm`. */
-export type WfFormSource =
+export type AsWfFormSource =
   | (UseWfFormOptions & { wf?: undefined })
   | ({
       /** A form made with `useWfForm`, to act on it from around it. */
-      wf: UseWfFormReturn;
+      wf: AsWfFormHandle;
     } & { [K in keyof UseWfFormOptions]?: undefined });
 
-export type AsWfRootProps = WfFormSource & {
-  /** What to show; or a function that gets the form (`useWfForm`). */
-  children?: ReactNode | ((wf: UseWfFormReturn) => ReactNode);
+/** What a function as the children of `<AsWfRoot>` gets: what the form shows, and the form. */
+export interface AsWfFormRenderState extends AsWfFormState {
+  wf: AsWfFormHandle;
+}
+
+export type AsWfRootProps = AsWfFormSource & {
+  /** What to show; or a function that gets what the form shows, and the form as `wf`. */
+  children?: ReactNode | ((state: AsWfFormRenderState) => ReactNode);
 };
 
 /**
  * A workflow form without any markup of its own: runs the workflow and hands it to what is inside,
- * which reads it with `useWfFormContext`. `<AsWfForm>` is this one with our markup.
+ * which reads it with `useWfFormState`. `<AsWfForm>` is this one with our markup.
  */
 export function AsWfRoot(props: AsWfRootProps) {
   if (props.wf) return <Provider wf={props.wf}>{props.children}</Provider>;
@@ -37,14 +42,15 @@ function OfOptions({
   return <Provider wf={useWfForm(options)}>{children}</Provider>;
 }
 
-function Provider({ wf, children }: { wf: UseWfFormReturn; children?: AsWfRootProps["children"] }) {
+function Provider({ wf, children }: { wf: AsWfFormHandle; children?: AsWfRootProps["children"] }) {
   return (
-    <WfFormContext value={stateOf(wf)}>
-      {typeof children === "function" ? <WithForm render={children} /> : children}
+    <WfFormContext value={wf}>
+      {typeof children === "function" ? <WithState render={children} /> : children}
     </WfFormContext>
   );
 }
 
-function WithForm({ render }: { render: (wf: UseWfFormReturn) => ReactNode }) {
-  return render(useWfFormContext());
+function WithState({ render }: { render: (state: AsWfFormRenderState) => ReactNode }) {
+  const wf = useWfFormContext();
+  return render({ ...useWfFormState(), wf });
 }

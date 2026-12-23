@@ -486,11 +486,11 @@ Both get what a picker needs: the typed text, the `scope` the search is narrowed
 to, `selectItem` for the row, and `close` and `focus`.
 
 ```tsx
-import { AsRef, createDefaultTypes, type TAsComponentProps } from "@atscript/react-form";
+import { AsRef, createDefaultTypes, type AsComponentProps } from "@atscript/react-form";
 import { useState } from "react";
 import { CustomerDialog } from "./customer-dialog";
 
-export function RefWithDialog(props: TAsComponentProps) {
+export function RefWithDialog(props: AsComponentProps) {
   const [open, setOpen] = useState(false);
   return (
     <AsRef

@@ -77,9 +77,9 @@ export const types: TAsTypeComponents = {
 
 ```ts
 import { AsInput, AsNumber, AsObject, AsSelect } from "@atscript/react-form";
-import type { TAsTypeComponents } from "@atscript/react-form";
+import type { AsTypeComponents } from "@atscript/react-form";
 
-export const types: TAsTypeComponents = {
+export const types: AsTypeComponents = {
   object: AsObject, // always: renders the form's root
   text: AsInput,
   textarea: AsInput,
@@ -90,7 +90,7 @@ export const types: TAsTypeComponents = {
 
 :::
 
-Every key of `TAsTypeComponents` is optional. A field whose type has no
+Every key of the `types` map is optional. A field whose type has no
 entry renders a "No component for type" notice — add the entry, or use
 `createDefaultTypes()` while the forms are still changing. Don't call
 `createDefaultTypes()` anywhere in the app if you want the narrow CSS: the
@@ -299,7 +299,7 @@ export function MyForm() {
 }
 ```
 
-`MyInput` is a React component with the props `TAsComponentProps` (value,
+`MyInput` is a React component with the props `AsComponentProps` (value,
 onChange, label, error, ...). Wrapping it in `<AsFieldShell>` is the
 fastest way to get the label, the description and the error — see
 [Custom Components](/forms/custom-components-react).

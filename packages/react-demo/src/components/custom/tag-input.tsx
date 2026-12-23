@@ -1,9 +1,9 @@
 import { useRef, useState, type KeyboardEvent } from "react";
-import { AsFieldShell, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, type AsComponentProps } from "@atscript/react-form";
 import { boxClass, leavesGroup } from "./leaves-group";
 
 /** Texts as pills, with an input for the next one. */
-export function DemoTagInput(props: TAsComponentProps<string[] | null>) {
+export function DemoTagInput(props: AsComponentProps<string[] | null>) {
   const { value, onChange, onBlur, disabled, readonly, inputId, name, label, error } = props;
   const tags = value ?? [];
   const [draft, setDraft] = useState("");

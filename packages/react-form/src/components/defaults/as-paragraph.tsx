@@ -1,9 +1,9 @@
 import { cx } from "../../class-names";
 import { hiddenStyle } from "../internal/hidden-style";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 
 /** A text of the form, without an input (`ui.paragraph`). */
-export function AsParagraph({ value, className, style, hidden }: TAsComponentProps) {
+export function AsParagraph({ value, className, style, hidden }: AsComponentProps) {
   return (
     <p
       aria-live="polite"

@@ -566,10 +566,10 @@ import {
   AsFieldShell,
   AsIterator,
   isObjectField,
-  type TAsComponentProps,
+  type AsComponentProps,
 } from "@atscript/react-form";
 
-export function AddressCard(props: TAsComponentProps) {
+export function AddressCard(props: AsComponentProps) {
   return (
     <AsFieldShell {...props}>
       <div>{isObjectField(props.field) && <AsIterator def={props.field.objectDef} />}</div>

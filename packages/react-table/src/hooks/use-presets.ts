@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import type { OrUndefined } from "@atscript/react-form";
-import { useAsUnitTexts } from "@atscript/react-form/locale";
-import { useUnit } from "@atscript/react-form/reactivity";
+import type { OrUndefined } from "@atscript/react-form/internal";
+import { useAsUnitTexts, useUnit } from "@atscript/react-form/reactivity";
 import {
   createPresets,
   sharedAppPrefs,

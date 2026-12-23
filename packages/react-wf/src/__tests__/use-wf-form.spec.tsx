@@ -1,7 +1,14 @@
 import { Activity, StrictMode, useEffect } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AsWfRoot, useWfForm, useWfFormContext, type UseWfFormOptions } from "../index";
+import {
+  AsWfRoot,
+  useWfForm,
+  useWfFormContext,
+  useWfFormState,
+  type AsWfFormHandle,
+  type UseWfFormOptions,
+} from "../index";
 import { DataActionForm } from "./fixtures/action-form.as";
 import { LoginForm } from "./fixtures/login-form.as";
 import { button, click, finish, gone, render, server, settle, step } from "./helpers";
@@ -14,10 +21,11 @@ afterEach(() => {
 
 function Probe(options: UseWfFormOptions) {
   const wf = useWfForm(options);
+  const { expired, finished, formDef } = useWfFormState(undefined, wf);
   return (
     <>
       <output>
-        {wf.expired ? "expired" : wf.finished ? "finished" : (wf.formDef?.fields.length ?? "-")}
+        {expired ? "expired" : finished ? "finished" : (formDef?.fields.length ?? "-")}
       </output>
       <button onClick={wf.restart}>Again</button>
     </>
@@ -114,7 +122,8 @@ describe("useWfForm", () => {
       let send: () => Promise<void>;
       function Restarting() {
         const wf = useWfForm({ path: "/wf", name: "login", initialToken: "link", fetch });
-        const { expired, restart } = wf;
+        const { restart } = wf;
+        const expired = useWfFormState((state) => state.expired, wf);
         useEffect(() => {
           if (expired) void restart();
         }, [expired, restart]);
@@ -139,6 +148,42 @@ describe("useWfForm", () => {
     },
   );
 
+  it("returns one handle for good, and what it shows renders those who read it alone", async () => {
+    const { fetch } = server(step(LoginForm), finish({ data: 1 }));
+    const note = vi.fn<(what: string, wf?: AsWfFormHandle) => void>();
+    const count = (what: string) => note.mock.calls.filter(([one]) => one === what).length;
+    const Loading = () => {
+      note("loading");
+      return useWfFormState((state) => state.loading) ? "wait " : "";
+    };
+    function Page() {
+      const wf = useWfForm({ path: "/wf", name: "login", fetch });
+      note("page", wf);
+      return (
+        <AsWfRoot wf={wf}>
+          <Loading />
+          <AsWfRoot wf={wf}>
+            {({ formKey, finished, wf: same }) => {
+              note("all", same);
+              return finished ? "done" : `step ${formKey}`;
+            }}
+          </AsWfRoot>
+        </AsWfRoot>
+      );
+    }
+    const { container } = await render(<Page />);
+    const wf = note.mock.calls[0]![1]!;
+    expect(container.textContent).toBe("step 1");
+    expect(wf.getState().formDef?.fields).toHaveLength(2);
+    const before = [count("page"), count("loading")];
+    void wf.submit({});
+    await settle();
+    expect(container.textContent).toBe("done");
+    expect(wf.getState().finishedPayload?.data).toBe(1);
+    expect([count("page"), count("loading") - 2]).toEqual(before);
+    expect(new Set(note.mock.calls.map(([, handle]) => handle))).toEqual(new Set([undefined, wf]));
+  });
+
   it("a server render starts nothing", () => {
     const { requests, fetch } = server(step(LoginForm));
     renderToString(<Probe path="/wf" name="login" fetch={fetch} />);
@@ -149,7 +194,9 @@ describe("useWfForm", () => {
     const { requests, fetch } = server(step(DataActionForm), finish());
     function Save() {
       const wf = useWfFormContext();
-      if (!wf.supportsAction("saveDraft")) return wf.finished ? "done" : null;
+      const canSave = useWfFormState((state) => state.supportsAction("saveDraft"));
+      const finished = useWfFormState((state) => state.finished);
+      if (!canSave) return finished ? "done" : null;
       return (
         <button onClick={() => void wf.dispatchAction("saveDraft", { username: "ann" })}>
           Save

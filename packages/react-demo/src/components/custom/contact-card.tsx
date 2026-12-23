@@ -4,7 +4,7 @@ import {
   AsFieldShell,
   AsIterator,
   useAsUnion,
-  type TAsComponentProps,
+  type AsComponentProps,
 } from "@atscript/react-form";
 import { cardClass, leavesGroup } from "./leaves-group";
 
@@ -16,7 +16,7 @@ function iconFor(label: string): string {
 }
 
 /** A union with a card per variant instead of a menu, and the fields of the one it holds. */
-export function DemoContactCard(props: TAsComponentProps) {
+export function DemoContactCard(props: AsComponentProps) {
   const { disabled, onBlur, inputId, title, label } = props;
   const { variants, currentIndex, changeVariant, innerField, position } = useAsUnion(props.field);
   return (

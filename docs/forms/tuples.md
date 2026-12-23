@@ -127,13 +127,13 @@ import {
   AsFieldShell,
   useAsGroupUse,
   useAsTuple,
-  type TAsComponentProps,
+  type AsComponentProps,
 } from "@atscript/react-form";
 
 type Rgb = [number, number, number];
 const CHANNELS = ["Red", "Green", "Blue"];
 
-export function RgbPicker(props: TAsComponentProps<Rgb>) {
+export function RgbPicker(props: AsComponentProps<Rgb>) {
   const { field, value, onChange, onBlur, disabled, readonly, inputId } = props;
   // Fills the positions of a new form.
   useAsTuple(field);
@@ -213,9 +213,9 @@ every position, so each renders as `<Type> #N`.
 position without a label of its own is called `Number #2`:
 
 ```tsx
-import { AsField, AsFieldShell, useAsTuple, type TAsComponentProps } from "@atscript/react-form";
+import { AsField, AsFieldShell, useAsTuple, type AsComponentProps } from "@atscript/react-form";
 
-export function Coordinates(props: TAsComponentProps) {
+export function Coordinates(props: AsComponentProps) {
   const { positions } = useAsTuple(props.field);
   return (
     <AsFieldShell {...props}>

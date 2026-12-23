@@ -26,9 +26,9 @@ interface AsWfFormProps extends UseWfFormOptions {
   /** Forwarded to `<AsForm>`. Suppress the default submit button when the host owns the submit affordance. */
   hideSubmit?: boolean;
   /**
-   * Consumer-provided navigation handler forwarded to `<AsWfFinish>`. Pairs
-   * with `@atscript/db-client`'s `Client({ navigate })` option so one handler
-   * covers both workflow redirects and DB navigate-actions.
+   * Your router, for a redirect to a page of the same origin (forwarded to
+   * `<AsWfFinish>`). Any other target is loaded by the browser, and so is one
+   * this fails for. Pairs with `Client({ navigate })` of `@atscript/db-client`.
    */
   navigate?: (url: string) => void | Promise<void>;
 }

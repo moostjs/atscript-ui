@@ -1,7 +1,7 @@
 import { createQrCode, type QrCodeOptions } from "@atscript/ui-core/aooth";
 import { computed } from "@atscript/ui-core/reactivity";
 import { loadQrCode } from "../load-qr-code";
-import { useAsUnitTexts, useTracked, useUnit } from "@atscript/react-form";
+import { useAsUnitTexts, useTracked, useUnit } from "@atscript/react-form/reactivity";
 
 export interface UseAsQrCodeOptions {
   /** The text to encode, such as an `otpauth://` URI. */

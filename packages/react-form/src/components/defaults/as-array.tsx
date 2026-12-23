@@ -12,10 +12,10 @@ import { AsField } from "../as-field";
 import { AsStructure, lockedOf } from "../internal/as-structure";
 import { VariantMenu } from "../internal/as-variant-picker";
 import { AsArrayClear, AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 
 /** An array: a section with its rows, each with a button to remove it, and one to add another. */
-export function AsArray(props: TAsComponentProps) {
+export function AsArray(props: AsComponentProps) {
   const { field, title, path, onToggleOptional } = props;
   const { t } = useAsLocale();
   const itemName = props.singularLabel ?? t("UI_ITEM");

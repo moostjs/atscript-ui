@@ -57,8 +57,7 @@ const handleStrategy = new HandleStateStrategy({ store: wfStore, hashHandles: tr
 const HANDLE_STATE_WFIDS = new Set<string>(["users/invite", "approvals/multi-step"]);
 
 @Post("wf")
-async handle() {
-  // ...
+handle() {
   return handleAsOutletRequest(
     {
       allow: ALLOWED_WORKFLOWS,
@@ -68,7 +67,7 @@ async handle() {
       },
       // ...
     },
-    deps,
+    this.wf,
   );
 }
 ```

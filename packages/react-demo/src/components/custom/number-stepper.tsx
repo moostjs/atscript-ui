@@ -1,11 +1,11 @@
-import { AsFieldShell, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, type AsComponentProps } from "@atscript/react-form";
 import { boxClass, leavesGroup } from "./leaves-group";
 
 const stepClass =
   "c8-flat appearance-none border-0 px-$m h-full cursor-pointer text-body-l leading-none rounded-none disabled-soft";
 
 /** A number, not below 0, with a button on each side. */
-export function DemoNumberStepper(props: TAsComponentProps<number | null>) {
+export function DemoNumberStepper(props: AsComponentProps<number | null>) {
   const { value, onChange, onBlur, disabled, readonly, inputId, name, label, error } = props;
   const current = value ?? 0;
   const set = (next: number) => onChange(Math.max(0, next));

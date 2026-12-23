@@ -8,7 +8,7 @@ import {
   type MaybeFormHandle,
 } from "@atscript/ui-core/form";
 import { computed, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
-import type { TAsFieldComponents, TAsTypeComponents } from "../components/types";
+import type { AsFieldComponents, AsTypeComponents } from "../components/types";
 import type { AsFormHandle } from "./form-handle";
 import { useAsUnitTexts } from "./use-as-locale";
 import { useTracked } from "./use-tracked";
@@ -19,8 +19,8 @@ export interface FormContextValue {
   handle: AsFormHandle;
   clientFactory?: ClientFactory;
   /** The maps as they are now. */
-  types: ComputedRef<TAsTypeComponents>;
-  components: ComputedRef<TAsFieldComponents | undefined>;
+  types: ComputedRef<AsTypeComponents>;
+  components: ComputedRef<AsFieldComponents | undefined>;
   hideRootTitle: boolean;
 }
 
@@ -35,31 +35,40 @@ export interface AsUnionVariant {
   changeVariant: (index: number) => void;
 }
 
+declare const OPAQUE: unique symbol;
+
 /**
  * Where in a form its fields are: below a field that holds others, such as an object or a row of
  * an array. `useAsField` returns the position inside a field, `<AsFieldScope>` hands it down.
- * Opaque: its parts are no public API.
+ * Opaque: there is nothing in it to read.
  */
 export interface AsFieldPosition {
   /** @internal */
+  readonly [OPAQUE]: true;
+}
+
+/** What is in an {@link AsFieldPosition}. */
+export interface FieldPosition {
   readonly scope: FieldScope;
-  /** @internal */
   readonly level: number;
-  /** @internal */
   readonly variant?: AsUnionVariant;
-  /** @internal The value of the field whose position it is. */
+  /** The value of the field whose position it is. */
   readonly model?: { value: unknown };
-  /** @internal Whether an input row below has focus, for a container that swaps its editor. */
+  /** Whether an input row below has focus, for a container that swaps its editor. */
   readonly editing?: Ref<boolean>;
 }
 
-export const ROOT_POSITION: AsFieldPosition = {
+export const toOpaque = (position: FieldPosition) => position as unknown as AsFieldPosition;
+export const fromOpaque = (position: AsFieldPosition | undefined) =>
+  position as unknown as FieldPosition | undefined;
+
+export const ROOT_POSITION: FieldPosition = {
   scope: { path: computed(() => "") },
   // The form's own root field is at level 0.
   level: -1,
 };
 
-export const PositionContext = createContext<AsFieldPosition>(ROOT_POSITION);
+export const PositionContext = createContext<FieldPosition>(ROOT_POSITION);
 
 export const useMaybeFormContext = (): FormContextValue | null => use(FormContext);
 
@@ -94,7 +103,7 @@ export function givenField(field: FormFieldDef, hook: string): FormFieldDef {
   );
 }
 
-export const useAsPosition = (): AsFieldPosition => use(PositionContext);
+export const useAsPosition = (): FieldPosition => use(PositionContext);
 
 /** The form around the caller as the core takes it, and the caller's position in it. */
 export function useFormPosition(hook: string): { form: FormHandle; scope: FieldScope } {
@@ -102,6 +111,7 @@ export function useFormPosition(hook: string): { form: FormHandle; scope: FieldS
   return { form: form.handle, scope: useAsPosition().scope };
 }
 
+/** What a hook for a field that holds others takes, besides the field. */
 export interface PositionOption {
   /**
    * `position` of `useAsField(field)`, for a component that calls both. Left out: the position
@@ -115,10 +125,10 @@ export function useInsideField(
   hook: string,
   field: FormFieldDef,
   { position }: PositionOption,
-): { form: FormHandle; inside: AsFieldPosition } {
+): { form: FormHandle; inside: FieldPosition } {
   const { form } = useFormContext(hook);
   const around = useAsPosition();
-  const inside = position ?? around;
+  const inside = fromOpaque(position) ?? around;
   const { path } = givenField(field, hook);
   const at = inside.scope.path.value;
   // A row, a variant and the form's own object have no path of their own to compare.

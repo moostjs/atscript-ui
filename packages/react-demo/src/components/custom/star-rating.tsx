@@ -1,11 +1,11 @@
 import { useState, type KeyboardEvent } from "react";
-import { AsFieldShell, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, type AsComponentProps } from "@atscript/react-form";
 import { leavesGroup } from "./leaves-group";
 
 const STARS = [1, 2, 3, 4, 5];
 
 /** A number from 1 to 5; the star it stands at clears it. */
-export function DemoStarRating(props: TAsComponentProps<number | null>) {
+export function DemoStarRating(props: AsComponentProps<number | null>) {
   const { value, onChange, onBlur, disabled, inputId } = props;
   const [hovered, setHovered] = useState<number | null>(null);
   const shown = hovered ?? value ?? 0;

@@ -312,9 +312,9 @@ For an array UI of your own (a sortable list, cards, a table), call
 `useAsArray(field)` in a component of your own:
 
 ```tsx
-import { AsField, AsFieldShell, useAsArray, type TAsComponentProps } from "@atscript/react-form";
+import { AsField, AsFieldShell, useAsArray, type AsComponentProps } from "@atscript/react-form";
 
-export function PlainList(props: TAsComponentProps) {
+export function PlainList(props: AsComponentProps) {
   const { rows, canAdd, canRemove, addItem, addLabel, removeLabel } = useAsArray(props.field);
   return (
     <AsFieldShell {...props}>

@@ -121,9 +121,9 @@ interface AsWfFormProps {
 
   // ── Finish screen routing ──────────────────────────────────
   /**
-   * Forwarded to `<AsWfFinish>`. Invoked with the redirect target URL
-   * when a `redirect` action fires. Matches the `navigate` option on
-   * `@atscript/db-client`'s `Client` so one handler covers both.
+   * Forwarded to `<AsWfFinish>`. Your router, for a redirect to a page of
+   * the same origin; any other target is loaded by the browser. Matches the
+   * `navigate` option on `@atscript/db-client`'s `Client`.
    */
   navigate?: (url: string) => void | Promise<void>;
 }
@@ -543,17 +543,18 @@ Make the workflow with `useWfForm`, and hand it to `<AsWfForm wf={wf}>`. Its
 functions are then there for the page:
 
 ```tsx
-import { AsWfForm, useWfForm } from "@atscript/react-wf";
+import { AsWfForm, useWfForm, useWfFormState } from "@atscript/react-wf";
 import { createDefaultTypes } from "@atscript/react-form";
 
 const types = createDefaultTypes();
 
 export function MfaDialog() {
   const wf = useWfForm({ path: "/api/wf", name: "auth/mfa" });
+  const canCancel = useWfFormState((state) => state.supportsAction("cancel"), wf);
   return (
     <dialog open>
       <AsWfForm wf={wf} types={types} />
-      {wf.supportsAction("cancel") && (
+      {canCancel && (
         <button type="button" onClick={() => wf.dispatchAction("cancel")}>
           Cancel
         </button>
@@ -621,20 +622,24 @@ The same without any markup. Use it when:
 - the page around it needs to know the step, or acts on the run;
 - the steps go into a layout of your own.
 
-It returns the workflow as it is now, as plain values (`formDef`, `formData`,
-`errors`, `loading`, `finished`, `error`, `expired`, …), and the functions to act
-on it: `start`, `restart`, `submit`, `dispatchAction`, `supportsAction`, `retry`.
-The full list is [`UseWfFormReturn`](/api/react-wf#usewfformreturn).
+It returns the handle of the workflow, the same object at every render, with the
+functions to act on it: `start`, `restart`, `submit`, `dispatchAction`, `retry`
+([`AsWfFormHandle`](/api/react-wf#aswfformhandle)). What it shows is read with
+`useWfFormState(select, wf)`: `formDef`, `formData`, `errors`, `loading`,
+`finished`, `error`, `expired`, …
+([`AsWfFormState`](/api/react-wf#usewfformstate-select-wf)). The component renders
+again only when the selected value changes.
 
 ```tsx
-import { AsWfForm, useWfForm } from "@atscript/react-wf";
+import { AsWfForm, useWfForm, useWfFormState } from "@atscript/react-wf";
 import { createDefaultTypes } from "@atscript/react-form";
 
 const types = createDefaultTypes();
 
 export function LoginOnDemand() {
   const wf = useWfForm({ path: "/api/wf", name: "auth/login", autoStart: false });
-  if (!wf.formDef && !wf.loading && !wf.finished && !wf.error) {
+  const { formDef, loading, finished, error } = useWfFormState(undefined, wf);
+  if (!formDef && !loading && !finished && !error) {
     return <button onClick={() => wf.start()}>Sign in</button>;
   }
   return <AsWfForm wf={wf} types={types} />;
@@ -722,11 +727,17 @@ wrapper, which outlives the keyed `<AsForm>`, applies the
 ### Markup of your own
 
 `<AsWfRoot>` hands the workflow to what is inside, which reads it with
-`useWfFormContext()`. A step is a form like any other: here with our fields, or
+`useWfFormState()` and acts on it with `useWfFormContext()`, its handle. A step is a form like any other: here with our fields, or
 with [your own](/forms/own-ui-react).
 
 ```tsx
-import { AsWfRoot, useWfFocus, useWfForm, useWfFormContext } from "@atscript/react-wf";
+import {
+  AsWfRoot,
+  useWfFocus,
+  useWfForm,
+  useWfFormContext,
+  useWfFormState,
+} from "@atscript/react-wf";
 import { AsForm, createDefaultTypes } from "@atscript/react-form";
 
 const types = createDefaultTypes();
@@ -742,33 +753,34 @@ export function Login() {
 
 function Screen() {
   const wf = useWfFormContext();
+  const state = useWfFormState();
   const screen = useWfFocus();
-  if (wf.finished) return <p>Welcome!</p>;
-  if (!wf.formDef && !wf.error) return <p>One moment…</p>;
+  if (state.finished) return <p>Welcome!</p>;
+  if (!state.formDef && !state.error) return <p>One moment…</p>;
   return (
     <div ref={screen}>
-      {wf.error && <p role="alert">{wf.error.message}</p>}
-      {wf.formDef ? (
+      {state.error && <p role="alert">{state.error.message}</p>}
+      {state.formDef ? (
         <AsForm
-          key={wf.formKey}
-          def={wf.formDef}
-          formData={wf.formData!}
-          formContext={wf.formContext}
-          errors={wf.errors}
-          loading={wf.loading}
+          key={state.formKey}
+          def={state.formDef}
+          formData={state.formData!}
+          formContext={state.formContext}
+          errors={state.errors}
+          loading={state.loading}
           types={types}
           onSubmit={(data) => void wf.submit(data as Record<string, unknown>)}
           onAction={(name, data) => void wf.dispatchAction(name, data)}
         />
       ) : (
-        <button onClick={() => wf.retry()}>{wf.expired ? "Start over" : "Try again"}</button>
+        <button onClick={() => wf.retry()}>{state.expired ? "Start over" : "Try again"}</button>
       )}
     </div>
   );
 }
 ```
 
-- **`key={wf.formKey}`** starts a new form for each step. The same step with an error keeps
+- **`key={state.formKey}`** starts a new form for each step. The same step with an error keeps
   its key, and what the user typed.
 - **`useWfFocus()`** gives the ref for the element around the step, and keeps
   [the focus](#keyboard-focus) as `<AsWfForm>` does.

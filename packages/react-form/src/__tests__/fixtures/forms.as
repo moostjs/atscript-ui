@@ -210,3 +210,18 @@ export interface CustomForm {
     @ui.form.component 'nobody'
     unknown: string
 }
+
+export interface SecretsForm {
+    @meta.label 'Password'
+    @ui.form.type 'password'
+    @ui.form.autocomplete 'current-password'
+    password: string
+
+    @meta.label 'Code'
+    @ui.form.autocomplete 'one-time-code'
+    code: string
+
+    @meta.label 'Number'
+    @ui.form.autocomplete 'one-time-code'
+    number?: number
+}

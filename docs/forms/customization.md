@@ -201,11 +201,11 @@ function pick(hex: string): void {
 ::: react
 
 ```tsx
-import { AsFieldShell, useAsGroupUse, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, useAsGroupUse, type AsComponentProps } from "@atscript/react-form";
 
 const PALETTE = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#0ea5e9"];
 
-export function ColorSwatch(props: TAsComponentProps<string>) {
+export function ColorSwatch(props: AsComponentProps<string>) {
   const { value, onChange, onBlur, inputId, disabled } = props;
   return (
     <AsFieldShell {...props}>
@@ -431,9 +431,10 @@ Three booleans on `<AsForm>` control the default chrome:
   the submit affordance). A submit button of yours outside the form
   [names the form](/forms/actions#customising-the-submit-button), so that Enter
   in a field still submits.
-- **`loading`** — freeze the form: the body becomes `inert` and a loading
-  overlay paints over the whole form area. `<AsWfForm>` wires this to its
-  server round-trip. `inert` takes keyboard focus away from the element that
+- **`loading`** — freeze the form: the body becomes `inert`, a loading
+  overlay paints over the whole form area, and nothing submits the form: no
+  button outside it (`<button form="…">`), no `submit()`. `<AsWfForm>` wires
+  this to its server round-trip. `inert` takes keyboard focus away from the element that
   had it; when `loading` turns off and focus is free, it goes back to that
   element, or — when the element is gone or refuses focus — to the first field
   control the user can edit, an invalid one (`aria-invalid="true"`) first
@@ -521,7 +522,7 @@ Names of your own belong to `@ui.form.component` and the `components` map alone;
 
 ::: react
 
-- [Custom field components](/forms/custom-components-react) — the `TAsComponentProps` contract in detail
+- [Custom field components](/forms/custom-components-react) — the `AsComponentProps` contract in detail
 
 :::
 

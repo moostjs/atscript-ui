@@ -13,10 +13,10 @@ import { AsFieldScope } from "../as-field-scope";
 import { lockedOf } from "../internal/as-structure";
 import { VariantMenu } from "../internal/as-variant-picker";
 import { hiddenStyle } from "../internal/hidden-style";
-import type { TAsComponentProps, TAsFieldComponent } from "../types";
+import type { AsComponentProps, AsFieldComponent } from "../types";
 
 /** A union: the component of the variant it holds, which offers the switch to another one. */
-export function AsUnion(props: TAsComponentProps) {
+export function AsUnion(props: AsComponentProps) {
   const { field, optional, readonly, className } = props;
   const union = useAsUnion(field);
   const { types, components } = useAsTypeMap();
@@ -27,7 +27,7 @@ export function AsUnion(props: TAsComponentProps) {
   }
   const Variant =
     innerField &&
-    (resolveComponent(innerField, { components, types }) as TAsFieldComponent | undefined);
+    (resolveComponent(innerField, { components, types }) as AsFieldComponent | undefined);
   if (!Variant) return null;
   const required = isFieldRequired(field, { readonly: !!readonly, variant: innerField });
   return (
@@ -50,7 +50,7 @@ export function AsUnion(props: TAsComponentProps) {
 
 /** An optional union without a value: "Add …", with a menu if there is a choice. */
 function NoVariant(
-  props: TAsComponentProps & { name: string; union: ReturnType<typeof useAsUnion> },
+  props: AsComponentProps & { name: string; union: ReturnType<typeof useAsUnion> },
 ) {
   const { name, path, className, hidden, error, errorId, description } = props;
   const { variants, changeVariant } = props.union;

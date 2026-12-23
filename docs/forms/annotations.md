@@ -150,7 +150,7 @@ annotation of its own for them. For dynamic descriptions use `@ui.form.fn.descri
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `@ui.form.hidden`                   | hide field — phantom-renders, never visible; its errors show in the form's banner                     |
 | `@ui.form.disabled`                 | disable input                                                                                         |
-| `@ui.form.autocomplete 'email'`     | sets HTML `autocomplete=` attribute                                                                   |
+| `@ui.form.autocomplete 'email'`     | sets the HTML `autocomplete` attribute; `'one-time-code'` for a code by email, SMS or an app          |
 | `@ui.form.optionalMode 'technical'` | how this optional field is offered: `'business'` a plain input, `'technical'` the "Not set" tri-state |
 
 For read-only, use `@meta.readonly` — it is the single source of truth

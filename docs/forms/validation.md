@@ -598,7 +598,8 @@ outcome, next to the event it emits:
 
 - `{ ok: true, data }` — `data` is what `@submit` carries.
 - `{ ok: false, errors }` — `errors` is the `{ path, message }[]` list
-  `@error` carries (type `TAsFormError[]`).
+  `@error` carries (type `TAsFormError[]`). While the form is `loading` it is
+  empty: nothing was checked, and no event is emitted.
 
 So a page that saves several forms with one button can check them all
 before it saves:
@@ -621,6 +622,8 @@ calling `onSubmit` or `onError`:
 
 - `{ ok: true, data }`: the data that `onSubmit` gets.
 - `{ ok: false, errors }`: the list that `onError` gets, `{ path, message }[]`.
+  While the form is `loading` it is empty: nothing was checked, and no callback is
+  called.
 
 So a page that saves several forms with one button can check them all before it
 saves:

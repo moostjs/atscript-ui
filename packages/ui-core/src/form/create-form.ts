@@ -99,8 +99,8 @@ export interface FormOptions<TFormData = unknown, TFormContext = unknown> {
    */
   optionalMode?: () => TOptionalMode | undefined;
   /**
-   * Busy-state flag. When `true`, the form is locked (inert + overlay) and the
-   * default submit button is disabled. `<AsWfForm>` wires this to its
+   * Busy-state flag. When `true`, the form is locked (inert + overlay), the
+   * default submit button is disabled and a submit does nothing. `<AsWfForm>` wires this to its
    * server round-trip so consumers can drop their own submit overrides.
    */
   loading?: () => boolean | undefined;
@@ -148,7 +148,7 @@ export type TAsFormValue<TFormData> = 0 extends 1 & TFormData
 /**
  * What a submit from code returns (`useAsForm().onSubmit()`, `submit()` of an
  * `<AsForm>`), next to what the form reports itself: `{ ok: true, data }` with the
- * submitted data, or `{ ok: false, errors }` with the errors that stopped it. With `firstValidation: "none"` nothing is
+ * submitted data, or `{ ok: false, errors }` with the errors that stopped it (none while the form is `loading`). With `firstValidation: "none"` nothing is
  * validated, so a submit always returns `ok: true`.
  */
 export type TAsFormSubmitResult<TFormData> =
@@ -214,8 +214,8 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
   /**
    * Trigger submit. Applies the type's `@normalize.*` (trim, case) to the data,
    * validates the result and emits it with `submit` on success, `error` on
-   * validation failure. The form data itself is left as typed. Returns the
-   * outcome ({@link TAsFormSubmitResult}).
+   * validation failure. While the form is `loading` it does nothing. The form
+   * data itself is left as typed. Returns the outcome ({@link TAsFormSubmitResult}).
    */
   onSubmit: () => TAsFormSubmitResult<TFormData>;
   /** Resolved submit-button text (`@ui.form.submit.text` / fn variant). */
@@ -820,6 +820,8 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
 
   // ── Submit ────────────────────────────────────────────────
   function onSubmit(): TAsFormSubmitResult<TFormData> {
+    // A disabled button stops itself alone, not one outside the form, an Enter or a call.
+    if (options.loading?.() === true) return { ok: false, errors: [] };
     bannerDismissed.value = false;
     setFormError.value = undefined;
     // `@normalize.*` (trim, case) applies to what is validated and submitted,

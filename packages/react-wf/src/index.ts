@@ -4,7 +4,12 @@ export {
   type AsWfFormOptionsProps,
   type AsWfFormProps,
 } from "./components/as-wf-form";
-export { AsWfRoot, type AsWfRootProps, type WfFormSource } from "./components/as-wf-root";
+export {
+  AsWfRoot,
+  type AsWfFormRenderState,
+  type AsWfFormSource,
+  type AsWfRootProps,
+} from "./components/as-wf-root";
 export { AsWfFinish, type AsWfFinishProps } from "./components/defaults";
 
 export * from "./hooks";

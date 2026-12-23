@@ -9,15 +9,15 @@ import {
 import { coreOf, type AsFormHandle, type AsFormState } from "../hooks/form-handle";
 import { useAsFormState } from "../hooks/use-as-form";
 import { Start, useLive } from "../hooks/use-tracked";
-import type { TAsFieldComponents, TAsTypeComponents } from "./types";
+import type { AsFieldComponents, AsTypeComponents } from "./types";
 
 export interface AsFormRootProps<TFormData = unknown, TFormContext = unknown> {
   /** The form, from `useAsForm`. */
   form: AsFormHandle<TFormData, TFormContext>;
   /** The components `<AsField>` renders, by field type. Left out by a form without `<AsField>`. */
-  types?: TAsTypeComponents | undefined;
+  types?: AsTypeComponents | undefined;
   /** Components by the name `@ui.form.component` gives. */
-  components?: TAsFieldComponents | undefined;
+  components?: AsFieldComponents | undefined;
   /** Leaves out the form's title, where the page around it already shows it. */
   hideRootTitle?: boolean | undefined;
   /** The form's fields; or a function that gets what the form shows (`useAsFormState`). */

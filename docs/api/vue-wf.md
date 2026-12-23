@@ -112,9 +112,9 @@ interface AsWfFormProps {
   /** Forwarded to `<AsForm>`. Suppress the default submit button. */
   hideSubmit?: boolean;
   /**
-   * Forwarded to `<AsWfFinish>`. Invoked with the redirect target URL when a
-   * `redirect` action fires. Pairs with `@atscript/db-client`'s
-   * `Client({ navigate })` so one handler covers both.
+   * Forwarded to `<AsWfFinish>`. Your router, for a redirect to a page of the
+   * same origin; any other target is loaded by the browser, and so is one it
+   * fails for. Pairs with `Client({ navigate })` of `@atscript/db-client`.
    */
   navigate?: (url: string) => void | Promise<void>;
 }

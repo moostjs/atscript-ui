@@ -1,16 +1,16 @@
 import { useAsDate, type UseAsDateOptions } from "../../hooks";
 import { AsFieldShell } from "../defaults/as-field-shell";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 import { Adorned } from "./as-adornment-shell";
 import { controlProps } from "./control-props";
 
-export type DateFieldProps = TAsComponentProps<string | number | null>;
+export type AsDateProps = AsComponentProps<string | number | null>;
 
 /** The field of a date, a date with a time, or a time. */
 export function AsDateField({
   kind,
   ...props
-}: DateFieldProps & Pick<UseAsDateOptions<unknown>, "kind">) {
+}: AsDateProps & Pick<UseAsDateOptions<unknown>, "kind">) {
   return (
     <AsFieldShell {...props}>
       <Adorned props={props}>
@@ -20,7 +20,7 @@ export function AsDateField({
   );
 }
 
-function DateControl({ kind, ...props }: DateFieldProps & Pick<UseAsDateOptions<unknown>, "kind">) {
+function DateControl({ kind, ...props }: AsDateProps & Pick<UseAsDateOptions<unknown>, "kind">) {
   const { inputProps } = useAsDate({ ...props, kind });
   return (
     <input

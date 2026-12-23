@@ -11,21 +11,13 @@ import type {
 
 export type { TAsChangeType } from "@atscript/ui-core/form";
 
-/** Props every custom form component gets. */
-export interface TAsBaseComponentProps {
-  /** Whether this component is disabled. */
-  disabled?: boolean | undefined;
-  /** Whether this component is hidden. */
-  hidden?: boolean | undefined;
-}
-
 /**
  * The props `<AsField>` renders a field's component with: its value, and everything the field's
  * annotations, the form and the data say about it, resolved. Write a custom component against
  * them:
  *
  * ```tsx
- * function Stars({ value, onChange, onBlur }: TAsComponentProps<number>) {
+ * function Stars({ value, onChange, onBlur }: AsComponentProps<number>) {
  *   return <button onClick={() => onChange((value ?? 0) + 1)} onBlur={onBlur}>{value}</button>;
  * }
  * ```
@@ -34,7 +26,7 @@ export interface TAsBaseComponentProps {
  *
  * @typeParam V - The type of the field's value
  */
-export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
+export interface AsComponentProps<V = unknown> {
   /**
    * The field's value; `undefined` while nothing is filled in. An object or an array is a copy, a
    * new one after each change inside it. For a field without data (a paragraph, an action):
@@ -94,6 +86,10 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   emptiedValue?: unknown;
   /** Whether to mark the field as required: emptied, it would not validate, and it is not read-only. */
   required?: boolean | undefined;
+  /** Whether the field is disabled. */
+  disabled?: boolean | undefined;
+  /** Whether the field is hidden. */
+  hidden?: boolean | undefined;
   /** Whether the field is read-only. */
   readonly?: boolean | undefined;
   /** The field's type: `"text"`, `"select"`, `"checkbox"`, … */
@@ -173,12 +169,12 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
  * `value` can say so with `MyComponent.readsValue = false`: it then gets no `value`, and does not
  * render again for every change inside it. The fields inside render on their own.
  */
-export type TAsFieldComponent<V = unknown> = JSXElementConstructor<TAsComponentProps<V>> & {
+export type AsFieldComponent<V = unknown> = JSXElementConstructor<AsComponentProps<V>> & {
   readsValue?: boolean;
 };
 
 /** Components by the name `@ui.form.component` gives. `never`: of any value type. */
-export type TAsFieldComponents = Record<string, TAsFieldComponent<never>>;
+export type AsFieldComponents = Record<string, AsFieldComponent<never>>;
 
 /**
  * Components by field type: the built-in ones, and your own of `@ui.form.type`. A map may leave
@@ -189,31 +185,31 @@ export type TAsFieldComponents = Record<string, TAsFieldComponent<never>>;
  *
  * `createDefaultTypes()` returns one with all defaults.
  */
-export type TAsTypeComponents = {
-  text?: TAsFieldComponent<string>;
-  textarea?: TAsFieldComponent<string>;
-  password?: TAsFieldComponent<string>;
-  select?: TAsFieldComponent<never>;
-  multiselect?: TAsFieldComponent<never>;
-  tags?: TAsFieldComponent<never>;
-  radio?: TAsFieldComponent<never>;
-  checkbox?: TAsFieldComponent<boolean>;
-  paragraph?: TAsFieldComponent<never>;
-  action?: TAsFieldComponent<never>;
-  object?: TAsFieldComponent<never>;
-  array?: TAsFieldComponent<never>;
-  union?: TAsFieldComponent<never>;
-  tuple?: TAsFieldComponent<never>;
-  ref?: TAsFieldComponent<never>;
-  decimal?: TAsFieldComponent<never>;
-  number?: TAsFieldComponent<number>;
-  date?: TAsFieldComponent<never>;
-  datetime?: TAsFieldComponent<never>;
-  time?: TAsFieldComponent<never>;
-} & TAsFieldComponents;
+export type AsTypeComponents = {
+  text?: AsFieldComponent<string>;
+  textarea?: AsFieldComponent<string>;
+  password?: AsFieldComponent<string>;
+  select?: AsFieldComponent<never>;
+  multiselect?: AsFieldComponent<never>;
+  tags?: AsFieldComponent<never>;
+  radio?: AsFieldComponent<never>;
+  checkbox?: AsFieldComponent<boolean>;
+  paragraph?: AsFieldComponent<never>;
+  action?: AsFieldComponent<never>;
+  object?: AsFieldComponent<never>;
+  array?: AsFieldComponent<never>;
+  union?: AsFieldComponent<never>;
+  tuple?: AsFieldComponent<never>;
+  ref?: AsFieldComponent<never>;
+  decimal?: AsFieldComponent<never>;
+  number?: AsFieldComponent<number>;
+  date?: AsFieldComponent<never>;
+  datetime?: AsFieldComponent<never>;
+  time?: AsFieldComponent<never>;
+} & AsFieldComponents;
 
 /** What `renderTrailing` and `renderListEnd` of `<AsRef>` get: enough for another picker of the same field, such as a dialog. */
-export interface TAsRefSlotProps {
+export interface AsRefRenderState {
   /** The text typed into the input; empty once the list closed. */
   searchText: string;
   /** Picks a row: commits its value, fills the fields the binding names, validates. */
@@ -229,7 +225,7 @@ export interface TAsRefSlotProps {
 }
 
 /** The props of `<AsCollapsible>`, a section of a form that opens and closes. */
-export interface TAsCollapsibleProps {
+export interface AsCollapsibleProps {
   title?: string | undefined;
   description?: string | undefined;
   /** `useAsLevel()`: odd levels look like sections, even ones like cards. 0, a form that is an array itself, is a card that starts open. */

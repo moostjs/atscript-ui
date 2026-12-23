@@ -1,4 +1,4 @@
-import { AsFieldShell, useAsTuple, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, useAsTuple, type AsComponentProps } from "@atscript/react-form";
 import { cardClass, leavesGroup } from "./leaves-group";
 
 type Rgb = [number, number, number];
@@ -6,7 +6,7 @@ const CHANNELS = ["R", "G", "B"];
 const toHex = (channel: number) => channel.toString(16).padStart(2, "0");
 
 /** A tuple of three numbers as one widget: a slider each, and the color they make. */
-export function DemoRgbPicker(props: TAsComponentProps<Rgb>) {
+export function DemoRgbPicker(props: AsComponentProps<Rgb>) {
   const { field, value, onChange, onBlur, disabled, readonly, inputId } = props;
   // Fills the positions of a new form.
   useAsTuple(field);

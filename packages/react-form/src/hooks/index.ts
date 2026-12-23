@@ -31,7 +31,7 @@ export {
   type UseAsFieldOptions,
   type UseAsFieldReturn,
 } from "./use-as-field";
-export type { AsFieldPosition, AsUnionVariant, PositionOption } from "./context";
+export type { AsFieldPosition, AsUnionVariant } from "./context";
 export {
   useAsFieldShell,
   type UseAsFieldShellOptions,
@@ -47,7 +47,9 @@ export {
   type AsTuplePosition,
   type UseAsArrayOptions,
   type UseAsArrayReturn,
+  type UseAsTupleOptions,
   type UseAsTupleReturn,
+  type UseAsUnionOptions,
   type UseAsUnionReturn,
 } from "./use-as-structures";
 export { createAsNestedSectionsStore, type AsNestedSectionsStore } from "./sections-store";
@@ -67,7 +69,9 @@ export {
   type UseAsFieldScopeReturn,
   type UseAsNestedSectionsReturn,
   type UseAsOptionalFieldReturn,
+  type UseAsSiblingReturn,
   type UseAsTypeMapReturn,
+  type UseAsValueAtReturn,
 } from "./use-as-tree";
 export { useAsSection, type UseAsSectionOptions, type UseAsSectionReturn } from "./use-as-section";
 export type { TResolveFieldPropOptions } from "@atscript/ui-core/form";
@@ -76,6 +80,7 @@ export type { TResolveFieldPropOptions } from "@atscript/ui-core/form";
 export {
   useAsTextInput,
   type AsTextInputProps,
+  type UseAsTextInputOptions,
   type UseAsTextInputReturn,
 } from "./use-as-text-input";
 export {
@@ -86,15 +91,17 @@ export {
   type AsDecimalPartProps,
   type AsNumberInputProps,
   type UseAsDateOptions,
+  type UseAsDateReturn,
   type UseAsDecimalOptions,
   type UseAsDecimalReturn,
-  type UseAsNumberOptions,
+  type UseAsNumberInputOptions,
+  type UseAsNumberInputReturn,
 } from "./use-as-number";
 export {
   useAsTriStateCheckbox,
+  type UseAsTriStateCheckboxOptions,
   type UseAsTriStateCheckboxReturn,
 } from "./use-as-tri-state-checkbox";
-export type { ValueProps } from "./use-live-field";
 
 // Pickers
 export {
@@ -115,11 +122,10 @@ export {
 } from "./use-as-value-help";
 export type { UseAsValueHelpStatus } from "@atscript/ui-core/form";
 
-export { useAsControlUse } from "./use-as-control-use";
+export { useAsControlUse, type UseAsControlUseReturn } from "./use-as-control-use";
 export { useAsGroupUse, type AsGroupUseProps, type UseAsGroupUseReturn } from "./use-as-group-use";
 export { useAsOutsidePress } from "./use-as-outside-press";
 export { isComposing } from "./composing";
-export type { ControlUse } from "@atscript/ui-core/form";
 
 // Focus
 export {
@@ -127,8 +133,11 @@ export {
   useAsDropdown,
   useAsFocusFirstAfter,
   useAsOptionalAddFlow,
+  type UseAsDropdownOptions,
   type UseAsDropdownReturn,
   type UseAsFocusFirstAfterReturn,
+  type UseAsOptionalAddFlowOptions,
+  type UseAsOptionalAddFlowReturn,
 } from "./use-as-focus";
 export {
   clearKeepingFocus,
@@ -142,6 +151,6 @@ export {
   type RowFocusTargets,
 } from "@atscript/ui-core/form";
 
-// Texts, and what ties a component to the core
+// Texts, and what a function reads of the form's state
 export * from "../locale";
-export * from "../reactivity";
+export { useTracked } from "./use-tracked-read";
