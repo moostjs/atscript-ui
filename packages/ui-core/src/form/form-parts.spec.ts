@@ -34,9 +34,16 @@ function listenersOn(...targets: (Document | Window)[]) {
   for (const target of targets) {
     const add = target.addEventListener.bind(target);
     const remove = target.removeEventListener.bind(target);
-    vi.spyOn(target, "addEventListener").mockImplementation(((type: string, fn: never) => {
+    vi.spyOn(target, "addEventListener").mockImplementation(((
+      type: string,
+      fn: never,
+      options?: boolean | AddEventListenerOptions,
+    ) => {
       on.add(fn);
       add(type, fn, true);
+      if (typeof options === "object") {
+        options.signal?.addEventListener("abort", () => target.removeEventListener(type, fn));
+      }
     }) as never);
     vi.spyOn(target, "removeEventListener").mockImplementation(((type: string, fn: never) => {
       on.delete(fn);
@@ -233,15 +240,23 @@ describe("createGroupUse", () => {
     expect(left).toHaveBeenCalledTimes(1);
   });
 
-  it("stopped during a press, it is not left", async () => {
-    const { use, left, a } = group();
+  it("stopped during a press, it is not left, listens no more, and can start again", async () => {
+    const listeners = listenersOn(window);
+    const { use, left, a, outside } = group();
     const stop = use.start();
     a.focus();
     press(a);
     a.blur();
+    expect(listeners.size).toBeGreaterThan(0);
     stop();
+    expect(listeners.size).toBe(0);
     await release(a);
     expect(left).not.toHaveBeenCalled();
+    const stopAgain = use.start();
+    a.focus();
+    outside.focus();
+    expect(left).toHaveBeenCalledTimes(1);
+    stopAgain();
   });
 });
 
