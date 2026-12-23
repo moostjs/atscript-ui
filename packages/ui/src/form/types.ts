@@ -136,8 +136,11 @@ export interface FormDef<TData = unknown> {
    * own def only.
    */
   edit?: true;
-  /** Only a type, never set: carries `TData`. */
-  readonly __data?: TData;
+  /**
+   * Only a type, never set: carries `TData` for {@link fieldOf}. As a def, not as a value of the
+   * type: so the defs of two forms are assignable to each other, and one `ref` or `Map` holds both.
+   */
+  readonly __data?: () => FormDef<TData>;
 }
 
 // ── Array, Object, Union, Tuple extensions ───────────────────
