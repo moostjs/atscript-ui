@@ -2,7 +2,14 @@ import { useState } from "react";
 import { createFormDef } from "@atscript/ui";
 import { describe, expect, it, vi } from "vitest";
 import { AsField, AsFieldShell, AsForm, useAsArray, type TAsComponentProps } from "../index";
-import { ArrayButtonsForm, ListsForm, NamesForm, ProfileForm, TeamForm } from "./fixtures/forms.as";
+import {
+  ArrayButtonsForm,
+  ListsForm,
+  NamesForm,
+  ProfileForm,
+  RowsOfRowsForm,
+  TeamForm,
+} from "./fixtures/forms.as";
 import { renderForm, types } from "./form-helpers";
 import {
   button,
@@ -137,6 +144,42 @@ describe("the buttons of an array", () => {
     const names = ["Remove word", "Remove word", "Remove person", "Remove code", "Remove"];
     expect(removes.map((remove) => remove.getAttribute("aria-label"))).toEqual(names);
     expect(removes.map((remove) => remove.title)).toEqual(names);
+  });
+
+  // WHY: a row that is an array or a tuple could not be removed.
+  it("are there for rows that are arrays or tuples too", async () => {
+    const { container, data } = await renderForm(RowsOfRowsForm, {
+      points: [
+        [1, 2],
+        [3, 4],
+      ],
+      mixed: ["x", ["y"]],
+      fixed: [[5, 6]],
+    });
+    const removes = (title: string) => [
+      ...section(container, title).querySelectorAll<HTMLButtonElement>(
+        ":scope > .as-collapsible-body > details > summary .as-field-remove-btn",
+      ),
+    ];
+    const names = (title: string) =>
+      removes(title).map((button) => button.getAttribute("aria-label"));
+    const pressed = async (remove: HTMLButtonElement | undefined) => {
+      remove!.focus();
+      await click(remove);
+    };
+    expect(names("Points")).toEqual(["Remove point", "Remove point"]);
+    expect(names("Mixed")).toEqual(["Remove"]);
+    expect(names("Fixed")).toEqual([]);
+
+    await pressed(removes("Points")[0]);
+    expect(data.points).toEqual([[3, 4]]);
+    // `@expect.minLength 1`: the last one stays, and its section is as open as before.
+    const [last] = removes("Points");
+    expect(last!.disabled).toBe(true);
+    expect(last!.closest("details")!.open).toBe(true);
+    expect(document.activeElement!.textContent).toBe("Add item");
+    await pressed(removes("Mixed")[0]);
+    expect(data.mixed).toEqual(["x"]);
   });
 
   it("hold back an Enter that is kept down, until it is released", async () => {

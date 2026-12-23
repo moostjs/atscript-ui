@@ -2,7 +2,7 @@ import { clearKeepingFocus } from "@atscript/ui-core/form";
 import { useAsFocusFirstAfter, useAsOptionalAddFlow, useAsTuple } from "../../hooks";
 import { AsField } from "../as-field";
 import { AsStructure, lockedOf } from "../internal/as-structure";
-import { AsOptionalClear } from "../internal/header-buttons";
+import { AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";
 import type { TAsComponentProps } from "../types";
 
 /** A tuple: a section with one field per position. */
@@ -23,7 +23,11 @@ export function AsTuple(props: TAsComponentProps) {
       defaultOpen={!isOptional}
       onAdd={() => runAndFocusNew(add, 2)}
       actions={
-        isOptional && isSet && !lockedOf(props) && <AsOptionalClear label={title} onClear={unset} />
+        lockedOf(props) ? undefined : props.onRemove ? (
+          <AsRemoveButton {...props} />
+        ) : isOptional && isSet ? (
+          <AsOptionalClear label={title} onClear={unset} />
+        ) : undefined
       }
     >
       {positions.map((position) => (

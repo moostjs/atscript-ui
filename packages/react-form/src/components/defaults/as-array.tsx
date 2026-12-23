@@ -11,7 +11,7 @@ import {
 import { AsField } from "../as-field";
 import { AsStructure, lockedOf } from "../internal/as-structure";
 import { VariantMenu } from "../internal/as-variant-picker";
-import { AsArrayClear, AsOptionalClear } from "../internal/header-buttons";
+import { AsArrayClear, AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";
 import type { TAsComponentProps } from "../types";
 
 /** An array: a section with its rows, each with a button to remove it, and one to add another. */
@@ -67,9 +67,12 @@ export function AsArray(props: TAsComponentProps) {
         </span>
       }
       actions={
-        isOptional
-          ? !locked && <AsOptionalClear label={title} onClear={clear} />
-          : !array.isEmpty && <AsArrayClear label={title} disabled={locked} onClear={clear} />
+        <>
+          {isOptional
+            ? !locked && <AsOptionalClear label={title} onClear={clear} />
+            : !array.isEmpty && <AsArrayClear label={title} disabled={locked} onClear={clear} />}
+          {props.onRemove && !locked && <AsRemoveButton {...props} />}
+        </>
       }
     >
       {rows.map(({ key, ...row }) => (
