@@ -57,9 +57,10 @@ function Available() {
         button={button}
         id={id}
         className="as-preset-picker-popover"
+        labelledBy={`${id}-title`}
         align="start"
       >
-        <SaveAs picker={picker} />
+        <SaveAs picker={picker} titleId={`${id}-title`} />
       </AsPopover>
     </>
   );
@@ -167,7 +168,7 @@ const Entry = ({ icon, label, hint, className, onSelect }: EntryProps) => (
 );
 
 /** The name of a new preset, and what it holds. */
-function SaveAs({ picker }: { picker: Picker }) {
+function SaveAs({ picker, titleId }: { picker: Picker; titleId: string }) {
   const { t } = useAsLocale();
   const { saveAs } = picker;
   const available = useTableState((state) => state.preset.availableAspects);
@@ -175,7 +176,9 @@ function SaveAs({ picker }: { picker: Picker }) {
   const inputId = useId();
   return (
     <div className="as-preset-picker-popover-inner">
-      <h3 className="as-preset-picker-popover-title">{t("UI_PRESET_SAVE_AS_TITLE")}</h3>
+      <h3 id={titleId} className="as-preset-picker-popover-title">
+        {t("UI_PRESET_SAVE_AS_TITLE")}
+      </h3>
       <div className="as-preset-picker-popover-body">
         <div className="as-preset-picker-popover-field">
           <label className="as-preset-picker-popover-label" htmlFor={inputId}>

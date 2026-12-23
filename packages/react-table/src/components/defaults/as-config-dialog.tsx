@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { useState, type ReactNode } from "react";
 import { Dialog, Tabs } from "radix-ui";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { textAround, type ConfigTab } from "@atscript/ui-table";
@@ -11,37 +11,35 @@ import {
   useTableContext,
   useTableState,
 } from "../../hooks";
-import { AsDialog, CloseButton } from "../internal/as-dialog";
+import { AsDialog, CloseButton, focusSoon } from "../internal/as-dialog";
 import { FieldsSelector } from "../internal/fields-selector";
 import { SortersConfig } from "../internal/sorters-config";
+
+const findSearch = (content: HTMLElement) =>
+  content.querySelector<HTMLElement>("[role='tabpanel']:not([hidden]) .as-orderable-list-search");
 
 /** The settings of the table: its columns, its filter fields, how it is sorted. */
 export function AsConfigDialog() {
   const open = useTableState((state) => state.configDialogOpen);
   const table = useTableContext();
-  const body = useRef<HTMLDivElement>(null);
-  const search = () =>
-    body.current?.querySelector<HTMLElement>(
-      "[role='tabpanel']:not([hidden]) .as-orderable-list-search",
-    );
   return (
     <AsDialog
       open={open}
       onClose={() => table.set({ configDialogOpen: false })}
       overlayClassName="as-config-dialog-overlay"
       className="as-config-dialog-content"
-      firstFocus={search}
+      firstFocus={findSearch}
       onKeyDown={(event) => {
         const went = goToTab(event, CONFIG_TABS, (configTab) => table.set({ configTab }));
-        if (went) requestAnimationFrame(() => search()?.focus());
+        if (went) focusSoon(event.currentTarget, findSearch);
       }}
     >
-      <Settings bodyRef={body} />
+      <Settings />
     </AsDialog>
   );
 }
 
-function Settings({ bodyRef }: { bodyRef: RefObject<HTMLDivElement | null> }) {
+function Settings() {
   const { t } = useAsLocale();
   const draft = useAsConfigDialog();
   const [cleared, setCleared] = useState(0);
@@ -69,7 +67,6 @@ function Settings({ bodyRef }: { bodyRef: RefObject<HTMLDivElement | null> }) {
         <CloseButton className="as-config-dialog-close" />
       </div>
       <Tabs.Root
-        ref={bodyRef}
         value={tab}
         onValueChange={(next) => draft.setTab(next as ConfigTab)}
         className="as-config-dialog-tabs"

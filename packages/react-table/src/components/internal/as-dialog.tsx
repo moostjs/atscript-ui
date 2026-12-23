@@ -10,8 +10,8 @@ export interface AsDialogProps {
   overlayClassName: string;
   className: string;
   /** Finds what gets the focus when it opens. Left out: the first control. */
-  firstFocus?: () => HTMLElement | null | undefined;
-  onKeyDown?: (event: KeyboardEvent) => void;
+  firstFocus?: (content: HTMLElement) => HTMLElement | null | undefined;
+  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
   /** Escape closes it, before what is inside hears the key; `event.preventDefault()` keeps it open. */
   onEscapeKeyDown?: (event: globalThis.KeyboardEvent) => void;
   /** It gives the focus back; `event.preventDefault()` to put it elsewhere. */
@@ -40,8 +40,9 @@ export function AsDialog(props: AsDialogProps) {
             if (!firstFocus) return;
             event.preventDefault();
             // What has the focus may be rendered a moment later, such as the panel of a tab.
-            (event.currentTarget as HTMLElement).focus({ preventScroll: true });
-            requestAnimationFrame(() => firstFocus()?.focus());
+            const content = event.currentTarget as HTMLElement;
+            content.focus({ preventScroll: true });
+            focusSoon(content, firstFocus);
           }}
           onCloseAutoFocus={(event) => {
             props.onCloseAutoFocus?.(event);
@@ -56,6 +57,14 @@ export function AsDialog(props: AsDialogProps) {
       </Parts.Portal>
     </Parts.Root>
   );
+}
+
+/** Focuses what `find` finds in the dialog, once what is changing now is rendered. */
+export function focusSoon(
+  content: HTMLElement,
+  find: NonNullable<AsDialogProps["firstFocus"]>,
+): void {
+  requestAnimationFrame(() => find(content)?.focus());
 }
 
 /** The control to go back to: for an entry of a menu, which is gone by then, the menu's button. */

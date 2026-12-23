@@ -11,7 +11,7 @@ import {
   useTableContext,
   useTableState,
 } from "../../hooks";
-import { AsDialog, CloseButton } from "../internal/as-dialog";
+import { AsDialog, CloseButton, focusSoon } from "../internal/as-dialog";
 import { FilterConditions } from "../internal/filter-conditions";
 import { FilterValueHelp } from "../internal/filter-value-help";
 
@@ -20,12 +20,12 @@ type Draft = ReturnType<typeof useAsFilterDialog>;
 const TABS = ["value-help", "conditions"] as const;
 
 /** The search of the values, else their rows, else the first input. */
-function firstFocus(content: HTMLElement | null): HTMLElement | null | undefined {
-  const scope = content?.querySelector<HTMLElement>("[role='tabpanel']:not([hidden])") ?? content;
+function firstFocus(content: HTMLElement): HTMLElement | null {
+  const scope = content.querySelector("[role='tabpanel']:not([hidden])") ?? content;
   return (
-    scope?.querySelector<HTMLElement>(".as-filter-value-help-search") ??
-    scope?.querySelector<HTMLElement>("tbody[tabindex='0']") ??
-    scope?.querySelector<HTMLElement>("input, select, textarea, [tabindex]:not([tabindex='-1'])")
+    scope.querySelector<HTMLElement>(".as-filter-value-help-search") ??
+    scope.querySelector<HTMLElement>("tbody[tabindex='0']") ??
+    scope.querySelector<HTMLElement>("input, select, textarea, [tabindex]:not([tabindex='-1'])")
   );
 }
 
@@ -33,17 +33,15 @@ function firstFocus(content: HTMLElement | null): HTMLElement | null | undefined
 export function AsFilterDialog() {
   const column = useTableState((state) => state.filterDialogColumn);
   const table = useTableContext();
-  const body = useRef<HTMLDivElement>(null);
   const draft = useRef<Draft>(null);
   const { mode } = useAsValuePicker(column);
-  const focus = () => firstFocus(body.current);
   return (
     <AsDialog
       open={column !== null}
       onClose={table.closeFilterDialog}
       overlayClassName="as-filter-dialog-overlay"
       className={cx("as-filter-dialog-content", mode && "as-filter-dialog-has-value-help")}
-      firstFocus={focus}
+      firstFocus={firstFocus}
       onKeyDown={(event) => {
         const went = goToTab(
           event,
@@ -51,21 +49,20 @@ export function AsFilterDialog() {
           (activeTab) => draft.current?.set({ activeTab }),
           (tab) => tab === "conditions" || !!mode,
         );
-        if (went) requestAnimationFrame(() => focus()?.focus());
+        if (went) focusSoon(event.currentTarget, firstFocus);
       }}
     >
-      <Editor bodyRef={body} draftRef={draft} />
+      <Editor draftRef={draft} />
     </AsDialog>
   );
 }
 
 interface EditorProps {
-  bodyRef: RefObject<HTMLDivElement | null>;
   /** The draft, for the keys of the dialog around. */
   draftRef: RefObject<Draft | null>;
 }
 
-function Editor({ bodyRef, draftRef }: EditorProps) {
+function Editor({ draftRef }: EditorProps) {
   const { t, locale } = useAsLocale();
   const draft = useAsFilterDialog();
   const { column, filter, keys, activeTab, chips, visibleChips, hiddenChipCount } = draft;
@@ -94,7 +91,6 @@ function Editor({ bodyRef, draftRef }: EditorProps) {
       </div>
       {pickerColumn && draft.hasPicker ? (
         <Tabs.Root
-          ref={bodyRef}
           value={activeTab}
           onValueChange={(next) => draft.set({ activeTab: next as (typeof TABS)[number] })}
           className="as-filter-dialog-tabs"
@@ -123,11 +119,7 @@ function Editor({ bodyRef, draftRef }: EditorProps) {
           </Tabs.Content>
         </Tabs.Root>
       ) : (
-        column && (
-          <div ref={bodyRef} className="as-filter-dialog-body">
-            {conditions}
-          </div>
-        )
+        column && <div className="as-filter-dialog-body">{conditions}</div>
       )}
       {chips.length > 0 && (
         <div className="as-filter-dialog-chips-bar">

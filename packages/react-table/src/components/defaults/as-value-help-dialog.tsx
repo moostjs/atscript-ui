@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { Dialog } from "radix-ui";
 import type { ClientFactory, ValueHelpInfo, ValueHelpScope } from "@atscript/ui";
 import { useAsLocale } from "@atscript/react-form/locale";
@@ -28,16 +27,15 @@ export interface AsValueHelpDialogProps {
 export function AsValueHelpDialog(props: AsValueHelpDialogProps) {
   const { open, onOpenChange, title, onCloseAutoFocus } = props;
   const { t } = useAsLocale();
-  const body = useRef<HTMLDivElement>(null);
   return (
     <AsDialog
       open={open}
       onClose={() => onOpenChange(false)}
       overlayClassName="as-value-help-dialog-overlay"
       className="as-value-help-dialog-content"
-      firstFocus={() =>
-        body.current?.querySelector<HTMLElement>(".as-filter-value-help-search") ??
-        body.current?.querySelector<HTMLElement>("tbody[tabindex='0']")
+      firstFocus={(content) =>
+        content.querySelector<HTMLElement>(".as-filter-value-help-search") ??
+        content.querySelector<HTMLElement>("tbody[tabindex='0']")
       }
       onCloseAutoFocus={onCloseAutoFocus}
     >
@@ -46,9 +44,7 @@ export function AsValueHelpDialog(props: AsValueHelpDialogProps) {
         <Dialog.Description className="as-sr-only">{t("UI_FORM_PICK_HINT")}</Dialog.Description>
         <CloseButton className="as-value-help-dialog-close" />
       </div>
-      <div ref={body} style={{ display: "contents" }}>
-        <Rows {...props} />
-      </div>
+      <Rows {...props} />
     </AsDialog>
   );
 }

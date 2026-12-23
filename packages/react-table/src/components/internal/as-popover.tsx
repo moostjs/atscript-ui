@@ -9,6 +9,8 @@ export interface AsPopoverProps {
   button: RefObject<HTMLElement | null>;
   id: string;
   className: string;
+  /** The id of its title. */
+  labelledBy?: string;
   align: "start" | "end";
   /** It stays open whatever is pressed or focused: something it opened lies above it. */
   held?: boolean;
@@ -40,6 +42,7 @@ export function AsPopover(props: AsPopoverProps) {
           ref={content}
           id={id}
           className={className}
+          aria-labelledby={props.labelledBy}
           align={align}
           sideOffset={4}
           collisionPadding={8}

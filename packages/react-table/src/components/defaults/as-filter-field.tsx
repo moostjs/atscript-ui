@@ -145,6 +145,7 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
         {...text}
         ref={input}
         id={inputId}
+        type="text"
         className="as-filter-field-search"
         onKeyDown={(event) => {
           onKey(event);
@@ -168,6 +169,7 @@ function WithDropdown({ column, field, inputId }: ControlProps) {
       anchorRef={anchor}
       inputRef={input}
       className="as-filter-field-dropdown"
+      align="start"
     >
       <FilterDropdown column={column} field={field} list={list} />
     </AsPickerPopup>

@@ -1,4 +1,4 @@
-import { Fragment, useId, useRef, type RefObject } from "react";
+import { Fragment, useId } from "react";
 import { Dialog } from "radix-ui";
 import { isComposing } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
@@ -14,28 +14,22 @@ type Row = Manager["sections"][number]["rows"][number];
 export function AsPresetDialog() {
   const open = useTableState((state) => state.preset.dialogOpen);
   const manager = useAsPresetManager();
-  const search = useRef<HTMLInputElement>(null);
   return (
     <AsDialog
       open={open}
       onClose={manager.discard}
       overlayClassName="as-preset-dialog-overlay"
       className="as-preset-dialog-content"
-      firstFocus={() => search.current}
+      firstFocus={(content) => content.querySelector<HTMLElement>(".as-preset-dialog-search-input")}
       // It ends the renaming first.
       onEscapeKeyDown={(event) => manager.editingId !== null && event.preventDefault()}
     >
-      <Presets manager={manager} searchRef={search} />
+      <Presets manager={manager} />
     </AsDialog>
   );
 }
 
-interface PresetsProps {
-  manager: Manager;
-  searchRef: RefObject<HTMLInputElement | null>;
-}
-
-function Presets({ manager, searchRef }: PresetsProps) {
+function Presets({ manager }: { manager: Manager }) {
   const { t } = useAsLocale();
   const { search, sections, matchCount, isDirty, saving, errorText } = manager;
   const legend = [
@@ -61,7 +55,6 @@ function Presets({ manager, searchRef }: PresetsProps) {
         <div className="as-preset-dialog-search">
           <span className="i-as-search as-preset-dialog-search-icon" aria-hidden="true" />
           <input
-            ref={searchRef}
             type="search"
             className="as-preset-dialog-search-input"
             value={search}
