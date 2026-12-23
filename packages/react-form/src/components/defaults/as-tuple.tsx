@@ -1,3 +1,4 @@
+import { clearKeepingFocus } from "@atscript/ui-core/form";
 import { useAsFocusFirstAfter, useAsOptionalAddFlow, useAsTuple } from "../../hooks";
 import { AsField } from "../as-field";
 import { AsStructure, lockedOf } from "../internal/as-structure";
@@ -14,6 +15,7 @@ export function AsTuple(props: TAsComponentProps) {
     onToggleOptional?.(true);
     fillMissing();
   });
+  const unset = () => void clearKeepingFocus(clear, rootRef.current);
   return (
     <AsStructure
       props={props}
@@ -21,7 +23,7 @@ export function AsTuple(props: TAsComponentProps) {
       defaultOpen={!isOptional}
       onAdd={() => runAndFocusNew(add, 2)}
       actions={
-        isOptional && isSet && !lockedOf(props) && <AsOptionalClear label={title} onClear={clear} />
+        isOptional && isSet && !lockedOf(props) && <AsOptionalClear label={title} onClear={unset} />
       }
     >
       {positions.map((position) => (

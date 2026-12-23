@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { AsField, AsFieldShell, useAsArray, type TAsComponentProps } from "../index";
-import { ListsForm, TeamForm } from "./fixtures/forms.as";
+import { ListsForm, ProfileForm, TeamForm } from "./fixtures/forms.as";
 import { renderForm, types } from "./form-helpers";
 import { button, click, control, field, press, section, settle, type } from "./helpers";
 
@@ -252,5 +252,43 @@ describe("useAsArray", () => {
     await click(button(container, "drop 0"));
     await click(button(container, "more"));
     expect(data.words).toEqual(["b", ""]);
+  });
+});
+
+// WHY: the button that unsets goes with the value, and the focus fell to `<body>`.
+describe("the focus after a field is unset or cleared", () => {
+  const ADD = "as-object-empty-add";
+
+  async function press(
+    type: Parameters<typeof renderForm>[0],
+    value: Record<string, unknown>,
+    label: string,
+    root = (container: HTMLElement): ParentNode => container,
+  ) {
+    const { container } = await renderForm(type, value);
+    const unset = button(root(container), label);
+    unset.focus();
+    await click(unset);
+    return document.activeElement!;
+  }
+
+  it("goes to the button that adds it again", async () => {
+    expect((await press(ListsForm, { notes: ["a"] }, "Unset Notes")).className).toBe(ADD);
+    expect((await press(ListsForm, { place: [1, 2] }, "Unset Place")).className).toBe(ADD);
+    const reference = (container: HTMLElement) => field(container, "Reference");
+    expect((await press(ListsForm, { reference: "x" }, "Unset value", reference)).className).toBe(
+      ADD,
+    );
+    const billing = { billing: { company: "ACME" } };
+    expect((await press(ProfileForm, billing, "Unset Billing")).className).toBe(ADD);
+  });
+
+  it("goes to the Not set of an input, to the add button of a cleared array", async () => {
+    const nickname = (container: HTMLElement) => field(container, "Nickname");
+    const focused = await press(ProfileForm, { nickname: "x" }, "Unset value", nickname);
+    expect(focused.className).toBe("as-no-data");
+    expect((await press(ListsForm, { words: ["a"] }, "Clear Words")).className).toBe(
+      "as-array-add-btn",
+    );
   });
 });

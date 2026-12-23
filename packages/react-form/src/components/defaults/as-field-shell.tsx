@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { clearKeepingFocus } from "@atscript/ui-core/form";
 import { useAsFieldShell, useAsFocusFirstAfter, useAsLocale, useAsUnionVariant } from "../../hooks";
 import { cx } from "../../class-names";
 import { AsNoData } from "../internal/as-no-data";
@@ -65,6 +66,7 @@ export function AsFieldShell(props: AsFieldShellProps) {
   const { chromeless, renderHeader, renderStatus } = props;
   const state: AsFieldShellState = { isDirty: dirty, statusId, error, hint };
   const label = !chromeless && labelParts;
+  const unset = () => void clearKeepingFocus(() => onToggleOptional?.(false), rootRef.current);
   const enable = () => runAndFocus(() => onToggleOptional?.(true));
   const showFooter = error || dirty || (!showPlaceholder && (hint || formAction || renderStatus));
   return (
@@ -93,7 +95,7 @@ export function AsFieldShell(props: AsFieldShellProps) {
           {(shell.showOptionalClear || shell.showRemove) && (
             <div className="as-field-header-actions">
               {shell.showOptionalClear ? (
-                <AsOptionalClear onClear={() => onToggleOptional?.(false)} />
+                <AsOptionalClear onClear={unset} />
               ) : (
                 <AsRemoveButton {...props} />
               )}

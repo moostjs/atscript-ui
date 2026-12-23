@@ -1,4 +1,5 @@
 import { isObjectField } from "@atscript/ui";
+import { clearKeepingFocus } from "@atscript/ui-core/form";
 import { useAsFocusFirstAfter, useAsOptionalAddFlow } from "../../hooks";
 import { cx } from "../../class-names";
 import { AsIterator } from "../as-iterator";
@@ -38,6 +39,7 @@ function ObjectSection(props: TAsComponentProps) {
   const { openingSection } = useAsOptionalAddFlow({ path });
   const locked = lockedOf(props);
   const def = objectDefOf(props);
+  const unset = () => void clearKeepingFocus(() => onToggleOptional?.(false), rootRef.current);
   return (
     <AsStructure
       props={props}
@@ -54,7 +56,7 @@ function ObjectSection(props: TAsComponentProps) {
         locked ? undefined : onRemove ? (
           <AsRemoveButton {...props} />
         ) : optional && isSet ? (
-          <AsOptionalClear label={title} onClear={() => onToggleOptional?.(false)} />
+          <AsOptionalClear label={title} onClear={unset} />
         ) : undefined
       }
     >

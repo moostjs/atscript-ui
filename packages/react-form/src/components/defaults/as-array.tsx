@@ -1,5 +1,5 @@
 import { memo, useCallback, useRef, type RefObject } from "react";
-import { ignoreHeldEnter, removeKeepingFocus, removeRowKeepingFocus } from "@atscript/ui-core/form";
+import { clearKeepingFocus, ignoreHeldEnter, removeRowKeepingFocus } from "@atscript/ui-core/form";
 import {
   type AsArrayRow,
   useAsArray,
@@ -40,7 +40,8 @@ export function AsArray(props: TAsComponentProps) {
     onToggleOptional?.(true);
     addItem();
   });
-  const clear = () => void removeKeepingFocus(array.clear, () => addButtonOf(addRow));
+  const clear = () =>
+    void clearKeepingFocus(array.clear, rootRef.current, () => addButtonOf(addRow));
   const ofUnion = variants.length > 0;
   const addButton = (
     <button

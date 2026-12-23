@@ -113,6 +113,7 @@ export {
 export type { UseAsValueHelpStatus } from "@atscript/ui-core/form";
 
 export { useAsControlUse } from "./use-as-control-use";
+export { useAsGroupUse, type UseAsGroupUseReturn } from "./use-as-group-use";
 export { useAsOutsidePress } from "./use-as-outside-press";
 export { isComposing } from "./composing";
 export type { ControlUse } from "@atscript/ui-core/form";
@@ -127,12 +128,13 @@ export {
   type UseAsFocusFirstAfterReturn,
 } from "./use-as-focus";
 export {
+  clearKeepingFocus,
   focusNewFocusableAfter,
   focusQuietly,
   ignoreHeldEnter,
   isQuietFocus,
-  removeKeepingFocus,
   removeRowKeepingFocus,
+  replacementOf,
   type RowFocusTargets,
 } from "@atscript/ui-core/form";
 

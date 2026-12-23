@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import { isTriState } from "@atscript/ui";
+import { clearKeepingFocus } from "@atscript/ui-core/form";
 import { useAsTriStateCheckbox, useTracked } from "../../hooks";
 import { cx } from "../../class-names";
 import { controlProps } from "../internal/control-props";
@@ -11,6 +13,7 @@ export function AsCheckbox(props: TAsComponentProps<boolean | null>) {
   const { readonly, disabled, label, inputId, description, descId, isSet, onToggleOptional } =
     props;
   const triState = isTriState(props);
+  const row = useRef<HTMLDivElement>(null);
   return (
     <AsFieldShell
       {...props}
@@ -24,7 +27,7 @@ export function AsCheckbox(props: TAsComponentProps<boolean | null>) {
         )
       }
     >
-      <div className="as-checkbox-row">
+      <div ref={row} className="as-checkbox-row">
         {readonly ? (
           <>
             <span id={`${inputId}-label`} className="as-field-label">
@@ -36,7 +39,9 @@ export function AsCheckbox(props: TAsComponentProps<boolean | null>) {
           <Checkbox {...props} triState={triState} />
         )}
         {triState && isSet && !readonly && !disabled && (
-          <AsOptionalClear onClear={() => onToggleOptional?.(false)} />
+          <AsOptionalClear
+            onClear={() => void clearKeepingFocus(() => onToggleOptional?.(false), row.current)}
+          />
         )}
       </div>
     </AsFieldShell>

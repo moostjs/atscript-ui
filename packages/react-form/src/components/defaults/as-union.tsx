@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { emptiedValue, isFieldRequired, resolveComponent } from "@atscript/ui";
-import { focusNewFocusableAfter, ignoreHeldEnter } from "@atscript/ui-core/form";
+import { focusNewFocusableAfter, ignoreHeldEnter, replacementOf } from "@atscript/ui-core/form";
 import {
   useAsDropdown,
   useAsLocale,
@@ -109,14 +109,4 @@ function NoVariant(
       )}
     </div>
   );
-}
-
-/** What stands in the page where `element` stood, once React has replaced it. */
-function replacementOf(element: HTMLElement | null): () => HTMLElement | null {
-  const before = element?.previousElementSibling;
-  const parent = element?.parentElement;
-  return () => {
-    if (element?.isConnected) return element;
-    return (before ? before.nextElementSibling : parent?.firstElementChild) as HTMLElement | null;
-  };
 }
