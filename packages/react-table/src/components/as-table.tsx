@@ -43,6 +43,8 @@ export interface AsTableRenderProps {
   loadingIndicator?: ReactNode;
   /** No header. The columns keep their widths. */
   headless?: boolean;
+  /** For its outer element, next to our class. */
+  className?: string;
 }
 
 export interface AsTableProps extends UseAsTableOptions, AsTableRenderProps {
@@ -70,13 +72,14 @@ export function AsTable(props: AsTableProps) {
     renderSelectionBanner,
     loadingIndicator,
     headless,
+    className,
     stickyHeader = true,
     lastRow,
     ...options
   } = props;
   const grid = useAsTable(options);
   return (
-    <div className="as-table-outer-wrap">
+    <div className={cx("as-table-outer-wrap", className)}>
       <SelectionBanner scope="page" render={renderSelectionBanner} />
       <div {...grid.containerProps} className="as-table-scroll-container" data-virtual-scroll="">
         <Table

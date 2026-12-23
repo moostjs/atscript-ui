@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import type { ColumnDef } from "@atscript/ui";
 import { DEFAULT_ROW_HEIGHT_PX } from "@atscript/ui-table";
+import { cx } from "../class-names";
 import {
   useAsTableLayout,
   useAsTableRows,
@@ -38,11 +39,12 @@ export function AsWindowTable(props: AsWindowTableProps) {
     renderSelectionBanner,
     loadingIndicator,
     headless,
+    className,
     ...options
   } = props;
   const grid = useAsWindowTable(options);
   return (
-    <div {...grid.outerProps} className="as-table-outer-wrap">
+    <div {...grid.outerProps} className={cx("as-table-outer-wrap", className)}>
       <SelectionBanner scope="loaded" measure={grid.aboveProps} render={renderSelectionBanner} />
       <div className="as-window-table-scroll-area">
         <div {...grid.containerProps} className="as-window-table-wrapper">

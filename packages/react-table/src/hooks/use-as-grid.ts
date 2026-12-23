@@ -86,8 +86,8 @@ export interface AsGridOptions {
   /** Offers to delete a row, when the server lets the user: `true`, or how it is called. */
   rowDelete?: boolean | RowDeleteOpt;
   /**
-   * Where the column with each row's actions goes. `"merge-select"`: in front, and only while
-   * `select` is `"none"`, for a table that is switched between the two.
+   * Where the column with each row's actions goes. Left out: there is none. `"merge-select"`: in
+   * front, and only while `select` is `"none"`, for a table that is switched between the two.
    */
   rowActionsColumn?: RowActionsColumnPlacement | false;
   /** A class for the row's element. */

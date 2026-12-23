@@ -1,4 +1,8 @@
-import { serializeAnnotatedType, type TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import {
+  serializeAnnotatedType,
+  type TAtscriptAnnotatedType,
+  type TAtscriptTypeObject,
+} from "@atscript/typescript/utils";
 import type { ClientFactory, MetaResponse } from "@atscript/ui";
 import { vi } from "vitest";
 import { Product } from "./fixtures/products.as";
@@ -21,7 +25,9 @@ export const products = (count: number): ProductRow[] =>
   }));
 
 function metaOf(type: TAtscriptAnnotatedType, actions: MetaResponse["actions"]): MetaResponse {
-  const names = ["name", "price", "status", "tags"];
+  const names = [...(type as TAtscriptAnnotatedType<TAtscriptTypeObject>).type.props.keys()].filter(
+    (n) => n !== "id",
+  );
   return {
     type: serializeAnnotatedType(type),
     fields: Object.fromEntries(names.map((n) => [n, { sortable: true, filterable: true }])),
@@ -39,8 +45,12 @@ function metaOf(type: TAtscriptAnnotatedType, actions: MetaResponse["actions"]):
 let tables = 0;
 
 /** A table's endpoint without a server: what it was asked, and rows by page. */
-export function server(rows = products(60), actions: MetaResponse["actions"] = []) {
-  const meta = vi.fn(async () => metaOf(Product as unknown as TAtscriptAnnotatedType, actions));
+export function server(
+  rows: object[] = products(60),
+  actions: MetaResponse["actions"] = [],
+  type = Product as unknown as TAtscriptAnnotatedType,
+) {
+  const meta = vi.fn(async () => metaOf(type, actions));
   const pages = vi.fn(async (_query: unknown, page: number, size: number) => ({
     data: rows.slice((page - 1) * size, page * size),
     count: rows.length,

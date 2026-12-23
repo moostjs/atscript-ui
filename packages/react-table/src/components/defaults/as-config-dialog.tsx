@@ -173,7 +173,7 @@ function Tab({ value, active, icon, count, children }: TabProps) {
   return (
     <Tabs.Trigger value={value} className="as-config-tab-trigger">
       <span className={cx("as-config-tab-icon", icon)} aria-hidden="true" />
-      {children}
+      {children}{" "}
       <span className={cx("as-config-tab-count", value === active && "as-config-tab-count-active")}>
         {count}
       </span>

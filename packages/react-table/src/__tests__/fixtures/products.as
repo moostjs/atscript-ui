@@ -18,6 +18,14 @@ export interface Product {
     tags: string[]
 }
 
+export interface Maker {
+    @meta.id
+    id: string
+
+    @ui.dict.label
+    name: string
+}
+
 export interface CityForm {
     @meta.label 'Product'
     @ui.form.type 'ref'

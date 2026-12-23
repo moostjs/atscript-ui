@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AsFilters,
@@ -242,6 +242,49 @@ describe("the address", () => {
     await settle();
     expect(sorted()).toBe("price desc");
   });
+});
+
+it("a key of the address that is the page's own is its scope: another one asks once, for page 1", async () => {
+  const api = server();
+  let setSearch!: (next: string) => void;
+  let address = "?maker=a";
+  function Page() {
+    const [search, set] = useState(address);
+    address = search;
+    // A router renders the new address in a transition.
+    setSearch = (next) => startTransition(() => set(next));
+    const maker = new URLSearchParams(search).get("maker");
+    const urlQuery = useTableUrlQuery(
+      { search, replace: setSearch },
+      { preserveKeys: (key) => key === "maker" },
+    );
+    const table = useTable({
+      ...urlQuery,
+      url: api.url,
+      clientFactory: api.clientFactory,
+      limit: 5,
+      forceFilters: { maker } as never,
+    });
+    handle = table;
+    return (
+      <AsTableRoot table={table}>
+        <AsTable />
+      </AsTableRoot>
+    );
+  }
+  let handle!: AsTableHandle;
+  await render(<Page />);
+  handle.set({ pagination: { page: 2, itemsPerPage: 5 } });
+  await settle();
+  expect(address).toContain("$skip=5");
+  api.pages.mockClear();
+  const params = new URLSearchParams(address);
+  params.set("maker", "b");
+  setSearch(`?${params}`);
+  await settle();
+  await settle();
+  expect(api.pages.mock.calls.map(([, page]) => page)).toEqual([1]);
+  expect(address).toBe("?maker=b&$snapshot");
 });
 
 it("a table of rows the app has asks nobody", async () => {

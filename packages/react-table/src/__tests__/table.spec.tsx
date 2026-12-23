@@ -3,6 +3,7 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  AsFilters,
   AsTable,
   AsTableRoot,
   createDefaultCellTypes,
@@ -130,6 +131,7 @@ describe("what a table renders again", () => {
       return (
         <AsTableRoot table={table}>
           <Search />
+          <AsFilters />
           <button type="button" className="again" onClick={() => again((n) => n + 1)} />
           <AsTable select="multi" renderSelectCell={select} />
         </AsTableRoot>
@@ -159,6 +161,19 @@ describe("what a table renders again", () => {
     press(container.querySelector("tbody")!, "ArrowDown");
     await settle();
     expect(taken().toSorted()).toEqual(["p3", "p4"]);
+  });
+
+  it("no row for a letter typed into a filter field", async () => {
+    const { container, taken, table } = await counted();
+    table().set({ filterFields: ["price"] });
+    await settle();
+    taken();
+    const field = container.querySelector<HTMLInputElement>(".as-filter-field-search")!;
+    field.focus();
+    input(field, "1");
+    await settle();
+    expect(field.value).toBe("1");
+    expect(taken()).toEqual([]);
   });
 
   it("no row for a letter typed into the search, nor for a render of the page around", async () => {
