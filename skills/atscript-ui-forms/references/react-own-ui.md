@@ -97,7 +97,8 @@ import {
 import { ContactCard } from "./contact-card.as";
 
 function TextField({ field }: { field: FormFieldDef<string> }) {
-  const { value, onChange, onBlur, label, required, error, inputId, errorId } = useAsField(field);
+  const { value, onChange, type, autocomplete, onBlur, label, required, error, inputId, errorId } =
+    useAsField(field);
   return (
     <p>
       <label htmlFor={inputId}>
@@ -105,7 +106,9 @@ function TextField({ field }: { field: FormFieldDef<string> }) {
         {required && " *"}
       </label>
       <input
-        {...useAsTextInput(value, onChange).inputProps}
+        {...useAsTextInput(value, onChange, { type, autocomplete }).inputProps}
+        type={type}
+        autoComplete={autocomplete}
         id={inputId}
         onBlur={onBlur}
         aria-invalid={!!error}

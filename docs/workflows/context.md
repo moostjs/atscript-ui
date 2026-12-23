@@ -82,6 +82,7 @@ Decorate the **form type** (not the field) with one or more
 export interface MfaPincodeForm {
     @meta.label 'Verification Code'
     @ui.form.placeholder '000000'
+    @ui.form.autocomplete 'one-time-code'
     @meta.required 'Code is required'
     @expect.minLength 6, '6 digits expected'
     @expect.maxLength 6, '6 digits expected'

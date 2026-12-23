@@ -17,7 +17,7 @@ export function SlugInput(props: AsComponentProps<string>) {
   return (
     <AsFieldShell {...props}>
       <input
-        {...useAsTextInput(props.value, props.onChange).inputProps}
+        {...useAsTextInput(props.value, props.onChange, props).inputProps}
         id={props.inputId}
         onBlur={props.onBlur}
         placeholder={props.placeholder}
@@ -73,9 +73,15 @@ A control of one kind of value names it: `AsComponentProps<number>`. The value m
 
 ### Text inputs
 
-`<input value={value ?? ""} onChange={…}>` works. `useAsTextInput(value, onChange)` has these two as its `inputProps`, and
-also keeps the text of an input method (Chinese, Japanese, Korean) whole: the value changes once, when a word is
-composed. For numbers, amounts and dates that are read and written as the user's language does, take
+For a text, a password or a one-time code, spread the `inputProps` of `useAsTextInput(value, onChange, props)`:
+
+- The text of an input method (Chinese, Japanese, Korean) stays whole: the value changes once, when a word is composed.
+- A password or a one-time code stays out of the HTML of the page. React writes the `value` of an input into its
+  attribute, where a tool that records the page finds it. The hook knows such a field by the `type` and the `autocomplete` of `props`.
+
+`inputProps` has a `ref`. For one of your own, call both.
+
+A plain `<input value={value ?? ""} onChange={…}>` works for any other text. For numbers, amounts and dates that are read and written as the user's language does, take
 [`useAsNumberInput`, `useAsDecimal` and `useAsDate`](/api/react-form#inputs).
 
 ## A control of several elements

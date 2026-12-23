@@ -117,12 +117,15 @@ function Finish() {
 }
 
 function TextField({ field }: { field: FormFieldDef }) {
-  const { value, onChange, onBlur, label, error, inputId, errorId } = useAsField<string>(field);
+  const { value, onChange, type, autocomplete, onBlur, label, error, inputId, errorId } =
+    useAsField<string>(field);
   return (
     <p>
       <label htmlFor={inputId}>{label}</label>{" "}
       <input
-        {...useAsTextInput(value, onChange).inputProps}
+        {...useAsTextInput(value, onChange, { type, autocomplete }).inputProps}
+        type={type}
+        autoComplete={autocomplete}
         id={inputId}
         onBlur={onBlur}
         aria-invalid={!!error}

@@ -80,6 +80,7 @@ export type { TResolveFieldPropOptions } from "@atscript/ui-core/form";
 export {
   useAsTextInput,
   type AsTextInputProps,
+  type UseAsTextInputOptions,
   type UseAsTextInputReturn,
 } from "./use-as-text-input";
 export {
