@@ -24,7 +24,7 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo.
 pnpm add @atscript/moost-ui-presets
 ```
 
-Peer requirements: `moost`, `@moostjs/event-http`, `@atscript/db`, `@atscript/moost-db`, `@atscript/ui-table`.
+Peer requirements: `moost`, `@moostjs/event-http`, `@atscript/core`, `@atscript/typescript`, `@atscript/db`, `@atscript/moost-db`, `@atscript/ui-table`, `@uniqu/core`.
 
 ## License
 

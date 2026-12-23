@@ -30,7 +30,7 @@ The workflow engine catches `StepRetriableError` (thrown by `requireInput()`) na
 pnpm add @atscript/moost-wf
 ```
 
-Peer requirements: `moost`, `@moostjs/event-wf`, `@wooksjs/event-core`, `@wooksjs/event-wf`, `@atscript/core`, `@atscript/typescript`.
+Peer requirements: `moost`, `@moostjs/event-wf`, `@wooksjs/event-core`, `@wooksjs/event-wf`, `@atscript/core`, `@atscript/typescript`; `@atscript/db` for the store in a database table alone.
 
 ## Entry points
 

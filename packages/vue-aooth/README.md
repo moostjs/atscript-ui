@@ -24,7 +24,7 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo.
 pnpm add @atscript/vue-aooth
 ```
 
-Peer requirements: `vue@^3`, `@atscript/vue-form`, `@atscript/ui-fns`, `@atscript/ui-styles`.
+Peer requirements: `vue@^3`, `@atscript/vue-form` with its own peers; `qrcode` for `AsQrCode` alone. The styles come from `@atscript/ui-styles`.
 
 ## Why a separate package
 

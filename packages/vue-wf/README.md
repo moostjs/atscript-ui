@@ -25,7 +25,7 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo.
 pnpm add @atscript/vue-wf
 ```
 
-Peer requirements: `vue@^3`, `@atscript/vue-form`, `@atscript/typescript`.
+Peer requirements: `vue@^3`, `@atscript/vue-form` with its own peers, `@atscript/typescript`.
 
 ## License
 

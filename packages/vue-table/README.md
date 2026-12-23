@@ -25,7 +25,7 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. Buil
 pnpm add @atscript/vue-table
 ```
 
-Peer requirements: `vue@^3`, `reka-ui@^2`, `@tanstack/vue-virtual@^3`, `@vueuse/core`, `@atscript/db-client`.
+Peer requirements: `vue@^3`, `reka-ui@^2`, `@tanstack/vue-virtual@^3`, `@vueuse/core`, `@atscript/vue-form` with its own peers, `@atscript/db-client`, `@uniqu/core`.
 
 ## License
 
