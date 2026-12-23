@@ -24,7 +24,7 @@ import { refuseFrozen, sayWhenEdited, useKnowsEdits, useSaysWhenNew } from "./de
 import { useAsUnitTexts } from "./use-as-locale";
 import { storeOf, type AsNestedSectionsStore } from "./sections-store";
 import type { OrUndefined } from "../or-undefined";
-import { useSame } from "./same";
+import { isEdited, remember, useSame } from "./same";
 import { useLatest } from "./use-latest";
 import { useLive, useTracked } from "./use-tracked";
 
@@ -124,11 +124,11 @@ function makeFormDef<T extends TAtscriptAnnotatedType>(
           def: createFormDef(type, defOptions),
           formData: reactive({ value: deepClone(initial) }),
         } as unknown as AsFormDefOf<T>);
-  let loaded = initial;
+  let loaded = remember(initial);
   function load(next: typeof initial) {
     // One with the same content is no other data: `data: { … }` makes one at every render.
-    if (next === loaded || deepEqual(next, loaded)) return;
-    loaded = next;
+    if (next === loaded || (deepEqual(next, loaded) && !isEdited(loaded))) return;
+    loaded = remember(next);
     if (next === undefined) return;
     form.formData.value = deepClone(next);
     sayWhenEdited(form.formData);

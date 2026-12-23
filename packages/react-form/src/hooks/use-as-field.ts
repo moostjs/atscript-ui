@@ -30,7 +30,7 @@ import {
   type FormContextValue,
 } from "./context";
 import { useAsUnitTexts } from "./use-as-locale";
-import { useSame } from "./same";
+import { useSameField } from "./same";
 import { useFieldUnit, type Model } from "./use-live-field";
 import { useTracked, useUnit } from "./use-tracked";
 
@@ -81,7 +81,7 @@ export function useAsField<V = unknown>(
   given: FormFieldDef<V> | FormFieldDef,
   options: UseAsFieldOptions = {},
 ): UseAsFieldReturn<V> {
-  const field = useSame(givenField(given, "useAsField"));
+  const field = useSameField(givenField(given, "useAsField"));
   const { error, onRemove, canRemove, removeLabel, arrayIndex, followValue } = options;
   const context = useFormContext("useAsField");
   const position = useAsPosition();

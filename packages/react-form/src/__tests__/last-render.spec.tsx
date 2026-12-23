@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { expect, it } from "vitest";
 import {
   AsForm,
+  AsFormRoot,
   useAsForm,
   useAsFormDef,
   useAsFormState,
@@ -67,5 +70,70 @@ it("a value inside the form follows each edit in place, also in a new object", a
     input(container.querySelector<HTMLInputElement>("input[name=name]")!, text);
     await settle();
     expect(container.querySelector("output")!.textContent!.split(`"${text}"`)).toHaveLength(3);
+  }
+});
+
+it("an object that was edited, and then copied, is another one: context, errors, data", async () => {
+  const given = {
+    formContext: { rights: { edit: false }, name: "Ada" },
+    errors: {} as Record<string, string>,
+    data: { members: [{ name: "Ada", shift: "day", phones: ["1"] }] },
+  };
+  let set!: (next: typeof given) => void;
+  function Page() {
+    const [{ data, ...options }, setState] = useState(given);
+    useEffect(() => {
+      set = (next) => flushSync(() => setState(next));
+    }, []);
+    const { def, formData } = useAsFormDef(TeamForm, { data: data as never });
+    const form = useAsForm({ def, formData, ...options }) as AsFormHandle;
+    const said = useAsFormState(
+      (state) => JSON.stringify([state.formContext, state.errors, state.data]),
+      form,
+    );
+    return <AsFormRoot form={form} children={<output>{said}</output>} />;
+  }
+  const { container } = await render(<Page />);
+  const said = () => JSON.parse(container.querySelector("output")!.textContent!);
+  given.formContext.name = "Bob";
+  given.formContext.rights.edit = true;
+  given.errors.members = "No";
+  given.data.members = [];
+  set({
+    formContext: { ...given.formContext },
+    errors: { ...given.errors },
+    data: { ...given.data },
+  });
+  await settle();
+  expect(said()).toEqual([
+    { rights: { edit: true }, name: "Bob" },
+    { members: "No" },
+    { members: [] },
+  ]);
+});
+
+it("a store in the context that is edited in place shows with the next render, and that ends", async () => {
+  const store = { count: 0 };
+  let renders = 0;
+  let again!: (times: number) => void;
+  function Page() {
+    renders++;
+    const [, setTimes] = useState(0);
+    useEffect(() => {
+      again = (times) => flushSync(() => setTimes(times));
+    }, []);
+    const { def, formData } = useAsFormDef(TeamForm);
+    const form = useAsForm({ def, formData, formContext: { store } }) as AsFormHandle;
+    const said = useAsFormState((state) => ({ context: state.formContext }), form);
+    return <AsFormRoot form={form} children={<output>{JSON.stringify(said)}</output>} />;
+  }
+  const { container } = await render(<Page />);
+  for (const times of [1, 2, 3]) {
+    renders = 0;
+    store.count = times;
+    again(times);
+    await settle();
+    expect(container.querySelector("output")!.textContent).toContain(`"count":${times}`);
+    expect(renders).toBeLessThan(4);
   }
 });

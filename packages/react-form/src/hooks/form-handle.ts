@@ -17,7 +17,7 @@ import {
   type TAsHiddenError,
 } from "@atscript/ui-core/form";
 import { DEV } from "@atscript/ui";
-import { keptParts } from "./same";
+import { keptParts, remember } from "./same";
 import {
   computed,
   plainOf,
@@ -257,7 +257,7 @@ export function createFormHandle<TFormData, TFormContext>(
       return plainOf(value);
     },
     get errors() {
-      return form.errors.value;
+      return remember(form.errors.value);
     },
     get formError() {
       return form.formError.value;

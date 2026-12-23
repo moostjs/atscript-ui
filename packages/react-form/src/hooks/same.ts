@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from "react";
+import type { FormFieldDef } from "@atscript/ui";
 import { computed } from "@atscript/ui-core/reactivity";
 
 // An object written in a component is a new one at every render, also when it says what the last
@@ -6,8 +7,13 @@ import { computed } from "@atscript/ui-core/reactivity";
 // for each of its own renders. So one that says the same is the same one: where it goes in
 // (`useSame`), and where a result comes out (`sameParts`, in `useTracked`).
 //
-// That takes values that are replaced, never edited in place: an object that was edited is still the
-// same one. The data of a form is, so it comes out as copies alone (`plainOf`).
+// That takes values that are replaced, never edited in place. The data of a form is edited, so it
+// comes out as copies alone (`plainOf`). And an app may edit its object before it copies it:
+// `columns.push(price); setColumns([...columns])`. Then the copy says what the last one says by now,
+// not what it said, so we remember that of what an app passes in (`remember`).
+//
+// A function says the same as itself alone. One that comes with a kept value may read more than that
+// value says: this has to be compared too (`says` of `useView`), or the function is another one.
 
 type Compare = (a: unknown, b: unknown) => boolean;
 
@@ -48,7 +54,45 @@ function isPlain(value: unknown): value is Record<string, unknown> {
 
 /** `next`, or `before` when that says the same: for a computed, which gets what it said before. */
 export const keep = <T>(before: T | undefined, next: T, same: Compare = saysSame): T =>
-  before !== undefined && same(before, next) ? before : next;
+  before !== undefined && same(before, next) && !isEdited(before) ? before : next;
+
+/** What was in the lists and objects of a value of the app when it came in. */
+const cameWith = new WeakMap<object, Map<object, object>>();
+/** So many of them, those further inside last: an app may pass in all it has (`formContext`). */
+const MAX_REMEMBERED = 1000;
+
+/** For a value of the app that is kept: {@link isEdited} finds out when the app edits it. */
+export function remember<T>(value: T): T {
+  if (!isData(value) || cameWith.has(value)) return value;
+  const inside = new Map<object, object>();
+  cameWith.set(value, inside);
+  // A `Set` goes on with what is added on the way.
+  const open = new Set<unknown>([value]);
+  for (const one of open) {
+    if (!isData(one)) continue;
+    if (inside.size === MAX_REMEMBERED) break;
+    inside.set(one, Array.isArray(one) ? [...one] : { ...one });
+    for (const part of Object.values(one)) if (typeof part === "object") open.add(part);
+  }
+  return value;
+}
+
+/** Whether something in `value` is not what it was when the app passed it in. */
+export function isEdited(value: unknown): boolean {
+  for (const [one, before] of cameWith.get(value as object) ?? []) {
+    if (!sameEntries(before, one, Object.is)) return true;
+  }
+  return false;
+}
+
+/** Another object of the same content, for one that has to stay as it is whatever the app does. */
+export function copyOf<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(copyOf) as T;
+  if (!isPlain(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, part]) => [key, copyOf(part)])) as T;
+}
+
+const isData = (value: unknown): value is object => Array.isArray(value) || isPlain(value);
 
 /**
  * `source` with each property read by itself: one that is the same as before changes nothing for
@@ -67,10 +111,18 @@ export function keptParts<T extends object>(source: T, same?: Compare): T {
  * `value`, or that of the last render on the page while it says the same ({@link saysSame}):
  * `columns={[…]}` is another array at every render.
  */
-export function useSame<T>(value: T): T {
+export const useSame = <T>(value: T): T => useKept(value, remember);
+
+/** {@link useSame} for the definition of a field, which no app edits. */
+export const useSameField = <T extends FormFieldDef>(field: T): T => useKept(field);
+
+function useKept<T>(value: T, onShown?: (value: T) => void): T {
   const [last] = useState(() => createLast(value));
   const kept = last.or(value);
-  useLayoutEffect(() => last.set(kept));
+  useLayoutEffect(() => {
+    last.set(kept);
+    onShown?.(kept);
+  });
   return kept;
 }
 
