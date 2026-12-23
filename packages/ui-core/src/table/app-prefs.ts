@@ -152,7 +152,7 @@ export function createAppPrefs(opts: AppPrefsOptions): AppPrefs {
       }
       error.value = err;
       // eslint-disable-next-line no-console
-      console.warn("[vue-table] useAppPrefs load failed:", err);
+      console.warn("[atscript-ui] useAppPrefs load failed:", err);
     } finally {
       loading.value = false;
     }
@@ -368,7 +368,7 @@ export function sharedAppPrefs(opts: AppPrefsOptions): AppPrefs {
   } else if (shared.cache !== cache) {
     // eslint-disable-next-line no-console
     console.warn(
-      `[vue-table] useAppPrefs("${opts.app}", "${opts.url}"): cache=${cache} ignored — first caller registered cache=${shared.cache}.`,
+      `[atscript-ui] useAppPrefs("${opts.app}", "${opts.url}"): cache=${cache} ignored — first caller registered cache=${shared.cache}.`,
     );
   }
   const own = shared;

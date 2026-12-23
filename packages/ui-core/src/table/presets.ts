@@ -151,7 +151,7 @@ export interface Presets extends Unit {
 export function createPresets(opts: UsePresetsOptions & { app: string }, texts: UiTexts): Presets {
   const { app } = opts;
   if (!opts.tableKey) {
-    throw new Error("[vue-table] usePresets: `tableKey` is required");
+    throw new Error("[atscript-ui] usePresets: `tableKey` is required");
   }
   // Session cache: browser only, and only once the app binds the viewer
   // (`setMetaCacheIdentity`) — otherwise a sign-out / sign-in in the same tab
@@ -355,7 +355,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
       }
       error.value = err;
       // eslint-disable-next-line no-console
-      console.warn("[vue-table] usePresets load failed:", err);
+      console.warn("[atscript-ui] usePresets load failed:", err);
     } finally {
       loading.value = false;
     }
@@ -378,14 +378,14 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
 
   async function savePreset(snapshot: PresetSnapshot): Promise<void> {
     const id = activePresetId.value;
-    if (!id) throw new Error("[vue-table] usePresets.savePreset: no active preset");
+    if (!id) throw new Error("[atscript-ui] usePresets.savePreset: no active preset");
     if (isSystemPresetId(id)) {
-      throw new Error("[vue-table] usePresets.savePreset: system presets cannot be overwritten");
+      throw new Error("[atscript-ui] usePresets.savePreset: system presets cannot be overwritten");
     }
     const row = presetsById.value.get(id);
     const label = row?.label ?? (row?.data as { label?: string } | null)?.label ?? "";
     if (!label) {
-      throw new Error("[vue-table] usePresets.savePreset: existing preset has no label");
+      throw new Error("[atscript-ui] usePresets.savePreset: existing preset has no label");
     }
     await client().savePreset(id, label, snapshot);
     await maybeReloadAfterMutation();
@@ -404,7 +404,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
 
   async function renamePreset(id: string, label: string): Promise<void> {
     if (isSystemPresetId(id)) {
-      throw new Error("[vue-table] usePresets.renamePreset: system presets cannot be renamed");
+      throw new Error("[atscript-ui] usePresets.renamePreset: system presets cannot be renamed");
     }
     await client().renamePreset(id, label);
     await maybeReloadAfterMutation();
@@ -412,7 +412,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
 
   async function deletePreset(id: string): Promise<void> {
     if (isSystemPresetId(id)) {
-      throw new Error("[vue-table] usePresets.deletePreset: system presets cannot be deleted");
+      throw new Error("[atscript-ui] usePresets.deletePreset: system presets cannot be deleted");
     }
     await client().deletePreset(id);
     if (activePresetId.value === id) {
@@ -424,7 +424,7 @@ export function createPresets(opts: UsePresetsOptions & { app: string }, texts: 
 
   async function togglePublic(id: string): Promise<void> {
     if (isSystemPresetId(id)) {
-      throw new Error("[vue-table] usePresets.togglePublic: system presets are not public");
+      throw new Error("[atscript-ui] usePresets.togglePublic: system presets are not public");
     }
     const row = presetsById.value.get(id);
     if (!row) return;

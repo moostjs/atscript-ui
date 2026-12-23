@@ -471,7 +471,7 @@ export function warnUnsupportedFilter(issue: UnsupportedFilter): void {
   if (!DEV) return;
   const why = issue.reason === "syntax" ? "It does not parse" : "Field filters cannot express it";
   console.warn(
-    `[vue-table] URL filter left out (${issue.reason}): ${issue.raw ?? JSON.stringify(issue.expr)}. ` +
+    `[atscript-ui] URL filter left out (${issue.reason}): ${issue.raw ?? JSON.stringify(issue.expr)}. ` +
       `${why}, so the table shows more rows than the URL described.`,
   );
 }
@@ -484,7 +484,7 @@ export function warnFieldsDropped(report: DroppedFieldsReport): void {
   if (!DEV) return;
   const from = report.presetId ? `${report.source} "${report.presetId}"` : report.source;
   console.warn(
-    `[vue-table] Left out fields this table cannot use (${from}): ${report.fields.join(", ")}.`,
+    `[atscript-ui] Left out fields this table cannot use (${from}): ${report.fields.join(", ")}.`,
   );
 }
 
@@ -856,7 +856,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       if (!warnedStripped.has(key)) {
         warnedStripped.add(key);
         console.warn(
-          `[vue-table] Query leaves out fields this table cannot use: ${model.stripped.join(", ")}.`,
+          `[atscript-ui] Query leaves out fields this table cannot use: ${model.stripped.join(", ")}.`,
         );
       }
     }
