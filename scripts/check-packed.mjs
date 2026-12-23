@@ -120,7 +120,7 @@ async function install(folder) {
   return names;
 }
 
-/** The entries of the packages with code or types, and the conditions of each. */
+/** The entries of the packages with code, types or styles, and the conditions of each. */
 function entriesOf(names) {
   return names.flatMap((name) => {
     const dir = join(app, "node_modules", name);
@@ -131,8 +131,9 @@ function entriesOf(names) {
       for (const file of filesOf(entry)) {
         expect(existsSync(join(dir, file)), `${name}: "${key}" names ${file}, which is missing`);
       }
-      if (typeof entry === "string" || !entry.import) return [];
-      return { name: name + key.slice(1), isReact: name.includes("/react-"), dir, entry };
+      if (key === "./package.json") return [];
+      const isCss = filesOf(entry).some((file) => file.endsWith(".css"));
+      return { name: name + key.slice(1), isReact: name.includes("/react-"), isCss, dir, entry };
     });
   });
 }
@@ -147,7 +148,9 @@ async function checkRunTime(entries) {
       expect(code.startsWith('"use client"'), `${name}: no "use client" in ${file}`);
     }
   }
-  const list = entries.map(({ name, entry }) => ({ name, hasCjs: !!entry.require }));
+  const list = entries
+    .filter(({ isCss }) => !isCss)
+    .map(({ name, entry }) => ({ name, hasCjs: !!entry.require }));
   writeFileSync(
     join(app, "entries.mjs"),
     `import { createRequire } from "node:module";
@@ -179,12 +182,14 @@ process.exit(0);
 /** Every entry in a program of its own kind of importer; a namespace of type \`any\` is an error. */
 async function checkTypes(entries, moduleResolution, extension) {
   const isCjs = extension === "cts";
-  const used = entries.filter(({ entry }) => !isCjs || entry.require);
-  const lines = used.flatMap(({ name }, i) => [
+  const code = entries.filter(({ entry, isCss }) => !isCss && (!isCjs || entry.require));
+  const styles = entries.filter(({ isCss }) => isCss);
+  const lines = code.flatMap(({ name }, i) => [
     isCjs ? `import m${i} = require("${name}");` : `import * as m${i} from "${name}";`,
     `export const a${i}: 0 extends 1 & typeof m${i} ? true : false = false;`,
   ]);
   const name = `types-${moduleResolution}-${extension}`;
+  lines.push(...styles.map((entry) => `import "${entry.name}";`));
   writeFileSync(join(app, `${name}.${extension}`), lines.join("\n"));
   const module = moduleResolution === "bundler" ? "preserve" : moduleResolution;
   const tsconfig = `${name}.json`;
@@ -201,6 +206,8 @@ function writeTsconfig(file, compilerOptions, files) {
     noEmit: true,
     skipLibCheck: true,
     allowSyntheticDefaultImports: true,
+    // On by default since TypeScript 6: an import for its effect, as of styles, needs types too.
+    noUncheckedSideEffectImports: true,
   };
   const content = { compilerOptions: { ...common, ...compilerOptions }, ...files };
   writeFileSync(join(app, file), JSON.stringify(content, null, 2));

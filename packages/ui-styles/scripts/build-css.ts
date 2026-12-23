@@ -61,6 +61,10 @@ const targets: Array<[string, string[]]> = [
 
 const results = await Promise.all(targets.map(([n, c]) => build(n, c)));
 
+// The types of all of them: TypeScript 6 and later report an import without any. CommonJS, as
+// both kinds of modules may import that.
+await fs.writeFile(path.join(outDir, "css.d.cts"), "export {};\n");
+
 for (const r of results) {
   const rel = path.relative(path.resolve(here, ".."), r.target);
   process.stdout.write(

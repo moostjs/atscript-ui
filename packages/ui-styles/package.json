@@ -43,12 +43,30 @@
         "default": "./dist/index.cjs"
       }
     },
-    "./css": "./dist/css/all.css",
-    "./css/all": "./dist/css/all.css",
-    "./css/form": "./dist/css/form.css",
-    "./css/table": "./dist/css/table.css",
-    "./css/wf": "./dist/css/wf.css",
-    "./css/aooth": "./dist/css/aooth.css",
+    "./css": {
+      "types": "./dist/css/css.d.cts",
+      "default": "./dist/css/all.css"
+    },
+    "./css/all": {
+      "types": "./dist/css/css.d.cts",
+      "default": "./dist/css/all.css"
+    },
+    "./css/form": {
+      "types": "./dist/css/css.d.cts",
+      "default": "./dist/css/form.css"
+    },
+    "./css/table": {
+      "types": "./dist/css/css.d.cts",
+      "default": "./dist/css/table.css"
+    },
+    "./css/wf": {
+      "types": "./dist/css/css.d.cts",
+      "default": "./dist/css/wf.css"
+    },
+    "./css/aooth": {
+      "types": "./dist/css/css.d.cts",
+      "default": "./dist/css/aooth.css"
+    },
     "./vite": {
       "import": {
         "types": "./dist/vite.d.mts",
