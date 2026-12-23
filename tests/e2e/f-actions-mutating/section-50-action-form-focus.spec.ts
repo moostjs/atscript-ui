@@ -68,8 +68,8 @@ test("50.3 a form that comes later: its first field, or where the user has gone"
   await gotoTable(page, "users");
   await openForm(page, "Suspend", "alice");
   await expect(dialog).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(close).toBeFocused();
+  // Not by Tab: Safari does not stop at buttons.
+  await close.focus();
   arrive();
   await awaitActionFormReady(page);
   await expect(close).toBeFocused();
