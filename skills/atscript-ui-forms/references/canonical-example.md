@@ -51,6 +51,7 @@ export interface ServiceTicket {
 ```vue
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { deepClone } from "@atscript/ui";
 import { ClientError, VersionMismatchError, type Client } from "@atscript/db-client";
 import {
   AsForm,
@@ -61,6 +62,7 @@ import {
 import { ServiceTicket } from "../forms/ServiceTicket.as";
 import TicketPriority from "./TicketPriority.vue";
 
+// Mount with `:key="id"`: a form for each row.
 const props = defineProps<{ id: number; client: Client<typeof ServiceTicket> }>();
 
 // One custom control; everything else keeps its default renderer.
@@ -88,24 +90,34 @@ async function load(): Promise<void> {
 }
 watch(() => props.id, load, { immediate: true });
 
+let saving = false; // one save at a time; the user may type on meanwhile
 async function onSubmit(): Promise<void> {
-  const patch = asForm.value!.getPatch(); // minimal diff + `$cas`
+  if (saving) return;
+  const form = asForm.value!;
+  const patch = form.getPatch(); // minimal diff + `$cas`
   if (Object.keys(patch).length === 0) {
     notice.value = "No changes"; // nothing changed ⇒ NO request at all
     return;
   }
   serverErrors.value = {};
   notice.value = "";
+  const sent = deepClone(formData); // the container, as this request sends it
+  saving = true;
   try {
     // getPatch() is a runtime diff — cast at the typed client boundary.
     await props.client.update({ id: props.id, ...patch } as never);
-    // The write returns no new version: re-read and fold in (a plain rebase()
-    // keeps the old version → the next save is a 409).
+    // What was sent is the baseline: whatever was typed since is an unsaved
+    // edit, also a value typed back to the one from before the save.
+    form.rebase(sent);
+    // The write returns no new version: re-read and fold in, else the next save
+    // is a 409.
     const fresh = await props.client.one({ id: props.id });
-    if (fresh) asForm.value!.rebaseOnto({ value: fresh }); // clean, new version
+    if (fresh) form.rebaseOnto({ value: fresh });
     notice.value = "Saved";
   } catch (e) {
     await onSubmitFailed(e);
+  } finally {
+    saving = false;
   }
 }
 
@@ -191,14 +203,14 @@ function pick(next: string): void {
 
 ## Invariants
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                          |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `createAsFormDef(type)` → `{ def, formData }`; `formData` is `{ value: domainData }` (what `:form-data` expects). `@submit` / `@action` / `@change` emit the **unwrapped** domain data, typed as the model (`TAsFormValue<typeof formData>`), so `save(p: Product)` binds as `@submit="save"`. Navigation fields the form leaves out (`@db.rel.*` without `@ui.form.*`) are absent from the `submit` payload. |
-| 2   | Fill the container whenever you like: replacing `formData.value` on a CLEAN form re-baselines the tracker onto the new value, so a form mounted before the row lands is not born dirty. A DIRTY swap keeps the old baseline — call `rebase()` (drop the edits) or `rebaseOnto()` (keep them) yourself.                                                                                                        |
-| 3   | An unchanged submit yields `getPatch() === {}` — and an empty patch carries **no `$cas`**. Return before calling the client: send nothing.                                                                                                                                                                                                                                                                    |
-| 4   | A changed submit sends only the diff plus `$cas: { version }`; the `@db.column.version` column is never sent as a normal field. After the write, re-read the row and `rebaseOnto({ value: fresh })`: the form is clean (the next submit sends nothing) and the next `$cas` carries the version the save wrote; `rebase()` would keep the old one → 409 on the next save.                                      |
-| 5   | `VersionMismatchError` (409) → reload + `rebaseOnto({ value: fresh }, { conflict: 'ours' })`: local edits survive, `conflicts` lists diverged paths, and the retry lifts the FRESH `$cas` automatically.                                                                                                                                                                                                      |
-| 6   | `ClientError.errors` is `{ path, message, details? }[]`. Map to `Record<path, message>` for `:errors`; a pathless entry goes under `__form` (the banner). External errors auto-dismiss on edit.                                                                                                                                                                                                               |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `createAsFormDef(type)` → `{ def, formData }`; `formData` is `{ value: domainData }` (what `:form-data` expects). `@submit` / `@action` / `@change` emit the **unwrapped** domain data, typed as the model (`TAsFormValue<typeof formData>`), so `save(p: Product)` binds as `@submit="save"`. Navigation fields the form leaves out (`@db.rel.*` without `@ui.form.*`) are absent from the `submit` payload.                                                                                                                 |
+| 2   | Fill the container whenever you like: replacing `formData.value` on a CLEAN form re-baselines the tracker onto the new value, so a form mounted before the row lands is not born dirty. A DIRTY swap keeps the old baseline — call `rebase()` (drop the edits) or `rebaseOnto()` (keep them) yourself.                                                                                                                                                                                                                        |
+| 3   | An unchanged submit yields `getPatch() === {}` — and an empty patch carries **no `$cas`**. Return before calling the client: send nothing.                                                                                                                                                                                                                                                                                                                                                                                    |
+| 4   | A changed submit sends only the diff plus `$cas: { version }`; the `@db.column.version` column is never sent as a normal field. After the write, `rebase(sent)`, then re-read the row and `rebaseOnto({ value: fresh })`: the form is clean (the next submit sends nothing) and the next `$cas` carries the version the save wrote. In this order: text typed during the save stays an unsaved edit, also when it equals the value from before the save. A submit during a save is ignored; the form is still dirty after it. |
+| 5   | `VersionMismatchError` (409) → reload + `rebaseOnto({ value: fresh }, { conflict: 'ours' })`: local edits survive, `conflicts` lists diverged paths, and the retry lifts the FRESH `$cas` automatically.                                                                                                                                                                                                                                                                                                                      |
+| 6   | `ClientError.errors` is `{ path, message, details? }[]`. Map to `Record<path, message>` for `:errors`; a pathless entry goes under `__form` (the banner). External errors auto-dismiss on edit.                                                                                                                                                                                                                                                                                                                               |
 
 ## See also
 

@@ -62,7 +62,7 @@ that baseline.
 The baseline is a frozen, proxy-free snapshot. The form keeps editing the
 live container; the tracker never mutates the baseline, so the diff stays
 accurate no matter how much the user changes. Re-baseline after a
-successful save with [`rebase()`](#after-a-successful-save-rebase).
+successful save with [`rebase(sent)`](#after-a-successful-save-rebase).
 :::
 
 ### Filling the container after mount
@@ -309,12 +309,13 @@ their rail.
 ## End to end
 
 A complete edit page: load a row, enable tracking, gate a Save button on
-`isDirty` in the footer slot, build the patch on save, and re-baseline so
-the form goes clean again — all without a remount.
+`isDirty` in the footer slot, build the patch on save, and re-baseline to what
+was sent, so the form goes clean again — all without a remount.
 
 ```vue
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { deepClone } from "@atscript/ui";
 import {
   AsForm,
   createDefaultTypes,
@@ -338,18 +339,26 @@ async function load() {
 }
 watch(() => props.id, load, { immediate: true });
 
+const saving = ref(false);
 async function onSave() {
-  const patch = asForm.value!.getPatch();
+  const form = asForm.value!;
+  const patch = form.getPatch();
   if (Object.keys(patch).length === 0) return; // nothing to do
-  await table.updateOne({ id: props.id, ...patch });
-  asForm.value!.rebase(); // form is clean again — no remount
+  const sent = deepClone(formData);
+  saving.value = true;
+  try {
+    await table.updateOne({ id: props.id, ...patch });
+    form.rebase(sent); // clean again; what was typed during the save stays an edit
+  } finally {
+    saving.value = false;
+  }
 }
 </script>
 
 <template>
   <AsForm ref="asForm" :def="def" :form-data="formData" :types="types" track-changes hide-submit>
     <template #form.footer="{ isDirty }">
-      <button type="button" :disabled="!isDirty" @click="onSave">Save</button>
+      <button type="button" :disabled="!isDirty || saving" @click="onSave">Save</button>
     </template>
   </AsForm>
 </template>
@@ -357,7 +366,9 @@ async function onSave() {
 
 `hide-submit` suppresses the built-in Submit button so the footer owns the
 save affordance. The Save button is dead until the user changes something,
-and goes dead again the instant they revert their edits.
+and goes dead again the instant they revert their edits. A type with a version
+column also folds in the stored row — see
+[After a successful save](#after-a-successful-save-rebase).
 
 Every `<AsForm>` slot receives the tracking surface — `#form.footer`,
 `#form.header`, `#form.before`, `#form.after`. Reach for whichever slot
@@ -415,6 +426,7 @@ asForm.value.changes; // readonly FormFieldChange[]
 asForm.value.getPatch(opts?); // @atscript/db patch
 asForm.value.getChanges(); // FormFieldChange[]
 asForm.value.isDirtyPath(path); // did one field change? → boolean
+asForm.value.rebase(sent); // re-baseline to a copy of the data, made when the save began
 asForm.value.rebase(); // re-baseline to current data
 asForm.value.rebaseOnto(upstream, opts?); // fold in fresh server data → { conflicts, reapplied }
 ```
@@ -425,15 +437,72 @@ so a generic parent can call them unconditionally without a feature check.
 
 ### After a successful save — `rebase()` {#after-a-successful-save-rebase}
 
-After the server confirms the write, call `rebase()` to make the current
-data the new baseline. The form becomes clean (`isDirty === false`)
-without a remount, and the next edit diffs against the just-saved state.
+After the server confirms the write, `rebase()` moves the baseline without a
+remount, and the next edit diffs against the saved state. Which baseline is
+right depends on whether the user can type during the save.
 
-On a versioned form (an integer version column or a version token), the
-write returns no new version, so `rebase()` keeps the loaded one and a second
-save without a reload is answered as a version mismatch (409). Re-read the
-saved row and fold it in with
-[`rebaseOnto(fresh)`](#folding-in-fresh-server-data-rebaseonto) instead.
+**The form stays open.** Copy the form's data when the save begins, and pass
+the copy to `rebase()` once it is stored:
+
+```ts
+import { deepClone } from "@atscript/ui";
+
+let saving = false;
+
+async function save() {
+  if (saving) return; // one save at a time
+  const form = asForm.value!;
+  const patch = form.getPatch();
+  if (Object.keys(patch).length === 0) return;
+  const sent = deepClone(formData); // the container, as this request sends it
+  saving = true;
+  try {
+    await table.updateOne({ id: props.id, ...patch });
+    form.rebase(sent); // what was sent is the baseline
+    const fresh = await table.one(props.id);
+    form.rebaseOnto({ value: fresh }); // the new version, and what the server set
+  } finally {
+    saving = false;
+  }
+}
+```
+
+- `rebase(sent)` leaves the form's data alone. Whatever was typed since the
+  copy was made is an unsaved edit: newer text, a row added or removed, and
+  also a value typed back to what it was _before_ the save. The next
+  `getPatch()` sends it.
+- [`rebaseOnto()`](#folding-in-fresh-server-data-rebaseonto) then brings in the
+  stored row. A versioned form (an integer version column or a version token)
+  needs it: the write returns no new version, so without it the baseline keeps
+  the old one, and the next save is answered as a version mismatch (409). On any
+  form it brings in the fields the server sets, and text as the server
+  normalized it. Without a version and such fields, `rebase(sent)` is enough.
+- Keep the order. `rebaseOnto()` tells the user's edits by comparing with the
+  baseline: without `rebase(sent)` before it, a value typed back to the old
+  baseline counts as untouched and is replaced by the saved one.
+- A save that fails calls neither. All edits stay, and the next patch has them.
+- One save at a time: a second patch is made against the baseline from before
+  the first save, so a value typed back to that would be missing from it, while
+  the server has the first save's. Disable your Save button until the answer;
+  what was typed meanwhile keeps the form dirty for the next save.
+- The answer belongs to the record that was sent. Where the page can move to
+  another record meanwhile, give each record its own form (`:key="id"`).
+
+Copy the container `formData`, not the data `@submit` hands you: that is
+[normalized](/forms/validation#normalized-before-validation) and lacks the
+fields the server owns, while the baseline is compared with the form's own data.
+Anything but a `{ value }` container of the form's data — the bare row, the
+answer of a request — makes the current data the baseline, as without an
+argument, and in development the console says so. So write
+`.then(() => form.rebase())`, not `.then(form.rebase)`, which passes the answer
+on. As an event handler (`rebase` without a call) it needs no wrapper.
+
+**Nothing can be typed during the save.** With `:loading="saving"`, which locks
+the form until the answer, or when there is no request to wait for, call
+`rebase()` without an argument: the current data is what was saved. On a form
+that stays open, what was typed meanwhile would count as saved and never be
+sent. A version, and what the server sets, still come from `rebaseOnto()` with
+the stored row, after it.
 
 `reset()` re-baselines too, but with the form's fields **emptied**, not
 back to the loaded row (see
@@ -493,15 +562,17 @@ user never touched adopt the server's new values, and the user's own edits
 survive — all in a single reactive write, no remount.
 
 ```ts
-const fresh = await table.one(props.id); // wrapped { value: domainData }
-const { conflicts } = asForm.value.rebaseOnto(fresh, { conflict: "ours" });
+const fresh = await table.one(props.id);
+const { conflicts } = asForm.value.rebaseOnto({ value: fresh }, { conflict: "ours" });
 if (conflicts.length) {
   notify("Some fields changed on the server", "Kept your edits to: " + conflicts.join(", "));
 }
 ```
 
 `upstream` is the **wrapped** container — the same `{ value: domainData }`
-shape you bind to `:form-data`. The call returns
+shape you bind to `:form-data`. With a bare row, or with no row in the container
+(`null`, because it was not found), nothing changes, and in development the
+console says so. The call returns
 `{ conflicts, reapplied }`: `conflicts` is the list of paths edited on both
 sides to _different_ values, and `reapplied` is the surviving local diff
 (exactly what `getChanges()` reports after the rebase).
@@ -532,7 +603,13 @@ Either way you get the full conflict list back, so a "kept your edits"
 - **Keyed arrays merge whole-array.** If both sides touch the same array,
   it's one whole-array conflict resolved by `opts.conflict` — there's no
   per-element 3-way merge. (Nested objects are leaf-grained: a local leaf
-  edit and an upstream sibling-leaf change both survive.)
+  edit and an upstream sibling-leaf change both survive.) So when the server
+  fills in something of the rows it stored, such as a key of its own, and the
+  user edited the array during the save, `'ours'` keeps the user's array
+  without it; `conflicts` names the array.
+- **After your own save, [`rebase(sent)`](#after-a-successful-save-rebase) comes
+  first.** The merge compares with the baseline, which has to be what the
+  server has stored.
 - **Tracking off is a no-op.** With no `track-changes`, `rebaseOnto()`
   returns `{ conflicts: [], reapplied: [] }` and does nothing — mirroring
   `rebase()` / `getPatch()`. To discard-and-adopt on a non-tracking form,

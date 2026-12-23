@@ -3,6 +3,7 @@ import {
   buildFormRebase,
   collectDirtyPaths,
   deepClone,
+  DEV,
   getByPath,
   setByPath,
   unionVariantChanged,
@@ -87,11 +88,27 @@ export interface AsFormPatchHandle {
    * membership matches `isPathDirty` exactly (locked by an invariant test).
    */
   isDirtyPath: (path: string) => boolean;
-  /**
-   * Re-baseline to the current data. Call after a successful save so the form
-   * becomes clean again WITHOUT a remount. No-op when tracking is inactive.
-   */
-  rebase: () => void;
+  /** Re-baseline after a successful save, without a remount. No-op when tracking is inactive. */
+  rebase: {
+    /**
+     * Makes the current data the baseline, so the form is clean again: for a save during which
+     * nothing could be typed, as anything typed meanwhile would count as saved. It can be an
+     * event handler as it is; the event is ignored.
+     */
+    (): void;
+    /**
+     * Makes `snapshot` the baseline: a copy of the form's data container `{ value }`, made when
+     * the save began (`deepClone(formData)`). The form's data stays as it is, and what the user
+     * changed since is an edit, also one back to the value before the save. When the server has
+     * more to tell (a new version, fields of its own), {@link rebaseOnto} the row read after the
+     * save next.
+     *
+     * A copy of the form's own data, not what the submit hands over: that is normalized and lacks
+     * the fields the server owns. With anything but such a container the current data becomes the
+     * baseline, as without an argument, and development reports it.
+     */
+    (snapshot: { value?: unknown }): void;
+  };
   /**
    * 3-way rebase onto a fresh upstream snapshot. Sets the baseline to
    * `upstream` and rewrites the live form to `upstream` + the local diff
@@ -103,7 +120,8 @@ export interface AsFormPatchHandle {
    *   by `opts.conflict` (`'ours'` default keeps local, `'theirs'` takes
    *   upstream).
    *
-   * `upstream` is the WRAPPED form-data container (`{ value }`). The live form
+   * `upstream` is the WRAPPED form-data container (`{ value }`); a bare row, or
+   * `{ value }` without a row, changes nothing and is reported in development. The live form
    * data is rewritten in a SINGLE mutation (the bound `:form-data` container
    * identity is preserved, so the consumer's ref stays the same object). After
    * the write the baseline becomes a deep clone of `upstream`, so a subsequent
@@ -132,7 +150,7 @@ export interface AsFormPatch extends Unit {
  *   `formData.value = row` on a form seeded with `createAsFormDef` defaults; a
  *   DIRTY swap keeps the old baseline and still needs an explicit rebase,
  * - re-baselines on `reset()` (the form's own reset path calls `rebase()`),
- * - exposes `rebase()` so a consumer can re-baseline after a successful save,
+ * - exposes `rebase(snapshot?)` so a consumer can re-baseline after a successful save,
  * - hands `useAsForm` a clone of the baseline for `revert()` (`cloneBaseline`,
  *   `undefined` before real data has arrived) next to the public `handle`.
  *
@@ -326,7 +344,23 @@ export function createAsFormPatch(
     return dirtyPaths.value.has(path);
   }
 
-  function rebase(): void {
+  function rebase(snapshot?: unknown): void {
+    const data = getData();
+    if (snapshot !== undefined && !isEvent(snapshot) && data.value !== undefined) {
+      if (isContainerFor(snapshot, data, def())) {
+        baseline = deepClone(snapshot, toRaw);
+        baselineRev.value++;
+        return;
+      }
+      if (DEV) {
+        console.error(
+          "[atscript-ui] rebase() got something that is no copy of the form's data container " +
+            "`{ value }`, and took the current data as saved, with anything typed during the save. " +
+            "Pass a copy made when the save began, `rebase(deepClone(formData))`, or nothing: " +
+            "`.then(() => form.rebase())`, not `.then(form.rebase)`.",
+        );
+      }
+    }
     capture();
   }
 
@@ -348,6 +382,16 @@ export function createAsFormPatch(
     upstream: Record<string, unknown>,
     opts?: FormRebaseOptions,
   ): RebaseOntoResult {
+    if (!isContainerFor(upstream, getData(), def())) {
+      if (DEV) {
+        console.error(
+          "[atscript-ui] rebaseOnto() got something that is no container `{ value }` of this " +
+            "form's data, and did nothing, as it would have emptied the form. Pass the row in its " +
+            "container: `rebaseOnto({ value: row })`.",
+        );
+      }
+      return { conflicts: [], reapplied: getChanges() };
+    }
     // De-proxy the upstream container so the merge + baseline are proxy-free.
     const u = deepClone(upstream, toRaw) as Record<string, unknown>;
 
@@ -436,6 +480,36 @@ function trackDeep(value: unknown, seen: Set<unknown> = new Set()): void {
 
 function isPlainObjectLike(value: object): boolean {
   return Object.prototype.toString.call(value) === "[object Object]";
+}
+
+/** An event of the DOM or of a framework: `rebase` as a click handler. */
+function isEvent(value: unknown): boolean {
+  return typeof (value as { preventDefault?: unknown } | null)?.preventDefault === "function";
+}
+
+/**
+ * Whether `value` can be a container `{ value }` of this form's data, and not a bare row or
+ * the answer of a request. `data` is the form's own container.
+ */
+function isContainerFor(
+  value: unknown,
+  data: Record<string, unknown>,
+  def: FormDef,
+): value is Record<string, unknown> {
+  // An own key: what the prototype has (a ref's `value`), a clone would lack.
+  if (typeof value !== "object" || value === null || !Object.keys(value).includes("value")) {
+    return false;
+  }
+  const held = (value as Record<string, unknown>).value;
+  const type = def.type.type;
+  if (type.kind !== "object") return type.kind !== "array" || Array.isArray(held);
+  // No row at all is the content of a form without data only.
+  if (held === undefined || held === null) return (data.value ?? null) === null;
+  if (typeof held !== "object" || Array.isArray(held)) return false;
+  const keys = Object.keys(held);
+  return (
+    keys.length === 0 || type.propsPatterns.length > 0 || keys.some((key) => type.props.has(key))
+  );
 }
 
 /** The wrapped container with its domain value de-proxied. */
