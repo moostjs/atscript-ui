@@ -103,6 +103,35 @@ function SubmitButton() {
   `onError` gets all of them, and `useAsFormState().formError` is the form's own.
 - To loop over the fields, use `<AsIterator def={def} />`, or `def.fields` with `<AsField key={field.path} …>`.
 
+### In a grid of your own
+
+A field brings the class of its width along: the full row, or what `@ui.form.grid.colSpan` says. As a direct
+child of your own CSS grid it would take the whole row there, so give each field an element of yours:
+
+```tsx fragment
+<div className="names">
+  <div>
+    <AsField field={fieldOf(def, "firstName")} />
+  </div>
+  <div>
+    <AsField field={fieldOf(def, "lastName")} />
+  </div>
+</div>
+```
+
+To place the fields by their annotations instead, take our grid: `<div className="as-form-grid">` with the
+fields as its children.
+
+A nested object placed with `<AsField>` shows its title and its fields, without the section that `<AsForm>` puts
+around them. For the sections, say that your markup stands for the form's own level:
+
+```tsx fragment
+<AsFieldScope levels={1}>
+  <AsField field={fieldOf(def, "address")} />
+  <AsField field={fieldOf(def, "phones")} />
+</AsFieldScope>
+```
+
 ### One form, one place
 
 A handle of `useAsForm` belongs to one `<AsForm>` or `<AsFormRoot>`, which has to be on the page: a form that is

@@ -75,7 +75,10 @@ export function Products() {
       onError={(error) => setMessage(error.message)}
     >
       <AsTableActions />
-      <AsFilters />
+      {/* AsFilters has no element of its own: the one around it sets row and gap. */}
+      <div className="filters">
+        <AsFilters />
+      </div>
       {message && <p role="alert">{message}</p>}
       <AsTable cells={cells} select="multi" rowActionsColumn="last" />
       <Pages />
@@ -204,4 +207,4 @@ The input form of an action takes `formTypes` / `formComponents` of `<AsTableRoo
 
 ## See also
 
-https://ui.atscript.dev/api/react-table, https://ui.atscript.dev/tables/own-ui-react.
+A server to copy: https://ui.atscript.dev/guide/server. Docs: https://ui.atscript.dev/api/react-table, https://ui.atscript.dev/tables/own-ui-react.

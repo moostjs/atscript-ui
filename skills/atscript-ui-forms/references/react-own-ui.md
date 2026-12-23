@@ -73,6 +73,12 @@ function SubmitButton() {
 }
 ```
 
+| In your own CSS grid                                                                                              | Do                                                                             |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| A field keeps its width class (full row, or `@ui.form.grid.colSpan`), so as a direct child it takes the whole row | An element of yours around each: `<div><AsField …/></div>`                     |
+| The widths of the annotations are what you want                                                                   | `<div className="as-form-grid">` as the parent, `<AsField>` as direct children |
+| `<AsField>` of a nested object shows title + fields, no section around it (in `<AsForm>` it has one)              | `<AsFieldScope levels={1}>` around the fields                                  |
+
 ## Only your markup
 
 ```tsx
