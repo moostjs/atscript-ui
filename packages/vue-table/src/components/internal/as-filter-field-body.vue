@@ -129,7 +129,9 @@ function onF4(event: KeyboardEvent) {
 }
 
 function onBackspace(event: KeyboardEvent) {
-  removeLast(event.ctrlKey || event.metaKey);
+  const all = event.ctrlKey || event.metaKey;
+  // Held down to delete the typed words, it leaves the chips.
+  if (!(all && event.repeat)) removeLast(all);
 }
 </script>
 

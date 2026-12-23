@@ -88,3 +88,13 @@ it("two options are picked after one search in them, and Enter takes the marked 
   await click(2);
   expect(picked()).toEqual(["k10", "k11"]);
 });
+
+it("Ctrl or Cmd with Backspace takes all chips, but not while it is held down", async () => {
+  const { input, press, click, picked } = await openField(status);
+  await click(0);
+  await click(1);
+  await input.trigger("keydown", { key: "Backspace", metaKey: true, repeat: true });
+  expect(picked()).toEqual(["k0", "k1"]);
+  await press("Backspace", { metaKey: true });
+  expect(picked()).toEqual([]);
+});
