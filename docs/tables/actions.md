@@ -108,12 +108,12 @@ and answers with `state.acceptActionForm(input)` /
 
 ## Selection
 
-`state.selectedRows` is a `ShallowRef<unknown[]>` — the primary
-keys (or composite-PK objects) of selected rows. The selection
+`state.selectedRows` is a `ShallowRef<unknown[]>` — the selected rows, or
+what `:row-value-fn` returns for them. The selection
 mode is set on `<AsTable :select="...">`:
 
 - `"none"` (default) — no checkboxes; row clicks fire the default action.
-- `"single"` — radio-style: row clicks replace the selection with that row's PK.
+- `"single"` — radio-style: row clicks replace the selection with that row.
 - `"multi"` — checkbox column; clicks toggle selection.
 
 ```vue

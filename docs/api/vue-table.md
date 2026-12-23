@@ -1166,7 +1166,7 @@ const AS_PRESETS_APP: InjectionKey<string>;
 function injectPresetsApp(override?: string): string;
 ```
 
-`AS_PRESETS_APP` lets a parent component declare the active "app" id (multi-app deployments). `injectPresetsApp(override)` returns the override when provided, else falls back to the injected value or `'default'`.
+`AS_PRESETS_APP` lets a parent component declare the active "app" id (multi-app deployments). `injectPresetsApp(override)` returns the override when provided, else the injected value, and throws without either.
 
 ## Factories
 

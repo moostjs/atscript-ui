@@ -15,7 +15,7 @@ contract is identical — only the chrome and the fetch strategy differ.
 | -------------------------- | --------------------------------------------------- | ---------------------------------------------------------- |
 | Row count it scales to     | hundreds to low thousands per page                  | tens of thousands or unbounded                             |
 | Visible rows               | the whole page is in the DOM                        | only the viewport window (+ overscan)                      |
-| Fetch unit                 | one page at a time                                  | block-aligned slices of `:limit` rows                      |
+| Fetch unit                 | one page at a time                                  | blocks of `:block-size` rows                               |
 | Pagination control         | external (you pair `state.pagination`)              | none — scroll is the controller                            |
 | Best for                   | CRUD admin, value-help, lists you act on row-by-row | logs, ledgers, analytics drilldowns, infinite-scroll feels |
 | Mounts the loading overlay | yes (`loading`)                                     | yes (`loading`) + per-row skeleton (`windowLoading`)       |
@@ -63,12 +63,20 @@ page-relative into `results`. See
 [Actions & Selection](/tables/actions#row-level-default-action).
 
 ::: details Build your own pagination
-A `TablePagination.vue` that wraps Reka UI's `PaginationRoot` +
-page-size selector is a one-pager:
-
 ```vue
-const currentPage = computed({ get: () => state.pagination.value.page, set: (page) => {
-state.pagination.value = { ...state.pagination.value, page }; }, });
+<script setup lang="ts">
+import { computed } from "vue";
+import { useTableContext } from "@atscript/vue-table";
+
+const { state } = useTableContext();
+
+const page = computed({
+  get: () => state.pagination.value.page,
+  set: (next) => {
+    state.pagination.value = { ...state.pagination.value, page: next };
+  },
+});
+</script>
 ```
 
 Use any pagination component; you only need to write to
@@ -97,46 +105,7 @@ Same root, different renderer. A windowed table view typically looks
 like this:
 
 ```vue
-<script setup lang="ts">
-import { AsTableRoot, AsTable, createDefaultCellTypes } from "@atscript/vue-table";
-import TableToolbar from "../../components/TableToolbar.vue";
-import TableFilterBar from "../../components/TableFilterBar.vue";
-
-const types = createDefaultCellTypes();
-</script>
-
-<template>
-  <div class="table-page">
-    <AsTableRoot
-      url="/db/tables/products"
-      :types="types"
-      :limit="5000"
-      v-slot="{ tableDef, loadedCount, totalCount }"
-    >
-      <TableToolbar
-        title="Virtual Scroll — 5,000 Products"
-        :table-def="tableDef"
-        :loaded-count="loadedCount"
-        :total-count="totalCount"
-      />
-      <div class="table-page-filters">
-        <TableFilterBar />
-      </div>
-      <div class="table-page-body">
-        <AsTable sticky-header :virtual-row-height="36" :virtual-overscan="10" />
-      </div>
-    </AsTableRoot>
-  </div>
-</template>
-```
-
-Notice the example uses `<AsTable>` with `:virtual-row-height` set —
-that's the `<AsTable>` path doing TanStack-Vue-Virtual rendering when a
-row height is provided. For the dedicated windowed renderer with
-block-aligned scroll-driven fetches, use `<AsWindowTable>`:
-
-```vue
-<AsTableRoot url="/db/tables/big_logs" :limit="200" :block-size="200">
+<AsTableRoot url="/db/tables/big_logs" :block-size="200">
   <AsWindowTable :row-height="32" :min-rows="20" />
 </AsTableRoot>
 ```
@@ -148,7 +117,7 @@ changes (after a debounce — `dragReleaseDebounceMs`, default 300ms),
 the state computes the set of block-aligned slices needed to cover the
 visible range and calls `state.loadRange(skip, limit)`:
 
-- Blocks are aligned to multiples of `blockSize` (default `:limit`).
+- Blocks are aligned to multiples of `blockSize` (default 100).
 - Rows land in `state.windowCache: Map<absIdx, row>`.
 - Block fetches in flight populate `state.windowLoading` — the per-row
   skeleton uses this for placeholder rendering.
@@ -202,8 +171,8 @@ its height) leaves no band and gets no extra row.
 
 | Prop                        | Default | Purpose                                                                                    |
 | --------------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `:limit`                    | 25      | Default page size + block size for `loadRange`.                                            |
-| `:block-size`               | 100     | Override the page-alignment unit independently of `:limit`.                                |
+| `:limit`                    | 25      | Default page size. No meaning for a windowed table.                                        |
+| `:block-size`               | 100     | Rows per request.                                                                          |
 | `:drag-release-debounce-ms` | 300     | How long the viewport watcher waits after the user stops scrolling before issuing fetches. |
 
 ## State changes that invalidate

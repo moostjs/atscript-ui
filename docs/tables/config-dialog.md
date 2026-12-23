@@ -13,12 +13,9 @@ write.
 ## Opening it
 
 The dialog is mounted once by `<AsTableRoot>`. It binds its `open`
-state to `state.configDialogOpen`. Three triggers ship out of the
-box:
+state to `state.configDialogOpen`. Open it from a button of
+yours:
 
-- The toolbar **Settings** button in `<AsTableActions>`.
-- Each column header's dropdown menu (`<AsColumnMenu>`) — opens the
-  dialog directly on the matching tab.
 - Programmatic: `state.showConfigDialog(tab?)` from any composable
   with access to `useTableContext()`.
 

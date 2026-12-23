@@ -268,8 +268,6 @@ skips take the later valid instant, repeated ones the earlier; days that are
 - The conditions panel's **Quick** row writes relative conditions —
   `temporalShortcuts()`: Today, Yesterday, Last 7 days (`bw today-6…today`),
   Last 30 days, This week, Last week, This month, Last month, This year.
-  `dateShortcuts()`, which writes absolute dates, is deprecated in favour of
-  `temporalShortcuts()`.
 - Chips word a condition for the column: an exact shortcut shows its name
   ("Last 7 days"), anything else an operator and a date in the table's zone and
   locale ("on Oct 5, 2026", "Oct 1 – Oct 5, 2026", "after Oct 5, 2026, 14:30").

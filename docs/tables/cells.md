@@ -80,7 +80,7 @@ dispatched by the same three rules. It has no server field behind it, so
 <AsTableRoot :display-columns="[{ key: 'margin', label: 'Margin' }]" url="/db/orders">
   <AsTable>
     <template #cell-margin="{ row }">
-      {{ format(Number(row.revenue) - Number(row.cost)) }}
+      <td>{{ format(Number(row.revenue) - Number(row.cost)) }}</td>
     </template>
   </AsTable>
 </AsTableRoot>

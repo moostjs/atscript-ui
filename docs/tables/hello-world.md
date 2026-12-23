@@ -138,7 +138,7 @@ slot. Key props:
 | Prop           | Purpose                                                                                                                                                                 |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `url`          | The data endpoint. moost-db serves `/meta` and `/q` (paged data) under the same path.                                                                                   |
-| `limit`        | Default page size. Also the block size for `<AsWindowTable>` fetches.                                                                                                   |
+| `limit`        | Default page size. `<AsWindowTable>` loads by `blockSize`.                                                                                                              |
 | `types`        | Cell-type → component dispatch map. Seed with `createDefaultCellTypes()`, override entries as you go.                                                                   |
 | `components`   | Named component overrides looked up via `@ui.table.component "name"`.                                                                                                   |
 | `controls`     | Skin-slot overrides — header cell, column menu, filter dialog, config dialog, etc. Pass only the entries you replace; every slot falls back to its built-in internally. |
