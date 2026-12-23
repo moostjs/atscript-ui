@@ -491,6 +491,22 @@ describe("createField", () => {
 
 // WHY: a server render caches no computed once something changed, so a value that is a new object
 // on every read looked edited at the start: an untouched field showed its error.
+// WHY: the fields of a removed row are there until the next render, and their errors opened the
+// sections around them.
+it("a field in a row that left its array is not judged", async () => {
+  const path = ref("lines.0.size");
+  const { error, field, formState } = setupFormField({
+    path: () => path.value,
+    rules: [() => "Required"],
+  });
+  field.model.value = "x";
+  await nextTick();
+  expect(error.value).toBe("Required");
+  path.value = "lines.-1.size";
+  expect(error.value).toBeUndefined();
+  expect(getRegistration(formState).callbacks.validate()).toBe(true);
+});
+
 it("on a server, a value that is a new object on every read is no edit", async () => {
   const form = createFormState({ texts: getUiTexts() });
   const data = ref<string[]>();

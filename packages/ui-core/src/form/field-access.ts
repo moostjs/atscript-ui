@@ -14,6 +14,9 @@ import type { FieldScope, FormHandle } from "./context";
 export const LEFT_ROW = "-1";
 const LEFT_ROW_RE = /(?:^|\.)-1(?:\.|$)/;
 
+/** Whether an absolute path is in a row that left its array. */
+export const isInLeftRow = (path: string): boolean => LEFT_ROW_RE.test(path);
+
 /** Paths, reads and writes of the fields at one position of a form. */
 export interface FieldAccess {
   /** The form-data container `{ value: domainData }`. */
@@ -54,7 +57,7 @@ export function createFieldAccess(form: FormHandle, scope: FieldScope): FieldAcc
     buildPath: (segment) => _joinPath(prefix.value, segment),
     getByPath: (path) => _getByPath(rootFormData(), path),
     setByPath(path, value) {
-      if (!LEFT_ROW_RE.test(path)) _setByPath(rootFormData(), path, value);
+      if (!isInLeftRow(path)) _setByPath(rootFormData(), path, value);
     },
     emptyValueOf(type, needsValue = false) {
       const resolver = createFormValueResolver(

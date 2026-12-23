@@ -138,3 +138,16 @@ test.describe("Section 5 (forms) — a dropdown from a dictionary", () => {
     await expect(preview(page)).not.toContainText('"colorLabel"');
   });
 });
+
+test("Clear on a closed section empties it and leaves it closed", async ({ page }) => {
+  await page.goto("/forms-demo/value-help");
+  await page.waitForLoadState("networkidle");
+  const section = page.getByTestId("value-help-lines-form").locator("details").first();
+  const summary = section.locator("> summary");
+  await summary.click();
+  await expect(section).not.toHaveAttribute("open");
+  await section.getByRole("button", { name: "Clear Order lines" }).click();
+  await expect(summary).toContainText("0 items");
+  await expect(section).not.toHaveAttribute("open");
+  await expect(summary).toBeFocused();
+});

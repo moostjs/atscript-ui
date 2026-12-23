@@ -8,6 +8,7 @@ import {
 } from "../reactivity";
 import { createWatcher } from "../units";
 import type { FieldScope, MaybeFormHandle } from "./context";
+import { isInLeftRow } from "./field-access";
 import { checkFormStarted, type TValidatedRegistration } from "./form-state";
 import type { TFormRule } from "./types";
 
@@ -130,7 +131,8 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
   });
 
   function validate(): string | undefined {
-    if (opts.rules?.length && !unref(hidden)) {
+    // The field of a removed row is there until the next render: it has no value to judge.
+    if (opts.rules?.length && !unref(hidden) && !isInLeftRow(opts.path())) {
       for (const rule of opts.rules) {
         const result = rule(
           model.value as TValue,
