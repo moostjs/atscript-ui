@@ -21,12 +21,17 @@ async function redirectTo(page: Page, target: string) {
   await page.getByRole("button", { name: /Run/i }).click();
 }
 
-test("a path: the router goes there, without a page load", async ({ page }) => {
-  await redirectTo(page, "/wf-demo");
-  await expect(page.getByRole("heading", { name: /Workflow variations/i })).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe("/wf-demo");
-  expect(await page.evaluate(() => "marked" in window)).toBe(true);
-});
+for (const [name, target] of [
+  ["a path", () => "/wf-demo"],
+  ["a full address of the app", (origin: string) => `${origin}/wf-demo`],
+] as const) {
+  test(`${name}: the router goes there, without a page load`, async ({ page, baseURL }) => {
+    await redirectTo(page, target(new URL(baseURL!).origin));
+    await expect(page.getByRole("heading", { name: /Workflow variations/i })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/wf-demo");
+    expect(await page.evaluate(() => "marked" in window)).toBe(true);
+  });
+}
 
 for (const target of ["http://sso.test/authorize?state=1", "//sso.test/authorize?state=1"]) {
   test(`another host: the browser loads ${target}`, async ({ page }) => {

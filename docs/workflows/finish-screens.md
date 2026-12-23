@@ -377,15 +377,16 @@ With Next.js it is `navigate={(url) => router.push(url)}`, with `useRouter` of
 
 | Target                                                                                    | What happens                                                       |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Of the page's own origin: `/home`, `?tab=2`                                               | `navigate` gets it, exactly as the server sent it                  |
+| A path: `/home`, `?tab=2`                                                                 | `navigate` gets it, exactly as the server sent it                  |
+| A full address of the page's own origin: `https://app.example/home?tab=2`                 | `navigate` gets the path: `/home?tab=2`                            |
 | Another origin (host, port or `http`/`https`): `https://idp.example/authorize`, `//cdn.…` | The browser loads it (`location.assign`). `navigate` is not called |
 | Another scheme: `mailto:`, `myapp://`                                                     | The same                                                           |
 | `javascript:`                                                                             | Refused, with an error in the console                              |
 
-So a sign-in with another site needs nothing in `navigate`. For a page of the
-app, let the server send a path (`/home`), not a full address: Vue Router and
-React Router read a full address as a path of the app, and find no page. They
-take the path from their own base (`base`, `basename`).
+So the server may send either form for a page of the app, and a sign-in with
+another site needs nothing in `navigate`. A router with a base (`base`,
+`basename`, `basePath`) adds it to every path it gets: send such an app the path
+without the base.
 
 Without `navigate`, or when it throws or rejects, the browser loads the target:
 the workflow is over by then, and the page has no form to go back to. The

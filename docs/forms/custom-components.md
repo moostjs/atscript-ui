@@ -128,6 +128,12 @@ Notes:
   label/description/error and, in the technical mode, the optional toggle —
   the shell reads `optionalMode` for that: given `optional` without it, it
   renders the business chrome.
+- For a password or a one-time code bind your input with `v-model`, not
+  `:value`: Vue copies `:value` into the `value` attribute, where a tool that
+  records the page finds it. In a server render `v-model` writes the attribute
+  too. The built-in input leaves both out of the HTML when the field's `type`
+  is `password`, or its `@ui.form.autocomplete` has `one-time-code`,
+  `current-password` or `new-password`.
 - When your component declares props besides the contract's (a `@ui.form.attr`
   or `@ui.form.fn.attr` it reads), pass the shell the contract's props only:
   Vue turns every other one into an attribute of the shell's root element,

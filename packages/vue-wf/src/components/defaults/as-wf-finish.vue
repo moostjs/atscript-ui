@@ -8,7 +8,7 @@ const props = defineProps<{
   payload: WfFinished | null;
   /**
    * Your router, for a redirect to a page of the same origin: gets the target
-   * as the server sent it. Any other target is loaded by the browser, and so is
+   * the server sent, of a full address its path. Any other target is loaded by the browser, and so is
    * one this fails for. Mirrors the `navigate` option on
    * `@atscript/db-client`'s `Client`.
    */

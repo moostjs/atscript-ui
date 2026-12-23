@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
-import { defineComponent, h, nextTick, ref } from "vue";
+import { createSSRApp, defineComponent, h, nextTick, ref } from "vue";
+import { renderToString } from "vue/server-renderer";
 import { provideAsLocale, type TAsComponentProps } from "@atscript/vue-form";
 import AsPasswordRules from "../components/as-password-rules.vue";
 import type { AsPasswordRulesPolicy } from "../types";
@@ -168,6 +169,14 @@ it("the password is nowhere in the page", async () => {
   await wrapper.setProps({ password: "hunter2-typed-on" } as object);
   expect(wrapper.element.outerHTML).not.toContain("hunter2-typed");
   expect(wrapper.element.getAttributeNames()).toEqual(["class"]);
+});
+
+it("the password is not in the HTML of a server render", async () => {
+  const policies = [{ rule: "(p) => p.length >= 8", description: "Minimum length 8" }];
+  const props = baseProps({ policies, password: "hunter2-loaded" });
+  const html = await renderToString(createSSRApp(AsPasswordRules, { ...props }));
+  expect(html).toContain("Minimum length 8");
+  expect(html).not.toContain("hunter2-loaded");
 });
 
 it("an attribute the field declares still goes to its root", () => {

@@ -8,6 +8,7 @@ import {
   type RefCallback,
 } from "react";
 import { DEV } from "@atscript/ui";
+import { isSecretInput } from "@atscript/ui-core/form";
 import { useLatest } from "./use-latest";
 
 type TextElement = HTMLInputElement | HTMLTextAreaElement;
@@ -86,10 +87,6 @@ export function useAsTextInput(
 const NOT_TOLD =
   "The text of a password input is in the HTML of the page until `useAsTextInput` knows what it " +
   "is for. Give it the props of the field: `useAsTextInput(value, onText, props)`.";
-
-const isSecretInput = (type?: string, autocomplete?: string | null) =>
-  type === "password" ||
-  /(^|\s)(one-time-code|current-password|new-password)(\s|$)/i.test(autocomplete ?? "");
 
 /** Writes a text into its input as a property: only that keeps it out of the HTML. */
 function createSecretInput(

@@ -148,6 +148,7 @@ export type {
   TFormRule,
   TFormState,
 } from "./form/types";
+export { isSecretInput } from "./form/secret-input";
 export { createUnionField, type UnionFieldProps, type UseAsUnionReturn } from "./form/union-field";
 export {
   createValueHelp,

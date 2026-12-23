@@ -42,3 +42,25 @@ export interface DerivedCheckForm {
     @db.onUpdate.now
     updatedAt: number
 }
+
+export interface SecretsForm {
+    @meta.label 'User'
+    user: string
+
+    @meta.label 'Password'
+    @ui.form.type 'password'
+    password: string
+
+    @meta.label 'Code'
+    @ui.form.autocomplete 'one-time-code'
+    code: string
+
+    @meta.label 'Number'
+    @ui.form.autocomplete 'one-time-code'
+    number: number
+
+    @meta.label 'Locked'
+    @meta.readonly
+    @ui.form.autocomplete 'webauthn current-password'
+    locked: string
+}
