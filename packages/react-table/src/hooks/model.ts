@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 import { computed, shallowRef, type Ref } from "@atscript/ui-core/reactivity";
-import { createEchoes } from "./echoes";
+import { createEchoes } from "@atscript/ui-core/table";
 import { useLatest } from "./use-latest";
 
 /**

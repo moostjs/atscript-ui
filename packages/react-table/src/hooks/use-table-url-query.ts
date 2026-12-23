@@ -2,13 +2,13 @@ import { useLayoutEffect, useState } from "react";
 import type { OrUndefined } from "@atscript/react-form/internal";
 import { useTracked } from "@atscript/react-form/reactivity";
 import {
+  createEchoes,
   createUrlQueryBridge,
+  ECHO_MS,
   type UseTableUrlQueryOptions as UrlQueryBridgeOptions,
 } from "@atscript/ui-core/table";
 import { computed, shallowRef } from "@atscript/ui-core/reactivity";
-import { parseSearch, stringifySearch, type UrlQueryRecord } from "@atscript/ui-table";
-import { createEchoes, ECHO_MS } from "./echoes";
-import { sameQuery } from "./same-query";
+import { parseSearch, sameSearch, stringifySearch, type UrlQueryRecord } from "@atscript/ui-table";
 import { useLatest } from "./use-latest";
 
 export interface UseTableUrlQueryOptions extends OrUndefined<UrlQueryBridgeOptions> {}
@@ -80,7 +80,7 @@ function createBridge(
   let seen = first;
   // What another table wrote meanwhile: what this one writes has to keep it.
   let written: { search: string; at: number } | undefined;
-  const echoes = createEchoes<string>(sameQuery);
+  const echoes = createEchoes(sameSearch);
   const query = computed(() => parseSearch(current.value));
   const self: OtherTable = {
     seen: () => seen,
@@ -127,7 +127,7 @@ function createBridge(
       if (echoes.isLate(next)) return;
       written = undefined;
       // The router may spell it its own way: the table keeps the one it knows.
-      if (!sameQuery(next, current.value)) current.value = next;
+      if (!sameSearch(next, current.value)) current.value = next;
     },
     join() {
       onThePage.add(self);

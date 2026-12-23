@@ -19,6 +19,7 @@ import { ref, shallowRef, watch, type Ref, type Unit } from "@atscript/ui-core/r
 import {
   arraysEqual,
   DEV,
+  sameUrlQuery,
   type ColumnWidthsMap,
   type FieldFilters,
   type RowActionsConfig,
@@ -36,7 +37,6 @@ import type { AsRow, AsTableErrorKind, AsTableHandle, AsTableState } from "./tab
 import { useCellLocaleRefs } from "./use-cell-locale";
 import { useLatest } from "./use-latest";
 import { usePresetsApp } from "./presets-app";
-import { sameQuery } from "./same-query";
 
 /**
  * The parts of a table an app can hold itself. **None is strictly controlled:** the table owns its
@@ -284,7 +284,7 @@ export function useTable(options: UseTableOptions): AsTableHandle {
     syncsUrl ? (options.urlQuery ?? "") : undefined,
     options.urlQuery ?? "",
     options.onUrlQueryChange,
-    sameQuery,
+    sameUrlQuery,
   );
 
   const [made] = useState(() => {

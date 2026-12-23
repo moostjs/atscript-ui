@@ -167,3 +167,27 @@ describe("a router that spells the address its own way", () => {
     expect(container.querySelector("output")!.textContent).toBe("none");
   });
 });
+
+it("goes from a plus to a space, which are two texts", async () => {
+  const api = server();
+  function Page() {
+    const address = useAddress();
+    const urlQuery = useTableUrlQuery({ search: address.search, replace: address.go });
+    return (
+      <AsTableRoot {...urlQuery} url={api.url} clientFactory={api.clientFactory}>
+        <Search id="search" />
+        <button type="button" onClick={() => address.go("?$search=a%2Bb")} />
+        <button type="button" onClick={() => address.go("?$search=a+b")} />
+      </AsTableRoot>
+    );
+  }
+  const { container } = await render(<Page />);
+  const [plus, space] = container.querySelectorAll("button");
+  const field = container.querySelector("input")!;
+  await click(plus);
+  await settle();
+  expect(field.value).toBe("a+b");
+  await click(space);
+  await settle();
+  expect(field.value).toBe("a b");
+});
