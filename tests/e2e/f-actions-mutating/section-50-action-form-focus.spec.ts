@@ -44,8 +44,8 @@ test("50.2 a picker as the first field stays closed, and a held Enter does nothi
   await expect(form).toBeVisible();
   await expect(page.locator(".as-ref-content")).toHaveCount(0);
   await expect(field).toBeFocused();
-  await page.keyboard.type("Ber");
-  await expect(page.locator(".as-ref-content .as-ref-item").first()).toContainText("Berlin");
+  await page.keyboard.type("munich");
+  await expect(page.locator(".as-ref-content .as-ref-item").first()).toContainText("Munich");
 });
 
 test("50.3 a form that comes later: its first field, or where the user has gone", async ({

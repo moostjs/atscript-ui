@@ -30,6 +30,10 @@ export interface ResendInviteInput {
     @ui.type 'textarea'
     @expect.maxLength 1000
     customMessage?: string
+
+    @meta.label 'Your password'
+    @ui.form.type 'password'
+    password?: string
 }
 
 @meta.label 'Cancel orders'

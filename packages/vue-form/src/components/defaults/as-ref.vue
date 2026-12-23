@@ -74,6 +74,7 @@ const { t } = useAsTexts();
         v-model:open="open"
         :disabled="disabled"
         ignore-filter
+        open-on-click
         class="as-ref-root"
       >
         <ComboboxAnchor class="as-ref-anchor" @keydown.capture="picker.onKeydown">
