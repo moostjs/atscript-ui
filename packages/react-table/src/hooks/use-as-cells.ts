@@ -9,7 +9,8 @@ import { AsTableCellValue } from "../components/defaults/as-table-cell-value";
 import { useMaybeTableContext, useRequiredContext } from "./context";
 import { createKeepSame } from "./keep-same";
 import { reactAttributes } from "./react-attributes";
-import { coreOf, type AsRow } from "./table-handle";
+import { coreOf } from "./table-handle";
+import type { AsRow } from "./table-types";
 
 const NO_MAPS: AsTableMaps = {};
 const NO_CONTROLS: AsTableControls = {};

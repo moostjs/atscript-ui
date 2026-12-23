@@ -23,7 +23,7 @@ import type { FilterExpr } from "@uniqu/core";
 import { useCoreState } from "./context";
 import { useView } from "./plain";
 import { useTableEnv } from "./table-env";
-import type { AsRow, AsTableHandle } from "./table-handle";
+import type { AsRow, AsTableHandle } from "./table-types";
 import { useElement } from "./use-element";
 import { useConditionFormat, type TableFilterDraft } from "./use-table-tools";
 

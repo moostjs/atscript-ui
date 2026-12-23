@@ -10,7 +10,7 @@ import type {
   TTableActionInfo,
 } from "@atscript/ui-table";
 import type { FilterExpr } from "@uniqu/core";
-import type { AsRow } from "../hooks/table-handle";
+import type { AsRow } from "../hooks/table-types";
 
 /** One cell, for a function of `cells`. */
 export interface AsCell<TRow = AsRow, TValue = unknown> {

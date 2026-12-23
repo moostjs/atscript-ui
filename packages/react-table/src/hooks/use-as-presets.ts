@@ -3,7 +3,7 @@ import { useUnit } from "@atscript/react-form/reactivity";
 import { createPresetManager, createPresetPicker } from "@atscript/ui-core/table";
 import { useCoreState } from "./context";
 import { useView } from "./plain";
-import type { AsTableHandle } from "./table-handle";
+import type { AsTableHandle } from "./table-types";
 
 /**
  * The presets of a table to choose from, and what saves the table as one. While `open` its keys

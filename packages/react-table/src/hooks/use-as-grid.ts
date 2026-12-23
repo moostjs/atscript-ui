@@ -64,7 +64,8 @@ import { createKeepSame } from "./keep-same";
 import { asCoreEvent, isInside, onlyInside } from "../events";
 import { useAhead, useRowsAround, type OwnRows, type RenderedRows } from "./own-rows";
 import { createRowKeys } from "./row-key";
-import { rowsOf, type AsRow, type AsTableCore, type AsTableHandle } from "./table-handle";
+import { rowsOf, type AsTableCore } from "./table-handle";
+import type { AsRow, AsTableHandle } from "./table-types";
 import { together } from "./use-table";
 
 interface AsDataAttributes {

@@ -14,12 +14,16 @@ export type {
   AsActionInvokeOptions,
   AsActionTriggerOptions,
   AsRow,
+  AsRowsPage,
   AsTableActionsHandle,
+  AsTableActionsState,
   AsTableErrorKind,
   AsTableHandle,
   AsTableModels,
+  AsTablePresetHandle,
+  AsTablePresetState,
   AsTableState,
-} from "./table-handle";
+} from "./table-types";
 
 // Its rows, header and columns
 export {

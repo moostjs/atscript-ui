@@ -14,7 +14,7 @@ import { tabOfKey, type ConfigTab } from "@atscript/ui-table";
 import { isInside } from "../events";
 import { useCoreState } from "./context";
 import { setModels, useView } from "./plain";
-import type { AsTableHandle } from "./table-handle";
+import type { AsTableHandle } from "./table-types";
 import { useElement } from "./use-element";
 
 export interface UseAsConfirmReturn {
@@ -86,6 +86,8 @@ export function useAsConfigDialog(table?: AsTableHandle) {
   return {
     ...draft,
     tab,
+    /** Paths of the app's own columns, which are sorted on the page and not by the server. */
+    localPaths: useTracked(state.localColumnPaths),
     setTab: (configTab: ConfigTab) => setModels(state, { configTab }),
   };
 }

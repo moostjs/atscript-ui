@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { useAsTableMaps, useTableState } from "../../hooks";
+import { useAsActionForm, useAsTableMaps, useTableState } from "../../hooks";
 import { AsConfirmDialog } from "../defaults/as-confirm-dialog";
 import type { AsTableControls } from "../types";
 import { lazyPart } from "./lazy-part";
@@ -38,7 +38,7 @@ export function TableDialogs({ onFailed }: TableDialogsProps) {
   const config = useTableState((state) => state.configDialogOpen);
   const hasPresets = useTableState((state) => state.preset.available);
   const preset = useTableState((state) => state.preset.dialogOpen);
-  const form = useTableState((state) => state.actionFormDisplay !== null);
+  const form = useAsActionForm().form !== null;
   const asksForInput = useTableState(({ tableDef }) =>
     [tableDef?.actions.table, tableDef?.actions.row, tableDef?.actions.rows].some((actions) =>
       actions?.some((action) => action.inputForm),

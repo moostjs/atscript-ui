@@ -52,11 +52,20 @@ export type FunctionsOf<T> = {
   ]: T[K];
 };
 
-/** A new object with the functions of `source`. */
-export function functionsOf<T extends object>(source: T): FunctionsOf<T> {
-  return Object.fromEntries(
-    Object.entries(source).filter(([key, value]) => key !== "start" && typeof value === "function"),
-  ) as FunctionsOf<T>;
+/** `more` with the properties of `source` that `names` has: each reads `source` when it is read. */
+export function pick<T extends object, K extends PropertyKey, M extends object>(
+  source: T,
+  names: Readonly<Record<K, true>>,
+  more: M,
+): Pick<T, K & keyof T> & M {
+  const target = { ...more };
+  for (const name of Object.keys(names)) {
+    Object.defineProperty(target, name, {
+      enumerable: true,
+      get: () => (source as Record<string, unknown>)[name],
+    });
+  }
+  return target as Pick<T, K & keyof T> & M;
 }
 
 /** Writes refs of an object of the core. */

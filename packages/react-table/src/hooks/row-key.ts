@@ -1,7 +1,7 @@
 import { extractIdentifier, identifierFieldsOf } from "@atscript/ui-table";
 import { stableValueKey } from "@atscript/ui";
 import type { ReactiveTableState } from "@atscript/ui-core/table";
-import type { AsRow } from "./table-handle";
+import type { AsRow } from "./table-types";
 
 interface Place {
   row: AsRow | undefined;

@@ -42,7 +42,7 @@ export function AsConfigDialog() {
 function Settings() {
   const { t } = useAsLocale();
   const draft = useAsConfigDialog();
-  const { tab, columns, filters, sorters, summary } = draft;
+  const { tab, columns, filters, sorters, summary, localPaths } = draft;
   const { fieldsSelector: Fields, sortersConfig: Sorters } = useAsControls({
     fieldsSelector: FieldsSelector,
     sortersConfig: SortersConfig,
@@ -50,7 +50,6 @@ function Settings() {
   const allColumns = useTableState((state) => state.allColumns);
   const sortableColumns = useTableState((state) => state.sortableColumns);
   const forceSorters = useTableState((state) => state.forceSorters);
-  const localPaths = useTableState((state) => state.localColumnPaths);
   const applied = useTableState((state) => state.filters);
   const [before, count, after] = textAround(t, summary.text, "count", {
     count: summary.count,

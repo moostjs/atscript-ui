@@ -32,16 +32,8 @@ import { useCore, useTableContext } from "./context";
 import { useModel } from "./model";
 import { reactEventOf, type AsTableEvent } from "../events";
 import { createOwnRows, useRenderedRows, useRowsAround, viewAhead } from "./own-rows";
-import {
-  coreOf,
-  createTableHandle,
-  rowsOf,
-  withRows,
-  type AsRow,
-  type AsTableErrorKind,
-  type AsTableHandle,
-  type AsTableState,
-} from "./table-handle";
+import { coreOf, createTableHandle, rowsOf, withRows } from "./table-handle";
+import type { AsRow, AsTableErrorKind, AsTableHandle, AsTableState } from "./table-types";
 import { useCellLocaleRefs } from "./use-cell-locale";
 import { useLatest } from "./use-latest";
 import { usePresetsApp } from "./presets-app";

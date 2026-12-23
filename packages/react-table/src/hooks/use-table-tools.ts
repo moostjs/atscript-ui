@@ -20,7 +20,8 @@ import { computed } from "@atscript/ui-core/reactivity";
 import { useCoreState, useMaybeTableContext } from "./context";
 import { asCoreEvent } from "../events";
 import { setModels, useView, type UnitView } from "./plain";
-import { coreOf, type AsRow, type AsTableHandle } from "./table-handle";
+import { coreOf } from "./table-handle";
+import type { AsRow, AsTableHandle } from "./table-types";
 import { useCellLocaleRefs } from "./use-cell-locale";
 import { useLatest } from "./use-latest";
 

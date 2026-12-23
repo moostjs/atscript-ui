@@ -16,7 +16,8 @@ import type { FilterExpr } from "@uniqu/core";
 import { useCoreState, useMaybeTableContext } from "./context";
 import { useView } from "./plain";
 import { useTableEnv } from "./table-env";
-import { coreOf, createTableHandle, type AsRow, type AsTableHandle } from "./table-handle";
+import { coreOf, createTableHandle } from "./table-handle";
+import type { AsRow, AsTableHandle } from "./table-types";
 import { modelOf } from "./use-as-dialogs";
 import { together } from "./use-table";
 

@@ -8,8 +8,8 @@ import {
   useAsTable,
   useAsTableHeader,
   useTable,
+  useTableContext,
   useTableSearch,
-  useTableState,
   useTableUrlQuery,
   type AsGrid,
   type AsHeaderCellView,
@@ -18,6 +18,8 @@ import {
   type AsTableRootProps,
   type UseTableOptions,
 } from "../index";
+import { useTracked } from "@atscript/react-form/reactivity";
+import { coreOf } from "../hooks/table-handle";
 import { click, input, press, render, settle } from "./helpers";
 import { products, server } from "./server";
 
@@ -148,6 +150,15 @@ it("a change is taken back with `table.set`, also inside of its `on…Change`", 
   expect(table.getState().sorters).toEqual([{ field: "name", direction: "asc" }]);
 });
 
+/** What the selection holds for a row. */
+function keyOf(table: AsTableHandle) {
+  table.clearSelection();
+  table.toggleRow({ id: "p1" }, 0, "single");
+  return table.getState().selectedRows[0];
+}
+const linkOf = (table: AsTableHandle) =>
+  table.actions.href({ name: "x", label: "X", level: "table", processor: "navigate", value: "/x" });
+
 it("`queryFn`, `rowValueFn` and `resolveHref` are those of the last render", async () => {
   const api = server();
   let table!: AsTableHandle;
@@ -173,8 +184,7 @@ it("`queryFn`, `rowValueFn` and `resolveHref` are those of the last render", asy
   table.query();
   await settle();
   expect(asked).toEqual(["a", "b"]);
-  expect(table.rowValueFn({ id: "p1" })).toBe("b/p1");
-  expect(table.resolveHref("/x")).toBe("/b/x");
+  expect([keyOf(table), linkOf(table)]).toEqual(["b/p1", "/b/x"]);
 });
 
 describe("in development the console says", () => {
@@ -271,8 +281,7 @@ describe("in development the console says", () => {
     await rerender(<Page resolveHref={(to) => `/b${to}`} />);
     expect(said()).toEqual([]);
     await rerender(<Page rowValueFn={(row) => row.id} />);
-    expect(table.resolveHref("/x")).toBe("/a/x");
-    expect(table.rowValueFn({ id: "p1" })).toEqual({ id: "p1" });
+    expect([keyOf(table), linkOf(table)]).toEqual([{ id: "p1" }, "/a/x"]);
     expect(said()).toEqual([
       expect.stringContaining("`rowValueFn` came after the table was made without one"),
       expect.stringContaining("`resolveHref` is gone, and the table goes on with its first one"),
@@ -366,7 +375,8 @@ it("a table that is mounted again asks for its first page once, in StrictMode to
   const api = server();
   let setShown!: (shown: boolean) => void;
   function State() {
-    return useTableState((state) => String(state.includeActions));
+    const { state } = coreOf(useTableContext());
+    return useTracked(() => String(state.includeActions.value));
   }
   function Page() {
     const [shown, set] = useState(true);

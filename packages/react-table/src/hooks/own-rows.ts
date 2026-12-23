@@ -3,7 +3,7 @@ import { writeShown } from "@atscript/react-form/reactivity";
 import type { LocalRows, LocalTable } from "@atscript/ui-core/table";
 import { computed, shallowRef, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
 import { arraysEqual } from "@atscript/ui-table";
-import type { AsRow, AsTableState } from "./table-handle";
+import type { AsRow, AsTableState } from "./table-types";
 
 // The rows of an app (`rows` of a table). A render shows its own: they are part of the handle it
 // has from `useTable`, and come down from `<AsTableRoot>` in a context. The table takes them over

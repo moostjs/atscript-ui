@@ -95,6 +95,7 @@ export type {
   RowSelectableVerdict,
   SelectAllState,
   SelectionResetEvent,
+  TableSelection,
 } from "@atscript/ui-core/table";
 export type {
   ActionGate,

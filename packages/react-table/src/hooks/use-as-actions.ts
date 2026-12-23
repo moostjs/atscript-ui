@@ -20,7 +20,7 @@ import { shallowRef } from "@atscript/ui-core/reactivity";
 import { useCoreState } from "./context";
 import { asCoreEvent, forReact, type AsTableEvent } from "../events";
 import { useView } from "./plain";
-import type { AsRow, AsTableHandle } from "./table-handle";
+import type { AsRow, AsTableHandle } from "./table-types";
 import { useLatest } from "./use-latest";
 
 /** What the buttons and the menu of a group of actions do. */

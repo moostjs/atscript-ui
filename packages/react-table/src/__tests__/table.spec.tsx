@@ -1,4 +1,4 @@
-import { StrictMode, useState } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +9,7 @@ import {
   createDefaultCellTypes,
   useTable,
   useTableSearch,
+  useTableContext,
   useTableState,
   type AsSelectCell,
   type AsTableHandle,
@@ -25,6 +26,11 @@ const complaints = () => {
 const texts = (root: ParentNode, row: number) =>
   [...root.querySelectorAll(`tbody tr:nth-child(${row}) td`)].map((td) => td.textContent);
 const types = createDefaultCellTypes();
+
+function Clear() {
+  const table = useTableContext();
+  return <button type="button" className="clear" onClick={table.resetFilters} />;
+}
 
 describe("a table", () => {
   it("asks for its metadata and its first page once, in StrictMode too", async () => {
@@ -60,7 +66,7 @@ describe("a table", () => {
         {(state) => (
           <>
             <output>{state.pagination.page}</output>
-            <button type="button" className="clear" onClick={state.resetFilters} />
+            <Clear />
             <AsTable />
           </>
         )}
@@ -127,7 +133,9 @@ describe("what a table renders again", () => {
     function Page() {
       const table = useTable({ url, clientFactory, limit: 10 });
       const [, again] = useState(0);
-      handle = table;
+      useEffect(() => {
+        handle = table;
+      });
       return (
         <AsTableRoot table={table}>
           <Search />
@@ -197,7 +205,9 @@ it("useTableState renders again only for what is selected", async () => {
   }
   function Page() {
     const table = useTable({ url, clientFactory });
-    handle = table;
+    useEffect(() => {
+      handle = table;
+    });
     return (
       <AsTableRoot table={table}>
         <Total />

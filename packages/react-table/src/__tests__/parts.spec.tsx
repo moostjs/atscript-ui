@@ -13,6 +13,7 @@ import {
   type AsTableRootProps,
   type UseTableOptions,
 } from "../index";
+import { coreOf } from "../hooks/table-handle";
 import { button, click, press, render, settle, type } from "./helpers";
 import { products, server } from "./server";
 
@@ -249,7 +250,7 @@ describe("actions", () => {
     await click(button(question, "Cancel"));
     await vi.waitFor(() => expect(document.querySelector("[role=alertdialog]")).toBeNull());
     expect(onAction).not.toHaveBeenCalled();
-    expect(table.getState().confirmDisplay).toBeNull();
+    expect(coreOf(table).state.confirmDisplay.value).toBeNull();
   });
 });
 

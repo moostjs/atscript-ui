@@ -16,7 +16,7 @@ import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
 import { asCoreEvent } from "../events";
 import { createRowKeys } from "./row-key";
-import type { AsTableHandle } from "./table-handle";
+import type { AsTableHandle } from "./table-types";
 import {
   createGrid,
   measured,

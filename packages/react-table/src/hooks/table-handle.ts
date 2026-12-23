@@ -1,137 +1,21 @@
 import type { ClientLike } from "@atscript/db-client";
-import type { OrUndefined } from "@atscript/react-form";
 import { DEV } from "@atscript/ui";
-import type { TTableActionInfo } from "@atscript/ui-table";
-import type {
-  ActionQueryTarget,
-  ActionResult,
-  ActionTriggerOpts,
-  InvokeOpts,
-  PresetSurface,
-  QueryErrorKind,
-  ReactiveTableState,
-  TableActionsState,
-} from "@atscript/ui-core/table";
+import type { ReactiveTableState } from "@atscript/ui-core/table";
 import type { Unit } from "@atscript/ui-core/reactivity";
-import { forReact, type AsTableEvent } from "../events";
+import { forReact } from "../events";
 import type { OwnRows, RenderedRows } from "./own-rows";
-import { functionsOf, plainView, setModels, type FunctionsOf, type Plain } from "./plain";
-
-/** A row of a table, as its source gives it. */
-export type AsRow = Record<string, unknown>;
-
-/**
- * What a table shows, as plain values, and the functions that read it (`cellText`, `isPkSelected`,
- * `dataAt`). Read it with `useTableState`; the children of `<AsTableRoot>` get it too.
- */
-export type AsTableState = Omit<
-  Plain<ReactiveTableState>,
-  "actions" | "preset" | "cellBindings"
-> & {
-  /** The table's actions, and which are running. */
-  readonly actions: Plain<TableActionsState>;
-  /** The table's presets. */
-  readonly preset: Plain<PresetSurface>;
-};
-
-/**
- * What `table.set` writes; `undefined` leaves a model as it is. The table does the rest itself: it
- * goes back to the first page, asks for the rows.
- */
-export interface AsTableModels extends OrUndefined<
-  Partial<
-    Pick<
-      { -readonly [K in keyof AsTableState]: AsTableState[K] },
-      | "filters"
-      | "residualFilters"
-      | "filterFields"
-      | "sorters"
-      | "columnNames"
-      | "columnWidths"
-      | "pagination"
-      | "searchTerm"
-      | "ignoreSortersWhenSearched"
-      | "selectedRows"
-      | "querySelection"
-      | "topIndex"
-      | "configDialogOpen"
-      | "configTab"
-    >
-  >
-> {}
-
-/** What an action is run on. Left out: what is selected. */
-export interface AsActionTriggerOptions extends OrUndefined<Omit<ActionTriggerOpts, "event">> {
-  /** The user's event, handed on to `onAction`. */
-  event?: AsTableEvent | undefined;
-}
-
-export interface AsActionInvokeOptions extends OrUndefined<Omit<InvokeOpts, "event">> {
-  /** The user's event, handed on to `onAction`. */
-  event?: AsTableEvent | undefined;
-}
-
-/** `actions` of a table's handle. */
-export interface AsTableActionsHandle {
-  /**
-   * Runs an action as our buttons do: it asks, shows the form of one with an input, follows a link.
-   * `undefined`: nothing ran.
-   */
-  trigger: (
-    action: TTableActionInfo,
-    options?: AsActionTriggerOptions,
-  ) => Promise<ActionResult | undefined>;
-  /** Runs an action without a question, on `pk`: a row's identifier, or an array of them. Never throws. */
-  invoke: (
-    action: TTableActionInfo,
-    pk?: Record<string, unknown> | Record<string, unknown>[],
-    options?: AsActionInvokeOptions,
-  ) => Promise<ActionResult>;
-  /** The link of an action for a row, else for what is selected; `undefined`: it has none. */
-  href: (
-    action: TTableActionInfo,
-    options?: Pick<AsActionTriggerOptions, "row" | "ids">,
-  ) => string | undefined;
-  /** How many rows a run on every row that matches would cover now; `undefined`: counting failed. */
-  countTarget: (
-    action: TTableActionInfo,
-    target: ActionQueryTarget,
-    event?: AsTableEvent,
-  ) => Promise<number | undefined>;
-}
-
-/**
- * A table, from `useTable`: what to do with it. The object is the same for the life of the
- * component that made it. Its functions are for events and effects: one called while rendering
- * says what is true then, and nothing renders again when that changes. What the table shows is
- * read with `useTableState`, which has the reading functions too.
- */
-export interface AsTableHandle extends Omit<
-  FunctionsOf<ReactiveTableState>,
-  "clientFactory" | "cellBindings"
-> {
-  /**
-   * Writes the table's models: `table.set({ searchTerm: "bolt" })`. Never call `query` after it:
-   * the table asks for the rows itself, once for all changes made together.
-   */
-  readonly set: (models: AsTableModels) => void;
-  /** What the table shows now. For an event handler; while rendering, `useTableState`. */
-  readonly getState: () => AsTableState;
-  /** Runs the table's actions. */
-  readonly actions: AsTableActionsHandle;
-  /** Applies, saves and resets the table's presets. */
-  readonly preset: FunctionsOf<PresetSurface>;
-  /** @internal */
-  readonly [CORE]: AsTableCore;
-  /** @internal */
-  readonly [ROWS]?: RenderedRows | undefined;
-}
-
-/** What failed: a request for rows, or `"dialog"`, the loading of a dialog's code. */
-export type AsTableErrorKind = QueryErrorKind | "dialog";
-
-const CORE = Symbol("react-table.core");
-const ROWS = Symbol("react-table.rows");
+import { pick, plainView, setModels } from "./plain";
+import {
+  CORE,
+  ROWS,
+  type AsTableActionsHandle,
+  type AsTableActionsState,
+  type AsTableErrorKind,
+  type AsTableHandle,
+  type AsTablePresetHandle,
+  type AsTablePresetState,
+  type AsTableState,
+} from "./table-types";
 
 /** What the hooks of a table use, and the app does not get. */
 export interface AsTableCore {
@@ -168,6 +52,142 @@ export const withRows = (table: AsTableHandle, rows: RenderedRows): AsTableHandl
   [ROWS]: rows,
 });
 
+// What an app gets of the core, by name: whatever else is there stays inside.
+type Names<T> = Record<keyof T, true>;
+
+const STATE: Names<Omit<AsTableState, "actions" | "preset">> = {
+  tableDef: true,
+  loadingMetadata: true,
+  metadataError: true,
+  allColumns: true,
+  columns: true,
+  sortableColumns: true,
+  columnNames: true,
+  columnWidths: true,
+  forceFilters: true,
+  forceSorters: true,
+  timeZone: true,
+  filterFields: true,
+  filters: true,
+  residualFilters: true,
+  sorters: true,
+  searchTerm: true,
+  ignoreSortersWhenSearched: true,
+  results: true,
+  renderedResults: true,
+  totalCount: true,
+  totalCountKnown: true,
+  loadedCount: true,
+  pagination: true,
+  loading: true,
+  querying: true,
+  queryingNext: true,
+  queryError: true,
+  lastError: true,
+  mustRefresh: true,
+  configDialogOpen: true,
+  configTab: true,
+  filterDialogColumn: true,
+  selectedRows: true,
+  selectedCount: true,
+  selectedRowObjects: true,
+  querySelection: true,
+  selection: true,
+  canSelectAllMatching: true,
+  activeIndex: true,
+  topIndex: true,
+  isPkSelected: true,
+  isRowSelectable: true,
+  selectAllState: true,
+  cellText: true,
+  cellItems: true,
+  valueText: true,
+};
+
+const ACTIONS_STATE: Names<AsTableActionsState> = {
+  table: true,
+  row: true,
+  rows: true,
+  default: true,
+  invoking: true,
+  href: true,
+};
+
+const PRESET_STATE: Names<AsTablePresetState> = {
+  available: true,
+  presets: true,
+  systemPresets: true,
+  activeId: true,
+  isDirty: true,
+  canSaveActive: true,
+  defaultId: true,
+  favoriteIds: true,
+  capabilities: true,
+  availableAspects: true,
+  lastError: true,
+  droppedFields: true,
+  dialogOpen: true,
+};
+
+const FUNCTIONS: Names<
+  Omit<AsTableHandle, "set" | "getState" | "actions" | "preset" | typeof CORE | typeof ROWS>
+> = {
+  query: true,
+  queryImmediate: true,
+  queryNext: true,
+  invalidate: true,
+  setFieldFilter: true,
+  removeFieldFilter: true,
+  setResidualFilters: true,
+  removeResidualFilter: true,
+  resetFilters: true,
+  addFilterField: true,
+  removeFilterField: true,
+  setColumnWidth: true,
+  resetColumnWidth: true,
+  showConfigDialog: true,
+  openFilterDialog: true,
+  closeFilterDialog: true,
+  prompt: true,
+  selectAll: true,
+  deselectAll: true,
+  toggleAll: true,
+  toggleRow: true,
+  clearSelection: true,
+  selectAllMatching: true,
+  setActive: true,
+  clearActive: true,
+  getActiveRow: true,
+  applyUrlQuery: true,
+  buildQuery: true,
+  fetchPage: true,
+  cellText: true,
+  cellItems: true,
+  valueText: true,
+  loadValueTexts: true,
+};
+
+const ACTIONS: Names<AsTableActionsHandle> = {
+  trigger: true,
+  invoke: true,
+  href: true,
+  countTarget: true,
+};
+
+const PRESET: Names<AsTablePresetHandle> = {
+  apply: true,
+  resetActive: true,
+  saveActive: true,
+  saveAs: true,
+  rename: true,
+  remove: true,
+  togglePublic: true,
+  setDefault: true,
+  toggleFav: true,
+  setFavorites: true,
+  batch: true,
+};
+
 let lastId = 0;
 
 type TableParts = Pick<AsTableCore, "state" | "unit" | "client" | "own">;
@@ -179,26 +199,22 @@ export function createTableHandle(
   makeAgain?: () => TableParts,
 ): AsTableHandle {
   const { state, unit } = core;
-  const view = Object.defineProperties(
-    {},
-    {
-      ...Object.getOwnPropertyDescriptors(plainView(state)),
-      actions: { enumerable: true, value: plainView(state.actions) },
-      preset: { enumerable: true, value: plainView(state.preset) },
-    },
-  ) as AsTableState;
+  const view: AsTableState = pick(plainView(state), STATE, {
+    actions: pick(forReact(plainView(state.actions)), ACTIONS_STATE, {}),
+    preset: pick(plainView(state.preset), PRESET_STATE, {}),
+  });
   let running = 0;
   let wasStarted = false;
   let first: AsTableHandle | undefined;
   const handle: AsTableHandle = {
-    ...functionsOf(state),
+    ...pick(state, FUNCTIONS, {}),
     set(models) {
       const given = Object.entries(models).filter(([, value]) => value !== undefined);
       setModels(state, Object.fromEntries(given));
     },
     getState: () => view,
-    actions: forReact(functionsOf(state.actions)),
-    preset: functionsOf(state.preset),
+    actions: pick(forReact(state.actions), ACTIONS, {}),
+    preset: pick(state.preset, PRESET, {}),
     [CORE]: {
       ...core,
       // Read by nobody before it is there.

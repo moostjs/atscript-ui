@@ -3,13 +3,8 @@ import { Start, useLive } from "@atscript/react-form/reactivity";
 import { computed } from "@atscript/ui-core/reactivity";
 import { TableContext, type TableContextValue } from "../hooks/context";
 import { RowsContext } from "../hooks/own-rows";
-import {
-  coreOf,
-  rowsOf,
-  type AsTableCore,
-  type AsTableHandle,
-  type AsTableState,
-} from "../hooks/table-handle";
+import { coreOf, rowsOf, type AsTableCore } from "../hooks/table-handle";
+import type { AsTableHandle, AsTableState } from "../hooks/table-types";
 import { CellLocaleScope, useCellLocaleRefs } from "../hooks/use-cell-locale";
 import { useTable, useTableState, type UseTableOptions } from "../hooks/use-table";
 import { TableDialogs, type LoadedDialog } from "./internal/table-dialogs";

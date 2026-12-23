@@ -3,7 +3,8 @@ import { useHydrating } from "@atscript/react-form/reactivity";
 import type { ReactiveTableState } from "@atscript/ui-core/table";
 import type { ComputedRef } from "@atscript/ui-core/reactivity";
 import type { AsTableMaps } from "../components/types";
-import { coreOf, type AsTableCore, type AsTableHandle } from "./table-handle";
+import { coreOf, type AsTableCore } from "./table-handle";
+import type { AsTableHandle } from "./table-types";
 
 /** What a table root hands down: one object, the same for as long as its table is. */
 export interface TableContextValue {
