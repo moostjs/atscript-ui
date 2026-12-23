@@ -26,6 +26,8 @@ export interface AppTextsOptions {
   served?: AsServedTexts | null;
   /** On a server: the render's context object, which keeps this request's texts for {@link getAsServedTexts}. */
   ssrContext?: object | null;
+  /** Other texts of the same app, with a locale of their own: these share what the server served. */
+  sharedWith?: Pick<AppTexts, "dicts">;
 }
 
 /**
@@ -36,6 +38,8 @@ export interface AppTexts extends Unit {
   texts: UiTexts;
   /** A new object when a text may read differently: another locale, or texts the server served. */
   revision: ComputedRef<object>;
+  /** What the server served, per locale. */
+  dicts: ShallowRef<AsServedTexts>;
 }
 
 /** The UI texts of one app: what `provideAsLocale` provides. */
@@ -50,14 +54,14 @@ export function createAppTexts(opts: AppTextsOptions): AppTexts {
     : null;
   // The providers of one server render share its served texts, as the
   // hydrating browser's providers all start with the same snapshot.
-  const dicts = render?.dicts ?? shallowRef<AsServedTexts>({});
+  const dicts = render?.dicts ?? opts.sharedWith?.dicts ?? shallowRef<AsServedTexts>({});
   let texts = createUiTexts({ locale, translate: ownTranslate, dicts });
   if (served) {
     for (const [loc, dict] of Object.entries(served)) texts.merge(loc || undefined, dict);
   }
   if (render) texts = pinUnserved(texts, render, ownTranslate);
   const revision = computed(() => ({ locale: locale(), dicts: dicts.value }));
-  return { texts, revision, start: () => activateUiTexts(texts) };
+  return { texts, revision, dicts, start: () => activateUiTexts(texts) };
 }
 
 /** A server render's served texts (shared by its providers), and the ids it read before they were served. */

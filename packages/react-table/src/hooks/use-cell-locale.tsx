@@ -1,5 +1,5 @@
-import { createContext, use, useState, type ReactNode } from "react";
-import { useLive, useTracked } from "@atscript/react-form/reactivity";
+import { createContext, use, useMemo, useState, type ReactNode } from "react";
+import { useHandedDown, useTracked } from "@atscript/react-form/reactivity";
 import { cellLocaleOf, type CellLocaleRefs } from "@atscript/ui-core/locale";
 
 const CellLocaleContext = createContext<CellLocaleRefs | null>(null);
@@ -18,9 +18,10 @@ export interface AsCellLocaleProviderProps {
  * preferences. Without it, those of the browser.
  */
 export function AsCellLocaleProvider({ locale, timeZone, children }: AsCellLocaleProviderProps) {
-  const live = useLive({ locale, timeZone });
-  const [refs] = useState(() =>
-    cellLocaleOf(() => ({ language: live.locale, timezone: live.timeZone })),
+  const now = useHandedDown({ locale, timeZone });
+  const refs = useMemo(
+    () => cellLocaleOf(() => ({ language: now.locale, timezone: now.timeZone })),
+    [now],
   );
   return <CellLocaleContext value={refs}>{children}</CellLocaleContext>;
 }
@@ -36,8 +37,11 @@ export function CellLocaleScope({
   return <CellLocaleContext value={locale}>{children}</CellLocaleContext>;
 }
 
-/** The cell locale around the caller, for a unit of the core. */
-export const useCellLocaleRefs = (): CellLocaleRefs => use(CellLocaleContext) ?? BROWSER;
+/** The cell locale around the caller, for a unit of the core: the same refs, which follow it. */
+export function useCellLocaleRefs(): CellLocaleRefs {
+  const [refs] = useState(use(CellLocaleContext) ?? BROWSER);
+  return refs;
+}
 
 export interface UseCellLocaleReturn {
   /** A language tag for `Intl`: the browser's by default. */
@@ -48,6 +52,6 @@ export interface UseCellLocaleReturn {
 
 /** The language and the time zone to format a cell in. */
 export function useCellLocale(): UseCellLocaleReturn {
-  const { locale, timezone } = useCellLocaleRefs();
+  const { locale, timezone } = use(CellLocaleContext) ?? BROWSER;
   return { locale: useTracked(locale), timeZone: useTracked(timezone) };
 }

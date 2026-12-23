@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react"
 import {
   computed,
   isRef,
+  ref,
   shallowReactive,
   watch,
   type Unit,
@@ -114,6 +115,49 @@ export function useLive<T extends object>(props: T): T {
   useLayoutEffect(() => live.set(props));
   return live.props;
 }
+
+/**
+ * {@link useLive} for a provider: what is rendered below it in the same render has the new props
+ * already. The object is another one when a prop is another. Each reads the props it was made for,
+ * and the live ones once they are on the page, so one made for a render React dropped changes
+ * nothing, and what was made with an older object goes on with it.
+ */
+export function useHandedDown<T extends object>(props: T): T {
+  const [page] = useState(() => onThePage(props));
+  const [held, setHeld] = useState(() => page.handDown(props, 0));
+  let current = held;
+  if (!sameProps(held.props, props)) {
+    current = page.handDown(props, held.version + 1);
+    setHeld(current);
+  }
+  useLayoutEffect(() => page.show(props, current.version));
+  return current.view;
+}
+
+/** The props of the last render on the page, for {@link useHandedDown}. */
+function onThePage<T extends object>(initial: T) {
+  const live = createLive(initial);
+  const shown = ref(0);
+  return {
+    show(props: T, version: number) {
+      live.set(props);
+      shown.value = version;
+    },
+    handDown(props: T, version: number) {
+      const view = {} as T;
+      for (const key of Object.keys(props) as (keyof T)[]) {
+        Object.defineProperty(view, key, {
+          enumerable: true,
+          get: () => (shown.value >= version ? live.props[key] : props[key]),
+        });
+      }
+      return { props, version, view };
+    },
+  };
+}
+
+const sameProps = <T extends object>(a: T, b: T) =>
+  (Object.keys(b) as (keyof T)[]).every((key) => Object.is(a[key], b[key]));
 
 /** What {@link useLive} keeps. `fixed` is part of the object and never replaced. */
 export function createLive<T extends object, F extends object = object>(

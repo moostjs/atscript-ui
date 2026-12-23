@@ -12,20 +12,21 @@ import {
   type AsServedTexts,
   type UseValueHelpTextsReturn,
 } from "@atscript/ui-core/locale";
-import { computed, type ComputedRef } from "@atscript/ui-core/reactivity";
+import { ref, type Ref } from "@atscript/ui-core/reactivity";
 import { useSaysWhenNew } from "./dev-checks";
-import { Start, useLive, useTracked } from "./use-tracked";
+import { Start, useHandedDown, useTracked } from "./use-tracked";
 
 export { getAsServedTexts, type AsServedTexts } from "@atscript/ui-core/locale";
 
 interface LocaleContextValue {
   texts: UiTexts;
-  /** A new object whenever a text may read differently. */
-  revision: ComputedRef<object>;
+  /** What the server served: a new object with every text that arrives. */
+  dicts: Ref<AsServedTexts>;
 }
 
+/** Another object for each locale and translator, so that a render has their texts at once. */
 const LocaleContext = createContext<LocaleContextValue | null>(null);
-const NO_REVISION = computed(() => ({}));
+const NOTHING_SERVED = ref<AsServedTexts>({});
 
 export interface AsLocaleProviderProps {
   /**
@@ -52,32 +53,31 @@ export interface AsLocaleProviderProps {
 /** The locale and the texts of the app: one, around everything. */
 export function AsLocaleProvider(props: AsLocaleProviderProps) {
   const { locale, translate, served, ssrContext, children } = props;
-  const live = useLive({ locale, translate });
+  const now = useHandedDown({ locale, translate });
   useSaysWhenNew(
     translate,
     "`translate` of <AsLocaleProvider> is another function at every render, so every text is " +
       "read again each time. Wrap it in `useCallback`, or make it outside the component.",
   );
-  const [app] = useState(() => {
-    const appTexts = createAppTexts({
-      locale: () => live.locale,
-      translate: (id, params, at) => live.translate?.(id, params, at),
-      served,
-      ssrContext,
-    });
-    const revision = computed(() => ({
-      translate: live.translate,
-      texts: appTexts.revision.value,
-    }));
-    return { appTexts, context: { texts: appTexts.texts, revision } };
-  });
+  const [app] = useState(() => createAppTexts({ ...sourceOf(now), served, ssrContext }));
+  const [onServer] = useState(ssrContext);
+  const context = useMemo(
+    (): LocaleContextValue =>
+      createAppTexts({ ...sourceOf(now), ssrContext: onServer, sharedWith: app }),
+    [now, app, onServer],
+  );
   return (
-    <LocaleContext value={app.context}>
-      <Start unit={app.appTexts} />
+    <LocaleContext value={context}>
+      <Start unit={app} />
       {children}
     </LocaleContext>
   );
 }
+
+const sourceOf = (now: Pick<AsLocaleProviderProps, "locale" | "translate">) => ({
+  locale: () => now.locale,
+  translate: ((id, params, at) => now.translate?.(id, params, at)) as UiTranslate,
+});
 
 export interface UseAsLocaleReturn {
   /** The app's locale; `undefined` for the runtime's. */
@@ -99,22 +99,24 @@ export interface UseAsLocaleReturn {
  */
 export function useAsLocale(): UseAsLocaleReturn {
   const provided = use(LocaleContext);
-  const texts = useAsUnitTexts();
-  const revision = useTracked(provided?.revision ?? NO_REVISION);
+  const texts = provided?.texts ?? getUiTexts();
+  const served = useTracked(provided?.dicts ?? NOTHING_SERVED);
   // Another `t` when the texts changed, so that whatever was made with it is made again.
   return useMemo(() => {
-    void revision;
+    void served;
     return { locale: provided?.texts.locale(), t: (id, params) => texts.t(id, params) };
-  }, [provided, texts, revision]);
+  }, [provided, texts, served]);
 }
 
 /**
  * The app's texts for what follows them itself: a unit of the core (`createForm`,
  * `createValueHelp`). A component takes {@link useAsLocale}: it does not render again for a text
- * read here.
+ * read here. They follow the locale, and are the same object from render to render, so that no unit
+ * is made again for another language.
  */
 export function useAsUnitTexts(): UiTexts {
-  return use(LocaleContext)?.texts ?? getUiTexts();
+  const [texts] = useState(use(LocaleContext)?.texts);
+  return texts ?? getUiTexts();
 }
 
 /**
