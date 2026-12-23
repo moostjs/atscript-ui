@@ -16,6 +16,8 @@ export interface RowVirtualizerOptions {
 /** See {@link createRowVirtualizer}. */
 export interface RowVirtualizer extends Unit {
   plan: ComputedRef<VirtualRows>;
+  /** {@link plan} for another number of rows. */
+  planOf: (count: number) => VirtualRows;
 }
 
 /**
@@ -29,17 +31,17 @@ export function createRowVirtualizer(opts: RowVirtualizerOptions): RowVirtualize
   const first = computed(() =>
     Math.max(0, Math.floor(scrollTop.value / opts.rowHeight()) - opts.overscan()),
   );
-  const last = computed(() => {
+  const end = computed(() => {
     if (height.value <= 0) return -1;
     const inView = Math.floor((scrollTop.value + height.value) / opts.rowHeight());
-    return Math.min(opts.count() - 1, inView + opts.overscan());
+    return inView + opts.overscan();
   });
-  const plan = computed(() => {
+  function planOf(count: number): VirtualRows {
     const rowHeight = opts.rowHeight();
-    const count = opts.count();
+    const last = Math.min(count - 1, end.value);
     // Fewer rows than before, and the box has not told yet that it scrolled back.
-    const from = Math.max(0, Math.min(first.value, last.value));
-    const items = Array.from({ length: Math.max(0, last.value - from + 1) }, (_, i) => {
+    const from = Math.max(0, Math.min(first.value, last));
+    const items = Array.from({ length: Math.max(0, last - from + 1) }, (_, i) => {
       const index = from + i;
       return { index, start: index * rowHeight, end: (index + 1) * rowHeight };
     });
@@ -49,7 +51,8 @@ export function createRowVirtualizer(opts: RowVirtualizerOptions): RowVirtualize
       rowHeight,
       totalSize: count * rowHeight,
     });
-  });
+  }
+  const plan = computed(() => planOf(opts.count()));
   const box = createAttachment(opts.container, (node) => {
     const onScroll = () => {
       scrollTop.value = node.scrollTop;
@@ -66,5 +69,5 @@ export function createRowVirtualizer(opts: RowVirtualizerOptions): RowVirtualize
       unobserve();
     };
   });
-  return { plan, start: () => box.start() };
+  return { plan, planOf, start: () => box.start() };
 }

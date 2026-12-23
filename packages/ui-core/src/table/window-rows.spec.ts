@@ -47,6 +47,18 @@ describe("createWindowRows", () => {
     expect(slots.value.map((s) => s.abs)).toEqual([7, 8, 9]);
   });
 
+  it("gives them for other rows too, scrolled no further than these go", () => {
+    const { state, slots, slotsOf } = setup();
+    state.topIndex.value = 6;
+    const views = (of: { row?: unknown; abs: number }[]) => of.map((s) => [s.abs, s.row]);
+    expect(views(slotsOf(["a", "b", "c", "d"] as never))).toEqual([
+      [1, "b"],
+      [2, "c"],
+      [3, "d"],
+    ]);
+    expect(slots.value.map((s) => s.abs)).toEqual([6, 7, 8]);
+  });
+
   it("names the active row while it is rendered", () => {
     const { state, activeRowId } = setup({ loaded: 5, total: 10 });
     expect(activeRowId.value).toBeUndefined();

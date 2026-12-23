@@ -69,4 +69,108 @@ describe("createLocalTable", () => {
     await flushPromises();
     expect(selectedRows.value).toEqual([2]);
   });
+
+  describe("refresh", () => {
+    const started = async (opts: Partial<LocalTableOptions> = {}) => {
+      const made = setup(opts);
+      made.table.start();
+      await flushPromises();
+      return made;
+    };
+
+    it("shows the new rows at once, and asks for nothing after it", async () => {
+      const { rows, table, state } = await started();
+      const ref = state.results;
+      rows.value = [{ id: 3 }, { id: 4 }, { id: 5 }];
+      table.refresh();
+      expect(ids(ref.value)).toEqual([3, 4, 5]);
+      expect(state.totalCount.value).toBe(3);
+      expect(state.dataAt(2)).toEqual({ id: 5 });
+      expect(state.querying.value).toBe(false);
+      const shown = ref.value;
+      await flushPromises();
+      expect(ref.value).toBe(shown);
+    });
+
+    it("keeps the array of rows that are the same", async () => {
+      const { rows, table, state } = await started({ limit: 2 });
+      const shown = state.results.value;
+      rows.value = [...rows.value, { id: 3 }];
+      table.refresh();
+      expect(state.results.value).toBe(shown);
+      expect(state.totalCount.value).toBe(3);
+    });
+
+    it("searches, sorts and pages them; past the end it shows the last page", async () => {
+      const { rows, table, state } = await started({ limit: 2, searchPaths: ["id"] });
+      rows.value = [1, 2, 3].map((id) => ({ id }));
+      state.sorters.value = [{ field: "id", direction: "desc" }];
+      state.pagination.value = { page: 2, itemsPerPage: 2 };
+      await flushPromises();
+      rows.value = [1, 2, 3, 4, 5].map((id) => ({ id }));
+      table.refresh();
+      expect(ids(state.results.value)).toEqual([3, 2]);
+      expect(state.resultsStart.value).toBe(2);
+      rows.value = [{ id: 7 }];
+      table.refresh();
+      expect(ids(state.results.value)).toEqual([7]);
+      expect(state.pagination.value.page).toBe(1);
+      await flushPromises();
+      expect(ids(state.results.value)).toEqual([7]);
+    });
+
+    it("replaces the rows in view of a window table, and keeps the scroll position", async () => {
+      const list = (count: number, text = "") =>
+        Array.from({ length: count }, (_, id) => ({ id, text }));
+      const { rows, table, state } = await started();
+      state.viewportRowCount.value = 10;
+      rows.value = list(400);
+      table.refresh();
+      state.topIndex.value = 195;
+      await flushPromises();
+      rows.value = list(400, "new");
+      table.refresh();
+      expect(state.topIndex.value).toBe(195);
+      expect(state.dataAt(195)).toEqual({ id: 195, text: "new" });
+      expect(state.dataAt(204)).toEqual({ id: 204, text: "new" });
+      expect(state.dataAt(0)).toBeUndefined();
+      rows.value = list(20);
+      table.refresh();
+      expect(state.topIndex.value).toBe(10);
+      expect(state.dataAt(19)).toEqual({ id: 19, text: "" });
+      expect(state.dataAt(20)).toBeUndefined();
+    });
+
+    it("tells before what it will show, with the same array", async () => {
+      const { rows, table, state } = await started({ limit: 2 });
+      const next = [{ id: 5 }, { id: 6 }, { id: 7 }];
+      const { list, page } = table.preview(next)!;
+      expect(ids(list)).toEqual([5, 6, 7]);
+      expect(ids(page)).toEqual([5, 6]);
+      expect(table.preview(next)!.page).toBe(page);
+      expect(ids(state.results.value)).toEqual([1, 2]);
+      rows.value = next;
+      table.refresh();
+      expect(state.results.value).toBe(page);
+      expect(table.preview([...next, { id: 8 }])!.page).toBe(page);
+      expect(setup().table.preview(next)).toBeUndefined();
+    });
+
+    it("wins over a query under way, and leaves the first one alone", async () => {
+      const { rows, table, state } = setup();
+      table.start();
+      rows.value = [{ id: 8 }];
+      table.refresh();
+      expect(state.results.value).toEqual([]);
+      await flushPromises();
+      expect(ids(state.results.value)).toEqual([8]);
+      const slow = state.queryImmediate();
+      await Promise.resolve();
+      rows.value = [{ id: 9 }];
+      table.refresh();
+      await slow;
+      expect(ids(state.results.value)).toEqual([9]);
+      expect(state.querying.value).toBe(false);
+    });
+  });
 });

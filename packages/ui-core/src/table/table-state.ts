@@ -381,12 +381,28 @@ export interface TableCore extends Unit {
   internals: TableStateInternals;
 }
 
+/** A table over rows in memory. */
+export interface StaticTableCore extends TableCore {
+  /** The rows of `all` the table lists, all pages of them: searched, and in the order of the sorters. */
+  matching: (all: Record<string, unknown>[]) => Record<string, unknown>[];
+}
+
 /** Internal handles returned alongside the public state. */
 export interface TableStateInternals {
   /** Initialize state from a loaded table definition. */
   init(def: TableDef): void;
   /** Reset pagination to page 1 (suppresses the pagination watcher). */
   resetPagination(): void;
+  /**
+   * Shows `list`, all rows that match, in the place of the loaded ones: at once, without a query, a
+   * sign of loading or a jump of the scroll position. `page`: those of its {@link pageOf}. Not
+   * before {@link hasRows}.
+   */
+  replaceRows(list: Row[], page: Row[]): void;
+  /** Whether a query has brought rows, or that there are none. */
+  hasRows(): boolean;
+  /** The part of `count` rows the pagination names; past the end, the last page. */
+  pageOf(count: number): { page: number; start: number; end: number };
 }
 
 type Row = Record<string, unknown>;
@@ -955,13 +971,14 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   async function fetchRows(query: Uniquery, page: number, size: number) {
     const gen = generation;
     const result = await dispatchPages(query, page, size);
-    if (gen === generation) {
-      const shown = columns.value.filter(
-        (c) => !c.component || (c.valueHelpInfo !== undefined && textsRead.has(c.valueHelpInfo)),
-      );
-      void loadValueTexts(shown, (result.data ?? []) as Row[]);
-    }
+    if (gen === generation) preloadTexts((result.data ?? []) as Row[]);
     return result;
+  }
+  function preloadTexts(rows: Row[]): void {
+    const shown = columns.value.filter(
+      (c) => !c.component || (c.valueHelpInfo !== undefined && textsRead.has(c.valueHelpInfo)),
+    );
+    void loadValueTexts(shown, rows);
   }
 
   function resetPagination() {
@@ -1299,6 +1316,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   let askedActions: boolean | undefined;
   /** `invalidate` threw away a loud query, and nothing has loaded since. */
   let loudDiscarded = false;
+  /** A query has brought its rows once. */
+  let landed = false;
 
   async function runQuery(kind: QueryErrorKind, silentRefresh = false) {
     if (isQueryBlocked.value) return;
@@ -1334,18 +1353,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       // `null`: a newer query took over.
       const loaded = windowed && silent ? await refreshViewport(query) : await loadPage(query);
       if (loaded === null || thisGen !== generation) return;
-      const { data, start, count, more, cache: fresh } = loaded;
-      if (topIndex.value !== loaded.top) topIndex.value = loaded.top;
-      windowCache.value = fresh;
-      windowLoading.value = new Set();
-      errors.value = new Map();
-      // Blocks fetched while this query was in flight are gone with the old cache.
-      forgetRequested();
-      results.value = data;
-      resultsStart.value = start;
-      totalCount.value = count;
-      totalCountKnown.value = !more;
-      queryError.value = null;
+      land(loaded);
     } catch (err) {
       if (thisGen !== generation) return;
       if (silent) return;
@@ -1361,6 +1369,55 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     } finally {
       if (thisGen === generation) querying.value = false;
     }
+  }
+
+  function land({ data, start, count, more, cache, top }: LoadedRows): void {
+    landed = true;
+    if (topIndex.value !== top) topIndex.value = top;
+    windowCache.value = cache;
+    windowLoading.value = new Set();
+    errors.value = new Map();
+    // Blocks fetched while the query was in flight are gone with the old cache.
+    forgetRequested();
+    results.value = data;
+    resultsStart.value = start;
+    totalCount.value = count;
+    totalCountKnown.value = !more;
+    queryError.value = null;
+  }
+
+  function pageOf(count: number) {
+    const { page: asked, itemsPerPage } = pagination.value;
+    const page = Math.min(asked, Math.max(1, Math.ceil(count / itemsPerPage)));
+    const start = (page - 1) * itemsPerPage;
+    return { page, start, end: Math.min(start + itemsPerPage, count) };
+  }
+
+  function replaceRows(list: Row[], page: Row[]): void {
+    // A query under way read the rows of before. One that is only scheduled reads the new ones.
+    generation++;
+    clearSettlements();
+    if (!queryFlush) querying.value = false;
+    const count = list.length;
+    const viewport = viewportRowCount.value;
+    let data = page;
+    let top = topIndex.value;
+    let start: number;
+    if (viewport > 0) {
+      top = Math.max(0, Math.min(top, count - viewport));
+      start = blockStartFor(top, blockSize);
+      data = list.slice(start, blockStartFor(top + viewport - 1, blockSize) + blockSize);
+    } else {
+      const shown = pageOf(count);
+      ({ start } = shown);
+      if (shown.page !== pagination.value.page) {
+        skipPaginationWatch++;
+        pagination.value = { ...pagination.value, page: shown.page };
+      }
+    }
+    const cache = new Map(data.map((row, i) => [start + i, row]));
+    land({ data, start, cache, count, top });
+    preloadTexts(data);
   }
 
   /** What a query brought: the rows from absolute index `start`, and the viewport's top. */
@@ -2193,6 +2250,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       tableDef.value = def;
     },
     resetPagination,
+    replaceRows,
+    hasRows: () => landed,
+    pageOf,
   };
 
   return { state, internals, start };
@@ -2260,19 +2320,19 @@ export interface CreateStaticTableStateOptions {
 export function createStaticTableCore(
   opts: CreateStaticTableStateOptions,
   env: TableEnv,
-): TableCore {
-  // queryFn captures `_state` by closure before `createTableCore` returns.
-  // The real fetcher is built once, on first use — it memoizes the sorted
-  // dataset, which a per-call rebuild would throw away.
-  let _state: ReactiveTableState | null = null;
-  let fetcher: QueryFn | null = null;
-  const queryFn: QueryFn = (q, page, size) => {
-    if (!_state) {
-      return Promise.resolve({ data: [], count: 0, page, itemsPerPage: size, pages: 1 });
-    }
-    if (opts.remote) return opts.remote({ searchTerm: _state.searchTerm.value }, page, size);
-    fetcher ??= buildStaticQueryFn(opts, _state);
-    return fetcher(q, page, size);
+): StaticTableCore {
+  // Called for the first query, when `state` is there.
+  const queryFn: QueryFn = (_query, page, size) => {
+    if (opts.remote) return opts.remote({ searchTerm: state.searchTerm.value }, page, size);
+    const rows = matching(toValue(opts.rows));
+    const start = (page - 1) * size;
+    return Promise.resolve({
+      data: rows.slice(start, start + size),
+      count: rows.length,
+      page,
+      itemsPerPage: size,
+      pages: Math.max(1, Math.ceil(rows.length / size)),
+    });
   };
   const table = createTableCore(
     {
@@ -2295,7 +2355,7 @@ export function createStaticTableCore(
     env,
   );
   const { state, internals } = table;
-  _state = state;
+  const matching = createStaticMatch(opts, state);
   const def: TableDef = {
     type: undefined as unknown as TableDef["type"],
     columns: opts.columns,
@@ -2323,13 +2383,14 @@ export function createStaticTableCore(
     }
     return stop;
   }
-  return { state, internals, start };
+  return { state, internals, start, matching };
 }
 
-function buildStaticQueryFn(
+/** See {@link StaticTableCore.matching}. */
+function createStaticMatch(
   opts: CreateStaticTableStateOptions,
   state: ReactiveTableState,
-): QueryFn {
+): StaticTableCore["matching"] {
   const searchPaths = opts.searchPaths ?? [];
   const sortValueOf = createSortValueReader(opts.displayColumns);
   const exactFields = exactFieldsOf(opts.columns);
@@ -2350,24 +2411,14 @@ function buildStaticQueryFn(
     return sorted;
   }
 
-  return (_query, page, size) => {
-    const all: Row[] = toValue(opts.rows);
+  return (all) => {
     // Sort first, filter second — filtering preserves order, so the sorted
     // array survives every keystroke.
-    let filtered = opts.localSort === false ? all : sortedRows(all);
+    const ordered = opts.localSort === false ? all : sortedRows(all);
     const term = state.searchTerm.value.trim().toLowerCase();
-    if (term && searchPaths.length > 0) {
-      filtered = filtered.filter((row) =>
-        searchPaths.some((p) => cellAsString(getCellValue(row, p)).toLowerCase().includes(term)),
-      );
-    }
-    const start = (page - 1) * size;
-    return Promise.resolve({
-      data: filtered.slice(start, start + size),
-      count: filtered.length,
-      page,
-      itemsPerPage: size,
-      pages: Math.max(1, Math.ceil(filtered.length / size)),
-    });
+    if (!term || searchPaths.length === 0) return ordered;
+    return ordered.filter((row) =>
+      searchPaths.some((p) => cellAsString(getCellValue(row, p)).toLowerCase().includes(term)),
+    );
   };
 }

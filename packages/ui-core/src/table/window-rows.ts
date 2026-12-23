@@ -41,6 +41,8 @@ export interface WindowSlot extends RowMeta {
 export interface WindowRows {
   /** The rows in view, loaded or not. */
   slots: ComputedRef<WindowSlot[]>;
+  /** {@link slots} as they are with `rows`, all of the table, in the place of the loaded ones. */
+  slotsOf: (rows: readonly Row[]) => WindowSlot[];
   /** The active row's element id, while the row is rendered. */
   activeRowId: ComputedRef<string | undefined>;
   /** The columns as the header shows them. */
@@ -86,11 +88,14 @@ export function createWindowRows(state: ReactiveTableState, opts: WindowRowsOpti
     hasHeaderControl.value ? state.selectAllState() : undefined,
   );
 
-  const slots = computed(() => {
+  function slotsOf(rows?: readonly Row[]): WindowSlot[] {
     const viewport = state.viewportRowCount.value;
     if (viewport <= 0) return [];
-    const total = state.totalCount.value;
-    const top = state.topIndex.value;
+    const total = rows ? rows.length : state.totalCount.value;
+    // Fewer rows than before: scrolled no further than they go.
+    const top = rows
+      ? Math.max(0, Math.min(state.topIndex.value, total - viewport))
+      : state.topIndex.value;
     // No peek row at the end of the data: the last row is then fully visible.
     const count = Math.min(viewport + (opts.peekRow() ? 1 : 0), Math.max(total - top, 0));
     const { rowValueFn, isPkSelected } = state;
@@ -100,7 +105,7 @@ export function createWindowRows(state: ReactiveTableState, opts: WindowRowsOpti
     const out: WindowSlot[] = [];
     for (let s = 0; s < count; s++) {
       const abs = top + s;
-      const row = state.dataAt(abs);
+      const row = rows ? rows[abs] : state.dataAt(abs);
       const pk = row === undefined ? undefined : rowValueFn(row);
       const selected = hasSelection && row !== undefined && isPkSelected(pk);
       const meta =
@@ -122,7 +127,8 @@ export function createWindowRows(state: ReactiveTableState, opts: WindowRowsOpti
       });
     }
     return out;
-  });
+  }
+  const slots = computed(() => slotsOf());
 
   const activeRowId = computed(() => {
     const active = state.activeIndex.value;
@@ -132,6 +138,7 @@ export function createWindowRows(state: ReactiveTableState, opts: WindowRowsOpti
 
   return {
     slots,
+    slotsOf,
     activeRowId,
     headerColumns,
     selectAllState,
