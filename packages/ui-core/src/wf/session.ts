@@ -207,7 +207,10 @@ export interface UseWfFormReturn {
    * out of band, e.g. in an email), or `expired`. Always `undefined` with cookie transport.
    */
   token: Readonly<Ref<string | undefined>>;
-  /** Starts the workflow, or resumes its run; the same as `restart` once `expired`. */
+  /**
+   * Starts the workflow, or resumes its run; the same as `restart` once `expired`. The finish of
+   * the last run is gone at once.
+   */
   start: (input?: Record<string, unknown>) => Promise<void>;
   /**
    * Starts over, as a reload would: the run's token, form and error are dropped,
@@ -753,6 +756,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
   async function start(given?: Record<string, unknown>): Promise<void> {
     const input = inputOf(given);
+    dropFinish();
     if (startWaits()) await settleInFlight();
     await (expired.value ? restart(input) : begin(input));
   }

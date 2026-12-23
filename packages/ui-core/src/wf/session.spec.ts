@@ -370,6 +370,27 @@ describe("createWfSession", () => {
     expect([result.response.value, result.finishedPayload.value]).toEqual([null, null]);
   });
 
+  // WHY: the screen of the last finish stayed while the new run was asked for, and a second equal
+  // finish was no change: its redirect never ran.
+  it("`start()` after a finish clears it at once, and a second equal finish is told again", async () => {
+    mockFetch([mockFinished(), mockFinished()]);
+    const { result } = startSession({ path: "/api/wf", name: "auth/login" });
+    await flushPromises();
+    const first = result.finishedPayload.value;
+    expect(first).not.toBeNull();
+
+    const started = result.start();
+    expect([result.finished.value, result.response.value, result.finishedPayload.value]).toEqual([
+      false,
+      null,
+      null,
+    ]);
+    await started;
+    expect(result.finished.value).toBe(true);
+    expect(result.finishedPayload.value).toEqual(first);
+    expect(result.finishedPayload.value).not.toBe(first);
+  });
+
   it("custom fetch override is used instead of global fetch", async () => {
     const { LoginForm } = await import("../__tests__/fixtures/login-form.as");
     const globalSpy = vi.fn();
