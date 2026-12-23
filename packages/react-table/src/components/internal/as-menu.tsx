@@ -11,6 +11,7 @@ import {
 } from "react";
 import { DropdownMenu, Slot } from "radix-ui";
 import { useAsOutsidePress } from "@atscript/react-form";
+import { hasNoFocus } from "./as-popover";
 
 export interface AsMenuProps {
   open: boolean;
@@ -94,7 +95,8 @@ export function AsMenu({ open, onOpenChange, trigger, className, align, children
               }}
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
-                if (!pressedOutside.current) button.current?.focus();
+                // Not when an entry opened something that has it by now.
+                if (!pressedOutside.current && hasNoFocus()) button.current?.focus();
               }}
               // Radix marks the first item only when it was there for the key that opened it.
               {...{

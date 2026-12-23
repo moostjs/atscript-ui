@@ -104,6 +104,21 @@
       "import": "./dist/as-filters.mjs",
       "require": "./dist/as-filters.cjs"
     },
+    "./as-preset-dialog": {
+      "types": "./dist/as-preset-dialog.d.mts",
+      "import": "./dist/as-preset-dialog.mjs",
+      "require": "./dist/as-preset-dialog.cjs"
+    },
+    "./as-preset-picker": {
+      "types": "./dist/as-preset-picker.d.mts",
+      "import": "./dist/as-preset-picker.mjs",
+      "require": "./dist/as-preset-picker.cjs"
+    },
+    "./as-ref-picker": {
+      "types": "./dist/as-ref-picker.d.mts",
+      "import": "./dist/as-ref-picker.mjs",
+      "require": "./dist/as-ref-picker.cjs"
+    },
     "./as-residual-filter": {
       "types": "./dist/as-residual-filter.d.mts",
       "import": "./dist/as-residual-filter.mjs",
@@ -138,6 +153,11 @@
       "types": "./dist/as-table-root.d.mts",
       "import": "./dist/as-table-root.mjs",
       "require": "./dist/as-table-root.cjs"
+    },
+    "./as-value-help-dialog": {
+      "types": "./dist/as-value-help-dialog.d.mts",
+      "import": "./dist/as-value-help-dialog.mjs",
+      "require": "./dist/as-value-help-dialog.cjs"
     },
     "./as-window-table": {
       "types": "./dist/as-window-table.d.mts",

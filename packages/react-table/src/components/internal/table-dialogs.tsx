@@ -14,6 +14,9 @@ const ConfirmDialog = lazy(async () => ({
 const ActionFormDialog = lazy(async () => ({
   default: (await import("../defaults/as-action-form-dialog")).AsActionFormDialog,
 }));
+const PresetDialog = lazy(async () => ({
+  default: (await import("../defaults/as-preset-dialog")).AsPresetDialog,
+}));
 
 const NO_CONTROLS: AsTableControls = {};
 
@@ -23,12 +26,15 @@ export function TableDialogs() {
   const filter = useTableState((state) => state.filterDialogColumn !== null);
   const config = useTableState((state) => state.configDialogOpen);
   const confirm = useTableState((state) => state.confirmDisplay !== null);
+  const hasPresets = useTableState((state) => state.preset.available);
+  const preset = useTableState((state) => state.preset.dialogOpen);
   const form = useTableState((state) => state.actionFormDisplay !== null);
   return (
     <>
       <Dialog own={controls.filterDialog} stock={FilterDialog} needed={filter} />
       <Dialog own={controls.configDialog} stock={ConfigDialog} needed={config} />
       <Dialog own={controls.confirmDialog} stock={ConfirmDialog} needed={confirm} />
+      {hasPresets && <Dialog own={controls.presetDialog} stock={PresetDialog} needed={preset} />}
       <Dialog own={controls.actionFormDialog} stock={ActionFormDialog} needed={form} />
     </>
   );

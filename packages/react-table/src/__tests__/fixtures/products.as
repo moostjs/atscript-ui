@@ -17,3 +17,9 @@ export interface Product {
     @meta.label 'Tags'
     tags: string[]
 }
+
+export interface CityForm {
+    @meta.label 'Product'
+    @ui.form.type 'ref'
+    product: string
+}

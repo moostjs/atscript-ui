@@ -12,6 +12,10 @@ export interface AsDialogProps {
   /** Finds what gets the focus when it opens. Left out: the first control. */
   firstFocus?: () => HTMLElement | null | undefined;
   onKeyDown?: (event: KeyboardEvent) => void;
+  /** Escape closes it, before what is inside hears the key; `event.preventDefault()` keeps it open. */
+  onEscapeKeyDown?: (event: globalThis.KeyboardEvent) => void;
+  /** It gives the focus back; `event.preventDefault()` to put it elsewhere. */
+  onCloseAutoFocus?: (event: Event) => void;
   /** It is closed, and out of the page. */
   onLeft?: () => void;
   children: ReactNode;
@@ -30,6 +34,7 @@ export function AsDialog(props: AsDialogProps) {
         <Parts.Content
           className={className}
           onKeyDown={onKeyDown}
+          onEscapeKeyDown={props.onEscapeKeyDown}
           onOpenAutoFocus={(event) => {
             opener.current = openerOf(document.activeElement);
             if (!firstFocus) return;
@@ -39,6 +44,8 @@ export function AsDialog(props: AsDialogProps) {
             requestAnimationFrame(() => firstFocus()?.focus());
           }}
           onCloseAutoFocus={(event) => {
+            props.onCloseAutoFocus?.(event);
+            if (event.defaultPrevented) return;
             event.preventDefault();
             if (opener.current?.isConnected) opener.current.focus();
           }}

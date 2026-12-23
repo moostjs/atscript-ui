@@ -1,12 +1,12 @@
 import { useId, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { Popover, Slot } from "radix-ui";
+import { Slot } from "radix-ui";
 import type { ColumnDef } from "@atscript/ui";
-import { useAsOutsidePress } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { filterExprKey } from "@atscript/ui-table";
 import { useAsControls, useAsFilterBar, useTableState, type UseAsFilterBarReturn } from "../hooks";
 import { AsFilterField } from "./defaults/as-filter-field";
 import { AsResidualFilter } from "./defaults/as-residual-filter";
+import { AsPopover } from "./internal/as-popover";
 
 export interface AsFiltersProps {
   /** The fields to show. Default: the table's `filterFields`. */
@@ -69,63 +69,47 @@ function Overflow(props: AsFiltersProps & { bar: UseAsFilterBarReturn }) {
   const editing = useTableState((state) => state.filterDialogColumn !== null);
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
-  const content = useRef<HTMLDivElement>(null);
-  const isInside = (target: EventTarget | null) =>
-    [button, content].some((part) => part.current?.contains(target as Node));
-  useAsOutsidePress(open && !editing, isInside, () => setOpen(false));
   const { activeOverflowCount: activeCount, overflow: columns } = bar;
+  const close = () => setOpen(false);
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Anchor asChild>
-        <Slot.Root
-          ref={button}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-controls={open ? id : undefined}
-          data-state={open ? "open" : "closed"}
-          onClick={() => setOpen(!open)}
-        >
-          {renderOverflowTrigger ? (
-            renderOverflowTrigger({ activeCount, open })
-          ) : (
-            <button
-              type="button"
-              className="as-filters-overflow-trigger"
-              aria-label={t("UI_TABLE_MORE_FILTERS")}
-            >
-              <span className="i-as-filter as-filters-overflow-trigger-icon" aria-hidden="true" />
-              {activeCount > 0 && <span className="as-filters-overflow-badge">{activeCount}</span>}
-              <span className="i-as-chevron-down as-filters-overflow-chevron" aria-hidden="true" />
-            </button>
-          )}
-        </Slot.Root>
-      </Popover.Anchor>
-      <Popover.Portal>
-        <Popover.Content
-          ref={content}
-          id={id}
-          className="as-filters-overflow"
-          align="end"
-          sideOffset={4}
-          collisionPadding={8}
-          onOpenAutoFocus={props.onOverflowOpenAutoFocus}
-          onCloseAutoFocus={(event) => {
-            props.onOverflowCloseAutoFocus?.(event);
-            if (event.defaultPrevented) return;
-            event.preventDefault();
-            const { activeElement, body } = document;
-            // Not after a press on something else that took the focus.
-            if (!activeElement || activeElement === body) button.current?.focus();
-          }}
-          onInteractOutside={(event) => {
-            if (editing || isInside(event.target)) event.preventDefault();
-          }}
-        >
-          {renderOverflow
-            ? renderOverflow({ columns, close: () => setOpen(false) })
-            : columns.map((column) => <Field key={column.path} column={column} />)}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+    <>
+      <Slot.Root
+        ref={button}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        data-state={open ? "open" : "closed"}
+        onClick={() => setOpen(!open)}
+      >
+        {renderOverflowTrigger ? (
+          renderOverflowTrigger({ activeCount, open })
+        ) : (
+          <button
+            type="button"
+            className="as-filters-overflow-trigger"
+            aria-label={t("UI_TABLE_MORE_FILTERS")}
+          >
+            <span className="i-as-filter as-filters-overflow-trigger-icon" aria-hidden="true" />
+            {activeCount > 0 && <span className="as-filters-overflow-badge">{activeCount}</span>}
+            <span className="i-as-chevron-down as-filters-overflow-chevron" aria-hidden="true" />
+          </button>
+        )}
+      </Slot.Root>
+      <AsPopover
+        open={open}
+        onClose={close}
+        button={button}
+        id={id}
+        className="as-filters-overflow"
+        align="end"
+        held={editing}
+        onOpenAutoFocus={props.onOverflowOpenAutoFocus}
+        onCloseAutoFocus={props.onOverflowCloseAutoFocus}
+      >
+        {renderOverflow
+          ? renderOverflow({ columns, close })
+          : columns.map((column) => <Field key={column.path} column={column} />)}
+      </AsPopover>
+    </>
   );
 }

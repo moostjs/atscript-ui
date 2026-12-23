@@ -133,6 +133,7 @@ export {
   type UseAppPrefsOptions,
   type UsePresetsOptions,
 } from "./use-presets";
+export { useAsPresetManager, useAsPresetPicker } from "./use-as-presets";
 export { AsPresetsAppProvider, type AsPresetsAppProviderProps } from "./presets-app";
 
 // The address
