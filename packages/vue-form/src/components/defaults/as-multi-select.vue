@@ -10,7 +10,7 @@ import {
   tagItems,
   type TFormEntryOptions,
 } from "@atscript/ui";
-import { isQuietFocus } from "@atscript/ui-core/form";
+import { createControlUse, isQuietFocus } from "@atscript/ui-core/form";
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -38,26 +38,24 @@ const props = defineProps<TAsComponentProps<T[] | undefined>>();
 // it primes the model via `onToggleOptional`, revealing the combobox.
 // The X clear button in the header takes the model back to undefined.
 
-const open = ref(false);
-// The field is left once neither its input nor its list is in use. Not on the input's blur
-// alone: a click in the list takes its focus, and a chip's × is pressed without any.
-let typing = false;
-function leave() {
-  if (!typing && !open.value) props.onBlur();
-}
-watch(open, leave);
-function onInputFocus() {
-  typing = true;
+const locked = computed(() => !!props.disabled || !!props.readonly);
+const listOpen = ref(false);
+// A field that locks closes its list: a disabled combobox could not be closed any more.
+const open = computed({
+  get: () => listOpen.value && !locked.value,
+  set: (next) => (listOpen.value = next && !locked.value),
+});
+watch(locked, (isLocked) => isLocked && (open.value = false));
+const { onInputFocus, onInputBlur, onListOpen, onEdited } = createControlUse(() => props.onBlur());
+watch(open, onListOpen);
+function onFocus() {
+  onInputFocus();
   if (!tags.value && !isQuietFocus()) open.value = true;
-}
-function onInputBlur() {
-  typing = false;
-  leave();
 }
 function write(value: T[]) {
   const edited = !deepEqual(props.model.value, value);
   props.model.value = value;
-  if (edited) leave();
+  if (edited) onEdited();
 }
 
 const selectedOptions = computed(() => heldOptions(props.options, props.model.value));
@@ -107,7 +105,7 @@ const { t } = useAsTexts();
       <TagsInputRoot
         v-if="tags"
         :model-value="model.value ?? []"
-        :disabled="disabled || readonly"
+        :disabled="locked"
         :duplicate="!arrayDef?.uniqueItems"
         :convert-value="toItem"
         add-on-blur
@@ -138,7 +136,7 @@ const { t } = useAsTexts();
           :aria-describedby="ariaDescribedBy"
           :aria-label="!label ? name : undefined"
           class="as-multi-select-input"
-          @focus="onInputFocus"
+          @focus="onFocus"
           @blur="onInputBlur"
         />
       </TagsInputRoot>
@@ -148,7 +146,7 @@ const { t } = useAsTexts();
         @update:model-value="write($event as unknown as T[])"
         v-model:open="open"
         :multiple="true"
-        :disabled="disabled || readonly"
+        :disabled="locked"
         :name="name"
         class="as-multi-select-root"
       >
@@ -158,7 +156,7 @@ const { t } = useAsTexts();
             <button
               type="button"
               class="as-multi-select-chip-remove"
-              :disabled="disabled || readonly"
+              :disabled="locked"
               :aria-label="t('UI_FORM_REMOVE_VALUE', { value: optLabel(opt) })"
               @click.stop="deselect(optKey(opt))"
             >
@@ -175,11 +173,11 @@ const { t } = useAsTexts();
             :aria-describedby="ariaDescribedBy"
             :aria-label="!label ? name : undefined"
             class="as-multi-select-input"
-            @focus="onInputFocus"
+            @focus="onFocus"
             @blur="onInputBlur"
           />
           <button
-            v-if="selectedOptions.length > 0 && !disabled && !readonly"
+            v-if="selectedOptions.length > 0 && !locked"
             type="button"
             class="as-multi-select-clear"
             :aria-label="t('UI_CLEAR_SELECTION')"

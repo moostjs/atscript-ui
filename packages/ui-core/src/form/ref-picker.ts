@@ -37,7 +37,7 @@ export interface RefPickerProps {
 export interface RefPicker extends Unit {
   /** The dictionary behind it; `undefined` without a binding. */
   help: UseAsValueHelpReturn | undefined;
-  /** Whether the list is open; a read-only field never opens it. */
+  /** Whether the list is open; one that is read-only or disabled closes it. */
   open: WritableComputedRef<boolean>;
   /** A plain text input takes its place: no binding, or its dictionary cannot be read. */
   fallback: ComputedRef<boolean>;
@@ -77,11 +77,12 @@ export function createRefPicker(
   env: ValueHelpEnvironment,
 ): RefPicker {
   const info = props.valueHelp;
+  const locked = () => !!props.readonly || !!props.disabled;
   const listOpen = ref(false);
   const open = computed({
-    get: () => listOpen.value,
+    get: () => listOpen.value && !locked(),
     set: (v) => {
-      listOpen.value = v && !props.readonly;
+      listOpen.value = v && !locked();
     },
   });
 
@@ -210,6 +211,9 @@ export function createRefPicker(
           if (!listOpen.value) showValue();
         },
       ),
+      watch(locked, (isLocked) => {
+        if (isLocked) listOpen.value = false;
+      }),
       // The list closing puts the value's text back into the input: the typed search is gone, so
       // it no longer counts as something to clear.
       watch(listOpen, (isOpen) => {

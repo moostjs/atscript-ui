@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, reactive, ref, shallowRef } from "vue";
+import { createControlUse } from "./control-use";
 import { createDropdown } from "./dropdown";
 import { createEditingHold, createFieldShell, type FieldShellProps } from "./field-shell";
 import {
@@ -73,6 +74,44 @@ describe("createDropdown", () => {
     await nextTick();
     expect([menu.isOpen.value, listeners.size]).toEqual([false, 0]);
     stop();
+  });
+});
+
+describe("a dropdown that locks", () => {
+  it("closes its menu, and opens it no more", () => {
+    const locked = ref(false);
+    const menu = createDropdown(shallowRef(render("<button></button>")), () => locked.value);
+    const stop = menu.start();
+    menu.toggle();
+    locked.value = true;
+    expect(menu.isOpen.value).toBe(false);
+    menu.toggle();
+    expect(menu.isOpen.value).toBe(false);
+    locked.value = false;
+    expect(menu.isOpen.value).toBe(false);
+    stop();
+  });
+});
+
+describe("createControlUse", () => {
+  it("is left once neither its input nor its list is in use, and after an edit by a press", () => {
+    const left = vi.fn();
+    const use = createControlUse(left);
+    use.onInputFocus();
+    use.onListOpen(true);
+    // a press in the list takes the input's focus
+    use.onInputBlur();
+    use.onEdited();
+    expect(left).not.toHaveBeenCalled();
+    use.onListOpen(false);
+    use.onListOpen(false);
+    expect(left).toHaveBeenCalledTimes(1);
+    use.onEdited();
+    expect(left).toHaveBeenCalledTimes(2);
+    use.onInputFocus();
+    use.onEdited();
+    use.onInputBlur();
+    expect(left).toHaveBeenCalledTimes(3);
   });
 });
 

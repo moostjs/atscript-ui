@@ -34,6 +34,7 @@ export {
   type UseAsDecimalOptions,
   type UseAsDecimalReturn,
 } from "./form/decimal";
+export { createControlUse, type ControlUse } from "./form/control-use";
 export { createDropdown, type Dropdown } from "./form/dropdown";
 export {
   createDualInput,

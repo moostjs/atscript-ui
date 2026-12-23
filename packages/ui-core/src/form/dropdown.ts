@@ -1,5 +1,5 @@
 import { ref, type Ref, type Unit } from "../reactivity";
-import { createWatcher } from "../units";
+import { createWatcher, startUnits } from "../units";
 
 /** A menu below a button; while started, a press outside or Escape closes the open one. */
 export interface Dropdown extends Unit {
@@ -10,12 +10,15 @@ export interface Dropdown extends Unit {
   select: (callback: () => void) => void;
 }
 
-/** `container` holds the button and the menu. */
-export function createDropdown(container: { readonly value: HTMLElement | null }): Dropdown {
+/** `container` holds the button and the menu. While `locked` the menu is closed. */
+export function createDropdown(
+  container: { readonly value: HTMLElement | null },
+  locked: () => boolean = () => false,
+): Dropdown {
   const isOpen = ref(false);
 
   function toggle() {
-    isOpen.value = !isOpen.value;
+    isOpen.value = !isOpen.value && !locked();
   }
 
   function close() {
@@ -56,6 +59,7 @@ export function createDropdown(container: { readonly value: HTMLElement | null }
     window.removeEventListener("keydown", onKeydown, true);
   }
   const opening = createWatcher(isOpen, follow);
+  const locking = createWatcher(locked, (isLocked) => isLocked && close(), { flush: "sync" });
 
   return {
     isOpen,
@@ -65,7 +69,7 @@ export function createDropdown(container: { readonly value: HTMLElement | null }
     start() {
       // Open since before the last stop.
       if (isOpen.value) follow(true);
-      const stop = opening.start();
+      const stop = startUnits([opening, locking]);
       return () => {
         stop();
         stopListening();
