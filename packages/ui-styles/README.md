@@ -20,7 +20,7 @@ Shared UnoCSS preset, shortcuts, icon loader, per-component class safelist, and 
 - **`createIconsLoader(opts)`** — Node-only Iconify loader (local `.icons/` dir + on-disk API cache) used by `scripts/bake-icons.ts`; exported so consumers can drive their own `presetIcons()` instance. There is no `asIconsPreset` export — the baked `i-as-*` collection is registered inside `asPresetVunor()` and switched off with `icons: false`.
 - **`bakedIcons`** — the baked `name → <svg>` map behind the `i-as-*` collection.
 - **Generated safelist** at [`src/generated/component-classes.ts`](src/generated/component-classes.ts) — committed (Decision 12). Re-export public API: `componentClasses`, `helperAliases`, `componentPackages`, `getComponentClasses(...)`, `getHelperClasses(...)`.
-- **Pre-built CSS** at `dist/css/{all,form,table,wf}.css` — for non-UnoCSS consumers (Decision 5). Default theme only; cannot be themed or filtered.
+- **Pre-built CSS** at `dist/css/{all,form,table,wf,aooth}.css` — for non-UnoCSS consumers (Decision 5). Default theme only; cannot be themed or filtered.
 - **`AsResolver()`** at the `@atscript/ui-styles/vite` subpath — `unplugin-vue-components` resolver that maps `As*` PascalCase tags to the matching per-component subpath (`@atscript/vue-{form,table,wf}/<as-name>`). Tag-only — composables must be imported explicitly. Driven by `componentPackages` from the generated module, so new components are picked up automatically.
 
 ### Bringing your own icons preset
@@ -118,27 +118,26 @@ Any new component or helper must conform; otherwise tooling silently drops or ha
 
 ## Pre-built CSS — the trade-off (Decision 5)
 
-For consumers who don't run UnoCSS, this package ships four pre-built CSS files in `dist/css/`:
+For consumers who don't run UnoCSS, this package ships five pre-built CSS files in `dist/css/`:
 
-| File        | Contents                                    |
-| ----------- | ------------------------------------------- |
-| `all.css`   | Every component across form + table + wf.   |
-| `form.css`  | Components from `@atscript/vue-form` only.  |
-| `table.css` | Components from `@atscript/vue-table` only. |
-| `wf.css`    | Components from `@atscript/vue-wf` only.    |
+| File        | Contents                                                           |
+| ----------- | ------------------------------------------------------------------ |
+| `all.css`   | Every component: forms, tables, workflows and Aooth.               |
+| `form.css`  | The form components.                                               |
+| `table.css` | The table components, and those of forms for the dialogs with one. |
+| `wf.css`    | The workflow components, and those of forms for the steps.         |
+| `aooth.css` | The Aooth components, and those of forms around them.              |
 
 Caveats:
 
 - **No theming.** Built once at our publish time with the default `asPresetVunor()` palette. Consumers who want a custom theme must use the UnoCSS path.
 - **No `excludeComponents`.** See Decision 15 above.
-- **Per-package files overlap.** Each is independently complete — `as-spacer` lands in every per-package file that uses it. **Don't combine** `form.css` + `table.css` + `wf.css`; load `all.css` instead.
-
-The `wf.css` file is small today (vue-wf has one component) but exists for symmetry — vue-wf will grow and consumers can already load just what they need.
+- **Per-package files overlap.** Each is independently complete — `as-spacer` lands in every per-package file that uses it. **Don't combine** them; load `all.css` instead.
 
 ## Generated artifacts
 
 - [`src/generated/component-classes.ts`](src/generated/component-classes.ts) — committed to git (Decision 12). Three maps + two helper functions. Regenerate with `pnpm extract-classes`. CI must run the script and fail on drift; PRs that change `.vue` templates without regenerating will be flagged.
-- `dist/css/{all,form,table,wf}.css` — gitignored build artifacts, shipped via the published tarball through `files: ["dist"]`. Built by `pnpm build-css`.
+- `dist/css/{all,form,table,wf,aooth}.css` — gitignored build artifacts, shipped via the published tarball through `files: ["dist"]`. Built by `pnpm build-css`.
 
 ## Build pipeline
 

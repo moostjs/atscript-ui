@@ -43,8 +43,7 @@ export interface SignUp {
 ```
 
 ```tsx
-import "@atscript/ui-styles/css/form";
-import "@atscript/ui-styles/css/aooth";
+import "@atscript/ui-styles/css/all";
 import { installDynamicResolver } from "@atscript/ui-fns";
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
 import { AsConsentArray, type AsConsentArrayItem } from "@atscript/react-aooth";
