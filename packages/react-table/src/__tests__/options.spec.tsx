@@ -5,7 +5,7 @@ import {
   AsTable,
   AsTableRoot,
   createDefaultCellTypes,
-  useAsTable,
+  useAsTableGrid,
   useAsTableHeader,
   useTable,
   useTableContext,
@@ -314,7 +314,7 @@ it("a memoized header of an app's own hears that columns cannot be moved any mor
     return <th {...props}>{view.column.label}</th>;
   });
   function Own({ reorderable }: { reorderable: boolean }) {
-    const grid = useAsTable({ reorderable });
+    const grid = useAsTableGrid({ reorderable });
     const { cells } = useAsTableHeader(grid);
     return (
       <table>

@@ -65,7 +65,6 @@ export type {
   ActionResult,
   ActionSelectionTarget,
   ActionsLevel,
-  ActionTriggerOpts,
   ApplyUrlQueryOptions,
   ColumnMenuConfig,
   ConfigSummary,
@@ -76,8 +75,6 @@ export type {
   FilterChip,
   FilterDialogChip,
   FilterDialogTab,
-  InvokeOpts,
-  MainActionRequest,
   NavKeyOptions,
   OrderableItem,
   PresetManagerRow,
@@ -136,4 +133,5 @@ export type {
   SortControl,
   TableActionsModel,
   TableDef,
+  ValuePickerMode,
 } from "@atscript/ui";

@@ -1,12 +1,12 @@
 import type { ColumnDef } from "@atscript/ui";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { conditionLabel, type FilterConditionType } from "@atscript/ui-table";
-import { useAsControls, type AsConditionKeys, type TableFilterDraft } from "../../hooks";
+import { useAsControls, type AsConditionKeys, type UseTableFilterReturn } from "../../hooks";
 import { AsFilterInput } from "../defaults/as-filter-input";
 
 export interface FilterConditionsProps {
   column: ColumnDef;
-  filter: TableFilterDraft;
+  filter: UseTableFilterReturn;
   keys: AsConditionKeys;
 }
 

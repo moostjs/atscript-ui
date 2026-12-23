@@ -15,7 +15,7 @@ is up to you: our components, yours, or both. A table without `<AsTable>` is a *
 | Other cells or headers                  | `cells`, `types`, `components`: [Custom Cells](/tables/custom-cells)             |
 | Another dialog, menu or row action cell | the `controls` map: [Customization](/tables/customization#controls-map-controls) |
 | Cards, a list, a map                    | `useTableState`: [below](#cards-or-a-list)                                       |
-| A `<table>` of your own                 | `useAsTable` and the hooks around it: [below](#a-table-of-your-own)              |
+| A `<table>` of your own                 | `useAsTableGrid` and the hooks around it: [below](#a-table-of-your-own)          |
 | Buttons around the table                | the handle of the table: [below](#the-handle-and-the-state)                      |
 
 ## The handle and the state
@@ -23,7 +23,8 @@ is up to you: our components, yours, or both. A table without `<AsTable>` is a *
 There are two sides to a table:
 
 - **The handle** does things: `table.set({ searchTerm: "bolt" })`, `table.query()`, `table.clearSelection()`. It is
-  the same object at every render, so it is safe in the dependencies of an effect. Get it with `useTableContext()`
+  the same object at every render, so it is safe in the dependencies of an effect. In a table with `rows`, the one
+  `useTable` returns is another object when the rows are others: `useTableContext()` has the same one for good. Get it with `useTableContext()`
   inside `<AsTableRoot>`.
 - **The state** is what the table shows. Read it with `useTableState`; with a function that selects a part, the
   component renders again only when that part changes.
@@ -167,7 +168,7 @@ function UserCards() {
 
 ## A table of your own
 
-`useAsTable` is `<AsTable>` without its markup: selection, keyboard, the order and the width of the columns, the
+`useAsTableGrid` is `<AsTable>` without its markup: selection, keyboard, the order and the width of the columns, the
 column for the row actions. It returns a **grid**, the same object at every render. What the grid shows is read with
 a hook for each part, in the component that shows it, so that a selected row does not render the header.
 
@@ -179,7 +180,7 @@ import {
   useAsRowActions,
   useAsRowCells,
   useAsSelectAll,
-  useAsTable,
+  useAsTableGrid,
   useAsTableHeader,
   useAsTableLayout,
   useAsTableProps,
@@ -209,7 +210,7 @@ function Search() {
 }
 
 function Grid() {
-  const grid = useAsTable({ select: "multi", rowActionsColumn: "last" });
+  const grid = useAsTableGrid({ select: "multi", rowActionsColumn: "last" });
   const { columns } = useAsTableLayout(grid);
   const { rows, bodyProps } = useAsTableRows(grid);
   const { kind, error, clearFilters } = useAsTableStatus(grid);
@@ -219,7 +220,7 @@ function Grid() {
         <Header grid={grid} />
         <tbody {...bodyProps}>
           {rows.map((view) => (
-            <Row key={view.index} grid={grid} view={view} columns={columns} />
+            <Row key={view.key} grid={grid} view={view} columns={columns} />
           ))}
         </tbody>
       </table>
@@ -309,15 +310,18 @@ function RowActions({ row }: { row: AsRow }) {
   They have the roles, the keyboard and the handlers. Your own class comes after them.
 - **`memo` on the row** makes a click on one row render that row alone: a row's `view` stays the same object for as
   long as it says the same.
+- **`key={view.key}`** is the row's own: what a cell of yours keeps, such as the text of an input, goes with the row
+  after a sort. The table knows a row by `@meta.id` or `rowValueFn`; without either the key is that of the place.
 - **`useAsRowCells`** gives the texts our cells show, and in `attributes` what `@ui.table.classes`, `styles` and
   `attr` say. For a cell with a component, pass a function that says `false` for its column (define it outside, as
   `always` here), and take the component from `useAsCellComponents(columns)`.
 - **`trigger`** runs an action as our cell does: it asks, shows the form of an action with an input, follows a link.
-- **`useAsTableActions()`** has the actions for a toolbar: `resolved.defaultAction` and `resolved.otherActions`
+- **`useAsActionsToolbar()`** has the actions for a toolbar: `resolved.defaultAction` and `resolved.otherActions`
   follow the selection.
 
-`useAsWindowTable` does the same for a table without pages, such as `<AsWindowTable>`. Render its rows with
-`key={view.slot}`, and a placeholder for a view without a `row`, which is still loading.
+`useAsWindowTableGrid` does the same for a table without pages, such as `<AsWindowTable>`. Render its rows with
+`key={view.slot}`: a scroll then changes what the elements show, and makes none. Take `view.key` when a cell keeps
+something. A view without a `row` is still loading: show a placeholder.
 
 ## Filters of your own
 

@@ -11,7 +11,7 @@ export function AsColumnMenu({ children, ...props }: AsColumnMenuProps) {
   const menu = useAsColumnMenu(props);
   const { showSort, showFilters, showResetWidth, showHide, filledCount, open } = menu;
   if (!menu.hasAnyItem) return children({ open: false, hasMenu: false });
-  const { order } = props;
+  const { sort } = props;
   return (
     <AsMenu
       open={open}
@@ -27,14 +27,14 @@ export function AsColumnMenu({ children, ...props }: AsColumnMenuProps) {
             icon="i-as-arrow-up"
             label={t("UI_TABLE_ASCENDING")}
             hint="A"
-            active={order === "asc"}
+            active={sort === "asc"}
             onSelect={() => menu.sort("asc")}
           />
           <Item
             icon="i-as-arrow-down"
             label={t("UI_TABLE_DESCENDING")}
             hint="D"
-            active={order === "desc"}
+            active={sort === "desc"}
             onSelect={() => menu.sort("desc")}
           />
         </>

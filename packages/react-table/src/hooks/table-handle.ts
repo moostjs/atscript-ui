@@ -208,10 +208,7 @@ export function createTableHandle(
   let first: AsTableHandle | undefined;
   const handle: AsTableHandle = {
     ...pick(state, FUNCTIONS, {}),
-    set(models) {
-      const given = Object.entries(models).filter(([, value]) => value !== undefined);
-      setModels(state, Object.fromEntries(given));
-    },
+    set: (models) => setModels(state, models),
     getState: () => view,
     actions: pick(forReact(state.actions), ACTIONS, {}),
     preset: pick(state.preset, PRESET, {}),

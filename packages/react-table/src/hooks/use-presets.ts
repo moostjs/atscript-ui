@@ -6,17 +6,38 @@ import {
   createPresets,
   sharedAppPrefs,
   type UseAppPrefsOptions as AppPrefsOptions,
-  type UseAppPrefsReturn,
   type UsePresetsOptions as PresetsOptions,
-  type UsePresetsReturn,
+  type ActivePresetView,
 } from "@atscript/ui-core/table";
-import { useView, type Plain } from "./plain";
+import type {
+  AppConfData,
+  AsPresetEntryRow,
+  PresetCapabilities,
+  PresetSnapshot,
+  SystemPreset,
+} from "@atscript/ui-table";
+import { useView } from "./plain";
 import { useRequiredPresetsApp } from "./presets-app";
 
 export type { ActivePresetView } from "@atscript/ui-core/table";
 
 export interface UseAppPrefsOptions extends OrUndefined<AppPrefsOptions> {}
 export interface UsePresetsOptions extends OrUndefined<PresetsOptions> {}
+
+export interface UseAppPrefsReturn {
+  /** The preferences, `{}` until something is known. */
+  prefs: AppConfData;
+  loading: boolean;
+  /** Why the last request failed. */
+  error: unknown;
+  /** `false`: the user may not have any (401, 403). Hide what changes them. */
+  available: boolean;
+  reload: () => Promise<void>;
+  /** Changes single preferences, at once. When the server refuses, they are taken back and it fails. */
+  save: (changes: Partial<AppConfData>) => Promise<void>;
+  /** Forgets them, as at a sign-out. */
+  reset: () => void;
+}
 
 /**
  * The preferences of the signed-in user in this app: appearance, language, time zone. They follow
@@ -28,7 +49,7 @@ export interface UsePresetsOptions extends OrUndefined<PresetsOptions> {}
  * return <button onClick={() => save({ appearance: "dark" })}>Dark</button>;
  * ```
  */
-export function useAppPrefs(options: UseAppPrefsOptions): Plain<UseAppPrefsReturn> {
+export function useAppPrefs(options: UseAppPrefsOptions): UseAppPrefsReturn {
   const app = useRequiredPresetsApp(options.app);
   const texts = useAsUnitTexts();
   const [prefs] = useState(() => sharedAppPrefs({ ...options, app }));
@@ -44,11 +65,52 @@ export function useAppPrefs(options: UseAppPrefsOptions): Plain<UseAppPrefsRetur
 /** What a server says, which loads nothing. */
 const ON_A_SERVER = { prefs: {}, loading: false, error: null, available: true };
 
+export interface UsePresetsReturn {
+  /** The stored ones the user sees: the own ones, and the public ones of others. */
+  presets: AsPresetEntryRow[];
+  systemPresets: SystemPreset[];
+  favoriteIds: ReadonlySet<string>;
+  /** Id of the preset a table starts with. It may be gone. */
+  defaultId: string | null;
+  /** What the server lets the user do; `null` while it is not known. */
+  capabilities: PresetCapabilities | null;
+  /** `false`: the user may not have any (401, 403). */
+  available: boolean;
+  loading: boolean;
+  /** Why they could not be loaded. A write that fails throws. */
+  error: unknown;
+  /** Id of the user, once it is known. */
+  currentUser: string | null;
+  /** Whether a stored preset is the user's. */
+  isOwned: (id: string) => boolean;
+  activePresetId: string | null;
+  activePreset: ActivePresetView | null;
+
+  reload: () => Promise<void>;
+  /** Writes a snapshot into the active preset. */
+  savePreset: (snapshot: PresetSnapshot) => Promise<void>;
+  /** Writes it into a new one, which is active then. Resolves with its id. */
+  savePresetAs: (
+    label: string,
+    snapshot: PresetSnapshot,
+    options?: { public?: boolean },
+  ) => Promise<string>;
+  renamePreset: (id: string, label: string) => Promise<void>;
+  deletePreset: (id: string) => Promise<void>;
+  togglePublic: (id: string) => Promise<void>;
+  setDefault: (id: string | null) => Promise<void>;
+  toggleFav: (id: string) => Promise<void>;
+  /** Replaces the whole list of favourites. */
+  setFavorites: (ids: string[]) => Promise<void>;
+  /** Several writes with one reload after them. */
+  batch: <T>(write: () => Promise<T>) => Promise<T>;
+}
+
 /**
  * The presets of a table by themselves, without a table: for a page that lists them. Inside a
  * table, `useAsPresetPicker` has them with what is applied.
  */
-export function usePresets(options: UsePresetsOptions): Plain<UsePresetsReturn> {
+export function usePresets(options: UsePresetsOptions): UsePresetsReturn {
   const app = useRequiredPresetsApp(options.app);
   const texts = useAsUnitTexts();
   const presets = useUnit(() => createPresets({ ...options, app }, texts));

@@ -36,7 +36,7 @@ One-line route phrases:
   ├─ @atscript/vue-table        Vue 3 — <AsTable>, <AsTableRoot>, virtualization, cell renderers, presets client
   ├─ @atscript/vue-wf           Vue 3 — <AsWfForm>, workflow loop (HTTP round-trip driven by atscript metadata)
   ├─ @atscript/react-form       React 19 — the same forms: <AsForm>, <AsFormRoot>, useAsForm, useAsField
-  ├─ @atscript/react-table      React 19 — the same tables: <AsTableRoot>, <AsTable>, useTable, useAsTable
+  ├─ @atscript/react-table      React 19 — the same tables: <AsTableRoot>, <AsTable>, useTable, useAsTableGrid
   ├─ @atscript/react-wf         React 19 — <AsWfForm>, <AsWfRoot>, useWfForm
   ├─ @atscript/moost-wf         server-side — workflow runtime, AsWfStore, @wf.* plugin, action serialization
   └─ @atscript/moost-ui-presets server-side — Moost controller + AsPresetEntry schema for preset persistence

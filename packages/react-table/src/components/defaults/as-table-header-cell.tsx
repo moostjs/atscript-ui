@@ -6,11 +6,11 @@ import { AsColumnMenu } from "./as-column-menu";
 
 /** What is in a column's `<th>`: its name, how it is sorted and filtered, the button of its menu. */
 export function AsTableHeaderCell(props: AsTableHeaderCellProps) {
-  const { column, sortDirection, columnMenu, filters, ...rest } = props;
+  const { column, sort, filters } = props;
   const { columnMenu: Menu } = useAsControls({ columnMenu: AsColumnMenu });
   const filtered = filters?.some(isFilled) ?? false;
   return (
-    <Menu {...rest} column={column} order={sortDirection} filters={filters} config={columnMenu}>
+    <Menu {...props}>
       {({ open, hasMenu }) => (
         // Without a menu it does nothing, so it is no tab stop either.
         <button
@@ -22,16 +22,13 @@ export function AsTableHeaderCell(props: AsTableHeaderCellProps) {
           <span className="as-th-label">{column.label}</span>
           <span className="as-th-indicators">
             {filtered && <span className="as-th-filter-badge i-as-filter" aria-hidden="true" />}
-            {sortDirection && (
+            {sort && (
               <span
-                className={cx(
-                  "as-th-sort",
-                  sortDirection === "asc" ? "i-as-arrow-up" : "i-as-arrow-down",
-                )}
+                className={cx("as-th-sort", sort === "asc" ? "i-as-arrow-up" : "i-as-arrow-down")}
                 aria-hidden="true"
               />
             )}
-            {hasMenu && !sortDirection && !filtered && (
+            {hasMenu && !sort && !filtered && (
               <span
                 className={cx("as-th-chevron", open ? "i-as-chevron-up" : "i-as-chevron-down")}
                 aria-hidden="true"

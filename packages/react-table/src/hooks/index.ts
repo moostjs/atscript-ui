@@ -5,8 +5,8 @@
 export {
   useTable,
   useTableState,
-  type PresetConfig,
-  type TableModelProps,
+  type AsPresetConfig,
+  type AsTableModelProps,
   type UseTableOptions,
 } from "./use-table";
 export { useTableContext } from "./context";
@@ -31,7 +31,7 @@ export {
   useAsHeaderLabel,
   useAsSelectAll,
   useAsSelectionBanner,
-  useAsTable,
+  useAsTableGrid,
   useAsTableHeader,
   useAsTableLayout,
   useAsTableProps,
@@ -44,20 +44,21 @@ export {
   type AsMeasuredProps,
   type AsRowAttributes,
   type AsRowView,
-  type AsTableLayout,
+  type UseAsTableLayoutReturn,
   type UseAsSelectAllReturn,
   type UseAsSelectionBannerReturn,
   type UseAsTableHeaderReturn,
-  type UseAsTableOptions,
+  type UseAsTableGridOptions,
   type UseAsTableRowsReturn,
   type UseAsTableStatusReturn,
 } from "./use-as-grid";
 export {
   useAsWindowScrollbar,
-  useAsWindowTable,
+  useAsWindowTableGrid,
   type AsWindowGrid,
+  type UseAsWindowScrollbarOptions,
   type UseAsWindowScrollbarReturn,
-  type UseAsWindowTableOptions,
+  type UseAsWindowTableGridOptions,
 } from "./use-as-window-table";
 export {
   useAsCellComponents,
@@ -66,9 +67,13 @@ export {
   useAsTableMaps,
   type AsCellView,
   type AsControlsOf,
+  type UseAsCellComponentsReturn,
 } from "./use-as-cells";
-export { useAsColumnMenu, type UseAsColumnMenuOptions } from "./use-as-column-menu";
-export { useStableMap } from "./use-stable-map";
+export {
+  useAsColumnMenu,
+  type UseAsColumnMenuOptions,
+  type UseAsColumnMenuReturn,
+} from "./use-as-column-menu";
 export { createDefaultCellTypes } from "./create-default-cell-types";
 
 // Search, export, the keyboard, single filters
@@ -83,9 +88,16 @@ export {
   useTableNavBridge,
   useTableRenderer,
   useTableSearch,
-  type TableFilterDraft,
-  type TableNavBridge,
-  type UseTableRendererProps,
+  type UseConditionFormatOptions,
+  type UseConditionFormatReturn,
+  type UseDistinctPickerOptions,
+  type UseDistinctPickerReturn,
+  type UseTableActionsReturn,
+  type UseTableExportReturn,
+  type UseTableFilterReturn,
+  type UseTableNavBridgeOptions,
+  type UseTableNavBridgeReturn,
+  type UseTableRendererOptions,
   type UseTableSearchReturn,
 } from "./use-table-tools";
 
@@ -94,14 +106,14 @@ export {
   actionTriggerProps,
   useAsActionItem,
   useAsRowActions,
-  useAsTableActions,
+  useAsActionsToolbar,
   type AsActionTriggers,
   type UseAsActionItemOptions,
   type UseAsActionItemReturn,
   type UseAsRowActionsOptions,
   type UseAsRowActionsReturn,
-  type UseAsTableActionsOptions,
-  type UseAsTableActionsReturn,
+  type UseAsActionsToolbarOptions,
+  type UseAsActionsToolbarReturn,
 } from "./use-as-actions";
 
 // Filters
@@ -116,7 +128,12 @@ export {
   type AsConditionKeys,
   type UseAsFilterBarOptions,
   type UseAsFilterBarReturn,
+  type UseAsDragScrollReturn,
+  type UseAsFilterDialogReturn,
+  type UseAsFilterFieldReturn,
   type UseAsFilterInputOptions,
+  type UseAsFilterInputReturn,
+  type UseAsResidualFilterReturn,
   type UseAsTemporalValueReturn,
 } from "./use-as-filters";
 export {
@@ -125,6 +142,9 @@ export {
   useAsValuePicker,
   useValueHelpTable,
   type UseAsFilterValuesOptions,
+  type UseAsFilterValuesReturn,
+  type UseAsValueHelpToolbarReturn,
+  type UseAsValuePickerReturn,
   type UseValueHelpTableOptions,
 } from "./use-as-value-help";
 
@@ -140,8 +160,11 @@ export {
   useAsSorterList,
   type AsSorterEntry,
   type UseAsActionFormReturn,
+  type UseAsChipRowReturn,
+  type UseAsConfigDialogReturn,
   type UseAsConfirmReturn,
   type UseAsOrderableListOptions,
+  type UseAsOrderableListReturn,
   type UseAsSorterListOptions,
   type UseAsSorterListReturn,
 } from "./use-as-dialogs";
@@ -152,9 +175,17 @@ export {
   usePresets,
   type ActivePresetView,
   type UseAppPrefsOptions,
+  type UseAppPrefsReturn,
   type UsePresetsOptions,
+  type UsePresetsReturn,
 } from "./use-presets";
-export { useAsPresetManager, useAsPresetPicker } from "./use-as-presets";
+export {
+  useAsPresetManager,
+  useAsPresetPicker,
+  type AsPresetSaveAs,
+  type UseAsPresetManagerReturn,
+  type UseAsPresetPickerReturn,
+} from "./use-as-presets";
 export { AsPresetsAppProvider, type AsPresetsAppProviderProps } from "./presets-app";
 
 // The address
@@ -173,5 +204,4 @@ export {
   type UseCellLocaleReturn,
 } from "./use-cell-locale";
 
-export { asCoreEvent, type AsTableEvent } from "../events";
-export type { FunctionsOf, Plain, PlainModels, UnitView } from "./plain";
+export type { AsTableEvent } from "../events";

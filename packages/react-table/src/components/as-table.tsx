@@ -9,15 +9,14 @@ import {
 import { cx } from "../class-names";
 import {
   useAsCellComponents,
-  useAsTable,
+  useAsTableGrid,
   useAsTableLayout,
   useAsTableProps,
   useAsTableRows,
-  useStableMap,
   type AsGrid,
   type AsRow,
   type UseAsSelectionBannerReturn,
-  type UseAsTableOptions,
+  type UseAsTableGridOptions,
 } from "../hooks";
 import { isInside } from "../events";
 import { mayHaveState } from "./internal/own-cells";
@@ -33,6 +32,7 @@ import {
 } from "./internal/table-parts";
 import { STOCK, TableRow, type CellRenderers } from "./internal/table-row";
 import { useColumnCheck } from "./internal/use-column-check";
+import { useStableMap } from "./internal/use-stable-map";
 import type { AsCells, AsHeaders, AsSelectCell, AsSelectHeader } from "./types";
 
 /** What `<AsTable>` and `<AsWindowTable>` render in place of ours. */
@@ -58,7 +58,7 @@ export interface AsTableRenderProps {
   className?: string | undefined;
 }
 
-export interface AsTableProps extends UseAsTableOptions, AsTableRenderProps {
+export interface AsTableProps extends UseAsTableGridOptions, AsTableRenderProps {
   /** The header stays while the rows scroll. Default `true`. */
   stickyHeader?: boolean | undefined;
   /** Below the rows, in the box that scrolls. */
@@ -88,7 +88,7 @@ export function AsTable(props: AsTableProps) {
     lastRow,
     ...options
   } = props;
-  const grid = useAsTable(options);
+  const grid = useAsTableGrid(options);
   return (
     <div className={cx("as-table-outer-wrap", className)}>
       <SelectionBanner scope="page" render={renderSelectionBanner} />

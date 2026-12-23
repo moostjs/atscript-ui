@@ -5,7 +5,7 @@ import {
   AsTable,
   AsTableRoot,
   AsWindowTable,
-  useAsTable,
+  useAsTableGrid,
   useAsTableRows,
   useTableContext,
   type AsCellComponentProps,
@@ -173,7 +173,7 @@ it("a table of one's own gets the key of each row", async () => {
   const api = server(products(4));
   const keys: unknown[][] = [];
   function Rows() {
-    const { rows } = useAsTableRows(useAsTable());
+    const { rows } = useAsTableRows(useAsTableGrid());
     keys.push(rows.map((view) => view.key));
     return null;
   }

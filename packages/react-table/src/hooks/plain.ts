@@ -16,7 +16,7 @@ type ModelNames<T> = {
 
 /** What an object of the core lets be written, as plain values. */
 export type PlainModels<T> = {
-  -readonly [K in ModelNames<T>]?: T[K] extends Ref<infer V, any> ? V : never;
+  -readonly [K in ModelNames<T>]?: (T[K] extends Ref<infer V, any> ? V : never) | undefined;
 };
 
 const views = new WeakMap<object, object>();
@@ -68,9 +68,10 @@ export function pick<T extends object, K extends PropertyKey, M extends object>(
   return target as Pick<T, K & keyof T> & M;
 }
 
-/** Writes refs of an object of the core. */
+/** Writes refs of an object of the core; `undefined` leaves one as it is. */
 export function setModels<T extends object>(target: T, values: PlainModels<T>): void {
   for (const [key, value] of Object.entries(values)) {
+    if (value === undefined) continue;
     ((target as Record<string, unknown>)[key] as Ref<unknown>).value = value;
   }
 }

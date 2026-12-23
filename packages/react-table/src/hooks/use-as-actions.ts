@@ -86,7 +86,7 @@ export function useAsRowActions(
   return forReact(useView(actions, ["hrefFor"]));
 }
 
-export interface UseAsTableActionsOptions {
+export interface UseAsActionsToolbarOptions {
   /**
    * What the toolbar acts on. `"auto"` (default) follows the selection: the table with none, the
    * row with one, all of them with more.
@@ -94,7 +94,7 @@ export interface UseAsTableActionsOptions {
   level?: ActionsLevel | "auto" | undefined;
 }
 
-export interface UseAsTableActionsReturn extends AsActionTriggers {
+export interface UseAsActionsToolbarReturn extends AsActionTriggers {
   /** The actions for what is selected now, the default one apart. */
   resolved: ResolvedToolbar;
   /** There is one at least. */
@@ -111,11 +111,11 @@ export interface UseAsTableActionsReturn extends AsActionTriggers {
 }
 
 /** The actions for the table or for what is selected, for a toolbar. */
-export function useAsTableActions(
-  options: UseAsTableActionsOptions = {},
+export function useAsActionsToolbar(
+  options: UseAsActionsToolbarOptions = {},
   table?: AsTableHandle,
-): UseAsTableActionsReturn {
-  const state = useCoreState("useAsTableActions", table);
+): UseAsActionsToolbarReturn {
+  const state = useCoreState("useAsActionsToolbar", table);
   const { t } = useAsUnitTexts();
   const toolbar = useUnit(
     (live) => ({

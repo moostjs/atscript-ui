@@ -4,9 +4,9 @@ import type { TTableActionInfo } from "@atscript/ui-table";
 import { cx } from "../class-names";
 import {
   actionTriggerProps,
-  useAsTableActions,
-  type UseAsTableActionsOptions,
-  type UseAsTableActionsReturn,
+  useAsActionsToolbar,
+  type UseAsActionsToolbarOptions,
+  type UseAsActionsToolbarReturn,
 } from "../hooks";
 import { ActionItems, type ActionClasses } from "./internal/action-items";
 import { AsMenu } from "./internal/as-menu";
@@ -26,9 +26,9 @@ const CLASSES: ActionClasses = {
   },
 };
 
-export interface AsTableActionsProps extends UseAsTableActionsOptions {
-  /** The buttons, in place of ours: what `useAsTableActions` returns. */
-  children?: ((actions: UseAsTableActionsReturn) => ReactNode) | undefined;
+export interface AsTableActionsProps extends UseAsActionsToolbarOptions {
+  /** The buttons, in place of ours: what `useAsActionsToolbar` returns. */
+  children?: ((actions: UseAsActionsToolbarReturn) => ReactNode) | undefined;
   /** What the button of the default action shows. */
   renderButton?: ((action: TTableActionInfo) => ReactNode) | undefined;
   /** What an action in the menu shows. */
@@ -39,7 +39,7 @@ export interface AsTableActionsProps extends UseAsTableActionsOptions {
 export function AsTableActions(props: AsTableActionsProps) {
   const { level, children, renderButton, renderMenuItem } = props;
   const { t } = useAsLocale();
-  const actions = useAsTableActions({ level });
+  const actions = useAsActionsToolbar({ level });
   const [open, setOpen] = useState(false);
   const { resolved, hasAny, menuBusy, liveMessage } = actions;
   const { otherActions, trailingRowActions } = resolved;
@@ -91,7 +91,7 @@ export function AsTableActions(props: AsTableActionsProps) {
 }
 
 function DefaultAction(props: {
-  actions: UseAsTableActionsReturn;
+  actions: UseAsActionsToolbarReturn;
   render: AsTableActionsProps["renderButton"];
 }) {
   const { actions, render } = props;

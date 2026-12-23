@@ -100,10 +100,10 @@ const HeaderCell = memo(function HeaderCell(props: HeaderCellProps) {
     content = (
       <Content
         column={column}
-        sortDirection={sort}
+        sort={sort}
         filters={view.filters}
         columnMenu={columnMenu}
-        widthEntry={view.width}
+        width={view.width}
         {...grid.getColumnHandlers(column)}
       />
     );

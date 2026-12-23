@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ChangeEvent, type KeyboardEvent } from "react";
-import type { ColumnDef } from "@atscript/ui";
+import type { ColumnDef, ValuePickerMode } from "@atscript/ui";
+import type { OrUndefined } from "@atscript/react-form";
 import { useAsUnitTexts } from "@atscript/react-form/locale";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
@@ -9,19 +10,32 @@ import {
   createTableExport,
   createTableFilter,
   createTableRenderer,
+  type ExportProgress,
+  type ExportResult,
+  type ExportRowsOptions,
   type NavKeyOptions,
-  type TableFilterModel,
-  type UseTableNavBridgeOptions,
-  type UseTableRendererOptions,
 } from "@atscript/ui-core/table";
-import type { CellTexts, SelectionMode } from "@atscript/ui-table";
+import type {
+  CellTexts,
+  ColumnFilterType,
+  FilterCondition,
+  FilterConditionType,
+  SelectionMode,
+  TemporalShortcut,
+} from "@atscript/ui-table";
 import { createCellTexts } from "@atscript/ui-table";
 import { computed } from "@atscript/ui-core/reactivity";
 import { useCoreState, useMaybeTableContext } from "./context";
-import { asCoreEvent } from "../events";
-import { setModels, useView, type UnitView } from "./plain";
+import { asCoreEvent, forReact } from "../events";
+import { setModels, useView } from "./plain";
 import { coreOf } from "./table-handle";
-import type { AsRow, AsTableHandle } from "./table-types";
+import type {
+  AsRow,
+  AsTableActionsHandle,
+  AsTableActionsState,
+  AsTableHandle,
+} from "./table-types";
+import type { AsGridOptions } from "./use-as-grid";
 import { useCellLocaleRefs } from "./use-cell-locale";
 import { useLatest } from "./use-latest";
 
@@ -53,31 +67,47 @@ export function useTableSearch(table?: Table): UseTableSearchReturn {
   };
 }
 
+export interface UseTableActionsReturn
+  extends Omit<AsTableActionsState, "href">, AsTableActionsHandle {}
+
 /** The table's actions and which are running, to build buttons of your own. */
-export function useTableActions(table?: Table) {
-  return useView(useCoreState("useTableActions", table).actions);
+export function useTableActions(table?: Table): UseTableActionsReturn {
+  return forReact(useView(useCoreState("useTableActions", table).actions));
+}
+
+export interface UseTableExportReturn {
+  /** Reads all pages of the query. One run at a time: another one before its end fails. */
+  exportRows: (options?: ExportRowsOptions) => Promise<ExportResult>;
+  exporting: boolean;
+  /** Of the run, `null` while there is none. */
+  progress: ExportProgress | null;
 }
 
 /**
  * Exports the rows of the table's query, all pages of it, as the cells show them:
  * `downloadExport(await exportRows({ filename: "orders.csv" }))`.
  */
-export function useTableExport(table?: Table) {
+export function useTableExport(table?: Table): UseTableExportReturn {
   const state = useCoreState("useTableExport", table);
   const [exporter] = useState(() => createTableExport(state));
   return useView(exporter);
 }
 
-export interface TableNavBridge {
+export interface UseTableNavBridgeOptions extends OrUndefined<Omit<NavKeyOptions, "mode">> {
+  /** How the table selects rows (`select`), which decides what Enter does. Default `"none"`. */
+  mode?: SelectionMode | undefined;
+}
+
+export interface UseTableNavBridgeReturn {
   /** For the `onKeyDown` of an input: the arrows move the active row, Enter opens it. */
   onKeyDown: (event: KeyboardEvent, options?: NavKeyOptions) => void;
 }
 
 /** Lets an input outside the table, such as a search box, move its active row without losing the focus. */
 export function useTableNavBridge(
-  options: Omit<UseTableNavBridgeOptions, "mode"> & { mode?: SelectionMode } = {},
+  options: UseTableNavBridgeOptions = {},
   table?: Table,
-): TableNavBridge {
+): UseTableNavBridgeReturn {
   const state = useCoreState("useTableNavBridge", table);
   const latest = useLatest(options);
   return useMemo(() => {
@@ -90,7 +120,36 @@ export function useTableNavBridge(
 }
 
 /** A column's filter being edited: a copy of the applied one, which `apply()` writes. */
-export type TableFilterDraft = UnitView<TableFilterModel>;
+export interface UseTableFilterReturn {
+  /** What the column is filtered by; `undefined` without a column. */
+  filterType: ColumnFilterType | undefined;
+  /** The conditions there are for it, and the one a new condition starts with. */
+  availableConditions: readonly FilterConditionType[];
+  defaultCondition: FilterConditionType;
+  /** For dates: `today`, `last 7 days`. */
+  shortcuts: TemporalShortcut[];
+  /** Where the values to pick from come from; `undefined`: there are none. */
+  pickerMode: ValuePickerMode | undefined;
+  /** The picked values, as conditions. */
+  picked: FilterCondition[];
+  /** The conditions typed by hand. */
+  conditions: FilterCondition[];
+  /** How many of those have a value. */
+  filledCount: number;
+  addCondition: () => void;
+  removeCondition: (index: number) => void;
+  updateCondition: (index: number, update: Partial<FilterCondition>) => void;
+  applyShortcut: (shortcut: TemporalShortcut) => void;
+  /** Goes back to the applied filter. */
+  reset: () => void;
+  /** Empties the copy. */
+  clear: () => void;
+  apply: () => void;
+  set: (values: {
+    picked?: FilterCondition[] | undefined;
+    conditions?: FilterCondition[] | undefined;
+  }) => void;
+}
 
 /**
  * The filter of one column to edit, for a filter dialog of your own. It starts from the applied
@@ -99,17 +158,31 @@ export type TableFilterDraft = UnitView<TableFilterModel>;
 export function useTableFilter(
   column: ColumnDef | null | undefined,
   table?: Table,
-): TableFilterDraft {
+): UseTableFilterReturn {
   const state = useCoreState("useTableFilter", table);
   const draft = useUnit((live) => createTableFilter(() => live.column, state), { column }, [state]);
   return useView(draft.filter);
 }
 
+export interface UseConditionFormatOptions {
+  /** For a filter being edited: shows the texts that are known, and asks for no other. */
+  draft?: boolean | undefined;
+}
+
+export interface UseConditionFormatReturn {
+  /** One condition of a column as a chip says it. */
+  formatCondition: (column: ColumnDef | null | undefined, condition: FilterCondition) => string;
+  /** One value of a column: a code with its text, a date in words; `undefined`: as it is. */
+  formatValue: (path: string, value: unknown) => string | undefined;
+  /** The label of a column. */
+  labelOf: (path: string) => string | undefined;
+}
+
 /** The words of filter chips, as the stock ones have them. */
 export function useConditionFormat(
-  options: { draft?: boolean } = {},
+  options: UseConditionFormatOptions = {},
   table?: Table,
-): ReturnType<typeof createConditionFormat> {
+): UseConditionFormatReturn {
   const state = useCoreState("useConditionFormat", table);
   const { draft } = options;
   const [format] = useState(() => createConditionFormat(state, { draft }));
@@ -126,12 +199,27 @@ export function useConditionFormat(
   return useTracked(source);
 }
 
+export interface UseDistinctPickerOptions {
+  /** Rows per request. */
+  limit?: number | undefined;
+}
+
+export interface UseDistinctPickerReturn {
+  /** Rows with the column's values. */
+  results: AsRow[];
+  /** There are more than those. */
+  more: boolean;
+  querying: boolean;
+  queryError: Error | null;
+  search: (text: string) => Promise<void>;
+}
+
 /** A dropdown over the values a column has in the table (`@ui.valueHelp.distinct`); the latest `search` wins. */
 export function useDistinctPicker(
   column: ColumnDef,
-  options: { limit?: number } = {},
+  options: UseDistinctPickerOptions = {},
   table?: Table,
-) {
+): UseDistinctPickerReturn {
   const state = useCoreState("useDistinctPicker", table);
   const { limit } = options;
   const picker = useMemo(
@@ -141,13 +229,11 @@ export function useDistinctPicker(
   return useView(picker);
 }
 
-export interface UseTableRendererProps {
+export interface UseTableRendererOptions extends Pick<
+  AsGridOptions,
+  "rowActionsColumn" | "rowDelete" | "rowSelectable"
+> {
   select: SelectionMode;
-  rowActionsColumn?:
-    | ReturnType<NonNullable<UseTableRendererOptions["rowActionsColumn"]>>
-    | undefined;
-  rowDelete?: ReturnType<NonNullable<UseTableRendererOptions["rowDelete"]>> | undefined;
-  rowSelectable?: ReturnType<NonNullable<UseTableRendererOptions["rowSelectable"]>> | undefined;
   /** Other columns than the table's own. */
   columns?: ColumnDef[] | undefined;
   /** The rows are loaded as they scroll into view, by their place in the whole table. Read once. */
@@ -159,7 +245,7 @@ export interface UseTableRendererProps {
  * columns to render, with the one for the rows' actions when it is asked for. `<AsTable>` and
  * `<AsWindowTable>` do it themselves.
  */
-export function useTableRenderer(options: UseTableRendererProps, table?: Table): ColumnDef[] {
+export function useTableRenderer(options: UseTableRendererOptions, table?: Table): ColumnDef[] {
   const state = useCoreState("useTableRenderer", table);
   const renderer = useUnit(
     (live) =>

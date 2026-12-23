@@ -41,13 +41,14 @@ export function useAsControls<K extends keyof AsTableControls>(
   return Object.fromEntries(own) as AsControlsOf<K>;
 }
 
+/** The component of each column's cells, by path. */
+export type UseAsCellComponentsReturn = Readonly<Record<string, AsCellComponent>>;
+
 /**
  * The component of each column's cells, by path: the one `@ui.table.component` names, else the one
  * of the cell type, else the one that shows the cell's text.
  */
-export function useAsCellComponents(
-  columns: readonly ColumnDef[],
-): Readonly<Record<string, AsCellComponent>> {
+export function useAsCellComponents(columns: readonly ColumnDef[]): UseAsCellComponentsReturn {
   const { types, components, controls } = useAsTableMaps();
   return useMemo(() => {
     const found: Record<string, AsCellComponent> = {};

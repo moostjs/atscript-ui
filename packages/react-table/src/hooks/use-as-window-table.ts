@@ -31,7 +31,7 @@ import {
 import { useElement } from "./use-element";
 import { together } from "./use-table";
 
-export interface UseAsWindowTableOptions extends AsGridOptions, OrUndefined<WindowRowLimits> {
+export interface UseAsWindowTableGridOptions extends AsGridOptions, OrUndefined<WindowRowLimits> {
   /** Height of a row, in px. */
   rowHeight?: number | undefined;
   /** Rows one step of the wheel moves. Default 1. */
@@ -51,11 +51,11 @@ export interface AsWindowGrid extends AsGrid {
  * without its markup. Rows are loaded as they scroll into view. Render them with `key={view.slot}`,
  * which reuses the elements, or with `key={view.key}` when a cell has state of its own.
  */
-export function useAsWindowTable(
-  options: UseAsWindowTableOptions = {},
+export function useAsWindowTableGrid(
+  options: UseAsWindowTableGridOptions = {},
   table?: AsTableHandle,
 ): AsWindowGrid {
-  const core = useCore("useAsWindowTable", table);
+  const core = useCore("useAsWindowTableGrid", table);
   const grid = useUnit(
     (live) => {
       const { state } = core;
@@ -128,6 +128,11 @@ export function useAsWindowTable(
   return useGridOf(grid, table);
 }
 
+export interface UseAsWindowScrollbarOptions {
+  /** Smallest height of the thumb, in px. Default 24. */
+  thumbMinHeight?: number | undefined;
+}
+
 export interface UseAsWindowScrollbarReturn {
   /** There is something to scroll. */
   visible: boolean;
@@ -139,7 +144,7 @@ export interface UseAsWindowScrollbarReturn {
 
 /** The scrollbar of a window table, which scrolls by rows. */
 export function useAsWindowScrollbar(
-  options: { thumbMinHeight?: number } = {},
+  options: UseAsWindowScrollbarOptions = {},
   table?: AsTableHandle,
 ): UseAsWindowScrollbarReturn {
   const state = useCoreState("useAsWindowScrollbar", table);

@@ -8,26 +8,44 @@ import { useView } from "./plain";
 
 export interface UseAsColumnMenuOptions extends AsColumnHandlers {
   column: ColumnDef;
-  order: "asc" | "desc" | null;
+  /** How the table is sorted by it. */
+  sort: "asc" | "desc" | null;
   filters: FilterCondition[] | undefined;
-  config: ColumnMenuConfig;
-  widthEntry: ColumnWidthEntry | undefined;
+  /** Which entries the menu may have. */
+  columnMenu: ColumnMenuConfig;
+  width: ColumnWidthEntry | undefined;
+}
+
+export interface UseAsColumnMenuReturn {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  /** Which entries there are. */
+  showSort: boolean;
+  showFilters: boolean;
+  showResetWidth: boolean;
+  showHide: boolean;
+  /** There is one at least. */
+  hasAnyItem: boolean;
+  /** How many conditions the column is filtered by. */
+  filledCount: number;
+  /** Sorts by the column; the direction it already has turns the sort off. */
+  sort: (direction: "asc" | "desc") => void;
 }
 
 /**
  * The menu of a column's header: which entries it has, and whether it is open. While it is, the
  * first letter of an entry does it (A, D, F, C, W, H).
  */
-export function useAsColumnMenu(options: UseAsColumnMenuOptions) {
+export function useAsColumnMenu(options: UseAsColumnMenuOptions): UseAsColumnMenuReturn {
   const menu = useUnit((live) => {
     const open = shallowRef(false);
     const unit = createColumnMenu({
       open,
       column: () => live.column,
-      order: () => live.order,
+      order: () => live.sort,
       filters: () => live.filters,
-      config: () => live.config,
-      widthEntry: () => live.widthEntry,
+      config: () => live.columnMenu,
+      widthEntry: () => live.width,
       onSort: (direction) => live.onSort(direction),
       onFilter: () => live.onFilter(),
       onFiltersOff: () => live.onFiltersOff(),

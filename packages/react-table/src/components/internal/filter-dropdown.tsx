@@ -24,10 +24,10 @@ const VIEWPORT: CSSProperties = {
 const nothing = () => {};
 /** The header says what the columns are, and does nothing. */
 const NO_MENU: Omit<AsTableHeaderCellProps, "column"> = {
-  sortDirection: null,
+  sort: null,
   filters: undefined,
   columnMenu: { sort: false, filters: false, hide: false },
-  widthEntry: undefined,
+  width: undefined,
   onSort: nothing,
   onHide: nothing,
   onFilter: nothing,

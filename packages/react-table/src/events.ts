@@ -1,4 +1,5 @@
 import type {
+  DragEvent as ReactDragEvent,
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
   SyntheticEvent,
@@ -21,11 +22,13 @@ export const reactEventOf = <E extends Event | undefined>(event: E) =>
 
 type ReactArgument<A> = A extends KeyboardEvent
   ? ReactKeyboardEvent
-  : A extends MouseEvent
-    ? ReactMouseEvent
-    : "event" extends keyof A
-      ? Omit<A, "event"> & { event?: AsTableEvent | undefined }
-      : A;
+  : A extends DragEvent
+    ? ReactDragEvent
+    : A extends MouseEvent
+      ? ReactMouseEvent
+      : "event" extends keyof A
+        ? Omit<A, "event"> & { event?: AsTableEvent | undefined }
+        : A;
 
 /** An object of the core whose functions get React's events. */
 export type ForReact<T> = {

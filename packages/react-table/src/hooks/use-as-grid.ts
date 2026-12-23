@@ -115,7 +115,7 @@ export interface AsGridOptions {
   enterAction?: EnterAction | undefined;
 }
 
-export interface UseAsTableOptions extends AsGridOptions {
+export interface UseAsTableGridOptions extends AsGridOptions {
   /** Rows to show in place of the page the table loaded. */
   rows?: AsRow[] | undefined;
   /** Height of a row, in px: only the rows in view are rendered then. */
@@ -183,7 +183,7 @@ export interface AsColumnHandlers {
 }
 
 /**
- * A table being rendered, from `useAsTable` or `useAsWindowTable`: the same object for the life of
+ * A table being rendered, from `useAsTableGrid` or `useAsWindowTableGrid`: the same object for the life of
  * its component. It has the props for the elements; what they show is read with
  * `useAsTableLayout`, `useAsTableHeader` and `useAsTableRows`, each in the component that shows it,
  * so that a selected row, for example, does not render the header.
@@ -223,7 +223,7 @@ export interface GridCore extends Unit {
   state: ReactiveTableState;
   options: AsGridOptions;
   columns: ComputedRef<ColumnDef[]>;
-  layout: ComputedRef<AsTableLayout>;
+  layout: ComputedRef<UseAsTableLayoutReturn>;
   header: ComputedRef<AsHeaderCellView[]>;
   rows: ComputedRef<AsRowView[]>;
   /** What it shows of the rows of a render. */
@@ -295,7 +295,7 @@ export function createGrid(
     columnWidths: () => state.columnWidths.value,
     hasSelect: () => selectOf(options) !== "none",
   });
-  const keepLayout = createKeepSame<AsTableLayout>(() => 0, ["tableStyle"]);
+  const keepLayout = createKeepSame<UseAsTableLayoutReturn>(() => 0, ["tableStyle"]);
   const layout = computed(
     () =>
       keepLayout([
@@ -492,7 +492,7 @@ export function createGrid(
 /** The rows of the page, those in view of a long one. */
 function createPageRows(
   state: ReactiveTableState,
-  options: UseAsTableOptions,
+  options: UseAsTableGridOptions,
   columns: ComputedRef<ColumnDef[]>,
   container: Ref<HTMLElement | null>,
 ): GridRows {
@@ -577,14 +577,14 @@ function createPageRows(
  * markup. One per table.
  *
  * ```tsx
- * const grid = useAsTable({ select: "multi" });
+ * const grid = useAsTableGrid({ select: "multi" });
  * const { columns } = useAsTableLayout(grid);
  * const { rows, bodyProps } = useAsTableRows(grid);
  * return <table {...useAsTableProps(grid)}>…</table>;
  * ```
  */
-export function useAsTable(options: UseAsTableOptions = {}, table?: AsTableHandle): AsGrid {
-  const core = useCore("useAsTable", table);
+export function useAsTableGrid(options: UseAsTableGridOptions = {}, table?: AsTableHandle): AsGrid {
+  const core = useCore("useAsTableGrid", table);
   const grid = useUnit(
     (live) =>
       createGrid(core, live, false, (columns, container) =>
@@ -596,7 +596,7 @@ export function useAsTable(options: UseAsTableOptions = {}, table?: AsTableHandl
   return useGridOf(grid, table);
 }
 
-export interface AsTableLayout {
+export interface UseAsTableLayoutReturn {
   /** The columns to render, with the one for the rows' actions when the table has it. */
   columns: ColumnDef[];
   /** Not `"none"`: a column for the controls that select comes first. */
@@ -610,7 +610,7 @@ export interface AsTableLayout {
 }
 
 /** The columns of a table and how they share its width. */
-export function useAsTableLayout(grid: AsGrid): AsTableLayout {
+export function useAsTableLayout(grid: AsGrid): UseAsTableLayoutReturn {
   return useTracked(gridOf(grid).layout);
 }
 

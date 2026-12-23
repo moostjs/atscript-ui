@@ -9,6 +9,9 @@ import {
   createFilterDialog,
   createFilterField,
   createFilterInput,
+  type FilterChip,
+  type FilterDialogChip,
+  type FilterDialogTab,
 } from "@atscript/ui-core/table";
 import {
   formatColumnValue,
@@ -17,6 +20,7 @@ import {
   temporalKind,
   type ColumnFilterType,
   type FilterCondition,
+  type TemporalShortcut,
 } from "@atscript/ui-table";
 import { computed } from "@atscript/ui-core/reactivity";
 import type { FilterExpr } from "@uniqu/core";
@@ -25,7 +29,7 @@ import { useView } from "./plain";
 import { useTableEnv } from "./table-env";
 import type { AsRow, AsTableHandle } from "./table-types";
 import { useElement } from "./use-element";
-import { useConditionFormat, type TableFilterDraft } from "./use-table-tools";
+import { useConditionFormat, type UseTableFilterReturn } from "./use-table-tools";
 
 export interface UseAsFilterBarOptions {
   /** The fields to show. Default: the table's `filterFields`. */
@@ -63,8 +67,18 @@ export function useAsFilterBar(
   };
 }
 
+export interface UseAsResidualFilterReturn {
+  text: string;
+  /** Takes the condition away. */
+  remove: () => void;
+}
+
 /** A condition no field can hold, in words. */
-export function useAsResidualFilter(expr: FilterExpr, index: number, table?: AsTableHandle) {
+export function useAsResidualFilter(
+  expr: FilterExpr,
+  index: number,
+  table?: AsTableHandle,
+): UseAsResidualFilterReturn {
   const state = useCoreState("useAsResidualFilter", table);
   const { t } = useAsLocale();
   const format = useConditionFormat({}, table);
@@ -79,11 +93,61 @@ export function useAsResidualFilter(expr: FilterExpr, index: number, table?: AsT
   };
 }
 
+export interface UseAsFilterFieldReturn {
+  /** The conditions, as chips. */
+  chips: FilterChip[];
+  removeChip: (chip: FilterChip) => void;
+  /** Backspace in the empty input: takes the last chip, or `all` of them. */
+  removeLast: (all?: boolean) => void;
+  clear: () => void;
+  /** Opens the filter dialog for the column. */
+  openDialog: () => void;
+
+  /** The typed text. */
+  search: string;
+  setSearch: (text: string) => void;
+  /** Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`); `false`: it is none. */
+  commitTyped: () => boolean;
+
+  /** There is a dropdown with the values of the column. */
+  hasPicker: boolean;
+  open: boolean;
+  /** Opens it, and asks for the values the first time. */
+  openPicker: () => void;
+  /** The columns of its rows. */
+  columns: ColumnDef[];
+  /** The rows of the dropdown that match the typed text. */
+  shown: AsRow[];
+  /** The value a row stands for. */
+  rowValueFn: (row: AsRow) => unknown;
+  /** The picked values. */
+  selected: unknown[];
+  isPicked: (row: AsRow) => boolean;
+  /** Picks the row's value, or takes it out. */
+  toggle: (row: AsRow) => void;
+  /** The typed text is searched for by the server, not in the loaded rows. */
+  serverSearch: boolean;
+  /** It is open, and nothing matches. */
+  noMatches: boolean;
+  loadingMetadata: boolean;
+  querying: boolean;
+  queryError: Error | null;
+  /** Values there are, as far as is known. */
+  count: number;
+  /** The same in words: `100+` when there are more. */
+  countLabel: string;
+  set: (values: {
+    open?: boolean | undefined;
+    search?: string | undefined;
+    selected?: unknown[] | undefined;
+  }) => void;
+}
+
 /**
  * The inline filter of one column: its chips, the text being typed, and the dropdown with the
  * column's values when it has them (`hasPicker`).
  */
-export function useAsFilterField(column: ColumnDef, table?: AsTableHandle) {
+export function useAsFilterField(column: ColumnDef, table?: AsTableHandle): UseAsFilterFieldReturn {
   const state = useCoreState("useAsFilterField", table);
   const env = useTableEnv();
   // Its values are asked for again in another language, and from another source when the user may
@@ -101,10 +165,8 @@ export function useAsFilterField(column: ColumnDef, table?: AsTableHandle) {
   const { selected, matching, rows, rowValueFn } = view;
   return {
     ...view,
-    /** The rows of the dropdown that match the typed text. */
     shown: matching(rows),
     isPicked: (row: AsRow) => selected.includes(rowValueFn(row)),
-    /** Picks the row's value, or takes it out. */
     toggle: (row: AsRow) => {
       const value = rowValueFn(row);
       view.set({
@@ -116,8 +178,14 @@ export function useAsFilterField(column: ColumnDef, table?: AsTableHandle) {
   };
 }
 
-/** Lets a row of chips be dragged sideways. Returns the `ref` for it, and what scrolls to its end. */
-export function useAsDragScroll() {
+export interface UseAsDragScrollReturn {
+  /** For the row of chips. */
+  ref: (element: HTMLElement | null) => void;
+  scrollToEnd: () => void;
+}
+
+/** Lets a row of chips be dragged sideways. */
+export function useAsDragScroll(): UseAsDragScrollReturn {
   const { ref, el } = useElement();
   useUnit(() => createDragScroll(el));
   const [scrollToEnd] = useState(() => () => {
@@ -126,11 +194,39 @@ export function useAsDragScroll() {
   return { ref, scrollToEnd };
 }
 
+/** Keys for the conditions of a filter: one keeps its input when another is removed. */
+export interface AsConditionKeys {
+  keyOf: (index: number) => number;
+  /** Removes a condition. */
+  remove: (index: number) => void;
+  applyShortcut: (shortcut: TemporalShortcut) => void;
+}
+
+export interface UseAsFilterDialogReturn {
+  /** The column the dialog is open for. */
+  column: ColumnDef | null;
+  filter: UseTableFilterReturn;
+  /** For the list of the conditions. */
+  keys: AsConditionKeys;
+  /** There are values to pick from. */
+  hasPicker: boolean;
+  activeTab: FilterDialogTab;
+  /** The copy in words. */
+  chips: FilterDialogChip[];
+  /** The first ones of them, and how many are left out. */
+  visibleChips: FilterDialogChip[];
+  hiddenChipCount: number;
+  /** Writes the copy and closes the dialog. */
+  apply: () => void;
+  cancel: () => void;
+  set: (values: { activeTab?: FilterDialogTab | undefined }) => void;
+}
+
 /**
  * The filter of one column being edited in a dialog: a copy of the applied one, taken when the
  * component is mounted. `apply` writes it and closes the dialog.
  */
-export function useAsFilterDialog(table?: AsTableHandle) {
+export function useAsFilterDialog(table?: AsTableHandle): UseAsFilterDialogReturn {
   const state = useCoreState("useAsFilterDialog", table);
   const dialog = useUnit(() => createFilterDialog(state), {}, [state]);
   const { filter, ...view } = useView(dialog);
@@ -139,13 +235,9 @@ export function useAsFilterDialog(table?: AsTableHandle) {
     ...view,
     column: useTracked(state.filterDialogColumn),
     filter: useView(filter),
-    /** Keys for the conditions: one keeps its input when another is removed. */
     keys,
   };
 }
-
-export type AsConditionKeys = ReturnType<typeof createConditionKeys>;
-export type { TableFilterDraft };
 
 export interface UseAsFilterInputOptions {
   column: ColumnDef;
@@ -154,8 +246,35 @@ export interface UseAsFilterInputOptions {
   onChange: (condition: FilterCondition) => void;
 }
 
+export interface UseAsFilterInputReturn {
+  /** `false`: the condition takes no value (`is empty`). */
+  needsInput: boolean;
+  /** Two values: from and to. */
+  isBetween: boolean;
+  /** What the two boxes show: a number half typed is no value yet, but stays in its box. */
+  texts: readonly [string, string];
+  /** Text typed into a box. */
+  type: (index: number, text: string) => void;
+  /** `type` and `step` of a text or number box. */
+  inputAttrs: { type: string; step?: string };
+
+  /** The value is a date. */
+  isTemporal: boolean;
+  temporalInputType: "date" | "datetime-local";
+  /** A date picked for a box. */
+  setValue: (index: number, value: string | number | boolean) => void;
+  /** The time of day is part of the value. */
+  timeOn: boolean;
+  /** Pads the values to midnight, or cuts them back to their day. */
+  toggleTime: () => void;
+
+  /** For a column of yes and no: the choices, and what picks one. */
+  boolOptions: { key: string; label: string }[];
+  selectBool: (key: string) => void;
+}
+
 /** The value of one condition: one or two boxes, a choice of yes and no, or dates. */
-export function useAsFilterInput(options: UseAsFilterInputOptions) {
+export function useAsFilterInput(options: UseAsFilterInputOptions): UseAsFilterInputReturn {
   const { t } = useAsUnitTexts();
   const input = useUnit((live: UseAsFilterInputOptions) => {
     const own = createFilterInput({
@@ -167,7 +286,6 @@ export function useAsFilterInput(options: UseAsFilterInputOptions) {
     });
     return {
       ...own,
-      /** What the two boxes show: a number half typed is no value yet, but stays in its box. */
       texts: computed(() => [own.boxText(0), own.boxText(1)] as const),
       start: () => () => {},
     };

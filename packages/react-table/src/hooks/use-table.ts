@@ -46,44 +46,44 @@ import { sameQuery } from "./same-query";
  * To take a change back write it into the table: `table.set({ sorters: before })`, with the handle
  * of `useTable`, also inside of `on…Change`.
  */
-export interface TableModelProps {
-  /** The applied field filters, by column path. Not strictly controlled, see {@link TableModelProps}. */
+export interface AsTableModelProps {
+  /** The applied field filters, by column path. Not strictly controlled, see {@link AsTableModelProps}. */
   filters?: FieldFilters | undefined;
   /** The filters to start with. */
   defaultFilters?: FieldFilters | undefined;
   /** The filters changed. The table has applied them already: ignoring it undoes nothing. */
   onFiltersChange?: ((filters: FieldFilters) => void) | undefined;
-  /** The fields with an input in the filter bar. Not strictly controlled, see {@link TableModelProps}. */
+  /** The fields with an input in the filter bar. Not strictly controlled, see {@link AsTableModelProps}. */
   filterFields?: string[] | undefined;
   /** The filter fields to start with. */
   defaultFilterFields?: string[] | undefined;
   /** The filter fields changed, already: ignoring it undoes nothing. */
   onFilterFieldsChange?: ((fields: string[]) => void) | undefined;
-  /** The sorters, the first one first. Not strictly controlled, see {@link TableModelProps}. */
+  /** The sorters, the first one first. Not strictly controlled, see {@link AsTableModelProps}. */
   sorters?: SortControl[] | undefined;
   /** The sorters to start with. */
   defaultSorters?: SortControl[] | undefined;
   /** The sorters changed, already: ignoring it undoes nothing. */
   onSortersChange?: ((sorters: SortControl[]) => void) | undefined;
-  /** The paths of the visible columns, in order. Not strictly controlled, see {@link TableModelProps}. */
+  /** The paths of the visible columns, in order. Not strictly controlled, see {@link AsTableModelProps}. */
   columnNames?: string[] | undefined;
   /** The columns to start with. Left out, or empty: every column of the table. */
   defaultColumnNames?: string[] | undefined;
   /** The columns changed, already: also when the table filled them in on load. Ignoring it undoes nothing. */
   onColumnNamesChange?: ((names: string[]) => void) | undefined;
-  /** The width of each column, `{ w, d }`: now and by default. Not strictly controlled, see {@link TableModelProps}. */
+  /** The width of each column, `{ w, d }`: now and by default. Not strictly controlled, see {@link AsTableModelProps}. */
   columnWidths?: ColumnWidthsMap | undefined;
   /** The widths to start with. */
   defaultColumnWidths?: ColumnWidthsMap | undefined;
   /** The widths changed, already: also when the table worked them out on load. Ignoring it undoes nothing. */
   onColumnWidthsChange?: ((widths: ColumnWidthsMap) => void) | undefined;
-  /** The page shown, from 1, and the rows per page. Not strictly controlled, see {@link TableModelProps}. */
+  /** The page shown, from 1, and the rows per page. Not strictly controlled, see {@link AsTableModelProps}. */
   pagination?: PaginationControl | undefined;
   /** The page to start with. Its `itemsPerPage` wins over `limit`. */
   defaultPagination?: PaginationControl | undefined;
   /** The page changed, already: a new filter goes back to the first one. Ignoring it undoes nothing. */
   onPaginationChange?: ((pagination: PaginationControl) => void) | undefined;
-  /** The text searched for in the whole table. Not strictly controlled, see {@link TableModelProps}. */
+  /** The text searched for in the whole table. Not strictly controlled, see {@link AsTableModelProps}. */
   searchTerm?: string | undefined;
   /** The search text to start with. */
   defaultSearchTerm?: string | undefined;
@@ -92,14 +92,14 @@ export interface TableModelProps {
   /**
    * While a text is searched for, leaves out the user's sorters, so that the best matches come
    * first. A new sorter turns it off for this search. Not strictly controlled, see
-   * {@link TableModelProps}.
+   * {@link AsTableModelProps}.
    */
   ignoreSortersWhenSearched?: boolean | undefined;
   /** Its value to start with, and at each new search. Default `false`. */
   defaultIgnoreSortersWhenSearched?: boolean | undefined;
   /** It changed, already: ignoring it undoes nothing. */
   onIgnoreSortersWhenSearchedChange?: ((ignore: boolean) => void) | undefined;
-  /** The selected rows, each as `rowValueFn` gives it. Not strictly controlled, see {@link TableModelProps}. */
+  /** The selected rows, each as `rowValueFn` gives it. Not strictly controlled, see {@link AsTableModelProps}. */
   selectedRows?: unknown[] | undefined;
   /** The rows selected to start with. */
   defaultSelectedRows?: unknown[] | undefined;
@@ -107,7 +107,7 @@ export interface TableModelProps {
   onSelectedRowsChange?: ((rows: unknown[]) => void) | undefined;
   /**
    * The selection of every row that matches the query, or `null`: with `selectAllMatching`. Not
-   * strictly controlled, see {@link TableModelProps}.
+   * strictly controlled, see {@link AsTableModelProps}.
    */
   querySelection?: QuerySelection | null | undefined;
   /** The query selection to start with. */
@@ -136,7 +136,7 @@ type CoreOptions = Pick<
 >;
 
 /** Turns on the presets of a table: `preset` of `useTable` or `<AsTableRoot>`. Read once. */
-export interface PresetConfig extends OrUndefined<Omit<CorePresetConfig, "draftScope">> {
+export interface AsPresetConfig extends OrUndefined<Omit<CorePresetConfig, "draftScope">> {
   /**
    * Whose changes `persistDrafts` keeps in the browser: the id of the signed-in user, so that a
    * shared browser shows nobody those of another. Left out: one entry for all users.
@@ -144,7 +144,7 @@ export interface PresetConfig extends OrUndefined<Omit<CorePresetConfig, "draftS
   draftScope?: string | undefined;
 }
 
-export interface UseTableOptions extends CoreOptions, TableModelProps {
+export interface UseTableOptions extends CoreOptions, AsTableModelProps {
   /** The table's endpoint, such as `/db/tables/products`. Read once; another table needs another `key`. */
   url?: string | undefined;
   /** Rows the app has already, instead of `url`: no requests. New ones are taken over. Needs `columns`. */
@@ -172,7 +172,7 @@ export interface UseTableOptions extends CoreOptions, TableModelProps {
   /** Which actions the rows of this screen offer: left out, renamed, or added. */
   rowActions?: RowActionsConfig | undefined;
   /** The table's presets, stored on the server. Read once. */
-  preset?: PresetConfig | undefined;
+  preset?: AsPresetConfig | undefined;
   /** Offers to select every row that matches the query, not only the loaded ones. */
   selectAllMatching?: boolean | undefined;
   /**
@@ -205,8 +205,9 @@ export interface UseTableOptions extends CoreOptions, TableModelProps {
 const sameRows = (a: unknown[], b: unknown[]) => a === b || arraysEqual(a, b);
 
 /**
- * Makes a table and returns its handle, the same object on every render. `<AsTableRoot
- * table={table}>` runs it while it is on the page, and hands it to the components and hooks inside.
+ * Makes a table and returns its handle, the same object at every render; with `rows`, for as long as
+ * they are the same ones. `<AsTableRoot table={table}>` runs it while it is on the page, and hands
+ * it to the components and hooks inside.
  *
  * ```tsx
  * const table = useTable({ url: "/db/tables/products", limit: 50 });

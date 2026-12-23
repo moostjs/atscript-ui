@@ -1,5 +1,5 @@
-import type { KeyboardEvent } from "react";
-import type { SortControl } from "@atscript/ui";
+import type { DragEvent, KeyboardEvent } from "react";
+import type { ColumnDef, SortControl } from "@atscript/ui";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   createChipRow,
@@ -7,11 +7,13 @@ import {
   createOrderableList,
   createSorterList,
   type ActionFormState,
+  type ConfigSummary,
   type ConfirmRequest,
+  type OrderableItem,
 } from "@atscript/ui-core/table";
 import { computed, type Ref } from "@atscript/ui-core/reactivity";
 import { tabOfKey, type ConfigTab } from "@atscript/ui-table";
-import { isInside } from "../events";
+import { forReact, isInside } from "../events";
 import { useCoreState } from "./context";
 import { setModels, useView } from "./plain";
 import type { AsTableHandle } from "./table-types";
@@ -61,8 +63,19 @@ export function useAsActionForm(table?: AsTableHandle): UseAsActionFormReturn {
   };
 }
 
-/** As many of `texts` as fit on one line: `rowRef` for the line, `measureRef` for a hidden copy. */
-export function useAsChipRow(texts: readonly string[]) {
+export interface UseAsChipRowReturn {
+  /** For the line. */
+  rowRef: (element: HTMLElement | null) => void;
+  /** For a hidden copy of it with the texts of `measured`. */
+  measureRef: (element: HTMLElement | null) => void;
+  measured: readonly string[];
+  /** The texts that fit, and how many do not. */
+  visible: readonly string[];
+  hiddenCount: number;
+}
+
+/** As many of `texts` as fit on one line. */
+export function useAsChipRow(texts: readonly string[]): UseAsChipRowReturn {
   const row = useElement();
   const measure = useElement();
   const chips = useUnit(
@@ -75,18 +88,41 @@ export function useAsChipRow(texts: readonly string[]) {
 /** The tabs of the table's settings, in order. */
 export const CONFIG_TABS: readonly ConfigTab[] = ["columns", "filters", "sorters"];
 
+export interface UseAsConfigDialogReturn {
+  tab: ConfigTab;
+  setTab: (tab: ConfigTab) => void;
+  /** The paths of the columns to show, in order. */
+  columns: string[];
+  /** The paths of the columns with an input in the filter bar. */
+  filters: string[];
+  sorters: SortControl[];
+  /** The columns a filter can be for. */
+  filterableColumns: ColumnDef[];
+  /** Paths of the app's own columns, which are sorted on the page and not by the server. */
+  localPaths: ReadonlySet<string>;
+  /** What the open tab says below its list. */
+  summary: ConfigSummary;
+  /** Writes the copy and closes the dialog. */
+  apply: () => void;
+  cancel: () => void;
+  set: (values: {
+    columns?: string[] | undefined;
+    filters?: string[] | undefined;
+    sorters?: SortControl[] | undefined;
+  }) => void;
+}
+
 /**
  * The settings of the table being edited: columns, filter fields and sorters. A copy, taken when
  * the component is mounted, so render it while the dialog is open. `apply` writes it.
  */
-export function useAsConfigDialog(table?: AsTableHandle) {
+export function useAsConfigDialog(table?: AsTableHandle): UseAsConfigDialogReturn {
   const state = useCoreState("useAsConfigDialog", table);
   const draft = useView(useUnit(() => createConfigDraft(state), {}, [state]));
   const tab = useTracked(state.configTab);
   return {
     ...draft,
     tab,
-    /** Paths of the app's own columns, which are sorted on the page and not by the server. */
     localPaths: useTracked(state.localColumnPaths),
     setTab: (configTab: ConfigTab) => setModels(state, { configTab }),
   };
@@ -121,8 +157,38 @@ export interface UseAsOrderableListOptions<T> {
   disabled?: readonly string[] | undefined;
 }
 
+export interface UseAsOrderableListReturn<T> {
+  search: string;
+  /** The items that match `search`. */
+  shown: OrderableItem<T>[];
+  /** The selected values, in order. */
+  selected: string[];
+  disabled: readonly string[];
+  isDisabled: (value: string) => boolean;
+  /** Selects the shown items, or takes them out. */
+  selectAll: () => void;
+  deselectAll: () => void;
+  /** Tells the app what is `selected`: after `set({ selected })`. */
+  commit: () => void;
+  /** Moves an item to a place in the whole list. */
+  moveTo: (index: number, target: number) => void;
+  /** Moves an item past the next shown one: `-1` up, `1` down. */
+  moveBy: (index: number, step: number) => void;
+  /** Place of the item being dragged, and the one it would be dropped before; `-1`: none. */
+  dragIndex: number;
+  dropIndex: number;
+  onDragStart: (index: number, event: DragEvent) => void;
+  onDragOver: (index: number, event: DragEvent) => void;
+  onDrop: () => void;
+  /** The end of a drag, also of one that was cancelled. */
+  onDragEnd: () => void;
+  set: (values: { search?: string | undefined; selected?: string[] | undefined }) => void;
+}
+
 /** A list to choose from and to put in order: search, selection, moving by buttons and by drag. */
-export function useAsOrderableList<T>(options: UseAsOrderableListOptions<T>) {
+export function useAsOrderableList<T>(
+  options: UseAsOrderableListOptions<T>,
+): UseAsOrderableListReturn<T> {
   const list = useUnit(
     (live: UseAsOrderableListOptions<T>) => ({
       ...createOrderableList<T>({
@@ -136,7 +202,7 @@ export function useAsOrderableList<T>(options: UseAsOrderableListOptions<T>) {
     }),
     options,
   );
-  return useView(list, ["isDisabled"]);
+  return forReact(useView(list, ["isDisabled"]));
 }
 
 /** `value` and `onChange` of a component as a ref of the core. */

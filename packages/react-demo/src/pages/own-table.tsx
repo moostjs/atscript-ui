@@ -6,8 +6,8 @@ import {
   useAsRowActions,
   useAsRowCells,
   useAsSelectAll,
-  useAsTable,
-  useAsTableActions,
+  useAsTableGrid,
+  useAsActionsToolbar,
   useAsTableHeader,
   useAsTableLayout,
   useAsTableProps,
@@ -73,7 +73,7 @@ function Toolbar() {
   const { onKeyDown } = useTableNavBridge({ mode: "multi" });
   const status = useTableState((state) => state.filters.status);
   const selected = useTableState((state) => state.selectedCount);
-  const actions = useAsTableActions();
+  const actions = useAsActionsToolbar();
   const { defaultAction, otherActions } = actions.resolved;
   return (
     <p>
@@ -114,7 +114,7 @@ function Toolbar() {
 }
 
 function Grid() {
-  const grid = useAsTable({ select: "multi", rowDelete: true, rowActionsColumn: "last" });
+  const grid = useAsTableGrid({ select: "multi", rowDelete: true, rowActionsColumn: "last" });
   const { columns } = useAsTableLayout(grid);
   const { rows, bodyProps } = useAsTableRows(grid);
   const { kind, error, clearFilters } = useAsTableStatus(grid);
@@ -124,7 +124,7 @@ function Grid() {
         <Header grid={grid} />
         <tbody {...bodyProps}>
           {rows.map((view) => (
-            <Row key={view.index} grid={grid} view={view} columns={columns} />
+            <Row key={view.key} grid={grid} view={view} columns={columns} />
           ))}
         </tbody>
       </table>

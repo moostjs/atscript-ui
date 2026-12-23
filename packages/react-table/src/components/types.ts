@@ -63,10 +63,12 @@ export type AsCellTypeComponents = Readonly<Record<string, AsCellComponent | und
 
 export interface AsTableHeaderCellProps {
   column: ColumnDef;
-  sortDirection: "asc" | "desc" | null;
+  /** How the table is sorted by it. */
+  sort: "asc" | "desc" | null;
   filters: FilterCondition[] | undefined;
+  /** Which entries its menu may have. */
   columnMenu: ColumnMenuConfig;
-  widthEntry: ColumnWidthEntry | undefined;
+  width: ColumnWidthEntry | undefined;
   /** `null` takes the sorter away. */
   onSort: (direction: "asc" | "desc" | null) => void;
   onHide: () => void;
@@ -75,12 +77,7 @@ export interface AsTableHeaderCellProps {
   onResetWidth: () => void;
 }
 
-export interface AsColumnMenuProps extends Omit<
-  AsTableHeaderCellProps,
-  "sortDirection" | "columnMenu"
-> {
-  order: "asc" | "desc" | null;
-  config: ColumnMenuConfig;
+export interface AsColumnMenuProps extends AsTableHeaderCellProps {
   /** The button that opens the menu, one element. */
   children: (state: { open: boolean; hasMenu: boolean }) => React.ReactElement;
 }

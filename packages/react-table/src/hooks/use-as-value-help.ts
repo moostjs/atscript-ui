@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { ClientFactory, ColumnDef, ValueHelpInfo } from "@atscript/ui";
+import type { ClientFactory, ColumnDef, ValueHelpInfo, ValuePickerMode } from "@atscript/ui";
 import { useLive, useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   createFilterValueHelp,
@@ -104,6 +104,13 @@ export interface UseAsFilterValuesOptions {
   onChange: (picked: FilterCondition[]) => void;
 }
 
+export interface UseAsFilterValuesReturn {
+  /** The values, for `<AsTableRoot table={table}>`. Its selected rows are the picked ones. */
+  table: AsTableHandle;
+  /** They are the rows of a dictionary, with its columns. */
+  isDictionary: boolean;
+}
+
 /**
  * The values of a column as a table to pick from, for its filter: a dictionary's rows, the
  * column's options, or the values it has. The selected rows are the picked values. `column` is
@@ -112,7 +119,7 @@ export interface UseAsFilterValuesOptions {
 export function useAsFilterValues(
   options: UseAsFilterValuesOptions,
   table?: AsTableHandle,
-): { table: AsTableHandle; isDictionary: boolean } {
+): UseAsFilterValuesReturn {
   const host = useCoreState("useAsFilterValues", table);
   const env = useTableEnv();
   const live = useLive(options);
@@ -130,15 +137,37 @@ export function useAsFilterValues(
   return values;
 }
 
+export interface UseAsValueHelpToolbarReturn {
+  /** The rows can be searched. */
+  searchable: boolean;
+  /** Show the filter bar: at first only when there is no search. */
+  showFilters: boolean;
+  hasFilterFields: boolean;
+  hasActiveFilters: boolean;
+  /** How many rows there are, `"100+"` when there are more; `undefined` before the first answer. */
+  recordCount: string | number | undefined;
+  set: (values: { showFilters?: boolean | undefined }) => void;
+}
+
 /** What is around the rows of a table to pick from: its search, its filters, how many there are. */
-export function useAsValueHelpToolbar(table?: AsTableHandle) {
+export function useAsValueHelpToolbar(table?: AsTableHandle): UseAsValueHelpToolbarReturn {
   const state = useCoreState("useAsValueHelpToolbar", table);
   const toolbar = useUnit(() => createValueHelpToolbar(state), {}, [state]);
   return useView(toolbar);
 }
 
-/** The picker that lists a column's values (`mode`), and the column to pick with; neither without a column. */
-export function useAsValuePicker(column: ColumnDef | null, table?: AsTableHandle) {
+export interface UseAsValuePickerReturn {
+  /** Where the values come from; `undefined`: there are none to pick from. */
+  mode: ValuePickerMode | undefined;
+  /** The column to pick with, `null` without one. */
+  column: ColumnDef | null;
+}
+
+/** The values there are to pick from for a column. */
+export function useAsValuePicker(
+  column: ColumnDef | null,
+  table?: AsTableHandle,
+): UseAsValuePickerReturn {
   const { valuePickers } = useCoreState("useAsValuePicker", table);
   const source = useMemo(
     () => ({

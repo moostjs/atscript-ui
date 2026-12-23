@@ -5,10 +5,10 @@ import { cx } from "../class-names";
 import {
   useAsTableLayout,
   useAsTableRows,
-  useAsWindowTable,
+  useAsWindowTableGrid,
   type AsGrid,
   type AsRow,
-  type UseAsWindowTableOptions,
+  type UseAsWindowTableGridOptions,
 } from "../hooks";
 import { Table, useBodyWithFocus, useCellRenderers, type AsTableRenderProps } from "./as-table";
 import {
@@ -21,7 +21,7 @@ import {
 import { TableRow } from "./internal/table-row";
 import { WindowScrollbar } from "./internal/window-scrollbar";
 
-export interface AsWindowTableProps extends UseAsWindowTableOptions, AsTableRenderProps {}
+export interface AsWindowTableProps extends UseAsWindowTableGridOptions, AsTableRenderProps {}
 
 /**
  * A table of any length without pages: it renders the rows in view and loads them as they are
@@ -42,7 +42,7 @@ export function AsWindowTable(props: AsWindowTableProps) {
     className,
     ...options
   } = props;
-  const grid = useAsWindowTable(options);
+  const grid = useAsWindowTableGrid(options);
   return (
     <div {...grid.outerProps} className={cx("as-table-outer-wrap", className)}>
       <SelectionBanner scope="loaded" measure={grid.aboveProps} render={renderSelectionBanner} />

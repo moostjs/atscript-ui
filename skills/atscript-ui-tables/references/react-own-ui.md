@@ -2,7 +2,7 @@ A React table without `<AsTable>` (a "renderless" one): cards, a `<table>` of yo
 
 ## Handle and state
 
-- `useTableContext()` inside `<AsTableRoot>`, or `useTable(options)` around it: the handle, one object for good. It acts: `set`, `query`, `setFieldFilter`, `clearSelection`, `actions.trigger`, `preset.apply`, `showConfigDialog`, `prompt`.
+- `useTableContext()` inside `<AsTableRoot>`, or `useTable(options)` around it: the handle, one object for good (that of `useTable` with `rows`: another one when the rows are others). It acts: `set`, `query`, `setFieldFilter`, `clearSelection`, `actions.trigger`, `preset.apply`, `showConfigDialog`, `prompt`.
 - `useTableState(select, table?)`: what shows. Select a part, one hook per part.
 - `table.set` writes `filters`, `residualFilters`, `filterFields`, `sorters`, `columnNames`, `columnWidths`, `pagination`, `searchTerm`, `selectedRows`, `querySelection`, `configDialogOpen`, … in one go; one request follows.
 
@@ -62,7 +62,7 @@ function Cards() {
 
 ## A `<table>` of your own
 
-`useAsTable(options)` is `<AsTable>` without markup. It returns a grid, one object for good; each part of it is read with a hook in the component that shows it.
+`useAsTableGrid(options)` is `<AsTable>` without markup. It returns a grid, one object for good; each part of it is read with a hook in the component that shows it.
 
 ```tsx
 import {
@@ -70,7 +70,7 @@ import {
   useAsRowActions,
   useAsRowCells,
   useAsSelectAll,
-  useAsTable,
+  useAsTableGrid,
   useAsTableHeader,
   useAsTableLayout,
   useAsTableProps,
@@ -85,7 +85,7 @@ import { memo } from "react";
 
 /** Inside `<AsTableRoot>`. */
 export function Grid() {
-  const grid = useAsTable({ select: "multi", rowActionsColumn: "last" });
+  const grid = useAsTableGrid({ select: "multi", rowActionsColumn: "last" });
   const { columns } = useAsTableLayout(grid);
   const { rows, bodyProps } = useAsTableRows(grid);
   const { kind, error, retry, clearFilters } = useAsTableStatus(grid);
@@ -95,7 +95,7 @@ export function Grid() {
         <Header grid={grid} />
         <tbody {...bodyProps}>
           {rows.map((view) => (
-            <Row key={view.index} grid={grid} view={view} columns={columns} />
+            <Row key={view.key} grid={grid} view={view} columns={columns} />
           ))}
         </tbody>
       </table>
@@ -177,14 +177,14 @@ function RowActions({ row }: { row: AsRow }) {
 }
 ```
 
-| #   | Rule                                                                                                                                                                                             |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Spread every props object of the grid (`containerProps`, `bodyProps`, `getRowProps`, `getHeaderProps`, `getSelectProps`): roles, keyboard, handlers. Your `className` after it.                  |
-| 2   | One `useAsTable` per table. Without pages: `useAsWindowTable`, rows with `key={view.slot}`, and a placeholder for a view without `row` (loading).                                                |
-| 3   | `memo` on the row: a `view` stays the same object while it says the same, so a selected row renders alone.                                                                                       |
-| 4   | Components in cells: `withText` says `false` for these columns, `useAsCellComponents(columns)` has the component by path.                                                                        |
-| 5   | Rows without `useAsTable` (a list, a map) that offer selection or row actions: call `useTableRenderer({ select, rowActionsColumn })`, else per-row actions and "select all matching" don't work. |
-| 6   | Run actions with `trigger` (asks, opens the input form, follows links, refuses a disabled one), never `invoke` from a button.                                                                    |
+| #   | Rule                                                                                                                                                                                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Spread every props object of the grid (`containerProps`, `bodyProps`, `getRowProps`, `getHeaderProps`, `getSelectProps`): roles, keyboard, handlers. Your `className` after it.                                                                                         |
+| 2   | One `useAsTableGrid` per table. Without pages: `useAsWindowTableGrid`, rows with `key={view.slot}`, and a placeholder for a view without `row` (loading). A cell that keeps something (an input): `key={view.key}` in both, the row's own by `@meta.id` / `rowValueFn`. |
+| 3   | `memo` on the row: a `view` stays the same object while it says the same, so a selected row renders alone.                                                                                                                                                              |
+| 4   | Components in cells: `withText` says `false` for these columns, `useAsCellComponents(columns)` has the component by path.                                                                                                                                               |
+| 5   | Rows without `useAsTableGrid` (a list, a map) that offer selection or row actions: call `useTableRenderer({ select, rowActionsColumn })`, else per-row actions and "select all matching" don't work.                                                                    |
+| 6   | Run actions with `trigger` (asks, opens the input form, follows links, refuses a disabled one), never `invoke` from a button.                                                                                                                                           |
 
 ## Own dialogs
 
@@ -236,7 +236,7 @@ export const Tasks = () => (
 
 ## More hooks
 
-Toolbar: `useAsTableActions()` (`resolved.defaultAction`, `resolved.otherActions`, `trigger`, `isRunning`). Filter bar: `useAsFilterBar()`, `useAsFilterField(column)`, `useTableFilter(column)` (a draft with `apply()`), `useConditionFormat()` (words of chips). Banner of select-all-matching: `useAsSelectionBanner("page")`. Presets: `useAsPresetPicker()`, `usePresets({ url, tableKey })` without a table. A dictionary as a table: `useValueHelpTable(info, { onPick })`, `<AsValueHelpDialog>`. Settings of the user: `useAppPrefs({ url })`.
+Toolbar: `useAsActionsToolbar()` (`resolved.defaultAction`, `resolved.otherActions`, `trigger`, `isRunning`). Filter bar: `useAsFilterBar()`, `useAsFilterField(column)`, `useTableFilter(column)` (a draft with `apply()`), `useConditionFormat()` (words of chips). Banner of select-all-matching: `useAsSelectionBanner("page")`. Presets: `useAsPresetPicker()`, `usePresets({ url, tableKey })` without a table. A dictionary as a table: `useValueHelpTable(info, { onPick })`, `<AsValueHelpDialog>`. Settings of the user: `useAppPrefs({ url })`.
 
 ## See also
 

@@ -16,7 +16,7 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. Form
 
 - `<AsTableRoot>` runs a table and has no markup; `<AsTable>`, `<AsWindowTable>` (only the rows in view are in the page), `<AsFilters>`, `<AsTableActions>` and `<AsPresetPicker>` go inside it
 - Cell renderers and dialogs (`AsCellDate`, `AsFilterDialog`, `AsConfigDialog`, …), which you can replace one by one through `types`, `components` and `controls`; each is also at `@atscript/react-table/as-*`
-- Hooks for a table with markup of your own: `useTable`, `useTableState`, `useAsTable`, `useAsTableRows`, …
+- Hooks for a table with markup of your own: `useTable`, `useTableState`, `useAsTableGrid`, `useAsTableRows`, …
 
 ## Install
 

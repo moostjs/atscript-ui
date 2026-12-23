@@ -457,14 +457,14 @@ await state.actions.trigger(action);
 
 ::: react
 
-In a toolbar, `useAsTableActions()` has the actions for what is selected now,
+In a toolbar, `useAsActionsToolbar()` has the actions for what is selected now,
 and in a cell `useAsRowActions({ row })` those of the row:
 
 ```tsx
-import { useAsTableActions } from "@atscript/react-table";
+import { useAsActionsToolbar } from "@atscript/react-table";
 
 export function Actions() {
-  const { resolved, trigger, isRunning } = useAsTableActions();
+  const { resolved, trigger, isRunning } = useAsActionsToolbar();
   const { defaultAction, otherActions } = resolved;
   const actions = defaultAction ? [defaultAction, ...otherActions] : otherActions;
   return actions.map((action) => (
