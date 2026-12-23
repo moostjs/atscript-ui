@@ -1,7 +1,7 @@
 {
   "name": "@atscript/ui-styles",
   "version": "0.1.239",
-  "description": "Shared UnoCSS shortcuts, presets, and icon loader for atscript-ui (vue-form, vue-table, vue-wf)",
+  "description": "Shared UnoCSS shortcuts, presets, and icon loader for the Vue and React packages of atscript-ui",
   "keywords": [
     "atscript",
     "atscript-ui",

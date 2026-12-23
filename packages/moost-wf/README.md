@@ -8,7 +8,7 @@
 
 Documentation: [ui.atscript.dev](https://ui.atscript.dev)
 
-Server-side workflow integration for [Moost](https://github.com/moostjs/moost) — decorators, composables, and serialization that pair with [`@atscript/vue-wf`](../vue-wf) to drive multi-step forms from atscript-annotated `.as` types.
+Server-side workflow integration for [Moost](https://github.com/moostjs/moost) — decorators, composables, and serialization that pair with [`@atscript/vue-wf`](../vue-wf) or [`@atscript/react-wf`](../react-wf) to drive multi-step forms from atscript-annotated `.as` types.
 
 Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo.
 

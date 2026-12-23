@@ -42,7 +42,6 @@ const packages = globSync("packages/*/package.json", { cwd: root })
       dir: join(root, path, ".."),
     };
   })
-  // Also those that are private until their first release.
   .filter((pkg) => pkg.isPublished);
 
 const files = packages.flatMap((pkg) => {

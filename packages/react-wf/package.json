@@ -1,7 +1,6 @@
 {
   "name": "@atscript/react-wf",
   "version": "0.1.239",
-  "private": true,
   "description": "Workflow form integration for React 19 — HTTP round-trip loop driven by atscript type metadata",
   "keywords": [
     "atscript",

@@ -8,7 +8,7 @@
 
 📚 **Documentation:** [ui.atscript.dev](https://ui.atscript.dev)
 
-Moost controller + `.as` schema for persisting [`@atscript/vue-table`](../vue-table) presets on the server.
+Moost controller + `.as` schema for persisting the presets of [`@atscript/vue-table`](../vue-table) and [`@atscript/react-table`](../react-table) on the server.
 
 Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo.
 

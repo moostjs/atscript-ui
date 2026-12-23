@@ -19,7 +19,7 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo.
 - Path utilities (`getByPath`, `setByPath`) and the wrapped form-data convention (`{ value: domainData }`)
 - Built-in validators sourced from `@expect.*` annotations
 
-The runtime is **pure TypeScript** — no Vue, no React. Vue bindings live in [`@atscript/vue-form`](../vue-form) and [`@atscript/vue-table`](../vue-table); a React port can be built on the same primitives.
+The runtime is **pure TypeScript** — no Vue, no React. The components are in [`@atscript/vue-form`](../vue-form) and [`@atscript/vue-table`](../vue-table) for Vue 3, and in [`@atscript/react-form`](../react-form) and [`@atscript/react-table`](../react-table) for React 19.
 
 ## Install
 

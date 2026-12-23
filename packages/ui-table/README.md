@@ -19,7 +19,7 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo.
 - **Preset serialization** — encode/decode the full table state (columns, sorters, filters, pagination, search) for persistence
 - **Sorter & column-set model** — display vs. applied state pairs, no implicit cleanup loops
 
-Like [`@atscript/ui`](../ui), this is **pure TypeScript** — Vue bindings live in [`@atscript/vue-table`](../vue-table).
+Like [`@atscript/ui`](../ui), this is **pure TypeScript** — the components are in [`@atscript/vue-table`](../vue-table) for Vue 3 and [`@atscript/react-table`](../react-table) for React 19.
 
 ## Install
 
