@@ -28,14 +28,21 @@ function updatePackageJson(pkgRoot) {
   const components = scan(pkgRoot);
   const barrel = pkg.exports["."];
   const hasCjs = typeof barrel === "object" && barrel !== null && "require" in barrel;
+  // Types of their own for CommonJS: with one file for both, TypeScript refuses a `require`.
+  const hasCjsTypes = hasCjs && typeof barrel.require === "object";
   const next = { ".": barrel };
   for (const name of Object.keys(components).toSorted()) {
-    const entry = {
-      types: `./dist/${name}.d.mts`,
-      import: `./dist/${name}.mjs`,
-    };
-    if (hasCjs) entry.require = `./dist/${name}.cjs`;
-    next[`./${name}`] = entry;
+    const file = `./dist/${name}`;
+    next[`./${name}`] = hasCjsTypes
+      ? {
+          import: { types: `${file}.d.mts`, default: `${file}.mjs` },
+          require: { types: `${file}.d.cts`, default: `${file}.cjs` },
+        }
+      : {
+          types: `${file}.d.mts`,
+          import: `${file}.mjs`,
+          ...(hasCjs && { require: `${file}.cjs` }),
+        };
   }
   for (const [k, v] of Object.entries(pkg.exports)) {
     if (k === "." || k.startsWith("./as-")) continue;

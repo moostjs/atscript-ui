@@ -37,17 +37,19 @@ const packages = globSync("packages/*/package.json", { cwd: root })
     const pkg = JSON.parse(readFileSync(join(root, path), "utf8"));
     return {
       name: pkg.name,
-      private: pkg.private,
+      isPublished: !pkg.private || !!pkg.publishConfig,
       exports: pkg.exports,
       dir: join(root, path, ".."),
     };
   })
-  .filter((pkg) => !pkg.private);
+  // Also those that are private until their first release.
+  .filter((pkg) => pkg.isPublished);
 
 const files = packages.flatMap((pkg) => {
   // Not `src/**/*.as.d.ts`: those come from the typecheck, not from the build.
   const entries = Object.values(pkg.exports)
-    .map((entry) => entry.types)
+    // One for each format, or one for both.
+    .flatMap((entry) => [entry.types, entry.import?.types, entry.require?.types])
     .filter((entry) => entry?.startsWith("./dist/"));
   if (entries.length === 0) failures.push(`${pkg.name}: no declarations found in its exports`);
   return entries.map((entry) => join(pkg.dir, entry));

@@ -31,34 +31,64 @@
   "sideEffects": false,
   "exports": {
     "./aooth": {
-      "types": "./dist/aooth.d.mts",
-      "import": "./dist/aooth.mjs",
-      "require": "./dist/aooth.cjs"
+      "import": {
+        "types": "./dist/aooth.d.mts",
+        "default": "./dist/aooth.mjs"
+      },
+      "require": {
+        "types": "./dist/aooth.d.cts",
+        "default": "./dist/aooth.cjs"
+      }
     },
     "./form": {
-      "types": "./dist/form.d.mts",
-      "import": "./dist/form.mjs",
-      "require": "./dist/form.cjs"
+      "import": {
+        "types": "./dist/form.d.mts",
+        "default": "./dist/form.mjs"
+      },
+      "require": {
+        "types": "./dist/form.d.cts",
+        "default": "./dist/form.cjs"
+      }
     },
     "./locale": {
-      "types": "./dist/locale.d.mts",
-      "import": "./dist/locale.mjs",
-      "require": "./dist/locale.cjs"
+      "import": {
+        "types": "./dist/locale.d.mts",
+        "default": "./dist/locale.mjs"
+      },
+      "require": {
+        "types": "./dist/locale.d.cts",
+        "default": "./dist/locale.cjs"
+      }
     },
     "./reactivity": {
-      "types": "./dist/reactivity.d.mts",
-      "import": "./dist/reactivity.mjs",
-      "require": "./dist/reactivity.cjs"
+      "import": {
+        "types": "./dist/reactivity.d.mts",
+        "default": "./dist/reactivity.mjs"
+      },
+      "require": {
+        "types": "./dist/reactivity.d.cts",
+        "default": "./dist/reactivity.cjs"
+      }
     },
     "./table": {
-      "types": "./dist/table.d.mts",
-      "import": "./dist/table.mjs",
-      "require": "./dist/table.cjs"
+      "import": {
+        "types": "./dist/table.d.mts",
+        "default": "./dist/table.mjs"
+      },
+      "require": {
+        "types": "./dist/table.d.cts",
+        "default": "./dist/table.cjs"
+      }
     },
     "./wf": {
-      "types": "./dist/wf.d.mts",
-      "import": "./dist/wf.mjs",
-      "require": "./dist/wf.cjs"
+      "import": {
+        "types": "./dist/wf.d.mts",
+        "default": "./dist/wf.mjs"
+      },
+      "require": {
+        "types": "./dist/wf.d.cts",
+        "default": "./dist/wf.cjs"
+      }
     },
     "./package.json": "./package.json"
   },
