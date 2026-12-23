@@ -5,38 +5,88 @@ framework: react
 
 # Next.js
 
-A form in a Next.js app with the app router: the `.as` types are compiled before Next starts, the form is
-a client component, and a server component hands it the data.
+A form in a Next.js app with the app router: Next compiles the `.as` types, the form is a client component,
+and a server component hands it the data.
 
 ## Install
 
 ```bash
-pnpm add @atscript/ui @atscript/ui-styles @atscript/react-form @atscript/db-client
-pnpm add -D @atscript/core @atscript/typescript
+pnpm add @atscript/ui @atscript/ui-styles @atscript/react-form @atscript/db-client @atscript/typescript
+pnpm add -D @atscript/core unplugin-atscript
 ```
 
 `atscript.config.js` is the same as in any app: [The `.as` compiler](./installation-react#the-as-compiler).
 
-## Compile the types first
+## Compile the types
 
-Next has no loader for `.as` files, neither with Turbopack nor with webpack. Let `asc` write JavaScript and
-types next to them, before `next` runs:
+| Bundler                | How                                                              | After a change of a `.as` file        |
+| ---------------------- | ---------------------------------------------------------------- | ------------------------------------- |
+| webpack (`--webpack`)  | a plugin compiles `.as` files as Next meets them                 | The open page follows by itself       |
+| Turbopack, the default | `asc` writes JavaScript to a folder of its own, before Next runs | Run `asc` again, then reload the page |
+
+**We recommend webpack**: you import the `.as` file itself, as on the other pages here, and nothing has to be
+run again while you work. Take the other way when your app has to stay on Turbopack.
+
+### With webpack
+
+```js
+// next.config.mjs
+import atscript from "unplugin-atscript/webpack";
+
+export default {
+  webpack(config) {
+    config.plugins.push(atscript());
+    return config;
+  },
+};
+```
 
 ```json
 {
   "scripts": {
-    "as": "asc -f js && asc -f dts",
+    "dev": "asc && next dev --webpack",
+    "build": "asc && next build --webpack"
+  }
+}
+```
+
+Without the flag Next takes Turbopack. `asc` writes the types that TypeScript reads, a `.as.d.ts` next to each
+`.as` file: `next build` checks them, and so does your editor.
+
+### With Turbopack
+
+The plugin does not run in Turbopack, and Turbopack cannot read a `.as` file. `asc` writes both the JavaScript
+and the types, and the app imports these:
+
+```js
+// atscript.config.js
+import ts from "@atscript/typescript";
+import uiPlugin from "@atscript/ui/plugin";
+
+export default {
+  rootDir: "forms",
+  outDir: "../generated", // from `rootDir`
+  plugins: [ts(), uiPlugin()],
+};
+```
+
+```json
+{
+  "scripts": {
+    "as": "asc -f dts,js",
     "dev": "pnpm as && next dev",
     "build": "pnpm as && next build"
   }
 }
 ```
 
-Import the written file, `contact.as.js`: its types come from `contact.as.d.ts`. The other pages here write
-`./contact.as`, which is for apps where the bundler compiles the types.
+- **Import from `generated`:** `../../generated/contact.as` where the examples below have
+  `../../forms/contact.as`.
+- **Keep the folder apart from the sources.** Next to them, Turbopack finds the `.as` file first and stops with
+  "Unknown module type".
+- **After a change, run `pnpm as` and reload the page.** A form that is open keeps the type it was loaded with.
 
-After a change of a `.as` file, run `pnpm as` again: Next notices the new files by itself. Both are output,
-so you can leave them out of git.
+More about both ways: [Next.js in the Atscript docs](https://atscript.dev/packages/typescript/build-setup#next-js).
 
 ## The layout
 
@@ -82,10 +132,11 @@ computed labels and values, and the browser goes on with the same.
 
 ## The form
 
-A form is a client component. A type is code (it carries its rules), so import it there; a server component
-passes plain data only.
+A form is a client component. A type is code (it carries its rules), so it cannot be a prop from a server
+component: import it where you use it, on either side, and pass plain data.
 
 ```atscript
+// forms/contact.as
 @meta.label 'Contact'
 @ui.form.submit.text 'Send'
 export interface Contact {
@@ -105,7 +156,7 @@ export interface Contact {
 
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
 import { useState, useTransition } from "react";
-import { Contact } from "../../forms/contact.as.js";
+import { Contact } from "../../forms/contact.as";
 import { saveContact } from "./actions";
 
 const types = createDefaultTypes();
@@ -150,16 +201,20 @@ errors by path, which the form shows at its fields:
 // app/contact/actions.ts
 "use server";
 
-import type { Contact } from "../../forms/contact.as.js";
+import { Contact } from "../../forms/contact.as";
 
 export async function saveContact(contact: Contact): Promise<Record<string, string> | undefined> {
+  const validator = Contact.validator();
+  if (!validator.validate(contact, true)) {
+    return Object.fromEntries(validator.errors.map(({ path, message }) => [path, message]));
+  }
   const taken = contact.name === "Ada"; // your check, and your database
   return taken ? { name: "Already taken" } : undefined;
 }
 ```
 
-A server action is a public endpoint: check the data there again. Keep the answer in state, as above, so
-that `errors` is a new object only when there is a new answer.
+A server action is a public endpoint, so it checks the data again, by the rules of the same type. Keep the
+answer in state, as above, so that `errors` is a new object only when there is a new answer.
 
 `<form action={…}>` with `FormData` is not the way for these forms: their data has objects, lists, numbers
 and dates in it, and it reaches you typed in `onSubmit`.

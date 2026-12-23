@@ -58,8 +58,8 @@ export default defineConfig({
 });
 ```
 
-`unplugin-atscript` also has entries for webpack, Rollup, Rolldown and esbuild. Next.js needs another way:
-[Next.js](./nextjs).
+`unplugin-atscript` also has entries for webpack, Rollup, Rolldown and esbuild. The setup for
+Next.js is a page of its own: [Next.js](./nextjs).
 
 ## The `.as` compiler
 
