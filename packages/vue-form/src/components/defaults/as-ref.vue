@@ -76,7 +76,7 @@ const { t } = useAsTexts();
         ignore-filter
         class="as-ref-root"
       >
-        <ComboboxAnchor class="as-ref-anchor">
+        <ComboboxAnchor class="as-ref-anchor" @keydown.capture="picker.onKeydown">
           <ComboboxInput
             ref="inputRef"
             v-model="inputText"

@@ -10,7 +10,7 @@ import { control, input, render, settle, type } from "./helpers";
 afterEach(() => vi.restoreAllMocks());
 
 function Page({ value, onSubmit }: { value?: object; onSubmit?: (data: unknown) => void }) {
-  const { def, formData } = useAsFormDef(SecretsForm, { value: value as never });
+  const { def, formData } = useAsFormDef(SecretsForm, { data: value as never });
   return <AsForm def={def} formData={formData} types={types} onSubmit={onSubmit} />;
 }
 

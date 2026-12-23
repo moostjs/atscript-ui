@@ -9,6 +9,7 @@ import {
 } from "react";
 import { DEV } from "@atscript/ui";
 import { isSecretInput } from "@atscript/ui-core/form";
+import { takenByHook } from "./filled-before";
 import { useLatest } from "./use-latest";
 
 type TextElement = HTMLInputElement | HTMLTextAreaElement;
@@ -98,7 +99,9 @@ function createSecretInput(
   let hasTyped = false;
 
   function write() {
-    if (!element || !latest.current.isSecret || hasTyped) return;
+    if (!element || !latest.current.isSecret) return;
+    takenByHook(element);
+    if (hasTyped) return;
     // What React wrote before the input was known as a secret one.
     element.removeAttribute("value");
     const text = String(latest.current.text);

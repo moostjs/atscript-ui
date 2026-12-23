@@ -10,12 +10,8 @@ import {
   type WritableComputedRef,
 } from "../reactivity";
 import type { FieldScope, MaybeFormHandle } from "./context";
-import { isQuietFocus } from "./focus";
-import {
-  createValueHelp,
-  type UseAsValueHelpReturn,
-  type ValueHelpEnvironment,
-} from "./value-help";
+import { enterInOpenList, isQuietFocus } from "./focus";
+import { createValueHelp, type ValueHelp, type ValueHelpEnvironment } from "./value-help";
 
 type Row = Record<string, unknown>;
 
@@ -36,7 +32,7 @@ export interface RefPickerProps {
 /** The state of a reference picker: its rows, its input's text and its picks. */
 export interface RefPicker extends Unit {
   /** The dictionary behind it; `undefined` without a binding. */
-  help: UseAsValueHelpReturn | undefined;
+  help: ValueHelp | undefined;
   /** Whether the list is open; one that is read-only or disabled closes it. */
   open: WritableComputedRef<boolean>;
   /** A plain text input takes its place: no binding, or its dictionary cannot be read. */
@@ -58,6 +54,12 @@ export interface RefPicker extends Unit {
   valueText: () => string;
   /** The user typed `text`: searches for it. */
   onType: (text: string) => void;
+  /**
+   * For the `keydown` of the input, in the capture phase, so before the list gets it. Enter in the
+   * open list never submits the form. It picks the marked row only when the rows are those of the
+   * typed text; before that it searches for the text at once, and the user picks from what comes.
+   */
+  onKeydown: (event: KeyboardEvent) => void;
   /** Opens the list, unless the focus is a quiet one (`focusQuietly`). */
   onFocus: () => void;
   onBlur: () => void;
@@ -179,6 +181,12 @@ export function createRefPicker(
     searchedThisOpen.value = true;
   }
 
+  function onKeydown(event: KeyboardEvent) {
+    if (help && enterInOpenList(event, { open: open.value, pending: help.pending.value })) {
+      help.searchNow();
+    }
+  }
+
   const showClear = computed(() => {
     if (props.disabled || props.readonly || !help) return false;
     const v = props.model.value;
@@ -242,6 +250,7 @@ export function createRefPicker(
     inputText,
     valueText,
     onType,
+    onKeydown,
     onFocus,
     onBlur,
     showClear,

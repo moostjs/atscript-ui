@@ -295,7 +295,7 @@ describe("in development", () => {
     const said = complaints();
     const { def, formData } = createAsFormDef(TwoFieldsForm);
     // As an app without the React Compiler renders `formData={{ … }}`.
-    const Page = (props: { formData?: object; errors?: Record<string, string> }) => (
+    const Page = (props: { formData?: typeof formData; errors?: Record<string, string> }) => (
       <AsFormRoot form={useAsForm({ def, formData, ...props })} />
     );
     const page = () => (

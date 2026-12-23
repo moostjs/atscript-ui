@@ -23,7 +23,7 @@ const types = { ...defaults, ref: RefWithButton };
 
 export default function Page() {
   const { def, formData } = useAsFormDef(VariantPickerForm, {
-    value: { attribute: "size" } as never,
+    data: { attribute: "size" } as never,
   });
   return (
     <DemoPage title="A button below the list" lead="What an app adds to the list of a picker.">

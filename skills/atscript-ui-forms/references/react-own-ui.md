@@ -63,11 +63,16 @@ export function ContactPage({ save }: { save: (contact: ContactCard) => void }) 
 }
 
 function SubmitButton() {
-  const { submitText, disabled, formError } = useAsFormState();
+  const { submitText, submitDisabled, formError, hiddenErrors } = useAsFormState();
   return (
     <>
       {formError && <p role="alert">{formError}</p>}
-      <button disabled={disabled}>{submitText}</button>
+      {hiddenErrors.map(({ path, label, message }) => (
+        <p key={path} role="alert">
+          {label}: {message}
+        </p>
+      ))}
+      <button disabled={submitDisabled}>{submitText}</button>
     </>
   );
 }
@@ -186,7 +191,7 @@ export function OwnContactForm() {
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | **`useAsField` once per field, in a component of its own.** The field is part of the form while that component is on the page; it renders alone when typed in.                                                                                                                                                         |
 | 2   | **`<AsFieldScope position={position}>` around the inner fields** of an object, array, tuple or union rendered with `useAsField`; without it they read and write at the wrong path. `useAsArray` / `useAsTuple` / `useAsUnion` get `{ position }` too. Inside a component that `<AsField>` rendered, neither is needed. |
-| 3   | **A field you leave out is still validated** and stops the submit unseen: `onError` has all errors. Those of fields hidden by an annotation are in `useAsFormState((s) => s.hiddenErrors)`: show them too.                                                                                                             |
+| 3   | **A field you leave out is still validated** and stops the submit unseen: `onError` has all errors, `useAsFormState((s) => s.hiddenErrors)` those no field on the page shows (left out, hidden, an unknown path of `setErrors`): show them.                                                                            |
 | 4   | **`value` of an object, array, tuple or union is absent** unless `useAsField(field, { followValue: true })`.                                                                                                                                                                                                           |
 | 5   | **`fieldOf(def, "address.city")`** only for an object without a section of its own; else `fieldOf(def, "address")` and its `objectDef.fields`. An unknown name throws, and is a type error for a compiled type. Loop: `def.fields` with `key={field.path}`.                                                            |
 | 6   | Rows: `key={row.key}`, never the index. Union rows: `variants` + `addItem(1)`.                                                                                                                                                                                                                                         |
@@ -198,7 +203,7 @@ export function OwnContactForm() {
 | For                                       | Hook                                                                                                                        |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Numbers, amounts, dates                   | `useAsNumberInput`, `useAsDecimal`, `useAsDate`                                                                             |
-| A list below an input: keys, ARIA         | `useAsPicker` + `<AsPickerPopup>`                                                                                           |
+| A list below an input: keys, ARIA         | `useAsPicker` + `<AsPickerPopup>`; options from a search: `pending` (Enter picks none of the old ones), `onEnter`           |
 | Chips                                     | `useAsTags`; `pressKeepingFocus` for the ×                                                                                  |
 | A foreign key with search                 | `useAsRefPicker(props)`; without a list below an input `useAsValueHelp`: commit with `selectItem(row)`, it writes the fills |
 | Tuple / union                             | `useAsTuple` → `positions`; `useAsUnion` → `variants`, `currentIndex`, `changeVariant`, `innerField`                        |

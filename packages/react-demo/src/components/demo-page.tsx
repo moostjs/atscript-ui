@@ -80,5 +80,5 @@ export function FormPreview({
 /** `value`: the data itself, without the container the form keeps it in. */
 export function FormData({ form, value }: { form: AsFormHandle<any, any>; value?: boolean }) {
   const data = useAsFormState((state) => state.data, form);
-  return JSON.stringify(value ? data.value : data, null, 2);
+  return JSON.stringify(value ? data : { value: data }, null, 2);
 }

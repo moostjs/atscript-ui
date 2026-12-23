@@ -181,10 +181,12 @@ defineExpose<AsFormExposed<TFormData>>({
     : () => ({ conflicts: [] as string[], reapplied: [] as FormFieldChange[] }),
 });
 const { t } = useAsTexts();
+// `method="post"`: a page sent by a server may be submitted before its script runs, and a GET
+// would write the fields, a password too, into the address.
 </script>
 
 <template>
-  <form ref="formEl" class="as-form" :inert="loading" @submit.prevent="form.onSubmit">
+  <form ref="formEl" method="post" class="as-form" :inert="loading" @submit.prevent="form.onSubmit">
     <slot name="form.header" v-bind="slotProps"></slot>
     <slot name="form.before" v-bind="slotProps"></slot>
 

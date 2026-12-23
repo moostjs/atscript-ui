@@ -142,6 +142,45 @@ describe("AsRef", () => {
     expect([input.value, data.country]).toEqual(["BER", "BER"]);
   });
 
+  // WHY: Enter picked the first row of the rows before: "bon" wrote "BER".
+  it("picks no row of an earlier search with Enter: it searches at once, then picks from what came", async () => {
+    const { input, rows, query, data } = await renderCity();
+    input.focus();
+    await settle();
+    const enter = async () => {
+      const { defaultPrevented } = press(input, "Enter");
+      await settle();
+      return defaultPrevented;
+    };
+    let answer!: (how: "ok" | "fail") => void;
+    const slowly = () => {
+      const now = query.getMockImplementation()!;
+      query.mockImplementationOnce(async (request) => {
+        await new Promise<void>((resolve, reject) => {
+          answer = (how) => (how === "ok" ? resolve() : reject(new Error("offline")));
+        });
+        return now(request);
+      });
+    };
+    slowly();
+    await type(input, "bon");
+    query.mockClear();
+    expect(await enter()).toBe(true);
+    expect(query).toHaveBeenCalledTimes(1);
+    // While the request runs, Enter is not the form's either.
+    expect(await enter()).toBe(true);
+    expect(query).toHaveBeenCalledTimes(1);
+    answer("fail");
+    await settle();
+    expect(data.country ?? "").toBe("");
+    // Another Enter searches again after a search that failed.
+    expect(await enter()).toBe(true);
+    expect(rows()).toEqual(["BONBonn"]);
+    expect(await enter()).toBe(true);
+    expect(data.country).toBe("BON");
+    expect(await enter()).toBe(false);
+  });
+
   it("clears the value, what the pick filled, and the text", async () => {
     const { input, data, shell } = await renderCity();
     input.focus();

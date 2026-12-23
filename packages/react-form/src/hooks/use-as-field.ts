@@ -105,7 +105,10 @@ export function useAsField<V = unknown>(
     );
     return createFieldUnit(context, model, at);
   };
-  const unit = useUnit(create, { field, error }, useFieldDeps(field, position.scope));
+  // What an emptied input writes depends on the mode of the form, and is read once.
+  const isEdit = useTracked(context.form.handle.optional.edit);
+  const deps = [...useFieldDeps(field, position.scope), isEdit];
+  const unit = useUnit(create, { field, error }, deps);
   const component = useTracked(unit.component);
   // Only for `<AsField>`, which renders it: an app's own control needs no component of that name.
   if (DEV && field.component && followValue === "component") {

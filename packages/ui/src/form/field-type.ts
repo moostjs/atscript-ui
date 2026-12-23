@@ -12,6 +12,7 @@ import {
   UI_FORM_SUFFIX_REF,
 } from "../shared/annotation-keys";
 import { declaredFieldType, getFieldMeta } from "../shared/field-resolver";
+import { isIntegerNumber } from "../shared/integer-number";
 import { extractValueHelp } from "../value-help/extract-ref";
 import { soleValueMember } from "./db-column";
 
@@ -107,4 +108,12 @@ export function isDateInput(prop: TAtscriptAnnotatedType): boolean {
   const type =
     declaredFieldType(prop) ?? scalarFieldType(value, extractValueHelp(value) !== undefined);
   return DATE_INPUT_TYPES.has(type);
+}
+
+/**
+ * The `step` of the browser's number input that edits `prop`: none for an integer, `"any"` for
+ * every other number. Without it the browser counts in ones and refuses to submit a 12.5.
+ */
+export function numberStep(prop: TAtscriptAnnotatedType | undefined): "any" | undefined {
+  return prop && isIntegerNumber(soleValueMember(prop) ?? prop) ? undefined : "any";
 }

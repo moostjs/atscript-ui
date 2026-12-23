@@ -16,7 +16,7 @@ function Stars({ value }: AsComponentProps<number>) {
 }
 
 export function App() {
-  const { def, formData } = useAsFormDef(Contact, { value: contact() });
+  const { def, formData } = useAsFormDef(Contact, { data: contact() });
   return (
     <main>
       <AsForm

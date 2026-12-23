@@ -5,24 +5,14 @@
 // that is down already is a repeat.
 
 import { expect, test, type Page } from "../fixtures";
+import { countSubmits } from "../helpers";
 
 async function gotoDemo(page: Page, name: string) {
   await page.goto(`/forms-demo/${name}`);
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".as-submit-btn")).toBeVisible();
-  await countSubmits(page);
+  return countSubmits(page);
 }
-
-async function countSubmits(page: Page) {
-  await page.evaluate(() => {
-    const counted = window as unknown as { submits: number };
-    counted.submits = 0;
-    document.addEventListener("submit", () => counted.submits++, true);
-  });
-}
-
-const submits = (page: Page) =>
-  page.evaluate(() => (window as unknown as { submits: number }).submits);
 
 async function hold(page: Page, key: string) {
   for (let i = 0; i < 4; i++) await page.keyboard.down(key);
@@ -33,33 +23,33 @@ const focusedInput = (page: Page) => page.locator("input:focus, textarea:focus")
 
 test.describe("Section 41 — a held Enter", () => {
   test("on Add it adds one row; pressed again in the row it submits", async ({ page }) => {
-    await gotoDemo(page, "array-showcase");
+    const submits = await gotoDemo(page, "array-showcase");
     const add = page.getByRole("button", { name: "Add header", exact: true });
     await add.focus();
     await hold(page, "Enter");
     const headers = page.locator("details", { has: add });
     await expect(headers.locator("input")).toHaveCount(1);
     await expect(headers.locator("input")).toBeFocused();
-    expect(await submits(page)).toBe(0);
+    expect(await submits()).toBe(0);
     await page.keyboard.press("Enter");
-    expect(await submits(page)).toBe(1);
+    expect(await submits()).toBe(1);
   });
 
   test("on the Add of an optional array", async ({ page }) => {
-    await gotoDemo(page, "array-showcase");
+    const submits = await gotoDemo(page, "array-showcase");
     await page.getByRole("button", { name: "Add Contacts" }).focus();
     await hold(page, "Enter");
     await expect(page.getByLabel("First name")).toHaveCount(1);
     await expect(page.getByLabel("First name")).toBeFocused();
-    expect(await submits(page)).toBe(0);
+    expect(await submits()).toBe(0);
   });
 
   test("on the Add of an optional section", async ({ page }) => {
-    await gotoDemo(page, "optional-fields");
+    const submits = await gotoDemo(page, "optional-fields");
     await page.getByRole("button", { name: "Add Address" }).focus();
     await hold(page, "Enter");
     await expect(page.getByLabel("Street")).toBeFocused();
-    expect(await submits(page)).toBe(0);
+    expect(await submits()).toBe(0);
   });
 
   for (const [key, name] of [
@@ -69,7 +59,7 @@ test.describe("Section 41 — a held Enter", () => {
     test(`${name} on an unset field shows its input, and neither submits nor types`, async ({
       page,
     }) => {
-      await gotoDemo(page, "optional-fields");
+      const submits = await gotoDemo(page, "optional-fields");
       const bio = page.locator(".as-default-field", { hasText: "Bio" }).first();
       for (const field of [page.locator(".as-default-field").first(), bio]) {
         await field.locator(".as-no-data").or(field.locator(".as-no-data-textarea")).focus();
@@ -77,14 +67,14 @@ test.describe("Section 41 — a held Enter", () => {
         await expect(focusedInput(page)).toHaveValue("");
         await expect(field.locator("input:focus, textarea:focus")).toHaveCount(1);
       }
-      expect(await submits(page)).toBe(0);
+      expect(await submits()).toBe(0);
       await page.keyboard.press(key);
       await expect(focusedInput(page)).toHaveValue(key === " " ? " " : "\n");
     });
   }
 
   test("on a type of an Add with several", async ({ page }) => {
-    await gotoDemo(page, "unions");
+    const submits = await gotoDemo(page, "unions");
     const add = page.locator(".as-array-add-btn, .as-object-empty-add");
     const count = await add.count();
     expect(count).toBeGreaterThan(0);
@@ -95,6 +85,6 @@ test.describe("Section 41 — a held Enter", () => {
     await hold(page, "Enter");
     await expect(focusedInput(page)).toHaveCount(1);
     await expect(page.locator(".as-dropdown-item")).toHaveCount(0);
-    expect(await submits(page)).toBe(0);
+    expect(await submits()).toBe(0);
   });
 });

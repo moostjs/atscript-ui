@@ -1,6 +1,7 @@
 import { use, useCallback, useLayoutEffect, useState } from "react";
 import type { TAtscriptAnnotatedType, TAtscriptDataType } from "@atscript/typescript/utils";
 import {
+  createFormDef,
   deepClone,
   deepEqual,
   type ClientFactory,
@@ -14,13 +15,12 @@ import {
   isSameForm,
   type TAsChangeType,
   type TAsFormError,
-  type TAsFormValue,
   type TFormState,
 } from "@atscript/ui-core/form";
 import { reactive } from "@atscript/ui-core/reactivity";
 import { FormContext, useFormContext } from "./context";
 import { coreOf, createFormHandle, type AsFormHandle, type AsFormState } from "./form-handle";
-import { refuseFrozen, useSaysWhenNew } from "./dev-checks";
+import { refuseFrozen, sayWhenEdited, useKnowsEdits, useSaysWhenNew } from "./dev-checks";
 import { useAsUnitTexts } from "./use-as-locale";
 import { storeOf, type AsNestedSectionsStore } from "./sections-store";
 import type { OrUndefined } from "../or-undefined";
@@ -47,12 +47,12 @@ export const createAsFormDef = createCoreFormDef as <T extends TAtscriptAnnotate
   options?: CreateFormDefOptions,
 ) => AsFormDefOf<T>;
 
-export interface UseAsFormDefOptions<TValue> extends OrUndefined<CreateFormDefOptions> {
+export interface UseAsFormDefOptions<TFormData> extends OrUndefined<CreateFormDefOptions> {
   /**
    * The data to edit, such as a record from the server. The form gets a copy. When other data
    * comes later, it replaces what the form holds. Left out: the defaults of a new form.
    */
-  value?: TValue;
+  data?: TFormData;
   /** What `@ui.form.fn.value` reads as its context while the defaults of a new form are made. */
   context?: Record<string, unknown> | undefined;
   /**
@@ -69,10 +69,11 @@ export interface UseAsFormDefOptions<TValue> extends OrUndefined<CreateFormDefOp
 /**
  * The definition of a form and its data, made once for the component from a compiled `.as` type,
  * and again when `type` is another one: then the data is new, too, unless `dataKey` says it is
- * that of the last type. `def` and `formData` go into `useAsForm` or `<AsForm>`.
+ * that of the last type. Another `mode`, `metaFields` or `versionColumn` makes the definition
+ * again and keeps the data. `def` and `formData` go into `useAsForm` or `<AsForm>`.
  *
  * ```tsx
- * const { def, formData } = useAsFormDef(OrderForm, { value: order, mode: "edit" });
+ * const { def, formData } = useAsFormDef(OrderForm, { data: order, mode: "edit" });
  * return <AsForm def={def} formData={formData} types={types} onSubmit={save} />;
  * ```
  */
@@ -80,7 +81,8 @@ export function useAsFormDef<T extends TAtscriptAnnotatedType>(
   type: T,
   options: UseAsFormDefOptions<AsFormDefOf<T>["formData"]["value"]> = {},
 ): AsFormDefOf<T> {
-  const { value, dataKey } = options;
+  const { data, dataKey } = options;
+  const defOptions = defOptionsOf(options);
   const [held, setHeld] = useState(() => makeFormDef(type, options));
   let made = held;
   if (held.type !== type) {
@@ -88,41 +90,60 @@ export function useAsFormDef<T extends TAtscriptAnnotatedType>(
     const isKept = dataKey !== undefined && dataKey === held.dataKey;
     if (isKept && type.id && isSameForm(held.form.def, made.form.def)) {
       const { formData } = held.form;
-      made = { ...held, type, form: { def: made.form.def, formData } };
+      made = { ...held, type, defOptions, form: { def: made.form.def, formData } };
     }
+    setHeld(made);
+  } else if (!deepEqual(held.defOptions, defOptions)) {
+    const def = createFormDef(type, defOptions) as typeof held.form.def;
+    made = { ...held, defOptions, form: { def, formData: held.form.formData } };
     setHeld(made);
   }
   const { form, load } = made;
-  useLayoutEffect(() => load(value), [load, value]);
+  useLayoutEffect(() => load(data), [load, data]);
   return form;
 }
+
+/** What the definition is made with; the rest is about the data. */
+const defOptionsOf = ({
+  mode,
+  versionColumn,
+  metaFields,
+}: UseAsFormDefOptions<unknown>): CreateFormDefOptions => ({ mode, versionColumn, metaFields });
 
 function makeFormDef<T extends TAtscriptAnnotatedType>(
   type: T,
   options: UseAsFormDefOptions<AsFormDefOf<T>["formData"]["value"]>,
 ) {
-  const { value: initial, context, dataKey, ...defOptions } = options;
-  const form = createAsFormDef(type, context, defOptions);
+  const { data: initial, context, dataKey } = options;
+  const defOptions = defOptionsOf(options);
+  const form =
+    initial === undefined
+      ? createAsFormDef(type, context, defOptions)
+      : ({
+          def: createFormDef(type, defOptions),
+          formData: reactive({ value: deepClone(initial) }),
+        } as unknown as AsFormDefOf<T>);
   let loaded = initial;
   function load(next: typeof initial) {
-    // One with the same content is no other data: `value={{ … }}` makes one at every render.
+    // One with the same content is no other data: `data: { … }` makes one at every render.
     if (next === loaded || deepEqual(next, loaded)) return;
     loaded = next;
-    if (next !== undefined) form.formData.value = deepClone(next);
+    if (next === undefined) return;
+    form.formData.value = deepClone(next);
+    sayWhenEdited(form.formData);
   }
-  if (initial !== undefined) form.formData.value = deepClone(initial);
-  return { type, dataKey, form, load };
+  return { type, dataKey, defOptions, form, load };
 }
 
 export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
   /** The form's definition, from `useAsFormDef` or `createAsFormDef`. */
   def: FormDef;
   /**
-   * The form's data in a container, `{ value }`. The form edits it in place, so it has to be the
-   * same object from render to render: `useAsFormDef` and `createAsFormDef` make one. To load
-   * other data, set its `value`. Left out: the form keeps its own, empty to begin with.
+   * The `formData` of `useAsFormDef` or `createAsFormDef`: a container `{ value }` of the data,
+   * which the form edits in place, so it has to be the same object from render to render. Left
+   * out: the form keeps its own, empty to begin with.
    */
-  formData?: TFormData;
+  formData?: { value: TFormData } | undefined;
   /** An object of your own for the form's rules and functions (`context` in `@ui.form.fn.*`). */
   formContext?: TFormContext;
   /** When fields show their errors before the first submit. Default `"on-change"`. */
@@ -149,24 +170,19 @@ export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
   /** Tracks what differs from the loaded data: `isDirty`, `changes`, `getPatch`, `revert`. Read once. */
   trackChanges?: boolean | undefined;
   /** The data is valid. It comes normalized (`@normalize.*`), as the server will check it. */
-  onSubmit?: ((data: TAsFormValue<TFormData>) => void) | undefined;
+  onSubmit?: ((data: TFormData) => void) | undefined;
   /** A submit was refused. */
   onError?: ((errors: TAsFormError[]) => void) | undefined;
   /** An action button was pressed (`@ui.form.action`). The data is not validated. */
-  onAction?: ((name: string, data: TAsFormValue<TFormData>) => void) | undefined;
+  onAction?: ((name: string, data: TFormData) => void) | undefined;
   /** An action was run that the form's type does not declare. */
-  onUnsupportedAction?: ((name: string, data: TAsFormValue<TFormData>) => void) | undefined;
+  onUnsupportedAction?: ((name: string, data: TFormData) => void) | undefined;
   /**
    * The user finished a change: left an edited input, added or removed a row, switched a variant.
    * It is told after the fact: the form keeps its own data, so ignoring it undoes nothing.
    */
   onChange?:
-    | ((
-        type: TAsChangeType,
-        path: string,
-        value: unknown,
-        formData: TAsFormValue<TFormData>,
-      ) => void)
+    | ((type: TAsChangeType, path: string, value: unknown, formData: TFormData) => void)
     | undefined;
 }
 
@@ -195,14 +211,14 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   const enclosing = use(FormContext);
   const [handle] = useState(() =>
     createFormHandle(
-      createForm<TFormData, TFormContext>(
+      createForm<{ value: TFormData }, TFormContext>(
         {
           def: () => live.def,
           // The app's own object, made reactive in case it is not.
           formData: () => {
             if (!live.formData) return undefined;
             refuseFrozen(live.formData);
-            return reactive(live.formData as object) as TFormData;
+            return reactive(live.formData) as { value: TFormData };
           },
           formContext: () => live.formContext,
           firstValidation: () => live.firstValidation,
@@ -235,6 +251,8 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
       },
     ),
   );
+  const [isDirty] = useState(() => () => handle.getState().isDirty);
+  useKnowsEdits(formData, isDirty);
   return handle;
 }
 

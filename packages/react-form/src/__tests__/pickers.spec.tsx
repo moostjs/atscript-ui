@@ -50,6 +50,8 @@ describe("the searchable list of a multi-select", () => {
     press(text, "Enter");
     await type(text, "xx");
     expect(list(shell)!.textContent).toBe("No matches");
+    // The list is open: Enter is not the form's.
+    expect(press(text, "Enter").defaultPrevented).toBe(true);
     expect(data.fruit).toEqual(["cherry", "apple"]);
   });
 
@@ -261,7 +263,7 @@ describe("tags", () => {
   it("leave one that is there already in the input", async () => {
     const { text, data } = await tags(["one"]);
     await type(text, "one");
-    press(text, "Enter");
+    expect(press(text, "Enter").defaultPrevented).toBe(true);
     await settle();
     expect([data.tags, text.value]).toEqual([["one"], "one"]);
   });

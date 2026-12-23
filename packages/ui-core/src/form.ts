@@ -85,6 +85,7 @@ export {
 export {
   clearKeepingFocus,
   createBusyFocus,
+  enterInOpenList,
   focusFirstAfter,
   focusFirstField,
   focusNewFocusableAfter,
@@ -102,6 +103,7 @@ export {
 } from "./form/focus";
 export {
   createAsFormPatch,
+  isDataFor,
   type AsFormPatch,
   type AsFormPatchHandle,
   type RebaseOntoResult,

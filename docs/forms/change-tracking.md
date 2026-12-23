@@ -101,7 +101,7 @@ gate, and the form is not born dirty against the defaults.
 ::: react
 
 A form starts with the defaults of its type. When the row arrives, hand it to
-`useAsFormDef` as `value`: it replaces the defaults, and **while the form is
+`useAsFormDef` as `data`: it replaces the defaults, and **while the form is
 clean** it also becomes the baseline. So render `<AsForm>` at once, and set the
 row whenever the request resolves; the form is not born dirty.
 
@@ -115,12 +115,8 @@ discard the edits, or
 [`rebaseOnto()`](#folding-in-fresh-server-data-rebaseonto) to keep them on top
 of the new row.
 
-A swap that lands a different union variant — a fresh copy
-of the loaded row assigned after the user switched a union, a loaded row whose
-variant differs from the seeded default — remounts the fields, so the
-variant picker shows the variant of the new data. The variant is read from
-the data: a just-switched variant whose fields still fail validation (an
-empty required field) can't be told apart from the first variant.
+A union shows the variant of the new data, with change tracking or without: see
+[Variant detection](/forms/unions#variant-detection).
 
 ## The two outputs
 
@@ -593,7 +589,7 @@ const types = createDefaultTypes();
 export function EditProduct({ product }: { product: ProductCard }) {
   // `mode: "edit"`: the form edits a stored row. An emptied optional field holds
   // its empty value, and server-stamped fields stay read-only.
-  const { def, formData } = useAsFormDef(ProductCard, { value: product, mode: "edit" });
+  const { def, formData } = useAsFormDef(ProductCard, { data: product, mode: "edit" });
   const form = useAsForm({ def, formData, trackChanges: true, onSubmit: save });
   const changes = useAsFormState((state) => state.changes.length, form);
   const saving = useRef(false);
@@ -608,7 +604,7 @@ export function EditProduct({ product }: { product: ProductCard }) {
       await products.updateOne({ id: product.id, ...patch });
       form.rebase(sent); // clean again; what was typed during the save stays an edit
       const fresh = await products.one(product.id);
-      form.rebaseOnto({ value: fresh }); // what the server set
+      form.rebaseOnto(fresh); // what the server set
     } finally {
       saving.current = false;
     }
@@ -709,13 +705,13 @@ async function save() {
   if (saving.current) return; // one save at a time
   const patch = form.getPatch();
   if (Object.keys(patch).length === 0) return;
-  const sent = form.getState().data; // `{ value }`, as this request sends it
+  const sent = form.getState().data; // the data, as this request sends it
   saving.current = true;
   try {
     await products.updateOne({ id: product.id, ...patch });
     form.rebase(sent); // what was sent is the baseline
     const fresh = await products.one(product.id);
-    form.rebaseOnto({ value: fresh }); // the new version, and what the server set
+    form.rebaseOnto(fresh); // the new version, and what the server set
   } finally {
     saving.current = false;
   }
@@ -775,9 +771,9 @@ Take the copy from the form, `form.getState().data`: it does not change while
 the user goes on typing. The data `onSubmit` hands you is something else: it is
 [normalized](/forms/validation#normalized-before-validation) and lacks the
 fields the server owns, while the baseline is compared with the form's own data.
-Anything but a `{ value }` container of the form's data — the bare row, the
-answer of a request — makes the current data the baseline, as without an
-argument, and in development the console says so. So write
+Anything that is no data of this form — the answer of a request, or `undefined` —
+makes the current data the baseline, as without an argument, and in development
+the console says so. So write
 `.then(() => form.rebase())`, not `.then(form.rebase)`, which passes the answer
 on. As an event handler (`onClick={form.rebase}`) it needs no wrapper.
 
@@ -795,6 +791,55 @@ back to the loaded row (see
 [What `reset()` does](/forms/validation#what-reset-does)); the version
 column is kept, so `$cas` still carries the stored version. To throw the
 unsaved edits away instead, call [`revert()`](#discard-changes-revert).
+
+::: react
+
+### A row from a query library {#a-row-from-a-query-library}
+
+TanStack Query, SWR and the like read the row again by themselves: after a save, when
+the window gets the focus back. Hand the form the first row, and each later one to
+`rebaseOnto()`:
+
+```tsx fragment
+export function EditProduct({ id }: { id: number }) {
+  const { data } = useQuery({ queryKey: ["products", id], queryFn: () => products.one(id) });
+  return data ? <ProductForm key={id} product={data} /> : <p>Loading…</p>;
+}
+
+function ProductForm({ product }: { product: ProductCard }) {
+  const [first] = useState(product);
+  const { def, formData } = useAsFormDef(ProductCard, { data: first, mode: "edit" });
+  const form = useAsForm({ def, formData, trackChanges: true, onSubmit: () => save.mutate() });
+
+  useEffect(() => {
+    form.rebaseOnto(product); // the user's edits stay on top
+  }, [form, product]);
+
+  const queryClient = useQueryClient();
+  const save = useMutation({
+    mutationFn: async () => {
+      const patch = form.getPatch();
+      const sent = form.getState().data;
+      await products.updateOne({ id: product.id, ...patch });
+      form.rebase(sent); // before the row is read again
+      await queryClient.invalidateQueries({ queryKey: ["products", product.id] });
+    },
+  });
+
+  return (
+    <AsForm form={form} types={types} renderSubmit={() => <SaveButton saving={save.isPending} />} />
+  );
+}
+```
+
+`<SaveButton>` is a component of yours, disabled while the save runs.
+
+Don't give `useAsFormDef` every new row as `data`: on a form with edits it replaces them,
+and the form goes on comparing with the row from before. The saved row then counts as
+an edit, and the next save sends the old version and is refused (409). In development
+the console says so.
+
+:::
 
 ## Discard changes — `revert()` {#discard-changes-revert}
 
@@ -875,7 +920,7 @@ if (conflicts.length) {
 
 ```ts fragment
 const fresh = await table.one(id);
-const { conflicts } = form.rebaseOnto({ value: fresh }, { conflict: "ours" });
+const { conflicts } = form.rebaseOnto(fresh, { conflict: "ours" });
 if (conflicts.length) {
   notify("Some fields changed on the server", "Kept your edits to: " + conflicts.join(", "));
 }
@@ -883,10 +928,24 @@ if (conflicts.length) {
 
 :::
 
+::: vue
+
 The first argument is the **wrapped** container — the same `{ value: domainData }`
 shape as the form's data. With a bare row, or with no row in the container
 (`null`, because it was not found), nothing changes, and in development the
-console says so. The call returns
+console says so.
+
+:::
+
+::: react
+
+The first argument is the row itself. With no row (`null` or `undefined`, because
+it was not found), or with something that is no data of this form, nothing
+changes, and in development the console says so.
+
+:::
+
+The call returns
 `{ conflicts, reapplied }`: `conflicts` is the list of paths edited on both
 sides to _different_ values, and `reapplied` is the surviving local diff
 (exactly what `getChanges()` reports after the rebase).

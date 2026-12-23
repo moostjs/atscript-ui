@@ -40,6 +40,8 @@ export default defineConfig({
     // baseURL is injected per-worker by `tests/e2e/fixtures.ts`. The setup
     // project (auth.setup.ts) hits replica 0 directly via `SERVER_URL`.
     baseURL: undefined,
+    // `E2E_BROWSER=webkit` runs the suites in Safari's engine.
+    browserName: (process.env.E2E_BROWSER as "webkit" | undefined) ?? "chromium",
     trace: "on-first-retry",
     screenshot: "only-on-failure",
     video: "retain-on-failure",

@@ -260,18 +260,37 @@ export function createDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetu
     }
     if (e.key === "-" && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
-      if (opts.readonly?.()) return;
-      const raw = opts.rawValue();
-      const p = splitDecimalString(raw);
-      if (/^[-0.]*$/.test(raw)) {
-        // no negative zero to hold: the sign waits for the first digit
-        const typed = { sign: "-", integer: "", decimal: undefined } as const;
-        integerDraft.value = draft.value?.typed.sign === "-" ? null : { text: "-", typed };
-        return;
-      }
-      integerDraft.value = null;
-      opts.setFromParts(p.sign === "-" ? "" : "-", p.integer, p.decimal);
+      if (!opts.readonly?.()) typeMinus(el);
     }
+  }
+
+  /**
+   * A minus flips the sign, wherever it is typed; typed over the sign there is, it is that sign.
+   * The digits it was typed over stay selected: the next one replaces them.
+   */
+  function typeMinus(el: HTMLInputElement): void {
+    const before = el.value.length;
+    const start = el.selectionStart ?? before;
+    const end = el.selectionEnd ?? before;
+    const overSign = start === 0 && end > 0;
+    const raw = opts.rawValue();
+    const p = splitDecimalString(raw);
+    if (/^[-0.]*$/.test(raw)) {
+      // no negative zero to hold: the sign waits for the first digit
+      const typed = { sign: "-", integer: "", decimal: undefined } as const;
+      const isNegative = draft.value?.typed.sign === "-";
+      integerDraft.value = isNegative && !overSign ? null : { text: "-", typed };
+      writeText(el, integerDisplay.value, integerDisplay.value.length);
+      return;
+    }
+    integerDraft.value = null;
+    const sign = p.sign === "-" && !overSign ? "" : "-";
+    opts.setFromParts(sign, p.integer, p.decimal);
+    const text = integerDisplay.value;
+    writeText(el, text);
+    if (start === end) return;
+    const moved = (at: number) => Math.max(sign.length, at + text.length - before);
+    el.setSelectionRange(moved(start), moved(end));
   }
 
   function onDecimalKeydown(e: KeyboardEvent): void {

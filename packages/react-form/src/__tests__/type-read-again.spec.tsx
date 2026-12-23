@@ -63,13 +63,13 @@ function Page({
   dataKey?: string | null;
 }) {
   const { def, formData } = useAsFormDef(formType, {
-    value: RECORD,
+    data: RECORD,
     dataKey: dataKey ?? undefined,
   });
   return (
     <AsForm
       def={def}
-      formData={formData as object}
+      formData={formData as { value: unknown }}
       types={types}
       defaultOpenSections
       trackChanges
@@ -151,8 +151,8 @@ describe("the type of the form is read again, in another language", () => {
   // WHY: the union showed the variant of the data before.
   it("after its data was replaced shows the variant of that data", async () => {
     function Order({ of, value }: { of: TAtscriptAnnotatedType; value: object }) {
-      const { def, formData } = useAsFormDef(of, { value, dataKey: "orders/1" });
-      return <AsForm def={def} formData={formData as object} types={types} />;
+      const { def, formData } = useAsFormDef(of, { data: value, dataKey: "orders/1" });
+      return <AsForm def={def} formData={formData as { value: unknown }} types={types} />;
     }
     const value = { ...RECORD, contact: { address: "x@y.z" } };
     const [first, again] = [read(OrderAgain), read(OrderAgain, "de")];
@@ -175,9 +175,12 @@ describe("the type of the form is read again, in another language", () => {
       );
     }
     function Own({ type: formType }: { type: TAtscriptAnnotatedType }) {
-      const { def, formData } = useAsFormDef(formType, { value: RECORD, dataKey: 1 });
+      const { def, formData } = useAsFormDef(formType, { data: RECORD, dataKey: 1 });
       return (
-        <AsFormRoot form={useAsForm({ def, formData: formData as object })} types={types}>
+        <AsFormRoot
+          form={useAsForm({ def, formData: formData as { value: unknown } })}
+          types={types}
+        >
           <Title def={def} />
           <AsField field={def.fields.at(-1)!} />
         </AsFormRoot>

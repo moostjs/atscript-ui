@@ -15,7 +15,7 @@ import {
   isLocked,
   type UnionFieldProps,
 } from "@atscript/ui-core/form";
-import { computed, ref } from "@atscript/ui-core/reactivity";
+import { computed, ref, unref } from "@atscript/ui-core/reactivity";
 import type { AsFieldPosition, AsUnionVariant, PositionOption } from "./context";
 import { toOpaque, useFieldDeps, useInsideField } from "./context";
 import { useTracked, useUnit } from "./use-tracked";
@@ -208,17 +208,22 @@ export function useAsUnion(field: FormFieldDef, options: UseAsUnionOptions = {})
   );
   const { changeVariant, editing } = unit;
   const variants = variantsOf(useTracked(unit.unionField) ?? field);
-  const currentIndex = useTracked(unit.localUnionIndex);
+  const { localUnionIndex } = unit;
+  const currentIndex = useTracked(localUnionIndex);
   const position = useMemo(
     () =>
       toOpaque({
-        scope,
+        scope: {
+          ...scope,
+          // React unmounts the fields of a variant after the data has another one.
+          gone: computed(() => localUnionIndex.value !== currentIndex || !!unref(scope.gone)),
+        },
         level,
         model,
         variant: { variants, currentIndex, changeVariant },
         editing,
       }),
-    [scope, level, model, variants, currentIndex, changeVariant, editing],
+    [scope, level, model, variants, currentIndex, localUnionIndex, changeVariant, editing],
   );
   return {
     variants,

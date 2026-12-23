@@ -66,6 +66,7 @@ Without UnoCSS drop `uno.config.ts` and its plugin; keep the reset. Types: `npx 
 | N5  | Styles in `app/layout.tsx`: `import "@unocss/reset/tailwind.css"; import "@atscript/ui-styles/css/all";`.                                                                                                                                      |
 | N6  | One `"use client"` providers file holds `<AsLocaleProvider locale="en">` and, at module level, `installDynamicResolver()`: it runs on both sides. ALWAYS name the locale, else server and browser format numbers differently.                  |
 | N7  | Save with a server action called from `onSubmit`, not `<form action>`: the data is typed and nested. The action validates again: `const v = Contact.validator(); v.validate(data, true)`, and may return errors by path for `errors`.          |
+| N8  | What is typed or autofilled before the script runs becomes the form's, in `<AsForm>` and in `<form {...form.formProps}>`: write no code for it. A submit that early is a POST that saves nothing.                                              |
 
 ```tsx
 // contact-form.tsx, rendered by a server component: <ContactForm contact={row} />
@@ -80,7 +81,7 @@ const types = createDefaultTypes();
 
 export function ContactForm({ contact }: { contact?: Contact }) {
   const { def, formData } = useAsFormDef(Contact, {
-    value: contact,
+    data: contact,
     mode: contact ? "edit" : "create",
   });
   const [errors, setErrors] = useState<Record<string, string>>();

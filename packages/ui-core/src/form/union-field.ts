@@ -1,8 +1,9 @@
 import type { FormFieldDef, FormUnionFieldDef } from "@atscript/ui";
-import { isUnionField, detectUnionVariant, markUnionVariant } from "@atscript/ui";
-import { computed, ref, type ComputedRef, type Ref } from "../reactivity";
+import { deepEqual, detectUnionVariant, isUnionField, markUnionVariant } from "@atscript/ui";
+import { computed, ref, toRaw, type ComputedRef, type Ref } from "../reactivity";
 import type { FieldScope, FormHandle } from "./context";
-import { createFieldAccess, isLocked, writeReported } from "./field-access";
+import { createFieldAccess, isLocked, isMovingRows, writeReported } from "./field-access";
+import type { TFormState } from "./types";
 
 export interface UseAsUnionReturn {
   unionField: ComputedRef<FormUnionFieldDef | undefined>;
@@ -20,10 +21,33 @@ export interface UnionFieldProps {
   optional?: boolean;
 }
 
+/** What the controls of a union wrote last through its `model`, by the model of a rendered field. */
+const ownWrites = new WeakMap<object, { value?: unknown }>();
+
+/** Tells the union of `model` what its own control is about to write: it keeps its variant. */
+export function noteOwnWrite(model: object, write: { value?: unknown }): void {
+  ownWrites.set(model, write);
+}
+
 /**
- * The union field at `scope`. Switching variants stashes per-index data so toggling back
- * restores user's work instead of fresh defaults. A locked union — disabled or read-only, its
- * own or a parent's (as an array) — keeps its variant: `changeVariant` does nothing.
+ * The variants of the objects and arrays a form shows, so that one keeps its variant while its
+ * fields are edited and fail their rules: in the next row of an array too, or mounted again.
+ */
+const shownVariants = new WeakMap<TFormState, WeakMap<object, number>>();
+
+interface HeldVariant {
+  value: unknown;
+  index: number;
+  /** What the variants held when the user left them, for a switch back. */
+  left: Map<number, unknown>;
+}
+
+/**
+ * The union field at `scope`. It shows the variant its value has, also of one that arrives later
+ * or that the app replaces; what the union's own controls write keeps the variant. Switched back,
+ * a variant has the user's work again instead of fresh defaults, until the app brings other data.
+ * A locked union — disabled or read-only, its own or a parent's (as an array) — cannot be
+ * switched: `changeVariant` does nothing.
  */
 export function createUnionField(
   form: FormHandle,
@@ -42,9 +66,53 @@ export function createUnionField(
     () => unionField.value !== undefined && unionField.value.unionVariants.length > 1,
   );
 
-  const localUnionIndex = ref(
-    unionField.value ? detectUnionVariant(props.model?.value, unionField.value.unionVariants) : 0,
-  );
+  let variants = shownVariants.get(form.state);
+  if (!variants) shownVariants.set(form.state, (variants = new WeakMap()));
+  const known = variants;
+
+  const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
+
+  function hold(value: unknown, index: number, left: HeldVariant["left"]): HeldVariant {
+    if (isObject(value)) known.set(value, index);
+    return { value, index, left };
+  }
+
+  function isOwn(value: unknown): boolean {
+    const own = props.model && ownWrites.get(toRaw(props.model));
+    // A model an app wraps around the field's: only an object says what it is.
+    if (!own) return !isObject(value);
+    return "value" in own && Object.is(toRaw(own.value), value);
+  }
+
+  /** What is held now that the value is `value`. */
+  function follow(value: unknown, last?: HeldVariant): HeldVariant {
+    if (last && Object.is(value, last.value)) return last;
+    // A copy (a rebase, an app that replaces the whole data at each change) is no other data.
+    if (last && (isOwn(value) || (isObject(value) && deepEqual(value, last.value)))) {
+      return hold(value, last.index, last.left);
+    }
+    const index =
+      (isObject(value) ? known.get(value) : undefined) ??
+      detectUnionVariant(value, unionField.value?.unionVariants ?? []);
+    return hold(value, index, new Map());
+  }
+
+  let held: HeldVariant | undefined;
+  /** Tells of a variant chosen while the value stays as it is. */
+  const chosen = ref(0);
+
+  const localUnionIndex = computed<number>({
+    get() {
+      void chosen.value;
+      const value = toRaw(props.model?.value);
+      if (!held || !isMovingRows()) held = follow(value, held);
+      return held.index;
+    },
+    set(index) {
+      held = hold(toRaw(props.model?.value), index, held?.left ?? new Map());
+      chosen.value++;
+    },
+  });
 
   const currentVariant = computed(() => {
     const variants = unionField.value?.unionVariants;
@@ -63,26 +131,24 @@ export function createUnionField(
     return undefined;
   });
 
-  // Per-variant data stash — switching back restores user's work instead of fresh defaults.
-  const variantDataStash = new Map<number, unknown>();
-
   function changeVariant(newIndex: number) {
     if (locked.value) return;
-    // Only stash real user work — null/undefined would corrupt later restores and break picking the initially-detected variant.
-    if (props.model?.value != null) {
-      variantDataStash.set(localUnionIndex.value, props.model.value);
-    }
-    localUnionIndex.value = newIndex;
-    const variant = unionField.value?.unionVariants[newIndex];
     const { model } = props;
+    const last = localUnionIndex.value;
+    const left = new Map(held?.left);
+    // Only what the user worked on: null/undefined would hide the variant's empty value later.
+    if (model?.value != null) left.set(last, model.value);
+    const variant = unionField.value?.unionVariants[newIndex];
     if (variant && model) {
-      const value = variantDataStash.get(newIndex) ?? emptyValueOf(variant.type, !!props.optional);
+      const value = left.get(newIndex) ?? emptyValueOf(variant.type, !!props.optional);
       markUnionVariant(value, newIndex);
+      held = hold(toRaw(value), newIndex, left);
       writeReported(() => {
         model.value = value;
       });
     }
-    form.change("union-switch", pathPrefix.value, props.model?.value);
+    localUnionIndex.value = newIndex;
+    form.change("union-switch", pathPrefix.value, model?.value);
   }
 
   // Treat both undefined and null as "unset" — DB-roundtripped null (SQL NULL) must render the empty-state placeholder, not the variant picker.

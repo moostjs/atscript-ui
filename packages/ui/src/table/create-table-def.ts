@@ -9,6 +9,7 @@ import { deserializeServedType } from "../i18n/model-texts";
 import type { TDbActionInfo } from "@atscript/db-client";
 import { getFieldMeta } from "../shared/field-resolver";
 import { isExactNumberText } from "../shared/exact-number";
+import { isIntegerNumber } from "../shared/integer-number";
 import {
   DB_HTTP_PATH,
   EXPECT_MAX_LENGTH,
@@ -320,18 +321,6 @@ function inferDisplayType(prop: TAtscriptAnnotatedType, literalOpts?: LiteralOpt
   return "text";
 }
 
-/**
- * Number metadata that makes the server treat a plain `number` column as an
- * integer (mirrors the db layer's `valueTypeOf`), beside the `int` / `expect.int` tags.
- */
-const INTEGER_NUMBER_META = [
-  "expect.int",
-  "db.default.increment",
-  "db.default.now",
-  "db.agg.count",
-  "db.agg.countDistinct",
-] as const;
-
 /** The kind of one scalar leaf, or `undefined` for a non-scalar / unknown design type. */
 function scalarValueKind(prop: TAtscriptAnnotatedType): ColumnValueKind | undefined {
   const final = prop.type as TAtscriptTypeFinal;
@@ -341,10 +330,7 @@ function scalarValueKind(prop: TAtscriptAnnotatedType): ColumnValueKind | undefi
       return tags?.has("isoDate") ? "isoDate" : tags?.has("date") ? "date" : "string";
     case "number":
       if (tags?.has("timestamp")) return "timestamp";
-      if (tags?.has("int") || INTEGER_NUMBER_META.some((k) => prop.metadata.has(k as never))) {
-        return "integer";
-      }
-      return "number";
+      return isIntegerNumber(prop) ? "integer" : "number";
     case "decimal":
       return "decimal";
     case "long":

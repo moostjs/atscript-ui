@@ -21,8 +21,8 @@ export function DemoWfForm({ submit, busy, fixed, ...form }: Props) {
       types={types}
       fetch={sharedFetch}
       firstValidation="on-submit"
-      renderSubmit={({ disabled, loading, text }) => (
-        <button type="submit" disabled={disabled || loading} className={submitClass}>
+      renderSubmit={({ submitDisabled, loading, text }) => (
+        <button type="submit" disabled={submitDisabled || loading} className={submitClass}>
           {loading ? busy : fixed ? submit : (text ?? submit)}
         </button>
       )}

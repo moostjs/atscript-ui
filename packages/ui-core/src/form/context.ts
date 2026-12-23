@@ -57,4 +57,9 @@ export interface FieldScope {
   lock?: { disabled: Flag; readonly: Flag };
   /** Whether a field around it is hidden. */
   hidden?: Flag;
+  /**
+   * Whether the data has another shape here by now, until the framework unmounts the fields: what
+   * they compute (`@ui.form.fn.value`) is not written any more.
+   */
+  gone?: Flag;
 }

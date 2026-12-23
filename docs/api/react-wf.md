@@ -194,8 +194,8 @@ function useWfFormState<R>(select: (state: AsWfFormState) => R, wf?: AsWfFormHan
 interface AsWfFormState {
   /** The step's form; `null` before the first answer and after the run. */
   readonly formDef: FormDef | null;
-  /** The step's data, `{ value }`. The form edits it in place. */
-  readonly formData: Record<string, unknown> | null;
+  /** For `useAsForm`: the step's data in a container, which the form edits in place. */
+  readonly formData: { value: unknown } | null;
   /** What the server passes on to the step. */
   readonly formContext: Record<string, unknown>;
   /** The server's errors of the step, by path. */

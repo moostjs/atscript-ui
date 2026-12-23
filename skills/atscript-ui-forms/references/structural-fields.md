@@ -222,7 +222,7 @@ To use the same collapsible chrome standalone in a custom display component — 
 
 ## Discriminated unions — AsUnion
 
-A union field renders one variant at a time. Variant detection happens by required-prop fingerprinting: at mount, `detectUnionVariant(modelValue, variants)` picks the variant whose required props all exist on the current value.
+A union field renders one variant at a time. Variant detection happens by required-prop fingerprinting: `detectUnionVariant(modelValue, variants)` picks the variant whose required props all exist on the value the form receives — at mount, and whenever the app puts other data in its place (`formData.value = row`, a replaced array row), tracked or not. What the user does (a switch, an added item, an emptied required field) keeps the variant; so does a value changed in place.
 
 `useAsUnion(props)` for custom union components:
 
@@ -251,6 +251,7 @@ Variant labels: render `variantLabel(v, t, modelT())` (`@atscript/vue-form`; `t`
 | ------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | Email → Phone → Email, without leaving the page        | The email data is back                                                          |
 | The union (or its form) unmounted in between           | Gone: only the variant in `formData` survives                                   |
+| The app puts other data in its place                   | Gone: the union shows the variant of the new data                               |
 | An optional union unset, then switched on with "Add …" | Variants left earlier are back; the one that was unset starts with its defaults |
 | The union is disabled or read-only, itself or a parent | `changeVariant` does nothing                                                    |
 

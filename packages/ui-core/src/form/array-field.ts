@@ -23,7 +23,7 @@ import {
 } from "../reactivity";
 import { createList } from "../units";
 import type { FieldScope, FormHandle } from "./context";
-import { createFieldAccess, isLocked, LEFT_ROW } from "./field-access";
+import { createFieldAccess, isLocked, LEFT_ROW, moveRows } from "./field-access";
 
 export interface UseAsArrayReturn {
   arrayValue: ComputedRef<unknown[]>;
@@ -115,7 +115,7 @@ export function createArrayField(
   let changing = false;
   function change(keysAndRows: () => void) {
     changing = true;
-    keysAndRows();
+    moveRows(keysAndRows);
     changing = false;
   }
 

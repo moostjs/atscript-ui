@@ -30,7 +30,7 @@ export async function renderForm(
     <AsLocaleProvider {...locale}>
       <AsForm
         def={def}
-        formData={formData as object}
+        formData={formData as { value: unknown }}
         types={types}
         components={{ consents: component, providers: component, text: component }}
         {...props}

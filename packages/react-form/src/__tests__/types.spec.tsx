@@ -18,10 +18,10 @@ import { TwoFieldsForm } from "./fixtures/forms.as";
 // Checked by the typecheck of the package; nothing here runs.
 /* eslint-disable react-hooks-js/rules-of-hooks */
 function check() {
-  const { def, formData } = useAsFormDef(TwoFieldsForm, { value: { first: "a", second: "b" } });
+  const { def, formData } = useAsFormDef(TwoFieldsForm, { data: { first: "a", second: "b" } });
   expectTypeOf(formData.value.first).toEqualTypeOf<string>();
   // @ts-expect-error -- `first` is a text
-  useAsFormDef(TwoFieldsForm, { value: { first: 1, second: "b" } });
+  useAsFormDef(TwoFieldsForm, { data: { first: 1, second: "b" } });
 
   const form = useAsForm({
     def,
@@ -36,10 +36,15 @@ function check() {
   });
   const result = form.submit();
   if (result.ok) expectTypeOf(result.data.first).toEqualTypeOf<string>();
-  expectTypeOf(useAsFormState((state) => state.data.value.first, form)).toEqualTypeOf<string>();
+  expectTypeOf(useAsFormState((state) => state.data.first, form)).toEqualTypeOf<string>();
   expectTypeOf(form.getState().formContext).toEqualTypeOf<{ user: string } | undefined>();
   // A handle fits where the data does not matter.
   const any: AsFormHandle<any, any> = form;
+  const unknown: AsFormHandle = form;
+  form.rebase(form.getState().data);
+  form.rebaseOnto({ first: "a", second: "b" });
+  // @ts-expect-error: the record itself, not in a container
+  form.rebaseOnto({ value: { first: "a", second: "b" } });
 
   function Stars({ value, onChange }: AsComponentProps<number>) {
     expectTypeOf(value).toEqualTypeOf<number | undefined>();
@@ -75,12 +80,12 @@ function check() {
       formData={formData}
       types={types}
       onSubmit={(data) => expectTypeOf(data.first).toEqualTypeOf<string>()}
-      renderFooter={({ data }) => data.value.second.toUpperCase()}
+      renderFooter={({ data }) => data.second.toUpperCase()}
     />
   );
   expectTypeOf(useAsArray(def.rootField).rows[0]!.key).toEqualTypeOf<string>();
   expectTypeOf<ComponentProps<typeof AsInput>["value"]>().toEqualTypeOf<unknown>();
-  return [any, wrong, text, third, both, acting, described];
+  return [any, unknown, wrong, text, third, both, acting, described];
 }
 
 describe("the types", () => {

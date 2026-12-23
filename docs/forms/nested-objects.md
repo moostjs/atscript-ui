@@ -363,7 +363,8 @@ counts the moment the field shows it, and fixing a value — typed or
 programmatic (e.g. a "discard changes" data restore) — drops the count
 immediately, no second submit needed. Submit-time errors for paths no
 mounted field owns (a not-selected union variant, an optional-disabled
-subtree) stay counted until the data is corrected or the next submit.
+subtree) stay counted until the data is corrected or the next submit; the
+form's banner [lists them](/forms/validation#where-an-error-shows).
 External `errors` entries count until dismissed by an edit.
 
 ::: vue

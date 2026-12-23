@@ -312,7 +312,7 @@ An **edit form** is one whose def is built with `mode: "edit"`:
 ::: react
 
 An **edit form** is one whose def is built with `mode: "edit"`:
-`useAsFormDef(type, { value: record, mode: "edit" })`.
+`useAsFormDef(type, { data: record, mode: "edit" })`.
 
 :::
 
@@ -658,7 +658,8 @@ You don't configure freshness — it's automatic for every leaf field.
 
 Server-side validation errors land in the form via the `errors` prop.
 The shape is `Record<absolutePath, message>`. Use `__form` as the key
-for a form-level banner.
+for a form-level banner. An error at a path where no field is on the page
+shows in the banner too: see [where an error shows](#where-an-error-shows).
 
 ::: vue
 
@@ -762,8 +763,7 @@ When the form's root interface carries the rule:
   banner and `formError` as an external `__form` error);
 - your error handler gets it with the path `__form`;
 - field rules still run. Their errors show on their fields, in the same
-  list of errors — in the banner only for a field that is
-  [hidden](#errors-of-hidden-fields);
+  list of errors — in the banner only when [no field shows them](#where-an-error-shows);
 - after the first submit the rule is re-checked as the data changes, so
   the banner clears as soon as the data passes;
 - the banner's dismiss button hides it until the next submit;
@@ -826,6 +826,25 @@ onSubmit={async (data) => {
 ```
 
 :::
+
+### Where an error shows
+
+Each error shows once, whatever it comes from: a submit, a server (`errors`), or
+`setErrors()`.
+
+| The error's path is that of                                             | It shows                                                             |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| a field on the page                                                     | at the field                                                         |
+| a field in a closed section                                             | at the field; the section opens                                      |
+| a [hidden field](#errors-of-hidden-fields)                              | in the banner, with the field's label                                |
+| a field of another union variant, or of a row that is not there         | in the banner, with the label of the closest field                   |
+| a field your own markup leaves out, or has on another tab               | in the banner, with the field's label; at the field once it is there |
+| no field of the form (misspelled, or a property the form does not have) | in the banner, with the path                                         |
+| the form itself: `__form`, or the empty path                            | in the banner, on its own                                            |
+
+An error of `setErrors()` leaves the banner with the next submit, `setErrors()`,
+`clearErrors()`, `reset()` or `revert()`, with the banner's dismiss button, and
+with an edit of what is around its path.
 
 ### Errors of hidden fields
 
@@ -974,8 +993,9 @@ export function SignUpPage() {
   per-field (touched / blur / submit / external) plus the form-level
   submit map that feeds descendant error-count badges.
 - `setErrors({ path: msg })` — push errors from outside the form (e.g.
-  after a server response). Each stays until the user edits its field; an
-  edit of another field leaves it.
+  after a server response), `__form` for one of the form itself. Each stays
+  until the user edits its field; an edit of another field leaves it. One without
+  a field on the page [shows in the banner](#where-an-error-shows).
 
 ::: vue
 
@@ -1011,7 +1031,7 @@ field the new record has the same value for. So begin the new record with
 
 ::: react
 
-Another `value` of `useAsFormDef` puts another record into the form. The fields
+Other `data` of `useAsFormDef` puts another record into the form. The fields
 stay as they are, with what the user did in them: an error of the last submit
 stays on a field the new record has the same value for. So begin the new record
 with `form.clearErrors()`, or with a form of its own, by a `key` on the component

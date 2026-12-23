@@ -41,7 +41,7 @@ interface AsFormViewProps<TFormData, TFormContext> extends Pick<
   renderBefore?: Render<TFormData, TFormContext> | undefined;
   /** After the fields. */
   renderAfter?: Render<TFormData, TFormContext> | undefined;
-  /** Instead of the banner with the form's own error and those of hidden fields. */
+  /** Instead of the banner with the form's own error and those no field shows. */
   renderError?:
     | Render<TFormData, TFormContext, { message: string | undefined; dismiss: () => void }>
     | undefined;
@@ -55,9 +55,14 @@ interface AsFormViewProps<TFormData, TFormContext> extends Pick<
 
 type FormAttributes = Omit<
   ComponentPropsWithoutRef<"form">,
-  // `action`: the form submits by `onSubmit`, and React would call neither.
   keyof UseAsFormOptions | "action" | "children" | "dangerouslySetInnerHTML" | "onReset"
->;
+> & {
+  /**
+   * Where the browser sends a form that is submitted before the script runs. No function: the form
+   * submits by `onSubmit`, and React would not call it.
+   */
+  action?: string | undefined;
+};
 
 /** With `form` the options are those of its `useAsForm`. */
 export type AsFormProps<TFormData = unknown, TFormContext = unknown> = AsFormViewProps<
@@ -167,6 +172,7 @@ function FormElement<TFormData, TFormContext>({
   renderFooter,
   renderLoading,
   className,
+  method = "post",
   ...attributes
 }: Omit<ViewProps<TFormData, TFormContext>, "types">) {
   const def = useAsFormState((state) => state.def);
@@ -178,6 +184,7 @@ function FormElement<TFormData, TFormContext>({
   return (
     <form
       {...attributes}
+      method={method}
       ref={(node) => {
         element.current = node;
         ref(node);
@@ -269,7 +276,7 @@ interface SubmitState {
 
 function Submit({ render }: { render?: Render<unknown, unknown, SubmitState> }) {
   const text = useAsFormState((state) => state.submitText);
-  const disabled = useAsFormState((state) => state.disabled);
+  const disabled = useAsFormState((state) => state.submitDisabled);
   if (render) return <Rendered render={render} more={{ text }} />;
   return (
     <button type="submit" className="as-submit-btn" disabled={disabled}>

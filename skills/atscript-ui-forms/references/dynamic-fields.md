@@ -206,7 +206,7 @@ unitPrice: number
 total: number
 ```
 
-`readonly === true` AND `@ui.form.fn.value` set → AsField writes the computed value into `data.total` whenever inputs change.
+`readonly === true` AND `@ui.form.fn.value` set → AsField writes the computed value into `data.total` whenever inputs change. A function that throws writes nothing: the field keeps its value, and the error is logged (Vue: `app.config.errorHandler`, when set). Guard late data: `data.address?.city`.
 
 ## Function-string syntax
 

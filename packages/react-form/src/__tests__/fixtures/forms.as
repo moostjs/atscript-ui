@@ -225,3 +225,54 @@ export interface SecretsForm {
     @ui.form.autocomplete 'one-time-code'
     number?: number
 }
+
+/// A computed value whose function reads what is not there yet.
+export interface ThrowingForm {
+    @meta.label 'Name'
+    name: string
+
+    @meta.label 'City'
+    @meta.readonly
+    @ui.form.fn.value '(v, data) => data.address.city'
+    city?: string
+}
+
+export interface NumbersForm {
+    @meta.label 'Rate'
+    rate: number
+
+    @meta.label 'Count'
+    count: number.int
+
+    @meta.label 'Count or nothing'
+    maybeCount: number.int | null
+
+    @meta.label 'Amount'
+    @db.column.precision 12, 2
+    amount: decimal
+}
+
+@db.table 'tickets'
+export interface TicketForm {
+    @meta.id
+    id?: string
+
+    @meta.label 'Title'
+    title: string
+
+    @meta.label 'Note'
+    note?: string
+
+    @meta.label 'Total'
+    total?: number
+
+    @db.column.version
+    version: number
+}
+
+/// A default that reads what a new form does not have.
+export interface GreedyForm {
+    @meta.label 'City'
+    @ui.form.fn.value '(v, data, context) => context.home.city'
+    city: string
+}

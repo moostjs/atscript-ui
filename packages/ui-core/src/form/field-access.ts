@@ -107,3 +107,20 @@ export function isReportedWrite(): boolean {
 export function isLocked({ lock }: FieldScope): ComputedRef<boolean> {
   return computed(() => !!lock && (unref(lock.disabled) || unref(lock.readonly)));
 }
+
+let movingRows = false;
+
+/** Runs `move`, which takes rows out of an array and changes their keys, one after the other. */
+export function moveRows(move: () => void): void {
+  movingRows = true;
+  try {
+    move();
+  } finally {
+    movingRows = false;
+  }
+}
+
+/** Whether the rows and their keys do not fit just now ({@link moveRows}): a row reads another's value. */
+export function isMovingRows(): boolean {
+  return movingRows;
+}

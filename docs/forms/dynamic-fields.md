@@ -51,6 +51,16 @@ Form-level functions — `@ui.form.fn.title`, `@ui.form.fn.description`,
 keys on a **nested object field** (its section header) are field-level and
 use the full `(v, data, context, entry, t)` signature.
 
+A function runs with the data as it is just then, which may not have everything
+yet: write `data.address?.city`. When the `@ui.form.fn.value` of a field throws,
+the field keeps the value it has and the error goes to the console.
+
+::: vue
+
+With an `app.config.errorHandler`, the error goes there instead.
+
+:::
+
 ## Texts in the user's language {#texts-in-the-users-language}
 
 A server that translates (moost's `setTranslator`, see

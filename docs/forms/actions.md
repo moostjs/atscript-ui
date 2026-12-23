@@ -297,8 +297,8 @@ Or put your own button in its place:
 <AsForm
   form={form}
   types={types}
-  renderSubmit={({ text, disabled }) => (
-    <MyPrimaryButton type="submit" disabled={disabled}>
+  renderSubmit={({ text, submitDisabled }) => (
+    <MyPrimaryButton type="submit" disabled={submitDisabled}>
       {text}
     </MyPrimaryButton>
   )}

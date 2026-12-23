@@ -41,13 +41,13 @@ These may be new every time:
 
 - **Callbacks** (`onSubmit`, `onChange`, …). The form calls the one of the last render. You need no
   `useCallback`.
-- **`value` of `useAsFormDef`**. It is compared by its content: <code v-pre>value={{ name }}</code> is fine.
+- **`data` of `useAsFormDef`**. It is compared by its content: `{ data: { name } }` is fine.
 - **`formContext`**. What the fields read from it is compared.
 - **`renderFooter` and the other `render…` props**.
 
 ## Data from the server
 
-`useAsFormDef` takes the record as `value` and makes a copy, so the form never changes your state. Data
+`useAsFormDef` takes the record as `data` and makes a copy, so the form never changes your state. Data
 with other content that comes later replaces what the form holds: that is how a form follows a reload.
 
 ```tsx
@@ -57,14 +57,14 @@ import { Contact } from "./contact.as";
 const types = createDefaultTypes();
 
 export function EditContact({ contact, save }: { contact: Contact; save: (c: Contact) => void }) {
-  const { def, formData } = useAsFormDef(Contact, { value: contact, mode: "edit" });
+  const { def, formData } = useAsFormDef(Contact, { data: contact, mode: "edit" });
   return <AsForm def={def} formData={formData} types={types} onSubmit={(data) => save(data)} />;
 }
 ```
 
 It also replaces what the user has typed since. For another record, let React start a new form:
 `<EditContact key={contact.id} contact={contact} />`. To take over a newer version and keep the edits of
-the user, use [`rebaseOnto`](/forms/change-tracking).
+the user, use `rebaseOnto`: see [a row from a query library](/forms/change-tracking#a-row-from-a-query-library).
 
 The form edits its container in place, `formData.value`. So it is not state of React, and frozen state of
 Redux or Immer cannot take its place: `useAsFormDef` makes a copy of it.

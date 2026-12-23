@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, ssrContextKey } from "vue";
+import { numberStep } from "@atscript/ui";
 import { isSecretInput } from "@atscript/ui-core/form";
+import { computed, inject, ssrContextKey } from "vue";
 import type { TAsComponentProps } from "../types";
 
 // `inputId` is supplied per-mount by AsFieldShell's slot so the chrome and
@@ -85,6 +86,7 @@ function onFocus(e: FocusEvent): void {
     :autocomplete="autocomplete"
     :name="name"
     :type="inputType"
+    :step="inputType === 'number' ? numberStep(field?.prop) : undefined"
     :disabled="disabled"
     :readonly="readonly"
     :aria-required="required || undefined"

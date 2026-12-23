@@ -170,7 +170,7 @@ const types = createDefaultTypes();
 
 export function ContactForm({ contact }: { contact?: Contact }) {
   const { def, formData } = useAsFormDef(Contact, {
-    value: contact,
+    data: contact,
     mode: contact ? "edit" : "create",
   });
   const [errors, setErrors] = useState<Record<string, string>>();
@@ -204,6 +204,14 @@ The browser hydrates what the server sends:
 | Form      | The fields with their values, and what `@ui.form.fn.*` gives               | Times in the user's zone |
 | Table     | An empty table that is loading, also when it gets its `rows` from the page | The columns and the rows |
 | Workflow  | Nothing                                                                    | The first step           |
+
+Until the script has run, the user can type, and the browser fills in what it has saved:
+
+- **What is in the inputs by then becomes the form's**, as if it was typed now. It works in `<AsForm>` and in a
+  `<form {...form.formProps}>` of your own, for your own inputs too. Only a textarea that had a text gets that
+  text back: React does it.
+- **A form submitted that early** is sent by the browser as a POST to the address of the page, so what was typed
+  is not in the address. Nothing is saved: your `onSubmit` was not there yet.
 
 ## Saving with a server action
 

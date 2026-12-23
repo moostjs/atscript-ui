@@ -1,10 +1,12 @@
 import { StrictMode, type ReactNode } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { deepClone } from "@atscript/ui";
+import { createFormDef, deepClone } from "@atscript/ui";
+import { reactive } from "@atscript/ui-core/reactivity";
 import { afterEach, expect, it, vi } from "vitest";
 import { AsForm, createAsFormDef, useAsForm, useAsFormState, type AsFormHandle } from "../index";
 import { InvoiceForm, PlainInvoiceForm } from "./fixtures/invoice-form.as";
+import { ThrowingForm } from "./fixtures/forms.as";
 import { types } from "./form-helpers";
 import { control, render, settle, type } from "./helpers";
 
@@ -28,9 +30,7 @@ function page(options: { onChange?: () => void; trackChanges?: boolean } = {}) {
   function Page() {
     form = useAsForm<any>({ def, formData, ...options });
     dirty.push(useAsFormState((state) => state.isDirty, form));
-    return (
-      <AsForm form={form} types={types} renderAfter={({ data: d }) => <i>{d.value.total}</i>} />
-    );
+    return <AsForm form={form} types={types} renderAfter={({ data: d }) => <i>{d.total}</i>} />;
   }
   return { element: <Page />, data, dirty, form: () => form };
 }
@@ -126,4 +126,19 @@ it("a field of a form without computed ones renders once", async () => {
   };
   await render(<AsForm def={def} formData={formData} types={{ ...types, number: Price }} />);
   expect(renders).toHaveBeenCalledTimes(1);
+});
+
+// WHY: the value is read while the field is made, so a function that throws took the page away.
+it("one that throws is reported, and its field stays and follows the data", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const def = createFormDef(ThrowingForm);
+  const formData = { value: { name: "A", city: "Bonn" } as Record<string, unknown> };
+  const { container } = await render(<AsForm def={def} formData={formData} types={types} />);
+  const data = reactive(formData).value;
+  expect(String(log.mock.calls[0]?.[1])).toContain("reading 'city'");
+  expect(control(container, "City").value).toBe("Bonn");
+  data.address = { city: "Rome" };
+  await settle();
+  expect(data.city).toBe("Rome");
+  expect(control(container, "City").value).toBe("Rome");
 });

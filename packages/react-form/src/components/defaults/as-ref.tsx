@@ -57,6 +57,9 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
     onPick: (row) => picker.selectItem(row.row),
     open: isOpen,
     onOpenChange: setOpen,
+    pending: picker.pending,
+    // The user picks from what comes.
+    onEnter: picker.searchNow,
   });
   const text = useAsTextInput(picker.inputText, (typed) => {
     picker.type(typed);

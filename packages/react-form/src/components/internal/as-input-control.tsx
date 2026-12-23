@@ -1,5 +1,5 @@
 import type { FocusEvent } from "react";
-import { codeOf } from "@atscript/ui";
+import { codeOf, numberStep } from "@atscript/ui";
 import { useAsTextInput, useTracked } from "../../hooks";
 import type { AsComponentProps } from "../types";
 import { controlProps } from "./control-props";
@@ -20,10 +20,12 @@ export function AsInputControl(props: AsComponentProps) {
   if (type === "textarea") return <textarea {...shared} maxLength={props.maxLength} />;
   // A number input would not show a text.
   const asText = readonly && type === "number" && shownText !== (codeOf(value) ?? "");
+  const inputType = asText ? "text" : type;
   return (
     <input
       {...shared}
-      type={asText ? "text" : type}
+      type={inputType}
+      step={inputType === "number" ? numberStep(props.field.prop) : undefined}
       autoComplete={props.autocomplete}
       onFocus={type === "number" ? selectText : undefined}
     />

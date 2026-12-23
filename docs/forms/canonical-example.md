@@ -266,7 +266,7 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
   // read-only and unsent; an emptied optional field holds its empty value).
   // The row may come later: it replaces the defaults, and is what changes are
   // tracked from.
-  const { def, formData } = useAsFormDef(ServiceTicket, { value: row, mode: "edit" });
+  const { def, formData } = useAsFormDef(ServiceTicket, { data: row, mode: "edit" });
   const form = useAsForm({
     def,
     formData,
@@ -322,7 +322,7 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
       // the next patch then carries the new `$cas`. Without it, the next save
       // would be a 409.
       const fresh = await client.one(id);
-      if (fresh) form.rebaseOnto({ value: fresh });
+      if (fresh) form.rebaseOnto(fresh);
       setNotice("Saved");
     } catch (error) {
       // Reading the row again can fail too.
@@ -337,7 +337,11 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
     // user's unsaved edits, so nothing they typed is lost.
     if (error instanceof VersionMismatchError) {
       const fresh = await client.one(id);
-      const { conflicts } = form.rebaseOnto({ value: fresh }, { conflict: "ours" });
+      if (!fresh) {
+        setNotice("Somebody has deleted this row.");
+        return;
+      }
+      const { conflicts } = form.rebaseOnto(fresh, { conflict: "ours" });
       setNotice(
         conflicts.length
           ? `Row changed on the server. Kept your edits to: ${conflicts.join(", ")}`
@@ -474,8 +478,20 @@ Wrapping `AsFieldShell` inherits label, description, error, dirty marker and
 
 ### The form-data contract
 
+::: vue
+
 `formData` is the **wrapped** container `{ value: domainData }`. The submit
 handler goes the other way and hands you the **unwrapped** domain data. See [Hello World](/forms/hello-world#how-the-three-pieces-line-up).
+
+:::
+
+::: react
+
+`formData` is a container that the form edits in place: hand it on as `useAsFormDef`
+returned it. Everywhere else you get and give the data itself: `data` of `useAsFormDef`,
+`onSubmit`, `getState().data`, `rebase` and `rebaseOnto`.
+
+:::
 
 ### Fill the container whenever you like
 
@@ -497,12 +513,12 @@ yourself — or `rebaseOnto()` to keep the edits on top of the new row.
 
 ::: react
 
-The example renders `<AsForm>` at once and gives `useAsFormDef` the row as `value`
+The example renders `<AsForm>` at once and gives `useAsFormDef` the row as `data`
 when the request has answered. Data that arrives while the form is **clean** is
 the new state to track changes from, so the form is not born dirty against the
 defaults of a new form.
 
-A later `value` with other content replaces what the form holds, edits included.
+Later `data` with other content replaces what the form holds, edits included.
 That is why the example keeps the row it loaded first in state, and folds in the
 fresh ones with `rebaseOnto()`.
 
@@ -538,8 +554,8 @@ user saves again. See
 
 ### Version mismatch is recoverable
 
-A stale write rejects with `VersionMismatchError`. Reload the row and
-`rebaseOnto({ value: fresh }, { conflict: "ours" })`: untouched fields adopt
+A stale write rejects with `VersionMismatchError`. Reload the row and hand it to
+`rebaseOnto()` with `{ conflict: "ours" }`: untouched fields adopt
 the server's values, the user's edits survive, `conflicts` names the paths that
 diverged, and the new baseline carries the fresh version — so the retry lifts
 `$cas: { version: 4 }` automatically. Details in

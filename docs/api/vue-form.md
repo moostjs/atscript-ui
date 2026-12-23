@@ -56,6 +56,8 @@ interface AsFormProps {
 }
 ```
 
+Other attributes (`id`, `class`, `data-…`) go to the `<form>`. Its `method` is `post` unless you pass another one. The form submits through `@submit`; `method` and `action` count only on a page rendered by a server, until its script runs: a GET would write what was typed, a password too, into the address.
+
 **Expose** (template ref): alongside the form's own controls, the instance carries error control — `clearErrors()`, `setErrors(errors)` (see [External errors](/forms/validation#external-errors)) — `action(name)` (fires a form action as its button would — emits `action` / `unsupported-action` with the normalized data) and the change-tracking surface — `submit()`, `reset()` ([what it does](/forms/validation#what-reset-does)), `revert()` (discards unsaved edits — [details](/forms/change-tracking#discard-changes-revert)), `isDirty`, `changes`, `getPatch(opts?)`, `getChanges()`, `rebase()`, `rebaseOnto(upstream, opts?)`. When `track-changes` is off these are safe no-ops (`isDirty` is `false`, `getPatch()` returns `{}`, `rebaseOnto()` returns an empty result, `revert()` does nothing). See [Change tracking — parent template ref](/forms/change-tracking#parent-template-ref-the-defineexpose-surface).
 
 `submit()` returns the outcome next to the event it emits — `{ ok: true, data }` or `{ ok: false, errors }` (`TAsFormSubmitResult`, see [The outcome of `submit()`](/forms/validation#the-outcome-of-submit)) — and the exposed surface is exported as `AsFormExposed<TFormData>`. `<AsForm>` is a generic component, so `InstanceType<typeof AsForm>` does not compile; type the ref with the interface:
@@ -452,9 +454,9 @@ interface UseAsFormReturn<TFormData, TFormContext> {
   errors: ComputedRef<Record<string, string | undefined> | undefined>;
   formError: ComputedRef<string | undefined>;
   /**
-   * The errors of hidden fields — every source, at the field's path or below it, rendered or
-   * not — that the banner lists below `formError`; `[]` while the banner is dismissed. See
-   * [Errors of hidden fields](/forms/validation#errors-of-hidden-fields).
+   * The errors no field on the page shows — every source: those of hidden fields, and those at
+   * a path without a field — that the banner lists below `formError`; `[]` while the banner is
+   * dismissed. See [Where an error shows](/forms/validation#where-an-error-shows).
    */
   hiddenErrors: ComputedRef<TAsHiddenError[]>;
   internalErrors: Ref<Record<string, string>>;
@@ -527,8 +529,7 @@ interface UseAsFormReturn<TFormData, TFormContext> {
    * grid of `@ui.form.pushDown` fields, if it renders one). Bumped by
    * every `reset()` and `revert()`, by a `def` of another form (not of the
    * same form read again, unless it comes with other data), and — with `trackChanges` — by a
-   * `rebaseOnto()` or a swap of `formData.value` that lands a different union
-   * variant, so the fields mount afresh.
+   * `rebaseOnto()` that lands a different union variant, so the fields mount afresh.
    */
   remountKey: Ref<number>;
 }
@@ -746,7 +747,7 @@ interface UseAsTupleReturn {
 
 ### `useAsUnion(props)`
 
-Powers `AsUnion`. Owns the locally-selected variant index and stashes per-variant data so toggling back restores prior input. Pass the component's resolved `TAsComponentProps` (`AsUnion` reads `props.field` + `props.model`). A locked union — disabled or read-only, its own or an enclosing field's — keeps its variant: `changeVariant` does nothing.
+Powers `AsUnion`. `localUnionIndex` is the variant the data has, also of data that arrives later or is replaced, until `changeVariant` picks another one. It stashes per-variant data so toggling back restores prior input. Pass the component's resolved `TAsComponentProps` (`AsUnion` reads `props.field` + `props.model`). A locked union — disabled or read-only, its own or an enclosing field's — keeps its variant: `changeVariant` does nothing.
 
 ```typescript
 function useAsUnion(props: TAsComponentProps): UseAsUnionReturn;

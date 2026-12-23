@@ -124,6 +124,12 @@ What a date or time input stores follows the type: epoch milliseconds in a
 `HH:mm` with `@ui.form.type 'time'` (use a `string` for it). Which numbers take
 a minimum or a maximum: [Limits of numbers](/forms/validation#limits-of-numbers).
 
+A `number` takes any decimals; `number.int` and `@expect.int` make its input
+count in ones, and the browser then refuses to submit a fraction.
+
+In a `decimal` a minus flips the sign wherever the caret is; typed over a
+selected amount, it starts a new negative one.
+
 A picked day is committed as `YYYY-MM-DD`. A `string.date` whose own
 `@expect.pattern` takes another format declares `@ui.form.type 'text'` (or
 `@ui.type 'text'`, which a table honours too) to keep a text box.
@@ -184,7 +190,8 @@ sizes: string[]                             // explicit tag (same renderer)
 ```
 
 The × of a selected value is no Tab stop. With the keyboard, Tab to the field
-opens the list, and Enter on a selected option takes it back.
+opens the list, and Enter on a selected option takes it back. While the list
+is open Enter does not submit the form, also when no option matches.
 
 Value model is the array itself (`T[]`) — no wrapping, no positional
 sentinel. Swap the default `AsMultiSelect` through the `types` map

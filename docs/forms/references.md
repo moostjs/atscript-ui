@@ -845,6 +845,10 @@ The default `AsRef` component is a combobox with:
   fallback for non-searchable ones).
 - Keyboard-navigable list of results (`data-highlighted` / `data-state` for
   your styles).
+- Enter picks the highlighted result, and only one that belongs to the typed
+  text. Pressed before the results are there, it searches at once and picks
+  nothing: the user sees what was found, then picks. While the list is open
+  Enter never submits the form; Escape closes the list.
 - Display of the binding's label (`@ui.valueHelp.label`, else `@ui.dict.label`)
   plus a faint secondary `@ui.dict.descr` line.
 - A clear button (×) that clears the field's value and the search text —

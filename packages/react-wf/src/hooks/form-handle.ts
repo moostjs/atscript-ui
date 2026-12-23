@@ -12,7 +12,7 @@ export interface AsWfFormState {
   /** The step's form; `null` before the first answer and after the run. */
   readonly formDef: FormDef | null;
   /** The step's data in its container, `{ value }`: the form edits it in place. */
-  readonly formData: Record<string, unknown> | null;
+  readonly formData: { value: unknown } | null;
   /** What the server passes on to the step (`@wf.context.pass`). */
   readonly formContext: Record<string, unknown>;
   /** The server's errors of the step, by path. */
@@ -90,7 +90,7 @@ export function createWfFormHandle(session: SessionState): AsWfFormHandle {
 
 const showing = (session: SessionState): AsWfFormState => ({
   formDef: session.formDef.value,
-  formData: session.formData.value,
+  formData: session.formData.value as { value: unknown } | null,
   formContext: session.formContext.value,
   errors: session.errors.value,
   formKey: session.formKey.value,

@@ -164,12 +164,9 @@ export interface AsFormPatch extends Unit {
  *                  container reference is also the write target for
  *                  `rebaseOnto` — mutating its `.value` preserves the bound
  *                  `:form-data` identity so the deep watch fires once.
- * @param onRebased optional callback fired when `rebaseOnto` — or a swap of the
- *                  container's `value` — lands a different union variant, so the
- *                  host can force-remount the field subtree (e.g. bump a key):
- *                  the variant picker detects its index once at setup and won't
- *                  re-detect on a data swap. No-op for `rebase()` (which doesn't
- *                  move data).
+ * @param onRebased optional callback fired when `rebaseOnto` lands a different union
+ *                  variant, so that the host can start its fields over (bump a key): one of
+ *                  the app's own may have picked its variant when it mounted.
  * @param prepare   what the form does to loaded data when it starts: done to the first
  *                  baseline's copy too, so that is no edit.
  */
@@ -227,18 +224,11 @@ export function createAsFormPatch(
   // observable to a `getPatch()` issued in the same tick as the assignment.
   capture();
   if (baseline) prepare?.((baseline as Record<string, unknown>).value);
-  // Set while `rebaseOnto` writes: it decides that remount itself.
-  let rebasing = false;
   let seen = getData().value;
   function follow(next: unknown): void {
     const prev = seen;
     if (next === prev) return;
     seen = next;
-    // A swap that lands another union variant remounts the fields, as a
-    // rebase does (a fresh copy of the loaded row swapped back in, say).
-    if (!rebasing && unionVariantChanged(def(), { value: prev }, { value: next })) {
-      onRebased?.();
-    }
     if (baseline === undefined) {
       capture();
       return;
@@ -348,20 +338,14 @@ export function createAsFormPatch(
     capture();
   }
 
+  // One reactive write into the form's own container, which stays the bound object.
+  const write = (value: unknown) => setByPath(getData(), "", value);
+
   /**
    * 3-way rebase onto a fresh upstream snapshot (see
    * {@link AsFormPatchHandle.rebaseOnto}). One reactive write, then an explicit
    * re-baseline to the upstream snapshot.
    */
-  function write(value: unknown): void {
-    rebasing = true;
-    try {
-      setByPath(getData(), "", value);
-    } finally {
-      rebasing = false;
-    }
-  }
-
   function rebaseOnto(
     upstream: Record<string, unknown>,
     opts?: FormRebaseOptions,
@@ -386,7 +370,6 @@ export function createAsFormPatch(
     if (baseline === undefined) {
       const before = deepClone(getData(), toRaw) as Record<string, unknown>;
       write(u.value);
-      // The data swap may have landed a different union variant — force-remount.
       if (unionVariantChanged(def(), before, u)) onRebased?.();
       // If real data is now present, baseline it immediately (the deferred
       // watcher also covers the async case where `getData()` is still empty).
@@ -484,11 +467,18 @@ function isContainerFor(
   if (typeof value !== "object" || value === null || !Object.keys(value).includes("value")) {
     return false;
   }
-  const held = (value as Record<string, unknown>).value;
+  return isDataFor((value as Record<string, unknown>).value, data.value, def);
+}
+
+/**
+ * Whether `held` can be data of the form of `def`, whose data is `current`. For the type of an
+ * object by its keys, for that of an array by being one; any other type takes anything.
+ */
+export function isDataFor(held: unknown, current: unknown, def: FormDef): boolean {
   const type = def.type.type;
   if (type.kind !== "object") return type.kind !== "array" || Array.isArray(held);
   // No row at all is the content of a form without data only.
-  if (held === undefined || held === null) return (data.value ?? null) === null;
+  if (held === undefined || held === null) return (current ?? null) === null;
   if (typeof held !== "object" || Array.isArray(held)) return false;
   const keys = Object.keys(held);
   return (

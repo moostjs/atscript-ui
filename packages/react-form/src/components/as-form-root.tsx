@@ -6,6 +6,7 @@ import {
   ROOT_POSITION,
   type FormContextValue,
 } from "../hooks/context";
+import { useFilledBefore } from "../hooks/filled-before";
 import { coreOf, type AsFormHandle, type AsFormState } from "../hooks/form-handle";
 import { useAsFormState } from "../hooks/use-as-form";
 import { Start, useLive } from "../hooks/use-tracked";
@@ -54,6 +55,7 @@ function Root({
       hideRootTitle,
     };
   });
+  useFilledBefore(coreOf(handle).element);
   return (
     <FormContext value={context}>
       <PositionContext value={ROOT_POSITION}>
