@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { deepEqual, stableValueKey, type ColumnDef, type PaginationControl } from "@atscript/ui";
 import type { OrUndefined } from "@atscript/react-form";
 import { useAsUnitTexts } from "@atscript/react-form/locale";
@@ -16,7 +16,7 @@ import {
   type ReactiveTableState,
   type TableOptions,
 } from "@atscript/ui-core/table";
-import { ref, watch, type Unit } from "@atscript/ui-core/reactivity";
+import { ref, shallowRef, watch, type Unit } from "@atscript/ui-core/reactivity";
 import {
   arraysEqual,
   DEV,
@@ -31,9 +31,12 @@ import type { QuerySelection } from "@atscript/ui-core/table";
 import { useMaybeTableContext, useTableContext } from "./context";
 import { useModel } from "./model";
 import { nativeOf } from "./native-event";
+import { createOwnRows, useRenderedRows, useRowsAround, viewAhead } from "./own-rows";
 import {
   coreOf,
   createTableHandle,
+  rowsOf,
+  withRows,
   type AsRow,
   type AsTableErrorKind,
   type AsTableHandle,
@@ -301,7 +304,7 @@ export function useTable(options: UseTableOptions): AsTableHandle {
     Object.is,
   );
 
-  const [table] = useState(() => {
+  const [made] = useState(() => {
     const env = { texts, cellLocale, presetsApp, removeIcon: "i-as-trash" };
     const common = {
       limit: options.limit,
@@ -327,10 +330,11 @@ export function useTable(options: UseTableOptions): AsTableHandle {
       resolveHref: resolveHref && ((href) => (handlers.current.resolveHref ?? resolveHref)(href)),
     };
     if (rows !== undefined) {
+      const source = shallowRef(rows);
       const local = createLocalTable(
         {
           ...common,
-          rows: () => live.rows ?? [],
+          rows: source,
           columns: options.columns ?? [],
           searchPaths: options.searchPaths,
           localSort: options.localSort,
@@ -341,7 +345,11 @@ export function useTable(options: UseTableOptions): AsTableHandle {
         env,
       );
       const unit = together(local, policies(local.state, live, handlers));
-      return createTableHandle({ state: local.state, unit, client: () => undefined }, reportError);
+      const own = createOwnRows(local, source);
+      return createTableHandle(
+        { state: local.state, unit, client: () => undefined, own },
+        reportError,
+      );
     }
     if (!url) throw new Error("[react-table] A table needs a `url`, or `rows` with `columns`.");
 
@@ -387,7 +395,8 @@ export function useTable(options: UseTableOptions): AsTableHandle {
     const { client } = remote;
     return createTableHandle({ state, unit: together(...units), client }, reportError);
   });
-  return table;
+  const rows = useRenderedRows(coreOf(made).own, options.rows);
+  return useMemo(() => (rows ? withRows(made, rows) : made), [made, rows]);
 }
 
 /** What the props say about the rows' actions and the selection, and the listener of the main action. */
@@ -533,7 +542,10 @@ export function useTableState(
   const around = useMaybeTableContext()?.table;
   const handle = table ?? around;
   if (!handle) throw new Error("useTableState needs a table: pass its handle, or call it inside.");
-  const { view } = coreOf(handle);
+  const { view: now, own } = coreOf(handle);
+  const rowsAround = useRowsAround(own);
+  const rows = (table && rowsOf(table)) ?? rowsAround;
+  const view = useMemo(() => (own && rows ? viewAhead(now, own, rows) : now), [now, own, rows]);
   const read = useCallback(() => (select ? select(view) : { ...view }), [select, view]);
   return useTracked(read);
 }

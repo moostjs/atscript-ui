@@ -1,9 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Start, useLive } from "@atscript/react-form/reactivity";
 import { computed } from "@atscript/ui-core/reactivity";
 import { TableContext, type TableContextValue } from "../hooks/context";
+import { RowsContext } from "../hooks/own-rows";
 import {
   coreOf,
+  rowsOf,
   type AsTableCore,
   type AsTableHandle,
   type AsTableState,
@@ -54,22 +56,26 @@ function RootOfOptions(props: RootProps & UseTableOptions) {
 
 function Root(props: RootProps & { table: AsTableHandle }) {
   const { table, children, controls, types, components, formTypes, formComponents } = props;
-  const { state, unit } = coreOf(table);
+  const { state, unit, own } = coreOf(table);
   const live = useLive<AsTableMaps>({ controls, types, components, formTypes, formComponents });
   const [context] = useState((): TableContextValue => ({
-    table,
+    table: coreOf(table).handle,
     maps: computed(() => ({ ...live })),
   }));
   // The cells of the app read dates in the table's time zone too.
   const { locale } = useCellLocaleRefs();
   const [cellLocale] = useState(() => ({ locale, timezone: state.timeZone }));
+  const rendered = rowsOf(table);
+  const rows = useMemo(() => (own && rendered ? { own, rendered } : null), [own, rendered]);
   return (
     <TableContext value={context}>
-      <CellLocaleScope locale={cellLocale}>
-        <Start unit={unit} />
-        {typeof children === "function" ? <WithState render={children} /> : children}
-        <TableDialogs onFailed={(dialog, error) => closeFailed(coreOf(table), dialog, error)} />
-      </CellLocaleScope>
+      <RowsContext value={rows}>
+        <CellLocaleScope locale={cellLocale}>
+          <Start unit={unit} />
+          {typeof children === "function" ? <WithState render={children} /> : children}
+          <TableDialogs onFailed={(dialog, error) => closeFailed(coreOf(table), dialog, error)} />
+        </CellLocaleScope>
+      </RowsContext>
     </TableContext>
   );
 }

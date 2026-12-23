@@ -8,10 +8,11 @@ import {
   createWindowSize,
   createWindowViewport,
   type WindowRowLimits,
+  type WindowSlot,
 } from "@atscript/ui-core/table";
 import { computed, shallowRef } from "@atscript/ui-core/reactivity";
 import { DEFAULT_ROW_HEIGHT_PX } from "@atscript/ui-table";
-import { useCoreState } from "./context";
+import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
 import { asCoreEvent } from "./native-event";
 import type { AsTableHandle } from "./table-handle";
@@ -19,6 +20,7 @@ import {
   createGrid,
   measured,
   selectOf,
+  useGridOf,
   type AsGrid,
   type AsGridOptions,
   type AsMeasuredProps,
@@ -52,9 +54,10 @@ export function useAsWindowTable(
   options: UseAsWindowTableOptions = {},
   table?: AsTableHandle,
 ): AsWindowGrid {
-  const state = useCoreState("useAsWindowTable", table);
-  return useUnit(
+  const core = useCore("useAsWindowTable", table);
+  const grid = useUnit(
     (live) => {
+      const { state } = core;
       const outer = shallowRef<HTMLElement | null>(null);
       const above = shallowRef<HTMLElement | null>(null);
       const banner = createElementHeight(above);
@@ -63,7 +66,7 @@ export function useAsWindowTable(
         limits: () => live,
         extraHeight: banner.height,
       });
-      const grid = createGrid(state, live, true, (columns, wrapper) => {
+      const grid = createGrid(core, live, true, (columns, wrapper) => {
         const pool = shallowRef<HTMLElement | null>(null);
         const viewport = createWindowViewport(state, {
           wrapper,
@@ -80,29 +83,30 @@ export function useAsWindowTable(
           peekRow: () => viewport.peekRow.value,
         });
         const keep = createKeepSame<AsRowView>((view) => view.slot, ["attributes"]);
+        const viewsOf = (slots: WindowSlot[]) =>
+          keep(
+            slots.map((slot) => ({
+              row: slot.row,
+              index: slot.abs,
+              id: state.rowId(slot.abs),
+              active: state.activeIndex.value === slot.abs,
+              selected: slot.selected,
+              selectable: slot.selectable.ok,
+              reason: slot.selectable.reason,
+              className: slot.cls as string | undefined,
+              attributes: slot.attrs as AsRowAttributes | undefined,
+              slot: slot.s,
+              clipped: slot.peek,
+              failed: slot.errored,
+            })),
+          );
         return {
           ...window,
           selectAll: window.selectAllState,
           bodyRef: measured(pool).ref,
           press: viewport.press,
-          rows: computed(() =>
-            keep(
-              window.slots.value.map((slot) => ({
-                row: slot.row,
-                index: slot.abs,
-                id: state.rowId(slot.abs),
-                active: state.activeIndex.value === slot.abs,
-                selected: slot.selected,
-                selectable: slot.selectable.ok,
-                reason: slot.selectable.reason,
-                className: slot.cls as string | undefined,
-                attributes: slot.attrs as AsRowAttributes | undefined,
-                slot: slot.s,
-                clipped: slot.peek,
-                failed: slot.errored,
-              })),
-            ),
-          ),
+          rows: computed(() => viewsOf(window.slots.value)),
+          viewsOf: ({ list }) => viewsOf(window.slotsOf(list)),
           start: () => viewport.start(),
         };
       });
@@ -114,8 +118,9 @@ export function useAsWindowTable(
       };
     },
     options,
-    [state],
+    [core],
   );
+  return useGridOf(grid, table);
 }
 
 export interface UseAsWindowScrollbarReturn {

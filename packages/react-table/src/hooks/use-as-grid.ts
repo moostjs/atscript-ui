@@ -33,6 +33,7 @@ import {
   toggleRowAt,
   type ColumnMenuConfig,
   type EnterAction,
+  type LocalRows,
   type QuerySelection,
   type ReactiveTableState,
   type RowActionsColumnPlacement,
@@ -58,10 +59,11 @@ import {
   type SelectionMode,
 } from "@atscript/ui-table";
 import type { AsSelectHeader } from "../components/types";
-import { useCoreState } from "./context";
+import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
 import { asCoreEvent } from "./native-event";
-import type { AsRow, AsTableHandle } from "./table-handle";
+import { useAhead, useRowsAround, type OwnRows, type RenderedRows } from "./own-rows";
+import { rowsOf, type AsRow, type AsTableCore, type AsTableHandle } from "./table-handle";
 import { together } from "./use-table";
 
 interface AsDataAttributes {
@@ -192,9 +194,19 @@ export interface AsGrid {
   getColumnHandlers: (column: ColumnDef) => AsColumnHandlers;
   /** @internal */
   readonly [GRID]: GridCore;
+  /** @internal */
+  readonly [ROWS]?: RenderedRows | undefined;
 }
 
 const GRID = Symbol("react-table.grid");
+const ROWS = Symbol("react-table.grid-rows");
+
+/** The grid for a component that calls the hooks with a handle of `useTable`: with its rows. */
+export function useGridOf<G extends AsGrid>(grid: G, table: AsTableHandle | undefined): G {
+  const rows = table && rowsOf(table);
+  return useMemo(() => (rows ? { ...grid, [ROWS]: rows } : grid), [grid, rows]);
+}
+
 export const gridOf = (grid: Pick<AsGrid, typeof GRID>): GridCore => grid[GRID];
 
 export interface GridCore extends Unit {
@@ -204,6 +216,9 @@ export interface GridCore extends Unit {
   layout: ComputedRef<AsTableLayout>;
   header: ComputedRef<AsHeaderCellView[]>;
   rows: ComputedRef<AsRowView[]>;
+  /** What it shows of the rows of a render. */
+  viewsOf: (rows: LocalRows) => AsRowView[];
+  own: OwnRows | undefined;
   /** Heights of the rows left out above and below, in px. */
   spacers: ComputedRef<{ top: number; bottom: number }>;
   activeRowId: ComputedRef<string | undefined>;
@@ -237,6 +252,7 @@ const isForRow = (event: MouseEvent) => isInside(event) && !isStrayClick(asCoreE
 /** The rows of a renderer, for {@link createGrid}. */
 export interface GridRows extends Unit {
   rows: ComputedRef<AsRowView[]>;
+  viewsOf: GridCore["viewsOf"];
   spacers?: GridCore["spacers"];
   bodyRef?: GridCore["bodyRef"];
   activeRowId: GridCore["activeRowId"];
@@ -252,7 +268,7 @@ const rowAt = (view: AsRowView) => ({ row: view.row!, index: view.index });
 
 /** The grid around the rows `makeRows` gives. */
 export function createGrid(
-  state: ReactiveTableState,
+  { state, own }: AsTableCore,
   options: AsGridOptions,
   window: boolean,
   makeRows: (columns: ComputedRef<ColumnDef[]>, container: Ref<HTMLElement | null>) => GridRows,
@@ -340,6 +356,8 @@ export function createGrid(
     layout,
     header,
     rows: rows.rows,
+    viewsOf: rows.viewsOf,
+    own,
     spacers: rows.spacers ?? computed(() => NO_SPACERS),
     activeRowId: rows.activeRowId,
     selectAll: rows.selectAll,
@@ -490,13 +508,13 @@ function createPageRows(
   });
 
   const keep = createKeepSame<AsRowView>((view) => view.index, ["attributes"]);
-  const rows = computed(() => {
+  function viewsOf(page: AsRow[], shown: number[]): AsRowView[] {
     const hooks = { rowClass: options.rowClass, rowAttrs: options.rowAttrs as never };
     const asks = hasRowHooks(state, hooks);
     const active = state.activeIndex.value;
     return keep(
-      indexes.value.map((index) => {
-        const row = all.value[index]!;
+      shown.map((index) => {
+        const row = page[index]!;
         const isSelected = () => state.isPkSelected(state.rowValueFn(row));
         const meta = asks ? resolveRowMeta(state, hooks, row, index, isSelected) : PLAIN_ROW_META;
         return {
@@ -512,10 +530,18 @@ function createPageRows(
         };
       }),
     );
-  });
+  }
+  const rows = computed(() => viewsOf(all.value, indexes.value));
 
   return {
     rows,
+    viewsOf({ page }) {
+      if (options.rows || failed.value) return rows.value;
+      const shown = options.virtualRowHeight
+        ? virtual.planOf(page.length).indexes
+        : page.map((_, i) => i);
+      return viewsOf(page, shown);
+    },
     spacers: computed(() => {
       if (!options.virtualRowHeight || failed.value) return NO_SPACERS;
       const { paddingTop, paddingBottom } = virtual.plan.value;
@@ -545,15 +571,16 @@ function createPageRows(
  * ```
  */
 export function useAsTable(options: UseAsTableOptions = {}, table?: AsTableHandle): AsGrid {
-  const state = useCoreState("useAsTable", table);
-  return useUnit(
+  const core = useCore("useAsTable", table);
+  const grid = useUnit(
     (live) =>
-      createGrid(state, live, false, (columns, container) =>
-        createPageRows(state, live, columns, container),
+      createGrid(core, live, false, (columns, container) =>
+        createPageRows(core.state, live, columns, container),
       ),
     options,
-    [state],
+    [core],
   );
+  return useGridOf(grid, table);
 }
 
 export interface AsTableLayout {
@@ -675,7 +702,9 @@ export interface UseAsTableRowsReturn {
 /** The rows of a table to render. */
 export function useAsTableRows(grid: AsGrid): UseAsTableRowsReturn {
   const core = gridOf(grid);
-  const rows = useTracked(core.rows);
+  const around = useRowsAround(core.own);
+  const rendered = grid[ROWS] ?? around;
+  const rows = useTracked(useAhead(core.own, rendered, core.rows, core.viewsOf));
   const activeRowId = useTracked(core.activeRowId);
   const spaceAbove = useTracked(() => core.spacers.value.top);
   const spaceBelow = useTracked(() => core.spacers.value.bottom);

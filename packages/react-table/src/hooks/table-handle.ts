@@ -8,6 +8,7 @@ import type {
   TableActionsState,
 } from "@atscript/ui-core/table";
 import type { Unit } from "@atscript/ui-core/reactivity";
+import type { OwnRows, RenderedRows } from "./own-rows";
 import { functionsOf, plainView, setModels, type FunctionsOf, type Plain } from "./plain";
 
 /** A row of a table, as its source gives it. */
@@ -76,21 +77,28 @@ export interface AsTableHandle extends Omit<
   readonly preset: FunctionsOf<PresetSurface>;
   /** @internal */
   readonly [CORE]: AsTableCore;
+  /** @internal */
+  readonly [ROWS]?: RenderedRows | undefined;
 }
 
 /** What failed: a request for rows, or `"dialog"`, the loading of a dialog's code. */
 export type AsTableErrorKind = QueryErrorKind | "dialog";
 
 const CORE = Symbol("react-table.core");
+const ROWS = Symbol("react-table.rows");
 
 /** What the hooks of a table use, and the app does not get. */
 export interface AsTableCore {
   id: number;
+  /** The handle without the rows of a render. */
+  handle: AsTableHandle;
   state: ReactiveTableState;
   /** Runs the table, while `<AsTableRoot>` is on the page. */
   unit: Unit;
   /** None before the first start. */
   client: () => ClientLike | undefined;
+  /** Of a table over rows of the app. */
+  own?: OwnRows;
   /** Tells the app; without its `onError`, the console. */
   reportError: (error: Error, kind: AsTableErrorKind) => void;
   /** {@link AsTableHandle.getState}: each property reads the table when it is read. */
@@ -99,10 +107,20 @@ export interface AsTableCore {
 
 export const coreOf = (table: Pick<AsTableHandle, typeof CORE>): AsTableCore => table[CORE];
 
+/** The rows of the app the render had that `table` is from. */
+export const rowsOf = (table: Pick<AsTableHandle, typeof ROWS>): RenderedRows | undefined =>
+  table[ROWS];
+
+/** The handle for a render with these rows. */
+export const withRows = (table: AsTableHandle, rows: RenderedRows): AsTableHandle => ({
+  ...table,
+  [ROWS]: rows,
+});
+
 let lastId = 0;
 
 export function createTableHandle(
-  core: Pick<AsTableCore, "state" | "unit" | "client">,
+  core: Pick<AsTableCore, "state" | "unit" | "client" | "own">,
   reportError: AsTableCore["reportError"] = (error) => console.error(error),
 ): AsTableHandle {
   const { state, unit } = core;
@@ -115,7 +133,7 @@ export function createTableHandle(
     },
   ) as AsTableState;
   let running = 0;
-  return {
+  const handle: AsTableHandle = {
     ...functionsOf(state),
     set(models) {
       const given = Object.entries(models).filter(([, value]) => value !== undefined);
@@ -126,6 +144,10 @@ export function createTableHandle(
     preset: functionsOf(state.preset),
     [CORE]: {
       ...core,
+      // Read by nobody before it is there.
+      get handle() {
+        return handle;
+      },
       reportError,
       id: ++lastId,
       view,
@@ -141,6 +163,7 @@ export function createTableHandle(
       },
     },
   };
+  return handle;
 }
 
 function warnTwice(running: number): void {

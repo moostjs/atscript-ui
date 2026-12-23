@@ -32,8 +32,29 @@ function tracked<T>(source: WatchSource<T>) {
     get: () => value.value,
     // `sync`: React has to hear of a change inside the event that made it. Told later, it has
     // already put the old text back into a controlled input, and the caret jumps to the end.
-    subscribe: (changed: () => void) => watch(value, () => changed(), { flush: "sync" }),
+    subscribe: (changed: () => void) =>
+      watch(value, () => void (untold ? untold.add(changed) : changed()), { flush: "sync" }),
   };
+}
+
+let untold: Set<() => void> | undefined;
+
+/**
+ * Writes state in a layout effect that the components on the page show already: they had it from
+ * the render itself. React compares what a component shows with the state only after its layout
+ * effects, and would render each of them again. So it hears of the change a moment later, before
+ * the browser paints, and renders those that show something else.
+ */
+export function writeShown(write: () => void): void {
+  const told = (untold = new Set());
+  try {
+    write();
+  } finally {
+    untold = undefined;
+    queueMicrotask(() => {
+      for (const changed of told) changed();
+    });
+  }
 }
 
 /**
