@@ -159,6 +159,7 @@ export {
   useAsOrderableList,
   useAsSorterList,
   type AsSorterEntry,
+  type AsActionFormState,
   type UseAsActionFormReturn,
   type UseAsChipRowReturn,
   type UseAsConfigDialogReturn,

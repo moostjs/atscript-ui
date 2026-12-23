@@ -153,10 +153,10 @@ export function MyActionForm() {
     <Modal label={form.title} onCancel={cancel}>
       <h2>{form.title}</h2>
       {form.error && <p role="alert">{form.error}</p>}
-      {form.def && form.data && (
+      {form.def && form.formData && (
         <AsForm
           def={form.def}
-          formData={form.data}
+          formData={form.formData}
           errors={form.errors}
           types={types}
           onSubmit={submit}

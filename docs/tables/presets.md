@@ -174,7 +174,7 @@ const PRESET = {
   tableKey: "tickets",
   systemPresets,
   systemAspects: ["filterOps"],
-} satisfies PresetConfig;
+} satisfies AsPresetConfig;
 
 <AsTableRoot url="/api/db/tables/tickets" preset={PRESET}>
   <AsTable />

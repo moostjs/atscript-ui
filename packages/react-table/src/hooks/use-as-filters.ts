@@ -128,6 +128,8 @@ export interface UseAsFilterFieldReturn {
   toggle: (row: AsRow) => void;
   /** The typed text is searched for by the server, not in the loaded rows. */
   serverSearch: boolean;
+  /** Whether `shown` are not those of the typed text yet: it waits to be searched for, or is. */
+  pending: boolean;
   /** It is open, and nothing matches. */
   noMatches: boolean;
   loadingMetadata: boolean;

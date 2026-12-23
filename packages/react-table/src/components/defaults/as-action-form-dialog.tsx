@@ -74,11 +74,11 @@ function Content({ form, onSubmit, onCancel }: ContentProps) {
           <p className="as-action-form-error">{form.error}</p>
         ) : (
           form.def &&
-          form.data && (
+          form.formData && (
             <AsForm
               id={formId}
               def={form.def}
-              formData={form.data}
+              formData={form.formData}
               errors={form.errors}
               loading={form.busy}
               types={types}

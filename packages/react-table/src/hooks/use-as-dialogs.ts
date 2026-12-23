@@ -1,4 +1,4 @@
-import type { DragEvent, KeyboardEvent } from "react";
+import { useMemo, type DragEvent, type KeyboardEvent } from "react";
 import type { ColumnDef, SortControl } from "@atscript/ui";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
@@ -41,9 +41,14 @@ export function useAsConfirm(table?: AsTableHandle): UseAsConfirmReturn {
   };
 }
 
+export interface AsActionFormState extends Omit<ActionFormState, "data"> {
+  /** What `<AsForm>` gets as its `formData`, with the defaults. */
+  formData: ActionFormState["data"];
+}
+
 export interface UseAsActionFormReturn {
   /** The form and what it is for, loaded. It stays after the answer, until `release`. */
-  form: ActionFormState | null;
+  form: AsActionFormState | null;
   isOpen: boolean;
   submit: (input: unknown) => void;
   dismiss: () => void;
@@ -54,8 +59,14 @@ export interface UseAsActionFormReturn {
 /** The form an action asks for before it runs (`@InputForm`), for a dialog of your own. */
 export function useAsActionForm(table?: AsTableHandle): UseAsActionFormReturn {
   const state = useCoreState("useAsActionForm", table);
+  const loaded = useTracked(state.actionForm);
+  const form = useMemo(() => {
+    if (!loaded) return null;
+    const { data, ...rest } = loaded;
+    return { ...rest, formData: data };
+  }, [loaded]);
   return {
-    form: useTracked(state.actionForm),
+    form,
     isOpen: useTracked(() => state.actionFormRequest.value !== null),
     submit: state.acceptActionForm,
     dismiss: state.dismissActionForm,

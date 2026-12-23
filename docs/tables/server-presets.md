@@ -260,7 +260,7 @@ const systemPresets: SystemPresetInput[] = [
     content: { filterOps: { status: [{ type: "eq", value: ["pending"] }] } },
   },
 ];
-const PRESET: PresetConfig = {
+const PRESET: AsPresetConfig = {
   url: "/api/db/_presets",
   tableKey: "orders",
   systemPresets,
