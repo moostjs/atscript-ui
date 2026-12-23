@@ -124,6 +124,9 @@ What a date or time input stores follows the type: epoch milliseconds in a
 `HH:mm` with `@ui.form.type 'time'` (use a `string` for it). Which numbers take
 a minimum or a maximum: [Limits of numbers](/forms/validation#limits-of-numbers).
 
+In a `decimal` a minus flips the sign wherever the caret is; typed over a
+selected amount, it starts a new negative one.
+
 A picked day is committed as `YYYY-MM-DD`. A `string.date` whose own
 `@expect.pattern` takes another format declares `@ui.form.type 'text'` (or
 `@ui.type 'text'`, which a table honours too) to keep a text box.
