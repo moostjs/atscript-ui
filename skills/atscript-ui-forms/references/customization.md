@@ -210,6 +210,7 @@ A root that sets `inert` (or disables its submit) while busy drops focus to `<bo
 
 `useAsForm` MUST be called from `<script setup>` of a component (it issues `provide()` calls). Its return is shaped to back the `<AsForm>` template; reach for it only when you need a non-form root element or radically different layout.
 
+- Place single fields by name instead of `def.rootField`: `<AsField :field="fieldOf(def, 'email')" />`, with `fieldOf` from `@atscript/ui`. A name the compiled `.as` type does not have is a type error; at runtime it throws, listing the form's fields. Dotted (`"address.city"`) for a field of an object without a section of its own; `fieldOf(def as FormDef, "help")` for a field without data (`ui.action`, `ui.paragraph`). Put `form.remountKey` into the `:key` around them.
 - `types` is optional: a root that renders its own inputs (`useAsField` children, no `<AsField>`) leaves it out — the type map is then empty.
 - `form.onSubmit()` emits `submit` / `error` AND returns `{ ok: true, data } | { ok: false, errors }` (`TAsFormSubmitResult`); the `error` callback gets `TAsFormError[]`.
 
@@ -463,7 +464,7 @@ Available from `@atscript/vue-form`:
 
 A `@ui.form.component` on a **structured (object) field** replaces that field's whole section chrome (the stock `AsObject` collapsible). The component gets the object's `FormObjectFieldDef` on `props.field` and re-renders the children itself — tabbed shell, side-nav, wizard, split. Children stay first-class fields (data binding, validation, path, level alternation) as long as you route them back through `AsIterator` / `AsField`.
 
-AsField already provides two things to the custom component's subtree: `PATH_PREFIX_KEY` = the object's **absolute path**, and `LEVEL_KEY` = the object's **level**. So an `AsIterator` with no `:path-prefix` / `:levels` re-renders the object's own direct children exactly as `AsObject` would.
+AsField already provides two things to the custom component's subtree: the object's **absolute path** (`useAsPath()`) and its **level** (`useAsLevel()`). So an `AsIterator` with no `:path-prefix` / `:levels` re-renders the object's own direct children exactly as `AsObject` would.
 
 Primitives (all exported from `@atscript/vue-form`):
 

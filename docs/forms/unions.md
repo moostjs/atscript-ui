@@ -95,13 +95,13 @@ Picking a different variant calls `changeVariant(newIndex)` on
 [`useAsUnion`](/api/vue-form#useasunion-props).
 The composable:
 
-1. **Stashes** the current variant's data into an in-memory map keyed
-   by the previous index.
-2. Updates `localUnionIndex` to the new variant.
-3. **Restores** the new variant's stashed data if any, otherwise calls
-   `createFormData(variant.type)` for fresh defaults.
-4. Fires a `union-switch` change event so external errors and merged
-   internal errors dismiss correctly.
+1. **Keeps** the current variant's data, for when the user comes back
+   to it.
+2. **Fills in** what the user had in the new variant before, otherwise
+   the defaults of its type.
+3. Updates `localUnionIndex`.
+4. Fires a `change` event of the type `'union-switch'`; an error shown
+   for the field goes away.
 
 The stash lives on the component instance — flipping Email → Phone →
 Email returns the original Email data. Unmounting the form discards
@@ -225,11 +225,9 @@ you have two options:
 The `ContactCard` pattern works for the in-mount case; persistence
 across mounts is out-of-scope for vue-form.
 
-::: warning Switching wipes by default
-If the user picks Phone → Email, then Email → Phone, the Phone data
-they originally typed is gone unless you implemented a stash. The
-built-in stash covers the common case (toggling back inside one
-form session).
+::: warning Only the current variant is in the form's data
+The other variants' data is never submitted, and it is gone once the
+form unmounts. Within one form session it comes back with its variant.
 :::
 
 ## Optional unions
@@ -238,8 +236,8 @@ form session).
 contact") until the user enables it. Enabling instantiates variant 0
 with its defaults; subsequent picks switch through the stash.
 
-Closing the placeholder sets `primaryContact` back to `undefined` and
-clears the stash.
+Unsetting it sets `primaryContact` back to `undefined`; variants the
+user had left before keep their data.
 
 An optional union keeps this placeholder in every
 [optional mode](/forms/validation#optional-fields). A nullable field

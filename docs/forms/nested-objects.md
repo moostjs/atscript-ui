@@ -209,7 +209,8 @@ arrow.
 
 ## Path provision
 
-`AsField` provides `PATH_PREFIX_KEY` for its descendants. Each level's
+`AsField` provides its path to the fields inside, which read it with
+[`useAsPath`](/api/vue-form#useaspath-useastypemap-useasdata). Each level's
 prefix is the parent's prefix joined with this field's prop name:
 
 ```text

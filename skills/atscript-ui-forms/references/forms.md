@@ -108,8 +108,8 @@ Fields whose prop metadata carries `db.writeOnly` (from `@db.writeOnly` on the m
 
 When the field is structured (object/array/tuple) or a union, AsField provides:
 
-- `PATH_PREFIX_KEY` — the absolute path of this field, so children compute `parent.child.grandchild`.
-- `LEVEL_KEY` — incremented nesting level (root structure = 0, each nested struct/array/union increments).
+- the absolute path of this field (`useAsPath()`), so children compute `parent.child.grandchild`.
+- the incremented nesting level (`useAsLevel()`; root structure = 0, each nested struct/array/union increments).
 
 ## AsIterator
 
@@ -117,13 +117,13 @@ Renders all fields of a definition. Used to splice in additional fields under a 
 
 ### Props
 
-| Prop          | Type         | Description                                                                                                                                |
-| ------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `def`         | `FormDef`    | Definition whose `.fields` to iterate.                                                                                                     |
-| `pathPrefix`  | `string`     | Optional extra path segment to nest under (appended to the inherited `PATH_PREFIX_KEY`). Use when iterating a sub-def under a custom path. |
-| `onRemove`    | `() => void` | Forwarded to every AsField.                                                                                                                |
-| `canRemove`   | `boolean`    | Forwarded.                                                                                                                                 |
-| `removeLabel` | `string`     | Forwarded.                                                                                                                                 |
+| Prop          | Type         | Description                                                                                                                   |
+| ------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `def`         | `FormDef`    | Definition whose `.fields` to iterate.                                                                                        |
+| `pathPrefix`  | `string`     | Optional extra path segment to nest under (appended to the inherited path). Use when iterating a sub-def under a custom path. |
+| `onRemove`    | `() => void` | Forwarded to every AsField.                                                                                                   |
+| `canRemove`   | `boolean`    | Forwarded.                                                                                                                    |
+| `removeLabel` | `string`     | Forwarded.                                                                                                                    |
 
 ```vue
 <AsIterator :def="def" path-prefix="address" />

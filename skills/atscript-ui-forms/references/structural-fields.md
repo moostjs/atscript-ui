@@ -11,7 +11,7 @@ Arrays, nested objects, discriminated unions, and tuples — composables, path n
 - [Path nesting](#path-nesting)
 - [provideAsNestedSectionsStore / useAsNestedSectionsStore](#provideasnestedsectionsstore--useasnestedsectionsstore)
 - [Discriminated unions — AsUnion](#discriminated-unions--asunion)
-- [Variant switching wipes data](#variant-switching-wipes-data)
+- [Variant switching replaces the data](#variant-switching-replaces-the-data)
 - [Tuples — AsTuple](#tuples--astuple)
 
 ## Arrays — useAsArray contract
@@ -141,11 +141,11 @@ Placement keys are the exception: `@ui.form.order` and `@ui.form.grid.*` positio
 
 Under `<AsForm track-changes>` `AsObject` / `AsArray` / `AsTuple` also forward their `isDirty` prop into `AsCollapsible`, which paints `data-dirty=""` on the section root and its heading only — see [collapsible-sections.md](collapsible-sections.md) and [form-change-tracking.md](form-change-tracking.md).
 
-The nesting level is provided downward by AsField via `LEVEL_KEY` — incremented for every nested structured field or union. Read it in a custom container renderer with `useAsLevel(): ComputedRef<number>` (`-1` outside any structured field; root struct = `0`); bump it for a mounted-children subtree with `provideAsNestedLevel(levels = 1)`. Full container-renderer kit in [customization.md](customization.md#container-renderers-custom-section-shells).
+AsField provides the nesting level downward — incremented for every nested structured field or union. Read it in a custom container renderer with `useAsLevel(): ComputedRef<number>` (`-1` outside any structured field; root struct = `0`); bump it for a mounted-children subtree with `provideAsNestedLevel(levels = 1)`. Full container-renderer kit in [customization.md](customization.md#container-renderers-custom-section-shells).
 
 ## Path nesting
 
-AsField provides `PATH_PREFIX_KEY` (reactive `ComputedRef<string>`) when it's a structured/union container. Children consume it to compute absolute paths.
+AsField of a structured/union container provides its absolute path to the fields inside; read it with `const { path } = useAsPath()` (a `ComputedRef<string>`).
 
 For descendants of `<AsForm>`, use the public read-only wrappers:
 
@@ -227,7 +227,7 @@ const u = useAsUnion(props);
 // u.hasMultipleVariants     ComputedRef<boolean>          (false if only one variant)
 // u.localUnionIndex         Ref<number>                   (current selected variant index)
 // u.innerField              ComputedRef<FormFieldDef | undefined>   (synthesized child field)
-// u.changeVariant(i)        switch to variant i; rewrites model.value to fresh instance (no-op while locked)
+// u.changeVariant(i)        switch to variant i: its earlier data, else its defaults (no-op while locked)
 // u.optionalEnabled         ComputedRef<boolean>          (model !== null && !== undefined)
 ```
 
@@ -235,34 +235,19 @@ Variant labels: render `variantLabel(v, t, modelT())` (`@atscript/vue-form`; `t`
 
 `innerField` is the synthesized FormFieldDef for the active variant — pass to `<AsField :field="u.innerField.value" />` to dispatch through normal AsField wiring (e.g. AsObject for a struct-variant, AsField for an itemField-variant).
 
-## Variant switching wipes data
+## Variant switching replaces the data
 
-Invariant: `changeVariant(newIndex)` rewrites `model.value` to a fresh instance of the target variant's type (via `createFormData(variant.type, resolver)`).
+`changeVariant(newIndex)` gives the field a value of the new variant: what the user had there when leaving it, else that type's defaults. The two variants share nothing, even where both have a property of the same name.
 
-**Within-mount stash.** `useAsUnion` keeps a `Map<number, unknown>` of per-variant data so toggling back inside the same mount restores the user's work. The stash is cleared on unmount.
+| Situation                                              | Result                                                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| Email → Phone → Email, without leaving the page        | The email data is back                                                          |
+| The union (or its form) unmounted in between           | Gone: only the variant in `formData` survives                                   |
+| An optional union unset, then switched on with "Add …" | Variants left earlier are back; the one that was unset starts with its defaults |
+| The union is disabled or read-only, itself or a parent | `changeVariant` does nothing                                                    |
 
-```typescript
-// Inside useAsUnion:
-function changeVariant(newIndex: number) {
-  if (props.model?.value != null) {
-    variantDataStash.set(localUnionIndex.value, props.model.value);
-  }
-  localUnionIndex.value = newIndex;
-  const variant = unionField.value?.unionVariants[newIndex];
-  if (variant && props.model) {
-    const stashed = variantDataStash.get(newIndex);
-    props.model.value =
-      stashed !== undefined ? stashed : createFormData(variant.type, resolver).value;
-  }
-  handleChange("union-switch", unionPath.value, props.model?.value);
-}
-```
-
-`null` / `undefined` values are intentionally NOT stashed — they would corrupt the initial-variant detection.
-
-**Across-mount persistence.** If you need stash survival across unmounts (e.g. tabbed wizards), persist outside the union — into form context, localStorage, or a parent state container — and seed via the form's `formData` on remount.
-
-`AsUnion`'s default also dispatches a `union-switch` change event so anything watching `@change` sees it.
+- To keep every variant across mounts (a tabbed wizard), store the values yourself, in the form context or a parent's state, and put the right one into `formData` before the form mounts.
+- Each switch fires the form's `change` event with the type `'union-switch'`, the union's path and its new value.
 
 ## Tuples — AsTuple
 

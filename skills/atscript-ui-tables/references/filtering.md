@@ -73,8 +73,6 @@ A custom value picker reads what is picked with `pickedValues(column, conditions
 
 Single-condition groups unwrap to a bare expression (no enclosing `$or`/`$and`). Empty groups are skipped. The function returns `undefined` when nothing is filled — `buildTableQuery` then omits `filter` entirely.
 
-`EXCLUSION_TYPES` is the source of truth for exclusion ops — extend only if a new condition type is added to the model.
-
 ## filterFields vs filters
 
 `state.filterFields: string[]` — **display state**, ordered list of paths whose inline filter input is visible (`<AsFilters>` renders one `<AsFilterField>` per entry).
