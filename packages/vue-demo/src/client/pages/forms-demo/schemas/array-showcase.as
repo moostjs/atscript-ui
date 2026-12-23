@@ -99,4 +99,16 @@ export interface ArrayShowcaseForm {
     @expect.minLength 1, 'Pick at least one topic'
     @expect.maxLength 3, 'Pick at most three topics'
     topics: string[]
+
+    // ── Radio groups in rows ────────────────────────────────
+    @meta.label 'Parcels'
+    @meta.description 'Optional object array — each row has a radio group of its own.'
+    @ui.form.label.singular 'parcel'
+    parcels?: {
+        @meta.label 'Speed'
+        @ui.form.options 'Slow', 'slow'
+        @ui.form.options 'Normal', 'normal'
+        @ui.form.options 'Fast', 'fast'
+        speed: ui.radio
+    }[]
 }

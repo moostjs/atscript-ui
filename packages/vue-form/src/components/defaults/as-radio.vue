@@ -38,7 +38,7 @@ function locked(opt: TFormEntryOptions): boolean {
             v-model="model.value"
             @change="onBlur"
             @blur="onBlur"
-            :name="name"
+            :name="path"
             :disabled="locked(opt)"
           />
           {{ optLabel(opt) }}

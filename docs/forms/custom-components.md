@@ -43,7 +43,7 @@ Annotated breakdown of the props you'll touch most:
 | `inputId`                   | Stable id for `<label :for>` on your inner control                                                    |
 | `ariaDescribedBy`           | Pre-resolved — bind directly to `aria-describedby`                                                    |
 | `type`                      | Resolved field type string                                                                            |
-| `name`                      | Last segment of the field's dotted path                                                               |
+| `name`                      | Last segment of the field's dotted path; name native radios by `path`, or rows share one group        |
 | `path`                      | Absolute dotted path inside form data                                                                 |
 | `field`                     | Full `FormFieldDef` for advanced inspection                                                           |
 | `formAction`                | For phantom action fields — `{ id, label }`                                                           |
