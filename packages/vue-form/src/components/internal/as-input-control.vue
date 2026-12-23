@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, inject, ssrContextKey } from "vue";
+import { isSecretInput } from "@atscript/ui-core/form";
 import type { TAsComponentProps } from "../types";
 
 // `inputId` is supplied per-mount by AsFieldShell's slot so the chrome and
@@ -11,6 +12,10 @@ const props = defineProps<
   }
 >();
 
+/** Vue writes the value of a `v-model` into the HTML a server renders; the browser sets it as a property. */
+const isServerRender = !!inject(ssrContextKey, undefined);
+const isLeftOut = () => isServerRender && isSecretInput(props.type, props.autocomplete);
+
 /**
  * The model as the input edits it. Emptied (text, or the native number input),
  * the input commits the field's `emptiedValue` (AsField resolves it: unset,
@@ -19,8 +24,12 @@ const props = defineProps<
 const inputModel = computed({
   // read-only: the value as text — with its text when it has one (`displayText`).
   // The cast: a text or number control edits a string or a number, else nothing.
-  get: () =>
-    props.readonly ? shownText.value : (props.model.value as string | number | null | undefined),
+  get: () => {
+    if (isLeftOut()) return undefined;
+    return props.readonly
+      ? shownText.value
+      : (props.model.value as string | number | null | undefined);
+  },
   set: (v: unknown) => {
     props.model.value = v === "" ? props.emptiedValue : v;
   },
