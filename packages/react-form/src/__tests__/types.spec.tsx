@@ -10,8 +10,8 @@ import {
   useAsFormDef,
   useAsFormState,
   type AsFormHandle,
-  type TAsComponentProps,
-  type TAsTypeComponents,
+  type AsComponentProps,
+  type AsTypeComponents,
 } from "../index";
 import { TwoFieldsForm } from "./fixtures/forms.as";
 
@@ -41,7 +41,7 @@ function check() {
   // A handle fits where the data does not matter.
   const any: AsFormHandle<any, any> = form;
 
-  function Stars({ value, onChange }: TAsComponentProps<number>) {
+  function Stars({ value, onChange }: AsComponentProps<number>) {
     expectTypeOf(value).toEqualTypeOf<number | undefined>();
     onChange(1);
     // @ts-expect-error -- it is a number
@@ -49,9 +49,9 @@ function check() {
     return null;
   }
   // A map takes components of any value type; an own name too.
-  const types: TAsTypeComponents = { text: AsInput, number: Stars, select: Stars, stars: Stars };
+  const types: AsTypeComponents = { text: AsInput, number: Stars, select: Stars, stars: Stars };
   // @ts-expect-error -- a text is no number
-  const text: TAsTypeComponents = { text: Stars };
+  const text: AsTypeComponents = { text: Stars };
 
   // The value's type goes from the model to the field.
   const { value, onChange } = useAsField(fieldOf(def, "first"));
@@ -63,7 +63,7 @@ function check() {
   // @ts-expect-error -- there is no such field
   const third = () => fieldOf(def, "third");
   // @ts-expect-error -- no component
-  const wrong: TAsTypeComponents = { text: "input" };
+  const wrong: AsTypeComponents = { text: "input" };
 
   // @ts-expect-error -- a form is given or described, not both
   const both = <AsForm form={form} def={def} types={types} />;

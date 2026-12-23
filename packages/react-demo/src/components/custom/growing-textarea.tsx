@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
-import { AsFieldShell, useAsTextInput, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, useAsTextInput, type AsComponentProps } from "@atscript/react-form";
 
 /** A textarea as high as its text, for every text of a form, or for the fields of type `bio`. */
-export function DemoGrowingTextarea(props: TAsComponentProps<string | null>) {
+export function DemoGrowingTextarea(props: AsComponentProps<string | null>) {
   const { value, onChange, onBlur, inputId, name, label, error } = props;
   const element = useRef<HTMLTextAreaElement>(null);
   const text = useAsTextInput(value, onChange);

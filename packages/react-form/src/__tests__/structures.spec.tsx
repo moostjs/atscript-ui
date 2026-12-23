@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFormDef } from "@atscript/ui";
 import { describe, expect, it, vi } from "vitest";
-import { AsField, AsFieldShell, AsForm, useAsArray, type TAsComponentProps } from "../index";
+import { AsField, AsFieldShell, AsForm, useAsArray, type AsComponentProps } from "../index";
 import {
   ArrayButtonsForm,
   ListsForm,
@@ -65,11 +65,11 @@ describe("the rows of an array", () => {
   it("read and write their own place at any moment, also before React renders again", async () => {
     const fields = new Map<string, { value?: string; onChange: (value: string) => void }>();
     const removers: (() => void)[] = [];
-    function Word({ value, onChange }: TAsComponentProps<string>) {
+    function Word({ value, onChange }: AsComponentProps<string>) {
       fields.set(value!, { value, onChange });
       return value;
     }
-    function Words({ field: array }: TAsComponentProps) {
+    function Words({ field: array }: AsComponentProps) {
       return useAsArray(array).rows.map((row) => {
         removers[row.index] = row.remove;
         return <AsField key={row.key} field={row.field} />;
@@ -105,7 +105,7 @@ describe("the rows of an array", () => {
 
   it("render again only for what changed in them", async () => {
     const renders = vi.fn();
-    function Word({ value, name, arrayIndex }: TAsComponentProps<string>) {
+    function Word({ value, name, arrayIndex }: AsComponentProps<string>) {
       renders(arrayIndex);
       return <p>{`${name} ${value}`}</p>;
     }
@@ -289,7 +289,7 @@ describe("a union", () => {
 
 describe("a row of several elements", () => {
   it("counts as one when the focus goes to the next remove button", async () => {
-    function Word(props: TAsComponentProps<string>) {
+    function Word(props: AsComponentProps<string>) {
       return (
         <>
           <AsFieldShell {...props} />
@@ -326,7 +326,7 @@ it("an array as the form itself (level 0) is a card with its title and buttons, 
 
 describe("useAsArray", () => {
   it("is enough for an array of one's own", async () => {
-    function Words({ field: array }: TAsComponentProps) {
+    function Words({ field: array }: AsComponentProps) {
       const { rows, addItem, canAdd, addLabel, removeLabel } = useAsArray(array);
       const [filter, setFilter] = useState("");
       return (

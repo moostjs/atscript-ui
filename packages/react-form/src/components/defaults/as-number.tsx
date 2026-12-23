@@ -2,11 +2,11 @@ import { useAsNumberInput } from "../../hooks";
 import { AsAdornmentShell } from "../internal/as-adornment-shell";
 import { AsInputControl } from "../internal/as-input-control";
 import { controlProps } from "../internal/control-props";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
 
 /** A number: in the browser's number input, or with a prefix or a suffix in one written as the locale does. */
-export function AsNumber(props: TAsComponentProps) {
+export function AsNumber(props: AsComponentProps) {
   return (
     <AsFieldShell {...props}>
       {props.hasAdornment ? <AdornedNumber {...props} /> : <AsInputControl {...props} />}
@@ -14,7 +14,7 @@ export function AsNumber(props: TAsComponentProps) {
   );
 }
 
-function AdornedNumber(props: TAsComponentProps) {
+function AdornedNumber(props: AsComponentProps) {
   const { inputProps } = useAsNumberInput(props);
   return (
     <AsAdornmentShell props={props} className="as-number">

@@ -6,7 +6,7 @@ import {
   createAsFormDef,
   createDefaultTypes,
   type AsLocaleProviderProps,
-  type TAsFieldComponent,
+  type AsFieldComponent,
   type UseAsFormOptions,
 } from "@atscript/react-form";
 import { reactive } from "@atscript/ui-core/reactivity";
@@ -21,7 +21,7 @@ type Options = Partial<Omit<UseAsFormOptions<any>, "formData" | "def">> & {
 /** Renders a form with `component` for the fields that name it. */
 export async function renderForm(
   type: TAtscriptAnnotatedType,
-  component: TAsFieldComponent<never>,
+  component: AsFieldComponent<never>,
   { value, ...options }: Options & { value?: object } = {},
 ) {
   const { def, formData } = createAsFormDef(type);

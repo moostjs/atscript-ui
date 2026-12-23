@@ -25,8 +25,8 @@ function AsWfForm(props: AsWfFormProps): ReactElement;
 
 type AsWfFormProps = {
   // of <AsForm>
-  types: TAsTypeComponents;
-  components?: TAsFieldComponents;
+  types: AsTypeComponents;
+  components?: AsFieldComponents;
   firstValidation?: TFormValidationStrategy;
   clientFactory?: ClientFactory;
   hideRootTitle?: boolean;
@@ -256,10 +256,12 @@ interface UseWfFinishReturn {
   // A countdown
   totalSeconds: number;
   secondsRemaining: number;
-  autoCancelled: boolean;
+  /** The run ends here. */
+  cancelled: boolean;
   skipButton: { label: string; behavior: "now" | "cancel" } | null;
-  skipAuto: () => void;
-  cancelAuto: () => void;
+  /** What the skip button does. */
+  skip: () => void;
+  cancel: () => void;
   // Buttons
   primary: WfButton | null;
   options: readonly WfButton[];

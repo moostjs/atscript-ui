@@ -231,10 +231,10 @@ import {
   useAsModelTexts,
   useAsUnion,
   variantLabel,
-  type TAsComponentProps,
+  type AsComponentProps,
 } from "@atscript/react-form";
 
-export function ContactCard(props: TAsComponentProps) {
+export function ContactCard(props: AsComponentProps) {
   const { variants, currentIndex, changeVariant, innerField, position } = useAsUnion(props.field);
   const { t } = useAsLocale();
   const modelT = useAsModelTexts();

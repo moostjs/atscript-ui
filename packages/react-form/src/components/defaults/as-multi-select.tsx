@@ -12,12 +12,12 @@ import { isQuietFocus, pressKeepingFocus } from "@atscript/ui-core/form";
 import { useAsControlUse, useAsLocale, useAsPicker, useAsTags, useAsTextInput } from "../../hooks";
 import { AsPickerPopup, type AsPickerPopupProps } from "../as-picker-popup";
 import { controlProps } from "../internal/control-props";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
 
 type Item = string | number;
 
-export interface AsMultiSelectProps extends TAsComponentProps<Item[]> {
+export interface AsMultiSelectProps extends AsComponentProps<Item[]> {
   /** The element the list is put in. Default: in place, below the input. */
   popupContainer?: AsPickerPopupProps["container"];
 }

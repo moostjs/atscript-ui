@@ -1,9 +1,9 @@
 import { isObjectField } from "@atscript/ui";
-import { AsField, AsFieldShell, type TAsComponentProps } from "@atscript/react-form";
+import { AsField, AsFieldShell, type AsComponentProps } from "@atscript/react-form";
 import { cardClass } from "./leaves-group";
 
 /** An object as a card: its fields in a layout of our own. */
-export function DemoAddressCard(props: TAsComponentProps) {
+export function DemoAddressCard(props: AsComponentProps) {
   const fields = isObjectField(props.field) ? props.field.objectDef.fields : [];
   const show = (name: string) => {
     const field = fields.find((f) => f.name === name);

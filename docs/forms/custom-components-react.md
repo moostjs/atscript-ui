@@ -6,14 +6,14 @@ counterpart: /forms/custom-components
 
 # Custom Field Components with React
 
-A field component is a React component with the props `TAsComponentProps<V>`: the value, `onChange`, and
+A field component is a React component with the props `AsComponentProps<V>`: the value, `onChange`, and
 everything the annotations, the form and the data say about the field, already resolved. This page shows how
 to write one. How to register it, for a field type or by a name, is in [Customization](/forms/customization).
 
 ```tsx
-import { AsFieldShell, useAsTextInput, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, useAsTextInput, type AsComponentProps } from "@atscript/react-form";
 
-export function SlugInput(props: TAsComponentProps<string>) {
+export function SlugInput(props: AsComponentProps<string>) {
   return (
     <AsFieldShell {...props}>
       <input
@@ -38,7 +38,7 @@ buttons to unset or to remove the field. It takes the props of the field as they
 ## The props
 
 The ones you will use most. The full list is in the
-[`TAsComponentProps` reference](/api/react-form#tascomponentprops-v).
+[`AsComponentProps` reference](/api/react-form#ascomponentprops-v).
 
 | Prop                                           | What it is                                                                                         |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ The ones you will use most. The full list is in the
 
 What `@ui.form.attr` declares arrives as further props.
 
-A control of one kind of value names it: `TAsComponentProps<number>`. The value may be `undefined` in any case.
+A control of one kind of value names it: `AsComponentProps<number>`. The value may be `undefined` in any case.
 
 ## Changing the value
 
@@ -83,13 +83,13 @@ composed. For numbers, amounts and dates that are read and written as the user's
 A palette of colors, as a radio group:
 
 ```tsx
-import { AsFieldShell, useAsGroupUse, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, useAsGroupUse, type AsComponentProps } from "@atscript/react-form";
 import type { KeyboardEvent } from "react";
 
 const PALETTE = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#0ea5e9"];
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
-export function ColorSwatch(props: TAsComponentProps<string>) {
+export function ColorSwatch(props: AsComponentProps<string>) {
   const { value, onChange, onBlur, disabled, readonly, inputId } = props;
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -167,9 +167,9 @@ A section header, a picture or a summary needs no label and no error. Put `class
 root element, or the field has no place in the grid of the form:
 
 ```tsx
-import type { TAsComponentProps } from "@atscript/react-form";
+import type { AsComponentProps } from "@atscript/react-form";
 
-export function Total({ className, style, value }: TAsComponentProps<number>) {
+export function Total({ className, style, value }: AsComponentProps<number>) {
   return (
     <output className={className} style={style}>
       {value ?? 0}
@@ -188,9 +188,9 @@ below it.
 `useAsValueAt(path)` takes the whole path from the root of the data.
 
 ```tsx
-import { AsRef, useAsSibling, type TAsComponentProps } from "@atscript/react-form";
+import { AsRef, useAsSibling, type AsComponentProps } from "@atscript/react-form";
 
-export function CustomerPicker(props: TAsComponentProps) {
+export function CustomerPicker(props: AsComponentProps) {
   const [name] = useAsSibling<string>("customerName");
   return (
     <>
@@ -212,9 +212,9 @@ foreign key. `displayText()` has it. It may arrive later, so follow it with `use
 text shows, as it can ask the server:
 
 ```tsx
-import { useTracked, type TAsComponentProps } from "@atscript/react-form";
+import { useTracked, type AsComponentProps } from "@atscript/react-form";
 
-export function ReadOnlyText({ displayText, className }: TAsComponentProps) {
+export function ReadOnlyText({ displayText, className }: AsComponentProps) {
   return <p className={className}>{useTracked(displayText)}</p>;
 }
 ```
@@ -259,11 +259,11 @@ import {
   useAsVisibleFields,
   useTracked,
   type FormFieldDef,
-  type TAsComponentProps,
+  type AsComponentProps,
 } from "@atscript/react-form";
 import { useState } from "react";
 
-export function Tabs({ field, className }: TAsComponentProps) {
+export function Tabs({ field, className }: AsComponentProps) {
   const inner = isObjectField(field) ? field.objectDef : undefined;
   // Without the fields that are hidden now.
   const tabs = useAsVisibleFields(inner?.fields).filter(isObjectField);

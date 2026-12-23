@@ -107,9 +107,9 @@ const formatted = computed(() => {
 ::: react
 
 ```tsx
-import { useAsLocale, type TAsComponentProps } from "@atscript/react-form";
+import { useAsLocale, type AsComponentProps } from "@atscript/react-form";
 
-export function ReadOnlyNumber({ value, className }: TAsComponentProps<number>) {
+export function ReadOnlyNumber({ value, className }: AsComponentProps<number>) {
   const { locale } = useAsLocale();
   if (value === undefined) return null;
   return <output className={className}>{new Intl.NumberFormat(locale).format(value)}</output>;
@@ -157,7 +157,7 @@ Now the same field renders `$1,234.50`, `€1.234,50`, or `¥1235` depending on
 what `currencyCode` resolves to in the same record. Useful for multi-currency
 invoices.
 
-The resolved `currencyCode` and `prefix` flow through `TAsComponentProps`:
+A field's component gets the resolved `currencyCode` and `prefix` as props:
 
 | Prop           | Holds                                                |
 | -------------- | ---------------------------------------------------- |
@@ -185,7 +185,7 @@ speedUnit: string
 speed: decimal
 ```
 
-The `unitCode` and `suffix` props on `TAsComponentProps` carry the same string
+The props `unitCode` and `suffix` of the component carry the same string
 when resolved from a unit annotation.
 
 ## Precision and scale

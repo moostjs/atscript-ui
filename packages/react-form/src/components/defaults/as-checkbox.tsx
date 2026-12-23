@@ -5,11 +5,11 @@ import { useAsTriStateCheckbox, useTracked } from "../../hooks";
 import { cx } from "../../class-names";
 import { controlProps } from "../internal/control-props";
 import { AsOptionalClear } from "../internal/header-buttons";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
 
 /** A checkbox, its label next to it. An optional one that offers "Not set" has a third state. */
-export function AsCheckbox(props: TAsComponentProps<boolean | null>) {
+export function AsCheckbox(props: AsComponentProps<boolean | null>) {
   const { readonly, disabled, label, inputId, description, descId, isSet, onToggleOptional } =
     props;
   const triState = isTriState(props);
@@ -51,7 +51,7 @@ export function AsCheckbox(props: TAsComponentProps<boolean | null>) {
 function Checkbox({
   triState,
   ...props
-}: TAsComponentProps<boolean | null> & { triState: boolean }) {
+}: AsComponentProps<boolean | null> & { triState: boolean }) {
   const { value, onChange, optional, label, inputId } = props;
   const { inputProps, indeterminate } = useAsTriStateCheckbox({
     // Without a third state an unset one is unchecked.
@@ -70,7 +70,7 @@ function Checkbox({
 }
 
 /** Read-only: the value as text, as the browser would let a read-only checkbox be clicked. */
-function CheckedText({ inputId, ariaDescribedBy, displayText }: TAsComponentProps<boolean | null>) {
+function CheckedText({ inputId, ariaDescribedBy, displayText }: AsComponentProps<boolean | null>) {
   return (
     <span
       id={inputId}

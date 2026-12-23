@@ -1,7 +1,7 @@
-import { AsFieldShell, useAsLocale, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, useAsLocale, type AsComponentProps } from "@atscript/react-form";
 import { useAsCopy } from "../hooks";
 
-export interface AsCopyProps extends TAsComponentProps<string> {
+export interface AsCopyProps extends AsComponentProps<string> {
   /** Default: "Copied", in the app's language. */
   copiedLabel?: string | undefined;
   /** Default: "Copy", in the app's language. */

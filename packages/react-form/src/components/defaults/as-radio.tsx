@@ -1,10 +1,10 @@
 import { codeOf, optKey, optLabel, optionValue } from "@atscript/ui";
 import { ariaProps } from "../internal/control-props";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
 
 /** One of a few options, all of them shown. */
-export function AsRadio(props: TAsComponentProps) {
+export function AsRadio(props: AsComponentProps) {
   const { value, onChange, onBlur, options, inputId, label, path, disabled, readonly } = props;
   return (
     <AsFieldShell

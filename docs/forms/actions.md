@@ -395,9 +395,9 @@ See [Custom field components](/forms/custom-components) for the full
 It gets `formAction` with the id and the label, and `onAction` to run it:
 
 ```tsx
-import { createDefaultTypes, type TAsComponentProps } from "@atscript/react-form";
+import { createDefaultTypes, type AsComponentProps } from "@atscript/react-form";
 
-export function MyActionButton({ formAction, onAction, className, disabled }: TAsComponentProps) {
+export function MyActionButton({ formAction, onAction, className, disabled }: AsComponentProps) {
   if (!formAction) return null;
   return (
     <button

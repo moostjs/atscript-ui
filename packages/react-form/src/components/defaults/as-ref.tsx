@@ -12,14 +12,14 @@ import {
 import { AsInputControl } from "../internal/as-input-control";
 import { AsPickerPopup, type AsPickerPopupProps } from "../as-picker-popup";
 import { controlProps } from "../internal/control-props";
-import type { TAsComponentProps, TAsRefSlotProps } from "../types";
+import type { AsComponentProps, AsRefRenderState } from "../types";
 import { AsFieldShell } from "./as-field-shell";
 
-export interface AsRefProps extends TAsComponentProps {
+export interface AsRefProps extends AsComponentProps {
   /** Next to the input, such as a button that opens another picker. */
-  renderTrailing?: ((picker: TAsRefSlotProps) => ReactNode) | undefined;
+  renderTrailing?: ((picker: AsRefRenderState) => ReactNode) | undefined;
   /** Below the rows of the list, such as "See all". */
-  renderListEnd?: ((picker: TAsRefSlotProps) => ReactNode) | undefined;
+  renderListEnd?: ((picker: AsRefRenderState) => ReactNode) | undefined;
   /** The element the list is put in. Default: in place, below the input. */
   popupContainer?: AsPickerPopupProps["container"];
 }
@@ -54,7 +54,7 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
     items: searching ? [] : rows,
     getKey: keyOf,
     isSelected: (row) => row.key === picker.selectedKey,
-    onPick: (row) => picker.pick(row.row),
+    onPick: (row) => picker.selectItem(row.row),
     open: isOpen,
     onOpenChange: setOpen,
   });
@@ -62,9 +62,9 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
     picker.type(typed);
     list.markFirst();
   });
-  const slot: TAsRefSlotProps = {
+  const slot: AsRefRenderState = {
     searchText: picker.searchText,
-    selectItem: picker.pick,
+    selectItem: picker.selectItem,
     scope: picker.scope,
     clientFactory: picker.clientFactory,
     close: () => setOpen(false),
@@ -149,6 +149,6 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
 function Slot({
   render,
   ...picker
-}: TAsRefSlotProps & { render: (picker: TAsRefSlotProps) => ReactNode }) {
+}: AsRefRenderState & { render: (picker: AsRefRenderState) => ReactNode }) {
   return render(picker);
 }

@@ -55,13 +55,23 @@ export function useAsFocusFirstAfter<
   return { rootRef, runAndFocus, runAndFocusNew };
 }
 
+export interface UseAsOptionalAddFlowOptions {
+  /** Where the object, array, tuple or union is in the form's data. */
+  path: string;
+}
+
+export interface UseAsOptionalAddFlowReturn {
+  /** `action` that also opens the section, for `runAndFocus`. */
+  openingSection: (action: () => void) => () => void;
+}
+
 /**
  * For the "Add …" button of an object, an array, a tuple or a union: `openingSection(action)` is
  * `action` that also opens the section at `path`, so that its fields are there to focus.
  */
-export function useAsOptionalAddFlow({ path }: { path: string }): {
-  openingSection: (action: () => void) => () => void;
-} {
+export function useAsOptionalAddFlow({
+  path,
+}: UseAsOptionalAddFlowOptions): UseAsOptionalAddFlowReturn {
   const sections = useMaybeFormContext()?.form.sections;
   return useMemo(
     () => ({
@@ -69,6 +79,11 @@ export function useAsOptionalAddFlow({ path }: { path: string }): {
     }),
     [sections, path],
   );
+}
+
+export interface UseAsDropdownOptions {
+  /** Closes the menu, and keeps it closed. */
+  locked?: boolean | undefined;
 }
 
 export interface UseAsDropdownReturn<E extends HTMLElement> {
@@ -93,7 +108,7 @@ const asCoreRef = <T>(ref: RefObject<T>) => ({
  */
 export function useAsDropdown<E extends HTMLElement = HTMLElement>({
   locked = false,
-}: { locked?: boolean } = {}): UseAsDropdownReturn<E> {
+}: UseAsDropdownOptions = {}): UseAsDropdownReturn<E> {
   const container = useRef<E>(null);
   const dropdown = useUnit((live) => createDropdown(asCoreRef(container), () => live.locked), {
     locked,

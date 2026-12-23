@@ -34,11 +34,12 @@ export interface UseWfFinishReturn {
   totalSeconds: number;
   secondsRemaining: number;
   /** The countdown was cancelled: the run ends here. */
-  autoCancelled: boolean;
+  cancelled: boolean;
   /** The button that skips the countdown (`"now"`) or cancels it. */
   skipButton: { readonly label: string; readonly behavior: "now" | "cancel" } | null;
-  skipAuto: () => void;
-  cancelAuto: () => void;
+  /** Runs the action now, or cancels the countdown: what the skip button does. */
+  skip: () => void;
+  cancel: () => void;
   /** The buttons of a finish the user decides on. */
   primary: WfButton | null;
   options: readonly WfButton[];
@@ -71,7 +72,7 @@ export function useWfFinish({ payload, ...others }: UseWfFinishOptions): UseWfFi
       message: finish.message.value,
       totalSeconds: finish.totalSeconds.value,
       secondsRemaining: finish.secondsRemaining.value,
-      autoCancelled: finish.autoCancelled.value,
+      cancelled: finish.autoCancelled.value,
       skipButton: finish.skipScope.value,
       primary: finish.manualPrimary.value,
       options: finish.manualOptions.value,
@@ -83,11 +84,11 @@ export function useWfFinish({ payload, ...others }: UseWfFinishOptions): UseWfFi
   const actionsRef = useRef<HTMLDivElement>(null);
   // With the buttons of each payload: it may come later than the screen.
   useLayoutEffect(() => focusFirstButton(actionsRef.current), [shown.next]);
-  const { skipAuto, cancelAuto, triggerButton: trigger, onKeydown } = finish;
+  const { skipAuto: skip, cancelAuto: cancel, triggerButton: trigger, onKeydown } = finish;
   return {
     ...shown,
-    skipAuto,
-    cancelAuto,
+    skip,
+    cancel,
     trigger,
     onKeyDown: (event) => onKeydown(event.nativeEvent),
     actionsRef,

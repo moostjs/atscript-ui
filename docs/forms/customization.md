@@ -201,11 +201,11 @@ function pick(hex: string): void {
 ::: react
 
 ```tsx
-import { AsFieldShell, useAsGroupUse, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, useAsGroupUse, type AsComponentProps } from "@atscript/react-form";
 
 const PALETTE = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#0ea5e9"];
 
-export function ColorSwatch(props: TAsComponentProps<string>) {
+export function ColorSwatch(props: AsComponentProps<string>) {
   const { value, onChange, onBlur, inputId, disabled } = props;
   return (
     <AsFieldShell {...props}>
@@ -522,7 +522,7 @@ Names of your own belong to `@ui.form.component` and the `components` map alone;
 
 ::: react
 
-- [Custom field components](/forms/custom-components-react) — the `TAsComponentProps` contract in detail
+- [Custom field components](/forms/custom-components-react) — the `AsComponentProps` contract in detail
 
 :::
 

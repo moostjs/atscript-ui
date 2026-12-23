@@ -32,18 +32,17 @@ export {
   type AsFieldShellState,
   type AsMultiSelectProps,
   type AsRefProps,
-  type DateFieldProps,
+  type AsDateProps,
 } from "./components/defaults";
 export { createDefaultTypes } from "./hooks/create-default-types";
 export type {
-  TAsBaseComponentProps,
   TAsChangeType,
-  TAsCollapsibleProps,
-  TAsComponentProps,
-  TAsFieldComponent,
-  TAsFieldComponents,
-  TAsRefSlotProps,
-  TAsTypeComponents,
+  AsCollapsibleProps,
+  AsComponentProps,
+  AsFieldComponent,
+  AsFieldComponents,
+  AsRefRenderState,
+  AsTypeComponents,
 } from "./components/types";
 
 // The hooks

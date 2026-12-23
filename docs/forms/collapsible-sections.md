@@ -59,14 +59,14 @@ function logoutOthers(): void {
 ::: react
 
 ```tsx
-import { AsCollapsible, type TAsComponentProps } from "@atscript/react-form";
+import { AsCollapsible, type AsComponentProps } from "@atscript/react-form";
 
 interface Session {
   id: string;
   device: string;
 }
 
-export function SessionsSection({ value, level, path, className }: TAsComponentProps<Session[]>) {
+export function SessionsSection({ value, level, path, className }: AsComponentProps<Session[]>) {
   const logoutOthers = () => {
     /* call your API */
   };

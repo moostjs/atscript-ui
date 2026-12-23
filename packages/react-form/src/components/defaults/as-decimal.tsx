@@ -2,11 +2,11 @@ import { useAsDecimal, useAsLocale } from "../../hooks";
 import { cx } from "../../class-names";
 import { AsAdornmentShell } from "../internal/as-adornment-shell";
 import { controlProps } from "../internal/control-props";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
 
 /** A decimal: an input before and one after the separator, which behave like one. */
-export function AsDecimal(props: TAsComponentProps<string | number | null>) {
+export function AsDecimal(props: AsComponentProps<string | number | null>) {
   return (
     <AsFieldShell {...props}>
       <DecimalControl {...props} />
@@ -14,7 +14,7 @@ export function AsDecimal(props: TAsComponentProps<string | number | null>) {
   );
 }
 
-function DecimalControl(props: TAsComponentProps<string | number | null>) {
+function DecimalControl(props: AsComponentProps<string | number | null>) {
   const { t } = useAsLocale();
   const { integerProps, decimalProps, scale, decimalSeparator, isNegative } = useAsDecimal(props);
   return (

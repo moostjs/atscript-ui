@@ -2,7 +2,7 @@ import {
   AsForm,
   createDefaultTypes,
   useAsFormDef,
-  type TAsComponentProps,
+  type AsComponentProps,
 } from "@atscript/react-form";
 import { AsTable, AsTableRoot } from "@atscript/react-table";
 import { Contact } from "../contact.as";
@@ -11,7 +11,7 @@ import { columns, contact, rows } from "../data";
 const types = createDefaultTypes();
 const components = { stars: Stars };
 
-function Stars({ value }: TAsComponentProps<number>) {
+function Stars({ value }: AsComponentProps<number>) {
   return <p>{"*".repeat(value ?? 0)}</p>;
 }
 

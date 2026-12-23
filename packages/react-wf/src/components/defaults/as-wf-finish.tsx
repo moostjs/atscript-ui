@@ -60,18 +60,18 @@ export function AsWfFinish({
           </div>
         ))}
 
-      {next?.trigger === "auto" && !finish.autoCancelled && (
+      {next?.trigger === "auto" && !finish.cancelled && (
         <>
           {skipButton && (
             <div className="as-wf-finish-actions">
               {renderSkip ? (
-                renderSkip({ button: skipButton, trigger: finish.skipAuto })
+                renderSkip({ button: skipButton, trigger: finish.skip })
               ) : (
                 <button
                   type="button"
                   className="as-wf-finish-skip"
                   style={{ "--progress-duration": `${next.timeoutMs}ms` } as CSSProperties}
-                  onClick={finish.skipAuto}
+                  onClick={finish.skip}
                 >
                   <span className="as-wf-finish-skip-fill" />
                   <span className="as-wf-finish-skip-label">{skipButton.label}</span>
@@ -83,8 +83,8 @@ export function AsWfFinish({
             renderCountdown({
               secondsRemaining: finish.secondsRemaining,
               totalSeconds: finish.totalSeconds,
-              skip: finish.skipAuto,
-              cancel: finish.cancelAuto,
+              skip: finish.skip,
+              cancel: finish.cancel,
             })
           ) : (
             <div className="as-wf-finish-countdown" aria-live="polite">

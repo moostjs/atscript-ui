@@ -130,6 +130,8 @@ const NO_VARIANTS: FormUnionVariant[] = [];
 const variantsOf = (field: FormFieldDef) =>
   isUnionField(field) ? field.unionVariants : NO_VARIANTS;
 
+export interface UseAsTupleOptions extends PositionOption {}
+
 export interface UseAsTupleReturn {
   /** One field per position, in order. */
   positions: AsTuplePosition[];
@@ -148,7 +150,7 @@ export interface AsTuplePosition {
 }
 
 /** The positions of a tuple field, as `useAsArray`. */
-export function useAsTuple(field: FormFieldDef, options: PositionOption = {}): UseAsTupleReturn {
+export function useAsTuple(field: FormFieldDef, options: UseAsTupleOptions = {}): UseAsTupleReturn {
   const { form, inside } = useInsideField("useAsTuple", field, options);
   const { scope } = inside;
   const create = (live: { field: FormFieldDef }) => {
@@ -170,6 +172,8 @@ export function useAsTuple(field: FormFieldDef, options: PositionOption = {}): U
   return { positions, isOptional, isEmpty: useTracked(unit.isEmpty), clear, fillMissing };
 }
 
+export interface UseAsUnionOptions extends PositionOption {}
+
 export interface UseAsUnionReturn extends AsUnionVariant {
   /** The field of the variant shown, for the component that renders it. */
   innerField: FormFieldDef | undefined;
@@ -185,7 +189,7 @@ export interface UseAsUnionReturn extends AsUnionVariant {
  * The variants of a union field, as `useAsArray`. Switched back, a variant has the data again
  * that it had.
  */
-export function useAsUnion(field: FormFieldDef, options: PositionOption = {}): UseAsUnionReturn {
+export function useAsUnion(field: FormFieldDef, options: UseAsUnionOptions = {}): UseAsUnionReturn {
   const { form, inside } = useInsideField("useAsUnion", field, options);
   const { scope, level, model } = inside;
   const create = (live: UnionFieldProps) => {

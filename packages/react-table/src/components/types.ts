@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from "react";
 import type { TAtscriptAnnotatedType, TAtscriptDataType } from "@atscript/typescript/utils";
 import type { ColumnDef, FieldPathOf, FieldValueAt, SortControl } from "@atscript/ui";
-import type { TAsFieldComponents, TAsTypeComponents } from "@atscript/react-form";
+import type { AsFieldComponents, AsTypeComponents } from "@atscript/react-form";
 import type { OrUndefined } from "@atscript/react-form/internal";
 import type { ColumnMenuConfig, SelectAllState } from "@atscript/ui-core/table";
 import type {
@@ -167,9 +167,9 @@ export interface AsTableMaps {
   /** Cells by the name `@ui.table.component` gives. */
   components?: AsCellTypeComponents | undefined;
   /** The components of an action's form, by field type. Default `createDefaultTypes()` of react-form. */
-  formTypes?: TAsTypeComponents | undefined;
+  formTypes?: AsTypeComponents | undefined;
   /** Components of an action's form by the name `@ui.form.component` gives. */
-  formComponents?: TAsFieldComponents | undefined;
+  formComponents?: AsFieldComponents | undefined;
 }
 
 /** What `renderSelectHeader` gets. */

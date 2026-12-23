@@ -8,7 +8,7 @@ import {
   type MaybeFormHandle,
 } from "@atscript/ui-core/form";
 import { computed, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
-import type { TAsFieldComponents, TAsTypeComponents } from "../components/types";
+import type { AsFieldComponents, AsTypeComponents } from "../components/types";
 import type { AsFormHandle } from "./form-handle";
 import { useAsUnitTexts } from "./use-as-locale";
 import { useTracked } from "./use-tracked";
@@ -19,8 +19,8 @@ export interface FormContextValue {
   handle: AsFormHandle;
   clientFactory?: ClientFactory;
   /** The maps as they are now. */
-  types: ComputedRef<TAsTypeComponents>;
-  components: ComputedRef<TAsFieldComponents | undefined>;
+  types: ComputedRef<AsTypeComponents>;
+  components: ComputedRef<AsFieldComponents | undefined>;
   hideRootTitle: boolean;
 }
 
@@ -111,6 +111,7 @@ export function useFormPosition(hook: string): { form: FormHandle; scope: FieldS
   return { form: form.handle, scope: useAsPosition().scope };
 }
 
+/** What a hook for a field that holds others takes, besides the field. */
 export interface PositionOption {
   /**
    * `position` of `useAsField(field)`, for a component that calls both. Left out: the position

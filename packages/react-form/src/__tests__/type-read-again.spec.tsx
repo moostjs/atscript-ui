@@ -23,7 +23,7 @@ import {
   useAsField,
   useAsForm,
   useAsFormDef,
-  type TAsComponentProps,
+  type AsComponentProps,
 } from "../index";
 import { ArrayButtonsForm, TwoFieldsForm } from "./fixtures/forms.as";
 import { OrderAgain, OtherOrder } from "./fixtures/read-again-forms.as";
@@ -297,7 +297,7 @@ describe("the same form with an input changed, and another form", () => {
   // WHY: a def made at every render rendered every control, and took the error of its own rule.
   it("a def made again of the same type renders no control again, and keeps every error", async () => {
     let renders = 0;
-    function Text({ path, value, onChange, error }: TAsComponentProps<string>) {
+    function Text({ path, value, onChange, error }: AsComponentProps<string>) {
       renders++;
       const own = useAsCustomField<string>({
         path,

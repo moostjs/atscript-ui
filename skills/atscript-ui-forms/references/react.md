@@ -12,6 +12,7 @@ Annotations, validation, optional fields, dynamic expressions, value help and ch
 | `useAsFormPatch()`                                                                         | the handle in events, `useAsFormState((s) => s.isDirty)` while rendering                                       |
 | slots `form.header` / `.before` / `.after` / `.error` / `.submit` / `.footer` / `.loading` | `renderHeader`, `renderBefore`, `renderAfter`, `renderError`, `renderSubmit`, `renderFooter`, `renderLoading`  |
 | `props.model.value`                                                                        | `value` + `onChange(value)`                                                                                    |
+| the type `TAs…` (`TAsComponentProps`, `TAsTypeComponents`, `TAsCollapsibleProps`)          | `As…` (`AsComponentProps`, `AsTypeComponents`, `AsCollapsibleProps`)                                           |
 | `props.class`                                                                              | `className`                                                                                                    |
 | **`useAsField({ rules, … })`** (a value of your own)                                       | **`useAsCustomField`**. `useAsField(field)` is something else: `<AsField>` as a hook                           |
 | `useAsData()`                                                                              | `useAsSibling(name)`, `useAsValueAt(path)` → `[value, setValue]`                                               |
@@ -187,9 +188,9 @@ A type served by `/meta`: `createFormDef(deserializeServedType(meta.type), { mod
 For a field type `types={{ ...createDefaultTypes(), text: MyInput }}`; for single fields `@ui.form.component 'slug'` + `components={{ slug: SlugInput }}` (maps outside of the component).
 
 ```tsx
-import { AsFieldShell, useAsTextInput, type TAsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, useAsTextInput, type AsComponentProps } from "@atscript/react-form";
 
-export function SlugInput(props: TAsComponentProps<string>) {
+export function SlugInput(props: AsComponentProps<string>) {
   return (
     <AsFieldShell {...props}>
       <input

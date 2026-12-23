@@ -6,7 +6,7 @@ import { AsNoData } from "../internal/as-no-data";
 import { AsVariantPicker } from "../internal/as-variant-picker";
 import { AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";
 import { hiddenStyle } from "../internal/hidden-style";
-import type { TAsComponentProps } from "../types";
+import type { AsComponentProps } from "../types";
 
 /** What `renderHeader` and `renderStatus` get. */
 export interface AsFieldShellState {
@@ -20,7 +20,7 @@ export interface AsFieldShellState {
 }
 
 export interface AsFieldShellProps extends Omit<
-  TAsComponentProps<never>,
+  AsComponentProps<never>,
   "value" | "onChange" | "displayText"
 > {
   /** The input. */
@@ -48,7 +48,7 @@ export interface AsFieldShellProps extends Omit<
  * the error or the hint, and "Not set". A component of your own passes its props on:
  *
  * ```tsx
- * function Stars(props: TAsComponentProps<number>) {
+ * function Stars(props: AsComponentProps<number>) {
  *   return <AsFieldShell {...props}><StarInput id={props.inputId} … /></AsFieldShell>;
  * }
  * ```
@@ -61,21 +61,21 @@ export function AsFieldShell(props: AsFieldShellProps) {
   const variant = !props.hideVariantPicker && union && union.variants.length > 1 && union;
   const { rootRef, runAndFocus } = useAsFocusFirstAfter<HTMLDivElement>();
   const shell = useAsFieldShell(props);
-  const { labelParts, dirty, hint, statusId, showPlaceholder } = shell;
+  const { labelParts, isDirty, hint, statusId, showPlaceholder } = shell;
   const { inputId, errorId, descId, error, description, formAction, onToggleOptional } = props;
   const { chromeless, renderHeader, renderStatus } = props;
-  const state: AsFieldShellState = { isDirty: dirty, statusId, error, hint };
+  const state: AsFieldShellState = { isDirty, statusId, error, hint };
   const label = !chromeless && labelParts;
   const unset = () => void clearKeepingFocus(() => onToggleOptional?.(false), rootRef.current);
   const enable = () => runAndFocus(() => onToggleOptional?.(true));
-  const showFooter = error || dirty || (!showPlaceholder && (hint || formAction || renderStatus));
+  const showFooter = error || isDirty || (!showPlaceholder && (hint || formAction || renderStatus));
   return (
     <div
       {...domAttributes(props)}
       ref={rootRef}
       className={cx("as-default-field", props.fieldClass, props.className)}
       style={hiddenStyle(props.hidden, props.style)}
-      data-dirty={dirty ? "" : undefined}
+      data-dirty={isDirty ? "" : undefined}
     >
       {(renderHeader || label || shell.showRemove || shell.showOptionalClear || variant) && (
         <div className="as-field-header-row">
@@ -139,7 +139,7 @@ export function AsFieldShell(props: AsFieldShellProps) {
                 <span className="as-error-slot" aria-hidden="true" />
               )}
               {/* Read with the input (`aria-describedby`); a live region would be read at every key. */}
-              {dirty && (
+              {isDirty && (
                 <span id={statusId} className="as-field-status">
                   {t("UI_FORM_MODIFIED")}
                 </span>

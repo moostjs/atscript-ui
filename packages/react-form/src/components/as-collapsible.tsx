@@ -2,14 +2,14 @@ import { formatIndexedLabelParts } from "@atscript/ui";
 import { useAsLocale, useAsSection } from "../hooks";
 import { cx } from "../class-names";
 import { hiddenStyle } from "./internal/hidden-style";
-import type { TAsCollapsibleProps } from "./types";
+import type { AsCollapsibleProps } from "./types";
 
 /**
  * A section of a form that opens and closes, for an object, an array or a tuple; or the "Add …"
  * button of an optional one that is not set. The form keeps which sections are open, and counts
  * the errors inside a closed one.
  */
-export function AsCollapsible(props: TAsCollapsibleProps) {
+export function AsCollapsible(props: AsCollapsibleProps) {
   const { optional, optionalEnabled } = props;
   if (optional && !optionalEnabled) return <Empty {...props} />;
   return <Section {...props} />;
@@ -25,7 +25,7 @@ function Empty({
   hidden,
   className,
   empty,
-}: TAsCollapsibleProps) {
+}: AsCollapsibleProps) {
   const { t } = useAsLocale();
   if (!onAdd || empty !== undefined) {
     return (
@@ -61,7 +61,7 @@ function SectionError({ id, error, hidden }: { id?: string; error: string; hidde
   );
 }
 
-function Section(props: TAsCollapsibleProps) {
+function Section(props: AsCollapsibleProps) {
   const { ref, className, title, description, level, path, defaultOpen, error, hidden } = props;
   const { arrayIndex, isDirty, titleExtras, badges, actions, children } = props;
   const { t } = useAsLocale();

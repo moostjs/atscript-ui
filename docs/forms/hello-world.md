@@ -223,11 +223,11 @@ The full prop surface is in the [`AsForm` reference](/api/vue-form#asform)
 
 ::: react
 
-| Prop       | Type                | Why                                                         |
-| ---------- | ------------------- | ----------------------------------------------------------- |
-| `def`      | `FormDef`           | What to render — from `useAsFormDef`.                       |
-| `types`    | `TAsTypeComponents` | Type-to-component map. Use `createDefaultTypes()` to start. |
-| `formData` | object              | Container `{ value: domainData }`, from `useAsFormDef`.     |
+| Prop       | Type               | Why                                                         |
+| ---------- | ------------------ | ----------------------------------------------------------- |
+| `def`      | `FormDef`          | What to render — from `useAsFormDef`.                       |
+| `types`    | `AsTypeComponents` | Type-to-component map. Use `createDefaultTypes()` to start. |
+| `formData` | object             | Container `{ value: domainData }`, from `useAsFormDef`.     |
 
 Without `formData` the form starts empty: **no `@meta.default` values are
 applied**. Pass the one of `useAsFormDef`.

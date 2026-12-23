@@ -307,13 +307,13 @@ import {
   useAsForm,
   type FormDef,
 } from "@atscript/react-form";
-import type { TAsTypeComponents } from "@atscript/react-form";
+import type { AsTypeComponents } from "@atscript/react-form";
 import { useRef } from "react";
 
 export function LockedForm(props: {
   def: FormDef;
   formData: object;
-  types: TAsTypeComponents;
+  types: AsTypeComponents;
   saving: boolean;
 }) {
   const { def, formData, types, saving } = props;

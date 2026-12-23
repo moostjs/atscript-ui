@@ -1,6 +1,12 @@
 // @vitest-environment node
 import { expect, it } from "vitest";
-import { refusedPropsOf, unnamedTypesOf, vueTypesOf, vueWordsOf } from "./types-program";
+import {
+  refusedPropsOf,
+  unnamedReturnsOf,
+  unnamedTypesOf,
+  vueTypesOf,
+  vueWordsOf,
+} from "./types-program";
 
 // WHY: what comes from the core is shown by `@atscript/vue-form` too.
 it("the docs of what is exported do not speak of Vue", { timeout: 60_000 }, () => {
@@ -32,4 +38,8 @@ it("the package itself exports nothing of them", async () => {
   expect(Object.keys(internal).filter((name) => own.includes(name))).toEqual([]);
   // `useTracked` of a function is for apps too.
   expect(Object.keys(reactivity).filter((name) => own.includes(name))).toEqual(["useTracked"]);
+});
+
+it("what a hook returns has a name", { timeout: 60_000 }, () => {
+  expect(unnamedReturnsOf(new URL("../index.ts", import.meta.url))).toEqual([]);
 });

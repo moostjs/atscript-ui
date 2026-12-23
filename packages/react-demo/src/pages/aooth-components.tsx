@@ -4,7 +4,7 @@ import {
   AsForm,
   useAsForm,
   useAsFormDef,
-  type TAsFieldComponents,
+  type AsFieldComponents,
   type UseAsFormOptions,
 } from "@atscript/react-form";
 import { AsConsentArray, AsPasswordRules, AsSsoProviders } from "@atscript/react-aooth";
@@ -17,7 +17,7 @@ import type { PageProps } from "../app";
 import { DemoPage, FormPreview } from "../components/demo-page";
 import { types } from "../components/showcase";
 
-const components: TAsFieldComponents = { AsConsentArray, AsPasswordRules, AsSsoProviders };
+const components: AsFieldComponents = { AsConsentArray, AsPasswordRules, AsSsoProviders };
 
 export default function Page({ search }: PageProps) {
   return (
