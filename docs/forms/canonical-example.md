@@ -31,6 +31,7 @@ could live here instead.
 /// One row of a support desk. `version` is the optimistic-concurrency column:
 /// it is never written as a normal field, only round-tripped through `$cas`.
 @meta.label 'Service Ticket'
+@db.table 'tickets'
 @ui.form.submit.text 'Save'
 export interface ServiceTicket {
     @meta.id
@@ -41,9 +42,9 @@ export interface ServiceTicket {
     @meta.required 'Subject is required'
     subject: string
 
-    /// Rendered by the custom `priority` control registered in `types`.
+    /// Rendered by the control registered as `priority` in `components`.
     @meta.label 'Priority'
-    @ui.type 'priority'
+    @ui.form.component 'priority'
     priority: 'low' | 'normal' | 'high'
 
     @meta.label 'Notes'
@@ -59,8 +60,9 @@ Three things the rest of the page depends on:
 
 - `@db.column.version` makes the form's patch carry `$cas` — see
   [Change tracking](/forms/change-tracking#optimistic-concurrency-cas).
-- `@ui.type 'priority'` is an **open-ended** renderer key: any string you also
-  register in the `types` map. Everything else keeps its default renderer.
+- `@ui.form.component 'priority'` names a control of your own, the one you
+  register under that name in the `components` map. Every other field keeps its
+  default control. (`@ui.type` picks among the [built-in ones](/forms/annotations#ui-type-—-built-in-renderer-override).)
 - `@ui.form.hidden` keeps `id` / `version` in the data but off the screen.
 
 ## 2. The component
@@ -71,7 +73,12 @@ Three things the rest of the page depends on:
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { deepClone } from "@atscript/ui";
-import { ClientError, VersionMismatchError, type Client } from "@atscript/db-client";
+import {
+  ClientError,
+  TransportError,
+  VersionMismatchError,
+  type Client,
+} from "@atscript/db-client";
 import {
   AsForm,
   createAsFormDef,
@@ -88,9 +95,10 @@ const props = defineProps<{
   client: Client<typeof ServiceTicket>;
 }>();
 
-// One custom control, registered under the key `@ui.type 'priority'` names.
-// Everything else keeps its default renderer.
-const types = { ...createDefaultTypes(), priority: TicketPriority };
+// The default control of each field type, and one of our own: the one
+// `@ui.form.component 'priority'` names.
+const types = createDefaultTypes();
+const components = { priority: TicketPriority };
 
 // `def` describes WHAT to render; `formData` is the wrapped container
 // `{ value: domainData }` with every `@meta.default` already applied.
@@ -107,15 +115,19 @@ const notice = ref("");
 
 async function load(): Promise<void> {
   loading.value = true;
+  notice.value = "";
   try {
-    const row = await props.client.one({ id: props.id });
+    const row = await props.client.one(props.id);
     // Fill the SAME container, whenever you like — before or after the form
     // mounts. Replacing `.value` on a CLEAN form re-baselines the change
     // tracker onto the loaded row, so the form is not born
     // dirty against the defaults `createAsFormDef` seeded.
     if (row) formData.value = row;
-  } finally {
-    loading.value = false;
+    else notice.value = "There is no such ticket";
+    loading.value = !row;
+  } catch {
+    // The form stays locked: without the row there is nothing to edit.
+    notice.value = "The ticket could not be loaded";
   }
 }
 watch(() => props.id, load, { immediate: true });
@@ -152,11 +164,12 @@ async function onSubmit(): Promise<void> {
     // The write returns no new version, so re-read the row and fold it in: the
     // next patch then carries the new `$cas`. Without it, the next save would be
     // a 409.
-    const fresh = await props.client.one({ id: props.id });
+    const fresh = await props.client.one(props.id);
     if (fresh) form.rebaseOnto({ value: fresh });
     notice.value = "Saved";
   } catch (e) {
-    await onSubmitFailed(e);
+    // Reading the row again can fail too.
+    await onSubmitFailed(e).catch(showError);
   } finally {
     saving = false;
   }
@@ -168,37 +181,45 @@ async function onSubmitFailed(e: unknown): Promise<void> {
   // nothing they typed is lost and the new baseline carries the new version
   // (the next `getPatch()` lifts `$cas` against it).
   if (e instanceof VersionMismatchError) {
-    const fresh = await props.client.one({ id: props.id });
+    const fresh = await props.client.one(props.id);
     const { conflicts } = asForm.value!.rebaseOnto({ value: fresh }, { conflict: "ours" });
     notice.value = conflicts.length
       ? `Row changed on the server — kept your edits to: ${conflicts.join(", ")}`
       : "Row changed on the server — your edits were merged in";
     return;
   }
-  // 400 validation envelope: `{ message, statusCode, errors: [{ path, message }] }`.
-  // Map it onto the fields; an entry without a path becomes the form banner.
+  showError(e);
+}
+
+function showError(e: unknown): void {
+  // 400: `{ message, statusCode, errors: [{ path, message }] }`. Onto the
+  // fields; an entry without a path becomes the form banner.
+  const mapped: Record<string, string> = {};
   if (e instanceof ClientError) {
-    const mapped: Record<string, string> = {};
     for (const err of e.errors) mapped[err.path || "__form"] = err.message;
-    if (Object.keys(mapped).length === 0) mapped.__form = e.message;
-    serverErrors.value = mapped;
-    return;
   }
-  throw e;
+  // Everything else in the banner, also when nobody answered: the user has to
+  // know that the ticket is not saved.
+  if (Object.keys(mapped).length === 0) {
+    mapped.__form =
+      e instanceof TransportError ? "No answer from the server. Try again." : (e as Error).message;
+  }
+  serverErrors.value = mapped;
 }
 </script>
 
 <template>
   <div class="ticket-editor">
-    <p v-if="loading" class="ticket-loading">Loading…</p>
     <p v-if="notice" class="ticket-notice">{{ notice }}</p>
-    <!-- No `v-if` gate: the form may mount before the row lands. -->
+    <!-- No `v-if` gate: the form may mount before the row lands, and `loading` locks it. -->
     <AsForm
       ref="asForm"
       :def="def"
       :form-data="formData"
       :types="types"
+      :components="components"
       :errors="serverErrors"
+      :loading="loading"
       track-changes
       @submit="onSubmit"
     />
@@ -211,15 +232,21 @@ async function onSubmitFailed(e: unknown): Promise<void> {
 ::: react
 
 ```tsx
-import { ClientError, VersionMismatchError, type Client } from "@atscript/db-client";
+import {
+  ClientError,
+  TransportError,
+  VersionMismatchError,
+  type Client,
+} from "@atscript/db-client";
 import { AsForm, createDefaultTypes, useAsForm, useAsFormDef } from "@atscript/react-form";
 import { useEffect, useRef, useState } from "react";
 import { ServiceTicket } from "../forms/ServiceTicket.as";
 import { TicketPriority } from "./ticket-priority";
 
-// One custom control, registered under the key `@ui.type 'priority'` names.
-// Everything else keeps its default renderer.
-const types = { ...createDefaultTypes(), priority: TicketPriority };
+// The default control of each field type, and one of our own: the one
+// `@ui.form.component 'priority'` names.
+const types = createDefaultTypes();
+const components = { priority: TicketPriority };
 
 interface TicketEditorProps {
   /** Primary key of the row being edited. Give the component `key={id}` too. */
@@ -251,9 +278,15 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
 
   useEffect(() => {
     let current = true;
-    void client.one({ id }).then((found) => {
-      if (current && found) setRow(found);
-    });
+    client.one(id).then(
+      (found) => {
+        if (!current) return;
+        if (found) setRow(found);
+        else setNotice("There is no such ticket");
+      },
+      // The form stays locked: without the row there is nothing to edit.
+      () => current && setNotice("The ticket could not be loaded"),
+    );
     return () => {
       current = false;
     };
@@ -288,11 +321,12 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
       // The write returns no new version, so read the row again and fold it in:
       // the next patch then carries the new `$cas`. Without it, the next save
       // would be a 409.
-      const fresh = await client.one({ id });
+      const fresh = await client.one(id);
       if (fresh) form.rebaseOnto({ value: fresh });
       setNotice("Saved");
     } catch (error) {
-      await saveFailed(error);
+      // Reading the row again can fail too.
+      await saveFailed(error).catch(showError);
     } finally {
       saving.current = false;
     }
@@ -302,7 +336,7 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
     // 409: somebody else wrote the row first. Put the fresh values under the
     // user's unsaved edits, so nothing they typed is lost.
     if (error instanceof VersionMismatchError) {
-      const fresh = await client.one({ id });
+      const fresh = await client.one(id);
       const { conflicts } = form.rebaseOnto({ value: fresh }, { conflict: "ours" });
       setNotice(
         conflicts.length
@@ -311,22 +345,31 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
       );
       return;
     }
+    showError(error);
+  }
+
+  function showError(error: unknown) {
     // 400: `{ message, statusCode, errors: [{ path, message }] }`. Onto the
     // fields; an entry without a path becomes the form banner.
+    const mapped: Record<string, string> = {};
     if (error instanceof ClientError) {
-      const mapped: Record<string, string> = {};
       for (const { path, message } of error.errors) mapped[path || "__form"] = message;
-      if (Object.keys(mapped).length === 0) mapped.__form = error.message;
-      setErrors(mapped);
-      return;
     }
-    throw error;
+    // Everything else in the banner, also when nobody answered: the user has to
+    // know that the ticket is not saved.
+    if (Object.keys(mapped).length === 0) {
+      mapped.__form =
+        error instanceof TransportError
+          ? "No answer from the server. Try again."
+          : (error as Error).message;
+    }
+    setErrors(mapped);
   }
 
   return (
     <div className="ticket-editor">
       {notice && <p className="ticket-notice">{notice}</p>}
-      <AsForm form={form} types={types} />
+      <AsForm form={form} types={types} components={components} />
     </div>
   );
 }
@@ -336,7 +379,7 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
 
 ## 3. The custom control
 
-The component behind `@ui.type 'priority'`. It receives
+The component behind `@ui.form.component 'priority'`. It receives
 the whole resolved field state as props (`TAsComponentProps<T>`), including the
 `options` that `@atscript/ui` already derived from the literal union, so the
 control owns the **look** only, never the option list.
@@ -510,6 +553,13 @@ diverged, and the new baseline carries the fresh version — so the retry lifts
 under `__form`, which renders the form-level banner. The errors auto-dismiss as
 the user edits the offending field — see
 [Validation](/forms/validation#external-errors).
+
+### A save without an answer is an error too
+
+Offline, or with the server down, the client rejects with a `TransportError`:
+nobody knows whether the row was written. The example says so in the banner and
+keeps the edits. The next save settles it: if the first one did get through, it
+is answered as a version mismatch, and the edits are folded onto the stored row.
 
 ## Next steps
 

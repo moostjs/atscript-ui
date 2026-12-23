@@ -3,7 +3,8 @@
 ONE complete edit form wired to a db client: compiled `.as` type →
 `createAsFormDef` → `<AsForm track-changes>` → `getPatch()` PATCH with `$cas`,
 `VersionMismatchError` recovery via `rebaseOnto()`, a 400 validation envelope
-mapped onto fields, and one custom control registered through `types`. Copy this
+mapped onto fields, a save without an answer shown in the banner, and one custom
+control registered through `components`. Copy this
 when asked "wire a form to the db client", "OCC form example", or "show server
 field errors on the fields".
 
@@ -22,6 +23,7 @@ is an assertion there.
 
 ```atscript
 @meta.label 'Service Ticket'
+@db.table 'tickets'
 @ui.form.submit.text 'Save'
 export interface ServiceTicket {
     @meta.id
@@ -32,9 +34,9 @@ export interface ServiceTicket {
     @meta.required 'Subject is required'
     subject: string
 
-    /// Rendered by the custom `priority` control registered in `types`.
+    /// Rendered by the control registered as `priority` in `components`.
     @meta.label 'Priority'
-    @ui.type 'priority'
+    @ui.form.component 'priority'
     priority: 'low' | 'normal' | 'high'
 
     @meta.label 'Notes'
@@ -52,7 +54,12 @@ export interface ServiceTicket {
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { deepClone } from "@atscript/ui";
-import { ClientError, VersionMismatchError, type Client } from "@atscript/db-client";
+import {
+  ClientError,
+  TransportError,
+  VersionMismatchError,
+  type Client,
+} from "@atscript/db-client";
 import {
   AsForm,
   createAsFormDef,
@@ -65,8 +72,9 @@ import TicketPriority from "./TicketPriority.vue";
 // Mount with `:key="id"`: a form for each row.
 const props = defineProps<{ id: number; client: Client<typeof ServiceTicket> }>();
 
-// One custom control; everything else keeps its default renderer.
-const types = { ...createDefaultTypes(), priority: TicketPriority };
+const types = createDefaultTypes();
+// The control `@ui.form.component 'priority'` names.
+const components = { priority: TicketPriority };
 // `formData` is the WRAPPED container `{ value: domainData }`.
 const { def, formData } = createAsFormDef(ServiceTicket, undefined, { mode: "edit" });
 
@@ -79,13 +87,17 @@ const notice = ref("");
 
 async function load(): Promise<void> {
   loading.value = true;
+  notice.value = "";
   try {
-    const row = await props.client.one({ id: props.id });
+    const row = await props.client.one(props.id);
     // Fill the SAME container whenever you like — a CLEAN swap re-baselines
     // the tracker onto the loaded row, no `v-if` gate needed.
     if (row) formData.value = row;
-  } finally {
-    loading.value = false;
+    else notice.value = "There is no such ticket";
+    loading.value = !row;
+  } catch {
+    // The form stays locked: without the row there is nothing to edit.
+    notice.value = "The ticket could not be loaded";
   }
 }
 watch(() => props.id, load, { immediate: true });
@@ -111,11 +123,12 @@ async function onSubmit(): Promise<void> {
     form.rebase(sent);
     // The write returns no new version: re-read and fold in, else the next save
     // is a 409.
-    const fresh = await props.client.one({ id: props.id });
+    const fresh = await props.client.one(props.id);
     if (fresh) form.rebaseOnto({ value: fresh });
     notice.value = "Saved";
   } catch (e) {
-    await onSubmitFailed(e);
+    // Reading the row again can fail too.
+    await onSubmitFailed(e).catch(showError);
   } finally {
     saving = false;
   }
@@ -124,36 +137,45 @@ async function onSubmit(): Promise<void> {
 async function onSubmitFailed(e: unknown): Promise<void> {
   if (e instanceof VersionMismatchError) {
     // Somebody wrote first: reload and fold upstream UNDER the local edits.
-    const fresh = await props.client.one({ id: props.id });
+    const fresh = await props.client.one(props.id);
     const { conflicts } = asForm.value!.rebaseOnto({ value: fresh }, { conflict: "ours" });
     notice.value = conflicts.length
       ? `Row changed on the server — kept your edits to: ${conflicts.join(", ")}`
       : "Row changed on the server — your edits were merged in";
     return;
   }
+  showError(e);
+}
+
+function showError(e: unknown): void {
+  // 400: `{ message, statusCode, errors: [{ path, message }] }`. Onto the
+  // fields; an entry without a path becomes the form banner.
+  const mapped: Record<string, string> = {};
   if (e instanceof ClientError) {
-    // 400 envelope: { message, statusCode, errors: [{ path, message }] }
-    const mapped: Record<string, string> = {};
     for (const err of e.errors) mapped[err.path || "__form"] = err.message;
-    if (Object.keys(mapped).length === 0) mapped.__form = e.message;
-    serverErrors.value = mapped;
-    return;
   }
-  throw e;
+  // Everything else in the banner, also when nobody answered: the user has to
+  // know that the ticket is not saved.
+  if (Object.keys(mapped).length === 0) {
+    mapped.__form =
+      e instanceof TransportError ? "No answer from the server. Try again." : (e as Error).message;
+  }
+  serverErrors.value = mapped;
 }
 </script>
 
 <template>
   <div class="ticket-editor">
-    <p v-if="loading">Loading…</p>
     <p v-if="notice">{{ notice }}</p>
-    <!-- No `v-if` gate: the form may mount before the row lands. -->
+    <!-- No `v-if` gate: the form may mount before the row lands, and `loading` locks it. -->
     <AsForm
       ref="asForm"
       :def="def"
       :form-data="formData"
       :types="types"
+      :components="components"
       :errors="serverErrors"
+      :loading="loading"
       track-changes
       @submit="onSubmit"
     />
@@ -163,8 +185,8 @@ async function onSubmitFailed(e: unknown): Promise<void> {
 
 ## The custom control
 
-`@ui.type` is open-ended: any string you also register in `types`. The control
-receives the resolved field state (`TAsComponentProps<T>`) including the
+`@ui.form.component` names it, `:components` registers it (`@ui.type` takes
+built-in ids only). The control receives the resolved field state (`TAsComponentProps<T>`) including the
 `options` derived from the literal union — it owns the look only.
 
 ```vue
@@ -211,6 +233,7 @@ function pick(next: string): void {
 | 4   | A changed submit sends only the diff plus `$cas: { version }`; the `@db.column.version` column is never sent as a normal field. After the write, `rebase(sent)`, then re-read the row and `rebaseOnto({ value: fresh })`: the form is clean (the next submit sends nothing) and the next `$cas` carries the version the save wrote. In this order: text typed during the save stays an unsaved edit, also when it equals the value from before the save. A submit during a save is ignored; the form is still dirty after it. |
 | 5   | `VersionMismatchError` (409) → reload + `rebaseOnto({ value: fresh }, { conflict: 'ours' })`: local edits survive, `conflicts` lists diverged paths, and the retry lifts the FRESH `$cas` automatically.                                                                                                                                                                                                                                                                                                                      |
 | 6   | `ClientError.errors` is `{ path, message, details? }[]`. Map to `Record<path, message>` for `:errors`; a pathless entry goes under `__form` (the banner). External errors auto-dismiss on edit.                                                                                                                                                                                                                                                                                                                               |
+| 7   | No answer (offline, server down) = `TransportError`, not a `ClientError`: show it (`__form`), never rethrow into nothing. The write may have been stored: keep the edits, the next save is then a version mismatch and rule 5 settles it.                                                                                                                                                                                                                                                                                     |
 
 ## See also
 

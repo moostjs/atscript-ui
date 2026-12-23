@@ -1,5 +1,10 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { ClientError, VersionMismatchError, type Client } from "@atscript/db-client";
+import {
+  ClientError,
+  TransportError,
+  VersionMismatchError,
+  type Client,
+} from "@atscript/db-client";
 import { describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import CanonicalForm from "./fixtures/canonical-form.vue";
@@ -87,7 +92,7 @@ describe("canonical form example", () => {
     const { wrapper } = await mountEditor(row());
 
     expect(subjectInput(wrapper).element.value).toBe("Printer offline");
-    // The custom control registered under `@ui.type 'priority'` — the default
+    // The control of `@ui.form.component 'priority'` — the default
     // select renderer would have produced a <select>, not these buttons.
     const options = wrapper.findAll("button.ticket-priority-option");
     expect(options.map((b) => b.text())).toEqual(["low", "normal", "high"]);
@@ -189,6 +194,29 @@ describe("canonical form example", () => {
 
     expect(update.mock.calls[1]).toEqual(update.mock.calls[0]);
     expect(wrapper.text()).toContain("Saved");
+  });
+
+  it("says it when a save gets no answer, and keeps the edits for the next one", async () => {
+    const { wrapper, update } = await mountEditor(row());
+    update.mockRejectedValueOnce(new TransportError("PATCH", "/api/tickets", "offline"));
+
+    await subjectInput(wrapper).setValue("Printer jammed");
+    await submit(wrapper);
+    expect(wrapper.find(".as-form-error").text()).toContain("No answer from the server");
+
+    await submit(wrapper);
+    expect(update.mock.calls[1]).toEqual(update.mock.calls[0]);
+    expect(wrapper.find(".as-form-error").exists()).toBe(false);
+  });
+
+  it("locks the form when the ticket cannot be loaded", async () => {
+    const { client, one } = makeClient(row());
+    one.mockRejectedValueOnce(new Error("offline"));
+    const wrapper = mount(CanonicalForm, { props: { id: 7, client } });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("could not be loaded");
+    expect(wrapper.find("form").attributes("inert")).toBeDefined();
   });
 
   it("maps a 400 validation envelope onto the offending field", async () => {
