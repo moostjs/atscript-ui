@@ -156,7 +156,7 @@ export function createFormHandle<TFormData, TFormContext>(
       return form.description.value;
     },
     get data() {
-      return plainOf(form.data.value);
+      return plainOf((form.handle.shownData ?? form.data).value) as TFormData;
     },
     get errors() {
       return form.errors.value;
