@@ -139,6 +139,23 @@ describe("a field that picks from options", () => {
     expect(filter()).toEqual(eq("a"));
   });
 
+  it("a pick empties the text and leaves the list, which starts anew when it opens again", async () => {
+    const { state, field, start } = setup(status);
+    start();
+    const listed = () => field.matching(field.rows.value).map(field.rowValueFn);
+    field.openPicker();
+    field.setSearch("blo");
+    field.selected.value = ["b"];
+    await nextTick();
+    expect([field.search.value, listed()]).toEqual(["", ["b"]]);
+    state.setFieldFilter("status", []);
+    await nextTick();
+    expect(listed()).toEqual(["b"]);
+    field.open.value = false;
+    field.openPicker();
+    expect(listed()).toEqual(["a", "b"]);
+  });
+
   it("typing a value that is picked adds no second chip", () => {
     const { state, field, filter } = setup(status);
     state.setFieldFilter("status", eq("a"));
@@ -203,6 +220,38 @@ describe("a field that picks from distinct values", () => {
     answers[0]!(["late"]);
     await settle();
     expect(field.rows.value.map(field.rowValueFn)).toEqual(["new"]);
+  });
+
+  it("asks nothing for a pick, but at the next opening, and after a typed condition", async () => {
+    const { state, field, start, settle } = setup(city);
+    const asked: string[] = [];
+    state.valuePickers.distinctPager = () => async (text) => {
+      asked.push(text);
+      return { data: [], count: 0, page: 1, itemsPerPage: 100, pages: 1 };
+    };
+    const later = async () => {
+      await settle();
+      vi.advanceTimersByTime(1000);
+      await settle();
+      return asked.splice(0);
+    };
+    start();
+    field.openPicker();
+    field.setSearch("b");
+    expect(await later()).toEqual(["b", "b"]);
+    field.selected.value = ["Bonn"];
+    expect(await later()).toEqual([]);
+    field.open.value = false;
+    expect(await later()).toEqual([]);
+    field.openPicker();
+    expect(await later()).toEqual([""]);
+    field.setSearch("!=Bonn");
+    field.commitTyped();
+    expect(await later()).toEqual([""]);
+    // A pick made before the search has gone out.
+    field.setSearch("a");
+    field.selected.value = ["Aachen"];
+    expect(await later()).toEqual(["a"]);
   });
 
   it("a stop drops a search that still waits", async () => {
