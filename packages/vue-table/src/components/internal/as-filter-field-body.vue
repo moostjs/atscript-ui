@@ -9,6 +9,7 @@ import {
   ComboboxContent,
   ComboboxViewport,
 } from "reka-ui";
+import { keepTabInDialog } from "@atscript/ui-core/form";
 import { createFilterField } from "@atscript/ui-core/table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableContext, useTableEnv } from "../../composables/use-table-state";
@@ -30,7 +31,7 @@ const field = createFilterField(() => props.column, state, useTableEnv());
 onScopeDispose(field.start());
 const {
   hasPicker,
-  serverSearch,
+  matching,
   chips,
   search,
   setSearch,
@@ -52,6 +53,10 @@ const {
   count,
   countLabel,
 } = field;
+
+// Searched here, unless the server does it, and not by Reka: its list would keep to the typed text
+// after that became a condition.
+const shown = computed(() => matching(rows.value));
 
 const inputId = useId();
 // Reka's popup is not the list box: it also holds the table's header and the footer.
@@ -82,6 +87,11 @@ function onSearchInput(event: Event) {
   setSearch((event.target as HTMLInputElement).value);
 }
 
+// Reka's input. It resets its text at the start, too, which is no search.
+function onPickerSearch(text: string) {
+  if (text !== search.value) setSearch(text);
+}
+
 function onPickerFocus() {
   openPicker();
   scrollChipsToEnd();
@@ -94,11 +104,24 @@ const dropdownBodyEl = ref<HTMLElement | null>(null);
 function onPickerEnter(event: KeyboardEvent) {
   const highlighted = open.value && dropdownBodyEl.value?.querySelector("[data-highlighted]");
   if (highlighted) return;
-  if (commitTyped()) {
-    event.preventDefault();
-    (event.target as HTMLInputElement).value = "";
-  }
+  if (commitTyped()) event.preventDefault();
 }
+
+function onTab(event: KeyboardEvent) {
+  open.value = false;
+  keepTabInDialog(event);
+}
+
+// The option Reka marks. It keeps the last one when its rows are gone.
+const combobox = ref<{ highlightedElement?: HTMLElement } | null>(null);
+const markedId = ref<string>();
+watch(
+  [open, () => combobox.value?.highlightedElement, shown],
+  ([isOpen, marked]) => {
+    markedId.value = isOpen && marked?.isConnected ? marked.id : undefined;
+  },
+  { flush: "post" },
+);
 
 // F4 on the search input opens the same filter dialog the value-help
 // button does. The button itself is `tabindex="-1"` so Tab moves cleanly
@@ -124,11 +147,12 @@ function onBackspace(event: KeyboardEvent) {
       </div>
       <ComboboxRoot
         v-else-if="hasPicker"
+        ref="combobox"
         v-model="selectedValues"
         v-model:open="open"
         :multiple="true"
         :reset-search-term-on-blur="false"
-        :ignore-filter="serverSearch"
+        :ignore-filter="true"
         as-child
       >
         <ComboboxAnchor as-child>
@@ -148,15 +172,16 @@ function onBackspace(event: KeyboardEvent) {
               </span>
             </div>
 
-            <ComboboxInput as-child>
+            <ComboboxInput as-child :model-value="search" @update:model-value="onPickerSearch">
               <input
                 :id="inputId"
                 class="as-filter-field-search"
                 :aria-controls="open ? listId : undefined"
-                @input="onSearchInput"
+                :aria-activedescendant="markedId"
                 @keydown.enter="onPickerEnter"
                 @keydown.backspace="onBackspace"
                 @keydown.f4="onF4"
+                @keydown.tab="onTab"
                 @focus="onPickerFocus"
               />
             </ComboboxInput>
@@ -181,7 +206,7 @@ function onBackspace(event: KeyboardEvent) {
                 :listbox="{ id: listId, 'aria-label': column.label }"
                 :row-value-fn="rowValueFn"
                 :columns="columns"
-                :rows="rows"
+                :rows="shown"
                 :sorters="[]"
                 :querying="querying"
                 :query-error="queryError"
@@ -247,6 +272,7 @@ function onBackspace(event: KeyboardEvent) {
           @keydown.backspace="onBackspace"
           @keydown.enter.prevent="commitTyped"
           @keydown.f4="onF4"
+          @keydown.tab="onTab"
           @focus="scrollChipsToEnd()"
         />
       </div>

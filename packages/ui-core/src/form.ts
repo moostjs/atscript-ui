@@ -86,6 +86,7 @@ export {
   focusFirstAfter,
   focusNewFocusableAfter,
   focusQuietly,
+  keepTabInDialog,
   ignoreEnterUntilReleased,
   ignoreHeldEnter,
   isQuietFocus,
