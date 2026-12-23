@@ -470,6 +470,18 @@ Structural children you don't want to hand-layout — arrays, unions — are bes
 [delegated straight to `<AsField>`](#delegating-arrays-and-unions-to-asfield),
 which carries their add/remove affordances and variant pickers for free.
 
+`props.field` can change while your component is mounted, for example when the
+form's metadata is read again in another language. Read it in a `computed` or in
+the template: a value taken from it once in `setup` keeps the old texts and
+dictionaries.
+
+```typescript
+const objectDef = computed(() => (props.field as FormObjectFieldDef).objectDef);
+```
+
+`useAsArray(props.field)`, `useAsTuple(props.field)` and `useAsUnion(props)`
+follow the change by themselves.
+
 ### Worked example — a tabbed object shell
 
 Tag an object whose direct children are themselves objects, and render one tab
