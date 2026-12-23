@@ -8,6 +8,7 @@ import {
 } from "@atscript/vue-form";
 import { fieldText, META_LABEL } from "@atscript/ui";
 import {
+  consentRow,
   consentRule,
   parseConsentText,
   toggleConsent,
@@ -21,14 +22,6 @@ const props = defineProps<
     pendingConsents?: AsConsentArrayItem[];
   }
 >();
-
-// Sanitize ids for use in DOM `id` attributes — strip anything outside a
-// safe id charset. Distinct stable ids per checkbox keep `<label :for>`
-// wiring valid (HTML id uniqueness).
-function rowId(itemId: string): string {
-  const safe = itemId.replace(/[^A-Za-z0-9_-]/g, "_");
-  return `${props.inputId}-${safe}`;
-}
 
 const consents = computed<AsConsentArrayItem[]>(() => props.pendingConsents ?? []);
 
@@ -78,29 +71,24 @@ onScopeDispose(group.start());
 // the only error surface.
 const showRequiredErrors = computed(() => !!localError.value);
 
-// Per-item error surface — pinpoints each missing required consent
-// with its own backend-supplied message (the group's rule, one row at a
-// time). Gated by `showRequiredErrors` so messages only appear after the
-// form considers validation active.
-function errorFor(item: AsConsentArrayItem): string | undefined {
-  if (!showRequiredErrors.value) return undefined;
-  const verdict = consentRule([item])(props.model.value);
-  return verdict === true ? undefined : verdict;
-}
-
 // The shell's error row is suppressed, so a row points at its own message instead.
-function describedBy(item: AsConsentArrayItem): string | undefined {
-  if (errorFor(item)) return `${rowId(item.id)}-err`;
-  return props.error ? undefined : props.ariaDescribedBy;
-}
+const rows = computed(() =>
+  consents.value.map((item) => ({
+    item,
+    ...consentRow(item, {
+      value: props.model.value,
+      inputId: props.inputId,
+      showErrors: showRequiredErrors.value,
+      describedBy: props.error ? undefined : props.ariaDescribedBy,
+    }),
+  })),
+);
 
 function onChange(id: string, ev: Event) {
   const current = props.model.value ?? [];
   const next = toggleConsent(current, id, (ev.target as HTMLInputElement).checked);
   if (next !== current) props.model.value = next;
 }
-
-const isChecked = (id: string) => (props.model.value ?? []).includes(id);
 
 // Parse once per consent list change instead of on every render — a
 // keystroke that flips a checkbox shouldn't re-run regex over every
@@ -120,7 +108,7 @@ const consentSegments = computed(() => {
     `:error="undefined"` suppresses the shell's footer error row. The
     backend / submit error string would otherwise render here AND under
     each missing-required item (per-item rendering is the canonical
-    display, see `errorFor`) — that's the duplication we deliberately
+    display, see `rows`) — that's the duplication we deliberately
     avoid. Must override `v-bind="$props".error`; the explicit binding
     wins via `mergeProps` semantics.
 
@@ -144,21 +132,21 @@ const consentSegments = computed(() => {
         @mousedown="group.onMousedown"
         @change="group.onChange"
       >
-        <div v-for="item in consents" :key="item.id" class="as-consent-array-item">
-          <label :for="rowId(item.id)" class="as-consent-array-row">
+        <div v-for="row in rows" :key="row.item.id" class="as-consent-array-item">
+          <label :for="row.inputId" class="as-consent-array-row">
             <input
-              :id="rowId(item.id)"
+              :id="row.inputId"
               type="checkbox"
-              :checked="isChecked(item.id)"
+              :checked="row.checked"
               :name="name"
               :disabled="disabled || readonly"
-              :aria-required="item.required ? 'true' : undefined"
-              :aria-invalid="!!errorFor(item) || undefined"
-              :aria-describedby="describedBy(item)"
-              @change="(e) => onChange(item.id, e)"
+              :aria-required="row.item.required ? 'true' : undefined"
+              :aria-invalid="!!row.error || undefined"
+              :aria-describedby="row.describedBy"
+              @change="(e) => onChange(row.item.id, e)"
             />
-            <span class="as-consent-array-text" :class="{ required: !!item.required }">
-              <template v-for="(seg, segIdx) in consentSegments.get(item.id)" :key="segIdx">
+            <span class="as-consent-array-text" :class="{ required: !!row.item.required }">
+              <template v-for="(seg, segIdx) in consentSegments.get(row.item.id)" :key="segIdx">
                 <a
                   v-if="seg.kind === 'link'"
                   :href="seg.href"
@@ -172,13 +160,8 @@ const consentSegments = computed(() => {
               </template>
             </span>
           </label>
-          <div
-            v-if="errorFor(item)"
-            :id="`${rowId(item.id)}-err`"
-            class="as-error-slot"
-            role="alert"
-          >
-            {{ errorFor(item) }}
+          <div v-if="row.error" :id="row.errorId" class="as-error-slot" role="alert">
+            {{ row.error }}
           </div>
         </div>
       </div>

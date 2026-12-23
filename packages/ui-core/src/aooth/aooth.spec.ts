@@ -1,7 +1,7 @@
 import { getUiTexts } from "@atscript/ui";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
-import { parseConsentText, toggleConsent } from "./consent";
+import { consentRow, parseConsentText, toggleConsent } from "./consent";
 import { createCopyText } from "./copy";
 import { createQrCode } from "./qr-code";
 
@@ -32,6 +32,24 @@ describe("consents", () => {
     expect(toggleConsent(ids, "b", false)).toEqual([]);
     expect(toggleConsent(ids, "b", true)).toBe(ids);
     expect(toggleConsent(ids, "a", false)).toBe(ids);
+  });
+});
+
+describe("consentRow", () => {
+  const terms = { id: "terms & more", text: "", required: "Terms are mandatory" };
+  const group = { value: [], inputId: "in", showErrors: true, describedBy: "hint" };
+
+  it("a missing required consent has its own message, once the group shows errors", () => {
+    const row = { inputId: "in-terms___more", errorId: "in-terms___more-err", checked: false };
+    expect(consentRow(terms, group)).toEqual({
+      ...row,
+      error: "Terms are mandatory",
+      describedBy: "in-terms___more-err",
+    });
+    const quiet = { ...row, error: undefined, describedBy: "hint" };
+    expect(consentRow(terms, { ...group, showErrors: false })).toEqual(quiet);
+    expect(consentRow({ ...terms, required: "" }, group)).toEqual(quiet);
+    expect(consentRow(terms, { ...group, value: [terms.id] })).toEqual({ ...quiet, checked: true });
   });
 });
 

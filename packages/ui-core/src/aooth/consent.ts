@@ -1,3 +1,6 @@
+import { consentRule } from "./rules";
+import type { AsConsentArrayItem } from "./types";
+
 /** A piece of a consent text. */
 export type ConsentSegment =
   | { kind: "text"; value: string }
@@ -40,4 +43,41 @@ export function parseConsentText(text: string): ConsentSegment[] {
 export function toggleConsent(ids: string[], id: string, on: boolean): string[] {
   if (ids.includes(id) === on) return ids;
   return on ? [...ids, id] : ids.filter((v) => v !== id);
+}
+
+export interface ConsentRowOptions {
+  /** The ids that are ticked. */
+  value: readonly string[] | undefined;
+  /** The `inputId` of the field; each checkbox gets an id of its own below it. */
+  inputId: string;
+  /** Whether the group shows its errors: a required consent then says that it is missing. */
+  showErrors: boolean;
+  /** What describes the group as a whole. */
+  describedBy: string | undefined;
+}
+
+/** What the checkbox of one consent shows. */
+export interface ConsentRow {
+  inputId: string;
+  errorId: string;
+  checked: boolean;
+  error: string | undefined;
+  describedBy: string | undefined;
+}
+
+export function consentRow(
+  item: AsConsentArrayItem,
+  { value, inputId, showErrors, describedBy }: ConsentRowOptions,
+): ConsentRow {
+  const rowId = `${inputId}-${item.id.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+  const errorId = `${rowId}-err`;
+  const verdict = showErrors ? consentRule([item])(value) : true;
+  const error = verdict === true ? undefined : verdict;
+  return {
+    inputId: rowId,
+    errorId,
+    checked: !!value?.includes(item.id),
+    error,
+    describedBy: error ? errorId : describedBy,
+  };
 }
