@@ -64,6 +64,9 @@ export function AsPickerPopup(props: AsPickerPopupProps) {
           focusQuietly(inputRef.current);
         }
       }}
+      // `useAsOutsidePress` has closed it for one outside. Radix tells of a press at its click, when
+      // the button in the anchor, a "×", may be gone and would count as outside.
+      onPointerDownOutside={(event) => event.preventDefault()}
       onInteractOutside={(event) => {
         if (isInside(event.target)) event.preventDefault();
       }}
