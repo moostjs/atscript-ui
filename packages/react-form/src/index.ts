@@ -48,6 +48,9 @@ export type {
 // The hooks
 export * from "./hooks";
 
+// `@ui.*.classes` and `@ui.*.styles` for `className` and `style`
+export { classOf, cx, styleOf } from "./class-names";
+
 // From `@atscript/ui`, so that an app needs no dependency on it
 export {
   emptiedValue,
