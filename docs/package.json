@@ -16,6 +16,7 @@
     "@atscript/moost-wf": "workspace:^",
     "@atscript/react-aooth": "workspace:^",
     "@atscript/react-form": "workspace:^",
+    "@atscript/react-table": "workspace:^",
     "@atscript/react-wf": "workspace:^",
     "@atscript/typescript": "catalog:",
     "@atscript/ui": "workspace:^",

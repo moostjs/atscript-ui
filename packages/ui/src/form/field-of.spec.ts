@@ -26,6 +26,20 @@ describe("fieldOf", () => {
     expect(() => fieldOf(def, "other")).toThrow('no field "other"');
   });
 
+  // WHY: `shallowRef(createFormDef(A))` took no def of another form (0.1.239).
+  it("keeps the type in a def that takes the place of any other", () => {
+    let def = createFormDef(SimpleObject);
+    const other = createFormDef(PhantomObject);
+    expectTypeOf(other).toExtend<typeof def>();
+    expectTypeOf(def).toExtend<typeof other>();
+    expectTypeOf(def).toExtend<FormDef>();
+    expectTypeOf<FormDef>().toExtend<typeof def>();
+    expectTypeOf(def.__data).not.toBeAny();
+    expectTypeOf(fieldOf(def, "age")).toEqualTypeOf<FormFieldDef<number>>();
+    def = other;
+    expect(def.fields).toBe(other.fields);
+  });
+
   it("knows the value below an object without a section of its own", () => {
     type Order = { address?: { city: string } };
     const def = createFormDef(SimpleObject) as FormDef<Order>;

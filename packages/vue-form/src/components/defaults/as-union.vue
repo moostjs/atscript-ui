@@ -30,7 +30,9 @@ const components = inject(COMPONENTS_KEY, undefined);
 // (consume-and-clear so descendants don't double-render).
 const unionCtx: TAsUnionContext | undefined = unionField.value
   ? {
-      variants: unionField.value.unionVariants,
+      get variants() {
+        return unionField.value?.unionVariants ?? [];
+      },
       currentIndex: localUnionIndex,
       changeVariant,
     }

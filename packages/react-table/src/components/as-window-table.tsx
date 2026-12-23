@@ -1,0 +1,145 @@
+import { useState, type CSSProperties } from "react";
+import type { ColumnDef } from "@atscript/ui";
+import { DEFAULT_ROW_HEIGHT_PX } from "@atscript/ui-table";
+import { cx } from "../class-names";
+import {
+  useAsTableLayout,
+  useAsTableRows,
+  useAsWindowTable,
+  type AsGrid,
+  type AsRow,
+  type UseAsWindowTableOptions,
+} from "../hooks";
+import { Table, useCellRenderers, type AsTableRenderProps } from "./as-table";
+import {
+  SelectionBanner,
+  TableColumns,
+  TableHead,
+  TableOverlay,
+  TableStatus,
+} from "./internal/table-parts";
+import { TableRow } from "./internal/table-row";
+import { WindowScrollbar } from "./internal/window-scrollbar";
+
+export interface AsWindowTableProps extends UseAsWindowTableOptions, AsTableRenderProps {}
+
+/**
+ * A table of any length without pages: it renders the rows in view and loads them as they are
+ * scrolled to. As tall as its box, or as `rows`, `minRows` and `maxRows` say. Inside
+ * `<AsTableRoot>`.
+ */
+export function AsWindowTable(props: AsWindowTableProps) {
+  const {
+    cells,
+    headers,
+    renderSelectCell,
+    renderSelectHeader,
+    renderError,
+    renderEmpty,
+    renderSelectionBanner,
+    loadingIndicator,
+    headless,
+    className,
+    ...options
+  } = props;
+  const grid = useAsWindowTable(options);
+  return (
+    <div {...grid.outerProps} className={cx("as-table-outer-wrap", className)}>
+      <SelectionBanner scope="loaded" measure={grid.aboveProps} render={renderSelectionBanner} />
+      <div className="as-window-table-scroll-area">
+        <div {...grid.containerProps} className="as-window-table-wrapper">
+          <Table grid={grid} className="as-table as-table-stretch">
+            <TableColumns grid={grid} />
+            {!headless && (
+              <TableHead grid={grid} headers={headers} renderSelectHeader={renderSelectHeader} />
+            )}
+            <Pool
+              grid={grid}
+              cells={cells}
+              renderSelectCell={renderSelectCell}
+              height={options.rowHeight ?? DEFAULT_ROW_HEIGHT_PX}
+            />
+          </Table>
+          <TableStatus grid={grid} renderError={renderError} renderEmpty={renderEmpty} />
+        </div>
+        <WindowScrollbar />
+      </div>
+      <TableOverlay>{loadingIndicator}</TableOverlay>
+    </div>
+  );
+}
+
+/**
+ * On every cell: a finger pans the table sideways, never the page up or down, as an up or down
+ * drag moves the window. Not on the rows, where `touch-action` does nothing.
+ */
+const CELL: CSSProperties = { touchAction: "pan-x" };
+
+interface PoolProps extends Pick<AsTableRenderProps, "cells" | "renderSelectCell"> {
+  grid: AsGrid;
+  height: number;
+}
+
+function Pool({ grid, cells, renderSelectCell, height }: PoolProps) {
+  const { columns, select, withFiller } = useAsTableLayout(grid);
+  const { rows, bodyProps } = useAsTableRows(grid);
+  const renderers = useCellRenderers(grid, cells);
+  const hasSelect = select !== "none";
+  return (
+    <tbody {...bodyProps} className="as-window-row-pool">
+      {rows.map((view) =>
+        view.row ? (
+          <TableRow
+            key={view.slot}
+            grid={grid}
+            view={view as typeof view & { row: AsRow }}
+            renderers={renderers}
+            hasSelect={hasSelect}
+            withFiller={withFiller}
+            renderSelectCell={renderSelectCell}
+            height={height}
+            className="as-window-data-row"
+            cellStyle={CELL}
+          />
+        ) : (
+          <SkeletonRow
+            key={view.slot}
+            columns={columns}
+            height={height}
+            hasSelect={hasSelect}
+            withFiller={withFiller}
+            failed={view.failed ?? false}
+          />
+        ),
+      )}
+    </tbody>
+  );
+}
+
+const SHIMMER_MS = 4200;
+
+interface SkeletonRowProps {
+  columns: ColumnDef[];
+  height: number;
+  hasSelect: boolean;
+  withFiller: boolean;
+  failed: boolean;
+}
+
+/** In place of a row that is loading, or that failed to: then it does not shimmer. */
+function SkeletonRow({ columns, height, hasSelect, withFiller, failed }: SkeletonRowProps) {
+  // The stripes of all rows move together, whenever each came.
+  const [delay] = useState(() => `-${performance.now() % SHIMMER_MS}ms`);
+  return (
+    <tr
+      className={failed ? "as-window-empty-row" : "as-window-skeleton-row"}
+      style={{ height, animationDelay: failed ? undefined : delay }}
+    >
+      {hasSelect && <td className="as-window-skeleton-cell" style={CELL} />}
+      {columns.map((column) => (
+        <td key={column.path} className="as-window-skeleton-cell" style={CELL} />
+      ))}
+      {withFiller && <td className="as-td-filler" style={CELL} />}
+    </tr>
+  );
+}

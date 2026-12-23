@@ -50,8 +50,8 @@ export interface FilterField extends Unit {
   /** Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`); `false` when it is none. */
   commitTyped: () => boolean;
   removeChip: (chip: FilterChip) => void;
-  /** Backspace in the empty input takes the last chip. */
-  removeLast: () => void;
+  /** Backspace in the empty input takes the last chip; with Ctrl or Cmd (`all`) every chip. */
+  removeLast: (all?: boolean) => void;
   clear: () => void;
   openDialog: () => void;
 
@@ -196,9 +196,10 @@ export function createFilterField(
     removeChip(chip) {
       setConditions(conditions().filter((c) => c !== chip.condition));
     },
-    removeLast() {
+    removeLast(all) {
       if (search.value !== "" || chips.value.length === 0) return;
-      setConditions(conditions().filter(isFilled).slice(0, -1));
+      // Bound to an event as it is, the event comes in here: that is no `true`.
+      setConditions(all === true ? [] : conditions().filter(isFilled).slice(0, -1));
     },
     clear() {
       state.removeFieldFilter(column().path);

@@ -57,7 +57,7 @@ const modelT = useAsModelTexts();
 
 // `singularLabel` is pre-resolved upstream by AsField; fall back to "item"
 // when the prop is missing (custom mounts that bypass AsField).
-const singular = props.singularLabel ?? t("UI_ITEM");
+const singular = computed(() => props.singularLabel ?? t("UI_ITEM"));
 
 const defaultOpen = !isOptional;
 
@@ -72,7 +72,7 @@ const collapsibleRef = useTemplateRef<{
 const { composeAction } = useAsOptionalAddFlow({ path: () => props.path });
 
 function fieldFor(idx: number): FormFieldDef {
-  return getItemField(idx, singular);
+  return getItemField(idx, singular.value);
 }
 
 const rowsRef = useTemplateRef<{ $el: Node }[]>("rowsRef");

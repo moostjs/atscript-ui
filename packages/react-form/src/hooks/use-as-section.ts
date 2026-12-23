@@ -9,7 +9,7 @@ export interface UseAsSectionOptions {
   /** `useAsLevel()`; the form's own object (0) is always open. */
   level: number;
   /** Starts open. Default: what the form says (`defaultOpenSections`). */
-  defaultOpen?: boolean;
+  defaultOpen?: boolean | undefined;
 }
 
 export interface UseAsSectionReturn {

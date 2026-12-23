@@ -14,7 +14,7 @@ export type TTableActionInfo = Omit<TDbActionInfo, "processor"> & {
    * reason the server's `disabled` predicate returned (row
    * `$disabledReasons`), or a client-only action's `enabled(row)` string.
    * Built-in surfaces render it greyed with `aria-disabled` and the reason,
-   * and never trigger it; a custom `button` / `menu-item` slot should render
+   * and never trigger it; an app's own button or menu item should render
    * the reason too. Not to be confused with `TDbActionInfo.disabled` — the
    * server predicate's source. Only on the gated copies a surface renders,
    * never on `state.actions.*`.
@@ -25,11 +25,11 @@ export type TTableActionInfo = Omit<TDbActionInfo, "processor"> & {
 /**
  * A row action the APP owns — it has no server counterpart, so the backend
  * never gates it. Either `href` (rendered as a real anchor, mapped through
- * `state.resolveHref`) or `onInvoke` (runs locally, then settles as an
- * `@action` emit with `kind: 'custom'`).
+ * `state.resolveHref`) or `onInvoke` (runs locally, then settles as
+ * every action does, with `kind: 'custom'`).
  */
 export interface LocalRowAction {
-  /** Unique among the row actions; also the `@action` emit's `action.name`. */
+  /** Unique among the row actions; also the `action.name` of its result. */
   name: string;
   label: string;
   icon?: string;

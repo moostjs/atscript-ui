@@ -63,6 +63,26 @@ describe("createUrlQuerySync", () => {
     expect(pagesFn).toHaveBeenCalledTimes(1);
   });
 
+  it("a key of the page itself in the address changes nothing for the table", async () => {
+    const { sync, init, state, urlQuery, pagesFn, apply } = setup("utm=1");
+    sync.start();
+    init();
+    await settle();
+    expect(pagesFn).toHaveBeenCalledTimes(1);
+    pagesFn.mockClear();
+    state.filters.value = { status: [{ type: "eq", value: ["active"] }] };
+    await settle();
+    // The address as the page has it: with its own key, which the table did not write.
+    urlQuery.value = `utm=1&${urlQuery.value}`;
+    await settle();
+    expect(apply).toHaveBeenCalledWith("utm=1&status=active&$snapshot");
+    // Debounced: read as another address, it would be asked for at once, and then again.
+    expect(pagesFn).not.toHaveBeenCalled();
+    urlQuery.value = "utm=1";
+    await settle();
+    expect(state.filters.value).toEqual({});
+  });
+
   it("follows Back and Forward", async () => {
     const { sync, init, state, urlQuery } = setup("status=active&$snapshot");
     sync.start();

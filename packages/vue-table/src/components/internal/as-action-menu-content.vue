@@ -19,11 +19,23 @@ const props = defineProps<{
   hrefFor?: (action: TVueTableActionInfo) => string | undefined;
 }>();
 
-defineEmits<{
+const emit = defineEmits<{
   (e: "select", action: TVueTableActionInfo, event: KeyboardEvent | MouseEvent): void;
   /** Mod/middle-click on a promptText navigate item — confirm → `window.open`. */
   (e: "newtab", action: TVueTableActionInfo): void;
 }>();
+
+/** The menu goes away, so its button has the focus: what the action opens gives it back to that. */
+function focusButton() {
+  const menu = document.activeElement?.closest("[role=menu]");
+  const button = document.getElementById(menu?.getAttribute("aria-labelledby") ?? "");
+  button?.focus({ preventScroll: true });
+}
+
+function onSelect(action: TVueTableActionInfo, event: Event) {
+  focusButton();
+  emit("select", action, event as KeyboardEvent | MouseEvent);
+}
 
 const slots = useSlots();
 const visibleGroups = computed(() => props.groups.filter((g) => g.length > 0));
@@ -40,7 +52,7 @@ const visibleGroups = computed(() => props.groups.filter((g) => g.length > 0));
         :prefix="prefix"
         :default="action === defaultMarker"
         :href="hrefFor?.(action)"
-        @select="$emit('select', action, $event as KeyboardEvent | MouseEvent)"
+        @select="onSelect(action, $event)"
         @newtab="$emit('newtab', action)"
       >
         <template v-if="slots['menu-item']" #default="slotProps">

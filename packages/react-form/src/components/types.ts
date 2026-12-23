@@ -14,9 +14,9 @@ export type { TAsChangeType } from "@atscript/ui-core/form";
 /** Props every custom form component gets. */
 export interface TAsBaseComponentProps {
   /** Whether this component is disabled. */
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /** Whether this component is hidden. */
-  hidden?: boolean;
+  hidden?: boolean | undefined;
 }
 
 /**
@@ -52,80 +52,80 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   /** Runs a form action, as its button does: `onAction` of the form gets it. */
   onAction: (name: string) => void;
   /** The error shown for this field, if any. */
-  error?: string;
+  error?: string | undefined;
   /** Whether the field holds a value: neither `undefined` nor `null`. */
   isSet: boolean;
   /** The field's label, from `@meta.label` or `@ui.form.fn.label`. */
-  label?: string;
+  label?: string | undefined;
   /** From `@meta.description` or `@ui.form.fn.description`. */
-  description?: string;
+  description?: string | undefined;
   /** From `@ui.form.hint` or `@ui.form.fn.hint`. */
-  hint?: string;
+  hint?: string | undefined;
   /** From `@ui.form.placeholder` or `@ui.form.fn.placeholder`. */
-  placeholder?: string;
+  placeholder?: string | undefined;
   /** The class of the prefix icon (`@ui.form.prefix.icon`), the leftmost adornment. Your CSS has to contain it. */
-  prefixIcon?: string;
+  prefixIcon?: string | undefined;
   /** The class of the suffix icon (`@ui.form.suffix.icon`), the rightmost adornment. Your CSS has to contain it. */
-  suffixIcon?: string;
+  suffixIcon?: string | undefined;
   /**
    * For the root element: `@ui.form.classes` / `@ui.form.fn.classes`, the field's place in the
    * grid, and its state (`disabled`, `required`, `error`).
    */
   className: string;
   /** For the root element: `@ui.form.styles` / `@ui.form.fn.styles`. */
-  style?: CSSProperties;
+  style?: CSSProperties | undefined;
   /** Whether the field is optional (`name?: T`), in both optional modes (see `optionalMode`). */
-  optional?: boolean;
+  optional?: boolean | undefined;
   /**
    * Switches an optional field on (its default value) and off (`undefined`). Set when `optional`
    * is true; the default inputs offer it only when `optionalMode` is `"technical"`.
    */
-  onToggleOptional?: (enabled: boolean) => void;
+  onToggleOptional?: ((enabled: boolean) => void) | undefined;
   /**
    * How the form offers this optional field; set when `optional` is true (`"technical"` for an
    * object, array, tuple or union). `"business"`: a plain input, without an unset control and a
    * "Not set" placeholder; `"technical"`: with both.
    */
-  optionalMode?: TOptionalMode;
+  optionalMode?: TOptionalMode | undefined;
   /**
    * What an input writes when the user empties it: `undefined`, `null`, `""` or `false`, by the
    * field's type, its optional mode and whether the form edits a stored record.
    */
   emptiedValue?: unknown;
   /** Whether to mark the field as required: emptied, it would not validate, and it is not read-only. */
-  required?: boolean;
+  required?: boolean | undefined;
   /** Whether the field is read-only. */
-  readonly?: boolean;
+  readonly?: boolean | undefined;
   /** The field's type: `"text"`, `"select"`, `"checkbox"`, … */
   type: string;
   /** From `@ui.form.action`: the action's id and its label. */
-  formAction?: TFormAction;
+  formAction?: TFormAction | undefined;
   /** The field's name, the last segment of its path. */
   name: string;
   /** The field's definition, for what the other props do not say. */
   field: FormFieldDef;
   /** The options of a select, radio or multi-select field. */
-  options?: TFormEntryOptions[];
+  options?: TFormEntryOptions[] | undefined;
   /** From `@expect.maxLength`. */
-  maxLength?: number;
+  maxLength?: number | undefined;
   /** From `@ui.form.autocomplete`. */
-  autocomplete?: string;
+  autocomplete?: string | undefined;
   /** The title of a field that holds others, from `@ui.form.fn.title` / `@meta.label`. */
-  title?: string;
+  title?: string | undefined;
   /** How deep a field that holds others is nested: the form's own object is 0. */
-  level?: number;
+  level?: number | undefined;
   /** Removes this row from its array; set for a row only. */
-  onRemove?: () => void;
+  onRemove?: (() => void) | undefined;
   /** Whether the array may lose a row (`@expect.minLength`). */
-  canRemove?: boolean;
+  canRemove?: boolean | undefined;
   /** The label of the remove button. */
-  removeLabel?: string;
+  removeLabel?: string | undefined;
   /** The row's index in its array, from 0. */
-  arrayIndex?: number;
+  arrayIndex?: number | undefined;
   /** Where the value is in the form's data, dotted; `""` for the form's own object. */
   path: string;
   /** The dictionary a reference field picks from (`@db.rel.FK`, `@ui.valueHelp`). */
-  valueHelp?: ValueHelpInfo;
+  valueHelp?: ValueHelpInfo | undefined;
   /**
    * The value as text, as a read-only field shows it: the option's label, Yes or No, a code with
    * its dictionary text. `const text = useTracked(displayText)` follows a text that arrives later.
@@ -133,7 +133,7 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
    */
   displayText: () => string;
   /** What one row of an array is called (`@ui.form.label.singular`), as in "Add address". */
-  singularLabel?: string;
+  singularLabel?: string | undefined;
   /** The id for the input, which the label points to. */
   inputId: string;
   /** The id for the element with the error or the hint. */
@@ -141,21 +141,21 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   /** The id for the element with the description. */
   descId: string;
   /** The id for the element that says "modified" to a screen reader. */
-  statusId?: string;
+  statusId?: string | undefined;
   /** The input's `aria-describedby`: the ids above of what shows now. */
-  ariaDescribedBy?: string;
+  ariaDescribedBy?: string | undefined;
   /** The currency of an amount (`@db.amount.currency`, or the field its `.ref` names). */
-  currencyCode?: string;
+  currencyCode?: string | undefined;
   /** The unit of a quantity (`@db.unit`, or the field its `.ref` names). */
-  unitCode?: string;
+  unitCode?: string | undefined;
   /** How many decimals the database stores (`@db.column.precision`). */
-  precisionScale?: number;
+  precisionScale?: number | undefined;
   /** What stands before the input: `@ui.form.prefix`, the field its `.ref` names, else the currency's symbol. */
-  prefix?: string;
+  prefix?: string | undefined;
   /** What stands after the input: `@ui.form.suffix`, the field its `.ref` names, else the unit. */
-  suffix?: string;
+  suffix?: string | undefined;
   /** How many decimals the number is written with; `undefined` when nothing declares it. */
-  scale?: number;
+  scale?: number | undefined;
   /**
    * Whether the field declares a currency, a unit, a prefix or a suffix. They may be empty at the
    * moment, when they come from another field: keep their place.
@@ -221,7 +221,7 @@ export interface TAsRefSlotProps {
   /** What the field's list is narrowed to: the binding's filter with the values of the form. */
   scope: ValueHelpScope;
   /** The form's own client factory, when it has one. */
-  clientFactory?: ClientFactory;
+  clientFactory?: ClientFactory | undefined;
   /** Closes the list and puts the value's text back into the input. */
   close: () => void;
   /** Focuses the input without opening the list, for when a dialog closes. */
@@ -230,31 +230,31 @@ export interface TAsRefSlotProps {
 
 /** The props of `<AsCollapsible>`, a section of a form that opens and closes. */
 export interface TAsCollapsibleProps {
-  title?: string;
-  description?: string;
+  title?: string | undefined;
+  description?: string | undefined;
   /** `useAsLevel()`: odd levels look like sections, even ones like cards. 0 is always open. */
   level: number;
   /** Where the section is in the form's data: its key among the open sections. */
   path: string;
   /** Starts open. */
-  defaultOpen?: boolean;
-  optional?: boolean;
+  defaultOpen?: boolean | undefined;
+  optional?: boolean | undefined;
   /** Whether the optional value is set. While it is not, {@link empty} or the "Add …" button shows. */
-  optionalEnabled?: boolean;
+  optionalEnabled?: boolean | undefined;
   /** Sets the value: what the built-in "Add …" button calls. Without it there is no such button. */
-  onAdd?: () => void;
+  onAdd?: (() => void) | undefined;
   /** Disables the "Add …" button. */
-  locked?: boolean;
+  locked?: boolean | undefined;
   /** Shown above the body, or below the empty state. */
-  error?: string;
-  errorId?: string;
-  hidden?: boolean;
-  arrayIndex?: number;
+  error?: string | undefined;
+  errorId?: string | undefined;
+  hidden?: boolean | undefined;
+  arrayIndex?: number | undefined;
   /** Marks the section as changed; its fields mark themselves. */
-  isDirty?: boolean;
-  className?: string;
+  isDirty?: boolean | undefined;
+  className?: string | undefined;
   /** The `<details>` element; `null` while the empty state shows. */
-  ref?: Ref<HTMLDetailsElement>;
+  ref?: Ref<HTMLDetailsElement> | undefined;
   /** Next to the title. */
   titleExtras?: ReactNode;
   badges?: ReactNode;

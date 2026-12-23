@@ -7,7 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "reka-ui";
-import { h, nextTick, onScopeDispose, ref, watch } from "vue";
+import { h, nextTick, onScopeDispose, ref, useId, watch } from "vue";
 import { type PresetAspect, ASPECT_LABELS } from "@atscript/ui-table";
 import { createPresetPicker } from "@atscript/ui-core/table";
 import { useTableContext } from "../composables/use-table-state";
@@ -46,6 +46,7 @@ const {
   aspects: saveAsAspectsMask,
 } = picker.saveAs;
 const saveAsInputRef = ref<HTMLInputElement | null>(null);
+const titleId = useId();
 
 // Reka's MenuContent and the menu's own close-restore both move focus
 // elsewhere (popover container / picker trigger button) right after the
@@ -200,84 +201,99 @@ function toggleAspect(a: PresetAspect, ev: Event) {
       <!-- Inline Save-as popover (replaces menu content while open). -->
       <DropdownMenuContent
         v-else
-        class="as-preset-picker-popover"
+        as-child
         :side-offset="4"
         align="start"
         @escape-key-down="cancelSaveAs"
         @pointer-down-outside="cancelSaveAs"
       >
-        <!-- The popover's vertical-stack layout lives on this inner wrapper
-             so the Tab keydown bubbles through a real DOM element before
-             reaching Reka's RovingFocusGroup on MenuContent — without the
-             intercept, RovingFocusGroup would pin focus on the first menu
-             item. Escape/Enter still bubble so `@escape-key-down` fires. -->
-        <div class="as-preset-picker-popover-inner" @keydown.tab.stop>
-          <h3 class="as-preset-picker-popover-title">{{ t("UI_PRESET_SAVE_AS_TITLE") }}</h3>
-          <!-- Only the form body scrolls. The title, the error note and the
-               Cancel/Save footer stay pinned, so a short viewport (or a long
-               aspect list) can never put the buttons — or the reason a save
-               just failed — out of reach behind a scroll. -->
-          <div class="as-preset-picker-popover-body">
-            <div class="as-preset-picker-popover-field">
-              <label class="as-preset-picker-popover-label" for="as-preset-picker-label">{{
-                t("UI_PRESET_NAME")
-              }}</label>
-              <input
-                id="as-preset-picker-label"
-                ref="saveAsInputRef"
-                v-model="saveAsLabel"
-                class="as-preset-picker-popover-input"
-                type="text"
-                @keydown.enter.prevent="commitSaveAs"
-              />
-            </div>
-            <div class="as-preset-picker-popover-aspects">
-              <span class="as-preset-picker-popover-label">{{ t("UI_PRESET_SAVE_ASPECTS") }}</span>
-              <label
-                v-for="a in state.preset.availableAspects"
-                :key="a"
-                class="as-preset-picker-popover-aspect"
-              >
+        <!-- A form: `role="menu"`, which Reka gives the content, is for entries only. -->
+        <div
+          class="as-preset-picker-popover"
+          role="dialog"
+          :aria-labelledby="titleId"
+          :aria-orientation="undefined"
+        >
+          <!-- The popover's vertical-stack layout lives on this inner wrapper
+               so the Tab keydown bubbles through a real DOM element before
+               reaching Reka's RovingFocusGroup on MenuContent — without the
+               intercept, RovingFocusGroup would pin focus on the first menu
+               item. Escape/Enter still bubble so `@escape-key-down` fires. -->
+          <div class="as-preset-picker-popover-inner" @keydown.tab.stop>
+            <h3 :id="titleId" class="as-preset-picker-popover-title">
+              {{ t("UI_PRESET_SAVE_AS_TITLE") }}
+            </h3>
+            <!-- Only the form body scrolls. The title, the error note and the
+                 Cancel/Save footer stay pinned, so a short viewport (or a long
+                 aspect list) can never put the buttons — or the reason a save
+                 just failed — out of reach behind a scroll. -->
+            <div class="as-preset-picker-popover-body">
+              <div class="as-preset-picker-popover-field">
+                <label class="as-preset-picker-popover-label" for="as-preset-picker-label">{{
+                  t("UI_PRESET_NAME")
+                }}</label>
                 <input
-                  type="checkbox"
-                  :checked="saveAsAspectsMask[a] === true"
-                  @change="(ev: Event) => toggleAspect(a, ev)"
+                  id="as-preset-picker-label"
+                  ref="saveAsInputRef"
+                  v-model="saveAsLabel"
+                  class="as-preset-picker-popover-input"
+                  type="text"
+                  @keydown.enter.prevent="commitSaveAs"
                 />
-                <span
-                  :class="[ASPECT_ICONS[a], 'as-preset-picker-popover-aspect-icon']"
-                  aria-hidden="true"
-                />
-                {{ t(ASPECT_LABELS[a]) }}
-              </label>
+              </div>
+              <div class="as-preset-picker-popover-aspects">
+                <span class="as-preset-picker-popover-label">{{
+                  t("UI_PRESET_SAVE_ASPECTS")
+                }}</span>
+                <label
+                  v-for="a in state.preset.availableAspects"
+                  :key="a"
+                  class="as-preset-picker-popover-aspect"
+                >
+                  <input
+                    type="checkbox"
+                    :checked="saveAsAspectsMask[a] === true"
+                    @change="(ev: Event) => toggleAspect(a, ev)"
+                  />
+                  <span
+                    :class="[ASPECT_ICONS[a], 'as-preset-picker-popover-aspect-icon']"
+                    aria-hidden="true"
+                  />
+                  {{ t(ASPECT_LABELS[a]) }}
+                </label>
+              </div>
+              <p
+                v-if="state.residualFilters.value.length > 0"
+                class="as-preset-picker-popover-note"
+              >
+                {{ t("UI_PRESET_RESIDUAL_NOT_SAVED") }}
+              </p>
+              <template v-if="canPublish">
+                <div class="as-preset-picker-popover-separator" />
+                <label class="as-preset-picker-popover-public">
+                  <input v-model="saveAsPublic" type="checkbox" />
+                  <span
+                    class="i-as-eye-off as-preset-picker-popover-aspect-icon"
+                    aria-hidden="true"
+                  />
+                  {{ t("UI_PRESET_MAKE_PUBLIC") }}
+                </label>
+              </template>
             </div>
-            <p v-if="state.residualFilters.value.length > 0" class="as-preset-picker-popover-note">
-              {{ t("UI_PRESET_RESIDUAL_NOT_SAVED") }}
-            </p>
-            <template v-if="canPublish">
-              <div class="as-preset-picker-popover-separator" />
-              <label class="as-preset-picker-popover-public">
-                <input v-model="saveAsPublic" type="checkbox" />
-                <span
-                  class="i-as-eye-off as-preset-picker-popover-aspect-icon"
-                  aria-hidden="true"
-                />
-                {{ t("UI_PRESET_MAKE_PUBLIC") }}
-              </label>
-            </template>
-          </div>
-          <ErrorNote />
-          <div class="as-preset-picker-popover-footer">
-            <button type="button" class="as-preset-picker-popover-cancel" @click="cancelSaveAs">
-              {{ t("UI_CANCEL") }}
-            </button>
-            <button
-              type="button"
-              class="as-preset-picker-popover-save"
-              :disabled="!saveAsLabel.trim()"
-              @click="commitSaveAs"
-            >
-              {{ t("UI_SAVE") }}
-            </button>
+            <ErrorNote />
+            <div class="as-preset-picker-popover-footer">
+              <button type="button" class="as-preset-picker-popover-cancel" @click="cancelSaveAs">
+                {{ t("UI_CANCEL") }}
+              </button>
+              <button
+                type="button"
+                class="as-preset-picker-popover-save"
+                :disabled="!saveAsLabel.trim()"
+                @click="commitSaveAs"
+              >
+                {{ t("UI_SAVE") }}
+              </button>
+            </div>
           </div>
         </div>
       </DropdownMenuContent>

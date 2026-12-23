@@ -4,9 +4,9 @@ import type { TAsComponentProps } from "../types";
 
 export interface AsActionProps extends TAsComponentProps {
   /** The text before the button: `@ui.form.attr 'text', 'No account yet?'`. */
-  text?: string;
+  text?: string | undefined;
   /** Where the row stands: `@ui.form.attr 'align', 'center'`. Default `"left"`. */
-  align?: "left" | "center" | "right";
+  align?: "left" | "center" | "right" | undefined;
 }
 
 /** A button of the form that is no submit (`ui.action`). */

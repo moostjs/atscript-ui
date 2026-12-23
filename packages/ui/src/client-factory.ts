@@ -17,7 +17,7 @@ import {
  *   given `metaKey` (e.g. the route template of a parametric mount).
  * - `metaStore` — `false` during server rendering, so `/meta` bodies are never
  *   kept in a process-wide store shared by every viewer.
- * - `locale` — the UI locale the client is for (`provideAsLocale` /
+ * - `locale` — the UI locale the client is for (the app's, or that of
  *   `setUiLocale`), sent as `Accept-Language`: `/meta`, its action forms and
  *   error bodies come back in it. Set only when the app has a locale.
  */

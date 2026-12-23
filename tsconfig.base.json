@@ -31,6 +31,8 @@
       "@atscript/react-aooth/*": ["./packages/react-aooth/src/*"],
       "@atscript/react-wf": ["./packages/react-wf/src"],
       "@atscript/react-wf/*": ["./packages/react-wf/src/*"],
+      "@atscript/react-table": ["./packages/react-table/src"],
+      "@atscript/react-table/*": ["./packages/react-table/src/*"],
       "@atscript/ui-table": ["./packages/ui-table/src"],
       "@atscript/ui-table/*": ["./packages/ui-table/src/*"],
       "@atscript/vue-table": ["./packages/vue-table/src"],

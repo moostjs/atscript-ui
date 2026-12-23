@@ -113,6 +113,44 @@ describe("the searchable list of a multi-select", () => {
     expect(changes().slice(1)).toEqual([["update", "fruit", ["cherry", "apple"]]]);
   });
 
+  // WHY: the button that had the focus is gone, and the focus went to the page.
+  it("keeps the focus at a press of its buttons, which is told once", async () => {
+    const onChange = vi.fn();
+    const { container } = await renderForm(
+      PickersForm,
+      { fruit: ["apple", "banana", "cherry"] },
+      { onChange },
+    );
+    const updates = () => onChange.mock.calls.map((call) => call[2]);
+    const shell = field(container, "Fruit");
+    const text = control(container, "Fruit");
+    const pressed = async (name: string) => {
+      const pressing = button(shell, name);
+      pressing.focus();
+      await click(pressing);
+      return document.activeElement;
+    };
+    expect(await pressed("Remove Banana")).toBe(button(shell, "Remove Cherry"));
+    expect(await pressed("Remove Cherry")).toBe(button(shell, "Remove Apple"));
+    expect(updates()).toEqual([["apple", "cherry"], ["apple"]]);
+    expect(await pressed("Clear selection")).toBe(text);
+    expect(list(shell)).toBeNull();
+    text.blur();
+    expect(updates().slice(2)).toEqual([[]]);
+
+    text.focus();
+    await settle();
+    expect(await pressed("Select all")).toBe(text);
+    expect(await pressed("Clear")).toBe(text);
+    expect(await pressed("Select all")).toBe(text);
+    expect(list(shell)).not.toBeNull();
+    press(text, "Escape");
+    await settle();
+    expect(updates()).toHaveLength(3);
+    text.blur();
+    expect(updates().slice(3)).toEqual([["apple", "apricot", "banana", "cherry"]]);
+  });
+
   it("gives the focus back to the input for Escape on a button below the list", async () => {
     const { shell, text } = await fruit(["apple"]);
     text.focus();

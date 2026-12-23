@@ -10,7 +10,9 @@ import {
   focusNewFocusableAfter,
   focusQuietly,
   ignoreEnterUntilReleased,
+  keepTabInDialog,
   isQuietFocus,
+  pressKeepingFocus,
   removeRowKeepingFocus,
 } from "./focus";
 import { createSection } from "./section";
@@ -34,9 +36,16 @@ function listenersOn(...targets: (Document | Window)[]) {
   for (const target of targets) {
     const add = target.addEventListener.bind(target);
     const remove = target.removeEventListener.bind(target);
-    vi.spyOn(target, "addEventListener").mockImplementation(((type: string, fn: never) => {
+    vi.spyOn(target, "addEventListener").mockImplementation(((
+      type: string,
+      fn: never,
+      options?: boolean | AddEventListenerOptions,
+    ) => {
       on.add(fn);
       add(type, fn, true);
+      if (typeof options === "object") {
+        options.signal?.addEventListener("abort", () => target.removeEventListener(type, fn));
+      }
     }) as never);
     vi.spyOn(target, "removeEventListener").mockImplementation(((type: string, fn: never) => {
       on.delete(fn);
@@ -233,15 +242,23 @@ describe("createGroupUse", () => {
     expect(left).toHaveBeenCalledTimes(1);
   });
 
-  it("stopped during a press, it is not left", async () => {
-    const { use, left, a } = group();
+  it("stopped during a press, it is not left, listens no more, and can start again", async () => {
+    const listeners = listenersOn(window);
+    const { use, left, a, outside } = group();
     const stop = use.start();
     a.focus();
     press(a);
     a.blur();
+    expect(listeners.size).toBeGreaterThan(0);
     stop();
+    expect(listeners.size).toBe(0);
     await release(a);
     expect(left).not.toHaveBeenCalled();
+    const stopAgain = use.start();
+    a.focus();
+    outside.focus();
+    expect(left).toHaveBeenCalledTimes(1);
+    stopAgain();
   });
 });
 
@@ -289,6 +306,90 @@ describe("clearKeepingFocus", () => {
       clear();
       other.focus();
     }, field);
+    expect(document.activeElement).toBe(other);
+  });
+});
+
+describe("pressKeepingFocus", () => {
+  function control(count: number) {
+    const el = render(`${"<button class=chip></button>".repeat(count)}<input><button></button>`);
+    const input = el.querySelector("input")!;
+    let quietly: boolean | undefined;
+    input.addEventListener("focus", () => (quietly = isQuietFocus()));
+    const chips = () => el.querySelectorAll<HTMLElement>(".chip");
+    const button = el.querySelector<HTMLButtonElement>("input + button")!;
+    return { input, chips, button, isQuiet: () => quietly };
+  }
+
+  it("to the input, quietly, when the button is gone or disabled", async () => {
+    const { input, button, isQuiet } = control(0);
+    button.focus();
+    await pressKeepingFocus(
+      () => (button.disabled = true),
+      () => input,
+    );
+    expect([document.activeElement, isQuiet()]).toEqual([input, true]);
+    button.disabled = false;
+    button.focus();
+    await pressKeepingFocus(
+      () => button.remove(),
+      () => input,
+    );
+    expect(document.activeElement).toBe(input);
+    // Safari does not focus a button that is clicked.
+    input.blur();
+    await pressKeepingFocus(
+      () => {},
+      () => input,
+    );
+    expect(document.activeElement).toBe(input);
+  });
+
+  // WHY: Safari puts the focus on the popup around a clicked button, and there it stayed.
+  it("from the popup the button is in", async () => {
+    const { input } = control(0);
+    const popup = render("<div tabindex=-1><button></button></div>").querySelector("div")!;
+    popup.focus();
+    await pressKeepingFocus(
+      () => (popup.querySelector("button")!.disabled = true),
+      () => input,
+    );
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("from the button of a chip to the next one, the one before, the input", async () => {
+    const { input, chips } = control(3);
+    const remove = (index: number) => {
+      const pressed = chips()[index]!;
+      pressed.focus();
+      const press = () => pressed.remove();
+      return pressKeepingFocus(press, () => input, { index, buttons: chips });
+    };
+    const [first, , last] = chips();
+    await remove(1);
+    expect(document.activeElement).toBe(last);
+    await remove(1);
+    expect(document.activeElement).toBe(first);
+    await remove(0);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("leaves the focus where it is, or went", async () => {
+    const other = render("<input>").querySelector("input")!;
+    const { input, button } = control(0);
+    button.focus();
+    await pressKeepingFocus(
+      () => {},
+      () => input,
+    );
+    expect(document.activeElement).toBe(button);
+    await pressKeepingFocus(
+      () => {
+        button.remove();
+        other.focus();
+      },
+      () => input,
+    );
     expect(document.activeElement).toBe(other);
   });
 });
@@ -557,5 +658,36 @@ describe("createFieldShell", () => {
       undefined,
       false,
     ]);
+  });
+});
+
+describe("keepTabInDialog", () => {
+  function page(html: string) {
+    document.body.innerHTML = html;
+    const input = (id: string) => document.getElementById(id)!;
+    return (from: string, shiftKey = false) => {
+      input(from).focus();
+      const event = new KeyboardEvent("keydown", { key: "Tab", shiftKey, cancelable: true });
+      input(from).addEventListener("keydown", keepTabInDialog as EventListener, { once: true });
+      input(from).dispatchEvent(event);
+      return [document.activeElement!.id, event.defaultPrevented];
+    };
+  }
+
+  it("goes round at the ends of the dialog, and leaves the rest to the browser", () => {
+    const tab = page(
+      `<button id="before"></button>
+       <div role="dialog"><input id="a"><i tabindex="-1" id="no"></i><input id="b">
+       <button id="c"></button><button id="off" disabled></button></div>`,
+    );
+    expect(tab("a", true)).toEqual(["c", true]);
+    expect(tab("c")).toEqual(["a", true]);
+    expect(tab("a")).toEqual(["a", false]);
+    expect(tab("b", true)).toEqual(["b", false]);
+  });
+
+  it("stays on the only control; without a dialog it does nothing", () => {
+    expect(page(`<div role="alertdialog"><input id="a"></div>`)("a")).toEqual(["a", true]);
+    expect(page(`<input id="a">`)("a")).toEqual(["a", false]);
   });
 });

@@ -4,6 +4,7 @@ Ship `@atscript/vue-*` components into an app that doesn't run UnoCSS — Tailwi
 
 - [When to use](#when-to-use)
 - [Subpaths](#subpaths)
+- [What the files hold](#what-the-files-hold)
 - [Side-effect import](#side-effect-import)
 - [Trade-offs vs UnoCSS path](#trade-offs-vs-unocss-path)
 - [Brand color overrides via CSS custom properties](#brand-color-overrides-via-css-custom-properties)
@@ -26,7 +27,7 @@ The pre-built path ships the default vunor palette baked into the CSS file. You 
 
 ```typescript
 import "@atscript/ui-styles/css"; // alias for /all
-import "@atscript/ui-styles/css/all"; // form + table + wf + common
+import "@atscript/ui-styles/css/all"; // form + table + wf + aooth + common
 import "@atscript/ui-styles/css/form"; // form + common
 import "@atscript/ui-styles/css/table"; // table + common
 import "@atscript/ui-styles/css/wf"; // wf + common
@@ -36,12 +37,24 @@ Sizes (approximate, current `dist/css/`):
 
 | Subpath      | LOC   | Bundles                                                       |
 | ------------ | ----- | ------------------------------------------------------------- |
-| `/css/all`   | ~1600 | all icons, all `as-*` rules, preflights                       |
+| `/css/all`   | ~1600 | classes + icons of all our components, preflights             |
 | `/css/table` | ~1600 | table is the heaviest — virtual scroll, filter pills, dialogs |
 | `/css/form`  | ~440  | form + common                                                 |
 | `/css/wf`    | ~440  | wf + common                                                   |
 
 Cherry-pick the narrowest subpath that matches your usage. A forms-only app should import `/css/form` — saves ~75% over `/css/all`.
+
+## What the files hold
+
+Only the classes our components render. A class that only the app's own markup names is missing and paints nothing:
+
+- `c8-progress`, `c8-progress-fill`, `c8-progress-label`
+- `as-status-badge`
+- `as-page-*`
+- `as-fpill`, `as-fpill-*`
+- vunor classes and UnoCSS utilities (`c8-filled`, `scope-good`, `px-$m`)
+
+These need the UnoCSS setup (`asPresetVunor()` + `allShortcuts`), which compiles what it finds in the app's templates. On the pre-built path write plain CSS for own markup.
 
 ## Side-effect import
 
@@ -68,6 +81,7 @@ Order matters: import the CSS BEFORE component modules so the styles attach to t
 | `iconOverrides`                 | Not available                                                                             | Build-time — pass `iconOverrides`                           |
 | `excludeComponents`             | Not available                                                                             | Build-time — drop unused defaults from safelist             |
 | Adding new icons                | Not via this package (use a separate `<style>` block or your own CSS)                     | Compose `@unocss/preset-icons` under a different prefix     |
+| Own markup (`c8-progress`, …)   | Not included — [What the files hold](#what-the-files-hold)                                | Compiled from the app's templates                           |
 | Adding new shortcuts            | Not via this package (write plain CSS by hand)                                            | `mergeVunorShortcuts(allShortcuts, defineShortcuts({...}))` |
 | Dark mode                       | Auto via media query (vunor emits `:root` + `.dark` rules in the CSS file)                | Same, plus customizable via UnoCSS `dark: 'class'` strategy |
 | Vue 3 + atscript still required | Yes                                                                                       | Yes                                                         |

@@ -1,0 +1,215 @@
+import type { ClientFactory } from "@atscript/ui";
+import type { AsPresetEntryRow } from "@atscript/ui-table";
+import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/react-form";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  AsPresetPicker,
+  AsPresetsAppProvider,
+  AsRefPicker,
+  AsTable,
+  AsTableRoot,
+  createDefaultCellTypes,
+  useTable,
+  type AsTableHandle,
+} from "../index";
+import { CityForm } from "./fixtures/products.as";
+import { button, click, press, render, settle, type } from "./helpers";
+import { server } from "./server";
+
+const types = createDefaultCellTypes();
+
+const preset = (id: string, label: string, over: Partial<AsPresetEntryRow> = {}) =>
+  ({
+    id,
+    type: "preset",
+    app: "demo",
+    tableKey: "products",
+    user: "me",
+    label,
+    data: { label, content: { columns: { columnNames: ["price", "name"] } } },
+    createdAt: 0,
+    updatedAt: 0,
+    ...over,
+  }) as AsPresetEntryRow;
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ canPublish: true, userId: "me", currentUser: "me" })),
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+/** What a dialog or a menu shows once its code is loaded. */
+const found = (selector: string) =>
+  vi.waitFor(() => {
+    const element = document.querySelector<HTMLElement>(selector);
+    if (!element) throw new Error(`There is no ${selector}.`);
+    return element;
+  });
+
+async function tableWithPresets(rows: AsPresetEntryRow[]) {
+  const api = server();
+  let nextId = 0;
+  const presets = {
+    query: vi.fn(async () => rows),
+    insert: vi.fn(async () => ({ insertedId: `n${++nextId}` })),
+    update: vi.fn(async () => ({ matchedCount: 1 })),
+    remove: vi.fn(async () => ({ deletedCount: 1 })),
+    one: vi.fn(async () => null),
+  };
+  const clientFactory = ((url: string, ...rest: []) =>
+    url === "/db/presets" ? presets : api.clientFactory(url, ...rest)) as unknown as ClientFactory;
+  let table!: AsTableHandle;
+  function Page() {
+    const own = useTable({
+      url: api.url,
+      clientFactory,
+      preset: { url: "/db/presets", tableKey: "products" },
+    });
+    table = own;
+    return (
+      <AsTableRoot table={own} types={types}>
+        <AsPresetPicker />
+        <AsTable />
+      </AsTableRoot>
+    );
+  }
+  const view = await render(
+    <AsPresetsAppProvider app="demo">
+      <Page />
+    </AsPresetsAppProvider>,
+  );
+  const trigger = await found(".as-preset-picker-trigger");
+  return { ...view, table, trigger, presets };
+}
+
+const names = (root: ParentNode, selector: string) =>
+  [...root.querySelectorAll(selector)].map((element) => element.textContent);
+
+describe("the presets of a table", () => {
+  it("are applied from the menu, and a change of the table is marked", async () => {
+    const { table, trigger, container } = await tableWithPresets([preset("a", "Prices first")]);
+    await click(trigger);
+    expect(names(document, ".as-preset-picker-item-label")).toEqual(["Standard", "Prices first"]);
+    await click(document.querySelectorAll(".as-preset-picker-item")[1]);
+    expect(table.getState().columnNames).toEqual(["price", "name"]);
+    expect(trigger.textContent).toBe("Prices first");
+    table.set({ columnNames: ["name"] });
+    await settle();
+    expect(container.querySelector(".as-preset-picker-trigger-dirty")).not.toBeNull();
+  });
+
+  it("are saved under a new name: Cancel goes back to the menu, Escape closes all", async () => {
+    const { trigger, presets } = await tableWithPresets([]);
+    const saveAs = async () => {
+      press(document.querySelector("[role=menu]")!, "a");
+      await settle();
+      return (await found(".as-preset-picker-popover-input")) as HTMLInputElement;
+    };
+    await click(trigger);
+    await saveAs();
+    expect(document.querySelector("[role=menu]")).toBeNull();
+    await click(document.querySelector(".as-preset-picker-popover-cancel"));
+    expect(document.querySelector("[role=menu]")).not.toBeNull();
+    press(await saveAs(), "Escape");
+    await settle();
+    expect(document.querySelector(".as-preset-picker-popover, [role=menu]")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    await click(trigger);
+    const input = await saveAs();
+    await type(input, "Mine");
+    press(input, "Enter");
+    await settle();
+    expect(presets.insert).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(presets.insert.mock.calls)).toContain('"label":"Mine"');
+  });
+
+  it("are managed in a dialog that writes with Save alone", async () => {
+    const { trigger, presets } = await tableWithPresets([
+      preset("a", "Mine"),
+      preset("b", "Of Bob", { user: "bob", public: true } as Partial<AsPresetEntryRow>),
+    ]);
+    const open = async () => {
+      await click(trigger);
+      await click(
+        [...document.querySelectorAll("[role=menuitem]")].find((item) =>
+          item.textContent?.includes("Manage"),
+        ),
+      );
+      return found("[role=dialog]");
+    };
+    let dialog = await open();
+    expect(names(dialog, ".as-preset-dialog-row-label")).toEqual(["Standard", "Mine", "Of Bob"]);
+    const label = dialog.querySelector(".as-preset-dialog-row-label-text-editable")!;
+    label.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    await settle();
+    const rename = dialog.querySelector<HTMLInputElement>(".as-preset-dialog-row-rename")!;
+    expect(document.activeElement).toBe(rename);
+    await type(rename, "Better");
+    press(rename, "Escape");
+    await settle();
+    // Escape ended the renaming, not the dialog.
+    expect(names(dialog, ".as-preset-dialog-row-label")[1]).toBe("Better");
+    expect(presets.update).not.toHaveBeenCalled();
+    await click(button(dialog, "Cancel"));
+    await vi.waitFor(() => expect(document.querySelector("[role=dialog]")).toBeNull());
+
+    dialog = await open();
+    expect(names(dialog, ".as-preset-dialog-row-label")[1]).toBe("Mine");
+    expect(button(dialog, "Save").disabled).toBe(true);
+    await click(dialog.querySelector(".as-preset-dialog-row-delete"));
+    await click(button(dialog, "Save"));
+    expect(presets.remove).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("[role=dialog]")).toBeNull();
+  });
+});
+
+describe("AsRefPicker", () => {
+  it("opens the dictionary as a table, from the button and from the end of the list", async () => {
+    const api = server();
+    const { def, formData } = createAsFormDef(CityForm);
+    def.fields.find((field) => field.path === "product")!.valueHelpInfo = {
+      url: api.url,
+      targetField: "id",
+      columns: ["name", "price"],
+    };
+    const query = vi.fn(async () => [{ id: "p1", name: "Product 1" }]);
+    const clientFactory = ((url: string) => ({
+      ...(api.clientFactory(url) as object),
+      query,
+    })) as unknown as ClientFactory;
+    const { container } = await render(
+      <AsForm
+        def={def}
+        formData={formData}
+        types={{ ...createDefaultTypes(), ref: AsRefPicker }}
+        clientFactory={clientFactory}
+      />,
+    );
+    const browse = container.querySelector<HTMLElement>(".as-ref-picker-browse")!;
+    browse.focus();
+    await click(browse);
+    let dialog = await found(".as-value-help-dialog-content");
+    expect(names(dialog, "th .as-th-label")).toEqual(["Name", "Price"]);
+    expect(dialog.querySelector(".as-value-help-dialog-title")!.textContent).toBe("Product");
+    await click(dialog.querySelector(".as-value-help-dialog-close"));
+    expect(document.activeElement).toBe(browse);
+
+    const input = container.querySelector<HTMLInputElement>(".as-ref-input")!;
+    input.focus();
+    await settle();
+    await type(input, "Prod");
+    await click(container.querySelector(".as-ref-picker-see-all"));
+    dialog = await found(".as-value-help-dialog-content");
+    expect(dialog.querySelector<HTMLInputElement>(".as-filter-value-help-search")!.value).toBe(
+      "Prod",
+    );
+    await click(dialog.querySelector(".as-value-help-dialog-close"));
+    expect(document.activeElement).toBe(input);
+    expect(container.querySelector(".as-ref-content")).toBeNull();
+  });
+});

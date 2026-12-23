@@ -17,6 +17,7 @@ import {
   createWindowRows,
   createWindowViewport,
   doubleClickRow,
+  isStrayClick,
   hasCellBindings,
   type WindowMetrics,
 } from "@atscript/ui-core/table";
@@ -174,11 +175,13 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onRowClick(row: Row, event: MouseEvent, absIdx: number) {
+  if (isStrayClick(event)) return;
   emit("row-click", row, event);
   clickRow(state, row, absIdx, props);
 }
 
 function onRowDblClick(row: Row, event: MouseEvent, absIdx: number) {
+  if (isStrayClick(event)) return;
   emit("row-dblclick", row, event);
   doubleClickRow(state, absIdx, event);
 }

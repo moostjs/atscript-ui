@@ -1,5 +1,5 @@
 import type { FieldScope, FormHandle, MaybeFormHandle } from "@atscript/ui-core/form";
-import { computed, inject, provide } from "vue";
+import { computed, getCurrentInstance, inject, provide } from "vue";
 import {
   CHANGE_HANDLER_KEY,
   FORM_CONTEXT_KEY,
@@ -12,6 +12,7 @@ import {
   ROOT_DATA_KEY,
   UNION_CONTEXT_KEY,
 } from "./internal-keys";
+import type { FormFieldDef } from "@atscript/ui";
 import type { TAsUnionContext } from "../components/types";
 import { useAsTexts } from "./use-as-locale";
 import { useAsModelTexts } from "./use-as-model-texts";
@@ -52,6 +53,15 @@ export function useFormContext(componentName: string): { form: FormHandle; scope
     throw new Error(`${componentName} must be used inside an AsForm component (missing root data)`);
   }
   return { form: form as FormHandle, scope: useFieldScope() };
+}
+
+/**
+ * `field` as the component gets it now, when it is the component's own `field` prop: that is another
+ * object once the form's type was read again.
+ */
+export function followField<F extends FormFieldDef>(field: F): () => F {
+  const props = getCurrentInstance()?.props;
+  return props?.field === field ? () => props.field as F : () => field;
 }
 
 /**

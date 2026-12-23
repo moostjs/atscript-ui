@@ -49,7 +49,6 @@ import {
   type BrowserContext,
   type Page,
 } from "../fixtures";
-import { APP } from "../global-setup";
 
 import {
   authFileFor,
@@ -989,7 +988,6 @@ test.describe("Section 19 — workflows", () => {
     test("19.12 UI — admin logs out, viewer signs in (SPA); /users shows the viewer's /meta columns", async ({
       browser,
     }) => {
-      test.skip(APP === "react", "The React demo has no tables yet");
       const ctx = await browser.newContext({ storageState: authFileFor("admin") });
       try {
         const page = await ctx.newPage();

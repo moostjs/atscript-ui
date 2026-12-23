@@ -1,6 +1,14 @@
 import type { FormFieldDef, FormTupleFieldDef } from "@atscript/ui";
 import { getFieldMeta, META_LABEL } from "@atscript/ui";
-import { computed, watch, type ComputedRef, type Unit } from "../reactivity";
+import {
+  computed,
+  toValue,
+  watch,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type Unit,
+} from "../reactivity";
+import { createList } from "../units";
 import type { FieldScope, FormHandle } from "./context";
 import { createFieldAccess, isLocked } from "./field-access";
 
@@ -13,11 +21,19 @@ export interface UseAsTupleReturn {
   fillMissing: () => void;
 }
 
-/** A tuple field's state; started, a required one has its missing positions filled. */
+const isLabeled = (item: FormFieldDef) => getFieldMeta(item.prop, META_LABEL) !== undefined;
+
+// A position with `@meta.label` shows it as its bold label (no `#N` suffix). For one without, the
+// type name (`number`, capitalized to `Number` by `formatIndexedLabelParts`) is its `name`, so
+// AsField has a base label to show beside the muted `#N` suffix passed via `:array-index`.
+const positionField = (item: FormFieldDef, i: number): FormFieldDef =>
+  Object.assign({}, item, { path: String(i), name: isLabeled(item) ? "" : item.type });
+
+/** A tuple field's state; started, it follows its field, and a required one has its missing positions filled. */
 export interface TupleField extends UseAsTupleReturn, Unit {}
 
 /**
- * The tuple `field` whose items are at `scope`. Fixed-length, position-typed; started, it
+ * The tuple `source` whose items are at `scope`. Fixed-length, position-typed; started, it
  * fills missing positions unless optional. A locked tuple — disabled or read-only, its own or a
  * parent's (as an array) — is neither filled nor cleared: `clear` / `fillMissing` do nothing;
  * a required one is filled when its lock lifts.
@@ -25,29 +41,18 @@ export interface TupleField extends UseAsTupleReturn, Unit {}
 export function createTupleField(
   form: FormHandle,
   scope: FieldScope,
-  field: FormTupleFieldDef,
+  source: MaybeRefOrGetter<FormTupleFieldDef>,
 ): TupleField {
   const { path: pathPrefix } = scope;
   const { getByPath, setByPath, emptyValueOf } = createFieldAccess(form, scope);
   const locked = isLocked(scope);
 
-  const isOptional = field.prop.optional ?? false;
+  const itemsOf = () => toValue(source).itemFields;
+  const isOptional = toValue(source).prop.optional ?? false;
 
-  // Tuple positions are fixed — build itemFields and labeled flags in one pass.
-  // When the position carries `@meta.label`, AsField picks it up and renders
-  // it as the bold label (no `#N` suffix). When it does NOT, we fall back to
-  // the type name (`number` → capitalized by `formatIndexedLabelParts` to
-  // `Number`) as the `name` so AsField still has a base label to render
-  // alongside the muted `#N` suffix passed via `:array-index`.
-  const itemFields: FormFieldDef[] = [];
-  const positionLabeled: boolean[] = [];
-  for (let i = 0; i < field.itemFields.length; i++) {
-    const itemField = field.itemFields[i];
-    const labeled = getFieldMeta(itemField.prop, META_LABEL) !== undefined;
-    const fallbackName = labeled ? "" : itemField.type;
-    itemFields.push({ ...itemField, path: String(i), name: fallbackName });
-    positionLabeled.push(labeled);
-  }
+  const positions = createList(() => itemsOf().map(positionField));
+  const { items: itemFields } = positions;
+  const positionLabeled = itemsOf().map(isLabeled);
 
   const isEmpty = computed(() => {
     const v = getByPath(pathPrefix.value);
@@ -61,7 +66,7 @@ export function createTupleField(
     const tail = getByPath(pathPrefix.value) as unknown[];
     if (tail.length >= itemFields.length) return;
     for (let i = tail.length; i < itemFields.length; i++) {
-      tail.push(emptyValueOf(field.itemFields[i].prop));
+      tail.push(emptyValueOf(itemsOf()[i]!.prop));
     }
     form.change("array-add", pathPrefix.value, tail);
   }
@@ -73,9 +78,14 @@ export function createTupleField(
   }
 
   function start() {
-    if (isOptional) return () => {};
+    const unfollow = positions.start();
+    if (isOptional) return unfollow;
     fillMissing();
-    return watch(locked, () => fillMissing());
+    const stop = watch(locked, () => fillMissing());
+    return () => {
+      unfollow();
+      stop();
+    };
   }
 
   return {

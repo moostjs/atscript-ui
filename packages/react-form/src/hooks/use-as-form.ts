@@ -11,6 +11,7 @@ import {
 import {
   createAsFormDef,
   createForm,
+  isSameForm,
   type AsNestedSectionsStore,
   type TAsChangeType,
   type TAsFormError,
@@ -22,25 +23,36 @@ import { FormContext, useFormContext } from "./context";
 import { coreOf, createFormHandle, type AsFormHandle, type AsFormState } from "./form-handle";
 import { refuseFrozen, useSaysWhenNew } from "./dev-checks";
 import { useAsUnitTexts } from "./use-as-locale";
+import type { OrUndefined } from "../or-undefined";
 import { useLatest } from "./use-latest";
 import { useLive, useTracked } from "./use-tracked";
 
 /** `createAsFormDef`'s result for a type: the form's definition, and its data in a container. */
 export type AsFormDefOf<T extends TAtscriptAnnotatedType> = ReturnType<typeof createAsFormDef<T>>;
 
-export interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
+export interface UseAsFormDefOptions<TValue> extends OrUndefined<CreateFormDefOptions> {
   /**
    * The data to edit, such as a record from the server. The form gets a copy. When other data
    * comes later, it replaces what the form holds. Left out: the defaults of a new form.
    */
   value?: TValue;
   /** What `@ui.form.fn.value` reads as its context while the defaults of a new form are made. */
-  context?: Record<string, unknown>;
+  context?: Record<string, unknown> | undefined;
+  /**
+   * What the data belongs to, for a type that is read again, in another language for example: with
+   * the same key as before, and the same name and fields of the type, another `type` keeps the
+   * data, with what the user typed. Left out, another `type` always starts with new data.
+   *
+   * Name the source and the record in it, such as `"https://a.example/orders/1"`: two servers can
+   * each have a "Login" with the same fields, and a password is for one of them.
+   */
+  dataKey?: string | number | undefined;
 }
 
 /**
  * The definition of a form and its data, made once for the component from a compiled `.as` type,
- * and again when `type` is another one. `def` and `formData` go into `useAsForm` or `<AsForm>`.
+ * and again when `type` is another one: then the data is new, too, unless `dataKey` says it is
+ * that of the last type. `def` and `formData` go into `useAsForm` or `<AsForm>`.
  *
  * ```tsx
  * const { def, formData } = useAsFormDef(OrderForm, { value: order, mode: "edit" });
@@ -51,11 +63,16 @@ export function useAsFormDef<T extends TAtscriptAnnotatedType>(
   type: T,
   options: UseAsFormDefOptions<AsFormDefOf<T>["formData"]["value"]> = {},
 ): AsFormDefOf<T> {
-  const { value } = options;
+  const { value, dataKey } = options;
   const [held, setHeld] = useState(() => makeFormDef(type, options));
   let made = held;
   if (held.type !== type) {
     made = makeFormDef(type, options);
+    const isKept = dataKey !== undefined && dataKey === held.dataKey;
+    if (isKept && type.id && isSameForm(held.form.def, made.form.def)) {
+      const { formData } = held.form;
+      made = { ...held, type, form: { def: made.form.def, formData } };
+    }
     setHeld(made);
   }
   const { form, load } = made;
@@ -67,7 +84,7 @@ function makeFormDef<T extends TAtscriptAnnotatedType>(
   type: T,
   options: UseAsFormDefOptions<AsFormDefOf<T>["formData"]["value"]>,
 ) {
-  const { value: initial, context, ...defOptions } = options;
+  const { value: initial, context, dataKey, ...defOptions } = options;
   const form = createAsFormDef(type, context, defOptions);
   let loaded = initial;
   function load(next: typeof initial) {
@@ -77,7 +94,7 @@ function makeFormDef<T extends TAtscriptAnnotatedType>(
     if (next !== undefined) form.formData.value = deepClone(next);
   }
   if (initial !== undefined) form.formData.value = deepClone(initial);
-  return { type, form, load };
+  return { type, dataKey, form, load };
 }
 
 export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
@@ -92,46 +109,48 @@ export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
   /** An object of your own for the form's rules and functions (`context` in `@ui.form.fn.*`). */
   formContext?: TFormContext;
   /** When fields show their errors before the first submit. Default `"on-change"`. */
-  firstValidation?: TFormState["firstValidation"];
+  firstValidation?: TFormState["firstValidation"] | undefined;
   /**
    * Errors by path, such as a server's answer; `__form` for the form's own. Each hides when its
    * field is edited. A new object shows them again.
    */
-  errors?: Record<string, string | undefined>;
+  errors?: Record<string, string | undefined> | undefined;
   /** How the form's pickers reach their dictionaries. Default: the app-wide factory. Read once. */
-  clientFactory?: ClientFactory;
+  clientFactory?: ClientFactory | undefined;
   /** Whether sections start open, also those that appear later. Ignored with `sections`. */
-  defaultOpenSections?: boolean;
+  defaultOpenSections?: boolean | undefined;
   /** The open sections, for a page with its own "Expand all": `createAsNestedSectionsStore()`. Read once. */
-  sections?: AsNestedSectionsStore;
+  sections?: AsNestedSectionsStore | undefined;
   /**
    * How optional inputs are offered: `"business"`, a plain input, or `"technical"`, with "Not
    * set" and an unset button. Default: `setDefaultOptionalMode`, else `"business"`. A field's
    * `@ui.form.optionalMode` wins. Read when a field mounts.
    */
-  optionalMode?: TOptionalMode;
+  optionalMode?: TOptionalMode | undefined;
   /** Locks the form, while a request runs for example: no input, no submit, and an overlay. */
-  loading?: boolean;
+  loading?: boolean | undefined;
   /** Tracks what differs from the loaded data: `isDirty`, `changes`, `getPatch`, `revert`. Read once. */
-  trackChanges?: boolean;
+  trackChanges?: boolean | undefined;
   /** The data is valid. It comes normalized (`@normalize.*`), as the server will check it. */
-  onSubmit?: (data: TAsFormValue<TFormData>) => void;
+  onSubmit?: ((data: TAsFormValue<TFormData>) => void) | undefined;
   /** A submit was refused. */
-  onError?: (errors: TAsFormError[]) => void;
+  onError?: ((errors: TAsFormError[]) => void) | undefined;
   /** An action button was pressed (`@ui.form.action`). The data is not validated. */
-  onAction?: (name: string, data: TAsFormValue<TFormData>) => void;
+  onAction?: ((name: string, data: TAsFormValue<TFormData>) => void) | undefined;
   /** An action was run that the form's type does not declare. */
-  onUnsupportedAction?: (name: string, data: TAsFormValue<TFormData>) => void;
+  onUnsupportedAction?: ((name: string, data: TAsFormValue<TFormData>) => void) | undefined;
   /**
    * The user finished a change: left an edited input, added or removed a row, switched a variant.
    * It is told after the fact: the form keeps its own data, so ignoring it undoes nothing.
    */
-  onChange?: (
-    type: TAsChangeType,
-    path: string,
-    value: unknown,
-    formData: TAsFormValue<TFormData>,
-  ) => void;
+  onChange?:
+    | ((
+        type: TAsChangeType,
+        path: string,
+        value: unknown,
+        formData: TAsFormValue<TFormData>,
+      ) => void)
+    | undefined;
 }
 
 /**

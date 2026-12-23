@@ -30,7 +30,7 @@ exports[`what else the placeholder shows > no error: only the placeholder, as be
     </div>
     <div class="as-default-field as-multi-select-field as-grid-item">
       <div class="as-field-header-row">
-        <div class="as-field-header-content"><span id="as-field-v-4" class="as-field-label">Roles</span>
+        <div class="as-field-header-content"><label for="as-field-v-4" class="as-field-label">Roles</label>
         </div>
       </div>
       <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>

@@ -43,6 +43,11 @@ export function dbAnnotationsPlugin(): TAtscriptPlugin {
                 nodeType: ["prop"],
               }),
             },
+            unit: new AnnotationSpec({
+              description: "Unit of measure.",
+              nodeType: ["prop"],
+              argument: { name: "unit", type: "string" },
+            }),
             column: {
               version: new AnnotationSpec({
                 description: "Optimistic-concurrency version column.",

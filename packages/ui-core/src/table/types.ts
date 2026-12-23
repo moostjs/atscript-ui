@@ -132,8 +132,8 @@ export interface ResolvedRowActions {
 /**
  * A query selection as an action target — "every row matching the query":
  * its filter / search / index, minus the excluded rows (their identifiers,
- * built from `identifierFields`). `<AsTableActions>` passes it as its slot's
- * `target`.
+ * built from `identifierFields`). `<AsTableActions>` hands it to an app's
+ * own controls as `target`.
  */
 export type ActionSelectionTarget = SelectionQuery & { exclude: Record<string, unknown>[] };
 
@@ -163,7 +163,7 @@ export interface ActionTriggerOpts {
    * again.
    */
   target?: ActionSelectionTarget;
-  /** The originating event, handed to the `@action` emit. */
+  /** The originating event, handed on with the result of the action. */
   event?: KeyboardEvent | MouseEvent;
   /**
    * Open the action's link (`state.actions.href`) in a new tab once its
@@ -301,7 +301,7 @@ export interface NavKeyOptions {
   selectOn?: SelectOn;
 }
 
-/** Pending request to emit `main-action`, written by handleNavKey and click handlers. */
+/** Pending request to run the main action, written by handleNavKey and click handlers. */
 export interface MainActionRequest {
   row: Record<string, unknown>;
   absIndex: number;
@@ -950,9 +950,8 @@ export interface ReactiveTableState extends TableStateMethods {
   clearSelection: () => void;
   /**
    * The symbolic "every row matching the query" selection, or `null` while
-   * the selection is the explicit `selectedRows` (bound by
-   * `v-model:query-selection` on `<AsTableRoot>`). While set, `selectedRows`
-   * is empty, row toggles edit `excluded`, `isPkSelected` is "not excluded"
+   * the selection is the explicit `selectedRows`. A model of
+   * `<AsTableRoot>`. While set, `selectedRows` is empty, row toggles edit `excluded`, `isPkSelected` is "not excluded"
    * and `selectedCount` is `total − excluded.length`. Dropped (with a
    * `selection-reset` `{ reason: "scope" }`) as soon as the filter, search
    * or index changes — sorting, columns, paging and scrolling keep it. A
@@ -1039,7 +1038,7 @@ export interface ReactiveTableState extends TableStateMethods {
    * edits `excluded`.
    */
   toggleRow: (row: Record<string, unknown>, index: number, mode: SelectionMode) => void;
-  /** Ask the rendering component to emit `main-action` for the active row. */
+  /** Ask for the main action of the active row, as Enter and a double click do. */
   requestMainAction: (event: KeyboardEvent | MouseEvent) => void;
   /** Translate a keyboard event into the appropriate downstream mutations. */
   handleNavKey: (event: KeyboardEvent, opts?: NavKeyOptions) => void;
@@ -1193,7 +1192,7 @@ export interface ReactiveTableState extends TableStateMethods {
   /**
    * Re-order already-loaded rows so a sorter on a client-owned column takes
    * effect: the page is sorted by the FULL sorter list, which leaves the
-   * server's own ordering intact and slots the local sorter in at its real
+   * server's own ordering intact and puts the local sorter in at its real
    * priority. Page-local by definition — it can only order what is loaded —
    * and a no-op (returns the input reference) without a local sorter, in
    * window mode, or when the rows arrive pre-sorted.

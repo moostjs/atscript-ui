@@ -46,6 +46,21 @@ describe("AsMultiSelect", () => {
     expect(wrapper.find(".as-multi-select-root").exists()).toBe(true);
   });
 
+  // WHY: the label and the input had one id, so the input had no name for a screen reader.
+  it.each(["LiteralUnionMultiselect", "TagsForm"] as const)(
+    "the label names the input (%s)",
+    async (form) => {
+      const forms = await import("./fixtures/multiselect-forms.as");
+      const { wrapper } = mountForm(forms[form]);
+      const field = wrapper.find(".as-multi-select-field");
+      const input = field.find(".as-multi-select-input").element;
+      const label = field.find<HTMLLabelElement>("label.as-field-label").element;
+      expect(input.id).toBeTruthy();
+      expect(label.htmlFor).toBe(input.id);
+      expect(field.findAll(`[id="${input.id}"]`)).toHaveLength(1);
+    },
+  );
+
   it("plain string[] without options does NOT render as multiselect", async () => {
     const { PlainStringArray } = await import("./fixtures/multiselect-forms.as");
     const def = createFormDef(PlainStringArray);
@@ -56,6 +71,23 @@ describe("AsMultiSelect", () => {
     expect(wrapper.find(".as-multi-select-root").exists()).toBe(false);
     // Falls through to AsArray's add button.
     expect(wrapper.find(".as-array-add-btn").exists()).toBe(true);
+  });
+
+  it("Tab with the list open stays in the dialog around the field", async () => {
+    const { LiteralUnionMultiselect } = await import("./fixtures/multiselect-forms.as");
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    document.body.append(dialog);
+    const { wrapper } = mountForm(LiteralUnionMultiselect, { attachTo: dialog });
+    const input = wrapper.find<HTMLInputElement>(".as-multi-select-input");
+    input.element.focus();
+    await flushPromises();
+    expect(input.attributes("aria-expanded")).toBe("true");
+    await input.trigger("keydown", { key: "Tab", shiftKey: true });
+    const last = [...dialog.querySelectorAll<HTMLElement>("button")].at(-1);
+    expect(document.activeElement).toBe(last);
+    wrapper.unmount();
+    dialog.remove();
   });
 
   it("writing to the model surfaces chips inside the anchor", async () => {
@@ -98,6 +130,55 @@ describe("AsMultiSelect", () => {
     input.focus();
     await flushPromises();
     expect(document.querySelector(".as-multi-select-viewport")).not.toBeNull();
+    wrapper.unmount();
+  });
+
+  // WHY: the button that had the focus is gone, and the focus went to the page.
+  it("a press of its buttons keeps the focus in it, and is told once", async () => {
+    const { LiteralUnionMultiselect } = await import("./fixtures/multiselect-forms.as");
+    const { wrapper, formData } = mountForm(LiteralUnionMultiselect, {
+      initialValue: { tags: ["a", "b", "c"] },
+      attachTo: document.body,
+    });
+    const updates = () => (wrapper.emitted("change") ?? []).map(([type, , value]) => [type, value]);
+    const input = wrapper.find<HTMLInputElement>(".as-multi-select-input").element;
+    const press = async (button: HTMLElement) => {
+      button.focus();
+      button.click();
+      await flushPromises();
+      return document.activeElement;
+    };
+    const chipButtons = () =>
+      wrapper.findAll<HTMLElement>(".as-multi-select-chip-remove").map((button) => button.element);
+    const isOpen = () => document.querySelector(".as-multi-select-viewport") !== null;
+
+    const [first, second, third] = chipButtons();
+    expect(await press(second!)).toBe(third);
+    expect(await press(third!)).toBe(first);
+    expect(updates()).toEqual([
+      ["update", ["a", "c"]],
+      ["update", ["a"]],
+    ]);
+    expect(await press(wrapper.find<HTMLElement>(".as-multi-select-clear").element)).toBe(input);
+    expect(isOpen()).toBe(false);
+    input.blur();
+    expect(updates().slice(2)).toEqual([["update", []]]);
+
+    input.focus();
+    await flushPromises();
+    const [selectAll, clear] = document.querySelectorAll<HTMLButtonElement>(
+      ".as-multi-select-footer-action",
+    );
+    expect(await press(selectAll!)).toBe(input);
+    expect(await press(clear!)).toBe(input);
+    expect(await press(selectAll!)).toBe(input);
+    expect([isOpen(), updates().length]).toEqual([true, 3]);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await flushPromises();
+    expect([isOpen(), updates().length]).toEqual([false, 3]);
+    input.blur();
+    expect(updates().slice(3)).toEqual([["update", ["a", "b", "c"]]]);
+    expect(formData.value.tags).toEqual(["a", "b", "c"]);
     wrapper.unmount();
   });
 

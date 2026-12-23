@@ -7,7 +7,6 @@ import {
   type UseWfFormOptions,
   type UseWfFormReturn,
 } from "../hooks";
-import type { OrUndefined } from "../or-undefined";
 import { AsWfRoot, type WfFormSource } from "./as-wf-root";
 import { AsWfFinish, type AsWfFinishProps } from "./defaults/as-wf-finish";
 
@@ -16,24 +15,22 @@ export interface AsWfErrorState extends Pick<UseWfFormReturn, "retry" | "restart
   error: WfFormError;
 }
 
-interface AsWfFormViewProps extends OrUndefined<
-  Pick<
-    AsFormProps,
-    | "types"
-    | "components"
-    | "firstValidation"
-    | "clientFactory"
-    | "hideRootTitle"
-    | "defaultOpenSections"
-    | "hideSubmit"
-    | "renderHeader"
-    | "renderBefore"
-    | "renderAfter"
-    | "renderError"
-    | "renderSubmit"
-    | "renderFooter"
-    | "renderLoading"
-  >
+interface AsWfFormViewProps extends Pick<
+  AsFormProps,
+  | "types"
+  | "components"
+  | "firstValidation"
+  | "clientFactory"
+  | "hideRootTitle"
+  | "defaultOpenSections"
+  | "hideSubmit"
+  | "renderHeader"
+  | "renderBefore"
+  | "renderAfter"
+  | "renderError"
+  | "renderSubmit"
+  | "renderFooter"
+  | "renderLoading"
 > {
   /** The user submitted a step; its data goes out after this. */
   onSubmit?: ((data: unknown) => void) | undefined;

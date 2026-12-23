@@ -10,6 +10,13 @@ export function classesOn(classes: Readonly<Record<string, boolean>>): string {
   return cx(...Object.entries(classes).map(([name, on]) => on && name));
 }
 
+/** A class in any of the forms an annotation or a hook gives one, for `className`: a text, an object with the names that are on, or a list of these. */
+export function classOf(value: unknown): string {
+  if (!value || typeof value !== "object") return typeof value === "string" ? value : "";
+  if (Array.isArray(value)) return cx(...value.map(classOf));
+  return classesOn(value as Record<string, boolean>);
+}
+
 /** `@ui.form.styles` as React takes it: from CSS text, an object with CSS or script names, or a list of both. */
 export function styleOf(styles: unknown): CSSProperties | undefined {
   if (!styles) return undefined;

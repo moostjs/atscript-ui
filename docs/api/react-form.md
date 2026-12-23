@@ -239,6 +239,8 @@ interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
   value?: TValue;
   /** What `@ui.form.fn.value` reads as its context while the defaults are made. */
   context?: Record<string, unknown>;
+  /** What the data belongs to: with the same key, a type that is read again keeps it. */
+  dataKey?: string | number;
   // of CreateFormDefOptions:
   mode?: "create" | "edit";
   versionColumn?: string;
@@ -246,7 +248,8 @@ interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
 }
 ```
 
-The definition of a form and its data, `{ def, formData }`, made once for the component. `value` is compared by its content. See [What stays the same](/guide/react-renders) and, for `mode`, [Emptied inputs](/forms/validation#emptied-inputs).
+The definition of a form and its data, `{ def, formData }`, made once for the component. `value` is compared by its content. `dataKey` is for a type that is read again, such as in
+[another language](/guide/i18n#texts-in-your-model); name the source and the record in it. See [What stays the same](/guide/react-renders) and, for `mode`, [Emptied inputs](/forms/validation#emptied-inputs).
 
 `createAsFormDef(type, context?, options?)` does the same outside of a component, each time it is called.
 
@@ -345,7 +348,7 @@ function useAsFormState<R>(select: (state: AsFormState) => R, form?: AsFormHandl
 
 interface AsFormState<TFormData, TFormContext> {
   def: FormDef;
-  /** Another number after each reset: a `key` for what has to start over. */
+  /** Another number after each reset, and for another form: a `key` for what has to start over. */
   mountKey: number;
   title: string | undefined;
   description: string | undefined;

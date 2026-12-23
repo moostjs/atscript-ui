@@ -43,9 +43,11 @@ test("Tab goes through the buttons below a multi-select and out, which closes it
 test("Escape on a button below the list gives the focus back to the input", async ({ page }) => {
   const { shell, input, list } = await open(page, "error-dismissal", "Roles");
   await shell.getByRole("button", { name: "Select all" }).focus();
-  // Pressed, it is disabled, and nothing has the focus.
+  // Pressed, it is disabled, and the input has the focus again.
   await page.keyboard.press("Enter");
   await expect(shell.getByRole("option", { selected: true })).toHaveCount(3);
+  await expect(input).toBeFocused();
+  await shell.getByRole("button", { name: "Clear", exact: true }).focus();
   await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
   await expect(input).toBeFocused();

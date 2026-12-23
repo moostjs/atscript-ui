@@ -116,6 +116,7 @@ declare global {
     "db.default.uuid": boolean
     "db.default.increment": boolean
     "db.onUpdate.now": boolean
+    "db.unit": string
     "db.column.version": boolean
     "db.column.precision": { precision: number, scale: number }
     "db.rel.from": boolean

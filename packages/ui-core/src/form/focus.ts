@@ -213,6 +213,38 @@ export function removeRowKeepingFocus(
 }
 
 /**
+ * Runs `press`, what a button of a control with an input and chips does. When the button is gone or
+ * disabled by it, and nothing else took focus, the focus goes to the input, without opening its
+ * list. With `chip`, the one the press removes: to the button of the next chip, else of the one
+ * before, else to the input.
+ */
+export async function pressKeepingFocus(
+  press: () => void,
+  input: () => MaybeElement,
+  chip?: { index: number; buttons: () => ArrayLike<HTMLElement> | undefined },
+): Promise<void> {
+  const root = (input()?.getRootNode() ?? document) as Document | ShadowRoot;
+  const pressed = root.activeElement as HTMLElement | null;
+  press();
+  await nextTick();
+  const now = input();
+  // A just-disabled element stays active until the next frame (Chromium). Safari gives a clicked
+  // button no focus: what is around it has it, such as the popup, which Tab does not stop at.
+  const isLeft =
+    root.activeElement === pressed && (pressed?.matches(":disabled") || pressed?.tabIndex === -1);
+  if (!now || !(isLeft || focusFree(now))) return;
+  const buttons = chip?.buttons() ?? [];
+  const near = chip ? [buttons[chip.index], buttons[chip.index - 1]] : [];
+  ignoreEnterUntilReleased();
+  quietly(() => {
+    [...near, now].some((el) => {
+      el?.focus();
+      return !!el && root.activeElement === el;
+    });
+  });
+}
+
+/**
  * For the `keydown` of a button that adds or removes: a held Enter presses it once. Its repeats
  * would press the button the focus moved to.
  */
@@ -246,6 +278,32 @@ export function ignoreEnterUntilReleased(): void {
     options,
   );
   window.addEventListener("keyup", (event) => isPress(event) && over.abort(), options);
+}
+
+const TAB_STOPS =
+  "a[href], area[href], button, input, select, textarea, summary, iframe, [contenteditable], [tabindex]";
+
+/**
+ * For Tab in an input with an open popup. The dialog or popover around it (`role="dialog"`) keeps
+ * the Tab key inside, but not while a popup within has the say, as that of a combobox of Radix or
+ * Reka has. So this does it: from the last control to the first one, and with Shift from the first to
+ * the last. Otherwise, or with no dialog around, the browser moves the focus. Close the popup, too.
+ */
+export function keepTabInDialog(event: KeyboardEvent): void {
+  if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
+  const from = event.target as HTMLElement;
+  const dialog = from.closest("[role=dialog], [role=alertdialog]");
+  if (!dialog) return;
+  const stops = [...dialog.querySelectorAll<HTMLElement>(TAB_STOPS)].filter(
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(":disabled, input[type=hidden]") &&
+      (el.checkVisibility?.({ visibilityProperty: true }) ?? true),
+  );
+  const [edge, to] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
+  if (from !== edge) return;
+  event.preventDefault();
+  to?.focus();
 }
 
 let quiet = false;

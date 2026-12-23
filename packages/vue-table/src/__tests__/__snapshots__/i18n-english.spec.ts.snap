@@ -11,7 +11,7 @@ exports[`built-in English texts are unchanged > filter bar chips: residual filte
            order — Tab moves cleanly between filter fields, F4 on the input
            opens this dialog. Button stays click-target for mouse users. --><button type="button" class="as-filter-field-f4" tabindex="-1" aria-label="Open filter dialog (F4)" title="Open filter dialog (F4)"><span class="i-as-value-help" aria-hidden="true"></span></button></div></div>
 <div class="as-filter-field"><label for="v-1" class="as-filter-field-label">Flag</label>
-  <div class="as-filter-field-body"><div dir="ltr" class="as-filter-field-input"><div class="as-filter-field-chips"><span class="as-filter-field-chip">Yes <span class="as-filter-field-chip-remove" role="button" tabindex="-1" aria-label="Remove Yes"><span class="i-as-close" aria-hidden="true"></span></span></span></div><input aria-disabled="false" type="text" aria-expanded="false" aria-controls="reka-combobox-content-v-2" aria-autocomplete="list" role="combobox" autocomplete="off" id="v-1" class="as-filter-field-search" value=""></div>
+  <div class="as-filter-field-body"><div dir="ltr" class="as-filter-field-input"><div class="as-filter-field-chips"><span class="as-filter-field-chip">Yes <span class="as-filter-field-chip-remove" role="button" tabindex="-1" aria-label="Remove Yes"><span class="i-as-close" aria-hidden="true"></span></span></span></div><input aria-disabled="false" type="text" aria-expanded="false" aria-autocomplete="list" role="combobox" autocomplete="off" id="v-1" class="as-filter-field-search" value=""></div>
     <!---->
     <!--v-if-->
     <!-- \`tabindex="-1"\`: don't compete with the field's own input for tab
@@ -107,7 +107,7 @@ exports[`built-in English texts are unchanged > filter conditions and inputs 8`]
 `;
 
 exports[`built-in English texts are unchanged > sorters, orderable list, select cell 1`] = `
-"<div dir="ltr" class="as-orderable-list-box"><div aria-disabled="false" type="text" class="as-orderable-list-toolbar" value=""><div class="as-orderable-list-search-wrap"><span class="as-orderable-list-search-icon i-as-search" aria-hidden="true"></span><input type="text" class="as-orderable-list-search" placeholder="Search..."></div>
+"<div dir="ltr" class="as-orderable-list-box"><div class="as-orderable-list-toolbar"><div class="as-orderable-list-search-wrap"><span class="as-orderable-list-search-icon i-as-search" aria-hidden="true"></span><input aria-disabled="false" type="text" class="as-orderable-list-search" placeholder="Search..." value=""></div>
     <div class="as-orderable-list-toolbar-actions"><button type="button" class="as-orderable-list-toolbar-btn">Select all</button><button type="button" class="as-orderable-list-toolbar-btn">None</button></div></div>
   <div class="as-orderable-list-items" role="listbox" tabindex="0" aria-orientation="vertical" aria-multiselectable="true" data-orientation="vertical"><div class="as-orderable-list-item group" data-reka-collection-item="" id="reka-listbox-item-v-0" role="option" tabindex="-1" aria-selected="true" disabled="" data-disabled="" data-state="checked"><!-- drop indicator -->
       <!--v-if-->
@@ -125,7 +125,7 @@ exports[`built-in English texts are unchanged > sorters, orderable list, select 
 `;
 
 exports[`built-in English texts are unchanged > sorters, orderable list, select cell 2`] = `
-"<div dir="ltr" class="as-orderable-list-box"><div aria-disabled="false" type="text" class="as-orderable-list-toolbar" value=""><div class="as-orderable-list-search-wrap"><span class="as-orderable-list-search-icon i-as-search" aria-hidden="true"></span><input type="text" class="as-orderable-list-search" placeholder="Search..."></div>
+"<div dir="ltr" class="as-orderable-list-box"><div class="as-orderable-list-toolbar"><div class="as-orderable-list-search-wrap"><span class="as-orderable-list-search-icon i-as-search" aria-hidden="true"></span><input aria-disabled="false" type="text" class="as-orderable-list-search" placeholder="Search..." value=""></div>
     <div class="as-orderable-list-toolbar-actions"><button type="button" class="as-orderable-list-toolbar-btn">Select all</button><button type="button" class="as-orderable-list-toolbar-btn">None</button></div></div>
   <div class="as-orderable-list-items" role="listbox" tabindex="0" aria-orientation="vertical" aria-multiselectable="true" data-orientation="vertical"><div class="as-orderable-list-item group" data-reka-collection-item="" id="reka-listbox-item-v-0" role="option" tabindex="-1" aria-selected="true" data-state="checked"><!-- drop indicator -->
       <!--v-if-->

@@ -1,7 +1,5 @@
 import {
   computed,
-  reactive,
-  ref,
   shallowRef,
   type ComputedRef,
   type Ref,
@@ -39,9 +37,15 @@ export interface ConfigDraft extends Unit {
 }
 
 export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
-  const columns = shallowRef<string[]>([]);
-  const filters = shallowRef<string[]>([]);
-  const sorters = shallowRef<SortControl[]>([]);
+  const columnsNow = () => [...state.columnNames.value];
+  const filtersNow = () => [...state.filterFields.value];
+  const sortersNow = () =>
+    state.sorters.value.map(({ field, direction }) => ({ field, direction }));
+  // Made for a dialog that is open already: whoever reads it before the start finds the copies.
+  const isOpen = state.configDialogOpen.value;
+  const columns = shallowRef(isOpen ? columnsNow() : []);
+  const filters = shallowRef(isOpen ? filtersNow() : []);
+  const sorters = shallowRef(isOpen ? sortersNow() : []);
   const filterableColumns = computed(() => state.allColumns.value.filter(isColumnFilterable));
 
   const summary = computed<ConfigSummary>(() => {
@@ -73,9 +77,9 @@ export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
   const seed = createSeedOnOpen(
     () => state.configDialogOpen.value,
     () => {
-      columns.value = [...state.columnNames.value];
-      filters.value = [...state.filterFields.value];
-      sorters.value = state.sorters.value.map(({ field, direction }) => ({ field, direction }));
+      columns.value = columnsNow();
+      filters.value = filtersNow();
+      sorters.value = sortersNow();
     },
   );
   const cancel = () => {
@@ -103,7 +107,7 @@ export function createConfigDraft(state: ReactiveTableState): ConfigDraft {
 }
 
 export interface SorterListOptions {
-  /** The user's sorters, read at the creation and written at each change. */
+  /** The user's sorters, written at each change. The list follows it. */
   model: Ref<SortControl[]>;
   /** The app's sorters: shown first and locked, never written to `model`. */
   forceSorters: () => readonly SortControl[] | undefined;
@@ -112,7 +116,7 @@ export interface SorterListOptions {
 /** The sorters of a table to edit: which fields, in which order and direction. */
 export interface SorterList {
   /** The fields, the app's first. */
-  selected: Ref<string[]>;
+  selected: ComputedRef<string[]>;
   setSelected: (fields: string[]) => void;
   /** Fields the user cannot change. */
   forced: ComputedRef<string[] | undefined>;
@@ -125,31 +129,39 @@ export interface SorterList {
 
 export function createSorterList({ model, forceSorters }: SorterListOptions): SorterList {
   const own = forceSorters() ?? [];
-  const locked = new Set(own.map((s) => s.field));
-  const selected = ref([...new Set([...own, ...model.value].map((s) => s.field))]);
-  const directions = reactive(
-    new Map([...model.value, ...own].map((s) => [s.field, s.direction] as const)),
-  );
-  const directionOf = (field: string) => directions.get(field) ?? "asc";
-
-  function commit() {
-    model.value = selected.value
-      .filter((field) => !locked.has(field))
-      .map((field) => ({ field, direction: directionOf(field) }));
-  }
+  const locked = new Map(own.map((s) => [s.field, s.direction]));
+  /** The order the user made, with the app's fields in it: `model` does not have those. */
+  const arranged = shallowRef<string[]>([]);
+  const isOwn = (field: string) => !locked.has(field);
+  const selected = computed(() => {
+    const fields = [...new Set(model.value.map((s) => s.field).filter(isOwn))];
+    // Written from elsewhere, such as emptied, the model has other fields than the arrangement.
+    return arraysEqual(arranged.value.filter(isOwn), fields) && arranged.value.length > 0
+      ? arranged.value
+      : [...locked.keys(), ...fields];
+  });
+  /** Of the fields taken out: chosen again, they are sorted as before. */
+  const last = new Map<string, "asc" | "desc">();
+  const directionOf = (field: string) =>
+    locked.get(field) ??
+    model.value.find((s) => s.field === field)?.direction ??
+    last.get(field) ??
+    "asc";
   return {
     selected,
     setSelected(fields) {
-      selected.value = fields;
-      commit();
+      for (const { field, direction } of model.value) last.set(field, direction);
+      const next = fields.filter(isOwn).map((field) => ({ field, direction: directionOf(field) }));
+      arranged.value = fields;
+      model.value = next;
     },
     forced: computed(() => forceSorters()?.map((s) => s.field)),
     isForced: (field) => locked.has(field),
     directionOf,
     setDirection(field, direction) {
-      if (locked.has(field) || directions.get(field) === direction) return;
-      directions.set(field, direction);
-      commit();
+      if (locked.has(field) || directionOf(field) === direction) return;
+      last.set(field, direction);
+      model.value = model.value.map((s) => (s.field === field ? { field, direction } : s));
     },
     priorityOf(field) {
       const at = selected.value.indexOf(field);

@@ -3,10 +3,25 @@ import {
   leadingKey,
   mergeUrlQueryRecord,
   stateToUrlQueryRecord,
+  tableUrlPart,
   urlQueryRecordToString,
   urlQueryStringToRecord,
 } from "./url-query-record";
 import { stateToUrlQueryString } from "./url-query";
+
+it("tableUrlPart leaves out what is the page's own", () => {
+  const isField = (path: string) => path === "status";
+  const part = (url: string) => tableUrlPart(url, isField);
+  expect(part("utm=1&status=a&debug&$sort=-id&$snapshot&$other=1")).toBe(
+    "status=a&$sort=-id&$snapshot",
+  );
+  // Read as filters, and reported when they are of no field.
+  expect(part("ghost>5&status!='x'&(status=a^ghost=b)")).toBe(
+    "ghost>5&status!='x'&(status=a^ghost=b)",
+  );
+  expect(part("%24sort=id&utm=1")).toBe("%24sort=id");
+  expect(part("utm=1")).toBe("");
+});
 
 describe("urlQueryStringToRecord / urlQueryRecordToString", () => {
   it("round-trips a table string through a record", () => {
@@ -20,6 +35,17 @@ describe("urlQueryStringToRecord / urlQueryRecordToString", () => {
       $snapshot: null,
     });
     expect(urlQueryRecordToString(record)).toBe(url);
+  });
+
+  it("reads keys without a value the same from a host that writes them with `=`", () => {
+    const url = "status!='x'&$sort=-name&$snapshot";
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(urlQueryStringToRecord(url))) {
+      params.set(key, String(value ?? ""));
+    }
+    expect(urlQueryRecordToString(Object.fromEntries(params))).toBe(url);
+    // A column's empty value is one.
+    expect(urlQueryRecordToString({ name: "" })).toBe("name=");
   });
 
   it("namespaces keys with the prefix and reads only its own back", () => {

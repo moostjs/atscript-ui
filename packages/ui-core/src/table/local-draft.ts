@@ -101,7 +101,7 @@ export function createLocalDraft(opts: UseLocalDraftOptions): UseLocalDraftRetur
       return parsed as PresetDraft;
     } catch (err) {
       // eslint-disable-next-line no-console
-      console.warn("[vue-table] useLocalDraft: corrupted localStorage entry, ignoring", err);
+      console.warn("[atscript-ui] useLocalDraft: corrupted localStorage entry, ignoring", err);
       return null;
     }
   }
@@ -112,7 +112,7 @@ export function createLocalDraft(opts: UseLocalDraftOptions): UseLocalDraftRetur
       storage.setItem(storageKey(), JSON.stringify(draft));
     } catch (err) {
       // eslint-disable-next-line no-console
-      console.warn("[vue-table] useLocalDraft: localStorage write failed", err);
+      console.warn("[atscript-ui] useLocalDraft: localStorage write failed", err);
     }
   }
 

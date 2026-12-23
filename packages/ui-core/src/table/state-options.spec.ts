@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
+import type { FieldFilters } from "@atscript/ui-table";
+import { shallowRef } from "vue";
 import {
   createMockClient,
   createMockMeta,
@@ -29,6 +31,27 @@ describe("table options", () => {
     await flushPromises();
     const query = mock.pagesFn.mock.calls[0][0];
     expect(query.filter).toBeTruthy();
+  });
+
+  it("starts with the filters, the search text and the page of its models", async () => {
+    const mock = createMockClient({ meta: createMockMeta(["name"]), data: [], count: 100 });
+    const model = {
+      filters: shallowRef<FieldFilters>({ name: [{ type: "eq", value: ["alice"] }] }),
+      searchTerm: shallowRef("ann"),
+      pagination: shallowRef({ page: 3, itemsPerPage: 10 }),
+    };
+    const state = setup({ client: mock.client, limit: 25, model });
+    await flushPromises();
+    expect(mock.pagesFn).toHaveBeenCalledTimes(1);
+    const [query, page, size] = mock.pagesFn.mock.calls[0]!;
+    expect([page, size]).toEqual([3, 10]);
+    expect(JSON.stringify(query)).toContain("alice");
+    expect(query.controls.$search).toBe("ann");
+    // A new filter starts at the first page, in the model too.
+    state.setFieldFilter("name", [{ type: "eq", value: ["bob"] }]);
+    await flushPromises();
+    expect(model.filters.value.name).toEqual([{ type: "eq", value: ["bob"] }]);
+    expect(model.pagination.value).toEqual({ page: 1, itemsPerPage: 10 });
   });
 
   it("forceSorters prepended", async () => {

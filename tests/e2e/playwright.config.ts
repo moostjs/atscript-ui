@@ -11,15 +11,6 @@ import { APP, WORKERS } from "./global-setup";
 
 const E2E_ROOT = dirname(fileURLToPath(import.meta.url));
 
-/**
- * What runs against the React demo: the suites of the form and workflow pages, the same files as
- * for Vue, and those of what only React has. It has no tables.
- */
-const REACT_SPECS = [
-  /(i-form-change-tracking|k-workflows|n-form-errors|o-aooth-components|o-measurements-and-dates|p-custom-components|q-dynamic-form|r-arrays|s-optional-fields|t-tuples|u-unions-demo|v-grid-layout|w-nested-collapsible|x-nested-optionals|y-dates|z-adornments|react-only)\/.*\.spec\.ts$/,
-  /b-value-help-forms\/section-5-value-help-forms\.spec\.ts$/,
-];
-
 export default defineConfig({
   testDir: E2E_ROOT,
   // Smoke specs only for Phase 1. Phase-2 batches add their own `testMatch`s.
@@ -69,7 +60,8 @@ export default defineConfig({
       // (e.g. `a-cells/`, `b-filtering/`). Phase-2 batch agents drop their
       // specs into a new dir matching this regex; no config edit required.
       name: "tests",
-      testMatch: APP === "react" ? REACT_SPECS : /(smoke|[a-z]-[a-z][a-z-]*)\/.*\.spec\.ts$/,
+      testMatch: /(smoke|[a-z]-[a-z][a-z-]*)\/.*\.spec\.ts$/,
+      // The same files for both demos, but for what only the React packages have.
       testIgnore: APP === "react" ? [] : /\/react-only\//,
       dependencies: ["setup"],
       use: {

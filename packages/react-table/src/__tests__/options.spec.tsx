@@ -1,0 +1,339 @@
+import { memo, StrictMode, useEffect, useState, type ComponentPropsWithoutRef } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  AsFilters,
+  AsTable,
+  AsTableRoot,
+  createDefaultCellTypes,
+  useAsTable,
+  useAsTableHeader,
+  useTable,
+  useTableSearch,
+  useTableState,
+  useTableUrlQuery,
+  type AsGrid,
+  type AsHeaderCellView,
+  type AsRow,
+  type AsTableHandle,
+  type AsTableRootProps,
+  type UseTableOptions,
+} from "../index";
+import { click, input, press, render, settle } from "./helpers";
+import { products, server } from "./server";
+
+afterEach(() => vi.restoreAllMocks());
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function warnings() {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  return () => warn.mock.calls.map(([text]) => String(text));
+}
+
+function Search() {
+  return <input type="search" {...useTableSearch().inputProps} />;
+}
+
+/** Types letter by letter, 10 ms each. */
+async function typeSlowly(element: HTMLInputElement, text: string) {
+  element.focus();
+  for (const letter of text) {
+    input(element, element.value + letter);
+    await wait(10);
+  }
+}
+
+describe("an app that stores a value later than it hears of it", () => {
+  it("does not undo what is typed meanwhile", async () => {
+    const api = server();
+    const told: string[] = [];
+    function Page() {
+      const [text, setText] = useState("");
+      return (
+        <AsTableRoot
+          url={api.url}
+          clientFactory={api.clientFactory}
+          searchTerm={text}
+          onSearchTermChange={(next) => {
+            told.push(next);
+            setTimeout(() => setText(next), 60);
+          }}
+        >
+          <Search />
+          <button type="button" onClick={() => setText("I")} />
+          <output>{text}</output>
+        </AsTableRoot>
+      );
+    }
+    const { container } = await render(<Page />);
+    const search = container.querySelector("input")!;
+    await typeSlowly(search, "Item 123");
+    expect(search.value).toBe("Item 123");
+    await wait(100);
+    expect(search.value).toBe("Item 123");
+    expect(told.at(-1)).toBe("Item 123");
+    expect(container.querySelector("output")!.textContent).toBe("Item 123");
+    // A value the app wants counts, also one that was told before.
+    await click(container.querySelector("button"));
+    expect(search.value).toBe("I");
+  });
+
+  it("does not undo what is typed meanwhile when it is a router", async () => {
+    const api = server();
+    function Page() {
+      const [address, setAddress] = useState("");
+      const url = useTableUrlQuery({
+        search: address,
+        replace: (next) => void setTimeout(() => setAddress(next), 60),
+      });
+      return (
+        <AsTableRoot {...url} url={api.url} clientFactory={api.clientFactory}>
+          <Search />
+          <output>{address}</output>
+        </AsTableRoot>
+      );
+    }
+    const { container } = await render(<Page />);
+    const search = container.querySelector("input")!;
+    await typeSlowly(search, "Item 123");
+    await wait(100);
+    expect(search.value).toBe("Item 123");
+    expect(container.querySelector("output")!.textContent).toContain("Item");
+  });
+
+  it("does not undo it either with `urlQuery` in a state of its own", async () => {
+    const api = server();
+    function Page() {
+      const [query, setQuery] = useState("");
+      return (
+        <AsTableRoot
+          url={api.url}
+          clientFactory={api.clientFactory}
+          urlQuery={query}
+          onUrlQueryChange={(next) => void setTimeout(() => setQuery(next), 60)}
+        >
+          <Search />
+        </AsTableRoot>
+      );
+    }
+    const { container } = await render(<Page />);
+    const search = container.querySelector("input")!;
+    await typeSlowly(search, "Item 123");
+    await wait(100);
+    expect(search.value).toBe("Item 123");
+  });
+});
+
+it("a change is taken back with `table.set`, also inside of its `on…Change`", async () => {
+  const api = server();
+  let table!: AsTableHandle;
+  function Page() {
+    const own = useTable({
+      url: api.url,
+      clientFactory: api.clientFactory,
+      onSortersChange: (sorters) => {
+        if (sorters.some(({ field }) => field === "price")) table.set({ sorters: [] });
+      },
+    });
+    useEffect(() => {
+      table = own;
+    });
+    return <AsTableRoot table={own} />;
+  }
+  await render(<Page />);
+  table.set({ sorters: [{ field: "price", direction: "asc" }] });
+  await settle();
+  expect(table.getState().sorters).toEqual([]);
+  table.set({ sorters: [{ field: "name", direction: "asc" }] });
+  await settle();
+  expect(table.getState().sorters).toEqual([{ field: "name", direction: "asc" }]);
+});
+
+it("`queryFn`, `rowValueFn` and `resolveHref` are those of the last render", async () => {
+  const api = server();
+  let table!: AsTableHandle;
+  const asked: string[] = [];
+  function Page({ tenant }: { tenant: string }) {
+    const own = useTable({
+      url: api.url,
+      clientFactory: api.clientFactory,
+      queryFn: async () => {
+        asked.push(tenant);
+        return { data: products(3), count: 3, page: 1, itemsPerPage: 50, pages: 1 };
+      },
+      rowValueFn: (row: AsRow) => `${tenant}/${String(row.id)}`,
+      resolveHref: (href) => `/${tenant}${href}`,
+    });
+    useEffect(() => {
+      table = own;
+    });
+    return <AsTableRoot table={own} />;
+  }
+  const { rerender } = await render(<Page tenant="a" />);
+  await rerender(<Page tenant="b" />);
+  table.query();
+  await settle();
+  expect(asked).toEqual(["a", "b"]);
+  expect(table.rowValueFn({ id: "p1" })).toBe("b/p1");
+  expect(table.resolveHref("/x")).toBe("/b/x");
+});
+
+describe("in development the console says", () => {
+  const page = (props: AsTableRootProps) => <AsTableRoot {...props} />;
+
+  it("which options do nothing in a table with `rows`, also `preset` without an app's name", async () => {
+    const said = warnings();
+    await render(
+      page({
+        rows: products(1),
+        columns: [],
+        url: "/x",
+        preset: { url: "/p", tableKey: "x" },
+        queryFn: async () => ({ data: [], count: 0, page: 1, itemsPerPage: 1, pages: 0 }),
+        onUrlQueryChange: () => {},
+      }),
+    );
+    expect(said()).toEqual(
+      ["url", "preset", "queryFn", "onUrlQueryChange"].map(
+        (name) => `[react-table] \`${name}\` does nothing in a table with \`rows\`.`,
+      ),
+    );
+  });
+
+  it("that `urlQuery` needs `onUrlQueryChange`", async () => {
+    const { url, clientFactory } = server();
+    const said = warnings();
+    await render(page({ url, clientFactory, urlQuery: "name=x" }));
+    expect(said()).toEqual(["[react-table] `urlQuery` does nothing without `onUrlQueryChange`."]);
+  });
+
+  it("that `limit` is read once", async () => {
+    const { url, clientFactory } = server();
+    const options: UseTableOptions = { url, clientFactory, limit: 5 };
+    const said = warnings();
+    const { rerender } = await render(page(options));
+    await rerender(page({ ...options }));
+    expect(said()).toEqual([]);
+    await rerender(page({ ...options, limit: 10 }));
+    expect(said()).toHaveLength(1);
+    expect(said()[0]).toContain("`limit` changed after the table was made");
+  });
+
+  it("which key of `cells` and `headers` is no column", async () => {
+    const { url, clientFactory } = server();
+    const said = warnings();
+    const cells = { name: () => "n", pirce: () => "p" };
+    const table = (key: number) => (
+      <AsTableRoot url={url} clientFactory={clientFactory} types={createDefaultCellTypes()}>
+        <output>{key}</output>
+        <AsTable cells={cells} headers={{ statsu: () => "s" }} />
+      </AsTableRoot>
+    );
+    const { rerender } = await render(table(1));
+    await rerender(table(2));
+    expect(said().map((text) => /`(\w+)` has "(\w+)"/.exec(text)?.slice(1))).toEqual([
+      ["headers", "statsu"],
+      ["cells", "pirce"],
+    ]);
+  });
+});
+
+it("a memoized header of an app's own hears that columns cannot be moved any more", async () => {
+  const { url, clientFactory } = server();
+  const Cell = memo(function Cell({ grid, view }: { grid: AsGrid; view: AsHeaderCellView }) {
+    const props: ComponentPropsWithoutRef<"th"> = grid.getHeaderProps(view);
+    return <th {...props}>{view.column.label}</th>;
+  });
+  function Own({ reorderable }: { reorderable: boolean }) {
+    const grid = useAsTable({ reorderable });
+    const { cells } = useAsTableHeader(grid);
+    return (
+      <table>
+        <thead>
+          <tr>
+            {cells.map((view) => (
+              <Cell key={view.column.path} grid={grid} view={view} />
+            ))}
+          </tr>
+        </thead>
+      </table>
+    );
+  }
+  const page = (reorderable: boolean) => (
+    <AsTableRoot url={url} clientFactory={clientFactory}>
+      <Own reorderable={reorderable} />
+    </AsTableRoot>
+  );
+  const { container, rerender } = await render(page(true));
+  const movable = () =>
+    [...container.querySelectorAll("th")].map((th) => th.getAttribute("draggable"));
+  expect(movable()).toEqual(Array(4).fill("true"));
+  await rerender(page(false));
+  expect(movable()).toEqual(Array(4).fill(null));
+});
+
+it("the popover with the other filter fields has the name of its button", async () => {
+  const { url, clientFactory } = server();
+  const { container } = await render(
+    <AsTableRoot url={url} clientFactory={clientFactory} defaultFilterFields={["name", "price"]}>
+      <AsFilters maxVisible={1} />
+    </AsTableRoot>,
+  );
+  const button = container.querySelector(".as-filters-overflow-trigger")!;
+  await click(button);
+  const popover = document.querySelector("[role=dialog]")!;
+  expect(popover.getAttribute("aria-label")).toBe(button.getAttribute("aria-label"));
+});
+
+it("Escape in that popover closes a filter dialog that is on its way, and not the popover", async () => {
+  const { url, clientFactory } = server();
+  const { container } = await render(
+    <AsTableRoot url={url} clientFactory={clientFactory} defaultFilterFields={["name", "price"]}>
+      <AsFilters maxVisible={1} />
+    </AsTableRoot>,
+  );
+  await click(container.querySelector(".as-filters-overflow-trigger"));
+  const field = document.querySelector<HTMLInputElement>(".as-filters-overflow input")!;
+  field.focus();
+  press(field, "F4");
+  press(field, "Escape");
+  await wait(50);
+  const open = [...document.querySelectorAll("[role=dialog]")].map((dialog) => dialog.className);
+  expect(open).toEqual(["as-filters-overflow"]);
+});
+
+it("a table that is mounted again asks for its first page once, in StrictMode too", async () => {
+  const api = server();
+  let setShown!: (shown: boolean) => void;
+  function State() {
+    return useTableState((state) => String(state.includeActions));
+  }
+  function Page() {
+    const [shown, set] = useState(true);
+    useEffect(() => {
+      setShown = set;
+    }, []);
+    if (!shown) return null;
+    return (
+      <AsTableRoot
+        url={api.url}
+        clientFactory={api.clientFactory}
+        rowActions={{ extra: [{ name: "open", label: "Open", href: () => "#" }] }}
+      >
+        <State />
+        <AsTable rowActionsColumn="last" />
+      </AsTableRoot>
+    );
+  }
+  await render(
+    <StrictMode>
+      <Page />
+    </StrictMode>,
+  );
+  expect(api.pages).toHaveBeenCalledTimes(1);
+  setShown(false);
+  await settle();
+  setShown(true);
+  await wait(50);
+  expect(api.pages).toHaveBeenCalledTimes(2);
+  expect(api.meta).toHaveBeenCalledTimes(1);
+});

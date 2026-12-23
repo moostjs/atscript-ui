@@ -37,6 +37,13 @@ describe("createPresetManager", () => {
     expect(manager.isDirty.value).toBe(false);
   });
 
+  it("has the server's state at once when it is made for an open dialog", () => {
+    const { state, dialogOpen, defaultId } = setup();
+    defaultId.value = "a";
+    dialogOpen.value = true;
+    expect(createPresetManager(state, getUiTexts()).defaultId.value).toBe("a");
+  });
+
   it("finds rows by name and owner, and leaves out empty sections", async () => {
     const { manager, open } = setup();
     manager.start();

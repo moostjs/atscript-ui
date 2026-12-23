@@ -55,6 +55,7 @@ export {
 export {
   createField,
   type Field,
+  type FieldState,
   type UseAsFieldOptions,
   type RenderedField,
   type UseAsFieldReturn,
@@ -65,6 +66,7 @@ export {
   type FieldModel,
   type FieldModelEnvironment,
   type FieldModelProps,
+  type FieldModelState,
   type FixedFieldProps,
   type ShownFieldProps,
 } from "./form/field-model";
@@ -86,9 +88,11 @@ export {
   focusFirstAfter,
   focusNewFocusableAfter,
   focusQuietly,
+  keepTabInDialog,
   ignoreEnterUntilReleased,
   ignoreHeldEnter,
   isQuietFocus,
+  pressKeepingFocus,
   removeKeepingFocus,
   removeRowKeepingFocus,
   replacementOf,
@@ -113,6 +117,7 @@ export { createNumberInput, type NumberInput, type NumberInputOptions } from "./
 export { openingSection, type UseAsOptionalAddFlowOptions } from "./form/optional-add-flow";
 export { createOptionalField, type UseAsOptionalFieldReturn } from "./form/optional-field";
 export { createRefPicker, type RefPicker, type RefPickerProps } from "./form/ref-picker";
+export { isListInput, isSameField, isSameForm } from "./form/same-form";
 export { createSection, type Section, type SectionProps } from "./form/section";
 export { createNestedSectionsStore, type AsNestedSectionsStore } from "./form/sections-store";
 export {

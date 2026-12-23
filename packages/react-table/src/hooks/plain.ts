@@ -1,0 +1,97 @@
+import { useMemo, useState } from "react";
+import { useTracked } from "@atscript/react-form/reactivity";
+import { computed, isRef, plainOf, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
+
+/** An object of the core with what its refs hold in their place. */
+export type Plain<T> = {
+  readonly [K in keyof T as K extends "start" ? never : K]: T[K] extends Ref<infer V, any>
+    ? V
+    : T[K];
+};
+
+/** The names of the refs in `T` that may be written. */
+type ModelNames<T> = {
+  [K in keyof T]: T[K] extends ComputedRef ? never : T[K] extends Ref<any, any> ? K : never;
+}[keyof T];
+
+/** What an object of the core lets be written, as plain values. */
+export type PlainModels<T> = {
+  -readonly [K in ModelNames<T>]?: T[K] extends Ref<infer V, any> ? V : never;
+};
+
+const views = new WeakMap<object, object>();
+
+/** `source` with getters for its refs: reads what is so now, and is followed like the refs. */
+export function plainView<T extends object>(source: T): Plain<T> {
+  let view = views.get(source);
+  if (!view) {
+    view = {};
+    for (const key of Object.keys(source)) {
+      if (key === "start") continue;
+      Object.defineProperty(view, key, {
+        enumerable: true,
+        get() {
+          const value = (source as Record<string, unknown>)[key];
+          return isRef(value) ? plainOf(value.value) : value;
+        },
+      });
+    }
+    views.set(source, view);
+  }
+  return view as Plain<T>;
+}
+
+/** The functions of an object of the core. */
+export type FunctionsOf<T> = {
+  readonly [
+    K in keyof T as K extends "start"
+      ? never
+      : T[K] extends (...args: never[]) => unknown
+        ? K
+        : never
+  ]: T[K];
+};
+
+/** A new object with the functions of `source`. */
+export function functionsOf<T extends object>(source: T): FunctionsOf<T> {
+  return Object.fromEntries(
+    Object.entries(source).filter(([key, value]) => key !== "start" && typeof value === "function"),
+  ) as FunctionsOf<T>;
+}
+
+/** Writes refs of an object of the core. */
+export function setModels<T extends object>(target: T, values: PlainModels<T>): void {
+  for (const [key, value] of Object.entries(values)) {
+    ((target as Record<string, unknown>)[key] as Ref<unknown>).value = value;
+  }
+}
+
+/** A unit of the core as a component uses it: plain values, its functions, and `set`. */
+export type UnitView<U> = Plain<U> & {
+  /** Writes one or more of the values. */
+  readonly set: (values: PlainModels<U>) => void;
+};
+
+/**
+ * What `unit` says now; the component renders again when one of its values changes. `readers`: its
+ * functions that tell something of these values. They are others at each change: React and its
+ * compiler take a function that is the same one to say the same.
+ */
+export function useView<U extends object>(
+  unit: U,
+  readers?: readonly (keyof FunctionsOf<U>)[],
+): UnitView<U> {
+  const [names] = useState(readers);
+  const view = useMemo(() => {
+    const set = (values: PlainModels<U>) => setModels(unit, values);
+    return computed(() => {
+      const now: Record<string, unknown> = { ...plainView(unit), set };
+      for (const name of (names ?? []) as readonly unknown[] as string[]) {
+        const read = now[name] as (...args: unknown[]) => unknown;
+        now[name] = (...args: unknown[]) => read(...args);
+      }
+      return now as UnitView<U>;
+    });
+  }, [unit, names]);
+  return useTracked(view);
+}

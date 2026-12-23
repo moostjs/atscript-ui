@@ -11,7 +11,6 @@ import {
   resolveSingularLabel,
   getFieldMeta,
   fieldText,
-  userText,
   UI_FORM_LABEL_SINGULAR,
   hasFieldMeta,
   isFieldHidden,
@@ -71,18 +70,20 @@ import {
   type ValueHelpInfo,
 } from "@atscript/ui";
 import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
-import { computed, isRef, unref, watch, type ComputedRef, type Unit } from "../reactivity";
+import { computed, unref, watch, type ComputedRef, type Unit } from "../reactivity";
 import { emptyScope } from "./child-fields";
 import type { FieldScope, Flag, FormHandle } from "./context";
-import { createField } from "./field";
+import { createField, type FieldState } from "./field";
 import { createFieldAccess, isReportedWrite } from "./field-access";
 import { fieldDisplayText } from "./field-data";
 import { createOptionalField } from "./optional-field";
+import { isUnchangedField } from "./same-form";
 import type { ValueHelpEnvironment } from "./value-help";
 import { createValueHelpOptions } from "./value-help-options";
 
-/** What a rendered field is given (reactive ones but `field` are followed). */
+/** What a rendered field is given (reactive ones are followed). */
 export interface FieldModelProps {
+  /** Another one is followed while it is the same field (`isSameField`): its texts may differ. */
   field: FormFieldDef;
   /** The app's own error for it, below those of {@link FormHandle.errors}. */
   error?: string;
@@ -112,6 +113,7 @@ export interface FixedFieldProps {
   model: { value: unknown };
   type: string;
   name: string;
+  /** As it was at first; {@link ShownFieldProps.field} is the one now. */
   field: FormFieldDef;
   maxLength?: number;
   autocomplete?: string;
@@ -140,6 +142,7 @@ export interface FixedFieldProps {
  * props. Those of `@ui.form.attr` are among them, and win.
  */
 export interface ShownFieldProps {
+  field: FormFieldDef;
   /** What a field without data shows (a paragraph, an action). */
   value: unknown;
   label: string;
@@ -195,6 +198,14 @@ export interface FieldModel extends Unit {
   gridClasses: string;
   /** The position of the fields inside it; of the rules its control registers, for a leaf field. */
   scope: FieldScope;
+  /** What the model of the field made in place of this one starts with. */
+  state: () => FieldModelState;
+}
+
+/** What the user did with a rendered field. */
+export interface FieldModelState extends FieldState {
+  /** The value the form was last told of. */
+  reported: unknown;
 }
 
 // `own || inherited` — static whenever both are.
@@ -212,6 +223,9 @@ function maybeComputed<T>(
 ): T | ComputedRef<T> {
   return isDynamic ? computed(dynamicFn) : staticVal;
 }
+
+const computedIf = <T>(isDynamic: boolean, dynamicFn: () => T): ComputedRef<T> | undefined =>
+  isDynamic ? computed(dynamicFn) : undefined;
 
 // `@ui.form.classes` is a `multiple: true` annotation, so its metadata value is
 // an ARRAY of class strings (one per annotation, append-merged) — spreading an
@@ -235,12 +249,16 @@ function buildFieldClasses(
   };
 }
 
-/** The model of `props.field` rendered at `position`. */
+/**
+ * The model of `props.field` rendered at `position`. `before`: the state of the model it takes the
+ * place of, when the form's definition was read again and the field became another one.
+ */
 export function createFieldModel(
   form: FormHandle,
   position: FieldScope,
   props: FieldModelProps,
   env: FieldModelEnvironment,
+  before?: FieldModelState,
 ): FieldModel {
   const { t, modelT, normalizedData } = form;
   const { rootFormData, formContext, joinPath, buildPath, getByPath, setByPath, buildScope } =
@@ -261,12 +279,27 @@ export function createFieldModel(
   const isRoot = level === 0;
 
   // A text of the model in the app's language, read where it is shown, so a locale switch shows.
-  // A static one (a plain value) is translated here; a dynamic one (a computed: a fn's result) is
-  // already translated by the resolver.
-  const shownText = <T extends string | undefined>(key: string, v: T | ComputedRef<T>): T =>
-    isRef(v) ? v.value : userText(key, v, modelT());
+  // A static one is read from the field as it is now and translated here; a dynamic one (a
+  // computed: a fn's result) is already translated by the resolver.
+  const textNow = (key: string) => fieldText(props.field.prop, key, modelT()) as string | undefined;
+  const shownText = (key: string, dynamic: ComputedRef<string | undefined> | undefined) =>
+    dynamic ? dynamic.value : textNow(key);
 
+  // For all but the texts, which alone may differ in a later `props.field`.
   const prop = props.field.prop;
+
+  // The field as the component gets it: the last one while nothing in it is new, so that a def made
+  // again at every render does not render every control again.
+  let given = props.field;
+  let handedOn = given;
+  function fieldNow(): FormFieldDef {
+    const now = props.field;
+    if (now !== given) {
+      given = now;
+      if (!isUnchangedField(handedOn, now)) handedOn = now;
+    }
+    return handedOn;
+  }
 
   // The casts on the reads below are the value types the annotations declare (ui's
   // plugin, atscript core): `getFieldMeta` is typed by the app's generated
@@ -304,20 +337,18 @@ export function createFieldModel(
   let resolvedSuffix: ComputedRef<string | undefined> | undefined;
 
   if (hasAdornment) {
-    const prefixLiteral = staticText(UI_FORM_PREFIX);
     const prefixRefField = staticText(UI_FORM_PREFIX_REF);
-    const suffixLiteral = staticText(UI_FORM_SUFFIX);
     const suffixRefField = staticText(UI_FORM_SUFFIX_REF);
     const m = computed(() => resolveMeasurement(measurement, props.field.path, read, env.locale()));
     measured = m;
 
     // An explicit adornment, else its `.ref` sibling's text.
-    const adornment = (key: string, literal: string | undefined, ref: string | undefined) =>
-      literal ? userText(key, literal, modelT()) : refText(props.field.path, ref, read);
+    const adornment = (key: string, ref: string | undefined) =>
+      textNow(key) || refText(props.field.path, ref, read);
 
     // Prefix: explicit @ui.form.prefix wins → .ref → currency narrow symbol.
     resolvedPrefix = computed<string | undefined>(() => {
-      const explicit = adornment(UI_FORM_PREFIX, prefixLiteral, prefixRefField);
+      const explicit = adornment(UI_FORM_PREFIX, prefixRefField);
       if (explicit !== undefined) return explicit;
       const code = m.value.currency;
       return code ? getCurrencyDisplayParts(code, env.locale()).symbol : undefined;
@@ -325,41 +356,32 @@ export function createFieldModel(
 
     // Suffix: explicit @ui.form.suffix wins → .ref → unit code.
     resolvedSuffix = computed<string | undefined>(
-      () => adornment(UI_FORM_SUFFIX, suffixLiteral, suffixRefField) ?? m.value.unit,
+      () => adornment(UI_FORM_SUFFIX, suffixRefField) ?? m.value.unit,
     );
   }
-  const arrayField = isArrayField(props.field) ? props.field : undefined;
   // `@ui.form.label.singular` lives on the array prop; fall back to the
   // item prop, then to "item" (`UI_ITEM`).
-  const arrayItemProp = arrayField?.itemField.prop;
-  const singularLabelOf = () => {
-    if (!arrayItemProp) return arrayItemProp;
-    const text = modelT();
-    return (
-      (fieldText(prop, UI_FORM_LABEL_SINGULAR, text) as string | undefined) ||
-      resolveSingularLabel(arrayItemProp, t, text)
-    );
-  };
+  const singularLabelOf = () =>
+    isArrayField(props.field)
+      ? textNow(UI_FORM_LABEL_SINGULAR) ||
+        resolveSingularLabel(props.field.itemField.prop, t, modelT())
+      : undefined;
 
   // ── Stable a11y ids (shared with the control) ──────────────
   const inputId = env.id;
   const errorId = `${inputId}-err`;
   const descId = `${inputId}-desc`;
   const statusId = `${inputId}-status`;
-  const formActionMeta = getFieldMeta(prop, UI_FORM_ACTION) as
-    | { id: string; label?: string }
-    | undefined;
   const wfActionWithData = staticText(WF_ACTION_WITH_DATA);
   let lastFormAction: TFormAction | undefined;
   // The same object while id and label are unchanged: it is a prop of the field's component.
   const formActionOf = (): TFormAction | undefined => {
-    const id = formActionMeta?.id ?? wfActionWithData;
+    const action = fieldText(props.field.prop, UI_FORM_ACTION, modelT()) as
+      | { id: string; label?: string }
+      | undefined;
+    const id = action?.id ?? wfActionWithData;
     if (id === undefined) return undefined;
-    const text = modelT();
-    const label =
-      userText(UI_FORM_ACTION, formActionMeta, text)?.label ??
-      (fieldText(prop, META_LABEL, text) as string | undefined) ??
-      props.field.name;
+    const label = action?.label ?? textNow(META_LABEL) ?? props.field.name;
     if (lastFormAction?.id !== id || lastFormAction.label !== label) lastFormAction = { id, label };
     return lastFormAction;
   };
@@ -375,14 +397,22 @@ export function createFieldModel(
   // Write-only on an edit form: an empty input keeps the stored value.
   const kept = form.optional.kept.value.has(absolutePath.value) === true;
 
-  // ── Cached validator (created once per field) ────────────────
-  const formValidate = createFieldValidator(prop, {
-    rootOnly: isContainer,
-    t,
-    served: () => modelT() === undefined,
-    picker: props.field.picker,
-    kept,
-  });
+  // ── Cached validator (created once per prop: it words the errors) ──
+  let validator: { prop: FormFieldDef["prop"]; validate: ReturnType<typeof createFieldValidator> };
+  function validatorNow() {
+    const now = props.field.prop;
+    if (validator?.prop !== now) {
+      const validate = createFieldValidator(now, {
+        rootOnly: isContainer,
+        t,
+        served: () => modelT() === undefined,
+        picker: props.field.picker,
+        kept,
+      });
+      validator = { prop: now, validate };
+    }
+    return validator.validate;
+  }
 
   function getModel() {
     return getByPath(absolutePath.value);
@@ -406,11 +436,12 @@ export function createFieldModel(
   let disabled: Flag;
   let hidden: Flag;
   let readonly: Flag;
-  let label: string | undefined | ComputedRef<string | undefined>;
-  let description: string | undefined | ComputedRef<string | undefined>;
-  let hint: string | undefined | ComputedRef<string | undefined>;
-  let placeholder: string | undefined | ComputedRef<string | undefined>;
-  let title: string | undefined | ComputedRef<string | undefined>;
+  // The texts a fn computes; the others are read where they are shown (`shownText`).
+  let label: ComputedRef<string | undefined> | undefined;
+  let description: ComputedRef<string | undefined> | undefined;
+  let hint: ComputedRef<string | undefined> | undefined;
+  let placeholder: ComputedRef<string | undefined> | undefined;
+  let title: ComputedRef<string | undefined> | undefined;
   let styles: unknown;
   let options: ReturnType<typeof resolveOptions> | ComputedRef<ReturnType<typeof resolveOptions>>;
   let attrs: Record<string, unknown> | ComputedRef<Record<string, unknown> | undefined> | undefined;
@@ -420,10 +451,10 @@ export function createFieldModel(
   // Follows and writes `@ui.form.fn.value` of a read-only field.
   let derive: (() => () => void) | undefined;
   // The set-only placeholder of a write-only field (a built-in UI text, not the model's).
-  let fallbackPlaceholder: string | undefined;
+  let fallbackPlaceholder: (() => string) | undefined;
 
   const optionsOf = (scope: TFnScope) =>
-    resolveOptions(prop, scope, props.field.labelsFrom, t, modelT());
+    resolveOptions(props.field.prop, scope, props.field.labelsFrom, t, modelT());
   // Options without a fn: a plain `undefined` for the common field without any; else computed, as
   // the labels follow the locale. Resolved once here: the computed's first value is the check.
   const staticOptions = () => {
@@ -442,21 +473,15 @@ export function createFieldModel(
     hidden = hasFieldMeta(prop, UI_FORM_HIDDEN);
     readonly = staticReadonly;
 
-    // Display: static reads
-    label = staticText(META_LABEL);
-    description = staticText(META_DESCRIPTION);
-    hint = staticText(UI_FORM_HINT);
-    placeholder = staticText(UI_FORM_PLACEHOLDER);
     // @db.writeOnly fields are sealed out of reads — the input always starts
     // empty, so default a set-only affordance unless a placeholder is declared.
-    if (prop.metadata.has("db.writeOnly")) fallbackPlaceholder = t("UI_FORM_HIDDEN_PLACEHOLDER");
+    if (prop.metadata.has("db.writeOnly")) {
+      fallbackPlaceholder = () => t("UI_FORM_HIDDEN_PLACEHOLDER");
+    }
     styles = getFieldMeta(prop, UI_FORM_STYLES);
     options = staticOptions();
     attrs =
       getFieldMeta(prop, UI_FORM_ATTR) !== undefined ? resolveAttrs(prop, emptyScope) : undefined;
-
-    // Title: static (for structure/array/union fields)
-    title = staticText(META_LABEL);
 
     // Phantom value: static
     phantomValue = props.field.phantom ? getFieldMeta(prop, META_DEFAULT) : undefined;
@@ -534,37 +559,36 @@ export function createFieldModel(
     const resolveHeaderProp = (fnKey: string, staticKey: string) =>
       isRoot
         ? resolveFormProp<string>(
-            prop,
+            props.field.prop,
             fnKey,
             staticKey,
             (rootScope as ComputedRef<TFnScope>).value,
           )
-        : resolveFieldProp<string>(prop, fnKey, staticKey, fs.value);
+        : resolveFieldProp<string>(props.field.prop, fnKey, staticKey, fs.value);
 
     // ── Display props (full scope phase) ───────────────────────
-    label = maybeComputed(
+    label = computedIf(
       hasFn.has("label"),
       () =>
-        resolveFieldProp<string>(prop, UI_FORM_FN_LABEL, META_LABEL, fs.value) ?? props.field.name,
-      staticText(META_LABEL),
+        resolveFieldProp<string>(props.field.prop, UI_FORM_FN_LABEL, META_LABEL, fs.value) ??
+        props.field.name,
     );
 
-    description = maybeComputed(
-      hasFn.has("description"),
-      () => resolveHeaderProp(UI_FORM_FN_DESCRIPTION, META_DESCRIPTION),
-      staticText(META_DESCRIPTION),
+    description = computedIf(hasFn.has("description"), () =>
+      resolveHeaderProp(UI_FORM_FN_DESCRIPTION, META_DESCRIPTION),
     );
 
-    hint = maybeComputed(
-      hasFn.has("hint"),
-      () => resolveFieldProp<string>(prop, UI_FORM_FN_HINT, UI_FORM_HINT, fs.value),
-      staticText(UI_FORM_HINT),
+    hint = computedIf(hasFn.has("hint"), () =>
+      resolveFieldProp<string>(props.field.prop, UI_FORM_FN_HINT, UI_FORM_HINT, fs.value),
     );
 
-    placeholder = maybeComputed(
-      hasFn.has("placeholder"),
-      () => resolveFieldProp<string>(prop, UI_FORM_FN_PLACEHOLDER, UI_FORM_PLACEHOLDER, fs.value),
-      staticText(UI_FORM_PLACEHOLDER),
+    placeholder = computedIf(hasFn.has("placeholder"), () =>
+      resolveFieldProp<string>(
+        props.field.prop,
+        UI_FORM_FN_PLACEHOLDER,
+        UI_FORM_PLACEHOLDER,
+        fs.value,
+      ),
     );
 
     styles = maybeComputed(
@@ -584,13 +608,10 @@ export function createFieldModel(
         : undefined;
 
     // ── Title (for structure/array/union fields) ───────────────
-    title = isContainer
-      ? maybeComputed(
-          hasFn.has("title"),
-          () => resolveHeaderProp(UI_FORM_FN_TITLE, META_LABEL) ?? props.field.name,
-          staticText(META_LABEL),
-        )
-      : undefined;
+    title = computedIf(
+      isContainer && hasFn.has("title"),
+      () => resolveHeaderProp(UI_FORM_FN_TITLE, META_LABEL) ?? props.field.name,
+    );
 
     // ── Classes (built below, with the inherited lock) ─────────
     if (hasFn.has("classes")) {
@@ -684,7 +705,7 @@ export function createFieldModel(
   // it once per data change; the getter keeps it unread (and untracked) by the
   // fields whose rules never read `data`.
   function formRule(v: unknown) {
-    return formValidate(v, {
+    return validatorNow()(v, {
       get data() {
         return (
           normalizedData?.value ??
@@ -710,6 +731,7 @@ export function createFieldModel(
     },
     {
       derive,
+      state: before,
       // Per keystroke; a container's: `writeWhole`, and `form.change` for its rows and variants.
       onEdit: isContainer
         ? undefined
@@ -746,7 +768,7 @@ export function createFieldModel(
   }
 
   // 'update' is emitted on blur, and only when the value changed since the last emit.
-  let lastEmittedValue: unknown = model.value;
+  let lastEmittedValue: unknown = before ? before.reported : model.value;
   function takeEdited(current: unknown): boolean {
     if (isContainer) {
       const edited = unreported !== undefined && !deepEqual(unreported.before, current);
@@ -831,11 +853,12 @@ export function createFieldModel(
           ? (shownText(META_LABEL, title) ?? props.field.name)
           : undefined;
     return {
+      field: fieldNow(),
       value: unref(phantomValue),
       label: shownText(META_LABEL, label) ?? props.field.name,
       description: shownText(META_DESCRIPTION, description),
       hint: shownText(UI_FORM_HINT, hint),
-      placeholder: shownText(UI_FORM_PLACEHOLDER, placeholder) ?? fallbackPlaceholder,
+      placeholder: shownText(UI_FORM_PLACEHOLDER, placeholder) ?? fallbackPlaceholder?.(),
       formAction: formActionOf(),
       singularLabel: singularLabelOf(),
       style: unref(styles),
@@ -873,7 +896,7 @@ export function createFieldModel(
     return ids.length > 0 ? ids.join(" ") : undefined;
   });
 
-  let started = false;
+  let started = before !== undefined;
   function start(): () => void {
     const stops = [field.start()];
     if (!started) lastEmittedValue = model.value;
@@ -896,6 +919,7 @@ export function createFieldModel(
     classes: () => ({ ...unref(classesBase), error: !!error.value }),
     gridClasses,
     scope,
+    state: () => ({ ...field.state(), reported: lastEmittedValue }),
     start,
   };
 }

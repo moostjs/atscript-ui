@@ -8,8 +8,8 @@ import type { ServiceTicket } from "./fixtures/canonical-ticket.as";
 /**
  * Mounts the canonical form example (`fixtures/canonical-form.vue`, mirrored in
  * `docs/forms/canonical-example.md`) against a stub client, so the documented
- * wiring is proven end to end: load → patch-only submit → `$cas` → server field
- * errors → version-mismatch rebase.
+ * wiring is proven end to end: load → patch-only submit → `$cas` → typing on
+ * during the save → server field errors → version-mismatch rebase.
  */
 
 type Row = {
@@ -65,6 +65,21 @@ async function submit(wrapper: Awaited<ReturnType<typeof mountEditor>>["wrapper"
   await wrapper.find("form").trigger("submit");
   await flushPromises();
   await nextTick();
+}
+
+/** The server answers the next `update()` once the returned function is called. */
+function holdNext(update: ReturnType<typeof makeClient>["update"]) {
+  const answer = update.getMockImplementation()!;
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  update.mockImplementationOnce(async (body) => {
+    await released;
+    return answer(body);
+  });
+  return async () => {
+    release();
+    await flushPromises();
+  };
 }
 
 describe("canonical form example", () => {
@@ -126,6 +141,54 @@ describe("canonical form example", () => {
     });
     expect(wrapper.text()).toContain("Saved");
     expect(wrapper.text()).not.toContain("Row changed on the server");
+  });
+
+  it.each([
+    ["the text from before the save", "Printer offline"],
+    ["newer text", "Printer on fire"],
+  ])("keeps %s, typed during the save, as an unsaved edit", async (_, typed) => {
+    const { wrapper, update } = await mountEditor(row());
+    const answer = holdNext(update);
+
+    await subjectInput(wrapper).setValue("Printer jammed");
+    await submit(wrapper);
+    await subjectInput(wrapper).setValue(typed);
+    await answer();
+
+    expect(wrapper.text()).toContain("Saved");
+    expect(subjectInput(wrapper).element.value).toBe(typed);
+
+    await submit(wrapper);
+    expect(update.mock.calls[1]![0]).toEqual({ id: 7, subject: typed, $cas: { version: 4 } });
+  });
+
+  it("sends one save at a time: a submit during a save waits for the next one", async () => {
+    const { wrapper, update } = await mountEditor(row());
+    const answer = holdNext(update);
+
+    await subjectInput(wrapper).setValue("Printer jammed");
+    await submit(wrapper);
+    await subjectInput(wrapper).setValue("Printer on fire");
+    await submit(wrapper);
+    expect(update).toHaveBeenCalledTimes(1);
+
+    await answer();
+    await submit(wrapper);
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update.mock.calls[1]![0]).toMatchObject({ subject: "Printer on fire" });
+    expect(wrapper.text()).not.toContain("Row changed on the server");
+  });
+
+  it("a failed save moves nothing: the next one sends all edits, with the same version", async () => {
+    const { wrapper, update } = await mountEditor(row());
+    update.mockRejectedValueOnce(new ClientError(500, { message: "Down", statusCode: 500 }));
+
+    await subjectInput(wrapper).setValue("Printer jammed");
+    await submit(wrapper);
+    await submit(wrapper);
+
+    expect(update.mock.calls[1]).toEqual(update.mock.calls[0]);
+    expect(wrapper.text()).toContain("Saved");
   });
 
   it("maps a 400 validation envelope onto the offending field", async () => {

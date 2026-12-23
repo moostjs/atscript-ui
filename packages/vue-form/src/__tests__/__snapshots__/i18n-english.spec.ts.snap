@@ -105,7 +105,7 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
   <div class="as-form-grid as-grid-item"><div class="as-default-field as-multi-select-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->
-      <div class="as-field-header-row"><div class="as-field-header-content"><span id="as-field-v-1" class="as-field-label">tags</span><!-- Union variant picker — inline next to label -->
+      <div class="as-field-header-row"><div class="as-field-header-content"><label for="as-field-v-1" class="as-field-label">tags</label><!-- Union variant picker — inline next to label -->
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->
@@ -124,14 +124,14 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
   <div class="as-form-grid as-grid-item"><div class="as-default-field as-multi-select-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->
-      <div class="as-field-header-row"><div class="as-field-header-content"><span id="as-field-v-1" class="as-field-label">Preferred frameworks</span><!-- Union variant picker — inline next to label -->
+      <div class="as-field-header-row"><div class="as-field-header-content"><label for="as-field-v-1" class="as-field-label">Preferred frameworks</label><!-- Union variant picker — inline next to label -->
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->
       <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
       <!--v-if--></div>
     <div class="as-default-field as-multi-select-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->
-      <div class="as-field-header-row"><div class="as-field-header-content"><span id="as-field-v-2" class="as-field-label">Roles</span><!-- Union variant picker — inline next to label -->
+      <div class="as-field-header-row"><div class="as-field-header-content"><label for="as-field-v-2" class="as-field-label">Roles</label><!-- Union variant picker — inline next to label -->
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->
@@ -148,21 +148,21 @@ exports[`built-in English texts are unchanged > multiselect, optional fields, re
   <!-- Root grid renders the above-submit partition; \`@ui.form.pushDown\`
          fields go to AsForm's below-submit grid via \`def.pushDownFields\`. -->
   <div class="as-form-grid as-grid-item"><div class="as-default-field as-multi-select-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->
-      <div class="as-field-header-row"><div class="as-field-header-content"><span id="as-field-v-1" class="as-field-label">synonyms</span><!-- Union variant picker — inline next to label -->
+      <div class="as-field-header-row"><div class="as-field-header-content"><label for="as-field-v-1" class="as-field-label">synonyms</label><!-- Union variant picker — inline next to label -->
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->
       <div class="as-field-input-row"><div class="as-multi-select-anchor" dir="ltr"><input id="as-field-v-1" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" class="as-multi-select-input"><!--v-if--></div></div>
       <!--v-if--></div>
     <div class="as-default-field as-multi-select-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->
-      <div class="as-field-header-row"><div class="as-field-header-content"><span id="as-field-v-2" class="as-field-label">labels</span><!-- Union variant picker — inline next to label -->
+      <div class="as-field-header-row"><div class="as-field-header-content"><label for="as-field-v-2" class="as-field-label">labels</label><!-- Union variant picker — inline next to label -->
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->
       <div class="as-no-data" role="button" tabindex="0"><span class="as-no-data-icon" aria-hidden="true"><span class="i-as-field-empty"></span></span><span class="as-no-data-text">Not set</span></div>
       <!--v-if--></div>
     <div class="as-default-field as-multi-select-field as-grid-item"><!-- Header row: label/header on left, action buttons on right -->
-      <div class="as-field-header-row"><div class="as-field-header-content"><span id="as-field-v-3" class="as-field-label">sizes</span><!-- Union variant picker — inline next to label -->
+      <div class="as-field-header-row"><div class="as-field-header-content"><label for="as-field-v-3" class="as-field-label">sizes</label><!-- Union variant picker — inline next to label -->
           <!--v-if--></div>
         <!--v-if--></div>
       <!--v-if-->

@@ -1,4 +1,11 @@
-import { watch, type WatchOptions, type WatchSource, type Unit } from "./reactivity";
+import {
+  computed,
+  shallowReactive,
+  watch,
+  type WatchOptions,
+  type WatchSource,
+  type Unit,
+} from "./reactivity";
 
 /** See {@link createWatcher}. */
 export interface Watcher extends Unit {
@@ -79,4 +86,15 @@ export function startUnits(units: readonly Unit[]): () => void {
   return () => {
     for (const stop of stops) stop();
   };
+}
+
+/** What `read` lists, in one reactive array; while started, it follows. */
+export function createList<T>(read: () => readonly T[]): Unit & { items: T[] } {
+  const list = computed(read);
+  const items = shallowReactive([...list.value]);
+  // `sync`: a render sees the new items with the first of what changed.
+  const watcher = createWatcher(list, (next) => items.splice(0, items.length, ...next), {
+    flush: "sync",
+  });
+  return { items, start: () => watcher.start() };
 }

@@ -563,7 +563,7 @@ export function createPresetState(opts: CreatePresetStateOptions): {
 
   function requirePresets(): UsePresetsReturn {
     if (!opts.presetsHandle) {
-      throw new Error("[vue-table] presets feature not configured (preset.url missing)");
+      throw new Error("[atscript-ui] presets feature not configured (preset.url missing)");
     }
     return opts.presetsHandle;
   }
@@ -572,9 +572,9 @@ export function createPresetState(opts: CreatePresetStateOptions): {
     return track(async () => {
       const handle = requirePresets();
       const id = activeId.value;
-      if (!id) throw new Error("[vue-table] saveActive: no active preset");
+      if (!id) throw new Error("[atscript-ui] saveActive: no active preset");
       if (isSystemPresetId(id)) {
-        throw new Error("[vue-table] saveActive: system presets cannot be overwritten");
+        throw new Error("[atscript-ui] saveActive: system presets cannot be overwritten");
       }
       // Reuse the active preset's existing aspect mask — never widens.
       const existing = storedActiveSnapshot.value;
@@ -782,7 +782,7 @@ function shallowEqual(a: Record<string, string>, b: Record<string, string>): boo
 }
 
 function inertMutator(): never {
-  throw new Error("[vue-table] presets feature not configured (preset.url missing)");
+  throw new Error("[atscript-ui] presets feature not configured (preset.url missing)");
 }
 
 // Inert UsePresetsReturn used when the preset feature isn't configured.

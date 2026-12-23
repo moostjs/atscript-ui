@@ -204,7 +204,13 @@ export type {
 } from "./query/url-query-record";
 export { stateToUrlQueryRecord, urlQueryRecordToString } from "./query/url-query-record";
 // Internal: the bridge behind `useTableUrlQuery` in `@atscript/vue-table`.
-export { leadingKey, mergeUrlQueryRecord, urlQueryStringToRecord } from "./query/url-query-record";
+export {
+  leadingKey,
+  mergeUrlQueryRecord,
+  tableUrlPart,
+  urlQueryStringToRecord,
+} from "./query/url-query-record";
+export { parseSearch, stringifySearch } from "./query/search-string";
 export {
   URL_SNAPSHOT_KEY,
   gateOwns,
@@ -234,7 +240,7 @@ export type {
   TTableActionInfo,
 } from "./actions/action-types";
 export { REMOVE_PROCESSOR } from "./actions/action-types";
-export type { ActionBuckets } from "./actions/intent-scope";
+export type { ActionBuckets, ActionGate, ActionVerdict } from "./actions/intent-scope";
 export {
   actionIdentifiers,
   applyGate,

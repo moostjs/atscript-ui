@@ -40,6 +40,8 @@ Shortcuts are split into five logical groups. They merge into `allShortcuts` (wh
 | `wfShortcuts`     | Workflow form chrome: `as-wf-form*`.                                                                                                                                                                                                                                                           |
 | `aoothShortcuts`  | Aooth auth-flow field chrome ([Aooth components](/forms/aooth-components)): `as-consent-array*`, `as-copy*`, `as-password-rules*`, `as-qr-code*`, `as-sso-provider*`.                                                                                                                          |
 
+`c8-progress*`, `as-status-badge`, `as-page*` and `as-fpill*` are for your own markup: no component of ours renders them. They work with the UnoCSS setup only, the [pre-built CSS](/styling/prebuilt-css#what-the-files-hold) does not have them.
+
 Import them directly when you only need one:
 
 ```typescript
@@ -316,7 +318,7 @@ The object-form syntax lets a shortcut declare its base body under `""` and then
 // shortcuts/common/c8-progress.ts
 "c8-progress": "relative overflow-hidden",
 "c8-progress-fill":
-  "absolute inset-y-0 left-0 w-0 bg-black/20 animate-[progress-fill_var(--progress-duration,4s)_linear_forwards]",
+  "absolute inset-y-0 left-0 w-0 bg-black/20 animate-[as-progress-fill_var(--progress-duration,4s)_linear_forwards]",
 "c8-progress-label": "relative",
 ```
 
@@ -348,9 +350,11 @@ API:
   absolute fill via source order. Required (not optional): without
   an in-flow child the button collapses to its padding box.
 
-The animation is driven by `@keyframes progress-fill`, registered
+The animation is driven by `@keyframes as-progress-fill`, registered
 once as a UnoCSS preflight by `asPresetVunor`. Consumers don't have
-to register anything beyond installing the preset.
+to register anything beyond installing the preset. The
+[pre-built CSS](/styling/prebuilt-css#what-the-files-hold) does not have
+these classes.
 
 ### Default form field, deep selectors
 

@@ -93,6 +93,7 @@ export default defineConfig({
           "packages/react-form/src/components/as-form-root.tsx",
           "packages/react-form/src/components/as-field-scope.tsx",
           "packages/react-wf/src/components/as-wf-root.tsx",
+          "packages/react-table/src/components/as-table-root.tsx",
         ],
         rules: {
           "typescript/no-restricted-imports": [

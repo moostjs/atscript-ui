@@ -10,7 +10,12 @@ import {
   tagItems,
   type TFormEntryOptions,
 } from "@atscript/ui";
-import { createControlUse, isQuietFocus } from "@atscript/ui-core/form";
+import {
+  createControlUse,
+  isQuietFocus,
+  keepTabInDialog,
+  pressKeepingFocus,
+} from "@atscript/ui-core/form";
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -60,20 +65,27 @@ function write(value: T[]) {
 
 const selectedOptions = computed(() => heldOptions(props.options, props.model.value));
 
-function deselect(key: string) {
+// A press that takes its button away, or disables it, leaves the focus in the field.
+const anchorRef = ref<{ $el: HTMLElement } | null>(null);
+const input = () => anchorRef.value?.$el.querySelector("input");
+const chipButtons = () =>
+  anchorRef.value?.$el.querySelectorAll<HTMLElement>(".as-multi-select-chip-remove");
+
+function deselect(key: string, index: number) {
   const current = Array.isArray(props.model.value) ? props.model.value : [];
-  write(current.filter((v) => String(v) !== key));
+  const rest = current.filter((v) => String(v) !== key);
+  void pressKeepingFocus(() => write(rest), input, { index, buttons: chipButtons });
 }
 
 function clearAll() {
-  write([]);
+  void pressKeepingFocus(() => write([]), input);
 }
 
 // The cast: an option of a multiselect is one of its items.
 const itemValue = (opt: TFormEntryOptions) => optionValue(opt) as T;
 
 function selectAll() {
-  write((props.options ?? []).map(itemValue));
+  void pressKeepingFocus(() => write((props.options ?? []).map(itemValue)), input);
 }
 
 // ── Free entry (`tags`) ──────────────────────────────────────
@@ -99,7 +111,7 @@ const { t } = useAsTexts();
 <template>
   <AsFieldShell v-bind="$props" field-class="as-multi-select-field">
     <template #header="{ inputId }">
-      <span :id="inputId" class="as-field-label">{{ label }}</span>
+      <label :for="inputId" class="as-field-label">{{ label }}</label>
     </template>
     <template #default="{ inputId }">
       <TagsInputRoot
@@ -150,15 +162,15 @@ const { t } = useAsTexts();
         :name="name"
         class="as-multi-select-root"
       >
-        <ComboboxAnchor class="as-multi-select-anchor" @click="open = true">
-          <span v-for="opt in selectedOptions" :key="optKey(opt)" class="as-multi-select-chip">
+        <ComboboxAnchor ref="anchorRef" class="as-multi-select-anchor" @click="open = true">
+          <span v-for="(opt, i) in selectedOptions" :key="optKey(opt)" class="as-multi-select-chip">
             <span class="as-multi-select-chip-label">{{ optLabel(opt) }}</span>
             <button
               type="button"
               class="as-multi-select-chip-remove"
               :disabled="locked"
               :aria-label="t('UI_FORM_REMOVE_VALUE', { value: optLabel(opt) })"
-              @click.stop="deselect(optKey(opt))"
+              @click.stop="deselect(optKey(opt), i)"
             >
               <span class="i-as-close" aria-hidden="true" />
             </button>
@@ -173,6 +185,7 @@ const { t } = useAsTexts();
             :aria-describedby="ariaDescribedBy"
             :aria-label="!label ? name : undefined"
             class="as-multi-select-input"
+            @keydown.tab="keepTabInDialog"
             @focus="onFocus"
             @blur="onInputBlur"
           />

@@ -10,7 +10,7 @@ export interface AsIteratorProps
   /** The definition whose fields to render: the form's, or `objectDef` of an object field. */
   def: FormDef;
   /** Some of its fields only, such as `def.mainFields`. */
-  fields?: readonly FormFieldDef[];
+  fields?: readonly FormFieldDef[] | undefined;
 }
 
 /** The fields of a definition, one `<AsField>` each. */

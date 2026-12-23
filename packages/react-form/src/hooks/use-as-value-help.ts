@@ -29,16 +29,16 @@ export interface UseAsValueHelpOptions extends ValueProps<unknown> {
   /** The dictionary the field picks from: `valueHelp` of the component's props. */
   info: ValueHelpInfo;
   /** Called after a pick: validates the field. */
-  onBlur?: () => void;
+  onBlur?: (() => void) | undefined;
   /**
    * Whether the list shows. When the filter follows another field that changed, an open list
    * searches again at once, a closed one when it opens. Left out: always open.
    */
-  open?: boolean;
+  open?: boolean | undefined;
   /** How many rows a search asks for. Default 20. Read once. */
-  limit?: number;
+  limit?: number | undefined;
   /** A read-only field asks for no rows. */
-  readonly?: boolean;
+  readonly?: boolean | undefined;
 }
 
 export interface UseAsValueHelpReturn extends Pick<

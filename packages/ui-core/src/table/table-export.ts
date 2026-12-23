@@ -141,7 +141,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
     // One handle, one run: a second call would otherwise share `progress` and
     // let the first run's cleanup clear the second run's in-flight flag.
     if (progress.value !== null) {
-      throw new Error("[vue-table] exportRows() is already running on this handle.");
+      throw new Error("[atscript-ui] exportRows() is already running on this handle.");
     }
     const columns = resolveColumns(opts.columns, opts);
     const columnPaths = columns.map((c) => c.path);
@@ -205,7 +205,7 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
  */
 export function downloadExport(result: ExportResult): boolean {
   if (result.format !== "csv") {
-    throw new Error("[vue-table] downloadExport() needs a `format: 'csv'` export result.");
+    throw new Error("[atscript-ui] downloadExport() needs a `format: 'csv'` export result.");
   }
   if (typeof document === "undefined" || typeof URL?.createObjectURL !== "function") return false;
   const blob = new Blob([result.csv], { type: "text/csv;charset=utf-8" });

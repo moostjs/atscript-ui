@@ -15,7 +15,7 @@ export const E2E_TMP = resolve(E2E_ROOT, ".tmp");
 export const WORKERS = Math.max(1, Number(process.env.E2E_WORKERS ?? 1));
 export const BASE_PORT = Number(process.env.E2E_BASE_PORT ?? 3200);
 
-/** The demo the suites run against: `vue`, or `react` for the suites of its pages (`E2E_APP=react`). */
+/** The demo the suites run against: `vue`, or `react` with `E2E_APP=react`. */
 export const APP = process.env.E2E_APP === "react" ? "react" : "vue";
 
 /** URL of replica 0. Hardcoded usages (auth.setup, magic-link assertions that

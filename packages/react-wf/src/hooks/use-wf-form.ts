@@ -1,6 +1,6 @@
 import { use, type SyntheticEvent } from "react";
 import type { FormDef } from "@atscript/ui";
-import { useAsUnitTexts, useTracked, useUnit } from "@atscript/react-form";
+import { useAsUnitTexts, useTracked, useUnit, type OrUndefined } from "@atscript/react-form";
 import { computed, type ComputedRef } from "@atscript/ui-core/reactivity";
 import {
   createWfEvents,
@@ -11,7 +11,6 @@ import {
   type WfFormError,
 } from "@atscript/ui-core/wf";
 import { WfFormContext } from "./context";
-import type { OrUndefined } from "../or-undefined";
 import { createLinkCheck } from "./link-check";
 
 type Actions = Pick<

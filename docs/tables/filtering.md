@@ -439,6 +439,12 @@ round-trips through the URL and matches. A boolean column offers the
 Yes / No (or labelled) picker, like a literal union, and typed text may
 name an option by its label — see [Boolean labels](#boolean-labels).
 
+Keys in the field: the arrows walk its dropdown and <kbd>Enter</kbd> picks,
+<kbd>Backspace</kbd> in the empty input takes the last chip and
+<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Backspace</kbd> every chip (the dropdown's
+**Reset**), <kbd>F4</kbd> opens the filter dialog (its **See all**).
+<kbd>Tab</kbd> closes the dropdown and goes to the next field.
+
 ### `<AsFilterDialog>` — per-column condition builder
 
 Mounted automatically by `<AsTableRoot>`. Opens when the user picks

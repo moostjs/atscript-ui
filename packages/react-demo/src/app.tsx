@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
-import { Link, Outlet, useLocation, type RouteObject } from "react-router";
-import { AppShell } from "./components/app-shell";
+import { useLocation, type RouteObject } from "react-router";
 
 /** What a page gets: its address. */
 export interface PageProps {
@@ -12,10 +11,14 @@ type Page = () => Promise<{ default: ComponentType<PageProps> }>;
 /** The pages for who has signed in, with the navigation around them. */
 const shellPages: Record<string, Page> = {
   "/": () => import("./pages/dashboard"),
+  "/preferences": () => import("./pages/preferences"),
+  "/preset-twins": () => import("./pages/preset-twins"),
+  "/own-table": () => import("./pages/own-table"),
   "/profile": () => import("./pages/profile"),
   "/profile/change-password": () => import("./pages/change-password"),
-  "/users": () => import("./pages/users"),
   "/users/invite": () => import("./pages/invite-admin"),
+  "/:table": () => import("./pages/table"),
+  "/:table/:id/edit": () => import("./pages/edit-row"),
 };
 
 const pages: Record<string, Page> = {
@@ -75,13 +78,9 @@ const routesOf = (of: Record<string, Page>): RouteObject[] =>
 
 export const routes: RouteObject[] = [
   {
-    element: (
-      <AppShell>
-        <Outlet />
-      </AppShell>
-    ),
+    // With the tables, which the pages of the forms do not load.
+    lazy: async () => ({ Component: (await import("./components/app-shell")).default }),
     children: routesOf(shellPages),
   },
   ...routesOf(pages),
-  { path: "*", element: <Link to="/forms-demo">Forms demo</Link> },
 ];

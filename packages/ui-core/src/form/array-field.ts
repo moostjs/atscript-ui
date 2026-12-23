@@ -5,7 +5,16 @@ import type {
   FormUnionVariant,
 } from "@atscript/ui";
 import { getFieldMeta, isUnionField, markUnionVariant } from "@atscript/ui";
-import { computed, reactive, watch, type ComputedRef, type Unit } from "../reactivity";
+import {
+  computed,
+  reactive,
+  toValue,
+  watch,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+  type Unit,
+} from "../reactivity";
+import { createList } from "../units";
 import type { FieldScope, FormHandle } from "./context";
 import { createFieldAccess, isLocked, LEFT_ROW } from "./field-access";
 
@@ -24,7 +33,7 @@ export interface UseAsArrayReturn {
   canRemove: ComputedRef<boolean>;
 }
 
-/** An array field's state; while started, its keys follow the rows. */
+/** An array field's state; while started, its keys follow the rows, and its variants the field. */
 export interface ArrayField extends UseAsArrayReturn, Unit {
   /**
    * The field of the row with `key` (one of `itemKeys`), the same object while the row lives. Its
@@ -44,7 +53,7 @@ export interface ArrayFieldStart {
 }
 
 /**
- * The array `field` whose items are at `scope`.
+ * The array `source` whose items are at `scope`.
  *
  * Manages stable keys, add/remove with constraints, and item field resolution.
  * Union item types are handled transparently — a union field manages its variant itself.
@@ -56,7 +65,7 @@ export interface ArrayFieldStart {
 export function createArrayField(
   form: FormHandle,
   scope: FieldScope,
-  field: FormArrayFieldDef,
+  source: MaybeRefOrGetter<FormArrayFieldDef>,
   locked?: ComputedRef<boolean>,
 ): ArrayField {
   const { path: pathPrefix } = scope;
@@ -68,6 +77,8 @@ export function createArrayField(
     return Array.isArray(v) ? v : [];
   });
 
+  // What is not a text of it stays (`isSameField`).
+  const field = toValue(source);
   const isOptional = field.prop.optional ?? false;
   const isEmpty = computed(() => arrayValue.value.length === 0);
 
@@ -101,43 +112,62 @@ export function createArrayField(
   function start({ sync = false }: ArrayFieldStart = {}) {
     // The rows may have changed since the creation or the last stop.
     syncKeys();
+    const unfollow = variants.start();
     // Against the keys, not the length alone: a row removed (its key too) and one the app adds in
     // the same tick leave the length as it was. By default not `sync`: until the render, an array
     // inside a row that moved up reads at its old path, where another row's array is.
-    return watch(
+    const stop = watch(
       () => arrayValue.value.length - itemKeys.length,
       () => {
         if (!changing) syncKeys();
       },
       { flush: sync ? "sync" : "pre" },
     );
+    return () => {
+      unfollow();
+      stop();
+    };
   }
 
   const isUnion = isUnionField(field.itemField);
-  const unionVariants: FormUnionVariant[] = isUnion
-    ? (field.itemField as FormUnionFieldDef).unionVariants
-    : [];
+  const variants = createList<FormUnionVariant>(() =>
+    isUnion ? (toValue(source).itemField as FormUnionFieldDef).unionVariants : [],
+  );
+
+  const { items: unionVariants } = variants;
 
   // `name` doubles as AsField label fallback so primitive items read
   // `<singular> #N` via AsCollapsible's formatIndexedLabelParts without
   // a separate decorator.
   const itemFieldCache = new Map<number, FormFieldDef>();
+  const rowFieldCache = new Map<string, FormFieldDef>();
+  let cachedOf = field.itemField;
+  /** The field of an item now; the cached ones are copies of it. */
+  function itemField(): FormFieldDef {
+    const now = toValue(source).itemField;
+    if (now !== cachedOf) {
+      itemFieldCache.clear();
+      rowFieldCache.clear();
+      cachedOf = now;
+    }
+    return now;
+  }
 
   function getItemField(index: number, name = ""): FormFieldDef {
+    const template = itemField();
     const cached = itemFieldCache.get(index);
     if (cached && cached.name === name) return cached;
-    const fresh = { ...field.itemField, path: String(index), name };
+    const fresh = { ...template, path: String(index), name };
     itemFieldCache.set(index, fresh);
     return fresh;
   }
 
-  const rowFieldCache = new Map<string, FormFieldDef>();
-
   function rowField(key: string, name = ""): FormFieldDef {
+    const template = itemField();
     const cached = rowFieldCache.get(key);
     if (cached && cached.name === name) return cached;
     const fresh = {
-      ...field.itemField,
+      ...template,
       name,
       get path() {
         const index = itemKeys.indexOf(key);
@@ -164,7 +194,7 @@ export function createArrayField(
 
   function addItem(variantIndex = 0) {
     if (!canAdd.value) return;
-    const itemType = isUnion ? unionVariants[variantIndex]?.type : field.itemType;
+    const itemType = isUnion ? unionVariants[variantIndex]?.type : toValue(source).itemType;
     if (!itemType) return;
     const item = emptyValueOf(itemType, isUnion);
     // the variant added, which its new value may not show (`markUnionVariant`)

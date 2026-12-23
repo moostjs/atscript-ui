@@ -364,7 +364,7 @@ describe("<AsTableRoot> unsupported URL filters", () => {
       expect(state.residualFilters.value).toEqual([]);
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining("[vue-table] Left out fields this table cannot use (url): ghost"),
+        expect.stringContaining("[atscript-ui] Left out fields this table cannot use (url): ghost"),
       );
     } finally {
       warn.mockRestore();

@@ -236,7 +236,7 @@ The three triggers:
   indicator — there's no separate progress bar. Clicking it fires the
   action immediately (`behavior: 'now'`, the default) or only clears
   the timer (`behavior: 'cancel'`). The fill is CSS-driven via
-  `@keyframes progress-fill` plus a `--progress-duration` custom
+  `@keyframes as-progress-fill` plus a `--progress-duration` custom
   property, so the bar animates smoothly regardless of the JS
   countdown's tick rate. If `skipButton` is omitted from the
   envelope, only the countdown text renders.
@@ -471,13 +471,15 @@ classes:
   any `c8-*` base (`c8-filled`, `c8-flat`, `c8-light`).
 - `c8-progress-fill` — absolutely-positioned `bg-black/20` overlay
   that animates `width 0% → 100%` over `--progress-duration` via the
-  globally-registered `@keyframes progress-fill` (no JS).
+  globally-registered `@keyframes as-progress-fill` (no JS).
 - `c8-progress-label` — keeps the label in flow so the button doesn't
   collapse to its padding box. Required.
 
 The keyframes are registered as a UnoCSS preflight by `asPresetVunor`,
 so consumers don't have to register anything beyond installing the
-preset. See [Styling — the as-\* shortcut system](/styling/shortcuts)
+preset. The [pre-built CSS](/styling/prebuilt-css#what-the-files-hold)
+does not have these three classes; the auto-mode skip button itself
+is styled there. See [Styling — the as-\* shortcut system](/styling/shortcuts)
 for the broader shortcut tree.
 
 ## Reference

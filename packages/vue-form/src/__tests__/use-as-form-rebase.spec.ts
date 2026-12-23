@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick, reactive, ref } from "vue";
-import { createFormDef, unionVariantChanged } from "@atscript/ui";
+import { createFormDef, deepClone, unionVariantChanged } from "@atscript/ui";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
+import type { AsFormExposed } from "../components/types";
 import { useAsForm, type UseAsFormReturn } from "../composables/use-as-form";
 import { createDefaultTypes } from "../composables/create-default-types";
 import { mountForm } from "./helpers";
@@ -371,5 +372,65 @@ describe("AsForm instance — rebaseOnto (track-changes OFF)", () => {
     expect(result).toEqual({ conflicts: [], reapplied: [] });
     expect(formData.value).toEqual({ name: "Alice", age: 30 });
     expect(() => vm.rebaseOnto(wrap({ name: "x" }))).not.toThrow();
+  });
+});
+
+describe("rebase(snapshot) — a save during which the user goes on", () => {
+  it("what was typed since the submit is an edit, also the old value; rows too", async () => {
+    const { PatchArrayForm } = await import("./fixtures/patch-forms.as");
+    const { api, formData } = mountTrackedForm({
+      type: PatchArrayForm,
+      initialValue: { name: "A", items: [{ sku: "a", qty: 1 }] },
+    });
+    const row = formData.value as { name: string; items: unknown[] };
+    row.name = "B";
+    const sent = deepClone(formData);
+    row.name = "A";
+    row.items.push({ sku: "b", qty: 2 });
+
+    api.patch!.rebase(sent);
+    await nextTick();
+
+    expect(formData.value).toBe(row);
+    expect(row.name).toBe("A");
+    expect(api.slotProps.value.isDirty).toBe(true);
+    expect(api.patch!.getPatch()).toEqual({
+      name: "A",
+      items: { $insert: [{ sku: "b", qty: 2 }] },
+    });
+    api.patch!.rebaseOnto(wrap({ name: "B", items: [{ sku: "a", qty: 1 }] }));
+    expect(Object.keys(api.patch!.getPatch())).toEqual(["name", "items"]);
+  });
+
+  it("from the template ref, which does nothing without tracking", async () => {
+    const { PatchScalarForm } = await import("./fixtures/patch-forms.as");
+    for (const trackChanges of [true, false]) {
+      const { wrapper, formData } = mountForm(PatchScalarForm, {
+        initialValue: { name: "A" },
+        trackChanges,
+      });
+      const form = wrapper.vm as unknown as AsFormExposed<typeof formData>;
+      formData.value.name = "B";
+      const sent = deepClone(formData);
+      formData.value.name = "A";
+      form.rebase(sent);
+      expect(form.getPatch()).toEqual(trackChanges ? { name: "A" } : {});
+    }
+  });
+
+  it("is a click handler as it is", async () => {
+    const { PatchScalarForm } = await import("./fixtures/patch-forms.as");
+    const { api, formData } = mountTrackedForm({
+      type: PatchScalarForm,
+      initialValue: { name: "A" },
+    });
+    formData.value.name = "B";
+    const onClick: (event: MouseEvent) => void = api.patch!.rebase;
+    const button = mount({ render: () => h("button", { onClick }) });
+    await button.trigger("click");
+    expect(api.patch!.isDirty.value).toBe(false);
+    // @ts-expect-error the row without its container
+    const wrong = () => api.patch!.rebase({ name: "B" });
+    expect(wrong).toBeTypeOf("function");
   });
 });

@@ -213,6 +213,49 @@ describe("useAsForm", () => {
     expect(handles.size).toBe(1);
   });
 
+  it("keeps what is typed during a save as an edit, also the text from before it", async () => {
+    let answer!: () => void;
+    const sent: unknown[] = [];
+    function Page() {
+      const { def, formData } = useAsFormDef(TwoFieldsForm, {
+        value: { first: "A", second: "b" },
+        mode: "edit",
+      });
+      const form = useAsForm({ def, formData, trackChanges: true, onSubmit: save });
+      const isDirty = useAsFormState((state) => state.isDirty, form);
+      async function save() {
+        const { data } = form.getState();
+        sent.push(form.getPatch());
+        await new Promise<void>((resolve) => (answer = resolve));
+        form.rebase(data);
+        form.rebaseOnto({ value: { ...data.value, second: "from the server" } });
+      }
+      return (
+        <>
+          <AsForm form={form} types={types} />
+          <button onClick={form.rebase}>Keep</button>
+          <output>{isDirty ? "changed" : "clean"}</output>
+        </>
+      );
+    }
+    const { container } = await render(<Page />);
+    const first = control(container, "First");
+    await type(first, "B");
+    await submit(container.querySelector("form")!);
+    await type(first, "A");
+    answer();
+    await settle();
+    expect(control(container, "First")).toBe(first);
+    expect(first.value).toBe("A");
+    expect(control(container, "Second").value).toBe("from the server");
+    expect(container.querySelector("output")!.textContent).toBe("changed");
+    await submit(container.querySelector("form")!);
+    expect(sent).toEqual([{ first: "B" }, { first: "A" }]);
+    // A click handler: the event is no snapshot.
+    await click(button(container, "Keep"));
+    expect(container.querySelector("output")!.textContent).toBe("clean");
+  });
+
   it("returns the outcome of a submit", async () => {
     let form!: AsFormHandle;
     function Page() {
