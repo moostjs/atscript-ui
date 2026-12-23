@@ -131,8 +131,8 @@ function entriesOf(names) {
       for (const file of filesOf(entry)) {
         expect(existsSync(join(dir, file)), `${name}: "${key}" names ${file}, which is missing`);
       }
-      if (key === "./package.json") return [];
       const isCss = filesOf(entry).some((file) => file.endsWith(".css"));
+      if (!isCss && !entry.import) return [];
       return { name: name + key.slice(1), isReact: name.includes("/react-"), isCss, dir, entry };
     });
   });
