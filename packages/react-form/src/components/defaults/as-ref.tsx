@@ -32,7 +32,7 @@ export function AsRef(props: AsRefProps) {
       {picker.status === "none" ? (
         <AsInputControl {...props} type="text" />
       ) : picker.status === "loading" ? (
-        <div className="as-ref-loading">
+        <div className="as-ref-loading" aria-busy="true">
           <span className="as-ref-spinner" aria-hidden="true" />
         </div>
       ) : (

@@ -1,5 +1,6 @@
-import { useId, useMemo } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import { Dialog } from "radix-ui";
+import { focusFirstField } from "@atscript/ui-core/form";
 import { AsForm, createDefaultTypes } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { cx } from "../../class-names";
@@ -30,6 +31,7 @@ export function AsActionFormDialog() {
       open={isOpen}
       onClose={dismiss}
       onLeft={release}
+      onOpenAutoFocus={focusFirstField}
       overlayClassName="as-action-form-overlay"
       className="as-action-form-content"
     >
@@ -50,9 +52,14 @@ function Content({ form, onSubmit, onCancel }: ContentProps) {
   const { formTypes, formComponents } = useAsTableMaps();
   const types = useMemo(() => formTypes ?? createDefaultTypes(), [formTypes]);
   const { description } = form.request.action;
+  // The form may arrive after the dialog has opened.
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (form.def) focusFirstField(header.current?.parentElement);
+  }, [form.def]);
   return (
     <>
-      <header className="as-action-form-header">
+      <header ref={header} className="as-action-form-header">
         <Dialog.Title className="as-action-form-title">{form.title}</Dialog.Title>
         <Targets texts={form.identifierTexts} />
         <CloseButton className="as-action-form-close" />

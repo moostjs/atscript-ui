@@ -11,6 +11,8 @@ export interface AsDialogProps {
   className: string;
   /** Finds what gets the focus when it opens. Left out: the first control. */
   firstFocus?: (content: HTMLElement) => HTMLElement | null | undefined;
+  /** The same at once: it focuses by itself what is there, and the dialog has the focus until then. */
+  onOpenAutoFocus?: (content: HTMLElement) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
   /** Escape closes it, before what is inside hears the key; `event.preventDefault()` keeps it open. */
   onEscapeKeyDown?: (event: globalThis.KeyboardEvent) => void;
@@ -37,12 +39,13 @@ export function AsDialog(props: AsDialogProps) {
           onEscapeKeyDown={props.onEscapeKeyDown}
           onOpenAutoFocus={(event) => {
             opener.current = openerOf(document.activeElement);
-            if (!firstFocus) return;
+            if (!firstFocus && !props.onOpenAutoFocus) return;
             event.preventDefault();
             // What has the focus may be rendered a moment later, such as the panel of a tab.
             const content = event.currentTarget as HTMLElement;
             content.focus({ preventScroll: true });
-            focusSoon(content, firstFocus);
+            props.onOpenAutoFocus?.(content);
+            if (firstFocus) focusSoon(content, firstFocus);
           }}
           onCloseAutoFocus={(event) => {
             props.onCloseAutoFocus?.(event);
