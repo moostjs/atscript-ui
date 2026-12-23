@@ -164,8 +164,8 @@ interface AsPresetsAppProviderProps {
 /** The language and the time zone of the cells below. */
 function AsCellLocaleProvider(props: AsCellLocaleProviderProps): ReactElement;
 interface AsCellLocaleProviderProps {
-  language?: string;
-  timezone?: string;
+  locale?: string;
+  timeZone?: string;
   children?: ReactNode;
 }
 ```
@@ -378,7 +378,7 @@ function useCellText(row: AsRow, column: ColumnDef): string;
 /** The texts of the items of a list; `undefined` when they are no texts or numbers. */
 function useCellItems(row: AsRow, column: ColumnDef): string[] | undefined;
 /** The language and the time zone cells are shown in. */
-function useCellLocale(): { locale: string; timezone: string | undefined };
+function useCellLocale(): { locale: string; timeZone: string | undefined };
 ```
 
 `valueText(column, value)` of the state is the text of a code in its [dictionary](/forms/references#a-code-with-its-text-ui-dict-label): `{ label, … }`, or `undefined` until it has arrived. `formatCellText(column, row, options)` formats without a table.

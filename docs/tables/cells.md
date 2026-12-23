@@ -268,14 +268,14 @@ import { AsCellLocaleProvider, useAppPrefs } from "@atscript/react-table";
 export function UserLocale({ children }: { children: ReactNode }) {
   const { prefs } = useAppPrefs({ url: "/api/db/_presets", app: "shop" });
   return (
-    <AsCellLocaleProvider language={prefs.language} timezone={prefs.timezone}>
+    <AsCellLocaleProvider locale={prefs.language} timeZone={prefs.timezone}>
       {children}
     </AsCellLocaleProvider>
   );
 }
 ```
 
-A cell of yours reads them with `useCellLocale()`: `{ locale, timezone }`.
+A cell of yours reads them with `useCellLocale()`: `{ locale, timeZone }`.
 
 :::
 

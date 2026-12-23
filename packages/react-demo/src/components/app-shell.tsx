@@ -33,7 +33,7 @@ function Shell() {
   }, [me, navigate]);
   return (
     <AsLocaleProvider locale={language}>
-      <AsCellLocaleProvider language={language} timezone={timezone}>
+      <AsCellLocaleProvider locale={language} timeZone={timezone}>
         <div className="flex h-100vh overflow-hidden layer-1">
           <SidebarNav />
           <main className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">

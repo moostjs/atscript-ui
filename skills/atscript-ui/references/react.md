@@ -133,7 +133,7 @@ const translate = (id: string, params?: Record<string, unknown>) =>
 export function Localized({ locale, children }: { locale: string; children: ReactNode }) {
   return (
     <AsLocaleProvider locale={locale} translate={translate}>
-      <AsCellLocaleProvider language={locale} timezone="Europe/Amsterdam">
+      <AsCellLocaleProvider locale={locale} timeZone="Europe/Amsterdam">
         {children}
       </AsCellLocaleProvider>
     </AsLocaleProvider>

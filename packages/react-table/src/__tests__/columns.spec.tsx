@@ -8,6 +8,7 @@ import {
   createDefaultCellTypes,
   defineCells,
   useAppPrefs,
+  useCellLocale,
   useTable,
   useTableExport,
   type AsTableHandle,
@@ -136,8 +137,8 @@ it("cells of single columns get typed values, and read the cell locale around th
     // @ts-expect-error -- no such column
     colour: () => null,
   });
-  const page = (language: string) => (
-    <AsCellLocaleProvider language={language}>
+  const page = (locale: string) => (
+    <AsCellLocaleProvider locale={locale}>
       <AsTableRoot
         rows={[{ name: "Bolt", price: 1, made: "2026-03-04" }]}
         columns={[column("price"), column("made", { type: "date" })]}
@@ -154,6 +155,31 @@ it("cells of single columns get typed values, and read the cell locale around th
   expect(text()).toEqual(["1.0 BOLT", "Mar 04, 2026"]);
   await rerender(page("de"));
   expect(text()).toEqual(["1.0 BOLT", "04. März 2026"]);
+});
+
+it("a cell reads the locale and the time zone around the table, or the table's own zone", async () => {
+  function Where() {
+    const { locale, timeZone } = useCellLocale();
+    return `${locale} ${timeZone}`;
+  }
+  const page = (timeZone?: string) => (
+    <AsCellLocaleProvider locale="de" timeZone="Asia/Tokyo">
+      <AsTableRoot
+        rows={[{ name: "Bolt", made: "2026-03-04T20:00:00.000Z" }]}
+        columns={[column("name"), column("made", { type: "date" })]}
+        timeZone={timeZone}
+        types={types}
+      >
+        <AsTable cells={{ name: () => <Where /> }} />
+      </AsTableRoot>
+    </AsCellLocaleProvider>
+  );
+  const { container, rerender } = await render(page());
+  const text = () =>
+    [...container.querySelectorAll("tbody td:not(.as-td-filler)")].map((td) => td.textContent);
+  expect(text()).toEqual(["de Asia/Tokyo", "05. März 2026"]);
+  await rerender(page("America/New_York"));
+  expect(text()).toEqual(["de America/New_York", "04. März 2026"]);
 });
 
 it("exports the rows of all pages, as they are filtered and sorted", async () => {

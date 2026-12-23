@@ -257,7 +257,7 @@ import { AsCellLocaleProvider, useAppPrefs } from "@atscript/react-table";
 export function Preferences({ children }: { children: ReactNode }) {
   const { prefs, save } = useAppPrefs({ url: "/api/db/_presets" });
   return (
-    <AsCellLocaleProvider language={prefs.language} timezone={prefs.timezone}>
+    <AsCellLocaleProvider locale={prefs.language} timeZone={prefs.timezone}>
       <button onClick={() => void save({ appearance: "dark" })}>Dark</button>
       {children}
     </AsCellLocaleProvider>

@@ -161,7 +161,6 @@ export {
   AsCellLocaleProvider,
   useCellLocale,
   type AsCellLocaleProviderProps,
-  type CellLocale,
   type UseCellLocaleReturn,
 } from "./use-cell-locale";
 
