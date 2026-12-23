@@ -33,3 +33,9 @@ export interface RefClearForm {
     @ui.form.type 'ref'
     fixed?: string
 }
+
+export interface RefOtherForm {
+    @meta.label 'Owner'
+    @ui.form.type 'ref'
+    owner?: string
+}

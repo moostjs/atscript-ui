@@ -329,3 +329,30 @@ describe("AsRef — business mode × (since 0.1.205)", () => {
     expect(create.formData.value.owner).toBeUndefined();
   });
 });
+
+// WHY: the picker of the new form stayed the old one, and listed the old form's dictionary.
+it("a form of another type reads the dictionary of its own field", async () => {
+  const asked: string[] = [];
+  setDefaultClientFactory(((url: string) => ({
+    meta: async () => (asked.push(url), USERS_META),
+    query: async () => [{ id: "u1", name: "Ann" }],
+    invalidateMeta: () => {},
+  })) as never);
+  const { RefClearForm, RefOtherForm } = await import("./fixtures/ref-forms.as");
+  const defOf = (type: typeof RefClearForm | typeof RefOtherForm, url: string) => {
+    const def = createFormDef(type);
+    for (const f of def.fields) f.valueHelpInfo = { url, targetField: "id" };
+    return def;
+  };
+  const wrapper = mount(AsForm as any, {
+    props: {
+      def: defOf(RefClearForm, "/users"),
+      formData: reactive({ value: {} }),
+      types: createDefaultTypes(),
+    },
+  });
+  await flushPromises();
+  await wrapper.setProps({ def: defOf(RefOtherForm, "/teams") });
+  await flushPromises();
+  expect(asked).toEqual(["/users", "/teams"]);
+});
