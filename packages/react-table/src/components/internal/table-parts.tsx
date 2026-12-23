@@ -18,6 +18,7 @@ import {
 } from "../../hooks";
 import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
 import type { AsHeaders, AsSelectHeader } from "../types";
+import { useColumnCheck } from "./use-column-check";
 
 /** The widths of the columns. The columns are those of the cells of a row, in the same order. */
 export function TableColumns({ grid }: { grid: AsGrid }) {
@@ -41,7 +42,8 @@ export interface TableHeadProps {
 }
 
 export function TableHead({ grid, headers, renderSelectHeader }: TableHeadProps) {
-  const { select, withFiller } = useAsTableLayout(grid);
+  const { columns, select, withFiller } = useAsTableLayout(grid);
+  useColumnCheck("headers", headers, columns);
   const { cells, columnMenu, reorderable, resizable } = useAsTableHeader(grid);
   return (
     <thead>

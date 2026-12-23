@@ -1,4 +1,5 @@
 import type { ComponentPropsWithoutRef } from "react";
+import type { OrUndefined } from "@atscript/react-form";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import {
   createElementHeight,
@@ -27,11 +28,11 @@ import {
 import { useElement } from "./use-element";
 import { together } from "./use-table";
 
-export interface UseAsWindowTableOptions extends AsGridOptions, WindowRowLimits {
+export interface UseAsWindowTableOptions extends AsGridOptions, OrUndefined<WindowRowLimits> {
   /** Height of a row, in px. */
-  rowHeight?: number;
+  rowHeight?: number | undefined;
   /** Rows one step of the wheel moves. Default 1. */
-  wheelRowsPerTick?: number;
+  wheelRowsPerTick?: number | undefined;
 }
 
 /** {@link AsGrid} of a window table, with what it measures. */

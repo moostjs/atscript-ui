@@ -52,7 +52,7 @@ export function AsFilterInput(props: AsFilterInputProps) {
 interface BoxProps {
   attributes: { type: string; step?: string };
   text: string;
-  placeholder?: string;
+  placeholder?: string | undefined;
   onText: (text: string) => void;
 }
 

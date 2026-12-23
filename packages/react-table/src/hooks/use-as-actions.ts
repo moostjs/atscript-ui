@@ -22,11 +22,11 @@ import type { AsRow, AsTableHandle } from "./table-handle";
 import { useLatest } from "./use-latest";
 
 export interface UseAsRowActionsOptions {
-  row?: AsRow;
+  row?: AsRow | undefined;
   /** The row's identifier. Default: built from the row. */
-  pk?: Record<string, unknown>;
+  pk?: Record<string, unknown> | undefined;
   /** Exactly these actions, without the row's gate and the screen's `rowActions`. */
-  actions?: TTableActionInfo[];
+  actions?: TTableActionInfo[] | undefined;
 }
 
 /**
@@ -60,7 +60,7 @@ export interface UseAsTableActionsOptions {
    * What the toolbar acts on. `"auto"` (default) follows the selection: the table with none, the
    * row with one, all of them with more.
    */
-  level?: ActionsLevel | "auto";
+  level?: ActionsLevel | "auto" | undefined;
 }
 
 /** The actions for the table or for what is selected, for a toolbar. */

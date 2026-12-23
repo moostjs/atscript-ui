@@ -29,9 +29,9 @@ import { useConditionFormat, type TableFilterDraft } from "./use-table-tools";
 
 export interface UseAsFilterBarOptions {
   /** The fields to show. Default: the table's `filterFields`. */
-  fields?: string[];
+  fields?: string[] | undefined;
   /** Fields shown in the bar itself; default all. */
-  maxVisible?: number;
+  maxVisible?: number | undefined;
 }
 
 export interface UseAsFilterBarReturn {

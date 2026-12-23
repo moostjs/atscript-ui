@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef, ComponentType, ReactNode } from "react";
 import type { TAtscriptAnnotatedType, TAtscriptDataType } from "@atscript/typescript/utils";
 import type { ColumnDef, FieldPathOf, FieldValueAt, SortControl } from "@atscript/ui";
-import type { TAsFieldComponents, TAsTypeComponents } from "@atscript/react-form";
+import type { OrUndefined, TAsFieldComponents, TAsTypeComponents } from "@atscript/react-form";
 import type { ColumnMenuConfig, SelectAllState } from "@atscript/ui-core/table";
 import type {
   ColumnFilterType,
@@ -85,11 +85,11 @@ export interface AsColumnMenuProps extends Omit<
   children: (state: { open: boolean; hasMenu: boolean }) => React.ReactElement;
 }
 
-export interface AsRowActionsProps extends Partial<AsCellComponentProps> {
+export interface AsRowActionsProps extends OrUndefined<Partial<AsCellComponentProps>> {
   /** The row's identifier. Default: built from the row. */
-  pk?: Record<string, unknown>;
+  pk?: Record<string, unknown> | undefined;
   /** Exactly these actions, without the row's gate and the screen's `rowActions`. */
-  actions?: TTableActionInfo[];
+  actions?: TTableActionInfo[] | undefined;
 }
 
 export interface AsFilterFieldProps {
@@ -121,12 +121,12 @@ export interface AsFieldsSelectorProps {
   columns: ColumnDef[];
   value: string[];
   onChange: (paths: string[]) => void;
-  renderLabel?: (item: { label: string; value: string }) => ReactNode;
+  renderLabel?: ((item: { label: string; value: string }) => ReactNode) | undefined;
 }
 
 export interface AsSortersConfigProps {
   columns: ColumnDef[];
-  forceSorters?: SortControl[];
+  forceSorters?: SortControl[] | undefined;
   value: SortControl[];
   onChange: (sorters: SortControl[]) => void;
 }
@@ -137,38 +137,38 @@ export interface AsSortersConfigProps {
  */
 export interface AsTableControls {
   /** Inside a `<th>`: the label and the button of the menu. */
-  headerCell?: ComponentType<AsTableHeaderCellProps>;
-  columnMenu?: ComponentType<AsColumnMenuProps>;
+  headerCell?: ComponentType<AsTableHeaderCellProps> | undefined;
+  columnMenu?: ComponentType<AsColumnMenuProps> | undefined;
   /** The cell with a row's actions. */
-  rowActions?: ComponentType<AsRowActionsProps>;
-  filterField?: ComponentType<AsFilterFieldProps>;
+  rowActions?: ComponentType<AsRowActionsProps> | undefined;
+  filterField?: ComponentType<AsFilterFieldProps> | undefined;
   /** The value of one condition in the filter dialog. */
-  filterInput?: ComponentType<AsFilterInputProps>;
+  filterInput?: ComponentType<AsFilterInputProps> | undefined;
   /** The values tab of the filter dialog. */
-  filterValueHelp?: ComponentType<AsFilterValueHelpProps>;
+  filterValueHelp?: ComponentType<AsFilterValueHelpProps> | undefined;
   /** A chip for a condition no field filter can hold. */
-  residualFilter?: ComponentType<AsResidualFilterProps>;
+  residualFilter?: ComponentType<AsResidualFilterProps> | undefined;
   /** The lists of columns and of filter fields in the settings. */
-  fieldsSelector?: ComponentType<AsFieldsSelectorProps>;
-  sortersConfig?: ComponentType<AsSortersConfigProps>;
-  filterDialog?: ComponentType | null;
-  configDialog?: ComponentType | null;
-  confirmDialog?: ComponentType | null;
-  actionFormDialog?: ComponentType | null;
-  presetDialog?: ComponentType | null;
+  fieldsSelector?: ComponentType<AsFieldsSelectorProps> | undefined;
+  sortersConfig?: ComponentType<AsSortersConfigProps> | undefined;
+  filterDialog?: ComponentType | null | undefined;
+  configDialog?: ComponentType | null | undefined;
+  confirmDialog?: ComponentType | null | undefined;
+  actionFormDialog?: ComponentType | null | undefined;
+  presetDialog?: ComponentType | null | undefined;
 }
 
 /** The components a table and what is inside it use. */
 export interface AsTableMaps {
-  controls?: AsTableControls;
+  controls?: AsTableControls | undefined;
   /** The cells, by cell type: ours are `createDefaultCellTypes()`. Left out, each cell shows its text. */
-  types?: AsCellTypeComponents;
+  types?: AsCellTypeComponents | undefined;
   /** Cells by the name `@ui.table.component` gives. */
-  components?: AsCellTypeComponents;
+  components?: AsCellTypeComponents | undefined;
   /** The components of an action's form, by field type. Default `createDefaultTypes()` of react-form. */
-  formTypes?: TAsTypeComponents;
+  formTypes?: TAsTypeComponents | undefined;
   /** Components of an action's form by the name `@ui.form.component` gives. */
-  formComponents?: TAsFieldComponents;
+  formComponents?: TAsFieldComponents | undefined;
 }
 
 /** What `renderSelectHeader` gets. */

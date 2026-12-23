@@ -1,11 +1,16 @@
 import { useLayoutEffect, useState } from "react";
 import { useTracked } from "@atscript/react-form/reactivity";
-import { createUrlQueryBridge, type UseTableUrlQueryOptions } from "@atscript/ui-core/table";
+import type { OrUndefined } from "@atscript/react-form";
+import {
+  createUrlQueryBridge,
+  type UseTableUrlQueryOptions as UrlQueryBridgeOptions,
+} from "@atscript/ui-core/table";
 import { computed, shallowRef } from "@atscript/ui-core/reactivity";
 import { parseSearch, stringifySearch, type UrlQueryRecord } from "@atscript/ui-table";
+import { createEchoes } from "./echoes";
 import { useLatest } from "./use-latest";
 
-export type { UseTableUrlQueryOptions } from "@atscript/ui-core/table";
+export interface UseTableUrlQueryOptions extends OrUndefined<UrlQueryBridgeOptions> {}
 
 /** What a table needs of the app's router. */
 export interface TableUrlQueryAdapter {
@@ -59,9 +64,11 @@ function createBridge(
   // What the table wrote counts at once: a router may take a moment to change the address.
   const current = shallowRef(first);
   let seen = first;
+  const echoes = createEchoes<string>(Object.is);
   const query = computed(() => parseSearch(current.value));
   const go = (how: "replace" | "push") => (to: { query: UrlQueryRecord }) => {
     current.value = stringifySearch(to.query);
+    echoes.sent(current.value);
     latest.current.adapter[how]?.(current.value);
   };
   const { adapter, options } = latest.current;
@@ -88,7 +95,7 @@ function createBridge(
     follow(next: string) {
       if (next === seen) return;
       seen = next;
-      current.value = next;
+      if (!echoes.isLate(next)) current.value = next;
     },
   };
 }

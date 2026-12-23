@@ -4,7 +4,9 @@ import { useAsLocale } from "@atscript/react-form/locale";
 import type { UseAsPickerReturn } from "@atscript/react-form";
 import { columnWidthStyle } from "@atscript/ui-core/table";
 import { getCellValue, textAround } from "@atscript/ui-table";
-import { useAsCellComponents, type AsRow, type useAsFilterField } from "../../hooks";
+import { useAsCellComponents, useAsControls, type AsRow, type useAsFilterField } from "../../hooks";
+import { AsTableHeaderCell } from "../defaults/as-table-header-cell";
+import type { AsTableHeaderCellProps } from "../types";
 
 export interface FilterDropdownProps {
   column: ColumnDef;
@@ -19,6 +21,20 @@ const VIEWPORT: CSSProperties = {
   scrollbarWidth: "none",
 };
 
+const nothing = () => {};
+/** The header says what the columns are, and does nothing. */
+const NO_MENU: Omit<AsTableHeaderCellProps, "column"> = {
+  sortDirection: null,
+  filters: undefined,
+  columnMenu: { sort: false, filters: false, hide: false },
+  widthEntry: undefined,
+  onSort: nothing,
+  onHide: nothing,
+  onFilter: nothing,
+  onFiltersOff: nothing,
+  onResetWidth: nothing,
+};
+
 /**
  * What is below a filter field: the column's values as a table whose rows are the options, and the
  * buttons under it. None of them is a tab stop: F4 is "See all", Ctrl or Cmd with Backspace is
@@ -28,6 +44,7 @@ export function FilterDropdown({ column, field, list }: FilterDropdownProps) {
   const { t } = useAsLocale();
   const { columns, shown, querying, queryError, chips, count, countLabel } = field;
   const components = useAsCellComponents(columns);
+  const { headerCell: Header } = useAsControls({ headerCell: AsTableHeaderCell });
   const { ref, ...listProps } = list.listProps;
   return (
     <>
@@ -47,10 +64,7 @@ export function FilterDropdown({ column, field, list }: FilterDropdownProps) {
                   <th className="as-th-select" />
                   {columns.map((c) => (
                     <th key={c.path} data-column-path={c.path} style={columnWidthStyle({}, c)}>
-                      <button type="button" className="as-th-btn" tabIndex={-1}>
-                        <span className="as-th-label">{c.label}</span>
-                        <span className="as-th-indicators" />
-                      </button>
+                      <Header column={c} {...NO_MENU} />
                     </th>
                   ))}
                   <th className="as-th-filler" />

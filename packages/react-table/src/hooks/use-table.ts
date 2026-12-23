@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { deepEqual, stableValueKey, type ColumnDef, type PaginationControl } from "@atscript/ui";
+import type { OrUndefined } from "@atscript/react-form";
 import { useAsUnitTexts } from "@atscript/react-form/locale";
 import { useLive, useTracked } from "@atscript/react-form/reactivity";
 import {
@@ -14,7 +15,7 @@ import {
   type ReactiveTableState,
   type TableOptions,
 } from "@atscript/ui-core/table";
-import { computed, ref, watch, type Ref, type Unit } from "@atscript/ui-core/reactivity";
+import { ref, watch, type Unit } from "@atscript/ui-core/reactivity";
 import {
   arraysEqual,
   DEV,
@@ -45,82 +46,83 @@ type TableEvent = KeyboardEvent | MouseEvent;
 
 /**
  * The parts of a table an app can hold itself. **None is strictly controlled:** the table owns its
- * state and changes at once, `on…Change` tells after the fact. Ignoring it undoes nothing; to take
- * a change back, pass another value. Passing the same value again, or a new array with the same
- * content, does nothing.
+ * state and changes at once, `on…Change` tells after the fact. Ignoring it undoes nothing, and
+ * neither does passing the value again that is passed already, or a new array with the same content.
+ * To take a change back write it into the table: `table.set({ sorters: before })`, with the handle
+ * of `useTable`, also inside of `on…Change`.
  */
 export interface TableModelProps {
   /** The applied field filters, by column path. Not strictly controlled, see {@link TableModelProps}. */
-  filters?: FieldFilters;
+  filters?: FieldFilters | undefined;
   /** The filters to start with. */
-  defaultFilters?: FieldFilters;
+  defaultFilters?: FieldFilters | undefined;
   /** The filters changed. The table has applied them already: ignoring it undoes nothing. */
-  onFiltersChange?: (filters: FieldFilters) => void;
+  onFiltersChange?: ((filters: FieldFilters) => void) | undefined;
   /** The fields with an input in the filter bar. Not strictly controlled, see {@link TableModelProps}. */
-  filterFields?: string[];
+  filterFields?: string[] | undefined;
   /** The filter fields to start with. */
-  defaultFilterFields?: string[];
+  defaultFilterFields?: string[] | undefined;
   /** The filter fields changed, already: ignoring it undoes nothing. */
-  onFilterFieldsChange?: (fields: string[]) => void;
+  onFilterFieldsChange?: ((fields: string[]) => void) | undefined;
   /** The sorters, the first one first. Not strictly controlled, see {@link TableModelProps}. */
-  sorters?: SortControl[];
+  sorters?: SortControl[] | undefined;
   /** The sorters to start with. */
-  defaultSorters?: SortControl[];
+  defaultSorters?: SortControl[] | undefined;
   /** The sorters changed, already: ignoring it undoes nothing. */
-  onSortersChange?: (sorters: SortControl[]) => void;
+  onSortersChange?: ((sorters: SortControl[]) => void) | undefined;
   /** The paths of the visible columns, in order. Not strictly controlled, see {@link TableModelProps}. */
-  columnNames?: string[];
+  columnNames?: string[] | undefined;
   /** The columns to start with. Left out, or empty: every column of the table. */
-  defaultColumnNames?: string[];
+  defaultColumnNames?: string[] | undefined;
   /** The columns changed, already: also when the table filled them in on load. Ignoring it undoes nothing. */
-  onColumnNamesChange?: (names: string[]) => void;
+  onColumnNamesChange?: ((names: string[]) => void) | undefined;
   /** The width of each column, `{ w, d }`: now and by default. Not strictly controlled, see {@link TableModelProps}. */
-  columnWidths?: ColumnWidthsMap;
+  columnWidths?: ColumnWidthsMap | undefined;
   /** The widths to start with. */
-  defaultColumnWidths?: ColumnWidthsMap;
+  defaultColumnWidths?: ColumnWidthsMap | undefined;
   /** The widths changed, already: also when the table worked them out on load. Ignoring it undoes nothing. */
-  onColumnWidthsChange?: (widths: ColumnWidthsMap) => void;
+  onColumnWidthsChange?: ((widths: ColumnWidthsMap) => void) | undefined;
   /** The page shown, from 1, and the rows per page. Not strictly controlled, see {@link TableModelProps}. */
-  pagination?: PaginationControl;
+  pagination?: PaginationControl | undefined;
   /** The page to start with. Its `itemsPerPage` wins over `limit`. */
-  defaultPagination?: PaginationControl;
+  defaultPagination?: PaginationControl | undefined;
   /** The page changed, already: a new filter goes back to the first one. Ignoring it undoes nothing. */
-  onPaginationChange?: (pagination: PaginationControl) => void;
+  onPaginationChange?: ((pagination: PaginationControl) => void) | undefined;
   /** The text searched for in the whole table. Not strictly controlled, see {@link TableModelProps}. */
-  searchTerm?: string;
+  searchTerm?: string | undefined;
   /** The search text to start with. */
-  defaultSearchTerm?: string;
+  defaultSearchTerm?: string | undefined;
   /** The search text changed, already: ignoring it undoes nothing. */
-  onSearchTermChange?: (text: string) => void;
+  onSearchTermChange?: ((text: string) => void) | undefined;
   /**
    * While a text is searched for, leaves out the user's sorters, so that the best matches come
    * first. A new sorter turns it off for this search. Not strictly controlled, see
    * {@link TableModelProps}.
    */
-  ignoreSortersWhenSearched?: boolean;
+  ignoreSortersWhenSearched?: boolean | undefined;
   /** Its value to start with, and at each new search. Default `false`. */
-  defaultIgnoreSortersWhenSearched?: boolean;
+  defaultIgnoreSortersWhenSearched?: boolean | undefined;
   /** It changed, already: ignoring it undoes nothing. */
-  onIgnoreSortersWhenSearchedChange?: (ignore: boolean) => void;
+  onIgnoreSortersWhenSearchedChange?: ((ignore: boolean) => void) | undefined;
   /** The selected rows, each as `rowValueFn` gives it. Not strictly controlled, see {@link TableModelProps}. */
-  selectedRows?: unknown[];
+  selectedRows?: unknown[] | undefined;
   /** The rows selected to start with. */
-  defaultSelectedRows?: unknown[];
+  defaultSelectedRows?: unknown[] | undefined;
   /** The selection changed, already: ignoring it undoes nothing. */
-  onSelectedRowsChange?: (rows: unknown[]) => void;
+  onSelectedRowsChange?: ((rows: unknown[]) => void) | undefined;
   /**
    * The selection of every row that matches the query, or `null`: with `selectAllMatching`. Not
    * strictly controlled, see {@link TableModelProps}.
    */
-  querySelection?: QuerySelection | null;
+  querySelection?: QuerySelection | null | undefined;
   /** The query selection to start with. */
-  defaultQuerySelection?: QuerySelection | null;
+  defaultQuerySelection?: QuerySelection | null | undefined;
   /** The query selection changed, already: ignoring it undoes nothing. */
-  onQuerySelectionChange?: (selection: QuerySelection | null) => void;
+  onQuerySelectionChange?: ((selection: QuerySelection | null) => void) | undefined;
 }
 
 type CoreOptions = Pick<
-  TableOptions,
+  OrUndefined<TableOptions>,
   | "limit"
   | "rowValueFn"
   | "selectionPersistence"
@@ -141,56 +143,53 @@ type CoreOptions = Pick<
 
 export interface UseTableOptions extends CoreOptions, TableModelProps {
   /** The table's endpoint, such as `/db/tables/products`. Read once; another table needs another `key`. */
-  url?: string;
+  url?: string | undefined;
   /** Rows the app has already, instead of `url`: no requests. New ones are taken over. Needs `columns`. */
-  rows?: AsRow[];
+  rows?: AsRow[] | undefined;
   /** The columns of `rows`. Read once. */
-  columns?: ColumnDef[];
+  columns?: ColumnDef[] | undefined;
   /** With `rows`: the fields the search text is looked for in. */
-  searchPaths?: string[];
+  searchPaths?: string[] | undefined;
   /** With `rows`: sorts them by the sorters. Default `true`. */
-  localSort?: boolean;
+  localSort?: boolean | undefined;
   /** A filter the user neither sees nor changes. Another one asks for the rows again. */
-  forceFilters?: FilterExpr;
+  forceFilters?: FilterExpr | undefined;
   /** Sorters that come before the user's. */
-  forceSorters?: SortControl[];
+  forceSorters?: SortControl[] | undefined;
   /** Fields to ask for whether or not they are shown. */
-  alwaysSelected?: string[];
+  alwaysSelected?: string[] | undefined;
   /** The time zone dates are read in: where "today" starts. Default: the cell locale's. */
-  timeZone?: string;
+  timeZone?: string | undefined;
   /** The first day of a week for `week` filters, 1 for Monday to 7. Default: the locale's. */
-  weekStart?: number;
+  weekStart?: number | undefined;
   /** Holds back every request while it is `true`. */
-  blockQuery?: boolean;
+  blockQuery?: boolean | undefined;
   /** Asks for the rows again after an action. Default `true`. */
-  refreshOnAction?: boolean;
+  refreshOnAction?: boolean | undefined;
   /** Which actions the rows of this screen offer: left out, renamed, or added. */
-  rowActions?: RowActionsConfig;
+  rowActions?: RowActionsConfig | undefined;
   /** Offers to select every row that matches the query, not only the loaded ones. */
-  selectAllMatching?: boolean;
+  selectAllMatching?: boolean | undefined;
   /**
    * The table's part of the address, from `useTableUrlQuery`. Another one is read into the table:
    * Back, Forward, a link.
    */
-  urlQuery?: string;
+  urlQuery?: string | undefined;
   /** The table's part of the address changed. Turns the address sync on when it is there at the start. */
-  onUrlQueryChange?: (query: string) => void;
+  onUrlQueryChange?: ((query: string) => void) | undefined;
   /**
    * A request for rows failed: each failure once, also of a block a window table loads. With the
    * kind `"dialog"`: the code of a dialog could not be loaded, so the dialog did not open. The next
    * try asks for it again, but browsers keep the failure of a module: with a bundler that uses
    * those, such as Vite, only loading the page anew helps.
    */
-  onError?: (error: Error, kind: AsTableErrorKind) => void;
+  onError?: ((error: Error, kind: AsTableErrorKind) => void) | undefined;
   /** A row was opened: a double click, or Enter. Without it the row's default action runs. */
-  onMainAction?: (row: AsRow, index: number, event: TableEvent) => void;
+  onMainAction?: ((row: AsRow, index: number, event: TableEvent) => void) | undefined;
   /** An action ran or was refused; one of the app (`processor: "custom"`) is run here. */
-  onAction?: (
-    action: TTableActionInfo,
-    ids: unknown[],
-    result: ActionResult,
-    event?: TableEvent,
-  ) => void;
+  onAction?:
+    | ((action: TTableActionInfo, ids: unknown[], result: ActionResult, event?: TableEvent) => void)
+    | undefined;
 }
 
 const sameRows = (a: unknown[], b: unknown[]) => a === b || arraysEqual(a, b);
@@ -213,7 +212,7 @@ export function useTable(options: UseTableOptions): AsTableHandle {
   const handlers = useLatest(options);
   const texts = useAsUnitTexts();
   const cellLocale = useCellLocaleRefs();
-  const presetsApp = usePresetsApp(options.preset);
+  const presetsApp = usePresetsApp(options.rows ? undefined : options.preset);
   useSetupOnlyCheck(options);
 
   const models = {
@@ -283,6 +282,14 @@ export function useTable(options: UseTableOptions): AsTableHandle {
     deepEqual,
   );
 
+  const syncsUrl = options.onUrlQueryChange !== undefined;
+  const urlQuery = useModel(
+    syncsUrl ? (options.urlQuery ?? "") : undefined,
+    () => "",
+    options.onUrlQueryChange,
+    Object.is,
+  );
+
   const [table] = useState(() => {
     const env = { texts, cellLocale, presetsApp, removeIcon: "i-as-trash" };
     const common = {
@@ -302,7 +309,12 @@ export function useTable(options: UseTableOptions): AsTableHandle {
       else console.error(error);
     };
 
-    const { url, rows } = options;
+    // Those of the last render; a table made without one keeps its own way.
+    const { url, rows, rowValueFn, queryFn, resolveHref } = options;
+    const functions: Pick<TableOptions, "rowValueFn" | "resolveHref"> = {
+      rowValueFn: rowValueFn && ((row) => (handlers.current.rowValueFn ?? rowValueFn)(row)),
+      resolveHref: resolveHref && ((href) => (handlers.current.resolveHref ?? resolveHref)(href)),
+    };
     if (rows !== undefined) {
       const local = createLocalTable(
         {
@@ -311,9 +323,9 @@ export function useTable(options: UseTableOptions): AsTableHandle {
           columns: options.columns ?? [],
           searchPaths: options.searchPaths,
           localSort: options.localSort,
-          selection: { rowValueFn: options.rowValueFn, selectedRows, querySelection },
+          selection: { rowValueFn: functions.rowValueFn, selectedRows, querySelection },
           model: models,
-          actions: { resolveHref: options.resolveHref, onResolved: onActionResolved },
+          actions: { resolveHref: functions.resolveHref, onResolved: onActionResolved },
         },
         env,
       );
@@ -322,7 +334,6 @@ export function useTable(options: UseTableOptions): AsTableHandle {
     }
     if (!url) throw new Error("[react-table] A table needs a `url`, or `rows` with `columns`.");
 
-    const syncsUrl = options.onUrlQueryChange !== undefined;
     const urlQueryReady = ref(!syncsUrl);
     const remote = createTable(
       url,
@@ -331,12 +342,11 @@ export function useTable(options: UseTableOptions): AsTableHandle {
         ...models,
         selectedRows,
         querySelection,
-        rowValueFn: options.rowValueFn,
-        queryFn: options.queryFn,
+        ...functions,
+        queryFn: queryFn && ((...args) => (handlers.current.queryFn ?? queryFn)(...args)),
         blockSize: options.blockSize,
         dragReleaseDebounceMs: options.dragReleaseDebounceMs,
         metaKey: options.metaKey,
-        resolveHref: options.resolveHref,
         preset: options.preset,
         urlQuerySync: options.urlQuerySync,
         forceFilters: () => live.forceFilters,
@@ -353,17 +363,16 @@ export function useTable(options: UseTableOptions): AsTableHandle {
           (handlers.current.onFieldsDropped ?? warnFieldsDropped)(report),
         urlQueryReady: syncsUrl ? urlQueryReady : undefined,
         onUrlQueryChange: syncsUrl
-          ? (query) => handlers.current.onUrlQueryChange?.(query)
+          ? (query) => {
+              urlQuery.value = query;
+            }
           : undefined,
       },
       env,
     );
     const { state } = remote;
     const units = [remote, policies(state, live, handlers)];
-    if (syncsUrl) {
-      const urlQuery = computed(() => live.urlQuery) as Ref<string | undefined>;
-      units.push(createUrlQuerySync(state, urlQuery, urlQueryReady));
-    }
+    if (syncsUrl) units.push(createUrlQuerySync(state, urlQuery, urlQueryReady));
     const { client } = remote;
     return createTableHandle({ state, unit: together(...units), client }, reportError);
   });
@@ -427,8 +436,11 @@ export function together(...units: Unit[]): Unit {
 
 const READ_ONCE = [
   "url",
+  "limit",
   "columns",
   "queryFn",
+  "rowValueFn",
+  "resolveHref",
   "preset",
   "urlQuerySync",
   "displayColumns",
@@ -444,8 +456,18 @@ function useSetupOnlyCheck(options: UseTableOptions): void {
   });
 }
 
+const NEEDS_SERVER = ["url", "preset", "queryFn", "onUrlQueryChange"] as const;
+
 function createSetupOnlyCheck(first: UseTableOptions) {
   const warned = new Set<string>();
+  if (DEV && first.rows) {
+    for (const name of NEEDS_SERVER) {
+      if (first[name] === undefined) continue;
+      console.warn(`[react-table] \`${name}\` does nothing in a table with \`rows\`.`);
+    }
+  } else if (DEV && first.urlQuery !== undefined && !first.onUrlQueryChange) {
+    console.warn("[react-table] `urlQuery` does nothing without `onUrlQueryChange`.");
+  }
   return (now: UseTableOptions) => {
     for (const name of READ_ONCE) {
       if (now[name] === first[name] || warned.has(name)) continue;

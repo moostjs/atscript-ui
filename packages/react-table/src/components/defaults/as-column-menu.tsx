@@ -89,7 +89,7 @@ interface ItemProps {
   hint: string;
   active?: boolean;
   count?: number;
-  className?: string;
+  className?: string | undefined;
   onSelect: () => void;
 }
 

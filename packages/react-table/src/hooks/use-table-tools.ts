@@ -142,13 +142,15 @@ export function useDistinctPicker(
 
 export interface UseTableRendererProps {
   select: SelectionMode;
-  rowActionsColumn?: ReturnType<NonNullable<UseTableRendererOptions["rowActionsColumn"]>>;
-  rowDelete?: ReturnType<NonNullable<UseTableRendererOptions["rowDelete"]>>;
-  rowSelectable?: ReturnType<NonNullable<UseTableRendererOptions["rowSelectable"]>>;
+  rowActionsColumn?:
+    | ReturnType<NonNullable<UseTableRendererOptions["rowActionsColumn"]>>
+    | undefined;
+  rowDelete?: ReturnType<NonNullable<UseTableRendererOptions["rowDelete"]>> | undefined;
+  rowSelectable?: ReturnType<NonNullable<UseTableRendererOptions["rowSelectable"]>> | undefined;
   /** Other columns than the table's own. */
-  columns?: ColumnDef[];
+  columns?: ColumnDef[] | undefined;
   /** The rows are loaded as they scroll into view, by their place in the whole table. Read once. */
-  window?: boolean;
+  window?: boolean | undefined;
 }
 
 /**

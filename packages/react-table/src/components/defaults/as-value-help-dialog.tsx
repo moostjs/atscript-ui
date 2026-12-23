@@ -13,14 +13,14 @@ export interface AsValueHelpDialogProps {
   /** A row was picked: Enter, or a double click. The dialog closes. */
   onPick: (row: AsRow) => void;
   /** The scope with the values of the form. Default: the binding's own. */
-  scope?: ValueHelpScope;
+  scope?: ValueHelpScope | undefined;
   /** Text to search for first. */
-  search?: string;
-  title?: string;
+  search?: string | undefined;
+  title?: string | undefined;
   /** Default: the app's. */
-  clientFactory?: ClientFactory;
+  clientFactory?: ClientFactory | undefined;
   /** It closed and gives the focus back; `event.preventDefault()` to put it elsewhere. */
-  onCloseAutoFocus?: (event: Event) => void;
+  onCloseAutoFocus?: ((event: Event) => void) | undefined;
 }
 
 /** A dictionary as a table in a dialog, to pick one row of: searched, filtered, sorted. */

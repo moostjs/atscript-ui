@@ -9,14 +9,14 @@ export function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>
   let loaded: ComponentType<P> | undefined;
   const now = () => loaded;
   const loadOnce = async () => (loaded ??= await load());
-  return function LazyPart({ onFailed, ...props }: P & { onFailed: (error: Error) => void }) {
+  function LazyPart({ onFailed, ...props }: P & { onFailed: (error: Error) => void }) {
     const [Part, setPart] = useState(now);
     const failed = useRef(onFailed);
     useEffect(() => {
       failed.current = onFailed;
     });
     useEffect(() => {
-      if (Part) return;
+      if (Part) return undefined;
       let isGone = false;
       loadOnce().then(
         (component) => {
@@ -31,5 +31,8 @@ export function lazyPart<P extends object>(load: () => Promise<ComponentType<P>>
       };
     }, [Part]);
     return Part ? <Part {...(props as unknown as P)} /> : null;
-  };
+  }
+  /** Loads it before it is needed. A failure is none yet. */
+  LazyPart.preload = () => void loadOnce().catch(() => {});
+  return LazyPart;
 }

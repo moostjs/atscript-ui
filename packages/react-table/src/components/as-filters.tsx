@@ -10,24 +10,28 @@ import { AsPopover } from "./internal/as-popover";
 
 export interface AsFiltersProps {
   /** The fields to show. Default: the table's `filterFields`. */
-  filterFields?: string[];
+  filterFields?: string[] | undefined;
   /** Fields shown in the bar itself; the others go behind a button. Default: all of them. */
-  maxVisible?: number;
+  maxVisible?: number | undefined;
   /** `"none"`: the fields past `maxVisible` are not shown, for an app that shows them elsewhere. */
-  overflow?: "popover" | "none";
+  overflow?: "popover" | "none" | undefined;
   /** Shows the conditions no field can hold, such as those of a link. Default `true`. */
-  residual?: boolean;
+  residual?: boolean | undefined;
   /** The popover with the other fields is open. Left out, it keeps that itself. */
-  overflowOpen?: boolean;
-  onOverflowOpenChange?: (open: boolean) => void;
+  overflowOpen?: boolean | undefined;
+  onOverflowOpenChange?: ((open: boolean) => void) | undefined;
   /** The popover opens and focuses its first field; `event.preventDefault()` keeps the focus. */
-  onOverflowOpenAutoFocus?: (event: Event) => void;
+  onOverflowOpenAutoFocus?: ((event: Event) => void) | undefined;
   /** It closed and gives the focus back to its button; `event.preventDefault()` keeps it from that. */
-  onOverflowCloseAutoFocus?: (event: Event) => void;
+  onOverflowCloseAutoFocus?: ((event: Event) => void) | undefined;
   /** The button that opens it, one element. */
-  renderOverflowTrigger?: (state: { activeCount: number; open: boolean }) => ReactElement;
+  renderOverflowTrigger?:
+    | ((state: { activeCount: number; open: boolean }) => ReactElement)
+    | undefined;
   /** What is in it. */
-  renderOverflow?: (content: { columns: ColumnDef[]; close: () => void }) => ReactNode;
+  renderOverflow?:
+    | ((content: { columns: ColumnDef[]; close: () => void }) => ReactNode)
+    | undefined;
 }
 
 /**
@@ -101,6 +105,7 @@ function Overflow(props: AsFiltersProps & { bar: UseAsFilterBarReturn }) {
         button={button}
         id={id}
         className="as-filters-overflow"
+        label={t("UI_TABLE_MORE_FILTERS")}
         align="end"
         held={editing}
         onOpenAutoFocus={props.onOverflowOpenAutoFocus}

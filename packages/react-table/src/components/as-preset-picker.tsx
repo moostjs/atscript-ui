@@ -154,8 +154,8 @@ function Entries({ picker, isDirty }: { picker: Picker; isDirty: boolean }) {
 interface EntryProps {
   icon: string;
   label: string;
-  hint?: string;
-  className?: string;
+  hint?: string | undefined;
+  className?: string | undefined;
   onSelect: (event: Event) => void;
 }
 

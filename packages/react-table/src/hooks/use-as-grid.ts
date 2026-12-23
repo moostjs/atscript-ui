@@ -74,50 +74,50 @@ export type AsRowAttributes = ComponentPropsWithoutRef<"tr"> & AsDataAttributes;
 /** What `<AsTable>` and `<AsWindowTable>` have in common. */
 export interface AsGridOptions {
   /** The columns to render in place of the table's own, such as with other labels. */
-  columns?: ColumnDef[];
+  columns?: ColumnDef[] | undefined;
   /**
    * How rows are selected. `"multi"` adds a column with checkboxes, and a click on a row toggles
    * it. `"none"` (default) has neither, and leaves the selection as it is.
    */
-  select?: SelectionMode;
+  select?: SelectionMode | undefined;
   /** `"control"`: only the checkbox selects, not a click on the row. Default `"row"`. */
-  selectOn?: SelectOn;
+  selectOn?: SelectOn | undefined;
   /** Whether a row can be selected: `false`, or a text that says why not. */
-  rowSelectable?: RowSelectableHook;
+  rowSelectable?: RowSelectableHook | undefined;
   /** Offers to delete a row, when the server lets the user: `true`, or how it is called. */
-  rowDelete?: boolean | RowDeleteOpt;
+  rowDelete?: boolean | RowDeleteOpt | undefined;
   /**
    * Where the column with each row's actions goes. Left out: there is none. `"merge-select"`: in
    * front, and only while `select` is `"none"`, for a table that is switched between the two.
    */
-  rowActionsColumn?: RowActionsColumnPlacement | false;
+  rowActionsColumn?: RowActionsColumnPlacement | false | undefined;
   /** A class for the row's element. */
-  rowClass?: (row: AsRow, context: RowHookContext) => string | undefined;
+  rowClass?: ((row: AsRow, context: RowHookContext) => string | undefined) | undefined;
   /** Attributes for the row's element. `id`, `role`, `aria-…` and `data-…` of the table win. */
-  rowAttrs?: (row: AsRow, context: RowHookContext) => AsRowAttributes | undefined;
+  rowAttrs?: ((row: AsRow, context: RowHookContext) => AsRowAttributes | undefined) | undefined;
   /** A row was clicked. */
-  onRowClick?: (row: AsRow, event: MouseEvent) => void;
+  onRowClick?: ((row: AsRow, event: MouseEvent) => void) | undefined;
   /** A row was double-clicked. What opens a row is `onMainAction` of the table: Enter does it too. */
-  onRowDoubleClick?: (row: AsRow, event: MouseEvent) => void;
+  onRowDoubleClick?: ((row: AsRow, event: MouseEvent) => void) | undefined;
   /** What the menu of a column offers. Left out: all of it. */
-  columnMenu?: ColumnMenuConfig;
+  columnMenu?: ColumnMenuConfig | undefined;
   /** Columns can be moved by dragging their headers. Default `true`. */
-  reorderable?: boolean;
+  reorderable?: boolean | undefined;
   /** Columns can be made wider and narrower. Default `true`. */
-  resizable?: boolean;
+  resizable?: boolean | undefined;
   /** Smallest width of a column, in px. Default 48. */
-  columnMinWidth?: number;
+  columnMinWidth?: number | undefined;
   /** What Enter does. Default: opens the row, or selects it in a table without anything to open. */
-  enterAction?: EnterAction;
+  enterAction?: EnterAction | undefined;
 }
 
 export interface UseAsTableOptions extends AsGridOptions {
   /** Rows to show in place of the page the table loaded. */
-  rows?: AsRow[];
+  rows?: AsRow[] | undefined;
   /** Height of a row, in px: only the rows in view are rendered then. */
-  virtualRowHeight?: number;
+  virtualRowHeight?: number | undefined;
   /** With `virtualRowHeight`: rows rendered past each end of the box. Default 5. */
-  virtualOverscan?: number;
+  virtualOverscan?: number | undefined;
 }
 
 /** A row as it is shown. The same object for as long as it says the same. */
@@ -157,6 +157,8 @@ export interface AsHeaderCellView {
   /** Where the dragged column goes when it is dropped here. */
   drop: ColumnReorderPosition | undefined;
   resizing: boolean;
+  /** It can be dragged to another place. */
+  draggable: boolean;
 }
 
 /** What a header cell can do. */
@@ -322,6 +324,7 @@ export function createGrid(
           dragging: drag.dragSourcePath.value === path,
           drop: target?.path === path ? target.position : undefined,
           resizing: drag.resizingPath.value === path,
+          draggable: !column.fixed && reorderable(),
         };
       }),
     );
@@ -414,7 +417,7 @@ export function createGrid(
         },
       };
     },
-    getHeaderProps({ column, sort, style }) {
+    getHeaderProps({ column, sort, style, draggable }) {
       const { fixed } = column;
       const path: AsDataAttributes = { "data-column-path": column.path };
       return {
@@ -422,7 +425,7 @@ export function createGrid(
         style,
         "aria-sort": sort ? (sort === "asc" ? "ascending" : "descending") : undefined,
         ...(!fixed && {
-          draggable: reorderable() || undefined,
+          draggable: draggable || undefined,
           onDragStart: (event: DragEvent) => drag.onHeaderDragStart(asCoreEvent(event)),
           onDragOver: (event: DragEvent) => drag.onHeaderDragOver(asCoreEvent(event)),
           onDrop: (event: DragEvent) => drag.onHeaderDrop(asCoreEvent(event)),

@@ -111,7 +111,7 @@ export interface UseAsOrderableListOptions<T> {
   value: string[];
   onChange: (value: string[]) => void;
   /** Values that can neither be moved by dragging nor deselected. */
-  disabled?: readonly string[];
+  disabled?: readonly string[] | undefined;
 }
 
 /** A list to choose from and to put in order: search, selection, moving by buttons and by drag. */
@@ -140,7 +140,7 @@ export interface UseAsSorterListOptions {
   value: SortControl[];
   onChange: (sorters: SortControl[]) => void;
   /** The app's sorters, locked. */
-  forceSorters?: SortControl[];
+  forceSorters?: SortControl[] | undefined;
 }
 
 /** A field of the list of {@link useAsSorterList}. */

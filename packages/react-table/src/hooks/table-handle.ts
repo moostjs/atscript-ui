@@ -1,4 +1,5 @@
 import type { ClientLike } from "@atscript/db-client";
+import type { OrUndefined } from "@atscript/react-form";
 import { DEV } from "@atscript/ui";
 import type {
   PresetSurface,
@@ -26,24 +27,29 @@ export type AsTableState = Omit<
   readonly preset: Plain<PresetSurface>;
 };
 
-/** What `table.set` writes. The table does the rest itself: it goes back to the first page, asks for the rows. */
-export interface AsTableModels extends Partial<
-  Pick<
-    { -readonly [K in keyof AsTableState]: AsTableState[K] },
-    | "filters"
-    | "residualFilters"
-    | "filterFields"
-    | "sorters"
-    | "columnNames"
-    | "columnWidths"
-    | "pagination"
-    | "searchTerm"
-    | "ignoreSortersWhenSearched"
-    | "selectedRows"
-    | "querySelection"
-    | "topIndex"
-    | "configDialogOpen"
-    | "configTab"
+/**
+ * What `table.set` writes; `undefined` leaves a model as it is. The table does the rest itself: it
+ * goes back to the first page, asks for the rows.
+ */
+export interface AsTableModels extends OrUndefined<
+  Partial<
+    Pick<
+      { -readonly [K in keyof AsTableState]: AsTableState[K] },
+      | "filters"
+      | "residualFilters"
+      | "filterFields"
+      | "sorters"
+      | "columnNames"
+      | "columnWidths"
+      | "pagination"
+      | "searchTerm"
+      | "ignoreSortersWhenSearched"
+      | "selectedRows"
+      | "querySelection"
+      | "topIndex"
+      | "configDialogOpen"
+      | "configTab"
+    >
   >
 > {}
 
@@ -111,7 +117,10 @@ export function createTableHandle(
   let running = 0;
   return {
     ...functionsOf(state),
-    set: (models) => setModels(state, models),
+    set(models) {
+      const given = Object.entries(models).filter(([, value]) => value !== undefined);
+      setModels(state, Object.fromEntries(given));
+    },
     getState: () => view,
     actions: functionsOf(state.actions),
     preset: functionsOf(state.preset),

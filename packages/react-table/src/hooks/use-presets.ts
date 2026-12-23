@@ -1,22 +1,22 @@
 import { useEffect, useState } from "react";
+import type { OrUndefined } from "@atscript/react-form";
 import { useAsUnitTexts } from "@atscript/react-form/locale";
 import { useUnit } from "@atscript/react-form/reactivity";
 import {
   createPresets,
   sharedAppPrefs,
-  type UseAppPrefsOptions,
+  type UseAppPrefsOptions as AppPrefsOptions,
   type UseAppPrefsReturn,
-  type UsePresetsOptions,
+  type UsePresetsOptions as PresetsOptions,
   type UsePresetsReturn,
 } from "@atscript/ui-core/table";
 import { useView, type Plain } from "./plain";
 import { useRequiredPresetsApp } from "./presets-app";
 
-export type {
-  ActivePresetView,
-  UseAppPrefsOptions,
-  UsePresetsOptions,
-} from "@atscript/ui-core/table";
+export type { ActivePresetView } from "@atscript/ui-core/table";
+
+export interface UseAppPrefsOptions extends OrUndefined<AppPrefsOptions> {}
+export interface UsePresetsOptions extends OrUndefined<PresetsOptions> {}
 
 /**
  * The preferences of the signed-in user in this app: appearance, language, time zone. They follow

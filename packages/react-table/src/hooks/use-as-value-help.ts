@@ -22,17 +22,17 @@ import { together } from "./use-table";
 
 export interface UseValueHelpTableOptions {
   /** The scope of the picker, added to every request. Default: the binding's own. */
-  filter?: FilterExpr;
+  filter?: FilterExpr | undefined;
   /** Fields the scope pins to one value: no column for them. Default: the binding's own. */
-  pinned?: string[];
+  pinned?: string[] | undefined;
   /** Text to search for first, when the dictionary can be searched. */
-  search?: string;
+  search?: string | undefined;
   /** Rows per request. Default 100. */
-  limit?: number;
+  limit?: number | undefined;
   /** Default: that of the table around, else the app's. */
-  clientFactory?: ClientFactory;
+  clientFactory?: ClientFactory | undefined;
   /** A row was opened: a double click, or Enter. */
-  onPick?: (row: AsRow) => void;
+  onPick?: ((row: AsRow) => void) | undefined;
 }
 
 interface Dictionary {

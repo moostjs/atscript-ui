@@ -1,3 +1,4 @@
+import type { OrUndefined } from "@atscript/react-form";
 import { createContext, use, useState, type ReactNode } from "react";
 import { useLive, useTracked } from "@atscript/react-form/reactivity";
 import { cellLocaleOf, type CellLocale, type CellLocaleRefs } from "@atscript/ui-core/locale";
@@ -7,7 +8,7 @@ export type { CellLocale } from "@atscript/ui-core/locale";
 const CellLocaleContext = createContext<CellLocaleRefs | null>(null);
 const BROWSER = cellLocaleOf(undefined);
 
-export interface AsCellLocaleProviderProps extends CellLocale {
+export interface AsCellLocaleProviderProps extends OrUndefined<CellLocale> {
   children?: ReactNode;
 }
 

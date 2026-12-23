@@ -28,11 +28,11 @@ const CLASSES: ActionClasses = {
 
 export interface AsTableActionsProps extends UseAsTableActionsOptions {
   /** The buttons, in place of ours: what `useAsTableActions` returns. */
-  children?: (actions: UseAsTableActionsReturn) => ReactNode;
+  children?: ((actions: UseAsTableActionsReturn) => ReactNode) | undefined;
   /** What the button of the default action shows. */
-  renderButton?: (action: TTableActionInfo) => ReactNode;
+  renderButton?: ((action: TTableActionInfo) => ReactNode) | undefined;
   /** What an action in the menu shows. */
-  renderMenuItem?: (action: TTableActionInfo) => ReactNode;
+  renderMenuItem?: ((action: TTableActionInfo) => ReactNode) | undefined;
 }
 
 /** The actions for the table or for its selected rows: the default one as a button, a menu for the others. */

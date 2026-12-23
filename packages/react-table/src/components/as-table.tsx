@@ -22,34 +22,35 @@ import {
   type AsTableError,
 } from "./internal/table-parts";
 import { STOCK, TableRow, type CellRenderers } from "./internal/table-row";
+import { useColumnCheck } from "./internal/use-column-check";
 import type { AsCells, AsHeaders, AsSelectCell, AsSelectHeader } from "./types";
 
 /** What `<AsTable>` and `<AsWindowTable>` render in place of ours. */
 export interface AsTableRenderProps {
   /** What goes into the cells of single columns: see `AsCells`. */
-  cells?: AsCells;
+  cells?: AsCells | undefined;
   /** What goes into single header cells: see `AsHeaders`. */
-  headers?: AsHeaders;
+  headers?: AsHeaders | undefined;
   /** In place of the checkbox of a row. */
-  renderSelectCell?: (cell: AsSelectCell) => ReactNode;
+  renderSelectCell?: ((cell: AsSelectCell) => ReactNode) | undefined;
   /** In place of the checkbox in the header. */
-  renderSelectHeader?: (header: AsSelectHeader) => ReactNode;
-  renderError?: (failure: AsTableError) => ReactNode;
+  renderSelectHeader?: ((header: AsSelectHeader) => ReactNode) | undefined;
+  renderError?: ((failure: AsTableError) => ReactNode) | undefined;
   /** When nothing matches. */
-  renderEmpty?: (empty: AsTableEmpty) => ReactNode;
+  renderEmpty?: ((empty: AsTableEmpty) => ReactNode) | undefined;
   /** In the banner that offers to select every row that matches. */
-  renderSelectionBanner?: (banner: UseAsSelectionBannerReturn) => ReactNode;
+  renderSelectionBanner?: ((banner: UseAsSelectionBannerReturn) => ReactNode) | undefined;
   /** Over the table while it asks for rows, in place of the spinner. */
   loadingIndicator?: ReactNode;
   /** No header. The columns keep their widths. */
-  headless?: boolean;
+  headless?: boolean | undefined;
   /** For its outer element, next to our class. */
-  className?: string;
+  className?: string | undefined;
 }
 
 export interface AsTableProps extends UseAsTableOptions, AsTableRenderProps {
   /** The header stays while the rows scroll. Default `true`. */
-  stickyHeader?: boolean;
+  stickyHeader?: boolean | undefined;
   /** Below the rows, in the box that scrolls. */
   lastRow?: ReactNode;
 }
@@ -120,6 +121,7 @@ export function useCellRenderers(grid: AsGrid, cells: AsCells | undefined): Cell
   const { columns } = useAsTableLayout(grid);
   const components = useAsCellComponents(columns);
   const custom = useStableMap(cells);
+  useColumnCheck("cells", custom, columns);
   return useMemo(
     () => ({
       columns,

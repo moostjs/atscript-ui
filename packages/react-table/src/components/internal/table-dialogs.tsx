@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { useAsTableMaps, useTableState } from "../../hooks";
 import { AsConfirmDialog } from "../defaults/as-confirm-dialog";
 import type { AsTableControls } from "../types";
@@ -27,8 +27,9 @@ export interface TableDialogsProps {
 }
 
 /**
- * The dialogs of a table. Ours are loaded when one is opened first, and stay from then on; but the
- * one that asks before an action is there from the start.
+ * The dialogs of a table. Ours are loaded when one is opened first, the form of an action when the
+ * table has one that asks for input, and stay from then on. The one that asks before an action is
+ * there from the start.
  */
 export function TableDialogs({ onFailed }: TableDialogsProps) {
   const controls = useAsTableMaps().controls ?? NO_CONTROLS;
@@ -38,6 +39,15 @@ export function TableDialogs({ onFailed }: TableDialogsProps) {
   const hasPresets = useTableState((state) => state.preset.available);
   const preset = useTableState((state) => state.preset.dialogOpen);
   const form = useTableState((state) => state.actionFormDisplay !== null);
+  const asksForInput = useTableState(({ tableDef }) =>
+    [tableDef?.actions.table, tableDef?.actions.row, tableDef?.actions.rows].some((actions) =>
+      actions?.some((action) => action.inputForm),
+    ),
+  );
+  const hasStockForm = controls.actionFormDialog === undefined;
+  useEffect(() => {
+    if (asksForInput && hasStockForm) ActionFormDialog.preload();
+  }, [asksForInput, hasStockForm]);
   return (
     <>
       <Dialog

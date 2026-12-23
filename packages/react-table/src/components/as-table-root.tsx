@@ -15,7 +15,7 @@ import type { AsTableMaps } from "./types";
 
 interface RootProps extends AsTableMaps {
   /** What is in the table's place; or a function that gets what the table shows (`useTableState`). */
-  children?: ReactNode | ((state: AsTableState) => ReactNode);
+  children?: ReactNode | ((state: AsTableState) => ReactNode) | undefined;
 }
 
 /** With `table` the options are those of its `useTable`. */
