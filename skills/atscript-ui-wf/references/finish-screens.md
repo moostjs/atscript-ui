@@ -191,7 +191,8 @@ defineEmits<{
 ```
 
 - `navigate` prop — receives targets of the page's OWN origin only, as the
-  server sent them. Another origin (SSO), `mailto:`, `myapp://` →
+  server sent them. Send a path (`/home`) for pages of the app, never a full
+  address: Vue Router and React Router read that as a path and find no page. Another origin (SSO), `mailto:`, `myapp://` →
   `window.location.assign`, without a call; `javascript:` is refused. Wire to
   your router, no check of the origin needed:
   ```ts

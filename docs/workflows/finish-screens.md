@@ -382,9 +382,10 @@ With Next.js it is `navigate={(url) => router.push(url)}`, with `useRouter` of
 | Another scheme: `mailto:`, `myapp://`                                                     | The same                                                           |
 | `javascript:`                                                                             | Refused, with an error in the console                              |
 
-So a sign-in with another site needs nothing in `navigate`. Let the server send
-a path (`/home`), not a full address, for pages of the app: a router takes the
-path from its own base (`base`, `basename`, `basePath`).
+So a sign-in with another site needs nothing in `navigate`. For a page of the
+app, let the server send a path (`/home`), not a full address: Vue Router and
+React Router read a full address as a path of the app, and find no page. They
+take the path from their own base (`base`, `basename`).
 
 Without `navigate`, or when it throws or rejects, the browser loads the target:
 the workflow is over by then, and the page has no form to go back to. The
