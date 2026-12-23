@@ -28,6 +28,8 @@ pnpm add @atscript/ui @atscript/ui-styles @atscript/react-form @atscript/db-clie
 pnpm add -D @atscript/core @atscript/typescript unplugin-atscript unocss @unocss/reset vunor
 ```
 
+The `@atscript/react-*` packages need the very same version of each other: update them together.
+
 An app with the [pre-built stylesheet](#without-unocss) needs neither `unocss` nor `vunor`.
 
 The React packages need **React 19**, and work with TypeScript 6 and 7. `@atscript/db-client` and `@atscript/typescript` are peers as well: your

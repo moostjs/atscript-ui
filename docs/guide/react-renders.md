@@ -42,7 +42,7 @@ These may be new every time:
 - **Callbacks** (`onSubmit`, `onChange`, …). The form calls the one of the last render. You need no
   `useCallback`.
 - **`data` of `useAsFormDef`**. It is compared by its content: `{ data: { name } }` is fine.
-- **`formContext`**. What the fields read from it is compared.
+- **`formContext`**. It is compared by its content. A function in it counts as new each time.
 - **`renderFooter` and the other `render…` props**.
 
 ## Data from the server
@@ -103,7 +103,31 @@ export function ContactPage() {
 ```
 
 With a function, only that value counts. Without one, `useAsFormState()` gives the whole state and the
-component renders at every change of it.
+component renders at every change of it. The function may return a new object or array:
+`(state) => ({ dirty: state.isDirty, text: state.submitText })` renders when one of its values is another.
+`useTableState` and `useWfFormState` work the same way.
+
+## When a component renders without end
+
+A component that passes something in and reads what comes of it can render again for each of its own renders,
+if both are new every time. The packages compare what they can: a list of columns or a filter by its content,
+the handlers of `rowAttrs` not at all, as the last ones are called. Rows of your own may be mapped while
+rendering, too. What cannot be compared is a function or an element inside of data:
+
+```tsx fragment
+// New rows with a new function in each, at every render.
+const rows = orders.map((order) => ({ ...order, open: () => show(order.id) }));
+```
+
+If the component also reads such a row back, from the toolbar's state for example, React stops it with "Maximum
+update depth exceeded". The console says before that what was new each time. Make it with `useMemo`:
+
+```tsx fragment
+const rows = useMemo(
+  () => orders.map((order) => ({ ...order, open: () => show(order.id) })),
+  [orders, show],
+);
+```
 
 ## React Compiler
 

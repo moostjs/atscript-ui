@@ -27,7 +27,7 @@ There are two sides to a table:
   dependencies of an effect. So is the one `useTable` returns, but for a table with `rows`: that is another object
   when the rows are others.
 - **The state** is what the table shows. Read it with `useTableState`; with a function that selects a part, the
-  component renders again only when that part changes.
+  component renders again only when that part changes. It may be a new object of several values.
 
 ```tsx
 import { useTableContext, useTableState } from "@atscript/react-table";
@@ -126,6 +126,10 @@ const table = useTable({
 
 In development the console says when one of the last row has changed, or when a function of the row above it comes later or goes.
 
+Rows made while rendering, `rows={orders.map(toRow)}`, are other rows at every render, and each of them renders
+again. Make them with `useMemo`: `useMemo(() => orders.map(toRow), [orders])`. With functions or elements in them
+it is a must: see [When a component renders without end](/guide/react-renders#when-a-component-renders-without-end).
+
 ## Cards, or a list
 
 Rows have the fields of the visible columns only; `alwaysSelected` asks for the ones your markup needs:
@@ -169,7 +173,7 @@ function UserCards() {
 ## A table of your own
 
 `useAsTableGrid` is `<AsTable>` without its markup: selection, keyboard, the order and the width of the columns, the
-column for the row actions. It returns a **grid**, the same object at every render. What the grid shows is read with
+column for the row actions. It returns a **grid**, the same object at every render, or with `rows` for as long as they are the same ones. What the grid shows is read with
 a hook for each part, in the component that shows it, so that a selected row does not render the header.
 
 ```tsx
