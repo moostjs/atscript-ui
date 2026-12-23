@@ -1,7 +1,8 @@
-import { isObjectField, optKey, optLabel, type FormFieldDef } from "@atscript/ui";
+import { isObjectField, optKey, optLabel } from "@atscript/ui";
 import {
   AsFieldScope,
   AsFormRoot,
+  fieldOf,
   useAsArray,
   useAsField,
   useAsForm,
@@ -11,6 +12,7 @@ import {
   useAsNumberInput,
   useAsPicker,
   useAsTextInput,
+  type FormFieldDef,
 } from "@atscript/react-form";
 import { useRef, useState } from "react";
 import { ChangeTrackingOrder } from "@atscript/vue-demo/src/client/pages/forms-demo/schemas/change-tracking.as";
@@ -35,17 +37,16 @@ export default function Page() {
     trackChanges: true,
     onSubmit: () => setSent(form.getPatch()),
   });
-  const find = (name: string) => def.fields.find((field) => field.name === name)!;
   return (
     <main style={{ maxWidth: "40em", margin: "2em auto", padding: "0 1em" }}>
       <h1>An order, with our own components</h1>
       <AsFormRoot form={form}>
         <form {...form.formProps} data-testid="own-form">
-          <TextField field={find("reference")} />
-          <StatusField field={find("status")} />
-          <CheckField field={find("priority")} />
-          <ObjectFields field={find("address")} />
-          <Lines field={find("items")} />
+          <TextField field={fieldOf(def, "reference")} />
+          <StatusField field={fieldOf(def, "status")} />
+          <CheckField field={fieldOf(def, "priority")} />
+          <ObjectFields field={fieldOf(def, "address")} />
+          <Lines field={fieldOf(def, "items")} />
           <Footer />
         </form>
       </AsFormRoot>
@@ -195,40 +196,32 @@ function ObjectFields({ field, onRemove }: { field: FormFieldDef; onRemove?: () 
 
 function Lines({ field }: { field: FormFieldDef }) {
   const { title, position, error } = useAsField(field);
+  const { rows, addItem, canAdd, canRemove } = useAsArray(field, { position });
+  const add = useRef<HTMLButtonElement>(null);
   return (
     <section>
       <h2>{title}</h2>
       {error && <em role="alert">{error}</em>}
       <AsFieldScope position={position}>
-        <Rows field={field} />
+        {rows.map((row) => (
+          <ObjectFields
+            key={row.key}
+            field={row.field}
+            onRemove={
+              canRemove
+                ? () => {
+                    row.remove();
+                    add.current?.focus();
+                  }
+                : undefined
+            }
+          />
+        ))}
       </AsFieldScope>
-    </section>
-  );
-}
-
-function Rows({ field }: { field: FormFieldDef }) {
-  const { rows, addItem, canAdd, canRemove } = useAsArray(field);
-  const add = useRef<HTMLButtonElement>(null);
-  return (
-    <>
-      {rows.map((row) => (
-        <ObjectFields
-          key={row.key}
-          field={row.field}
-          onRemove={
-            canRemove
-              ? () => {
-                  row.remove();
-                  add.current?.focus();
-                }
-              : undefined
-          }
-        />
-      ))}
       <button ref={add} type="button" disabled={!canAdd} onClick={() => addItem()}>
         Add line
       </button>
-    </>
+    </section>
   );
 }
 

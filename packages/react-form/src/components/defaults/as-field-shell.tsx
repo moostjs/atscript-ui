@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
-import { cx } from "../../hooks/class-names";
-import { useAsFieldShell } from "../../hooks/use-as-field-shell";
-import { useAsFocusFirstAfter } from "../../hooks/use-as-focus";
-import { useAsLocale } from "../../hooks/use-as-locale";
-import { useAsUnionVariant } from "../../hooks/use-as-tree";
+import { useAsFieldShell, useAsFocusFirstAfter, useAsLocale, useAsUnionVariant } from "../../hooks";
+import { cx } from "../../class-names";
 import { AsNoData } from "../internal/as-no-data";
 import { AsVariantPicker } from "../internal/as-variant-picker";
 import { AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";

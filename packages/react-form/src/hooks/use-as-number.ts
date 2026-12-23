@@ -8,10 +8,10 @@ import {
 } from "@atscript/ui-core/form";
 import { computed } from "@atscript/ui-core/reactivity";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
-import { useAsTexts } from "./use-as-locale";
+import { useAsUnitTexts } from "./use-as-locale";
 import { useAsTextInput, type UseAsTextInputReturn } from "./use-as-text-input";
-import { useLiveField, type ValueProps } from "./use-live-field";
-import { useTracked, useUnit } from "./use-tracked";
+import { useFieldUnit, type ValueProps } from "./use-live-field";
+import { useTracked } from "./use-tracked";
 
 /** What the number hooks go by; the props of a field's component have all of it. */
 export interface UseAsNumberOptions<V> extends ValueProps<V> {
@@ -47,20 +47,22 @@ function commitTo<V>(live: UseAsNumberOptions<V> & { model: { value: V | undefin
 export function useAsNumberInput<V = number | string | null>(
   options: UseAsNumberOptions<V>,
 ): { inputProps: AsNumberInputProps } {
-  const texts = useAsTexts();
-  const live = useLiveField<V, UseAsNumberOptions<V>>(options);
-  const number = useUnit(() => ({
-    ...createNumberInput({
-      modelValue: () => live.model.value as number | string | null | undefined,
-      onCommit: commitTo(live),
-      locale: () => texts.locale(),
-      prefix: () => live.prefix,
-      suffix: () => live.suffix,
-      readonly: () => live.readonly,
-      onBlur: () => live.onBlur?.(),
+  const texts = useAsUnitTexts();
+  const number = useFieldUnit(
+    (live) => ({
+      ...createNumberInput({
+        modelValue: () => live.model.value as number | string | null | undefined,
+        onCommit: commitTo(live),
+        locale: () => texts.locale(),
+        prefix: () => live.prefix,
+        suffix: () => live.suffix,
+        readonly: () => live.readonly,
+        onBlur: () => live.onBlur?.(),
+      }),
+      start: nothingToStart,
     }),
-    start: nothingToStart,
-  }));
+    options,
+  );
   const text = useAsTextInput(useTracked(number.editValue), (_text, event) =>
     number.onInput(event),
   );
@@ -108,9 +110,8 @@ export interface AsDecimalPartProps {
 export function useAsDecimal<V = number | string | null>(
   options: UseAsDecimalOptions<V>,
 ): UseAsDecimalReturn {
-  const texts = useAsTexts();
-  const live = useLiveField<V, UseAsDecimalOptions<V>>(options);
-  const unit = useUnit(() => {
+  const texts = useAsUnitTexts();
+  const unit = useFieldUnit((live) => {
     const decimal = createDecimal({
       modelValue: () => live.model.value as number | string | null | undefined,
       scale: () => live.scale,
@@ -149,7 +150,7 @@ export function useAsDecimal<V = number | string | null>(
       })),
       start: () => decimal.start(),
     };
-  });
+  }, options);
   const { integer, decimal, ...shown } = useTracked(unit.shown);
   const { dual, integerRef, decimalRef } = unit;
   const integerText = useAsTextInput(integer, (_text, event) => dual.onIntegerInput(event));
@@ -194,9 +195,8 @@ export function useAsDate<V = number | string | null>(
   options: UseAsDateOptions<V>,
 ): AsDateInputProps {
   const { kind, field } = options;
-  const live = useLiveField<V, UseAsDateOptions<V>>(options);
-  const date = useUnit(
-    () => ({
+  const date = useFieldUnit(
+    (live) => ({
       ...createDateInput({
         kind,
         prop: field?.prop,
@@ -205,7 +205,8 @@ export function useAsDate<V = number | string | null>(
       }),
       start: nothingToStart,
     }),
-    field?.prop,
+    options,
+    [kind, field?.prop],
   );
   return {
     type: date.inputType,

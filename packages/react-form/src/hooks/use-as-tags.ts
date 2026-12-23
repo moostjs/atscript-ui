@@ -7,6 +7,7 @@ import {
 } from "react";
 import { addTag, isArrayField, keyInTags, type FormFieldDef } from "@atscript/ui";
 import { isComposing } from "./composing";
+import { useAsControlUse } from "./use-as-control-use";
 import type { ValueProps } from "./use-live-field";
 
 type Tag = string | number;
@@ -14,6 +15,7 @@ type Tag = string | number;
 export interface UseAsTagsOptions extends ValueProps<Tag[]> {
   /** The field of the array: whether it takes each tag once, and whether they are numbers. */
   field?: FormFieldDef;
+  /** The user left the input, or removed a tag without being in it. */
   onBlur?: () => void;
 }
 
@@ -29,6 +31,7 @@ export interface UseAsTagsReturn {
     onCompositionEnd: (event: CompositionEvent<HTMLInputElement>) => void;
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
     onPaste: (event: ClipboardEvent<HTMLInputElement>) => void;
+    onFocus: () => void;
     onBlur: () => void;
   };
 }
@@ -40,6 +43,7 @@ export interface UseAsTagsReturn {
 export function useAsTags({ value, onChange, field, onBlur }: UseAsTagsOptions): UseAsTagsReturn {
   const [text, setText] = useState("");
   const [marked, setMarked] = useState<number>();
+  const { onInputFocus, onInputBlur, onEdited } = useAsControlUse(onBlur);
   const tags = value ?? [];
   const array = field && isArrayField(field) ? field : undefined;
 
@@ -58,6 +62,7 @@ export function useAsTags({ value, onChange, field, onBlur }: UseAsTagsOptions):
 
   function remove(index: number) {
     onChange(tags.filter((_tag, at) => at !== index));
+    onEdited();
   }
 
   function onText(typed: string) {
@@ -101,10 +106,11 @@ export function useAsTags({ value, onChange, field, onBlur }: UseAsTagsOptions):
         event.preventDefault();
         add(event.clipboardData.getData("text").split(","), text);
       },
+      onFocus: onInputFocus,
       onBlur() {
         setMarked(undefined);
         if (text !== "") add([text]);
-        onBlur?.();
+        onInputBlur();
       },
     },
   };

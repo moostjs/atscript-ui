@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
+  deepEqual,
   heldOptions,
   matchingOptions,
   optKey,
@@ -8,17 +9,18 @@ import {
   type TFormEntryOptions,
 } from "@atscript/ui";
 import { isQuietFocus } from "@atscript/ui-core/form";
-import { useAsLocale } from "../../hooks/use-as-locale";
-import { useAsPicker } from "../../hooks/use-as-picker";
-import { useAsTags } from "../../hooks/use-as-tags";
-import { useAsTextInput } from "../../hooks/use-as-text-input";
-import { AsPickerPopup } from "../internal/as-picker-popup";
+import { useAsControlUse, useAsLocale, useAsPicker, useAsTags, useAsTextInput } from "../../hooks";
+import { AsPickerPopup, type AsPickerPopupProps } from "../as-picker-popup";
 import { controlProps } from "../internal/control-props";
 import type { TAsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
 
 type Item = string | number;
-export type AsMultiSelectProps = TAsComponentProps<Item[]>;
+
+export interface AsMultiSelectProps extends TAsComponentProps<Item[]> {
+  /** The element the list is put in. Default: in place, below the input. */
+  popupContainer?: AsPickerPopupProps["container"];
+}
 
 /** Several of the options, as chips with a searchable list; or tags the user types (`@ui.form.type 'tags'`). */
 export function AsMultiSelect(props: AsMultiSelectProps) {
@@ -95,7 +97,7 @@ const NO_OPTIONS: TFormEntryOptions[] = [];
 const itemOf = (option: TFormEntryOptions) => optionValue(option) as Item;
 
 function Options(props: AsMultiSelectProps) {
-  const { value, onChange, options = NO_OPTIONS, disabled, readonly, placeholder, onBlur } = props;
+  const { value, options = NO_OPTIONS, disabled, readonly, placeholder, onBlur } = props;
   const { t } = useAsLocale();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -104,11 +106,21 @@ function Options(props: AsMultiSelectProps) {
   const locked = disabled || readonly;
   const held = heldOptions(options, value);
   const shown = matchingOptions(options, search);
+  const { onInputFocus, onInputBlur, onListOpen, onEdited } = useAsControlUse(onBlur);
 
   function onOpenChange(next: boolean) {
-    if (locked) return;
+    if (next && locked) return;
     setOpen(next);
     if (!next) setSearch("");
+  }
+  // Locked while its list is open: a list that cannot be used is closed.
+  if (open && locked) onOpenChange(false);
+  useLayoutEffect(() => onListOpen(open), [open, onListOpen]);
+
+  function onChange(next: Item[]) {
+    if (deepEqual(next, value)) return;
+    props.onChange(next);
+    onEdited();
   }
   const isHeld = (option: TFormEntryOptions) => held.includes(option);
   const without = (option: TFormEntryOptions) =>
@@ -160,9 +172,10 @@ function Options(props: AsMultiSelectProps) {
         placeholder={held.length ? "" : (placeholder ?? t("UI_SELECT_PLACEHOLDER"))}
         readOnly={readonly}
         onFocus={() => {
+          onInputFocus();
           if (!isQuietFocus()) onOpenChange(true);
         }}
-        onBlur={onBlur}
+        onBlur={onInputBlur}
       />
       {held.length > 0 && !locked && (
         <button
@@ -187,6 +200,8 @@ function Options(props: AsMultiSelectProps) {
         onClose={() => onOpenChange(false)}
         anchor={control}
         anchorRef={anchor}
+        inputRef={input}
+        container={props.popupContainer}
         className="as-multi-select-content"
       >
         <div {...list.listProps} className="as-multi-select-viewport">

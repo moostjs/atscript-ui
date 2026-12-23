@@ -4,24 +4,24 @@ import {
   createDropdown,
   focusFirstAfter,
   focusNewFocusableAfter,
-  ignoreEnterUntilReleased,
   openingSection,
 } from "@atscript/ui-core/form";
 import { useMaybeFormContext } from "./context";
-import { useOutsidePress } from "./use-outside-press";
-import { useLive, useTracked, useUnit } from "./use-tracked";
+import { useAsOutsidePress } from "./use-as-outside-press";
+import { useTracked, useUnit } from "./use-tracked";
 
 /**
  * Keeps the keyboard focus in an element while it is locked (`inert`, disabled controls): the
  * element that had it gets it back afterwards, else the first field, an invalid one first.
  */
 export function useAsBusyFocus(root: RefObject<HTMLElement | null>, busy: boolean): void {
-  const live = useLive({ busy });
-  useUnit(() =>
-    createBusyFocus(
-      () => root.current,
-      () => live.busy,
-    ),
+  useUnit(
+    (live) =>
+      createBusyFocus(
+        () => root.current,
+        () => live.busy,
+      ),
+    { busy },
   );
 }
 
@@ -47,11 +47,9 @@ export function useAsFocusFirstAfter<
 >(): UseAsFocusFirstAfterReturn<E> {
   const rootRef = useRef<E>(null);
   const runAndFocus = useCallback((action: () => void, renders = 1) => {
-    ignoreEnterUntilReleased();
     void focusFirstAfter(action, () => rootRef.current, renders);
   }, []);
   const runAndFocusNew = useCallback((action: () => void, renders = 1) => {
-    ignoreEnterUntilReleased();
     void focusNewFocusableAfter(action, () => rootRef.current, renders);
   }, []);
   return { rootRef, runAndFocus, runAndFocusNew };
@@ -89,12 +87,19 @@ const asCoreRef = <T>(ref: RefObject<T>) => ({
   },
 });
 
-/** A menu below a button: a press outside or Escape closes it, and nothing around it. */
-export function useAsDropdown<E extends HTMLElement = HTMLElement>(): UseAsDropdownReturn<E> {
+/**
+ * A menu below a button: a press outside or Escape closes it, and nothing around it. While
+ * `locked` it is closed.
+ */
+export function useAsDropdown<E extends HTMLElement = HTMLElement>({
+  locked = false,
+}: { locked?: boolean } = {}): UseAsDropdownReturn<E> {
   const container = useRef<E>(null);
-  const dropdown = useUnit(() => createDropdown(asCoreRef(container)));
+  const dropdown = useUnit((live) => createDropdown(asCoreRef(container), () => live.locked), {
+    locked,
+  });
   const { toggle, close, select } = dropdown;
   const isOpen = useTracked(dropdown.isOpen);
-  useOutsidePress(isOpen, (target) => !!container.current?.contains(target as Node), close);
+  useAsOutsidePress(isOpen, (target) => !!container.current?.contains(target as Node), close);
   return { ref: container, isOpen, toggle, close, select };
 }

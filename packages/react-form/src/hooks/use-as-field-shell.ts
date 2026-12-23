@@ -31,7 +31,7 @@ export interface UseAsFieldShellReturn extends FieldShellView {
  */
 export function useAsFieldShell(props: UseAsFieldShellOptions): UseAsFieldShellReturn {
   const { editing: container } = useAsPosition();
-  const hold = useUnit(() => createEditingHold(container));
+  const hold = useUnit(() => createEditingHold(container), undefined, [container]);
   const editing = useTracked(hold.editing);
   const [dirtyBefore, setDirtyBefore] = useState(false);
   const view = fieldShellView(props, { isSet: props.isSet, editing, dirtyBefore });

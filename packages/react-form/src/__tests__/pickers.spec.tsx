@@ -1,6 +1,8 @@
+import { ref } from "@atscript/ui-core/reactivity";
 import { describe, expect, it, vi } from "vitest";
+import { AsMultiSelect, useTracked, type AsMultiSelectProps } from "../index";
 import { PickersForm } from "./fixtures/forms.as";
-import { renderForm } from "./form-helpers";
+import { renderForm, types } from "./form-helpers";
 import { button, click, control, field, input, press, settle, type } from "./helpers";
 
 const list = (root: ParentNode) => root.querySelector("[role=listbox]");
@@ -84,6 +86,63 @@ describe("the searchable list of a multi-select", () => {
     expect(data.fruit).toEqual([]);
   });
 
+  it("is reported once it is left, and hides the server's error at an edit", async () => {
+    const onChange = vi.fn();
+    const { container } = await renderForm(
+      PickersForm,
+      { fruit: ["apple", "cherry"] },
+      { onChange, errors: { fruit: "Refused" } },
+    );
+    const changes = () => onChange.mock.calls.map((call) => call.slice(0, 3));
+    const shell = field(container, "Fruit");
+    // Without any focus: at once.
+    await click(button(shell, "Remove Apple"));
+    expect(shell.textContent).not.toContain("Refused");
+    expect(changes()).toEqual([["update", "fruit", ["cherry"]]]);
+    const text = control(container, "Fruit");
+    text.focus();
+    await settle();
+    await click(options(shell)[0]);
+    text.blur();
+    await settle();
+    // The list is still in use.
+    expect(changes()).toHaveLength(1);
+    press(text, "Escape");
+    text.blur();
+    await settle();
+    expect(changes().slice(1)).toEqual([["update", "fruit", ["cherry", "apple"]]]);
+  });
+
+  it("gives the focus back to the input for Escape on a button below the list", async () => {
+    const { shell, text } = await fruit(["apple"]);
+    text.focus();
+    await settle();
+    const clear = button(shell.querySelector(".as-multi-select-footer")!, "Clear");
+    clear.focus();
+    press(clear, "Escape");
+    await settle();
+    expect(list(shell)).toBeNull();
+    expect(document.activeElement).toBe(text);
+  });
+
+  it("can be put elsewhere, and works there", async () => {
+    const elsewhere = document.body.appendChild(document.createElement("div"));
+    const { container, data } = await renderForm(PickersForm, {}, {
+      types: {
+        ...types,
+        multiselect: (props: AsMultiSelectProps) => (
+          <AsMultiSelect {...props} popupContainer={elsewhere} />
+        ),
+      },
+    } as object);
+    control(container, "Fruit").focus();
+    await settle();
+    expect(list(container)).toBeNull();
+    await click(options(elsewhere)[1]);
+    expect(data.fruit).toEqual(["apricot"]);
+    expect(list(elsewhere)).not.toBeNull();
+  });
+
   it("closes for a press outside, which goes no further", async () => {
     const { container, shell, text } = await fruit();
     const outside = vi.fn();
@@ -99,6 +158,35 @@ describe("the searchable list of a multi-select", () => {
     press();
     expect(outside).toHaveBeenCalledTimes(1);
     document.removeEventListener("pointerdown", outside);
+  });
+});
+
+// WHY: the list could not be closed any more, and ended every press on the page.
+describe("a field locked while its list is open", () => {
+  it.each(["disabled", "readonly"])("closes it, and it stays closed: %s", async (prop) => {
+    const locked = ref(false);
+    const { container } = await renderForm(PickersForm, {}, {
+      types: {
+        ...types,
+        multiselect: function Fruit(props: AsMultiSelectProps) {
+          return <AsMultiSelect {...props} {...{ [prop]: useTracked(locked) }} />;
+        },
+      },
+    } as object);
+    control(container, "Fruit").focus();
+    await settle();
+    expect(list(container)).not.toBeNull();
+    locked.value = true;
+    await settle();
+    expect(list(container)).toBeNull();
+    const outside = vi.fn();
+    document.addEventListener("pointerdown", outside);
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    document.removeEventListener("pointerdown", outside);
+    expect(outside).toHaveBeenCalledTimes(1);
+    locked.value = false;
+    await settle();
+    expect(list(container)).toBeNull();
   });
 });
 

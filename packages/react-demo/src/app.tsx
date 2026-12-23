@@ -19,6 +19,7 @@ const pages: Record<string, Page> = {
   "/forms-demo/dynamic-form": () => import("./pages/dynamic-form"),
   "/forms-demo/error-dismissal": () => import("./pages/error-dismissal"),
   "/forms-demo/grid-layout": () => import("./pages/grid-layout"),
+  "/forms-demo/list-button": () => import("./pages/list-button"),
   "/forms-demo/measurements": () => import("./pages/measurements"),
   "/forms-demo/measurements-optional": () => import("./pages/measurements-optional"),
   "/forms-demo/nested-collapsible": () => import("./pages/nested-collapsible"),

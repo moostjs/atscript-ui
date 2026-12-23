@@ -1,4 +1,4 @@
-import { useAsDate, type UseAsDateOptions } from "../../hooks/use-as-number";
+import { useAsDate, type UseAsDateOptions } from "../../hooks";
 import { AsFieldShell } from "../defaults/as-field-shell";
 import type { TAsComponentProps } from "../types";
 import { Adorned } from "./as-adornment-shell";

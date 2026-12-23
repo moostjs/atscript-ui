@@ -1,6 +1,5 @@
-import { cx } from "../../hooks/class-names";
-import { useAsLocale } from "../../hooks/use-as-locale";
-import { useAsDecimal } from "../../hooks/use-as-number";
+import { useAsDecimal, useAsLocale } from "../../hooks";
+import { cx } from "../../class-names";
 import { AsAdornmentShell } from "../internal/as-adornment-shell";
 import { controlProps } from "../internal/control-props";
 import type { TAsComponentProps } from "../types";

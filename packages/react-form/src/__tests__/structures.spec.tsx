@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { AsField, useAsArray, type TAsComponentProps } from "../index";
+import { AsField, AsFieldShell, useAsArray, type TAsComponentProps } from "../index";
 import { ListsForm, TeamForm } from "./fixtures/forms.as";
 import { renderForm, types } from "./form-helpers";
 import { button, click, control, field, press, section, settle, type } from "./helpers";
@@ -200,6 +200,30 @@ describe("a union", () => {
     text.blur();
     await settle();
     expect(button(container, "Add Reference")).toBeDefined();
+  });
+});
+
+describe("a row of several elements", () => {
+  it("counts as one when the focus goes to the next remove button", async () => {
+    function Word(props: TAsComponentProps<string>) {
+      return (
+        <>
+          <AsFieldShell {...props} />
+          <hr />
+        </>
+      );
+    }
+    const { container } = await renderForm(ListsForm, { words: ["a", "b", "c"] }, {
+      types: { ...types, text: Word },
+    } as object);
+    const removes = () => [
+      ...section(container, "Words").querySelectorAll<HTMLElement>("[aria-label=Remove]"),
+    ];
+    const last = removes()[2];
+    removes()[1]!.focus();
+    await click(removes()[1]);
+    expect(removes()).toHaveLength(2);
+    expect(document.activeElement).toBe(last);
   });
 });
 

@@ -10,17 +10,17 @@ import {
 import { computed, type Ref } from "@atscript/ui-core/reactivity";
 import type { TAsComponentProps } from "../components/types";
 import { useMaybeFormContext, useMaybeFormPosition } from "./context";
-import { useAsTexts } from "./use-as-locale";
-import { useLiveField, type ValueProps } from "./use-live-field";
-import { useTracked, useUnit } from "./use-tracked";
+import { useAsUnitTexts } from "./use-as-locale";
+import { useFieldUnit, type ValueProps } from "./use-live-field";
+import { useTracked } from "./use-tracked";
 
 /** The form around the caller and what its pickers read their dictionaries with. */
 function useValueHelpContext(): {
   form: MaybeFormHandle;
   scope: FieldScope;
-  env: { texts: ReturnType<typeof useAsTexts>; clientFactory?: ClientFactory };
+  env: { texts: ReturnType<typeof useAsUnitTexts>; clientFactory?: ClientFactory };
 } {
-  const texts = useAsTexts();
+  const texts = useAsUnitTexts();
   const clientFactory = useMaybeFormContext()?.clientFactory;
   return { ...useMaybeFormPosition(), env: { texts, clientFactory } };
 }
@@ -64,38 +64,41 @@ export interface UseAsValueHelpReturn extends Pick<
  */
 export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpReturn {
   const { form, scope, env } = useValueHelpContext();
-  const live = useLiveField<unknown, UseAsValueHelpOptions>(options);
   const { info } = options;
-  const unit = useUnit(() => {
-    const help = createValueHelp(
-      form,
-      scope,
-      {
-        info,
-        model: live.model,
-        onBlur: () => live.onBlur?.(),
-        open: options.open === undefined ? undefined : liveRef(() => !!live.open),
-        limit: options.limit,
-        readonly: () => !!live.readonly,
-      },
-      env,
-    );
-    return {
-      help,
-      shown: computed(() => ({
-        status: help.status.value,
-        resolved: help.resolved.value,
-        searchText: help.searchText.value,
-        results: help.results.value,
-        searching: help.searching.value,
-        scope: help.scope.value,
-      })),
-      search: (text: string) => {
-        help.searchText.value = text;
-      },
-      start: () => help.start(),
-    };
-  }, info);
+  const unit = useFieldUnit(
+    (live) => {
+      const help = createValueHelp(
+        form,
+        scope,
+        {
+          info,
+          model: live.model,
+          onBlur: () => live.onBlur?.(),
+          open: options.open === undefined ? undefined : liveRef(() => !!live.open),
+          limit: options.limit,
+          readonly: () => !!live.readonly,
+        },
+        env,
+      );
+      return {
+        help,
+        shown: computed(() => ({
+          status: help.status.value,
+          resolved: help.resolved.value,
+          searchText: help.searchText.value,
+          results: help.results.value,
+          searching: help.searching.value,
+          scope: help.scope.value,
+        })),
+        search: (text: string) => {
+          help.searchText.value = text;
+        },
+        start: () => help.start(),
+      };
+    },
+    options,
+    [info, form, scope],
+  );
   const { selectItem, clear, commitValue } = unit.help;
   return { ...useTracked(unit.shown), search: unit.search, selectItem, clear, commitValue };
 }
@@ -162,53 +165,56 @@ const NO_SCOPE: ValueHelpScope = {} as ValueHelpScope;
 /** The state of a reference field: its dictionary, its list and the text of its input. Takes the props of the field's component. */
 export function useAsRefPicker(options: UseAsRefPickerOptions): UseAsRefPickerReturn {
   const { form, scope, env } = useValueHelpContext();
-  const live = useLiveField<unknown, UseAsRefPickerOptions>(options);
-  const unit = useUnit(() => {
-    const picker = createRefPicker(form, scope, live, env);
-    const { help } = picker;
-    const rows = computed(() =>
-      help && picker.ready.value
-        ? help.results.value.map((row): AsRefPickerRow => {
-            const { label, descr } = picker.rowText(row);
-            return {
-              key: picker.rowKey(row),
-              code: picker.rowCode(row),
-              label,
-              description: descr,
-              row,
-            };
-          })
-        : [],
-    );
-    return {
-      picker,
-      shown: computed(() => ({
-        status: picker.fallback.value
-          ? ("none" as const)
-          : picker.ready.value
-            ? ("ready" as const)
-            : ("loading" as const),
-        isOpen: picker.open.value,
-        rows: rows.value,
-        searching: !!help?.searching.value,
-        selectedKey: picker.selectedKey.value,
-        inputText: picker.inputText.value,
-        searchText: help?.searchText.value ?? "",
-        scope: help?.scope.value ?? NO_SCOPE,
-        canClear: picker.showClear.value,
-      })),
-      setOpen: (open: boolean) => {
-        if (open) picker.open.value = true;
-        else picker.close();
-      },
-      type: (text: string) => {
-        picker.inputText.value = text;
-        picker.open.value = true;
-        picker.onType(text);
-      },
-      start: () => picker.start(),
-    };
-  }, options.valueHelp);
+  const unit = useFieldUnit(
+    (live) => {
+      const picker = createRefPicker(form, scope, live, env);
+      const { help } = picker;
+      const rows = computed(() =>
+        help && picker.ready.value
+          ? help.results.value.map((row): AsRefPickerRow => {
+              const { label, descr } = picker.rowText(row);
+              return {
+                key: picker.rowKey(row),
+                code: picker.rowCode(row),
+                label,
+                description: descr,
+                row,
+              };
+            })
+          : [],
+      );
+      return {
+        picker,
+        shown: computed(() => ({
+          status: picker.fallback.value
+            ? ("none" as const)
+            : picker.ready.value
+              ? ("ready" as const)
+              : ("loading" as const),
+          isOpen: picker.open.value,
+          rows: rows.value,
+          searching: !!help?.searching.value,
+          selectedKey: picker.selectedKey.value,
+          inputText: picker.inputText.value,
+          searchText: help?.searchText.value ?? "",
+          scope: help?.scope.value ?? NO_SCOPE,
+          canClear: picker.showClear.value,
+        })),
+        setOpen: (open: boolean) => {
+          if (open) picker.open.value = true;
+          else picker.close();
+        },
+        type: (text: string) => {
+          picker.inputText.value = text;
+          picker.open.value = true;
+          picker.onType(text);
+        },
+        start: () => picker.start(),
+      };
+    },
+    options,
+    [options.valueHelp, form, scope],
+  );
   const { picker, setOpen, type } = unit;
   return {
     ...useTracked(unit.shown),

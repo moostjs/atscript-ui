@@ -13,6 +13,7 @@ import {
   type TAsFormSubmitResult,
   type TAsHiddenError,
 } from "@atscript/ui-core/form";
+import { DEV } from "@atscript/ui";
 import { computed, plainOf, type ComputedRef, type Unit } from "@atscript/ui-core/reactivity";
 
 /**
@@ -47,6 +48,10 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
   readonly isDirty: boolean;
   /** What differs, field by field; empty without `trackChanges`. */
   readonly changes: readonly FormFieldChange[];
+  /** Whether the field at a path differs from what was loaded: `state.isDirtyPath("address.city")`. */
+  readonly isDirtyPath: (path: string) => boolean;
+  /** The change as a patch of the record, for a page that shows it; to save it, `getPatch` of the handle. */
+  readonly getPatch: (options?: FormDiffOptions) => Record<string, unknown>;
   /** The form's optional mode; `undefined` for the app-wide default. */
   readonly optionalMode: TOptionalMode | undefined;
   /** Whether the form edits a stored record. */
@@ -55,7 +60,10 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
 
 /**
  * A form, from `useAsForm`: what to do with it. The object is the same for the life of the
- * component that made it. What the form shows is read with `useAsFormState`.
+ * component that made it. Its functions are for events and effects: one called while rendering
+ * says what is true then, and nothing renders again when that changes (the React Compiler keeps the
+ * first answer). What the form shows is read with `useAsFormState`, which has `isDirtyPath`,
+ * `getPatch` and `changes` too.
  *
  * `TFormData` is the container `{ value }` of the form's data.
  */
@@ -177,6 +185,15 @@ export function createFormHandle<TFormData, TFormContext>(
     get changes() {
       return plainOf(patch?.changes.value ?? NO_CHANGES);
     },
+    // Other functions after each change: what was rendered with one is rendered again.
+    get isDirtyPath() {
+      void patch?.changes.value;
+      return (path: string) => isDirtyPath(path);
+    },
+    get getPatch() {
+      void patch?.changes.value;
+      return (options?: FormDiffOptions) => getPatch(options);
+    },
     get optionalMode() {
       return form.handle.optional.mode.value;
     },
@@ -230,6 +247,12 @@ export function createFormHandle<TFormData, TFormContext>(
       form: form as unknown as Form,
       unit: {
         start() {
+          if (DEV && running) {
+            console.error(
+              "[react-form] One form is on the page twice: a handle of `useAsForm` belongs to one " +
+                "<AsForm> or <AsFormRoot>. Call `useAsForm` once for each.",
+            );
+          }
           running = true;
           const stop = form.start();
           return () => {

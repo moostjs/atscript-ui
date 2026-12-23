@@ -10,12 +10,16 @@ export default function Page() {
   const { def, formData } = useAsFormDef(ErrorDismissalForm);
   const [errors, setErrors] = useState<Record<string, string>>();
   const [loading, setLoading] = useState(false);
+  // The changes the form reported, shown below it.
+  const [changes, setChanges] = useState<string[]>([]);
   const form = useAsForm({
     def,
     formData,
     errors,
     loading,
     firstValidation: "on-submit",
+    onChange: (type, path, value) =>
+      setChanges((before) => [...before, `${type} ${path} ${JSON.stringify(value)}`]),
     onSubmit: (data) => console.log("ErrorDismissalForm submitted:", data),
   });
   return (
@@ -49,6 +53,14 @@ export default function Page() {
         </button>
         <button
           type="button"
+          data-testid="trigger-roles-error"
+          className={buttonClass}
+          onClick={() => setErrors({ roles: "Role not allowed" })}
+        >
+          Trigger roles error
+        </button>
+        <button
+          type="button"
           data-testid="clear-errors"
           className={buttonClass}
           onClick={() => setErrors(undefined)}
@@ -65,6 +77,11 @@ export default function Page() {
         </button>
       </div>
       <AsForm form={form} types={types} hideRootTitle />
+      <ul data-testid="changes" className="text-callout m-0">
+        {changes.map((change, index) => (
+          <li key={index}>{change}</li>
+        ))}
+      </ul>
       <FormPreview form={form} />
     </DemoPage>
   );

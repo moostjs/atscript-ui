@@ -204,6 +204,26 @@ describe("AsRef", () => {
     expect(container.querySelector(".as-ref-content p")!.textContent).toBe("See all");
   });
 
+  // WHY: the picker made for the new definition read the props of the one before.
+  it("reads the dictionary of the definition the form gets", async () => {
+    const { clientFactory } = dictionary();
+    const asked: string[] = [];
+    const factory = ((url: string) => {
+      asked.push(url);
+      return (clientFactory as (url: string) => object)(url);
+    }) as unknown as ClientFactory;
+    const { def, formData } = cityForm();
+    const { def: next } = cityForm();
+    next.fields.find((f) => f.path === "country")!.valueHelpInfo!.url = "/towns";
+    const page = (of: FormDef) => (
+      <AsForm def={of} formData={formData} types={types} clientFactory={factory} />
+    );
+    const { rerender } = await render(page(def));
+    await rerender(page(next));
+    await settle();
+    expect(asked).toEqual(["/cities", "/towns"]);
+  });
+
   it("asks for its dictionary once in StrictMode, and for nothing after it is gone", async () => {
     const { clientFactory, meta, query } = dictionary();
     const { def, formData } = cityForm();

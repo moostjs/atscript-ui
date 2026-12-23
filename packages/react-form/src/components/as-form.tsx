@@ -1,14 +1,15 @@
 import { useRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
-import { cx } from "../hooks/class-names";
-import type { AsFormHandle, AsFormState } from "../hooks/form-handle";
-import { useAsBusyFocus } from "../hooks/use-as-focus";
 import {
+  type AsFormHandle,
+  type AsFormState,
+  useAsBusyFocus,
   useAsForm,
   useAsFormContext,
-  useAsFormState,
   type UseAsFormOptions,
-} from "../hooks/use-as-form";
-import { useAsLocale } from "../hooks/use-as-locale";
+  useAsFormState,
+  useAsLocale,
+} from "../hooks";
+import { cx } from "../class-names";
 import { AsField } from "./as-field";
 import { AsFormRoot, type AsFormRootProps } from "./as-form-root";
 import { AsIterator } from "./as-iterator";
@@ -56,7 +57,8 @@ interface AsFormViewProps<TFormData, TFormContext> extends Pick<
 
 type FormAttributes = Omit<
   ComponentPropsWithoutRef<"form">,
-  keyof UseAsFormOptions | "children" | "dangerouslySetInnerHTML" | "onReset"
+  // `action`: the form submits by `onSubmit`, and React would call neither.
+  keyof UseAsFormOptions | "action" | "children" | "dangerouslySetInnerHTML" | "onReset"
 >;
 
 /** With `form` the options are those of its `useAsForm`. */

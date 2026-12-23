@@ -99,9 +99,8 @@ export default defineConfig({
             {
               patterns: [
                 {
-                  group: ["**/hooks/context", "**/hooks/form-handle"],
-                  allowTypeImports: true,
-                  message: "Use a hook that `index.ts` exports.",
+                  group: ["**/hooks/*"],
+                  message: "Import from `hooks`, which has the public ones alone.",
                 },
               ],
             },

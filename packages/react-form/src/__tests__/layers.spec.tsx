@@ -1,6 +1,6 @@
 import { Dialog } from "radix-ui";
 import { describe, expect, it, vi } from "vitest";
-import { AsForm, createAsFormDef } from "../index";
+import { AsForm, createAsFormDef, useAsDropdown } from "../index";
 import { ListsForm, PickersForm } from "./fixtures/forms.as";
 import { types } from "./form-helpers";
 import { button, click, control, press, render, settle } from "./helpers";
@@ -58,6 +58,27 @@ describe("a list open in a dialog", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     await pressOn(overlay);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("a menu whose button locks", () => {
+  it("closes, and stays closed", async () => {
+    function Menu({ locked }: { locked: boolean }) {
+      const { ref, isOpen, toggle } = useAsDropdown<HTMLDivElement>({ locked });
+      return (
+        <div ref={ref}>
+          <button onClick={toggle}>Menu</button>
+          {isOpen && <p>open</p>}
+        </div>
+      );
+    }
+    const { container, rerender } = await render(<Menu locked={false} />);
+    await click(button(container, "Menu"));
+    expect(container.querySelector("p")).not.toBeNull();
+    await rerender(<Menu locked />);
+    expect(container.querySelector("p")).toBeNull();
+    await rerender(<Menu locked={false} />);
+    expect(container.querySelector("p")).toBeNull();
   });
 });
 

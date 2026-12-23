@@ -13,6 +13,7 @@ import {
   type UseValueHelpTextsReturn,
 } from "@atscript/ui-core/locale";
 import { computed, type ComputedRef } from "@atscript/ui-core/reactivity";
+import { useSaysWhenNew } from "./dev-checks";
 import { Start, useLive, useTracked } from "./use-tracked";
 
 export { getAsServedTexts, type AsServedTexts } from "@atscript/ui-core/locale";
@@ -32,7 +33,11 @@ export interface AsLocaleProviderProps {
    * Left out: the runtime's.
    */
   locale?: string;
-  /** The app's own translator, asked first. Return `undefined` for the built-in text. */
+  /**
+   * The app's own translator, asked first. Return `undefined` for the built-in text. Another
+   * function means other texts, and everything with a text renders again: keep the same one
+   * (`useCallback`, or one outside the component) for as long as its texts are the same.
+   */
   translate?: UiTranslate;
   /** In the browser: the texts the server render used (`getAsServedTexts`), so that both show the same. */
   served?: AsServedTexts;
@@ -48,6 +53,11 @@ export interface AsLocaleProviderProps {
 export function AsLocaleProvider(props: AsLocaleProviderProps) {
   const { locale, translate, served, ssrContext, children } = props;
   const live = useLive({ locale, translate });
+  useSaysWhenNew(
+    translate,
+    "`translate` of <AsLocaleProvider> is another function at every render, so every text is " +
+      "read again each time. Wrap it in `useCallback`, or make it outside the component.",
+  );
   const [app] = useState(() => {
     const appTexts = createAppTexts({
       locale: () => live.locale,
@@ -69,14 +79,6 @@ export function AsLocaleProvider(props: AsLocaleProviderProps) {
   );
 }
 
-/**
- * The app's texts for a unit of the core (`createForm`, `createValueHelp`), which follows them
- * itself. In a component use {@link useAsLocale}: a text read here is not followed.
- */
-export function useAsTexts(): UiTexts {
-  return use(LocaleContext)?.texts ?? getUiTexts();
-}
-
 export interface UseAsLocaleReturn {
   /** The app's locale; `undefined` for the runtime's. */
   locale: string | undefined;
@@ -87,10 +89,17 @@ export interface UseAsLocaleReturn {
   t: UiT;
 }
 
-/** The app's locale and its texts. The component renders again when one of them changes. */
+/**
+ * The app's locale and its texts, for a component: it renders again when one of them changes.
+ *
+ * ```tsx
+ * const { t } = useAsLocale();
+ * return <button>{t("UI_CANCEL")}</button>;
+ * ```
+ */
 export function useAsLocale(): UseAsLocaleReturn {
   const provided = use(LocaleContext);
-  const texts = useAsTexts();
+  const texts = useAsUnitTexts();
   const revision = useTracked(provided?.revision ?? NO_REVISION);
   // Another `t` when the texts changed, so that whatever was made with it is made again.
   return useMemo(() => {
@@ -100,12 +109,21 @@ export function useAsLocale(): UseAsLocaleReturn {
 }
 
 /**
+ * The app's texts for what follows them itself: a unit of the core (`createForm`,
+ * `createValueHelp`). A component takes {@link useAsLocale}: it does not render again for a text
+ * read here.
+ */
+export function useAsUnitTexts(): UiTexts {
+  return use(LocaleContext)?.texts ?? getUiTexts();
+}
+
+/**
  * The texts of codes bound to a dictionary (`@ui.valueHelp`, a foreign key), for a view that is
  * no form: `useTracked(() => texts.text(field, code))`. `clientFactory`: read when the view is
  * mounted; the app-wide one without it.
  */
 export function useValueHelpTexts(clientFactory?: ClientFactory): UseValueHelpTextsReturn {
-  const texts = useAsTexts();
+  const texts = useAsUnitTexts();
   const [help] = useState(() => createValueHelpTexts(texts, clientFactory));
   return help;
 }

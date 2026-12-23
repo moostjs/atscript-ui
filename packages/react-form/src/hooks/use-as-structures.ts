@@ -15,10 +15,9 @@ import {
   isLocked,
 } from "@atscript/ui-core/form";
 import { computed, ref } from "@atscript/ui-core/reactivity";
-import type { AsFieldPosition, AsUnionVariant } from "./context";
-import { useAsPosition, useFieldKey, useFormPosition } from "./context";
-import { useLiveField, type ValueProps } from "./use-live-field";
-import { useLive, useTracked, useUnit } from "./use-tracked";
+import type { AsFieldPosition, AsUnionVariant, PositionOption } from "./context";
+import { useFieldDeps, useInsideField } from "./context";
+import { useTracked, useUnit } from "./use-tracked";
 
 /** A row of an array. */
 export interface AsArrayRow {
@@ -31,7 +30,7 @@ export interface AsArrayRow {
   remove: () => void;
 }
 
-export interface UseAsArrayOptions {
+export interface UseAsArrayOptions extends PositionOption {
   /** The label of a row without one of its own, shown with its number: "Address #2". */
   itemName?: string;
   /** Whether rows can be added and removed. Default: what the form and the field say. */
@@ -56,18 +55,23 @@ export interface UseAsArrayReturn {
 }
 
 /**
- * The rows of an array field, for a component inside of it (one `<AsField>` renders, or below
- * `<AsFieldScope>`):
+ * The rows of an array field, for the component `<AsField>` renders for it, or for one of your own:
  *
  * ```tsx
- * const { rows, addItem, removeItem } = useAsArray(field);
- * return rows.map((row) => <AsField key={row.key} field={row.field} />);
+ * const { position } = useAsField(field);
+ * const { rows, addItem } = useAsArray(field, { position });
+ * return (
+ *   <AsFieldScope position={position}>
+ *     {rows.map((row) => <AsField key={row.key} field={row.field} />)}
+ *   </AsFieldScope>
+ * );
  * ```
  */
 export function useAsArray(field: FormFieldDef, options: UseAsArrayOptions = {}): UseAsArrayReturn {
-  const { form, scope } = useFormPosition("useAsArray");
-  const live = useLive({ itemName: options.itemName, locked: options.locked });
-  const unit = useUnit(() => {
+  const { form, inside } = useInsideField("useAsArray", field, options);
+  const { scope } = inside;
+  const { itemName, locked } = options;
+  const create = (live: Pick<UseAsArrayOptions, "itemName" | "locked">) => {
     if (!isArrayField(field)) throw new Error("useAsArray takes the field of an array.");
     const inherited = isLocked(scope);
     const array = createArrayField(
@@ -100,7 +104,8 @@ export function useAsArray(field: FormFieldDef, options: UseAsArrayOptions = {})
       // The rows on the page are those of the data at any moment: a removed one writes nowhere.
       start: () => array.start({ sync: true }),
     };
-  }, useFieldKey(field));
+  };
+  const unit = useUnit(create, { itemName, locked }, useFieldDeps(field, scope));
   const { unionVariants, isOptional, addItem, removeItem, clear } = unit.array;
   return {
     ...useTracked(unit.shown),
@@ -129,10 +134,11 @@ export interface AsTuplePosition {
   arrayIndex: number | undefined;
 }
 
-/** The positions of a tuple field, for a component inside of it, as `useAsArray`. */
-export function useAsTuple(field: FormFieldDef): UseAsTupleReturn {
-  const { form, scope } = useFormPosition("useAsTuple");
-  const unit = useUnit(() => {
+/** The positions of a tuple field, as `useAsArray`. */
+export function useAsTuple(field: FormFieldDef, options: PositionOption = {}): UseAsTupleReturn {
+  const { form, inside } = useInsideField("useAsTuple", field, options);
+  const { scope } = inside;
+  const create = () => {
     if (!isTupleField(field)) throw new Error("useAsTuple takes the field of a tuple.");
     const tuple = createTupleField(form, scope, field as FormTupleFieldDef);
     return {
@@ -142,14 +148,10 @@ export function useAsTuple(field: FormFieldDef): UseAsTupleReturn {
         arrayIndex: tuple.positionLabeled[index] ? undefined : index,
       })),
     };
-  }, useFieldKey(field));
+  };
+  const unit = useUnit(create, undefined, useFieldDeps(field, scope));
   const { positions, isOptional, clear, fillMissing } = unit;
   return { positions, isOptional, isEmpty: useTracked(unit.isEmpty), clear, fillMissing };
-}
-
-export interface UseAsUnionOptions extends ValueProps<unknown> {
-  field: FormFieldDef;
-  optional?: boolean;
 }
 
 export interface UseAsUnionReturn extends AsUnionVariant {
@@ -166,22 +168,22 @@ export interface UseAsUnionReturn extends AsUnionVariant {
 const NO_VARIANTS: FormUnionVariant[] = [];
 
 /**
- * The variants of a union field, for a component inside of it. Switched back, a variant has the
- * data again that it had. Takes the props of the component.
+ * The variants of a union field, as `useAsArray`. Switched back, a variant has the data again
+ * that it had.
  */
-export function useAsUnion(options: UseAsUnionOptions): UseAsUnionReturn {
-  const { form, scope } = useFormPosition("useAsUnion");
-  const { level } = useAsPosition();
-  const { field } = options;
-  const live = useLiveField<unknown, UseAsUnionOptions>(options);
-  const unit = useUnit(() => {
+export function useAsUnion(field: FormFieldDef, options: PositionOption = {}): UseAsUnionReturn {
+  const { form, inside } = useInsideField("useAsUnion", field, options);
+  const { scope, level, model } = inside;
+  const create = () => {
     if (!isUnionField(field)) throw new Error("useAsUnion takes the field of a union.");
+    if (!model) throw new Error("useAsUnion needs the position `useAsField(field)` returns.");
     return {
-      ...createUnionField(form, scope, live),
+      ...createUnionField(form, scope, { field, model, optional: field.prop.optional }),
       editing: ref(false),
       start: () => () => {},
     };
-  }, useFieldKey(field));
+  };
+  const unit = useUnit(create, undefined, useFieldDeps(field, scope));
   const { changeVariant, editing } = unit;
   const variants = useTracked(unit.unionField)?.unionVariants ?? NO_VARIANTS;
   const currentIndex = useTracked(unit.localUnionIndex);
@@ -189,10 +191,11 @@ export function useAsUnion(options: UseAsUnionOptions): UseAsUnionReturn {
     (): AsFieldPosition => ({
       scope,
       level,
+      model,
       variant: { variants, currentIndex, changeVariant },
       editing,
     }),
-    [scope, level, variants, currentIndex, changeVariant, editing],
+    [scope, level, model, variants, currentIndex, changeVariant, editing],
   );
   return {
     variants,

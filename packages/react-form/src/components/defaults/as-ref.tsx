@@ -1,16 +1,16 @@
 import { useRef, type ReactNode } from "react";
 import { codeOf } from "@atscript/ui";
 import { focusQuietly } from "@atscript/ui-core/form";
-import { useAsLocale } from "../../hooks/use-as-locale";
-import { useAsPicker } from "../../hooks/use-as-picker";
-import { useAsTextInput } from "../../hooks/use-as-text-input";
 import {
-  useAsRefPicker,
   type AsRefPickerRow,
+  useAsLocale,
+  useAsPicker,
+  useAsRefPicker,
   type UseAsRefPickerReturn,
-} from "../../hooks/use-as-value-help";
+  useAsTextInput,
+} from "../../hooks";
 import { AsInputControl } from "../internal/as-input-control";
-import { AsPickerPopup } from "../internal/as-picker-popup";
+import { AsPickerPopup, type AsPickerPopupProps } from "../as-picker-popup";
 import { controlProps } from "../internal/control-props";
 import type { TAsComponentProps, TAsRefSlotProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
@@ -20,6 +20,8 @@ export interface AsRefProps extends TAsComponentProps {
   renderTrailing?: (picker: TAsRefSlotProps) => ReactNode;
   /** Below the rows of the list, such as "See all". */
   renderListEnd?: (picker: TAsRefSlotProps) => ReactNode;
+  /** The element the list is put in. Default: in place, below the input. */
+  popupContainer?: AsPickerPopupProps["container"];
 }
 
 /** A reference to a row of another table or dictionary, searched as the user types. */
@@ -109,6 +111,8 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
         onClose={() => setOpen(false)}
         anchor={control}
         anchorRef={anchor}
+        inputRef={input}
+        container={props.popupContainer}
         className="as-ref-content"
       >
         <div {...list.listProps} className="as-ref-viewport">

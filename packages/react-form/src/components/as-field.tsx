@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { FormFieldDef } from "@atscript/ui";
-import { useAsField, type UseAsFieldOptions } from "../hooks/use-as-field";
+import { useAsField, type UseAsFieldOptions } from "../hooks";
 import { AsFieldScope } from "./as-field-scope";
 
 export interface AsFieldProps extends UseAsFieldOptions {
@@ -10,7 +10,14 @@ export interface AsFieldProps extends UseAsFieldOptions {
 
 /** One field of the form, rendered with the component the form's `types` / `components` have for it. */
 export const AsField = memo(function AsField({ field, ...options }: AsFieldProps) {
-  const { component: Component, position, ...props } = useAsField(field, options);
+  const {
+    component: Component,
+    position,
+    ...props
+  } = useAsField(field, {
+    followValue: "component",
+    ...options,
+  });
   if (!Component) {
     return (
       <div className="as-field-missing">

@@ -1,7 +1,6 @@
 import { isTriState } from "@atscript/ui";
-import { cx } from "../../hooks/class-names";
-import { useAsTriStateCheckbox } from "../../hooks/use-as-tri-state-checkbox";
-import { useTracked } from "../../hooks/use-tracked";
+import { useAsTriStateCheckbox, useTracked } from "../../hooks";
+import { cx } from "../../class-names";
 import { controlProps } from "../internal/control-props";
 import { AsOptionalClear } from "../internal/header-buttons";
 import type { TAsComponentProps } from "../types";

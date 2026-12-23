@@ -1,7 +1,6 @@
 import type { FocusEvent } from "react";
 import { codeOf } from "@atscript/ui";
-import { useAsTextInput } from "../../hooks/use-as-text-input";
-import { useTracked } from "../../hooks/use-tracked";
+import { useAsTextInput, useTracked } from "../../hooks";
 import type { TAsComponentProps } from "../types";
 import { controlProps } from "./control-props";
 

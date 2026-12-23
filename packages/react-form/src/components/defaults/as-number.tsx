@@ -1,4 +1,4 @@
-import { useAsNumberInput } from "../../hooks/use-as-number";
+import { useAsNumberInput } from "../../hooks";
 import { AsAdornmentShell } from "../internal/as-adornment-shell";
 import { AsInputControl } from "../internal/as-input-control";
 import { controlProps } from "../internal/control-props";

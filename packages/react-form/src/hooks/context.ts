@@ -4,7 +4,7 @@ import type { FieldScope, Form, FormHandle, MaybeFormHandle } from "@atscript/ui
 import { computed, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
 import type { TAsFieldComponents, TAsTypeComponents } from "../components/types";
 import type { AsFormHandle } from "./form-handle";
-import { useAsTexts } from "./use-as-locale";
+import { useAsUnitTexts } from "./use-as-locale";
 import { useTracked } from "./use-tracked";
 
 /** What a form root hands down: one object, the same for as long as its form is. */
@@ -41,6 +41,8 @@ export interface AsFieldPosition {
   readonly level: number;
   /** @internal */
   readonly variant?: AsUnionVariant;
+  /** @internal The value of the field whose position it is. */
+  readonly model?: { value: unknown };
   /** @internal Whether an input row below has focus, for a container that swaps its editor. */
   readonly editing?: Ref<boolean>;
 }
@@ -63,13 +65,20 @@ export function useFormContext(hook: string): FormContextValue {
 }
 
 /**
- * The key of a unit made for `field`: another one when the field is another one, and when the
- * form starts its fields over (`mountKey`).
+ * For the `deps` of a unit made for `field` at `scope`: it is made again when one of them is
+ * another, and when the form starts its fields over (`mountKey`).
  */
-export function useFieldKey(field: FormFieldDef): object {
+export function useFieldDeps(field: FormFieldDef, scope: FieldScope): readonly unknown[] {
   const { form } = useFormContext("A field");
-  const mount = useTracked(form.remountKey);
-  return useMemo(() => ({ field, mount }), [field, mount]);
+  return [field, scope, useTracked(form.remountKey)];
+}
+
+/** Throws a clear error for a field looked up by a name the form does not have. */
+export function givenField(field: FormFieldDef, hook: string): FormFieldDef {
+  if (field) return field;
+  throw new Error(
+    `${hook} got no field. \`fieldOf(def, "name")\` finds one, and says so when there is none.`,
+  );
 }
 
 export const useAsPosition = (): AsFieldPosition => use(PositionContext);
@@ -80,10 +89,39 @@ export function useFormPosition(hook: string): { form: FormHandle; scope: FieldS
   return { form: form.handle, scope: useAsPosition().scope };
 }
 
+export interface PositionOption {
+  /**
+   * `position` of `useAsField(field)`, for a component that calls both. Left out: the position
+   * around the component, which is the field's below its `<AsField>` or `<AsFieldScope>`.
+   */
+  position?: AsFieldPosition;
+}
+
+/** The form, and the position inside `field`, which has to be that of a field with others in it. */
+export function useInsideField(
+  hook: string,
+  field: FormFieldDef,
+  { position }: PositionOption,
+): { form: FormHandle; inside: AsFieldPosition } {
+  const { form } = useFormContext(hook);
+  const around = useAsPosition();
+  const inside = position ?? around;
+  const { path } = givenField(field, hook);
+  const at = inside.scope.path.value;
+  // A row, a variant and the form's own object have no path of their own to compare.
+  if (path && at !== path && !at.endsWith(`.${path}`)) {
+    throw new Error(
+      `${hook} needs the position of the field "${path}", and is at "${at}". Give it the one of ` +
+        "the field: `const { position } = useAsField(field)`, then `{ position }` as its option.",
+    );
+  }
+  return { form: form.handle, inside };
+}
+
 /** As {@link useFormPosition}, for what works outside a form too: with the app's texts alone. */
 export function useMaybeFormPosition(): { form: MaybeFormHandle; scope: FieldScope } {
   const context = use(FormContext);
-  const { t } = useAsTexts();
+  const { t } = useAsUnitTexts();
   const outside = useMemo(() => ({ t }), [t]);
   return { form: context?.form.handle ?? outside, scope: useAsPosition().scope };
 }

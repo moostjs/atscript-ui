@@ -1,4 +1,4 @@
-import { cx } from "../../hooks/class-names";
+import { cx } from "../../class-names";
 import { hiddenStyle } from "../internal/hidden-style";
 import type { TAsComponentProps } from "../types";
 

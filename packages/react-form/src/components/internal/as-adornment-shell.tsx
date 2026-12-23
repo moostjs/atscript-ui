@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cx } from "../../hooks/class-names";
+import { cx } from "../../class-names";
 import type { TAsComponentProps } from "../types";
 
 /**

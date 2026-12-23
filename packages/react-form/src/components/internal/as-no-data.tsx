@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAsLocale } from "../../hooks/use-as-locale";
+import { useAsLocale } from "../../hooks";
 
 export interface AsNoDataProps {
   /** Switches the field on. Without it the field is locked: the placeholder is no button then. */

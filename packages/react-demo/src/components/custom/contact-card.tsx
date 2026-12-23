@@ -18,7 +18,7 @@ function iconFor(label: string): string {
 /** A union with a card per variant instead of a menu, and the fields of the one it holds. */
 export function DemoContactCard(props: TAsComponentProps) {
   const { disabled, onBlur, inputId, title, label } = props;
-  const { variants, currentIndex, changeVariant, innerField, position } = useAsUnion(props);
+  const { variants, currentIndex, changeVariant, innerField, position } = useAsUnion(props.field);
   return (
     <AsFieldShell {...props} data-testid="demo-contact-card">
       <section

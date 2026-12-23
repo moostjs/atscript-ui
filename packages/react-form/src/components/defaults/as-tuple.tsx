@@ -1,5 +1,4 @@
-import { useAsFocusFirstAfter, useAsOptionalAddFlow } from "../../hooks/use-as-focus";
-import { useAsTuple } from "../../hooks/use-as-structures";
+import { useAsFocusFirstAfter, useAsOptionalAddFlow, useAsTuple } from "../../hooks";
 import { AsField } from "../as-field";
 import { AsStructure, lockedOf } from "../internal/as-structure";
 import { AsOptionalClear } from "../internal/header-buttons";

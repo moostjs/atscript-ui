@@ -1,6 +1,6 @@
 import { isObjectField } from "@atscript/ui";
-import { useAsFocusFirstAfter, useAsOptionalAddFlow } from "../../hooks/use-as-focus";
-import { cx } from "../../hooks/class-names";
+import { useAsFocusFirstAfter, useAsOptionalAddFlow } from "../../hooks";
+import { cx } from "../../class-names";
 import { AsIterator } from "../as-iterator";
 import { AsStructure, lockedOf } from "../internal/as-structure";
 import { AsOptionalClear, AsRemoveButton } from "../internal/header-buttons";

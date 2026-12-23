@@ -110,14 +110,39 @@ describe("useUnit", () => {
     expect(log).toEqual(["start 1", "stop 1", "start 1"]);
   });
 
-  it("makes another unit for another key", async () => {
+  it("makes another unit for another dependency", async () => {
     const { log, create } = counted();
-    const Holder = ({ of }: { of: string }) => useUnit(create, of).id;
+    const Holder = ({ of }: { of: string }) => useUnit(create, undefined, [of]).id;
     const { container, rerender } = await render(<Holder of="a" />);
     await rerender(<Holder of="a" />);
     await rerender(<Holder of="b" />);
     expect(container.textContent).toBe("2");
     expect(log).toEqual(["start 1", "stop 1", "start 2"]);
+  });
+});
+
+describe("the props of useUnit", () => {
+  // WHY: the new unit read those of the render before it, and kept what it made of them.
+  it("are the current ones for a unit made again, and follow the last render", async () => {
+    const seen: string[] = [];
+    let now!: () => string;
+    function Holder({ of, text }: { of: string; text: string }) {
+      useUnit(
+        (live: { text: string }) => {
+          seen.push(live.text);
+          now = () => live.text;
+          return { start: () => () => {} };
+        },
+        { text },
+        [of],
+      );
+      return null;
+    }
+    const { rerender } = await render(<Holder of="a" text="one" />);
+    await rerender(<Holder of="a" text="two" />);
+    expect([seen, now()]).toEqual([["one"], "two"]);
+    await rerender(<Holder of="b" text="three" />);
+    expect([seen, now()]).toEqual([["one", "three"], "three"]);
   });
 });
 

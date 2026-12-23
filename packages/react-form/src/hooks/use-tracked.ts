@@ -36,23 +36,63 @@ function tracked<T>(source: WatchSource<T>) {
 }
 
 /**
- * A unit of the core that lives as long as the component. `create` must neither subscribe nor
- * write, as no `createX` of the core does: React may call it and drop the result. The unit is
- * started in a layout effect and stopped by its cleanup (an unmount, a hidden `<Activity>`), and
- * is started again when the component comes back.
+ * A unit of the core that lives as long as the component. `create` gets `props` as a reactive
+ * object, for the getters a unit takes: it has those of this render at first, then those of the
+ * last one, never new ones while the unit runs.
  *
- * Another `key` (compared with `Object.is`) makes a new unit in place of the old one.
+ * ```tsx
+ * const section = useUnit((live) => createSection(live, sections), { path, level }, [sections]);
+ * ```
+ *
+ * `create` must neither subscribe nor write, as no `createX` of the core does: React may call it
+ * and drop the result. The unit is started in a layout effect and stopped by its cleanup (an
+ * unmount, a hidden `<Activity>`), and is started again when the component comes back.
+ *
+ * `deps`: what else `create` uses. When one is another (`Object.is`), a new unit replaces the old.
  */
-export function useUnit<U extends Unit>(create: () => U, key?: unknown): U {
-  const [held, setHeld] = useState(() => ({ key, unit: create() }));
-  let { unit } = held;
-  if (!Object.is(held.key, key)) {
-    unit = create();
-    setHeld({ key, unit });
+export function useUnit<U extends Unit, P extends object = object>(
+  create: (live: P) => U,
+  props?: P,
+  deps?: readonly unknown[],
+): U {
+  return useUnitOf(createLive, create, props ?? (NO_PROPS as P), deps);
+}
+
+const NO_PROPS = {};
+const NO_DEPS: readonly unknown[] = [];
+
+interface Held<U, P> {
+  deps: readonly unknown[];
+  unit: U;
+  /** Each unit has its own: the one that is replaced never sees what its successor is made of. */
+  set: (props: P) => void;
+}
+
+/** {@link useUnit}, with the reactive object `makeLive` makes. */
+export function useUnitOf<U extends Unit, P extends object, L>(
+  makeLive: (props: P) => { props: L; set: (props: P) => void },
+  create: (live: L) => U,
+  props: P,
+  deps = NO_DEPS,
+): U {
+  function make(): Held<U, P> {
+    const live = makeLive(props);
+    return { deps, unit: create(live.props), set: live.set };
   }
+  const [held, setHeld] = useState(make);
+  let current = held;
+  if (!sameDeps(held.deps, deps)) {
+    current = make();
+    setHeld(current);
+  }
+  const { unit, set } = current;
+  useLayoutEffect(() => set(props));
   useLayoutEffect(() => unit.start(), [unit]);
   return unit;
 }
+
+const sameDeps = (a: readonly unknown[], b: readonly unknown[]) =>
+  a.length === b.length && a.every((dep, index) => Object.is(dep, b[index]));
 
 /**
  * Starts `unit` before everything that follows in the tree. React runs the effects of children
@@ -65,9 +105,8 @@ export function Start({ unit }: { unit: Unit }): null {
 }
 
 /**
- * The props of the last render as a reactive object, for the getters a unit of the core takes. A
- * unit sees new props after the render that brought them, never while it runs. Call it before
- * the {@link useUnit} that reads it.
+ * The props of the last render as a reactive object, for state of the core that is made once and
+ * handed to others (a provider). For a unit of the component itself {@link useUnit} does it.
  */
 export function useLive<T extends object>(props: T): T {
   const [live] = useState(() => createLive(props));

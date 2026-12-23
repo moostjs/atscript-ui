@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { codeOf, isTriState, listsDictionary, optKey, optLabel, optionValue } from "@atscript/ui";
-import { useTracked } from "../../hooks/use-tracked";
+import { useTracked } from "../../hooks";
 import { controlProps } from "../internal/control-props";
 import type { TAsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";

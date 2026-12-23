@@ -5,6 +5,7 @@ import {
   isTupleField,
   isUnionField,
   resolveComponent,
+  DEV,
   type FormFieldDef,
 } from "@atscript/ui";
 import {
@@ -15,18 +16,19 @@ import {
 } from "@atscript/ui-core/form";
 import { computed, plainOf, type ComputedRef, type Unit } from "@atscript/ui-core/reactivity";
 import type { TAsComponentProps, TAsFieldComponent } from "../components/types";
-import { classesOn, cx, styleOf } from "./class-names";
+import { classesOn, cx, styleOf } from "../class-names";
 import {
+  givenField,
   useAsPosition,
-  useFieldKey,
+  useFieldDeps,
   useFormContext,
-  useMaybeFormPosition,
+  useFormPosition,
   type AsFieldPosition,
   type FormContextValue,
 } from "./context";
-import { useAsTexts } from "./use-as-locale";
-import { useLiveField } from "./use-live-field";
-import { useLive, useTracked, useUnit } from "./use-tracked";
+import { useAsUnitTexts } from "./use-as-locale";
+import { useFieldUnit, type Model } from "./use-live-field";
+import { useTracked, useUnit } from "./use-tracked";
 
 export interface UseAsFieldOptions {
   /** An error of your own for the field, below the form's `errors`. */
@@ -36,6 +38,14 @@ export interface UseAsFieldOptions {
   canRemove?: boolean;
   removeLabel?: string;
   arrayIndex?: number;
+  /**
+   * For an object, an array, a tuple or a union: whether `value` is there, and the component
+   * renders again for every change inside it. Default `false`, as the fields inside render on
+   * their own: `value` is then `undefined`. `true` for a control that edits the value as a whole,
+   * such as a list of chips. `"component"`: what the component of the form's maps says
+   * (`readsValue`), as `<AsField>` does. Any other field has its value always.
+   */
+  followValue?: boolean | "component";
 }
 
 export interface UseAsFieldReturn<V = unknown> extends TAsComponentProps<V> {
@@ -60,19 +70,20 @@ export interface UseAsFieldReturn<V = unknown> extends TAsComponentProps<V> {
  * }
  * ```
  *
- * `<AsField>` is this hook with the component of the form's maps.
+ * A field from `fieldOf(def, "name")` brings the type of its value. `<AsField>` is this hook with
+ * the component of the form's maps.
  */
 export function useAsField<V = unknown>(
-  field: FormFieldDef,
+  field: FormFieldDef<V> | FormFieldDef,
   options: UseAsFieldOptions = {},
 ): UseAsFieldReturn<V> {
-  const { error, onRemove, canRemove, removeLabel, arrayIndex } = options;
+  givenField(field, "useAsField");
+  const { error, onRemove, canRemove, removeLabel, arrayIndex, followValue } = options;
   const context = useFormContext("useAsField");
   const position = useAsPosition();
-  const texts = useAsTexts();
+  const texts = useAsUnitTexts();
   const id = useId();
-  const live = useLive({ error });
-  const unit = useUnit(() => {
+  const create = (live: Pick<UseAsFieldOptions, "error">) => {
     const { form, clientFactory, hideRootTitle } = context;
     const model = createFieldModel(form.handle, position.scope, followError(field, live), {
       texts,
@@ -83,11 +94,14 @@ export function useAsField<V = unknown>(
       hideRootTitle,
     });
     return createFieldUnit(context, model, position);
-  }, useFieldKey(field));
+  };
+  const unit = useUnit(create, { error }, useFieldDeps(field, position.scope));
   const component = useTracked(unit.component);
-  const readsValue = component?.readsValue !== false || !unit.holdsFields;
-  const props = useTracked(readsValue ? unit.props : unit.propsWithoutValue);
-  return {
+  const follows =
+    !unit.holdsFields ||
+    (followValue === "component" ? component?.readsValue !== false : followValue);
+  const props = useTracked(follows ? unit.props : unit.propsWithoutValue);
+  const returned = {
     ...(props as TAsComponentProps<V>),
     onRemove,
     canRemove,
@@ -96,6 +110,22 @@ export function useAsField<V = unknown>(
     component,
     position: unit.position,
   };
+  return DEV && !follows && followValue === undefined ? sayingItsValue(returned) : returned;
+}
+
+/** In development: an error when the `value` that is not there is read after all. */
+function sayingItsValue<T extends UseAsFieldReturn<any>>(returned: T): T {
+  return Object.defineProperty(returned, "value", {
+    enumerable: true,
+    get() {
+      console.error(
+        `[react-form] \`value\` of the field "${returned.path}" is not there: the fields inside it ` +
+          "render on their own. A control for the whole value asks for it: " +
+          "`useAsField(field, { followValue: true })`; `followValue: false` ends this message.",
+      );
+      return undefined;
+    },
+  });
 }
 
 const followError = (field: FormFieldDef, live: Pick<UseAsFieldOptions, "error">) => ({
@@ -158,7 +188,7 @@ function createFieldUnit(
     props: field.phantom
       ? propsWithoutValue
       : computed(() => ({ ...propsWithoutValue.value, value: plainOf(value.value) })),
-    position: { scope: model.scope, level: fixed.level ?? around.level },
+    position: { scope: model.scope, level: fixed.level ?? around.level, model: value },
     start: () => model.start(),
   };
 }
@@ -189,31 +219,33 @@ export interface UseAsCustomFieldReturn {
 export function useAsCustomField<V, TFormData = unknown, TFormContext = unknown>(
   options: UseAsCustomFieldOptions<V, TFormData, TFormContext>,
 ): UseAsCustomFieldReturn {
-  const { form, scope } = useMaybeFormPosition();
-  const live = useLiveField<V, typeof options & { onChange(value: V | undefined): void }>(
-    options as never,
-  );
-  const unit = useUnit(() => {
-    const field = createField<V, TFormData, TFormContext>(form, scope, {
-      getValue: () => live.model.value as V,
-      setValue: (value) => {
-        live.model.value = value;
-      },
-      path: () => live.path,
-      // The rules of the last render, one after the other.
-      rules: [
-        (value, data, context) => {
-          for (const rule of live.rules ?? []) {
-            const result = rule(value, data, context);
-            if (result !== true) return result;
-          }
-          return true;
+  const { form, scope } = useFormPosition("useAsCustomField");
+  type Live = typeof options & { onChange(value: V | undefined): void };
+  const unit = useFieldUnit(
+    (live: Live & { model: Model<V> }) => {
+      const field = createField<V, TFormData, TFormContext>(form, scope, {
+        getValue: () => live.model.value as V,
+        setValue: (value) => {
+          live.model.value = value;
         },
-      ],
-      ...("resetValue" in options && { resetValue: options.resetValue }),
-    });
-    const shown = computed(() => ({ error: field.error.value, isDirty: field.isDirty.value }));
-    return { shown, onBlur: field.onBlur, start: () => field.start() };
-  });
+        path: () => live.path,
+        // The rules of the last render, one after the other.
+        rules: [
+          (value, data, context) => {
+            for (const rule of live.rules ?? []) {
+              const result = rule(value, data, context);
+              if (result !== true) return result;
+            }
+            return true;
+          },
+        ],
+        ...("resetValue" in live && { resetValue: live.resetValue }),
+      });
+      const shown = computed(() => ({ error: field.error.value, isDirty: field.isDirty.value }));
+      return { shown, onBlur: field.onBlur, start: () => field.start() };
+    },
+    options as never,
+    [form, scope],
+  );
   return { ...useTracked(unit.shown), onBlur: unit.onBlur };
 }

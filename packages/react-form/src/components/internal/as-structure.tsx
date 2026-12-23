@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react";
-import { useAsUnionVariant } from "../../hooks/use-as-tree";
+import { useAsUnionVariant } from "../../hooks";
 import { AsCollapsible } from "../as-collapsible";
 import type { TAsComponentProps } from "../types";
 import { AsVariantPicker } from "./as-variant-picker";

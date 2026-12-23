@@ -1,7 +1,7 @@
 import { createSection } from "@atscript/ui-core/form";
 import { computed } from "@atscript/ui-core/reactivity";
 import { useMaybeFormContext } from "./context";
-import { useLive, useTracked, useUnit } from "./use-tracked";
+import { useTracked, useUnit } from "./use-tracked";
 
 export interface UseAsSectionOptions {
   /** Where the section is in the form's data: its key among the open sections. */
@@ -29,14 +29,14 @@ export function useAsSection({
   defaultOpen,
 }: UseAsSectionOptions): UseAsSectionReturn {
   const form = useMaybeFormContext()?.form;
-  const live = useLive({ path, level, defaultOpen });
-  const section = useUnit(() => {
+  const create = (live: UseAsSectionOptions) => {
     const made = createSection(live, form?.sections, form?.descendantErrorCounts);
     const shown = computed(() => ({
       isOpen: made.isOpen.value,
       errorCount: made.errorCount.value,
     }));
     return { ...made, shown };
-  });
+  };
+  const section = useUnit(create, { path, level, defaultOpen }, [form]);
   return { ...useTracked(section.shown), setOpen: section.setOpen };
 }

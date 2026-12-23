@@ -1,12 +1,13 @@
 import { memo, useCallback, useRef, type RefObject } from "react";
 import { ignoreHeldEnter, removeKeepingFocus, removeRowKeepingFocus } from "@atscript/ui-core/form";
 import {
+  type AsArrayRow,
+  useAsArray,
   useAsDropdown,
   useAsFocusFirstAfter,
+  useAsLocale,
   useAsOptionalAddFlow,
-} from "../../hooks/use-as-focus";
-import { useAsLocale } from "../../hooks/use-as-locale";
-import { useAsArray, type AsArrayRow } from "../../hooks/use-as-structures";
+} from "../../hooks";
 import { AsField } from "../as-field";
 import { AsStructure, lockedOf } from "../internal/as-structure";
 import { VariantMenu } from "../internal/as-variant-picker";
@@ -22,7 +23,14 @@ export function AsArray(props: TAsComponentProps) {
   const { rows, variants, isOptional, canAdd, canRemove, addItem } = array;
   const { rootRef, runAndFocusNew } = useAsFocusFirstAfter<HTMLDetailsElement>();
   const { openingSection } = useAsOptionalAddFlow({ path });
-  const { ref: menuRef, isOpen, toggle, select } = useAsDropdown<HTMLDivElement>();
+  const {
+    ref: menuRef,
+    isOpen,
+    toggle,
+    select,
+  } = useAsDropdown<HTMLDivElement>({
+    locked: !canAdd,
+  });
   const addRow = useRef<HTMLDivElement>(null);
   const locked = lockedOf(props);
 
@@ -105,12 +113,9 @@ type AddRow = RefObject<HTMLElement | null>;
 
 const addButtonOf = (addRow: AddRow) => addRow.current?.querySelector("button");
 
-/** The elements of the rows: all that stands above the add button, besides the array's own error. */
+/** The elements of the rows above the add button. Of a row with several, the one with its button. */
 function rowsOf(addRow: AddRow): Element[] {
-  const siblings = [...(addRow.current?.parentElement?.children ?? [])];
-  return siblings.filter(
-    (element) => element !== addRow.current && !element.matches(".as-collapsible-error"),
-  );
+  return [...(addRow.current?.parentElement?.children ?? [])].filter(removeButton);
 }
 
 /** The button in the header of a row's field shell or section, not one of a field inside it. */

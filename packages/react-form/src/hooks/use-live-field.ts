@@ -1,5 +1,5 @@
-import { useLayoutEffect, useState } from "react";
-import { createLive } from "./use-tracked";
+import type { Unit } from "@atscript/ui-core/reactivity";
+import { createLive, useUnitOf } from "./use-tracked";
 
 /** The value of a control, and what it calls to change it. */
 export interface ValueProps<V> {
@@ -13,17 +13,22 @@ export interface Model<V> {
 }
 
 /**
- * The props of a control for a unit of the core (`useLive`), with its value as a `model`.
+ * `useUnit` for the props of a control: `create` gets its value as a `model` too.
  *
  * A write is read back at once, and `onChange` told. Until the control renders again: then
  * `value` counts, also when the change was refused. Without this a unit would see what was just
  * typed one render late, and a formatted number would put the old text back into the input.
  */
-export function useLiveField<V, P extends ValueProps<V>>(props: P): P & { model: Model<V> } {
-  const [live] = useState(() => createLive(props, modelOf));
-  useLayoutEffect(() => live.set(props));
-  return live.props;
+export function useFieldUnit<U extends Unit, V, P extends ValueProps<V>>(
+  create: (live: P & { model: Model<V> }) => U,
+  props: P,
+  deps?: readonly unknown[],
+): U {
+  return useUnitOf(liveField<V, P>, create, props, deps);
 }
+
+const liveField = <V, P extends ValueProps<V>>(props: P) =>
+  createLive<P, { model: Model<V> }>(props, modelOf);
 
 const modelOf = <V>(own: ValueProps<V>): { model: Model<V> } => ({
   model: {

@@ -1,4 +1,4 @@
-import type { ComponentType, CSSProperties, ReactNode, Ref } from "react";
+import type { CSSProperties, JSXElementConstructor, ReactNode, Ref } from "react";
 import type {
   ClientFactory,
   FormFieldDef,
@@ -173,7 +173,7 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
  * `value` can say so with `MyComponent.readsValue = false`: it then gets no `value`, and does not
  * render again for every change inside it. The fields inside render on their own.
  */
-export type TAsFieldComponent<V = unknown> = ComponentType<TAsComponentProps<V>> & {
+export type TAsFieldComponent<V = unknown> = JSXElementConstructor<TAsComponentProps<V>> & {
   readsValue?: boolean;
 };
 
@@ -184,17 +184,20 @@ export type TAsFieldComponents = Record<string, TAsFieldComponent<never>>;
  * Components by field type: the built-in ones, and your own of `@ui.form.type`. A map may leave
  * out what its forms do not use; a field whose type has none shows a notice.
  *
+ * The types that always hold one kind of value ask for a component that takes it. The value of
+ * the others (a select, a date, a decimal) depends on the field.
+ *
  * `createDefaultTypes()` returns one with all defaults.
  */
 export type TAsTypeComponents = {
-  text?: TAsFieldComponent<never>;
-  textarea?: TAsFieldComponent<never>;
-  password?: TAsFieldComponent<never>;
+  text?: TAsFieldComponent<string>;
+  textarea?: TAsFieldComponent<string>;
+  password?: TAsFieldComponent<string>;
   select?: TAsFieldComponent<never>;
   multiselect?: TAsFieldComponent<never>;
   tags?: TAsFieldComponent<never>;
   radio?: TAsFieldComponent<never>;
-  checkbox?: TAsFieldComponent<never>;
+  checkbox?: TAsFieldComponent<boolean>;
   paragraph?: TAsFieldComponent<never>;
   action?: TAsFieldComponent<never>;
   object?: TAsFieldComponent<never>;
@@ -203,7 +206,7 @@ export type TAsTypeComponents = {
   tuple?: TAsFieldComponent<never>;
   ref?: TAsFieldComponent<never>;
   decimal?: TAsFieldComponent<never>;
-  number?: TAsFieldComponent<never>;
+  number?: TAsFieldComponent<number>;
   date?: TAsFieldComponent<never>;
   datetime?: TAsFieldComponent<never>;
   time?: TAsFieldComponent<never>;

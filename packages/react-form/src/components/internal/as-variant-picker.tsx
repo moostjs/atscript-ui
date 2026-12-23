@@ -1,9 +1,6 @@
 import { variantLabel, type FormUnionVariant } from "@atscript/ui";
-import { cx } from "../../hooks/class-names";
-import type { AsUnionVariant } from "../../hooks/context";
-import { useAsDropdown } from "../../hooks/use-as-focus";
-import { useAsLocale } from "../../hooks/use-as-locale";
-import { useAsModelTexts } from "../../hooks/use-as-model-texts";
+import { type AsUnionVariant, useAsDropdown, useAsLocale, useAsModelTexts } from "../../hooks";
+import { cx } from "../../class-names";
 
 /** The label of a union's variant, in the app's language. */
 export function useVariantLabel(): (variant: FormUnionVariant) => string {
@@ -22,7 +19,7 @@ export function AsVariantPicker({
 }) {
   const { t } = useAsLocale();
   const labelOf = useVariantLabel();
-  const { ref, isOpen, toggle, select } = useAsDropdown<HTMLDivElement>();
+  const { ref, isOpen, toggle, select } = useAsDropdown<HTMLDivElement>({ locked: disabled });
   const current = variants[currentIndex];
   // The rows of the menu are numbered ("2. Card"), the button says the name alone.
   const name = current ? labelOf(current).replace(/^\d+\.\s+/, "") : "";

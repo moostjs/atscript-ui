@@ -1,11 +1,14 @@
 import { useRef } from "react";
 import { emptiedValue, isFieldRequired, resolveComponent } from "@atscript/ui";
-import { focusNewFocusableAfter, ignoreEnterUntilReleased } from "@atscript/ui-core/form";
-import { cx } from "../../hooks/class-names";
-import { useAsDropdown, useAsOptionalAddFlow } from "../../hooks/use-as-focus";
-import { useAsLocale } from "../../hooks/use-as-locale";
-import { useAsUnion } from "../../hooks/use-as-structures";
-import { useAsTypeMap } from "../../hooks/use-as-tree";
+import { focusNewFocusableAfter, ignoreHeldEnter } from "@atscript/ui-core/form";
+import {
+  useAsDropdown,
+  useAsLocale,
+  useAsOptionalAddFlow,
+  useAsTypeMap,
+  useAsUnion,
+} from "../../hooks";
+import { cx } from "../../class-names";
 import { AsFieldScope } from "../as-field-scope";
 import { lockedOf } from "../internal/as-structure";
 import { VariantMenu } from "../internal/as-variant-picker";
@@ -15,7 +18,7 @@ import type { TAsComponentProps, TAsFieldComponent } from "../types";
 /** A union: the component of the variant it holds, which offers the switch to another one. */
 export function AsUnion(props: TAsComponentProps) {
   const { field, optional, readonly, className } = props;
-  const union = useAsUnion(props);
+  const union = useAsUnion(field);
   const { types, components } = useAsTypeMap();
   const { innerField, currentIndex, position } = union;
   const name = props.title ?? props.label ?? props.name;
@@ -52,13 +55,17 @@ function NoVariant(
   const { name, path, className, hidden, error, errorId, description } = props;
   const { variants, changeVariant } = props.union;
   const { t } = useAsLocale();
-  const { ref: menuRef, isOpen, toggle, select } = useAsDropdown<HTMLDivElement>();
+  const {
+    ref: menuRef,
+    isOpen,
+    toggle,
+    select,
+  } = useAsDropdown<HTMLDivElement>({ locked: lockedOf(props) });
   const { openingSection } = useAsOptionalAddFlow({ path });
   const root = useRef<HTMLDivElement>(null);
   const hasChoice = variants.length > 1;
 
   function pick(variant: number) {
-    ignoreEnterUntilReleased();
     const add = openingSection(() => changeVariant(variant));
     // Two renders: the variant, then its open section.
     void focusNewFocusableAfter(add, replacementOf(root.current), 2);
@@ -71,6 +78,7 @@ function NoVariant(
       disabled={lockedOf(props)}
       aria-expanded={hasChoice ? isOpen : undefined}
       aria-describedby={error ? errorId : undefined}
+      onKeyDown={(event) => ignoreHeldEnter(event.nativeEvent)}
       onClick={hasChoice ? toggle : () => pick(0)}
     >
       <span className="i-as-field-fill as-object-empty-add-icon" aria-hidden="true" />

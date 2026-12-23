@@ -1,5 +1,4 @@
 import {
-  useEffectEvent,
   useId,
   useLayoutEffect,
   useRef,
@@ -11,6 +10,7 @@ import {
 } from "react";
 import { moveInList } from "@atscript/ui";
 import { isComposing } from "./composing";
+import { useLatest } from "./use-latest";
 
 export interface UseAsPickerOptions<T> {
   /** The options shown, in order. They may arrive late, or change while the user types. */
@@ -100,10 +100,10 @@ export function useAsPicker<T>(options: UseAsPickerOptions<T>): UseAsPickerRetur
 
   // An opened list shows its selected option.
   const listed = open && items.length > 0;
-  const showMarked = useEffectEvent(() => scrollTo(list.current, marked));
+  const latestMarked = useLatest(marked);
   useLayoutEffect(() => {
-    if (listed) showMarked();
-  }, [listed]);
+    if (listed) scrollTo(list.current, latestMarked.current);
+  }, [listed, latestMarked]);
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.defaultPrevented || isComposing(event)) return;

@@ -37,8 +37,7 @@ test("types into the middle of a text without the caret jumping", async ({ page 
   const { form } = await open(page);
   const reference = form.getByLabel("Reference");
   await reference.focus();
-  // From the start of the text, where `focus()` puts the caret.
-  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await reference.evaluate((input: HTMLInputElement) => input.setSelectionRange(3, 3));
   await page.keyboard.type("XYZ");
   await expect(reference).toHaveValue("ORDXYZ-1");
 });

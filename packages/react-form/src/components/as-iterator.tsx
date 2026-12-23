@@ -1,5 +1,5 @@
 import type { FormDef, FormFieldDef } from "@atscript/ui";
-import type { UseAsFieldOptions } from "../hooks/use-as-field";
+import { type UseAsFieldOptions } from "../hooks";
 import { AsField } from "./as-field";
 import { AsFieldScope, type AsFieldScopeProps } from "./as-field-scope";
 

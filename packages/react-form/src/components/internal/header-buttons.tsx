@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
 import { ignoreHeldEnter } from "@atscript/ui-core/form";
-import { useAsLocale } from "../../hooks/use-as-locale";
+import { useAsLocale } from "../../hooks";
 
 /** Runs `action` alone: a click on a button in a `<summary>` would open or close the section too. */
 const only = (action: (() => void) | undefined) => (event: MouseEvent) => {

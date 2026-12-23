@@ -20,7 +20,9 @@ import {
 import { reactive } from "@atscript/ui-core/reactivity";
 import { FormContext, useFormContext } from "./context";
 import { coreOf, createFormHandle, type AsFormHandle, type AsFormState } from "./form-handle";
-import { useAsTexts } from "./use-as-locale";
+import { refuseFrozen, useSaysWhenNew } from "./dev-checks";
+import { useAsUnitTexts } from "./use-as-locale";
+import { useLatest } from "./use-latest";
 import { useLive, useTracked } from "./use-tracked";
 
 /** `createAsFormDef`'s result for a type: the form's definition, and its data in a container. */
@@ -37,8 +39,8 @@ export interface UseAsFormDefOptions<TValue> extends CreateFormDefOptions {
 }
 
 /**
- * The definition of a form and its data, made once for the component from a compiled `.as` type.
- * `def` and `formData` go into `useAsForm` or `<AsForm>`.
+ * The definition of a form and its data, made once for the component from a compiled `.as` type,
+ * and again when `type` is another one. `def` and `formData` go into `useAsForm` or `<AsForm>`.
  *
  * ```tsx
  * const { def, formData } = useAsFormDef(OrderForm, { value: order, mode: "edit" });
@@ -50,21 +52,32 @@ export function useAsFormDef<T extends TAtscriptAnnotatedType>(
   options: UseAsFormDefOptions<AsFormDefOf<T>["formData"]["value"]> = {},
 ): AsFormDefOf<T> {
   const { value } = options;
-  const [made] = useState(() => {
-    const { value: initial, context, ...defOptions } = options;
-    const form = createAsFormDef(type, context, defOptions);
-    let loaded = initial;
-    const load = (next: typeof initial) => {
-      // One with the same content is no other data: `value={{ … }}` makes one at every render.
-      if (next === loaded || deepEqual(next, loaded)) return;
-      loaded = next;
-      if (next !== undefined) form.formData.value = deepClone(next);
-    };
-    if (initial !== undefined) form.formData.value = deepClone(initial);
-    return { form, load };
-  });
-  useLayoutEffect(() => made.load(value), [made, value]);
-  return made.form;
+  const [held, setHeld] = useState(() => makeFormDef(type, options));
+  let made = held;
+  if (held.type !== type) {
+    made = makeFormDef(type, options);
+    setHeld(made);
+  }
+  const { form, load } = made;
+  useLayoutEffect(() => load(value), [load, value]);
+  return form;
+}
+
+function makeFormDef<T extends TAtscriptAnnotatedType>(
+  type: T,
+  options: UseAsFormDefOptions<AsFormDefOf<T>["formData"]["value"]>,
+) {
+  const { value: initial, context, ...defOptions } = options;
+  const form = createAsFormDef(type, context, defOptions);
+  let loaded = initial;
+  function load(next: typeof initial) {
+    // One with the same content is no other data: `value={{ … }}` makes one at every render.
+    if (next === loaded || deepEqual(next, loaded)) return;
+    loaded = next;
+    if (next !== undefined) form.formData.value = deepClone(next);
+  }
+  if (initial !== undefined) form.formData.value = deepClone(initial);
+  return { type, form, load };
 }
 
 export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
@@ -129,10 +142,20 @@ export interface UseAsFormOptions<TFormData = unknown, TFormContext = unknown> {
 export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   options: UseAsFormOptions<TFormData, TFormContext>,
 ): AsFormHandle<TFormData, TFormContext> {
-  const { def, formContext, formData, ...rest } = options;
+  const { def, formContext, formData, ...others } = options;
+  const { onSubmit, onError, onAction, onUnsupportedAction, onChange, ...rest } = others;
+  // Those of the last render also for a submit in a layout effect of it.
+  const handlers = useLatest({ onSubmit, onError, onAction, onUnsupportedAction, onChange });
+  useSaysWhenNew(formData, `\`formData\` ${ANOTHER_EACH_RENDER}`);
+  useSaysWhenNew(def, `\`def\` ${ANOTHER_EACH_RENDER}`);
+  useSaysWhenNew(
+    options.errors,
+    "`errors` is another object at every render, which shows an error again that the user has " +
+      "dealt with. Keep the server's answer in state, and hand that on.",
+  );
   // In this order: with a new definition and new data at once, the data is read by its own definition.
   const live = useLive({ def, formContext, ...rest, formData });
-  const texts = useAsTexts();
+  const texts = useAsUnitTexts();
   const enclosing = use(FormContext);
   const [handle] = useState(() =>
     createFormHandle(
@@ -140,8 +163,11 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
         {
           def: () => live.def,
           // The app's own object, made reactive in case it is not.
-          formData: () =>
-            live.formData && (reactive(live.formData as object) as TFormData | undefined),
+          formData: () => {
+            if (!live.formData) return undefined;
+            refuseFrozen(live.formData);
+            return reactive(live.formData as object) as TFormData;
+          },
           formContext: () => live.formContext,
           firstValidation: () => live.firstValidation,
           errors: () => live.errors,
@@ -151,11 +177,12 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
           loading: () => live.loading,
           trackChanges: () => live.trackChanges,
           emits: {
-            submit: (data) => live.onSubmit?.(data),
-            error: (errors) => live.onError?.(errors),
-            action: (name, data) => live.onAction?.(name, data),
-            unsupportedAction: (name, data) => live.onUnsupportedAction?.(name, data),
-            change: (type, path, value, data) => live.onChange?.(type, path, value, data),
+            submit: (data) => handlers.current.onSubmit?.(data),
+            error: (errors) => handlers.current.onError?.(errors),
+            action: (name, data) => handlers.current.onAction?.(name, data),
+            unsupportedAction: (name, data) => handlers.current.onUnsupportedAction?.(name, data),
+            change: (type, path, value, data) =>
+              handlers.current.onChange?.(type, path, value, data),
           },
         },
         // The sections of a form around this one are not its own: other paths, another root.
@@ -175,7 +202,11 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   return handle;
 }
 
-/** The handle of the form around the caller. */
+const ANOTHER_EACH_RENDER =
+  "is another object at every render, so the form starts over each time and loses what was typed. " +
+  "Make it once: `const { def, formData } = useAsFormDef(type)`.";
+
+/** The handle of the form around the caller, for its functions: see {@link AsFormHandle}. */
 export function useAsFormContext<TFormData = unknown, TFormContext = unknown>(): AsFormHandle<
   TFormData,
   TFormContext
@@ -191,8 +222,7 @@ export function useAsFormContext<TFormData = unknown, TFormContext = unknown>():
  * const isDirty = useAsFormState((state) => state.isDirty, form);
  * ```
  *
- * `form`: its handle; left out, the form around the component. `select` may also call the handle,
- * as in `() => form.getPatch()`.
+ * `form`: its handle; left out, the form around the component.
  */
 export function useAsFormState<TFormData = unknown, TFormContext = unknown>(
   select?: undefined,

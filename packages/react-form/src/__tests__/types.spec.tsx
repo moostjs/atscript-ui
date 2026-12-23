@@ -3,7 +3,9 @@ import { describe, expectTypeOf, it } from "vitest";
 import {
   AsForm,
   AsInput,
+  fieldOf,
   useAsArray,
+  useAsField,
   useAsForm,
   useAsFormDef,
   useAsFormState,
@@ -47,12 +49,26 @@ function check() {
     return null;
   }
   // A map takes components of any value type; an own name too.
-  const types: TAsTypeComponents = { text: AsInput, number: Stars, stars: Stars };
+  const types: TAsTypeComponents = { text: AsInput, number: Stars, select: Stars, stars: Stars };
+  // @ts-expect-error -- a text is no number
+  const text: TAsTypeComponents = { text: Stars };
+
+  // The value's type goes from the model to the field.
+  const { value, onChange } = useAsField(fieldOf(def, "first"));
+  expectTypeOf(value).toEqualTypeOf<string | undefined>();
+  // @ts-expect-error -- it is a text
+  onChange(1);
+  expectTypeOf(useAsField(def.rootField).value).toEqualTypeOf<unknown>();
+  expectTypeOf(useAsField<number>(def.rootField).value).toEqualTypeOf<number | undefined>();
+  // @ts-expect-error -- there is no such field
+  const third = () => fieldOf(def, "third");
   // @ts-expect-error -- no component
   const wrong: TAsTypeComponents = { text: "input" };
 
   // @ts-expect-error -- a form is given or described, not both
   const both = <AsForm form={form} def={def} types={types} />;
+  // @ts-expect-error -- it submits by `onSubmit`
+  const acting = <AsForm def={def} types={types} action={() => {}} />;
   const described = (
     <AsForm
       def={def}
@@ -64,7 +80,7 @@ function check() {
   );
   expectTypeOf(useAsArray(def.rootField).rows[0]!.key).toEqualTypeOf<string>();
   expectTypeOf<ComponentProps<typeof AsInput>["value"]>().toEqualTypeOf<unknown>();
-  return [any, wrong, both, described];
+  return [any, wrong, text, third, both, acting, described];
 }
 
 describe("the types", () => {

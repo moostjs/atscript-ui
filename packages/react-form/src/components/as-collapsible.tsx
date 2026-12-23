@@ -1,7 +1,6 @@
 import { formatIndexedLabelParts } from "@atscript/ui";
-import { cx } from "../hooks/class-names";
-import { useAsLocale } from "../hooks/use-as-locale";
-import { useAsSection } from "../hooks/use-as-section";
+import { useAsLocale, useAsSection } from "../hooks";
+import { cx } from "../class-names";
 import { hiddenStyle } from "./internal/hidden-style";
 import type { TAsCollapsibleProps } from "./types";
 
