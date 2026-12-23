@@ -63,7 +63,9 @@ export function AsArray(props: TAsComponentProps) {
       onAdd={() => runAndFocusNew(addFirst, 2)}
       badges={
         <span className="as-array-items-chip">
-          {t("UI_FORM_ITEMS_COUNT", { count: rows.length })}
+          {t(rows.length === 1 ? "UI_FORM_ITEMS_COUNT_ONE" : "UI_FORM_ITEMS_COUNT", {
+            count: rows.length,
+          })}
         </span>
       }
       actions={

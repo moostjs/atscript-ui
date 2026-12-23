@@ -45,6 +45,7 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_FORM_MODIFIED: "Modified",
   UI_FORM_WRONG_VALUE: "Wrong value",
   UI_FORM_ADD: "Add {item}",
+  UI_FORM_ITEMS_COUNT_ONE: "{count} item",
   UI_FORM_ITEMS_COUNT: "{count} items",
   UI_FORM_ERRORS_INSIDE_ONE: "{count} error inside",
   UI_FORM_ERRORS_INSIDE: "{count} errors inside",

@@ -33,6 +33,14 @@ const team = () => ({
 });
 
 describe("the rows of an array", () => {
+  it("are counted", async () => {
+    const { container } = await renderForm(TeamForm, team());
+    const counts = [...container.querySelectorAll(".as-array-items-chip")].map(
+      (el) => el.textContent,
+    );
+    expect(counts).toEqual(["3 items", "1 item", "2 items", "0 items"]);
+  });
+
   it("keep their elements, their focus and their open sections when one above them goes", async () => {
     const { container, data } = await renderForm(TeamForm, team());
     const rows = () =>

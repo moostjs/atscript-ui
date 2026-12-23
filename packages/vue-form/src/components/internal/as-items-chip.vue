@@ -6,5 +6,7 @@ const { t } = useAsTexts();
 </script>
 
 <template>
-  <span class="as-array-items-chip">{{ t("UI_FORM_ITEMS_COUNT", { count }) }}</span>
+  <span class="as-array-items-chip">{{
+    t(count === 1 ? "UI_FORM_ITEMS_COUNT_ONE" : "UI_FORM_ITEMS_COUNT", { count })
+  }}</span>
 </template>
