@@ -1,6 +1,6 @@
-import { useRef, type ReactElement, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, type ReactElement, type ReactNode, type RefObject } from "react";
 import { Popover } from "radix-ui";
-import { focusQuietly } from "@atscript/ui-core/form";
+import { focusQuietly, keepTabInDialog } from "@atscript/ui-core/form";
 import { useAsOutsidePress } from "../hooks";
 
 export interface AsPickerPopupProps {
@@ -33,6 +33,13 @@ export function AsPickerPopup(props: AsPickerPopupProps) {
   const isInside = (target: EventTarget | null) =>
     [content, anchorRef].some((part) => part.current?.contains(target as Node));
   useAsOutsidePress(open, isInside, onClose);
+  // While it is open, the dialog around it leaves Tab to it.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!open || !input) return;
+    input.addEventListener("keydown", keepTabInDialog);
+    return () => input.removeEventListener("keydown", keepTabInDialog);
+  }, [open, inputRef]);
   const popup = (
     <Popover.Content
       ref={content}
@@ -47,7 +54,9 @@ export function AsPickerPopup(props: AsPickerPopupProps) {
       onCloseAutoFocus={(event) => event.preventDefault()}
       // Radix would send Tab from the last button of the popup back to the first.
       onKeyDownCapture={(event) => {
-        if (event.key === "Tab") event.stopPropagation();
+        if (event.key !== "Tab") return;
+        event.stopPropagation();
+        keepTabInDialog(event.nativeEvent);
       }}
       onEscapeKeyDown={() => {
         const { activeElement, body } = document;

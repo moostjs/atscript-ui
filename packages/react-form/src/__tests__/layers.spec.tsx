@@ -59,6 +59,30 @@ describe("a list open in a dialog", () => {
     await pressOn(overlay);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
+
+  it("does not let Tab out of the dialog, at either end", async () => {
+    const { dialog } = await inDialog(PickersForm);
+    const fruit = control(dialog, "Fruit");
+    fruit.focus();
+    await settle();
+    expect(dialog.querySelector("[role=listbox]")).not.toBeNull();
+    press(fruit, "Tab", { shiftKey: true });
+    const submit = dialog.querySelector("[type=submit]");
+    expect(submit).not.toBeNull();
+    expect(document.activeElement).toBe(submit);
+    // The buttons below a list come last when its field does.
+    fruit.focus();
+    await settle();
+    const below = [...dialog.querySelectorAll<HTMLElement>(".as-multi-select-footer-action")];
+    submit!.remove();
+    control(dialog, "Title").disabled = true;
+    control(dialog, "Tags").disabled = true;
+    control(dialog, "Country").disabled = true;
+    const last = below.findLast((el) => !el.matches(":disabled"))!;
+    last.focus();
+    press(last, "Tab");
+    expect(document.activeElement).toBe(fruit);
+  });
 });
 
 describe("a menu whose button locks", () => {

@@ -25,6 +25,7 @@ import {
   doubleClickRow,
   fitColumnWidth,
   hasRowHooks,
+  isStrayClick,
   onSelectControlKeydown,
   PLAIN_ROW_META,
   resolveRowMeta,
@@ -229,6 +230,8 @@ const NO_SPACERS = { top: 0, bottom: 0 };
 const isInside = (event: MouseEvent | KeyboardEvent) =>
   event.currentTarget.contains(event.target as Node);
 
+const isForRow = (event: MouseEvent) => isInside(event) && !isStrayClick(asCoreEvent(event));
+
 /** The rows of a renderer, for {@link createGrid}. */
 export interface GridRows extends Unit {
   rows: ComputedRef<AsRowView[]>;
@@ -372,7 +375,7 @@ export function createGrid(
         onClickCapture: rows.press && (() => rows.press!(index)),
         onClick(event: MouseEvent<HTMLTableRowElement>) {
           attributes?.onClick?.(event);
-          if (row && isInside(event)) {
+          if (row && isForRow(event)) {
             options.onRowClick?.(row, event);
             clickRow(state, row, index, {
               select: selectOf(options),
@@ -382,7 +385,7 @@ export function createGrid(
         },
         onDoubleClick(event: MouseEvent<HTMLTableRowElement>) {
           attributes?.onDoubleClick?.(event);
-          if (!row || !isInside(event)) return;
+          if (!row || !isForRow(event)) return;
           options.onRowDoubleClick?.(row, event);
           doubleClickRow(state, index, asCoreEvent(event));
         },
