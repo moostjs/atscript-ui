@@ -11,6 +11,7 @@ import {
 } from "@atscript/ui-core/table";
 import { computed, type Ref } from "@atscript/ui-core/reactivity";
 import { tabOfKey, type ConfigTab } from "@atscript/ui-table";
+import { isInside } from "../events";
 import { useCoreState } from "./context";
 import { setModels, useView } from "./plain";
 import type { AsTableHandle } from "./table-handle";
@@ -89,13 +90,17 @@ export function useAsConfigDialog(table?: AsTableHandle) {
   };
 }
 
-/** Goes to the tab a key names, Ctrl or Cmd with its number; `false`: it names none. */
+/**
+ * Goes to the tab a key names, Ctrl or Cmd with its number; `false`: it names none, or was pressed
+ * in another dialog above this one.
+ */
 export function goToTab<T extends string>(
   event: KeyboardEvent,
   tabs: readonly T[],
   setTab: (tab: T) => void,
   isAvailable?: (tab: T) => boolean,
 ): boolean {
+  if (!isInside(event)) return false;
   const tab = tabOfKey(event as unknown as globalThis.KeyboardEvent, tabs, isAvailable);
   if (tab === undefined) return false;
   event.preventDefault();

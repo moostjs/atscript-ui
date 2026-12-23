@@ -19,3 +19,17 @@ export function nativeOf<E extends Event>(event: E): E {
  */
 export const isInside = (event: SyntheticEvent): boolean =>
   event.currentTarget.contains(event.target as Node);
+
+/** React does not send these on to the parents, and tells of a way into a menu and out of it. */
+const BY_ELEMENT = /^on(Mouse|Pointer)(Enter|Leave)$/;
+
+/** `attributes` with handlers that hear only of what {@link isInside}. */
+export function onlyInside<T extends object>(attributes: T): T {
+  const own = Object.entries(attributes).map(([name, value]: [string, unknown]) => {
+    if (typeof value !== "function" || !/^on[A-Z]/.test(name) || BY_ELEMENT.test(name)) {
+      return [name, value];
+    }
+    return [name, (event: SyntheticEvent) => (isInside(event) ? value(event) : undefined)];
+  });
+  return Object.fromEntries(own) as T;
+}

@@ -61,7 +61,7 @@ import {
 import type { AsSelectHeader } from "../components/types";
 import { useCore, useCoreState } from "./context";
 import { createKeepSame } from "./keep-same";
-import { asCoreEvent, isInside } from "../events";
+import { asCoreEvent, isInside, onlyInside } from "../events";
 import { useAhead, useRowsAround, type OwnRows, type RenderedRows } from "./own-rows";
 import { createRowKeys } from "./row-key";
 import { rowsOf, type AsRow, type AsTableCore, type AsTableHandle } from "./table-handle";
@@ -390,7 +390,8 @@ export function createGrid(
     containerProps: measured(container),
     toggleRow,
     getRowProps(view) {
-      const { row, index, attributes, selected, selectable } = view;
+      const { row, index, selected, selectable } = view;
+      const attributes = view.attributes && onlyInside(view.attributes);
       return {
         ...attributes,
         id: view.id,
@@ -398,7 +399,10 @@ export function createGrid(
         "aria-rowindex": index + 2,
         "aria-selected": selectOf(options) === "none" ? undefined : selected,
         "data-selectable": selectable ? undefined : "false",
-        onClickCapture: rows.press && (() => rows.press!(index)),
+        onClickCapture(event: MouseEvent<HTMLTableRowElement>) {
+          attributes?.onClickCapture?.(event);
+          if (isInside(event)) rows.press?.(index);
+        },
         onClick(event: MouseEvent<HTMLTableRowElement>) {
           attributes?.onClick?.(event);
           if (row && isForRow(event)) {
