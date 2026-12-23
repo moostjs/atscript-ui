@@ -1,4 +1,3 @@
-import { useCallback } from "react";
 import { useAsUnitTexts, useUnit } from "@atscript/react-form/reactivity";
 import {
   createPresetManager,
@@ -124,6 +123,5 @@ export function useAsPresetManager(table?: AsTableHandle): UseAsPresetManagerRet
   const state = useCoreState("useAsPresetManager", table);
   const { t } = useAsUnitTexts();
   const manager = useUnit(() => createPresetManager(state, { t }), {}, [state, t]);
-  const says = useCallback(() => state.preset.capabilities.value, [state]);
-  return useView(manager, ["canTogglePublic"], says);
+  return useView(manager, [], ["canTogglePublic"]);
 }

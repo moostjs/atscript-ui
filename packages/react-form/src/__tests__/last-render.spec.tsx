@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
   AsForm,
   AsFormRoot,
@@ -136,4 +136,23 @@ it("a store in the context that is edited in place shows with the next render, a
     expect(container.querySelector("output")!.textContent).toContain(`"count":${times}`);
     expect(renders).toBeLessThan(4);
   }
+});
+
+it("a getter in the context is read by the app alone", async () => {
+  const user = vi.fn(() => {
+    throw new Error("Nobody is signed in.");
+  });
+  const formContext = Object.defineProperty({ rights: {} }, "user", {
+    enumerable: true,
+    get: user,
+  });
+  function Page() {
+    const { def, formData } = useAsFormDef(TeamForm);
+    const form = useAsForm({ def, formData, formContext }) as AsFormHandle;
+    const isDirty = useAsFormState((state) => state.isDirty, form);
+    return <AsFormRoot form={form} children={<output>{String(isDirty)}</output>} />;
+  }
+  const { container } = await render(<Page />);
+  expect(container.textContent).toBe("false");
+  expect(user).not.toHaveBeenCalled();
 });

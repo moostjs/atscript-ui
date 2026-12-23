@@ -13,7 +13,6 @@ import {
   type ExportResult,
   type ExportRowsOptions,
   type NavKeyOptions,
-  type TableActionsState,
 } from "@atscript/ui-core/table";
 import type {
   CellTexts,
@@ -71,15 +70,8 @@ export interface UseTableActionsReturn
 
 /** The table's actions and which are running, to build buttons of your own. */
 export function useTableActions(table?: Table): UseTableActionsReturn {
-  const { actions } = useCoreState("useTableActions", table);
-  return forReact(useView(actions, ["href"], linksOfSelected));
+  return forReact(useView(useCoreState("useTableActions", table).actions, [], ["href"]));
 }
-
-/** Without a row, an action's link is that of what is selected. */
-const linksOfSelected = ({ row, rows, href }: TableActionsState) =>
-  [...row, ...rows]
-    .filter(({ processor }) => processor === "navigate")
-    .map((action) => href(action));
 
 export interface UseTableExportReturn {
   /** Reads all pages of the query. One run at a time: another one before its end fails. */

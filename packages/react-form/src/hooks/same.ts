@@ -71,8 +71,9 @@ export function remember<T>(value: T): T {
   for (const one of open) {
     if (!isData(one)) continue;
     if (inside.size === MAX_REMEMBERED) break;
-    inside.set(one, Array.isArray(one) ? [...one] : { ...one });
-    for (const part of Object.values(one)) if (typeof part === "object") open.add(part);
+    const data = dataOf(one);
+    inside.set(one, data);
+    for (const part of Object.values(data)) if (typeof part === "object") open.add(part);
   }
   return value;
 }
@@ -80,9 +81,18 @@ export function remember<T>(value: T): T {
 /** Whether something in `value` is not what it was when the app passed it in. */
 export function isEdited(value: unknown): boolean {
   for (const [one, before] of cameWith.get(value as object) ?? []) {
-    if (!sameEntries(before, one, Object.is)) return true;
+    if (!sameEntries(before, dataOf(one), Object.is)) return true;
   }
   return false;
+}
+
+/** What is in it, as another object. Without getters: the app may not expect one to be read now. */
+function dataOf(value: object): object {
+  if (Array.isArray(value)) return [...value];
+  const own = Object.entries(Object.getOwnPropertyDescriptors(value));
+  return Object.fromEntries(
+    own.flatMap(([key, part]) => (part.enumerable && "value" in part ? [[key, part.value]] : [])),
+  );
 }
 
 /** Another object of the same content, for one that has to stay as it is whatever the app does. */

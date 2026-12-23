@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useMemo,
   useState,
   type ComponentPropsWithoutRef,
@@ -13,7 +12,6 @@ import {
   createRowActions,
   type ActionResult,
   type ActionsLevel,
-  type ActionsToolbar,
   type ResolvedToolbar,
   type RowActionsView,
 } from "@atscript/ui-core/table";
@@ -90,28 +88,23 @@ export function useAsRowActions(
         actions: () => live.actions,
         onRowChange: () => setOpen(false),
       });
-      return { ...unit, view: keptRef(unit.view), isOpen: open, setOpen };
+      const { view: _view, hrefFor: _hrefFor, ...rest } = unit;
+      return { ...rest, isOpen: open, setOpen };
     },
     { row, pk, actions: own },
     [state],
   );
-  // The link is that of this render's row: right at once, and no reason to render again.
-  const ofRender = useMemo(() => {
-    const ids = pk && [pk];
-    return {
-      ...actions,
-      hrefFor: (action: TTableActionInfo) => state.actions.href(action, { row, ids }),
-    };
-  }, [actions, state, row, pk]);
-  const says = useCallback(
-    ({ view, hrefFor }: typeof ofRender) => {
-      // Those the view leaves out too: an app may ask for any.
-      const all = new Set([...view.value.menuGroups.flat(), ...state.actions.cellRow]);
-      return [...all].map(hrefFor);
-    },
-    [state],
-  );
-  return forReact(useView(ofRender, ["hrefFor"], says));
+  // Those of this render's row: right at once, and no reason to render again.
+  const ofRow = useMemo(() => {
+    const { view, hrefFor } = createRowActions(state, {
+      row: () => row,
+      pk: () => pk,
+      actions: () => own,
+      onRowChange: () => {},
+    });
+    return { view: keptRef(view), hrefFor };
+  }, [state, row, pk, own]);
+  return forReact({ ...useView(actions), ...useView(ofRow, [], ["hrefFor"]) });
 }
 
 export interface UseAsActionsToolbarOptions {
@@ -160,12 +153,8 @@ export function useAsActionsToolbar(
     options,
     [state, t],
   );
-  return forReact(useView(toolbar, ["hrefFor", "isRunning", "triggerLabel"], linksOfToolbar));
+  return forReact(useView(toolbar, ["isRunning", "triggerLabel"], ["hrefFor"]));
 }
-
-/** The rows they are for are in `resolved`; an `href` of the app may read more. */
-const linksOfToolbar = ({ resolved, hrefFor }: Pick<ActionsToolbar, "resolved" | "hrefFor">) =>
-  [...resolved.value.otherActions, ...resolved.value.trailingRowActions].map(hrefFor);
 
 /** The handlers of a button or a link that runs `action`. */
 export function actionTriggerProps(

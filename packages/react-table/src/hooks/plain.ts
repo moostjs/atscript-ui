@@ -1,7 +1,14 @@
 import { useMemo, useState } from "react";
 import { keep, sameParts } from "@atscript/react-form/internal";
 import { useTracked } from "@atscript/react-form/reactivity";
-import { computed, isRef, plainOf, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
+import {
+  computed,
+  isRef,
+  plainOf,
+  shallowReactive,
+  type ComputedRef,
+  type Ref,
+} from "@atscript/ui-core/reactivity";
 
 /** An object of the core with what its refs hold in their place. */
 export type Plain<T> = {
@@ -78,33 +85,81 @@ export type UnitView<U> = Plain<U> & {
 
 /**
  * What `unit` says now; the component renders again when one of its values changes. `readers`: its
- * functions that tell something while rendering. They are others at each change: React and its
- * compiler take a function that is the same one to say the same. `says`: what they tell that its
- * values do not, such as the link for a row; another answer is a change too. The same function at
- * each render.
+ * functions that tell something of these values. They are others at each change: React and its
+ * compiler take a function that is the same one to say the same.
+ *
+ * `asked`: those that read more than the values say, such as the link of an action, of its first
+ * argument alone. The component renders again when one of the answers it got is another. Nothing
+ * else is asked: a function of the app behind it is called when the component calls it.
  */
 export function useView<U extends object>(
   unit: U,
   readers?: readonly (keyof U)[],
-  says?: (unit: U) => unknown,
+  asked?: readonly (keyof U)[],
 ): UnitView<U> {
-  const [names] = useState(readers);
-  const view = useMemo(() => {
-    const set = (values: PlainModels<U>) => setModels(unit, values);
-    const said = computed((before) => keep(before, says?.(unit), sameParts));
-    return computed(() => ({
-      ...plainView(unit),
-      ...othersWhen(said.value, unit, names),
-      set,
-    }));
-  }, [unit, names, says]);
-  return useTracked(view) as UnitView<U>;
+  const [names] = useState({ readers, asked });
+  return useTracked(useMemo(() => createView(unit, names), [unit, names]));
 }
 
-/** The functions `names` of `unit`, new at each call: for another `_reason`. */
-function othersWhen(_reason: unknown, unit: object, names: readonly PropertyKey[] = []) {
-  const source = unit as Record<PropertyKey, (...args: unknown[]) => unknown>;
-  return Object.fromEntries(
-    names.map((name) => [name, (...args: unknown[]) => source[name]!(...args)]),
+type Fn = (...args: unknown[]) => unknown;
+
+function createView<U extends object>(
+  unit: U,
+  { readers = [], asked = [] }: Record<"readers" | "asked", readonly (keyof U)[] | undefined>,
+): ComputedRef<UnitView<U>> {
+  const set = (values: PlainModels<U>) => setModels(unit, values);
+  const values = computed((before: Plain<U> | undefined) =>
+    keep(before, { ...plainView(unit) }, sameParts),
   );
+  const show = () => {
+    const follow = asked.map((name) => [name, createAsked(unit[name] as Fn)] as const);
+    const functions = [
+      ...readers.map((name) => [name, (...args: unknown[]) => (unit[name] as Fn)(...args)]),
+      ...follow.map(([name, { ask }]) => [name, ask]),
+    ];
+    return {
+      values: values.value,
+      view: { ...values.value, ...Object.fromEntries(functions), set } as UnitView<U>,
+      isOutdated: () => follow.some(([, { isOutdated }]) => isOutdated()),
+    };
+  };
+  const shown = computed((before: ReturnType<typeof show> | undefined) => {
+    if (before?.values === values.value && !before.isOutdated()) return before;
+    const next = show();
+    // Nobody has asked yet: from here on this one hears of the answers.
+    next.isOutdated();
+    return next;
+  });
+  return computed(() => shown.value.view);
 }
+
+type Answer = { value: unknown } | { error: unknown };
+
+/** `read`, and whether it says something else by now for what it was asked. */
+function createAsked(read: Fn) {
+  const answers = shallowReactive(new Map<unknown, { said: Answer; now: ComputedRef<Answer> }>());
+  return {
+    ask: (of: unknown, ...more: unknown[]): unknown => {
+      if (more.some((one) => one !== undefined)) return read(of, ...more);
+      // Asked again it is read again, and only what it read then makes it read once more.
+      const now = computed(() => answerOf(read, of));
+      const said = now.value;
+      answers.set(of, { said, now });
+      if ("error" in said) throw said.error;
+      return said.value;
+    },
+    isOutdated: () => [...answers.values()].some(({ said, now }) => !isSame(said, now.value)),
+  };
+}
+
+/** A throw is an answer too: it is for who asks, not for who follows. */
+function answerOf(read: Fn, of: unknown): Answer {
+  try {
+    return { value: read(of) };
+  } catch (error) {
+    return { error };
+  }
+}
+
+const isSame = (a: Answer, b: Answer) =>
+  "value" in a ? "value" in b && Object.is(a.value, b.value) : "error" in b;

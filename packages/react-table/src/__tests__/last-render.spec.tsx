@@ -51,6 +51,13 @@ async function page<S>(initial: S, Page: (props: { state: S }) => ReactNode, str
   return { ...view, set: (state: S) => flushSync(() => set(state)) };
 }
 
+class Failing extends Component<{ children: ReactNode; onError?: (error: unknown) => void }> {
+  override state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  override componentDidCatch = (error: unknown) => this.props.onError?.(error);
+  override render = () => (this.state.failed ? "failed" : this.props.children);
+}
+
 const rowsOf = (root: ParentNode) => [...root.querySelectorAll<HTMLTableRowElement>("tbody tr")];
 
 describe("as the review found them", () => {
@@ -635,6 +642,180 @@ describe("what a function says shows, as what it reads changes", () => {
   });
 });
 
+describe("a link is asked of the app for the actions a component asks for, and no other", () => {
+  const ADA: AsRow = { id: "a", owner: { id: "ada" } };
+  const NONE: AsRow = { id: "b" };
+  const ownerOf = (row: AsRow) => (row.owner as { id: string }).id;
+  /** `isGated`: a row without an owner has no "Owner". */
+  const makeActions = (isGated: boolean) => {
+    const href = vi.fn((row: AsRow) => `/people/${ownerOf(row)}`);
+    const extra = [
+      { name: "owner", label: "Owner", href, enabled: (row: AsRow) => !isGated || !!row.owner },
+      { name: "show", label: "Show", href: (row: AsRow) => `/items/${String(row.id)}` },
+      { name: "run", label: "Run", onInvoke: () => {} },
+    ];
+    return { href, rowActions: { extra } };
+  };
+  function Links({ row }: { row: AsRow }) {
+    const { view, hrefFor } = useAsRowActions({ row });
+    return view.menuGroups.flat().map((action) => <a key={action.name} href={hrefFor(action)} />);
+  }
+  const links = (root: ParentNode) =>
+    [...root.querySelectorAll("a[href]")].map((link) => link.getAttribute("href"));
+  it.each([false, true])(
+    "not for the next row, when that hides the action (StrictMode: %s)",
+    async (strict) => {
+      const { rowActions } = makeActions(true);
+      const { container, set } = await page(
+        ADA,
+        ({ state }) => (
+          <AsTableRoot rows={DATA} columns={COLUMNS} rowActions={rowActions}>
+            <Links row={state} />
+          </AsTableRoot>
+        ),
+        strict,
+      );
+      for (const row of [NONE, ADA, NONE]) {
+        set(row);
+        expect(links(container)).toEqual([
+          ...(row.owner ? ["/people/ada"] : []),
+          `/items/${String(row.id)}`,
+        ]);
+      }
+    },
+  );
+
+  it.each([
+    ["one that throws for a row takes nothing away then", false, 1, ["/people/ada", "/items/a"]],
+    ["opened, it asks for those it shows", true, 0, ["/items/b"]],
+  ])("not while the menu of a cell is closed: %s", async (_, isGated, at, shown) => {
+    const { rowActions, href } = makeActions(isGated);
+    const { container, set } = await page([ADA, NONE], ({ state }) => (
+      <AsTableRoot
+        rows={state}
+        columns={COLUMNS}
+        rowActions={rowActions}
+        types={createDefaultCellTypes()}
+      >
+        <AsTable rowActionsColumn="last" />
+      </AsTableRoot>
+    ));
+    set([NONE, ADA]);
+    await settle();
+    const menus = container.querySelectorAll(".as-row-actions-more");
+    expect(menus).toHaveLength(2);
+    expect(href).not.toHaveBeenCalled();
+    await click(menus[at]);
+    expect(links(document)).toEqual(shown);
+  });
+
+  it("not for a toolbar that shows no link", async () => {
+    const { rowActions, href } = makeActions(false);
+    const Count = () => useAsActionsToolbar().resolved.otherActions.length;
+    const { container } = await render(
+      <AsTableRoot
+        rows={[ADA, NONE]}
+        columns={COLUMNS}
+        rowActions={rowActions}
+        rowValueFn={(row) => row.id}
+        defaultSelectedRows={["b"]}
+      >
+        <Count />
+      </AsTableRoot>,
+    );
+    expect(container.textContent).toBe("3");
+    expect(href).not.toHaveBeenCalled();
+  });
+
+  it("`resolveHref` hears of no action that is hidden, or that nobody shows", async () => {
+    const navigate = (name: string) => ({
+      name,
+      label: name,
+      level: "row",
+      processor: "navigate",
+      value: `/${name}/$1`,
+    });
+    const { url, clientFactory } = server(products(3), [
+      navigate("show"),
+      navigate("print"),
+      navigate("secret"),
+    ] as never);
+    const resolveHref = vi.fn((href: string) => href);
+    function Counts() {
+      return `${useAsRowActions({ row: DATA[0]! }).view.total} ${useTableActions().row.length}`;
+    }
+    const { container } = await render(
+      <AsTableRoot
+        url={url}
+        clientFactory={clientFactory}
+        rowValueFn={(row) => row.id}
+        defaultSelectedRows={["p1"]}
+        rowActions={{ exclude: ["secret"] }}
+        resolveHref={resolveHref}
+      >
+        <Counts />
+        <Links row={DATA[0]!} />
+      </AsTableRoot>,
+    );
+    await settle();
+    expect(container.textContent).toBe("2 3");
+    expect(links(container)).toEqual(["/show/p0", "/print/p0"]);
+    expect(new Set(resolveHref.mock.calls.flat())).toEqual(new Set(["/show/p0", "/print/p0"]));
+  });
+
+  it("an app that asks for one that throws gets the error of its own function", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { rowActions } = makeActions(false);
+    const failed = vi.fn();
+    const { container } = await render(
+      <Failing onError={failed}>
+        <AsTableRoot rows={DATA} columns={COLUMNS} rowActions={rowActions}>
+          <Links row={NONE} />
+        </AsTableRoot>
+      </Failing>,
+    );
+    expect(container.textContent).toBe("failed");
+    expect(String(failed.mock.calls[0]![0])).toContain("TypeError");
+  });
+
+  it("a link that is shown and throws later reaches the component as its error too", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container, set } = await page<AsRow | null>(ADA, ({ state }) => (
+      <Failing>
+        <AsTableRoot
+          rows={DATA}
+          columns={COLUMNS}
+          rowActions={{
+            extra: [
+              { name: "owner", label: "Owner", href: () => `/${ownerOf(state!)}` },
+              { name: "run", label: "Run", onInvoke: () => {} },
+            ],
+          }}
+        >
+          <Links row={ADA} />
+        </AsTableRoot>
+      </Failing>
+    ));
+    expect(links(container)).toEqual(["/ada"]);
+    set(null);
+    await settle();
+    expect(container.textContent).toBe("failed");
+  });
+
+  it("once for each in a render", async () => {
+    const { rowActions, href } = makeActions(true);
+    const { set } = await page(ADA, ({ state }) => (
+      <AsTableRoot rows={DATA} columns={COLUMNS} rowActions={rowActions}>
+        <Links row={state} />
+      </AsTableRoot>
+    ));
+    href.mockClear();
+    set({ id: "c", owner: { id: "cid" } });
+    await settle();
+    expect(href).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("an object that was edited, and then copied, is another one", () => {
   it("columns", async () => {
     let columns = [COLUMNS[0]!];
@@ -747,11 +928,6 @@ it("a selected object is the same one from render to render, for the dependencie
 });
 
 it("in development says what is new each time, when nothing can end it", async () => {
-  class Boundary extends Component<{ children: ReactNode }> {
-    override state = { failed: false };
-    static getDerivedStateFromError = () => ({ failed: true });
-    override render = () => (this.state.failed ? null : this.props.children);
-  }
   const said = vi.spyOn(console, "error").mockImplementation(() => {});
   function Page() {
     "use no memo";
@@ -766,7 +942,7 @@ it("in development says what is new each time, when nothing can end it", async (
     useAsActionsToolbar({}, table);
     return <AsTableRoot table={table} children={<AsWindowTable rows={3} />} />;
   }
-  await render(<Boundary children={<Page />} />);
+  await render(<Failing children={<Page />} />);
   const messages = said.mock.calls.map(([first]) => String(first));
   const ours = messages.filter((message) => message.startsWith("[atscript-ui]"));
   expect(ours).toHaveLength(1);
