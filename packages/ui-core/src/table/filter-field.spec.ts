@@ -104,6 +104,9 @@ describe("a field that picks from options", () => {
     expect([field.count.value, field.countLabel.value]).toEqual([2, "2"]);
     field.setSearch("BLO");
     expect(field.matching(field.rows.value)).toEqual([field.rows.value[1]]);
+    // Accents do not matter.
+    field.setSearch("actíve");
+    expect(field.matching(field.rows.value)).toEqual([field.rows.value[0]]);
     field.setSearch("zzz");
     expect(field.noMatches.value).toBe(false);
     field.openPicker();

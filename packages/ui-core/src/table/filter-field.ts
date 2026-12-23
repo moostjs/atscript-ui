@@ -1,5 +1,5 @@
 import { computed, ref, type ComputedRef, type Ref, type Unit } from "../reactivity";
-import type { ColumnDef } from "@atscript/ui";
+import { matchingOptions, type ColumnDef } from "@atscript/ui";
 import {
   arraysEqual,
   debounce,
@@ -130,10 +130,10 @@ export function createFilterField(
   }
 
   function matching(from: Row[]): Row[] {
-    const term = listedFor().toLowerCase();
-    if (!options || !term) return from;
-    return (from as { __key?: string; __label?: string }[]).filter(({ __key, __label }) =>
-      [__key, __label].some((text) => text?.toLowerCase().includes(term)),
+    const text = listedFor();
+    if (!options || !text) return from;
+    return (from as { __key: string; __label: string }[]).filter(
+      ({ __key, __label }) => matchingOptions([__key, __label], text).length > 0,
     );
   }
 
