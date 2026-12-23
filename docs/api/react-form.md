@@ -743,6 +743,8 @@ interface UseAsPickerReturn<T> {
 
 The keyboard and the ARIA of an input with a list below it. Filtering the options, placing the list and closing it on a press outside are yours, or those of [`<AsPickerPopup>`](#aspickerpopup). An option has `data-highlighted` while it is the one Enter picks, and `data-state="checked"` when it is selected. While the list is open, Enter never submits the form.
 
+A list that opens marks the selected option. When there is none it marks no option, or the first with `multiple`. So in a list of one value Enter changes nothing until the user has typed (`markFirst`) or moved the mark: it closes the list, or calls `onEnter` when nothing is marked.
+
 When the options come from a search, say with `pending` that they are still those of an earlier text, or Enter picks the first of them. `onEnter` is then the place to search at once:
 
 ```tsx fragment

@@ -7,6 +7,8 @@ describe("moveInList", () => {
     expect(moveInList("ArrowDown", 2, 3)).toBe(2);
     expect(moveInList("ArrowUp", 1, 3)).toBe(0);
     expect(moveInList("ArrowUp", 0, 3)).toBe(0);
+    expect(moveInList("ArrowDown", -1, 3)).toBe(0);
+    expect(moveInList("ArrowUp", -1, 3)).toBe(2);
     expect(moveInList("Home", 2, 3)).toBe(0);
     expect(moveInList("End", 0, 3)).toBe(2);
   });

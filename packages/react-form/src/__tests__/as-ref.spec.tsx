@@ -102,6 +102,8 @@ describe("AsRef", () => {
     expect(rows()).toEqual(["BERBerlin", "BONBonn", "LYOLyon"]);
     press(input, "ArrowDown");
     await settle();
+    press(input, "ArrowDown");
+    await settle();
     press(input, "Enter");
     await settle();
     expect([data.country, data.title]).toEqual(["BON", "Bonn"]);
@@ -181,9 +183,33 @@ describe("AsRef", () => {
     expect(await enter()).toBe(false);
   });
 
+  // WHY: Enter right after Tab wrote the first row over a stored value the list does not have.
+  it.each([
+    ["BON", "BON"],
+    ["ZOE", undefined],
+    [undefined, undefined],
+  ])("with %s stored, opens with %s marked, and Enter changes nothing", async (stored, row) => {
+    const { input, data, shell, rows } = await renderCity({ country: stored, title: "my own" });
+    const marked = () => shell.querySelector("[data-highlighted] .as-ref-item-id")?.textContent;
+    input.focus();
+    await settle();
+    expect(marked()).toBe(row);
+    expect(press(input, "Enter").defaultPrevented).toBe(true);
+    await settle();
+    expect([data.country, data.title]).toEqual([stored, "my own"]);
+    expect(rows()).toHaveLength(row ? 0 : 3);
+    if (row) press(input, "ArrowDown");
+    await settle();
+    press(input, "ArrowUp");
+    await settle();
+    expect(marked()).toBe(row ? "BER" : "LYO");
+  });
+
   it("clears the value, what the pick filled, and the text", async () => {
     const { input, data, shell } = await renderCity();
     input.focus();
+    await settle();
+    press(input, "ArrowDown");
     await settle();
     press(input, "Enter");
     await settle();
