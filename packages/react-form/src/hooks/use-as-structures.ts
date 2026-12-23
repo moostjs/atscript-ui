@@ -33,9 +33,9 @@ export interface AsArrayRow {
 
 export interface UseAsArrayOptions extends PositionOption {
   /** The label of a row without one of its own, shown with its number: "Address #2". */
-  itemName?: string;
+  itemName?: string | undefined;
   /** Whether rows can be added and removed. Default: what the form and the field say. */
-  locked?: boolean;
+  locked?: boolean | undefined;
 }
 
 export interface UseAsArrayReturn {

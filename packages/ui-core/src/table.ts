@@ -7,6 +7,7 @@ export {
 export {
   createStaticTableCore,
   createTableCore,
+  DEFAULT_ITEMS_PER_PAGE,
   warnFieldsDropped,
   warnUnsupportedFilter,
   type BuildQueryOptions,
@@ -150,8 +151,14 @@ export {
   type WindowScrollbar,
   type WindowScrollbarOptions,
 } from "./table/window-scrollbar";
+export { createElementHeight } from "./table/attachment";
 export { createTableScroll, type TableScrollOptions } from "./table/table-scroll";
-export { clickRow, doubleClickRow } from "./table/row-clicks";
+export {
+  createRowVirtualizer,
+  type RowVirtualizer,
+  type RowVirtualizerOptions,
+} from "./table/row-virtualizer";
+export { clickRow, doubleClickRow, isStrayClick } from "./table/row-clicks";
 export {
   hasRowHooks,
   PLAIN_ROW_META,

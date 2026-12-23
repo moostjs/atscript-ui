@@ -87,6 +87,8 @@ import "@atscript/ui-styles/css/all"; // form + table + wf + aooth + common
 
 Pre-built CSS has the default vunor palette baked in — no runtime palette
 tuning. Override individual CSS custom properties for brand colors.
+It has only the classes our components use: `c8-progress*`, `as-status-badge`,
+`as-page*`, `as-fpill*` and utilities in own markup need the UnoCSS setup.
 
 ## Invariants
 

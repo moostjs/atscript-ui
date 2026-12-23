@@ -106,6 +106,26 @@ describe("createOrderableList", () => {
     expect([list.isDisabled("ax"), list.isDisabled("b")]).toEqual([true, false]);
   });
 
+  it("follows its model when that is written from elsewhere", async () => {
+    const { list, order, model } = setup(["c", "a"]);
+    list.start();
+    list.moveBy(1, 1);
+    expect(order()).toBe("cbad");
+    model.value = [];
+    await nextTick();
+    // Deselected where they are,
+    expect([order(), list.selected.value]).toEqual(["cbad", []]);
+    list.selected.value = ["b"];
+    list.commit();
+    await nextTick();
+    // and not written back.
+    expect(model.value).toEqual(["b"]);
+    expect(order()).toBe("cbad");
+    model.value = ["a", "b", "gone"];
+    await nextTick();
+    expect([order(), list.selected.value]).toEqual(["abcd", ["a", "b"]]);
+  });
+
   it("takes new items while started; a stop and start keeps the order", async () => {
     const { items, list, order } = setup(["a"], ["a", "b", "c"]);
     const stop = list.start();

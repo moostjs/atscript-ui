@@ -32,12 +32,12 @@ import { useTracked, useUnit } from "./use-tracked";
 
 export interface UseAsFieldOptions {
   /** An error of your own for the field, below the form's `errors`. */
-  error?: string;
+  error?: string | undefined;
   /** For a row of an array: removes it. */
-  onRemove?: () => void;
-  canRemove?: boolean;
-  removeLabel?: string;
-  arrayIndex?: number;
+  onRemove?: (() => void) | undefined;
+  canRemove?: boolean | undefined;
+  removeLabel?: string | undefined;
+  arrayIndex?: number | undefined;
   /**
    * For an object, an array, a tuple or a union: whether `value` is there, and the component
    * renders again for every change inside it. Default `false`, as the fields inside render on
@@ -45,7 +45,7 @@ export interface UseAsFieldOptions {
    * such as a list of chips. `"component"`: what the component of the form's maps says
    * (`readsValue`), as `<AsField>` does. Any other field has its value always.
    */
-  followValue?: boolean | "component";
+  followValue?: boolean | "component" | undefined;
 }
 
 export interface UseAsFieldReturn<V = unknown> extends TAsComponentProps<V> {
@@ -226,7 +226,7 @@ export interface UseAsCustomFieldOptions<V, TFormData = unknown, TFormContext = 
   value: V;
   onChange: (value: V) => void;
   /** Run as you type (see `firstValidation`) and on submit, which a failing one refuses. */
-  rules?: TFormRule<V, TFormData, TFormContext>[];
+  rules?: TFormRule<V, TFormData, TFormContext>[] | undefined;
   /** What a reset of the form writes. Only for a value kept outside the form's data. */
   resetValue?: V;
 }

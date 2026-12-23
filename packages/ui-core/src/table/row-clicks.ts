@@ -1,5 +1,41 @@
 import type { SelectionMode } from "@atscript/ui-table";
+import type { Unit } from "../reactivity";
 import type { ReactiveTableState, SelectOn } from "./types";
+
+/** What the first click of the last double click, or a single one, went through. */
+let firstClick: EventTarget[] = [];
+let tables = 0;
+
+const noteClick = (event: MouseEvent) => {
+  if (event.detail <= 1) firstClick = event.composedPath();
+};
+
+/** Runs with every table, for {@link isStrayClick}. */
+export const firstClicks: Unit = {
+  start() {
+    if (typeof document === "undefined") return () => {};
+    if (tables++ === 0) document.addEventListener("click", noteClick, true);
+    return () => {
+      if (--tables > 0) return;
+      document.removeEventListener("click", noteClick, true);
+      firstClick = [];
+    };
+  },
+};
+
+/**
+ * Whether a click on a row is the second one of a double click that began elsewhere: on the button
+ * of a dialog or the entry of a menu, which closed and left the row under the pointer. Such a click,
+ * and its `dblclick`, are not meant for the row.
+ */
+export function isStrayClick(event: MouseEvent): boolean {
+  return (
+    event.detail > 1 &&
+    event.currentTarget !== null &&
+    firstClick.length > 0 &&
+    !firstClick.includes(event.currentTarget)
+  );
+}
 
 /**
  * A click on a row makes it the active one and toggles it — not with `selectOn: "control"`, where

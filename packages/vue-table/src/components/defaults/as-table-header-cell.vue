@@ -77,7 +77,8 @@ function onMenuResetWidth() {
     @reset-width="onMenuResetWidth"
     v-slot="{ open, hasMenu }"
   >
-    <button class="as-th-btn" type="button" @dragstart.stop>
+    <!-- Without a menu it does nothing, so it is no tab stop either. -->
+    <button class="as-th-btn" type="button" :tabindex="hasMenu ? undefined : -1" @dragstart.stop>
       <span class="as-th-label">{{ props.column.label }}</span>
       <span class="as-th-indicators">
         <span v-if="filledCount" class="as-th-filter-badge i-as-filter" aria-hidden="true" />

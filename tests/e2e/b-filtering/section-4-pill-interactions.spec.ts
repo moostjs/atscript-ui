@@ -260,3 +260,32 @@ test.describe("Section 4.16 — Chip strip removal + Reset", () => {
     await expect(pill.locator(".as-filter-field-chip")).toHaveCount(0);
   });
 });
+
+test.describe("Section 4.17 — the inline dropdown by keyboard", () => {
+  test("the list box holds options only; Tab closes it and leaves the field; Ctrl+Backspace takes every chip", async ({
+    page,
+  }) => {
+    await gotoTable(page, "users");
+    const pill = await addFilterPill(page, "Status");
+    await pickStatusEnum(page, pill, "active");
+    const input = pill.locator(".as-filter-field-search");
+    const dropdown = page.locator(".as-filter-field-dropdown");
+    const list = dropdown.locator('[role="listbox"]');
+    await expect(list).toHaveId((await input.getAttribute("aria-controls"))!);
+    const roles = await list.evaluate((el) => [...el.children].map((c) => c.getAttribute("role")));
+    expect(new Set(roles)).toEqual(new Set(["option"]));
+
+    // The next field opens its own dropdown when it gets the focus.
+    await page.keyboard.press("Tab");
+    await expect(input).toHaveAttribute("aria-expanded", "false");
+    expect(await pill.evaluate((el) => el.contains(document.activeElement))).toBe(false);
+    expect(
+      await dropdown.evaluateAll((els) => els.map((el) => el.contains(document.activeElement))),
+    ).not.toContain(true);
+
+    await expect(pill.locator(".as-filter-field-chip")).toHaveCount(1);
+    await input.click();
+    await page.keyboard.press("Control+Backspace");
+    await expect(pill.locator(".as-filter-field-chip")).toHaveCount(0);
+  });
+});

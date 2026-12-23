@@ -1,4 +1,11 @@
 <script setup lang="ts">
+// Class extractor safelist: the scope's class is put together below, so its literals are here:
+//   as-action-form-submit-good
+//   as-action-form-submit-warn
+//   as-action-form-submit-error
+//   as-action-form-submit-primary
+//   as-action-form-submit-secondary
+//   as-action-form-submit-neutral
 import { computed, onScopeDispose, ref, useId } from "vue";
 import { createChipRow } from "@atscript/ui-core/table";
 import {

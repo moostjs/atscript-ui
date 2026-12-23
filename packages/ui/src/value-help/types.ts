@@ -15,7 +15,7 @@ export type TFormEntryOptions =
 /**
  * Minimal sync probe output for a value-help–eligible prop.
  *
- * Emitted by `extractValueHelp(prop)` at def-construction time. Consumers use
+ * Made by `extractValueHelp(prop)` when the def is constructed. Consumers use
  * `url` to key the lazy resolver (`resolveValueHelp(url)`) that fetches the
  * target's own `/meta` endpoint and returns the field-role details.
  */

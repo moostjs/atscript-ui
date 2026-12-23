@@ -28,6 +28,7 @@ import {
   createFillColumn,
   createTableScroll,
   doubleClickRow,
+  isStrayClick,
   hasCellBindings,
   hasRowHooks,
   PLAIN_ROW_META,
@@ -60,11 +61,14 @@ const props = withDefaults(
      * - `"standalone"` (default): plain `<tr>` driven by the custom keyboard
      *   nav layer; selection writes go to `state.selectedRows` directly.
      * - `"combobox"`: rows render as Reka `ComboboxItem` (used by the filter
-     *   input dropdown). Parent Reka `ComboboxRoot` owns ARIA + keyboard.
+     *   input dropdown). Parent Reka `ComboboxRoot` owns the keyboard; the
+     *   `<tbody>` is the list box (see `listbox`).
      * - `"listbox"`: rows render as Reka `ListboxItem` (used by the enum
      *   value-help dialog table). Parent Reka `ListboxRoot` owns ARIA + keyboard.
      */
     renderMode?: RenderMode;
+    /** `"combobox"`: the attributes of the list box, `id` and `aria-label`. */
+    listbox?: Record<string, string>;
     /** Extract unique value from a row (required when select !== 'none' or renderMode is combobox/listbox). */
     rowValueFn?: (row: Record<string, unknown>) => unknown;
     querying?: boolean;
@@ -239,11 +243,13 @@ function isPkSelected(row: Record<string, unknown>): boolean {
 }
 
 function onRowClick(row: Record<string, unknown>, event: MouseEvent, index: number) {
+  if (isStrayClick(event)) return;
   emit("row-click", row, event);
   if (isStandalone.value && ctx) clickRow(ctx.state, row, index, props);
 }
 
 function onRowDblClick(row: Record<string, unknown>, event: MouseEvent, index: number) {
+  if (isStrayClick(event)) return;
   emit("row-dblclick", row, event);
   if (isStandalone.value && ctx) doubleClickRow(ctx.state, index, event);
 }
@@ -281,12 +287,6 @@ if (ctx && isStandalone.value) {
 const ariaRowCount = computed(() => {
   if (!isStandalone.value || !ctx) return undefined;
   return ctx.state.totalCountKnown.value ? ctx.state.totalCount.value + 1 : -1;
-});
-
-const ariaActiveDescendant = computed(() => {
-  if (!isStandalone.value || !ctx) return undefined;
-  const idx = ctx.state.activeIndex.value;
-  return idx < 0 ? undefined : ctx.state.rowId(idx);
 });
 
 function rowIdFor(index: number): string | undefined {
@@ -339,7 +339,12 @@ function rowTextValue(row: Record<string, unknown>): string {
     renders AFTER </table> (but inside the scroll container) so its width is
     bound to the container, not the table's intrinsic fit-content width.
   -->
-  <div ref="scrollContainerRef" class="as-table-scroll-container" data-virtual-scroll>
+  <div
+    ref="scrollContainerRef"
+    class="as-table-scroll-container"
+    data-virtual-scroll
+    :tabindex="isCombobox ? -1 : undefined"
+  >
     <table
       class="as-table"
       :class="{
@@ -400,6 +405,7 @@ function rowTextValue(row: Record<string, unknown>): string {
           :overscan="virtualOverscan"
           :bypass="!virtualRowHeight"
           as="tbody"
+          v-bind="isCombobox ? { role: 'listbox', 'aria-multiselectable': 'true', ...listbox } : {}"
         >
           <template #default="{ item, index, spaceBefore }">
             <component
@@ -472,7 +478,8 @@ function rowTextValue(row: Record<string, unknown>): string {
         :bypass="!virtualRowHeight"
         as="tbody"
         :tabindex="0"
-        :aria-activedescendant="ariaActiveDescendant"
+        :active-index="ctx?.state.activeIndex.value"
+        :active-id="rowIdFor(ctx?.state.activeIndex.value ?? -1)"
         @keydown="onTbodyKeydown"
       >
         <template #default="{ item, index, spaceBefore }">

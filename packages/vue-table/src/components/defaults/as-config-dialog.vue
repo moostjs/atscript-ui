@@ -150,6 +150,7 @@ function onOpenAutoFocus(event: Event) {
             <component
               :is="FieldsSelector"
               :columns="state.allColumns.value"
+              :aria-label="t('UI_TABLE_COLUMNS')"
               v-model="columnsModel"
             >
               <template #label="{ label, value }">
@@ -169,7 +170,12 @@ function onOpenAutoFocus(event: Event) {
           </TabsContent>
 
           <TabsContent value="filters" class="as-config-tab-content">
-            <component :is="FieldsSelector" :columns="filterableColumns" v-model="filtersModel">
+            <component
+              :is="FieldsSelector"
+              :columns="filterableColumns"
+              :aria-label="t('UI_TABLE_FILTERS')"
+              v-model="filtersModel"
+            >
               <template #label="{ label, value }">
                 <span class="as-config-field-label-wrap">
                   <span class="as-config-field-label-text">{{ label }}</span>
@@ -186,6 +192,7 @@ function onOpenAutoFocus(event: Event) {
               :is="SortersConfig"
               :columns="state.sortableColumns.value"
               :force-sorters="state.forceSorters.value"
+              :aria-label="t('UI_TABLE_SORTERS')"
               v-model="sortersModel"
             />
           </TabsContent>

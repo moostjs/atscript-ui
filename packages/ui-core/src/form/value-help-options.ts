@@ -63,7 +63,7 @@ export function createValueHelpOptions(
     if (over && DEV && !warned.has(key)) {
       warned.add(key);
       console.warn(
-        `[vue-form] The dictionary at ${info.url} has more than ${VALUE_HELP_OPTIONS_CAP} values for a dropdown: the field shows the search picker instead.`,
+        `[atscript-ui] The dictionary at ${info.url} has more than ${VALUE_HELP_OPTIONS_CAP} values for a dropdown: the field shows the search picker instead.`,
       );
     }
   });

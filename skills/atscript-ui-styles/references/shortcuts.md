@@ -55,6 +55,8 @@ Representative top-level concepts per group. (Not exhaustive — read the direct
 | `tableShortcuts`  | `as-table`, `as-th-*`, `as-td-*`, `as-table-scroll-container`, `as-table-outer-wrap`, `as-table-sticky`, `as-table-stretch`, `as-table-checkbox`, `as-table-row-active`, `as-table-empty`, `as-table-loading`, `as-table-error`, `as-table-query-overlay`, `as-cell-number`, `as-cell` (number/date/json/string/...), `as-fpill`, `as-page`, `as-column-menu`, `as-preset-picker`, `as-preset-dialog`, `as-filter-dialog`, `as-filter-field`, `as-filters-overflow*`, `as-config-dialog`, `as-config-tab`, `as-confirm-dialog`, `as-action-form`, `as-orderable-list`, `as-row-actions`, `as-sorter`, `as-table-actions`, `as-window-table`, `as-window-skeleton`, `as-window-scrollbar` |
 | `wfShortcuts`     | `as-wf-form-error`, `as-wf-form-loading`, `as-wf-finish`, `as-wf-finish-message`, `as-wf-finish-actions`, `as-wf-finish-primary`, `as-wf-finish-option`, `as-wf-finish-skip` / `-fill` / `-label`, `as-wf-finish-countdown`                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
+`c8-progress*`, `as-status-badge`, `as-page*` and `as-fpill*` are for the app's own markup: no component renders them. UnoCSS setup only — the pre-built CSS does not have them ([prebuilt-css.md](prebuilt-css.md#what-the-files-hold)).
+
 Each group also re-exports its per-file slices (e.g. `asFormShortcuts`, `asFieldShortcuts`, `asTableShortcuts`, `asCellShortcuts`, …) so you can compose a subset preset by hand if needed.
 
 ## Reading a shortcut's body
@@ -116,14 +118,15 @@ for auto-fire skip buttons, hold-to-confirm, timed CTAs.
 
 - `c8-progress` — composes on any `c8-*` base. Adds `relative overflow-hidden`.
 - `c8-progress-fill` — absolutely positioned `bg-black/20` overlay,
-  animates `width 0% → 100%` via `@keyframes progress-fill` over
+  animates `width 0% → 100%` via `@keyframes as-progress-fill` over
   `--progress-duration`. CSS-only — no JS ticker needed.
 - `c8-progress-label` — keeps the label in flow (required; otherwise
   the button collapses to its padding box).
 
 The keyframes are registered as a UnoCSS preflight by `asPresetVunor`,
 so consumers don't have to register anything beyond installing the
-preset.
+preset. The pre-built CSS does not have these classes — see
+[prebuilt-css.md](prebuilt-css.md#what-the-files-hold).
 
 ## Composing from vunor primitives (recommended)
 

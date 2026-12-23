@@ -1,0 +1,208 @@
+import { useEffect, useId, useRef, type KeyboardEvent } from "react";
+import {
+  AsPickerPopup,
+  focusQuietly,
+  isComposing,
+  useAsPicker,
+  useAsTextInput,
+} from "@atscript/react-form";
+import { useAsLocale } from "@atscript/react-form/locale";
+import { keepTabInDialog } from "@atscript/ui-core/form";
+import { columnFilterKind, isTemporalKind } from "@atscript/ui-table";
+import { useAsDragScroll, useAsFilterField } from "../../hooks";
+import { FilterDropdown } from "../internal/filter-dropdown";
+import type { AsFilterFieldProps } from "../types";
+
+type Field = ReturnType<typeof useAsFilterField>;
+
+/**
+ * The inline filter of a column: chips, and an input that takes a value or an operator (`>5`,
+ * `!=Active`, `<empty>`), with a dropdown of the column's values when it has them. F4 opens the
+ * filter dialog, Backspace takes the last chip, with Ctrl or Cmd all of them.
+ */
+export function AsFilterField({ column }: AsFilterFieldProps) {
+  const { t } = useAsLocale();
+  const field = useAsFilterField(column);
+  const { loadingMetadata, hasPicker } = field;
+  const inputId = useId();
+  return (
+    <div className="as-filter-field" aria-disabled={loadingMetadata || undefined}>
+      <label htmlFor={inputId} className="as-filter-field-label">
+        {column.label}
+      </label>
+      <div className="as-filter-field-body">
+        {loadingMetadata ? (
+          <div className="as-filter-field-loading">
+            <span className="as-filter-field-loading-icon" aria-hidden="true" />
+          </div>
+        ) : hasPicker ? (
+          <WithDropdown column={column} field={field} inputId={inputId} />
+        ) : (
+          <Typed column={column} field={field} inputId={inputId} />
+        )}
+        <button
+          type="button"
+          className="as-filter-field-f4"
+          // F4 is its key: Tab goes from field to field.
+          tabIndex={-1}
+          aria-label={t("UI_FILTER_OPEN_DIALOG")}
+          title={t("UI_FILTER_OPEN_DIALOG")}
+          onClick={field.openDialog}
+        >
+          <span className="i-as-value-help" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface ControlProps extends AsFilterFieldProps {
+  field: Field;
+  inputId: string;
+}
+
+/** The chips and the keys that both kinds of field have. */
+function useChips(field: Field) {
+  const { ref, scrollToEnd } = useAsDragScroll();
+  const count = field.chips.length;
+  const before = useRef(count);
+  useEffect(() => {
+    if (count > before.current) scrollToEnd();
+    before.current = count;
+  }, [count, scrollToEnd]);
+  return {
+    chipsRef: ref,
+    scrollToEnd,
+    onKey: (event: KeyboardEvent) => {
+      if (event.key === "Backspace") field.removeLast(event.ctrlKey || event.metaKey);
+      if (event.key !== "F4") return;
+      event.preventDefault();
+      field.openDialog();
+    },
+  };
+}
+
+/** A field with a text input alone. */
+function Typed({ column, field, inputId }: ControlProps) {
+  const { t } = useAsLocale();
+  const { chipsRef, scrollToEnd, onKey } = useChips(field);
+  const text = useAsTextInput(field.search, field.setSearch);
+  return (
+    <div className="as-filter-field-input">
+      <Chips field={field} chipsRef={chipsRef} />
+      <input
+        {...text}
+        id={inputId}
+        className="as-filter-field-search"
+        placeholder={
+          isTemporalKind(columnFilterKind(column)) ? t("UI_FILTER_DATE_PLACEHOLDER") : undefined
+        }
+        onKeyDown={(event) => {
+          onKey(event);
+          // The dropdown of the field before may be fading out, and has the say until then.
+          keepTabInDialog(event.nativeEvent);
+          if (event.key !== "Enter" || isComposing(event)) return;
+          event.preventDefault();
+          field.commitTyped();
+        }}
+        onFocus={scrollToEnd}
+      />
+    </div>
+  );
+}
+
+/** A field with the column's values below it. */
+function WithDropdown({ column, field, inputId }: ControlProps) {
+  const { chipsRef, scrollToEnd, onKey } = useChips(field);
+  const input = useRef<HTMLInputElement>(null);
+  const anchor = useRef<HTMLDivElement>(null);
+  const { open, openPicker, rowValueFn, shown } = field;
+  const close = () => field.set({ open: false });
+  const list = useAsPicker({
+    items: shown,
+    getKey: (row) => String(rowValueFn(row)),
+    isSelected: field.isPicked,
+    onPick: field.toggle,
+    open,
+    onOpenChange: (next) => (next ? openPicker() : close()),
+    multiple: true,
+  });
+  const text = useAsTextInput(field.search, (typed) => {
+    field.setSearch(typed);
+    if (!open) openPicker();
+    list.markFirst();
+  });
+  const control = (
+    <div
+      ref={anchor}
+      className="as-filter-field-input"
+      onClick={(event) => {
+        openPicker();
+        // A press beside the input is one on the field.
+        if (event.target !== input.current) focusQuietly(input.current);
+      }}
+    >
+      <Chips field={field} chipsRef={chipsRef} />
+      <input
+        {...list.inputProps}
+        {...text}
+        ref={input}
+        id={inputId}
+        type="text"
+        className="as-filter-field-search"
+        onKeyDown={(event) => {
+          onKey(event);
+          list.inputProps.onKeyDown(event);
+          // Typed text the list does not show is a condition: an operator, a value by its key.
+          if (event.key !== "Enter" || event.defaultPrevented || isComposing(event)) return;
+          if (field.commitTyped()) event.preventDefault();
+        }}
+        onFocus={() => {
+          openPicker();
+          scrollToEnd();
+        }}
+      />
+    </div>
+  );
+  return (
+    <AsPickerPopup
+      open={open}
+      onClose={close}
+      anchor={control}
+      anchorRef={anchor}
+      inputRef={input}
+      className="as-filter-field-dropdown"
+      align="start"
+    >
+      <FilterDropdown column={column} field={field} list={list} />
+    </AsPickerPopup>
+  );
+}
+
+function Chips(props: { field: Field; chipsRef: (element: HTMLElement | null) => void }) {
+  const { field, chipsRef } = props;
+  const { t } = useAsLocale();
+  return (
+    <div ref={chipsRef} className="as-filter-field-chips">
+      {field.chips.map((chip) => (
+        <span key={chip.key} className="as-filter-field-chip">
+          {chip.label}
+          <span
+            className="as-filter-field-chip-remove"
+            role="button"
+            tabIndex={-1}
+            aria-label={`${t("UI_REMOVE")} ${chip.label}`}
+            onClick={(event) => {
+              // Not a click on the field, which opens the dropdown.
+              event.stopPropagation();
+              event.preventDefault();
+              field.removeChip(chip);
+            }}
+          >
+            <span className="i-as-close" aria-hidden="true" />
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}

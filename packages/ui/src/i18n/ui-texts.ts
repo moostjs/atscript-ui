@@ -26,10 +26,10 @@ export type UiT = (id: string, params?: UiTextParams) => string;
 type UiDicts = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 /**
- * One source of UI texts: the browser-global one (`setUiLocale`) or an app's
- * (`provideAsLocale` in `@atscript/vue-form`).
+ * One source of UI texts: the browser-global one (`setUiLocale`) or that
+ * of an app, which the form packages provide.
  *
- * @internal Shared with the `@atscript/vue-*` packages.
+ * @internal Shared with the framework packages.
  */
 export interface UiTexts {
   /** The current locale. */

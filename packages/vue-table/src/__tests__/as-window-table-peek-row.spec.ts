@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import AsWindowTable from "../components/as-window-table.vue";
 import AsWindowScrollbar from "../components/internal/as-window-scrollbar.vue";
@@ -55,6 +55,10 @@ async function mountTable(boxPx: number, props: Record<string, unknown> = {}) {
     props: { rowHeight: ROW, ...props },
   });
   await flushPromises();
+  // Vue drops an event of the millisecond its element was rendered in, which no user is quick
+  // enough to send: a click right after the mount would be lost.
+  const rendered = Date.now();
+  await vi.waitUntil(() => Date.now() > rendered, { interval: 1 });
   const el = wrapper.element as HTMLElement;
   const rows = () => [...el.querySelectorAll<HTMLElement>(".as-window-row-pool tr")];
   const scroller = el.querySelector(".as-window-table-wrapper") as HTMLElement;

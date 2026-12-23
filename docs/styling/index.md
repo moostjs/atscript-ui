@@ -33,7 +33,7 @@ If your app doesn't use UnoCSS, import a pre-baked stylesheet at your entry:
 import "@atscript/ui-styles/css/all";
 ```
 
-The bundle ships every shortcut for every package, baked against the default vunor theme. No build-time customization is possible — you trade theming for zero setup. See [Pre-built CSS](/styling/prebuilt-css) for details and per-package bundles.
+The bundle ships the classes our components use, baked against the default vunor theme; classes that only your own markup names need the UnoCSS setup. No build-time customization is possible — you trade theming for zero setup. See [Pre-built CSS](/styling/prebuilt-css) for details and per-package bundles.
 
 ## The `as-*` shortcut model
 

@@ -15,6 +15,7 @@
 //   as-row-actions-intent-secondary
 //   as-row-actions-btn-labelled
 import { onScopeDispose } from "vue";
+import type { ColumnDef } from "@atscript/ui";
 import { DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from "reka-ui";
 import { useTableContext } from "../../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
@@ -26,6 +27,8 @@ import type { TVueTableActionInfo } from "../../types";
 
 const props = defineProps<{
   row?: Record<string, unknown>;
+  /** The column of the actions, as every cell gets it. */
+  column?: ColumnDef;
   pk?: Record<string, unknown>;
   /**
    * Render exactly these actions, bypassing the server's action set AND the

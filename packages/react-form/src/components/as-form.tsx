@@ -34,25 +34,23 @@ interface AsFormViewProps<TFormData, TFormContext> extends Pick<
   /** The components of the fields, by field type: `createDefaultTypes()`, or some of your own. */
   types: NonNullable<AsFormRootProps["types"]>;
   /** Leaves out the submit button, where one outside the form submits it (`<button form="id">`). */
-  hideSubmit?: boolean;
+  hideSubmit?: boolean | undefined;
   /** At the top of the form. */
-  renderHeader?: Render<TFormData, TFormContext>;
+  renderHeader?: Render<TFormData, TFormContext> | undefined;
   /** Before the fields. */
-  renderBefore?: Render<TFormData, TFormContext>;
+  renderBefore?: Render<TFormData, TFormContext> | undefined;
   /** After the fields. */
-  renderAfter?: Render<TFormData, TFormContext>;
+  renderAfter?: Render<TFormData, TFormContext> | undefined;
   /** Instead of the banner with the form's own error and those of hidden fields. */
-  renderError?: Render<
-    TFormData,
-    TFormContext,
-    { message: string | undefined; dismiss: () => void }
-  >;
+  renderError?:
+    | Render<TFormData, TFormContext, { message: string | undefined; dismiss: () => void }>
+    | undefined;
   /** Instead of the submit button. */
-  renderSubmit?: Render<TFormData, TFormContext, { text: string }>;
+  renderSubmit?: Render<TFormData, TFormContext, { text: string }> | undefined;
   /** At the bottom of the form. */
-  renderFooter?: Render<TFormData, TFormContext>;
+  renderFooter?: Render<TFormData, TFormContext> | undefined;
   /** Instead of the spinner over a loading form. */
-  renderLoading?: Render<TFormData, TFormContext>;
+  renderLoading?: Render<TFormData, TFormContext> | undefined;
 }
 
 type FormAttributes = Omit<

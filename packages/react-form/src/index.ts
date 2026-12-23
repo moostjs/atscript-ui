@@ -32,6 +32,7 @@ export {
   type AsFieldShellState,
   type AsMultiSelectProps,
   type AsRefProps,
+  type DateFieldProps,
 } from "./components/defaults";
 export { createDefaultTypes } from "./hooks/create-default-types";
 export type {
@@ -47,6 +48,9 @@ export type {
 
 // The hooks
 export * from "./hooks";
+
+// `@ui.*.classes` and `@ui.*.styles` for `className` and `style`
+export { classOf, cx, styleOf } from "./class-names";
 
 // From `@atscript/ui`, so that an app needs no dependency on it
 export {
@@ -78,3 +82,26 @@ export {
   type TOptionalMode,
   type TypedClientFactory,
 } from "@atscript/ui";
+
+// The types the props and the hooks use
+export type { OrUndefined } from "./or-undefined";
+export type {
+  ClientFactoryOptions,
+  CreateFormDefOptions,
+  FormUnionVariant,
+  ResolvedValueHelp,
+  TFormAction,
+  TFormEntryOptions,
+  UiT,
+  UiTextParams,
+  UiTexts,
+  UiTranslate,
+  UserTextT,
+  ValueHelpInfo,
+  ValueHelpScope,
+  ValueLabel,
+  ValueLabelArrangement,
+  ValueText,
+} from "@atscript/ui";
+export type { FieldScope, Flag } from "@atscript/ui-core/form";
+export type { TFieldEvaluated, TFnScope } from "@atscript/ui-fns";

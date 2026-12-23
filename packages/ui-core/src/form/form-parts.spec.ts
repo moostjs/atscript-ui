@@ -10,6 +10,7 @@ import {
   focusNewFocusableAfter,
   focusQuietly,
   ignoreEnterUntilReleased,
+  keepTabInDialog,
   isQuietFocus,
   pressKeepingFocus,
   removeRowKeepingFocus,
@@ -657,5 +658,36 @@ describe("createFieldShell", () => {
       undefined,
       false,
     ]);
+  });
+});
+
+describe("keepTabInDialog", () => {
+  function page(html: string) {
+    document.body.innerHTML = html;
+    const input = (id: string) => document.getElementById(id)!;
+    return (from: string, shiftKey = false) => {
+      input(from).focus();
+      const event = new KeyboardEvent("keydown", { key: "Tab", shiftKey, cancelable: true });
+      input(from).addEventListener("keydown", keepTabInDialog as EventListener, { once: true });
+      input(from).dispatchEvent(event);
+      return [document.activeElement!.id, event.defaultPrevented];
+    };
+  }
+
+  it("goes round at the ends of the dialog, and leaves the rest to the browser", () => {
+    const tab = page(
+      `<button id="before"></button>
+       <div role="dialog"><input id="a"><i tabindex="-1" id="no"></i><input id="b">
+       <button id="c"></button><button id="off" disabled></button></div>`,
+    );
+    expect(tab("a", true)).toEqual(["c", true]);
+    expect(tab("c")).toEqual(["a", true]);
+    expect(tab("a")).toEqual(["a", false]);
+    expect(tab("b", true)).toEqual(["b", false]);
+  });
+
+  it("stays on the only control; without a dialog it does nothing", () => {
+    expect(page(`<div role="alertdialog"><input id="a"></div>`)("a")).toEqual(["a", true]);
+    expect(page(`<input id="a">`)("a")).toEqual(["a", false]);
   });
 });

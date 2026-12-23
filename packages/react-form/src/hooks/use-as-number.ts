@@ -18,11 +18,11 @@ export interface UseAsNumberOptions<V> extends ValueProps<V> {
   /** What an emptied input writes. Default `undefined`. */
   emptiedValue?: unknown;
   /** The field's own prefix and suffix (`$`, `kg`): a pasted text may carry them. */
-  prefix?: string;
-  suffix?: string;
-  readonly?: boolean;
+  prefix?: string | undefined;
+  suffix?: string | undefined;
+  readonly?: boolean | undefined;
   /** Called when focus leaves the input. */
-  onBlur?: () => void;
+  onBlur?: (() => void) | undefined;
 }
 
 /** The props of an input for a number, for an `<input type="text">`. */
@@ -79,9 +79,9 @@ const nothingToStart = () => () => {};
 
 export interface UseAsDecimalOptions<V> extends UseAsNumberOptions<V> {
   /** How many decimals to show. Default: {@link precisionScale}, else 2. More, when the value has more. */
-  scale?: number;
+  scale?: number | undefined;
   /** How many decimals the database stores. */
-  precisionScale?: number;
+  precisionScale?: number | undefined;
 }
 
 export interface UseAsDecimalReturn {
@@ -181,7 +181,7 @@ export interface UseAsDateOptions<V> extends ValueProps<V> {
   /** What an emptied input writes. Default `undefined`. */
   emptiedValue?: unknown;
   /** The field: whether it stores a text or a timestamp. Without it the value it holds decides. */
-  field?: { prop: TAtscriptAnnotatedType };
+  field?: { prop: TAtscriptAnnotatedType } | undefined;
 }
 
 export interface AsDateInputProps {

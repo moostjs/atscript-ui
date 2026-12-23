@@ -32,20 +32,20 @@ export interface AsLocaleProviderProps {
    * The app's locale (BCP 47), for the built-in texts, the model's own texts and the numbers.
    * Left out: the runtime's.
    */
-  locale?: string;
+  locale?: string | undefined;
   /**
    * The app's own translator, asked first. Return `undefined` for the built-in text. Another
    * function means other texts, and everything with a text renders again: keep the same one
    * (`useCallback`, or one outside the component) for as long as its texts are the same.
    */
-  translate?: UiTranslate;
+  translate?: UiTranslate | undefined;
   /** In the browser: the texts the server render used (`getAsServedTexts`), so that both show the same. */
-  served?: AsServedTexts;
+  served?: AsServedTexts | undefined;
   /**
    * On a server: any object made for this one render. It collects the texts the server served
    * meanwhile; read them with `getAsServedTexts(ssrContext)` after the render.
    */
-  ssrContext?: object;
+  ssrContext?: object | undefined;
   children?: ReactNode;
 }
 

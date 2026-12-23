@@ -75,7 +75,8 @@ it("React components name the classes of the Vue ones, all of which an app's CSS
   expect(names.length).toBeGreaterThan(100);
   const wrong: string[] = [];
   for (const { at, name } of names) {
-    const inVue = !AS_CLASS_RE.test(name) || vueComponents.includes(name);
+    // The generated list has those the Vue components take from a `.ts` file or put together.
+    const inVue = !AS_CLASS_RE.test(name) || vueComponents.includes(name) || known.has(name);
     const styled = known.has(name) || !(await uno.parseToken(name));
     if (!inVue || !styled) wrong.push(`${at} ${name}`);
   }

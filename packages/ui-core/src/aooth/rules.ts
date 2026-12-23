@@ -26,7 +26,7 @@ function meets(rule: string, password: string, t: UiT): boolean {
   } catch (err) {
     if (!warned.has(rule)) {
       warned.add(rule);
-      console.warn("[aooth] failed to evaluate a password policy", { rule, error: err });
+      console.warn("[atscript-ui] failed to evaluate a password policy", { rule, error: err });
     }
     return false;
   }

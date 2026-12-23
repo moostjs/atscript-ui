@@ -17,9 +17,9 @@ import { AsFieldShell } from "./as-field-shell";
 
 export interface AsRefProps extends TAsComponentProps {
   /** Next to the input, such as a button that opens another picker. */
-  renderTrailing?: (picker: TAsRefSlotProps) => ReactNode;
+  renderTrailing?: ((picker: TAsRefSlotProps) => ReactNode) | undefined;
   /** Below the rows of the list, such as "See all". */
-  renderListEnd?: (picker: TAsRefSlotProps) => ReactNode;
+  renderListEnd?: ((picker: TAsRefSlotProps) => ReactNode) | undefined;
   /** The element the list is put in. Default: in place, below the input. */
   popupContainer?: AsPickerPopupProps["container"];
 }

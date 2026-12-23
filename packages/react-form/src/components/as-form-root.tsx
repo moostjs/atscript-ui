@@ -15,13 +15,13 @@ export interface AsFormRootProps<TFormData = unknown, TFormContext = unknown> {
   /** The form, from `useAsForm`. */
   form: AsFormHandle<TFormData, TFormContext>;
   /** The components `<AsField>` renders, by field type. Left out by a form without `<AsField>`. */
-  types?: TAsTypeComponents;
+  types?: TAsTypeComponents | undefined;
   /** Components by the name `@ui.form.component` gives. */
-  components?: TAsFieldComponents;
+  components?: TAsFieldComponents | undefined;
   /** Leaves out the form's title, where the page around it already shows it. */
-  hideRootTitle?: boolean;
+  hideRootTitle?: boolean | undefined;
   /** The form's fields; or a function that gets what the form shows (`useAsFormState`). */
-  children?: ReactNode | ((state: AsFormState<TFormData, TFormContext>) => ReactNode);
+  children?: ReactNode | ((state: AsFormState<TFormData, TFormContext>) => ReactNode) | undefined;
 }
 
 /**

@@ -37,6 +37,14 @@ describe("createConfigDraft", () => {
     expect(draft.columns.value).toEqual(["a", "b", "c"]);
   });
 
+  it("has the copies at once when it is made for an open dialog", () => {
+    const { state } = setup();
+    state.sorters.value = [desc("c")];
+    state.configDialogOpen.value = true;
+    const draft = createConfigDraft(state);
+    expect([draft.columns.value, draft.sorters.value]).toEqual([["a", "b", "c"], [desc("c")]]);
+  });
+
   it("apply writes only what changed; cancel writes nothing", async () => {
     const { state, draft, open } = setup();
     draft.start();
@@ -85,6 +93,22 @@ describe("createSorterList", () => {
     list.setSelected(["c", "a", "d"]);
     expect(model.value).toEqual([desc("c"), asc("d")]);
     expect([list.priorityOf("c"), list.priorityOf("b")]).toEqual([1, null]);
+  });
+
+  it("follows its model when that is written from elsewhere", () => {
+    const model = ref([asc("b"), desc("c")]);
+    const list = createSorterList({ model, forceSorters: () => [desc("a")] });
+    list.setSelected(["c", "a", "b"]);
+    expect(list.selected.value).toEqual(["c", "a", "b"]);
+    model.value = [];
+    expect(list.selected.value).toEqual(["a"]);
+    expect(list.priorityOf("c")).toBeNull();
+    // Nothing of before is written back, and a field chosen again keeps its direction.
+    list.setSelected(["a", "c"]);
+    expect(model.value).toEqual([desc("c")]);
+    model.value = [desc("d"), asc("c")];
+    expect(list.selected.value).toEqual(["a", "d", "c"]);
+    expect([list.directionOf("d"), list.directionOf("c")]).toEqual(["desc", "asc"]);
   });
 
   it("does not write a direction that is set already", () => {

@@ -97,6 +97,8 @@ export function createPresetManager(state: ReactiveTableState, { t }: { t: UiT }
     activeId.value = preset.activeId.value;
     deletedIds.value = new Set();
   }
+  // Made for a dialog that is open already: whoever reads it before the start finds the presets.
+  if (preset.dialogOpen.value) takeFromServer();
 
   const isDirty = computed(
     () =>

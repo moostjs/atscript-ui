@@ -204,6 +204,9 @@ component file — just inline template per column:
 </AsTable>
 ```
 
+The classes in this example need the UnoCSS setup; the [pre-built CSS](/styling/prebuilt-css#what-the-files-hold)
+does not have them.
+
 `<AsTable>` exposes one slot per column path plus four global slots:
 
 - `#header-<path>` — replace the `<th>`.
@@ -258,14 +261,9 @@ const scope = computed(() => {
 </template>
 ```
 
-Add the matching shortcut to ui-styles (or your own UnoCSS preset)
-so the class compiles:
-
-```ts
-defineShortcuts({
-  "as-status-badge": "inline-flex items-center px-$s py-$xxs text-callout rounded-base c8-light",
-});
-```
+`as-status-badge` is one of our table shortcuts, so with the UnoCSS
+setup there is nothing to add. The pre-built CSS has neither this class
+nor `scope-*`: see [What the files hold](/styling/prebuilt-css#what-the-files-hold).
 
 Wire it on the `.as`:
 

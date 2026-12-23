@@ -9,6 +9,7 @@ import {
   ComboboxContent,
   ComboboxViewport,
 } from "reka-ui";
+import { keepTabInDialog } from "@atscript/ui-core/form";
 import { createFilterField } from "@atscript/ui-core/table";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { useTableContext, useTableEnv } from "../../composables/use-table-state";
@@ -30,7 +31,7 @@ const field = createFilterField(() => props.column, state, useTableEnv());
 onScopeDispose(field.start());
 const {
   hasPicker,
-  serverSearch,
+  matching,
   chips,
   search,
   setSearch,
@@ -53,7 +54,13 @@ const {
   countLabel,
 } = field;
 
+// Searched here, unless the server does it, and not by Reka: its list would keep to the typed text
+// after that became a condition.
+const shown = computed(() => matching(rows.value));
+
 const inputId = useId();
+// Reka's popup is not the list box: it also holds the table's header and the footer.
+const listId = `${inputId}-list`;
 const isTemporal = computed(() => isTemporalKind(columnFilterKind(props.column)));
 const noMatchText = computed(() =>
   textAround(t, "UI_TABLE_NO_MATCH_SEARCH", "term", { term: search.value }),
@@ -80,6 +87,11 @@ function onSearchInput(event: Event) {
   setSearch((event.target as HTMLInputElement).value);
 }
 
+// Reka's input. It resets its text at the start, too, which is no search.
+function onPickerSearch(text: string) {
+  if (text !== search.value) setSearch(text);
+}
+
 function onPickerFocus() {
   openPicker();
   scrollChipsToEnd();
@@ -92,18 +104,37 @@ const dropdownBodyEl = ref<HTMLElement | null>(null);
 function onPickerEnter(event: KeyboardEvent) {
   const highlighted = open.value && dropdownBodyEl.value?.querySelector("[data-highlighted]");
   if (highlighted) return;
-  if (commitTyped()) {
-    event.preventDefault();
-    (event.target as HTMLInputElement).value = "";
-  }
+  if (commitTyped()) event.preventDefault();
 }
+
+function onTab(event: KeyboardEvent) {
+  open.value = false;
+  keepTabInDialog(event);
+}
+
+// The option Reka marks. It keeps the last one when its rows are gone.
+const combobox = ref<{ highlightedElement?: HTMLElement } | null>(null);
+const markedId = ref<string>();
+watch(
+  [open, () => combobox.value?.highlightedElement, shown],
+  ([isOpen, marked]) => {
+    markedId.value = isOpen && marked?.isConnected ? marked.id : undefined;
+  },
+  { flush: "post" },
+);
 
 // F4 on the search input opens the same filter dialog the value-help
 // button does. The button itself is `tabindex="-1"` so Tab moves cleanly
-// from one filter input to the next (same pattern as SAP UI5 ValueHelp).
+// from one filter input to the next (same pattern as SAP UI5 ValueHelp). So
+// are the buttons of the dropdown: F4 is its "See all", Ctrl/Cmd+Backspace in
+// the empty input its "Reset".
 function onF4(event: KeyboardEvent) {
   event.preventDefault();
   openDialog();
+}
+
+function onBackspace(event: KeyboardEvent) {
+  removeLast(event.ctrlKey || event.metaKey);
 }
 </script>
 
@@ -116,11 +147,12 @@ function onF4(event: KeyboardEvent) {
       </div>
       <ComboboxRoot
         v-else-if="hasPicker"
+        ref="combobox"
         v-model="selectedValues"
         v-model:open="open"
         :multiple="true"
         :reset-search-term-on-blur="false"
-        :ignore-filter="serverSearch"
+        :ignore-filter="true"
         as-child
       >
         <ComboboxAnchor as-child>
@@ -140,14 +172,16 @@ function onF4(event: KeyboardEvent) {
               </span>
             </div>
 
-            <ComboboxInput as-child>
+            <ComboboxInput as-child :model-value="search" @update:model-value="onPickerSearch">
               <input
                 :id="inputId"
                 class="as-filter-field-search"
-                @input="onSearchInput"
+                :aria-controls="open ? listId : undefined"
+                :aria-activedescendant="markedId"
                 @keydown.enter="onPickerEnter"
-                @keydown.backspace="removeLast"
+                @keydown.backspace="onBackspace"
                 @keydown.f4="onF4"
+                @keydown.tab="onTab"
                 @focus="onPickerFocus"
               />
             </ComboboxInput>
@@ -159,15 +193,20 @@ function onF4(event: KeyboardEvent) {
           :side-offset="4"
           align="start"
           position="popper"
+          :role="undefined"
+          :aria-multiselectable="undefined"
+          :aria-orientation="undefined"
           @open-auto-focus.prevent
         >
-          <ComboboxViewport>
+          <!-- Chromium makes a scrolling box a tab stop: Tab would land in the open dropdown. -->
+          <ComboboxViewport tabindex="-1">
             <div ref="dropdownBodyEl" class="as-filter-field-dropdown-body">
               <AsTableBase
                 render-mode="combobox"
+                :listbox="{ id: listId, 'aria-label': column.label }"
                 :row-value-fn="rowValueFn"
                 :columns="columns"
-                :rows="rows"
+                :rows="shown"
                 :sorters="[]"
                 :querying="querying"
                 :query-error="queryError"
@@ -191,11 +230,16 @@ function onF4(event: KeyboardEvent) {
             </div>
           </ComboboxViewport>
 
-          <div v-if="chips.length > 0 || count > 10" class="as-filter-field-dropdown-footer">
-            <button v-if="chips.length > 0" type="button" @click="clear">
+          <!-- A press leaves the focus in the input, also when it removes its button. -->
+          <div
+            v-if="chips.length > 0 || count > 10"
+            class="as-filter-field-dropdown-footer"
+            @mousedown.prevent
+          >
+            <button v-if="chips.length > 0" type="button" tabindex="-1" @click="clear">
               <span>{{ t("UI_RESET") }}</span>
             </button>
-            <button v-if="count > 10" type="button" @click="openDialog">
+            <button v-if="count > 10" type="button" tabindex="-1" @click="openDialog">
               <span>{{ t("UI_FILTER_SEE_ALL", { count: countLabel }) }}</span>
               <span class="as-kbd">F4</span>
             </button>
@@ -225,9 +269,10 @@ function onF4(event: KeyboardEvent) {
           :value="search"
           :placeholder="isTemporal ? t('UI_FILTER_DATE_PLACEHOLDER') : undefined"
           @input="onSearchInput"
-          @keydown.backspace="removeLast"
+          @keydown.backspace="onBackspace"
           @keydown.enter.prevent="commitTyped"
           @keydown.f4="onF4"
+          @keydown.tab="onTab"
           @focus="scrollChipsToEnd()"
         />
       </div>

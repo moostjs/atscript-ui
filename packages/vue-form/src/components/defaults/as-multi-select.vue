@@ -10,7 +10,12 @@ import {
   tagItems,
   type TFormEntryOptions,
 } from "@atscript/ui";
-import { createControlUse, isQuietFocus, pressKeepingFocus } from "@atscript/ui-core/form";
+import {
+  createControlUse,
+  isQuietFocus,
+  keepTabInDialog,
+  pressKeepingFocus,
+} from "@atscript/ui-core/form";
 import {
   ComboboxAnchor,
   ComboboxContent,
@@ -180,6 +185,7 @@ const { t } = useAsTexts();
             :aria-describedby="ariaDescribedBy"
             :aria-label="!label ? name : undefined"
             class="as-multi-select-input"
+            @keydown.tab="keepTabInDialog"
             @focus="onFocus"
             @blur="onInputBlur"
           />

@@ -594,3 +594,8 @@ describe("asPresetVunor({ icons })", () => {
     expect(await uno.parseToken("as-table-actions-more")).toBeTruthy();
   });
 });
+
+it("a touch on the handle that resizes a column does not scroll the table", async () => {
+  const decls = allDeclarations(await parse("as-th-resize-handle"));
+  expect(decls["touch-action"]).toBe("none");
+});

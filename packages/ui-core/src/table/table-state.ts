@@ -55,6 +55,7 @@ import {
   sortRowsLocally,
   sortersEqual,
   stateToUrlQueryString,
+  tableUrlPart,
   urlQueryStringToState,
   type CellTextOptions,
   type ColumnWidthsMap,
@@ -93,6 +94,7 @@ import { createActions } from "./actions";
 import { createSelectionApi, type SelectionApiOptions } from "./selection";
 import { createMainActionRegistry } from "./main-action-registry";
 import { createNavController } from "./nav-controller";
+import { firstClicks } from "./row-clicks";
 import { createPresetState } from "./preset-state";
 import { createWatcher, startUnits } from "../units";
 import { createWindowFetcher, type LoadedPage } from "./window-fetcher";
@@ -108,7 +110,7 @@ import type { UsePresetsReturn } from "./presets";
 const FILTER_DEBOUNCE_MS = 500;
 const DEFAULT_BLOCK_SIZE = 100;
 const DEFAULT_DRAG_RELEASE_DEBOUNCE_MS = 300;
-const DEFAULT_ITEMS_PER_PAGE = 25;
+export const DEFAULT_ITEMS_PER_PAGE = 25;
 
 let _tblUid = 0;
 
@@ -163,6 +165,10 @@ export interface TableModelRefs {
   columnNames?: Ref<string[]>;
   columnWidths?: Ref<ColumnWidthsMap>;
   sorters?: Ref<SortControl[]>;
+  filters?: Ref<FieldFilters>;
+  searchTerm?: Ref<string>;
+  /** Its `itemsPerPage` wins over `limit` as the first page size. */
+  pagination?: Ref<PaginationControl>;
   /**
    * Runtime "preserve search relevance" flag (see
    * `ReactiveTableState.ignoreSortersWhenSearched`). Its initial value is the
@@ -467,7 +473,7 @@ export function warnUnsupportedFilter(issue: UnsupportedFilter): void {
   if (!DEV) return;
   const why = issue.reason === "syntax" ? "It does not parse" : "Field filters cannot express it";
   console.warn(
-    `[vue-table] URL filter left out (${issue.reason}): ${issue.raw ?? JSON.stringify(issue.expr)}. ` +
+    `[atscript-ui] URL filter left out (${issue.reason}): ${issue.raw ?? JSON.stringify(issue.expr)}. ` +
       `${why}, so the table shows more rows than the URL described.`,
   );
 }
@@ -480,7 +486,7 @@ export function warnFieldsDropped(report: DroppedFieldsReport): void {
   if (!DEV) return;
   const from = report.presetId ? `${report.source} "${report.presetId}"` : report.source;
   console.warn(
-    `[vue-table] Left out fields this table cannot use (${from}): ${report.fields.join(", ")}.`,
+    `[atscript-ui] Left out fields this table cannot use (${from}): ${report.fields.join(", ")}.`,
   );
 }
 
@@ -497,7 +503,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     windowOpts?.dragReleaseDebounceMs ?? DEFAULT_DRAG_RELEASE_DEBOUNCE_MS;
 
   /** What `start()` starts, in this order: it decides which reaction to a change runs first. */
-  const units: Unit[] = [];
+  const units: Unit[] = [firstClicks];
   /** Runs a handler on a change while started — and in the start, on one made before it. */
   const onChange = ((...args: Parameters<typeof createWatcher>) => {
     const watcher = createWatcher(...args);
@@ -541,7 +547,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
    */
   const rowActionsPolicy = computed(() => compileRowActionsConfig(rowActions.value));
 
-  const filters = shallowRef<FieldFilters>({});
+  const filters = modelOpts?.filters ?? shallowRef<FieldFilters>({});
   const residualFilters = shallowRef<FilterExpr[]>([]);
   const results = shallowRef<Row[]>([]);
   const resultsStart = ref(0);
@@ -550,10 +556,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const totalCount = ref(0);
   const totalCountKnown = ref(true);
   const loadedCount = computed(() => results.value.length);
-  const pagination = ref<PaginationControl>({
-    page: 1,
-    itemsPerPage: opts.limit ?? DEFAULT_ITEMS_PER_PAGE,
-  });
+  const pagination =
+    modelOpts?.pagination ??
+    ref<PaginationControl>({ page: 1, itemsPerPage: opts.limit ?? DEFAULT_ITEMS_PER_PAGE });
   const queryError = ref<Error | null>(null);
   const metadataError = ref<Error | null>(null);
   // Wrapped in a fresh `{ error, kind }` object on every assignment so deep-equal
@@ -564,7 +569,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     lastError.value = { error, kind };
   }
   const mustRefresh = ref(false);
-  const searchTerm = ref("");
+  const searchTerm = modelOpts?.searchTerm ?? ref("");
 
   // Runtime "preserve search relevance" flag — a model like `sorters`.
   // Suppression is query-time only: `sorters` itself is never mutated, so
@@ -853,7 +858,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       if (!warnedStripped.has(key)) {
         warnedStripped.add(key);
         console.warn(
-          `[vue-table] Query leaves out fields this table cannot use: ${model.stripped.join(", ")}.`,
+          `[atscript-ui] Query leaves out fields this table cannot use: ${model.stripped.join(", ")}.`,
         );
       }
     }
@@ -1289,6 +1294,9 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     if (queryDetected) scheduleQuery();
   }, FILTER_DEBOUNCE_MS);
 
+  let running = false;
+  /** Whether the last query asked for the actions of its rows. */
+  let askedActions: boolean | undefined;
   /** `invalidate` threw away a loud query, and nothing has loaded since. */
   let loudDiscarded = false;
 
@@ -1318,6 +1326,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       querying.value = true;
     }
     queryDetected = true;
+    askedActions = includeActions.value;
 
     try {
       const query = buildCurrentQuery();
@@ -1793,10 +1802,12 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   function applyUrlQuery(urlString: string, opts?: ApplyUrlQueryOptions): void {
     captureUrlBaseline();
-    if (urlsEquivalent(urlString, lastEmittedUrl)) return;
+    const known = knownFields.value;
+    // The page's own keys (`?utm=1`) are not in what the table wrote.
+    const own = known ? tableUrlPart(urlString, (path) => known.columns.has(path)) : urlString;
+    if (urlsEquivalent(own, lastEmittedUrl)) return;
     // Client-owned columns are not the URL's: no server query can filter on
     // them, so a piece correlating one with a server column is reported.
-    const known = knownFields.value;
     const parsed = urlQueryStringToState(urlString, {
       knownFields: known?.server,
       localFields: known ? localColumnPaths.value : undefined,
@@ -2093,11 +2104,14 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     () => emitUrlIfChanged(),
   );
 
+  // Of what the last query asked for: a renderer that stops and starts again at once, as in
+  // React's StrictMode, takes the actions away and back.
   onChange(
     () => includeActions.value,
     () => {
-      if (!queryDetected) return;
-      requestRefresh();
+      queueMicrotask(() => {
+        if (running && queryDetected && includeActions.value !== askedActions) requestRefresh();
+      });
     },
   );
 
@@ -2140,8 +2154,6 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       scheduleQuery();
     },
   );
-
-  let running = false;
 
   function start(): () => void {
     running = true;

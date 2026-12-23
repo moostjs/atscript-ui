@@ -35,7 +35,7 @@ export interface UseTableUrlQueryOptions {
   /**
    * Navigation mode for outbound writes.
    * - `"replace"` (default) — `router.replace`, no new history entry. Right
-   *   for tables that emit on every keystroke (search box) so back-button
+   *   for tables that change on every keystroke (search box) so back-button
    *   doesn't step through 30 typing-induced URLs.
    * - `"push"` — `router.push`, every state change becomes a discrete
    *   history entry. Choose when each filter/sort change should be
@@ -83,7 +83,7 @@ export function createUrlQueryBridge(
 ): WritableComputedRef<string> {
   const usePush = (opts.mode ?? "replace") === "push";
   if (usePush && typeof router.push !== "function") {
-    throw new TypeError('[vue-table] useTableUrlQuery: mode "push" needs router.push.');
+    throw new TypeError('[atscript-ui] useTableUrlQuery: mode "push" needs router.push.');
   }
   const navigate = (query: UrlQueryRecord) =>
     usePush ? router.push?.({ query }) : router.replace({ query });
@@ -142,7 +142,7 @@ export function createUrlQueryBridge(
           if (warned.has(name)) continue;
           warned.add(name);
           console.warn(
-            `[vue-table] useTableUrlQuery: "${name}" is in preserveKeys, so the table's own ` +
+            `[atscript-ui] useTableUrlQuery: "${name}" is in preserveKeys, so the table's own ` +
               `"${name}" filter is kept private and is not written to the URL.`,
           );
         }

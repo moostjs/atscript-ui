@@ -18,7 +18,7 @@ Nothing to enable — pruning is always on. Bind the report where roles differ:
 </AsTableRoot>
 ```
 
-Renderless: `useTable(url, { onFieldsDropped })` / `createTableState({ query: { onFieldsDropped } })`. Direct model writes are never reported — only gated out of the query. Unbound → dev-mode `console.warn("[vue-table] Left out fields this table cannot use (<source>): …")`.
+Renderless: `useTable(url, { onFieldsDropped })` / `createTableState({ query: { onFieldsDropped } })`. Direct model writes are never reported — only gated out of the query. Unbound → dev-mode `console.warn("[atscript-ui] Left out fields this table cannot use (<source>): …")`.
 
 ## Invariants
 

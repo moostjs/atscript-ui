@@ -1,0 +1,86 @@
+import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { afterEach } from "vitest";
+
+const mounted = new Set<() => void>();
+export function unmountAll() {
+  for (const unmount of mounted) unmount();
+}
+afterEach(() => {
+  unmountAll();
+  document.body.innerHTML = "";
+});
+
+/** Lets React, the core and the effects finish. */
+export const settle = async () => {
+  for (let i = 0; i < 3; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+/** Renders as an app does, without `act`: what React does by itself is what is tested. */
+export async function render(node: ReactNode) {
+  const container = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(container);
+  flushSync(() => root.render(node));
+  await settle();
+  const unmount = () => {
+    if (!mounted.delete(unmount)) return;
+    flushSync(() => root.unmount());
+  };
+  mounted.add(unmount);
+  return {
+    container,
+    unmount,
+    rerender: async (next: ReactNode) => {
+      flushSync(() => root.render(next));
+      await settle();
+    },
+  };
+}
+
+type TextElement = HTMLInputElement | HTMLTextAreaElement;
+
+/** Writes past React, as the browser does. */
+function write(element: TextElement | HTMLSelectElement, value: string) {
+  const property = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), "value")!;
+  property.set!.call(element, value);
+}
+
+/** One `input` event with the whole text; synchronous, so that a test sees what the event did. */
+export function input(element: TextElement, text: string, init: InputEventInit = {}) {
+  write(element, text);
+  element.dispatchEvent(new InputEvent("input", { bubbles: true, data: text.at(-1), ...init }));
+}
+
+export async function type(element: TextElement, text: string) {
+  element.focus();
+  input(element, text);
+  await settle();
+}
+
+export async function choose(element: HTMLSelectElement, value: string) {
+  write(element, value);
+  element.dispatchEvent(new Event("change", { bubbles: true }));
+  await settle();
+}
+
+export async function click(element: Element | null | undefined) {
+  if (!element) throw new Error("There is no such element.");
+  (element as HTMLElement).click();
+  await settle();
+}
+
+export function press(element: Element, key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
+  element.dispatchEvent(event);
+  return event;
+}
+
+export function button(root: ParentNode, text: string): HTMLButtonElement {
+  const found = [...root.querySelectorAll("button")].find(
+    (element) =>
+      element.textContent?.trim() === text || element.getAttribute("aria-label") === text,
+  );
+  if (!found) throw new Error(`There is no button "${text}".`);
+  return found;
+}

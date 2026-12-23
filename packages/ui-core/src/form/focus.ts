@@ -280,6 +280,32 @@ export function ignoreEnterUntilReleased(): void {
   window.addEventListener("keyup", (event) => isPress(event) && over.abort(), options);
 }
 
+const TAB_STOPS =
+  "a[href], area[href], button, input, select, textarea, summary, iframe, [contenteditable], [tabindex]";
+
+/**
+ * For Tab in an input with an open popup. The dialog or popover around it (`role="dialog"`) keeps
+ * the Tab key inside, but not while a popup within has the say, as that of a combobox of Radix or
+ * Reka has. So this does it: from the last control to the first one, and with Shift from the first to
+ * the last. Otherwise, or with no dialog around, the browser moves the focus. Close the popup, too.
+ */
+export function keepTabInDialog(event: KeyboardEvent): void {
+  if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
+  const from = event.target as HTMLElement;
+  const dialog = from.closest("[role=dialog], [role=alertdialog]");
+  if (!dialog) return;
+  const stops = [...dialog.querySelectorAll<HTMLElement>(TAB_STOPS)].filter(
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(":disabled, input[type=hidden]") &&
+      (el.checkVisibility?.({ visibilityProperty: true }) ?? true),
+  );
+  const [edge, to] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
+  if (from !== edge) return;
+  event.preventDefault();
+  to?.focus();
+}
+
 let quiet = false;
 function quietly(focus: () => void): void {
   quiet = true;

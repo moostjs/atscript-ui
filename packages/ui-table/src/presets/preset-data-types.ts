@@ -78,7 +78,7 @@ export interface PresetLimitReachedBody {
 /**
  * Browser-side row shape for `AsPresetEntry`. The server-authoritative
  * shape lives in `@atscript/moost-ui-presets`'s generated `.as.d.ts`; this
- * type duplicates the runtime view so client code (composables, picker,
+ * type duplicates the runtime view so client code (state, picker,
  * dialog) never imports the server-only package.
  */
 export interface AsPresetEntryRow {

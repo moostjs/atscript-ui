@@ -16,6 +16,7 @@ The pre-built bundles are sealed at our publish time. You give up:
 
 - **Theming.** `baseRadius`, palette overrides, `iconOverrides`, and `excludeComponents` all happen at preset registration time. The pre-built CSS is generated against the library's default theme — your brand color can't propagate.
 - **Auto-safelist.** The bundle ships every class for every default component, whether you use it or not. Bundle is larger by design.
+- **Classes for your own markup.** Only what our components use is in the files — see [What the files hold](#what-the-files-hold).
 - **Per-component splitting.** You can split by package (`form` / `table` / `wf` / `aooth`) but not by component.
 
 In return: zero build-time integration. You can paste the stylesheet `<link>` into a static HTML page and it just works.
@@ -24,15 +25,29 @@ In return: zero build-time integration. You can paste the stylesheet `<link>` in
 
 The package exposes five CSS subpaths:
 
-| Subpath                         | Contents                                                                    |
-| ------------------------------- | --------------------------------------------------------------------------- |
-| `@atscript/ui-styles/css/all`   | Every shortcut from every package — pick this if you use more than one.     |
-| `@atscript/ui-styles/css/form`  | `commonShortcuts` + `formShortcuts` only — for `@atscript/vue-form` apps.   |
-| `@atscript/ui-styles/css/table` | `commonShortcuts` + `tableShortcuts` only — for `@atscript/vue-table` apps. |
-| `@atscript/ui-styles/css/wf`    | `commonShortcuts` + `wfShortcuts` only — for `@atscript/vue-wf` apps.       |
-| `@atscript/ui-styles/css/aooth` | `commonShortcuts` + `aoothShortcuts` only — for `@atscript/vue-aooth` apps. |
+| Subpath                         | Contents                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------- |
+| `@atscript/ui-styles/css/all`   | The classes of all our components — pick this if you use more than one package. |
+| `@atscript/ui-styles/css/form`  | The classes of the `@atscript/vue-form` components.                             |
+| `@atscript/ui-styles/css/table` | The classes of the `@atscript/vue-table` components.                            |
+| `@atscript/ui-styles/css/wf`    | The classes of the `@atscript/vue-wf` components.                               |
+| `@atscript/ui-styles/css/aooth` | The classes of the `@atscript/vue-aooth` components.                            |
 
-The per-package bundles are **independently complete** — each one ships its own copy of `commonShortcuts` and vunor primitives so it stands alone. That means they overlap on shared rules: **don't combine `form.css` + `table.css`** in the same app, use `all.css` instead.
+The per-package bundles are **independently complete** — each one ships its own copy of the shared rules so it stands alone. That means they overlap on shared rules: **don't combine `form.css` + `table.css`** in the same app, use `all.css` instead.
+
+## What the files hold
+
+The files have the classes our components use, and the CSS variables behind them. A class that only your own markup names is not in them:
+
+| Class                                                                   | What it is for                                                              |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `c8-progress`, `c8-progress-fill`, `c8-progress-label`                  | A [button that fills up](/styling/shortcuts#progress-button-—-c8-progress). |
+| `as-status-badge`                                                       | A coloured pill in a [table cell](/tables/custom-cells).                    |
+| `as-page-*`                                                             | The header, toolbar and search box of a page around a table.                |
+| `as-fpill`, `as-fpill-*`                                                | A filter drawn as a pill.                                                   |
+| Vunor classes and UnoCSS utilities (`c8-filled`, `scope-good`, `px-$m`) | Everything else in your templates.                                          |
+
+They need the [UnoCSS setup](/styling/installation), which reads your templates and writes the CSS of the classes it finds there. With the pre-built files, write plain CSS for your own markup.
 
 ## Vite / webpack / Rollup
 
@@ -106,7 +121,7 @@ This trick lets you keep the pre-built workflow while still shipping a few brand
 
 ## Dark mode
 
-The pre-built CSS includes the dark-mode rules for every shortcut. Add a `.dark` class to `<html>` (or any ancestor of the components) and the tree switches:
+The pre-built CSS includes the dark-mode rules of every class it has. Add a `.dark` class to `<html>` (or any ancestor of the components) and the tree switches:
 
 ```html
 <html class="dark">

@@ -59,29 +59,92 @@ it("<AsWindowTable> names no active row that is scrolled away", async () => {
   expect(active()).toBeUndefined();
 });
 
+it("<AsTable> with `virtualRowHeight` names no active row that is not rendered", async () => {
+  const rows = Array.from({ length: 1000 }, (_, id) => ({ id, name: `r${id}` }));
+  const { state, wrapper } = mountWithTableContext(AsTable, {
+    columns: [mockColumn("name")],
+    seedRows: rows,
+    props: { virtualRowHeight: 30 },
+  });
+  const box = wrapper.find("[data-virtual-scroll]").element as HTMLElement;
+  // happy-dom lays nothing out: a box of ten rows.
+  Object.defineProperty(box, "offsetHeight", { value: 300 });
+  Object.defineProperty(box, "offsetWidth", { value: 300 });
+  await flushPromises();
+  await wrapper.setProps({});
+  state.setActive(0);
+  await flushPromises();
+  const active = () => wrapper.find("tbody").attributes("aria-activedescendant");
+  expect(active()).toBe(state.rowId(0));
+  expect(document.getElementById(active()!)).not.toBeNull();
+  box.scrollTop = 15_000;
+  box.dispatchEvent(new Event("scroll"));
+  await flushPromises();
+  expect(document.getElementById(state.rowId(0))).toBeNull();
+  expect(state.activeIndex.value).toBe(0);
+  expect(active()).toBeUndefined();
+});
+
 describe("the dropdown of <AsFilterField>", () => {
-  it("is a list box whose options have no table around them", async () => {
+  async function openDropdown() {
     const column = mockColumn("status", {
       type: "enum",
-      options: [
-        { key: "a", label: "Active" },
-        { key: "b", label: "Blocked" },
-      ],
+      options: Array.from({ length: 12 }, (_, i) => ({ key: `k${i}`, label: `Label ${i}` })),
     });
-    const { wrapper } = mountWithTableContext(AsFilterField, {
+    const { state, wrapper } = mountWithTableContext(AsFilterField, {
       columns: [column],
       props: { column },
     });
+    state.setFieldFilter("status", [{ type: "eq", value: ["k0"] }]);
     await flushPromises();
-    await wrapper.find("input").trigger("focus");
+    const input = wrapper.find("input");
+    await input.trigger("focus");
     await flushPromises();
-    const listbox = document.querySelector("[role=listbox]")!;
-    const options = [...listbox.querySelectorAll("[role=option]")];
-    expect(options).toHaveLength(2);
-    // The parts of a `presentation` table are presentational too.
-    expect(options[0]!.closest("table")!.getAttribute("role")).toBe("presentation");
-    for (let el = options[0]!.parentElement!; el !== listbox; el = el.parentElement!) {
-      expect([null, "presentation"]).toContain(el.getAttribute("role"));
+    const popup = document.querySelector<HTMLElement>(".as-filter-field-dropdown")!;
+    return { state, wrapper, input, popup };
+  }
+
+  it("has a named list box with nothing but options, which the input points to", async () => {
+    const { input, popup } = await openDropdown();
+    const listbox = popup.querySelector("[role=listbox]")!;
+    expect(popup.getAttribute("role")).toBeNull();
+    expect(popup.getAttribute("aria-multiselectable")).toBeNull();
+    expect(listbox.getAttribute("aria-label")).toBe("status");
+    expect(listbox.getAttribute("aria-multiselectable")).toBe("true");
+    expect(input.attributes("aria-controls")).toBe(listbox.id);
+    expect(listbox.children).toHaveLength(12);
+    for (const child of listbox.children) expect(child.getAttribute("role")).toBe("option");
+    expect(listbox.closest("table")!.getAttribute("role")).toBe("presentation");
+  });
+
+  it("has no tab stop: Tab goes on to the next field", async () => {
+    const { popup } = await openDropdown();
+    const buttons = [...popup.querySelectorAll("button")];
+    // The header's, "Reset" and "See all".
+    expect(buttons).toHaveLength(3);
+    for (const el of [...buttons, ...popup.querySelectorAll("[tabindex], [data-virtual-scroll]")]) {
+      expect(el.getAttribute("tabindex")).toBe("-1");
     }
+  });
+
+  it("keeps the focus in the input when a button of its footer is pressed", async () => {
+    const { popup } = await openDropdown();
+    const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+    popup.querySelector(".as-filter-field-dropdown-footer button")!.dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+  });
+
+  it("is reset by Ctrl+Backspace in the empty input", async () => {
+    const { state, input } = await openDropdown();
+    state.setFieldFilter("status", [
+      { type: "eq", value: ["k0"] },
+      { type: "eq", value: ["k1"] },
+      { type: "eq", value: ["k2"] },
+    ]);
+    await nextTick();
+    await input.trigger("keydown", { key: "Backspace" });
+    expect(state.filters.value.status).toHaveLength(2);
+    await input.trigger("keydown", { key: "Backspace", ctrlKey: true });
+    expect(state.filters.value.status).toBeUndefined();
   });
 });
