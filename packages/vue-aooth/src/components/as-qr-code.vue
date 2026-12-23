@@ -3,6 +3,7 @@ import { createQrCode } from "@atscript/ui-core/aooth";
 import { computed, onScopeDispose } from "vue";
 import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
+import { loadQrCode } from "../load-qr-code";
 import { shellProps } from "../shell-props";
 
 const props = withDefaults(
@@ -31,8 +32,7 @@ const qrCode = createQrCode({
   uri: () => uri.value,
   size: () => props.size,
   errorCorrection: () => props.errorCorrection,
-  // Optional peer dep — keeps qrcode out of the base bundle.
-  load: () => import("qrcode"),
+  load: loadQrCode,
   t,
 });
 onScopeDispose(qrCode.start());

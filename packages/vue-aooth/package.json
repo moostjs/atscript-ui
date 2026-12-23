@@ -85,6 +85,7 @@
     "@types/qrcode": "^1.5.5",
     "@vitejs/plugin-vue": "catalog:",
     "@vue/test-utils": "catalog:",
+    "esbuild": "catalog:",
     "happy-dom": "catalog:",
     "qrcode": "^1.5.4",
     "unplugin-atscript": "catalog:",

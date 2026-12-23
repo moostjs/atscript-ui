@@ -41,6 +41,7 @@ catalog:
   "@wooksjs/event-wf": ^0.8.16
   babel-plugin-react-compiler: ^1.0.0
   eslint-plugin-react-hooks: ^7.1.1
+  esbuild: ^0.27.7
   happy-dom: ^21.0.4
   "moost": ^0.7.26
   radix-ui: ^1.9.1
