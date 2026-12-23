@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ignoreHeldEnter } from "@atscript/react-form";
 import { AsRef, type AsRefProps } from "@atscript/react-form/as-ref";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { lazyPart } from "../internal/lazy-part";
@@ -31,6 +32,7 @@ export function AsRefPicker(props: AsRefPickerProps) {
             className="as-ref-picker-browse"
             aria-label={title}
             title={title}
+            onKeyDown={(event) => ignoreHeldEnter(event.nativeEvent)}
             onClick={() => {
               close();
               focusInput.current = undefined;
