@@ -224,13 +224,15 @@ export async function pressKeepingFocus(
   chip?: { index: number; buttons: () => ArrayLike<HTMLElement> | undefined },
 ): Promise<void> {
   const root = (input()?.getRootNode() ?? document) as Document | ShadowRoot;
-  const pressed = root.activeElement;
+  const pressed = root.activeElement as HTMLElement | null;
   press();
   await nextTick();
   const now = input();
-  // A just-disabled element stays active until the next frame (Chromium).
-  const isDisabled = root.activeElement === pressed && pressed?.matches(":disabled");
-  if (!now || !(isDisabled || focusFree(now))) return;
+  // A just-disabled element stays active until the next frame (Chromium). Safari gives a clicked
+  // button no focus: what is around it has it, such as the popup, which Tab does not stop at.
+  const isLeft =
+    root.activeElement === pressed && (pressed?.matches(":disabled") || pressed?.tabIndex === -1);
+  if (!now || !(isLeft || focusFree(now))) return;
   const buttons = chip?.buttons() ?? [];
   const near = chip ? [buttons[chip.index], buttons[chip.index - 1]] : [];
   ignoreEnterUntilReleased();

@@ -344,6 +344,18 @@ describe("pressKeepingFocus", () => {
     expect(document.activeElement).toBe(input);
   });
 
+  // WHY: Safari puts the focus on the popup around a clicked button, and there it stayed.
+  it("from the popup the button is in", async () => {
+    const { input } = control(0);
+    const popup = render("<div tabindex=-1><button></button></div>").querySelector("div")!;
+    popup.focus();
+    await pressKeepingFocus(
+      () => (popup.querySelector("button")!.disabled = true),
+      () => input,
+    );
+    expect(document.activeElement).toBe(input);
+  });
+
   it("from the button of a chip to the next one, the one before, the input", async () => {
     const { input, chips } = control(3);
     const remove = (index: number) => {
