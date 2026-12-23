@@ -126,7 +126,7 @@ describe("createGroupUse", () => {
     const inside = el.firstElementChild!;
     inside.addEventListener("focusin", use.onFocusin);
     inside.addEventListener("focusout", (event) => use.onFocusout(event as FocusEvent));
-    inside.addEventListener("mousedown", use.onMousedown);
+    inside.addEventListener("mousedown", (event) => use.onMousedown(event as MouseEvent));
     inside.addEventListener("change", use.onChange);
     const [a, b, outside] = el.querySelectorAll("input");
     return { use, left, a: a!, b: b!, outside: outside! };
@@ -176,6 +176,60 @@ describe("createGroupUse", () => {
     a.dispatchEvent(new Event("change", { bubbles: true }));
     expect(document.activeElement).toBe(a);
     outside.focus();
+    expect(left).toHaveBeenCalledTimes(1);
+  });
+
+  /** The window loses the focus, which its document keeps for when it comes back. */
+  function leaveWindow(from: Element) {
+    from.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    window.dispatchEvent(new FocusEvent("blur"));
+  }
+  const comeBack = (to: Element) => to.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+
+  // WHY: a consent ticked before its link opened a new tab was never reported.
+  it("is left when the window loses the focus, and once only without a change", () => {
+    const { left, a, b, outside } = group();
+    a.focus();
+    leaveWindow(a);
+    expect(left).toHaveBeenCalledTimes(1);
+    comeBack(a);
+    leaveWindow(a);
+    comeBack(a);
+    b.focus();
+    outside.focus();
+    expect(left).toHaveBeenCalledTimes(1);
+
+    a.focus();
+    leaveWindow(a);
+    comeBack(a);
+    a.dispatchEvent(new Event("change", { bubbles: true }));
+    outside.focus();
+    expect(left).toHaveBeenCalledTimes(3);
+  });
+
+  // WHY: its `mouseup` goes to the context menu, and the group was in use for ever.
+  it("a press of another button is none", () => {
+    const { left, a, outside } = group();
+    a.focus();
+    a.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 2 }));
+    outside.focus();
+    expect(left).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["the mouse moves without its button", () => new MouseEvent("mousemove", { buttons: 0 })],
+    ["a menu opens", () => new MouseEvent("contextmenu", { buttons: 1 })],
+    ["the window loses the focus", () => new FocusEvent("blur")],
+  ])("a press whose release never arrives is over when %s", async (_, event) => {
+    const { left, a } = group();
+    a.focus();
+    press(a.parentElement!);
+    a.blur();
+    window.dispatchEvent(new MouseEvent("mousemove", { buttons: 1 }));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(left).not.toHaveBeenCalled();
+    window.dispatchEvent(event());
+    await new Promise((resolve) => setTimeout(resolve));
     expect(left).toHaveBeenCalledTimes(1);
   });
 
