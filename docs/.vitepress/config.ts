@@ -350,6 +350,8 @@ const apiSidebar = [
   },
 ];
 
+const notPages = ["superpowers/**", "README.md"];
+
 export default defineConfig({
   sitemap: { hostname: "https://ui.atscript.dev" },
   // One address per page for search engines: the same as in the sitemap.
@@ -368,12 +370,14 @@ export default defineConfig({
   lang: "en-US",
   lastUpdated: true,
   cleanUrls: true,
-  srcExclude: ["superpowers/**", "README.md"],
+  srcExclude: notPages,
 
   vite: {
     plugins: [
       llmstxtPlugin({
-        hostname: "ui.atscript.dev",
+        hostname: "https://ui.atscript.dev",
+        // `srcExclude` is not known to it.
+        ignore: notPages,
         transform: ({ page }) => ({ ...page, content: labelledBlocks(page.content) }),
       }),
     ],
