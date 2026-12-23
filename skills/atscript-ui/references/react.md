@@ -2,15 +2,15 @@ React 19 app: packages, Vite, Next.js, styles, language, and the rules of render
 
 ## Install
 
-| Goal                        | Client packages                                                                                                                                     |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Every app                   | `pnpm add @atscript/ui @atscript/ui-styles @atscript/db-client @atscript/typescript` + `pnpm add -D @atscript/core unplugin-atscript @unocss/reset` |
-| Forms                       | `@atscript/react-form`                                                                                                                              |
-| Tables                      | `@atscript/react-table` (brings react-form)                                                                                                         |
-| Workflows                   | `@atscript/react-wf` + `@atscript/react-form`                                                                                                       |
-| Sign-up / sign-in fields    | `@atscript/react-aooth` + `@atscript/react-form` + `@atscript/ui-fns`; `qrcode` for `AsQrCode`                                                      |
-| `@ui.fn.*`, `@ui.form.fn.*` | `@atscript/ui-fns`, the same version as the others                                                                                                  |
-| Styles built with UnoCSS    | `pnpm add -D unocss vunor`                                                                                                                          |
+| Goal                              | Client packages                                                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every app                         | `pnpm add @atscript/ui @atscript/ui-styles @atscript/db-client @atscript/typescript` + `pnpm add -D @atscript/core unplugin-atscript @unocss/reset` |
+| Forms                             | `@atscript/react-form`                                                                                                                              |
+| Tables                            | `@atscript/react-table` (brings react-form)                                                                                                         |
+| Workflows                         | `@atscript/react-wf` + `@atscript/react-form`                                                                                                       |
+| Sign-up / sign-in fields          | `@atscript/react-aooth` + `@atscript/react-form` + `@atscript/ui-fns`; `qrcode` for `AsQrCode`                                                      |
+| `@ui.form.fn.*`, `@ui.table.fn.*` | `@atscript/ui-fns`, the same version as the others                                                                                                  |
+| Styles built with UnoCSS          | `pnpm add -D unocss vunor`                                                                                                                          |
 
 `vue` in the lockfile is right: `@atscript/react-form` keeps its state with Vue's reactivity. Don't import it, add it or remove it; there must be ONE copy (`pnpm why vue`), else fields stop following each other. `@atscript/ui-core` is internal: never import it.
 
@@ -43,7 +43,7 @@ export default defineConfig({
 
 ```tsx
 // main.tsx
-import { installDynamicResolver } from "@atscript/ui-fns"; // only with @ui.fn.* / @ui.form.fn.*
+import { installDynamicResolver } from "@atscript/ui-fns"; // only with @ui.form.fn.* / @ui.table.fn.*
 import { createRoot } from "react-dom/client";
 import "@unocss/reset/tailwind.css"; // required
 import "virtual:uno.css"; // without UnoCSS: import "@atscript/ui-styles/css/all"
@@ -53,7 +53,7 @@ installDynamicResolver();
 createRoot(document.getElementById("root")!).render(<App />);
 ```
 
-Without UnoCSS drop `uno.config.ts` and its plugin; keep the reset. Types: `npx asc -f dts` writes the `.as.d.ts` files; run it after a type changed and before `tsc`.
+Without UnoCSS drop `uno.config.ts` and its plugin; keep the reset. Types: `npx asc -f dts` writes the `.as.d.ts` files; run it after a type changed and before `tsc`; `tsconfig.json` needs `"skipLibCheck": true` (else `TS6054` in each of them).
 
 ## Next.js (app router)
 
@@ -141,7 +141,7 @@ export function Localized({ locale, children }: { locale: string; children: Reac
 }
 ```
 
-- Another `locale` re-renders texts, numbers and dates in place: no remount, a form keeps what was typed. When the texts of `translate` change, pass another function.
+- Another `locale` re-renders built-in texts, numbers, dates and the texts of compiled types in place: no remount, a form keeps what was typed. **A mounted table does NOT read `/meta` again** (column titles, option and action labels stay): `<AsTableRoot key={locale} …>` with the `locale` the provider gets (with `useTable`: on the component that calls it). When the texts of `translate` change, pass another function.
 - `useAsLocale()` → `{ locale, t }`: `t("UI_CANCEL")`. `useAsModelTexts()` → last argument of `fieldText` / `variantLabel` for model texts you render yourself.
 - A form whose TYPE is fetched per language: `useAsFormDef(type, { dataKey: "/api/orders/17" })` keeps the typed data across the new type. `dataKey` names the source and the record; without it another type starts with new data.
 - SSR with your own server: `ssrContext={obj}` on the provider, then `getAsServedTexts(obj)` → `served` in the browser (escape `<` in the JSON). Next.js needs neither.

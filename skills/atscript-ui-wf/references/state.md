@@ -298,8 +298,7 @@ End-to-end pattern: admin invites a user by email → store stamps `inviteEmail`
 @wf.context.pass 'email'
 export interface InviteForm {
     @meta.label 'Email'
-    @expect.email
-    email: string
+    email: string.email
 }
 ```
 

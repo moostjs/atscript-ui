@@ -74,16 +74,27 @@ async function onSave() {
 </script>
 
 <template>
-  <AsForm ref="asForm" :def="def" :form-data="formData" :types="types" track-changes hide-submit>
+  <AsForm
+    ref="asForm"
+    :def="def"
+    :form-data="formData"
+    :types="types"
+    track-changes
+    hide-submit
+    @submit="onSave"
+  >
     <template #form.footer="{ isDirty }">
-      <button type="button" :disabled="!isDirty || saving" @click="onSave">Save</button>
+      <button :disabled="!isDirty || saving">Save</button>
     </template>
   </AsForm>
 </template>
 ```
 
 `hide-submit` because an empty `<template #form.submit />` does NOT suppress the
-default button (forms invariant 5) — the footer owns the save affordance.
+default button (forms invariant 5) — the footer owns the save affordance. A
+button without `type` submits (validation, then `@submit`, Enter in a field too);
+`type="button"` + a click handler skips all of that. A button OUTSIDE of the
+form: `<AsForm id="edit">` + `<button form="edit">`.
 
 ### Three surfaces, one handle
 

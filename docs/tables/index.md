@@ -157,10 +157,15 @@ change you never need it: the table asks for the rows itself.
 - [Your own UI](/tables/own-ui) — the table's behaviour without our
   components.
 
+::: tip A server to try it with
+[A server for tables and forms](/guide/server) is a complete small one: type, database,
+controller, start.
+:::
+
 ::: tip Related ecosystem docs
 The `.as` language, `asc` CLI and the core `@meta.*` / `@expect.*`
 families live in the [atscript core docs](https://atscript.dev). The
-`@db.*` annotations and the moost-db HTTP surface (`/meta`, `/q`,
+`@db.*` annotations and the moost-db HTTP surface (`/meta`, `/pages`,
 relations, search indexes) are documented in the
 [atscript-db docs](https://db.atscript.dev).
 :::

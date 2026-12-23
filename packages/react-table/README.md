@@ -37,7 +37,9 @@ const types = createDefaultCellTypes();
 export function Products() {
   return (
     <AsTableRoot url="/db/tables/products" types={types} defaultFilterFields={["name", "status"]}>
-      <AsFilters />
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+        <AsFilters />
+      </div>
       <AsTable select="multi" />
     </AsTableRoot>
   );

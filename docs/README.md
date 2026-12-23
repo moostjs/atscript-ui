@@ -55,13 +55,16 @@ counterpart: /guide/installation
 
 ## Examples
 
-`pnpm docs:examples` type-checks the examples of all pages against the packages as they are built (run
-`pnpm build` first). It names the page and the line of an error. `pnpm docs:examples forms/arrays` checks
-one page.
+`pnpm docs:examples` checks the examples of all pages and of the skills against the packages as they are
+built (run `pnpm build` first). It names the page and the line of an error. `pnpm docs:examples forms/arrays`
+checks one page.
 
-It takes the `vue` examples with a `<script setup>`, and for React every `tsx` and `ts` example. The files
-`react*.md` of the skills (`skills/*/references`) are checked with them. So
-write an example that a reader can copy as a whole:
+- Every `atscript` example is compiled, those of the skills too. Fields without a type around them are fine.
+- Every annotation named in the text (`@ui.form.order`) has to exist.
+- The `vue` examples with a `<script setup>` and, for React, every `tsx` and `ts` example are type-checked. Of
+  the skills only the files `react*.md`.
+
+So write an example that a reader can copy as a whole:
 
 - Imports of `./x.as` find the type of that name in an `atscript` example of the page, or of another page.
 - Imports of other files find the example that exports the name, or for a component of Vue the one that

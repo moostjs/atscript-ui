@@ -252,7 +252,10 @@ annotations on the root interface customise it:
 @meta.label 'Registration'
 @ui.form.submit.text 'Register'
 @ui.form.fn.submit.disabled '(data) => !data.email'
-export interface Registration { ... }
+export interface Registration {
+    @meta.label 'Email'
+    email?: string.email
+}
 ```
 
 - `@ui.form.submit.text` — static label
@@ -277,6 +280,9 @@ Or override the slot:
 </AsForm>
 ```
 
+A submit button outside of the form names it: `<AsForm id="order" …>` and
+`<button form="order">Save</button>`. Enter in a field then submits too.
+
 :::
 
 ::: react
@@ -300,7 +306,8 @@ Or put your own button in its place:
 ```
 
 A submit button outside of the form names it: `<AsForm id="order" …>` and
-`<button form="order">Save</button>`; or it calls `form.submit()`.
+`<button form="order">Save</button>`. Enter in a field then submits too, which it
+does not with a `type="button"` that calls `form.submit()`.
 
 :::
 

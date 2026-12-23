@@ -252,14 +252,20 @@ city: ui.select
 ```atscript
 @meta.label 'Welcome'
 @ui.form.fn.title '(data, ctx, t) => t("Welcome {name}", { name: ctx.userName })'
-export interface WelcomeForm { ... }
+export interface WelcomeForm {
+    @meta.label 'Company'
+    company: string
+}
 ```
 
 ### Disable submit until required fields are set
 
 ```atscript
 @ui.form.fn.submit.disabled '(data) => !data.firstName || !data.email'
-export interface RegistrationForm { ... }
+export interface RegistrationForm {
+    firstName?: string
+    email?: string.email
+}
 ```
 
 The form-level scope reuses the same compiler — `data` is the first argument.
@@ -302,7 +308,7 @@ function body when possible.
 which are compile-time artifacts you own — that's safe.
 
 ::: info Content-Security-Policy
-The resolver compiles each function string — `@ui.form.fn.*`, `@ui.fn.*`,
+The resolver compiles each function string — `@ui.form.fn.*`,
 `@ui.table.fn.*`, `@ui.form.validate` — in the browser with `new Function`. A
 page served with a Content-Security-Policy runs them only when its
 `script-src` allows `'unsafe-eval'`; otherwise the browser refuses to compile

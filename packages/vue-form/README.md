@@ -25,7 +25,9 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. Buil
 pnpm add @atscript/vue-form
 ```
 
-Peer requirements: `vue@^3`, `reka-ui@^2`, `@atscript/db-client`, `@atscript/ui-fns`.
+Peer requirements: `vue@^3`, `reka-ui@^2`, `@atscript/db-client`, `@atscript/typescript`.
+
+Use TypeScript 6 (`pnpm add -D typescript@6`): `vue-tsc` and Vue's compiler do not work with TypeScript 7 yet.
 
 ## Auto-resolved tags (optional)
 

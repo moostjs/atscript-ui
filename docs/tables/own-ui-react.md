@@ -138,7 +138,9 @@ const FIELDS = ["avatar", "firstName", "lastName"];
 export function UsersPage() {
   return (
     <AsTableRoot url="/db/users" alwaysSelected={FIELDS} limit={12}>
-      <AsFilters />
+      <div className="filters">
+        <AsFilters />
+      </div>
       <UserCards />
       <TablePagination />
     </AsTableRoot>

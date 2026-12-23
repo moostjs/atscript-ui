@@ -12,13 +12,13 @@ Everything to set up in a React 19 app: the packages, Vite, the styles, and the 
 
 ## Pick your packages
 
-| Use case               | Install                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------ |
-| Forms                  | `@atscript/ui` `@atscript/ui-styles` `@atscript/react-form`                                |
-| Tables                 | + `@atscript/react-table`, and `@atscript/moost-ui-presets` on the server for saved views  |
-| Workflows              | + `@atscript/react-wf` on the client, `@atscript/moost-wf` on the server                   |
-| Sign-in and sign-up UI | + `@atscript/react-aooth`, and `qrcode` for `AsQrCode`                                     |
-| Dynamic annotations    | + `@atscript/ui-fns` (opt-in: enables `@ui.fn.*`, `@ui.form.fn.*` and `@ui.form.validate`) |
+| Use case               | Install                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| Forms                  | `@atscript/ui` `@atscript/ui-styles` `@atscript/react-form`                                      |
+| Tables                 | + `@atscript/react-table`, and `@atscript/moost-ui-presets` on the server for saved views        |
+| Workflows              | + `@atscript/react-wf` on the client, `@atscript/moost-wf` on the server                         |
+| Sign-in and sign-up UI | + `@atscript/react-aooth`, and `qrcode` for `AsQrCode`                                           |
+| Dynamic annotations    | + `@atscript/ui-fns` (opt-in: enables `@ui.form.fn.*`, `@ui.table.fn.*` and `@ui.form.validate`) |
 
 With each of them come `@atscript/db-client` (its types are shared between your app and the forms), the
 compiler of the `.as` files, and what builds the styles:
@@ -30,7 +30,7 @@ pnpm add -D @atscript/core @atscript/typescript unplugin-atscript unocss @unocss
 
 An app with the [pre-built stylesheet](#without-unocss) needs neither `unocss` nor `vunor`.
 
-The React packages need **React 19**. `@atscript/db-client` and `@atscript/typescript` are peers as well: your
+The React packages need **React 19**, and work with TypeScript 6 and 7. `@atscript/db-client` and `@atscript/typescript` are peers as well: your
 app and the forms share one copy of each. pnpm and npm install a missing peer for you.
 
 ::: info `vue` is in the lockfile
@@ -77,19 +77,20 @@ export default {
 };
 ```
 
-| Annotations                                      | Plugin                      | Package              |
-| ------------------------------------------------ | --------------------------- | -------------------- |
-| `@ui.*`                                          | `@atscript/ui/plugin`       | `@atscript/ui`       |
-| `@ui.fn.*`, `@ui.form.fn.*`, `@ui.form.validate` | `@atscript/ui-fns/plugin`   | `@atscript/ui-fns`   |
-| `@db.*`                                          | `@atscript/db/plugin`       | `@atscript/db`       |
-| `@wf.*`                                          | `@atscript/moost-wf/plugin` | `@atscript/moost-wf` |
+| Annotations                                            | Plugin                      | Package              |
+| ------------------------------------------------------ | --------------------------- | -------------------- |
+| `@ui.*`                                                | `@atscript/ui/plugin`       | `@atscript/ui`       |
+| `@ui.form.fn.*`, `@ui.table.fn.*`, `@ui.form.validate` | `@atscript/ui-fns/plugin`   | `@atscript/ui-fns`   |
+| `@db.*`                                                | `@atscript/db/plugin`       | `@atscript/db`       |
+| `@wf.*`                                                | `@atscript/moost-wf/plugin` | `@atscript/moost-wf` |
 
 The dynamic annotations need a call at the start of the app too:
 [Install the resolver](/forms/dynamic-fields#install-the-resolver).
 
 Vite compiles the files as it serves and builds. For the types, run `npx asc`: it writes a `.as.d.ts` next
 to each `.as` file, which is where TypeScript finds the type of `import { Contact } from "./contact.as"`.
-Run it again when a type changes, and before `tsc` in CI.
+Run it again when a type changes, and before `tsc` in CI. The generated files point at their `.as` file, which TypeScript refuses to open (`TS6054`). Keep
+`"skipLibCheck": true` in the `tsconfig.json`, as the Vite templates have it: then it does not look.
 
 ## UnoCSS
 

@@ -52,17 +52,20 @@ Full reference: [atscript.dev/api/meta](https://atscript.dev).
 
 Validation rules. Run by the `Validator` in `@atscript/ui` and reused server-side by [`@atscript/moost-validator`](https://atscript.dev).
 
-| Key                             | Purpose                        |
-| ------------------------------- | ------------------------------ |
-| `@expect.minLength n, 'msg'`    | Minimum string / array length. |
-| `@expect.maxLength n, 'msg'`    | Maximum string / array length. |
-| `@expect.min n, 'msg'`          | Minimum numeric value.         |
-| `@expect.max n, 'msg'`          | Maximum numeric value.         |
-| `@expect.exclusiveMin n, 'msg'` | Numeric value greater than n.  |
-| `@expect.exclusiveMax n, 'msg'` | Numeric value less than n.     |
-| `@expect.pattern '/re/', 'msg'` | Regex pattern.                 |
-| `@expect.email 'msg'`           | Email format.                  |
-| `@expect.url 'msg'`             | URL format.                    |
+| Key                                    | Purpose                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------- |
+| `@expect.minLength n, 'msg'`           | Minimum string / array length.                                                        |
+| `@expect.maxLength n, 'msg'`           | Maximum string / array length.                                                        |
+| `@expect.min n, 'msg'`                 | Minimum numeric value.                                                                |
+| `@expect.max n, 'msg'`                 | Maximum numeric value.                                                                |
+| `@expect.exclusiveMin n, 'msg'`        | Numeric value greater than n.                                                         |
+| `@expect.exclusiveMax n, 'msg'`        | Numeric value less than n.                                                            |
+| `@expect.pattern 're', 'flags', 'msg'` | Regular expression, without slashes. The second argument is the flags: `''` for none. |
+| `@expect.int`                          | Whole numbers only.                                                                   |
+
+The minimum and maximum annotations are for `number`, not for `decimal` and `long`, whose values are text
+([what to use](/forms/validation#limits-of-numbers)). Formats are types, not annotations: `string.email`,
+`string.url`, `string.uuid`, `string.phone`, `string.date`, `number.int`, `number.positive`.
 
 Full list: [atscript.dev](https://atscript.dev).
 
@@ -72,13 +75,14 @@ UI-specific configuration. The `@atscript/ui/plugin` registers the namespace; ev
 
 These sub-namespaces show up most:
 
-| Sub-namespace | Used by                             | Common keys                                                                                           |
-| ------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `@ui.form.*`  | `<AsForm>`, `<AsField>`             | `placeholder`, `hint`, `order`, `hidden`, `disabled`, `grid.colSpan`, `submit.text`, `label.singular` |
-| `@ui.table.*` | `<AsTable>`, `<AsFilters>`          | `hidden`, `order`, `width`, `align`, `cell`, `headerCell`                                             |
-| `@ui.type`    | both                                | The UI type id: `text`, `password`, `number`, `textarea`, `select`, `radio`, `checkbox`, …            |
-| `@ui.fn.*`    | both (with `ui-fns` installed)      | Dynamic computed properties: function-string body that reads `{ formData, row, … }`.                  |
-| `@ui.nav.*`   | your app shell (`buildModelRoutes`) | `group`, `order`, `hidden` — how a DB model appears in navigation generated from model metadata.      |
+| Sub-namespace    | Used by                               | Common keys                                                                                                                                                                              |
+| ---------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ui.form.*`     | `<AsForm>`, `<AsField>`               | `placeholder`, `hint`, `order`, `hidden`, `disabled`, `grid.colSpan`, `submit.text`, `label.singular`                                                                                    |
+| `@ui.table.*`    | `<AsTable>`, `<AsFilters>`            | `order`, `width`, `exclude`, `component`, `classes`                                                                                                                                      |
+| `@ui.type`       | both                                  | One of the built-in types: `text`, `password`, `number`, `textarea`, `select`, `radio`, `checkbox`, … A component of your own goes through `@ui.form.component` / `@ui.table.component`. |
+| `@ui.form.fn.*`  | forms (with `ui-fns` installed)       | A function string instead of a fixed value: `hidden`, `disabled`, `label`, `options`, … It reads the field's value, the form's data and its context.                                     |
+| `@ui.table.fn.*` | table cells (with `ui-fns` installed) | `classes`, `styles` and `attr` of a cell, from its row.                                                                                                                                  |
+| `@ui.nav.*`      | your app shell (`buildModelRoutes`)   | `group`, `order`, `hidden` — how a DB model appears in navigation generated from model metadata.                                                                                         |
 
 The full list per-component lives in the [Forms annotations](/forms/annotations) and [Tables annotations](/tables/annotations) guides.
 
@@ -149,7 +153,6 @@ export interface ProductsTable {
     @meta.label 'Price'
     @db.amount.currency 'USD'
     @db.column.precision 10, 2
-    @db.index.plain 'products_price_idx'
     @ui.form.grid.colSpan 'half'
     price: decimal
 

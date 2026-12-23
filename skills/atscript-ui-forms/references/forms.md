@@ -163,29 +163,36 @@ setByPath(formData, "contacts.0.email", "new@example.com");
 | `union`     | `AsUnion`     | `A \| B`                                                                    |
 | `tuple`     | `AsTuple`     | `[A, B]`                                                                    |
 | `ref`       | `AsRef`       | FK with `@db.rel.FK` + `@db.http.path`                                      |
-| `date`      | `AsDate`      | `Date` storage                                                              |
-| `datetime`  | `AsDatetime`  | `Date` with time (`@ui.form.type 'datetime'`)                               |
+| `date`      | `AsDate`      | `string.date`, or a number / text with `@ui.form.type 'date'`               |
+| `datetime`  | `AsDatetime`  | `number.timestamp`, `string.isoDate`                                        |
 | `time`      | `AsTime`      | `HH:mm` (`@ui.form.type 'time'`)                                            |
 
 ## Atscript primitive → field type
 
-| `.as` shape           | `field.type` | Default component | Notes                                                                                         |
-| --------------------- | ------------ | ----------------- | --------------------------------------------------------------------------------------------- |
-| `string`              | `text`       | `AsInput`         | Set `@ui.form.type 'textarea'` / `'password'` to swap renderer id.                            |
-| `string.email`        | `text`       | `AsInput`         | `@expect.email` baked in via the atscript primitive.                                          |
-| `number`              | `number`     | `AsNumber`        | `@db.column.precision` switches to `decimal` if present.                                      |
-| `decimal`             | `decimal`    | `AsDecimal`       | Value is text; a `@meta.default` keeps its text (`"12.50"`).                                  |
-| `long`                | `text`       | `AsInput`         | Plain text input; value stays canonical int64 TEXT (validator-checked) — never `Number()` it. |
-| `boolean`             | `checkbox`   | `AsCheckbox`      | Technical optional → tri-state; read-only: label / `Yes` / `No`.                              |
-| `number.timestamp`    | `datetime`   | `AsDatetime`      | Epoch ms; a new form leaves it UNSET (below).                                                 |
-| `string.date`         | `date`       | `AsDate`          | Commits `YYYY-MM-DD`; starts UNSET in a new form. `@ui.form.type 'text'` opts out.            |
-| `string.isoDate`      | `datetime`   | `AsDatetime`      | Commits the ISO instant (`toISOString()`, `…Z`); starts UNSET in a new form.                  |
-| `Date`                | `date`       | `AsDate`          | Use `@ui.form.type 'datetime'` / `'time'` for finer granularity.                              |
-| `T[]`                 | `array`      | `AsArray`         | `T` can be primitive, object, union, tuple.                                                   |
-| `[A, B]`              | `tuple`      | `AsTuple`         | Fixed-length positional.                                                                      |
-| `A \| B`              | `union`      | `AsUnion`         | Discriminated by required-prop fingerprint.                                                   |
-| `interface { ... }`   | `object`     | `AsObject`        | Renders flat at root; collapsible when nested.                                                |
-| FK ref (`@db.rel.FK`) | `ref`        | `AsRef`           | Requires `@db.http.path` on the target type.                                                  |
+| `.as` shape            | `field.type` | Default component | Notes                                                                                                                                                                                                                                                                                                          |
+| ---------------------- | ------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `string`               | `text`       | `AsInput`         | Set `@ui.form.type 'textarea'` / `'password'` to swap renderer id.                                                                                                                                                                                                                                             |
+| `string.email`         | `text`       | `AsInput`         | The type checks the format; there is no annotation for it. The same for `string.url`, `.uuid`, `.phone`.                                                                                                                                                                                                       |
+| `number`, `number.int` | `number`     | `AsNumber`        | Value is a JS number; takes `@expect.min` / `.max` (`exclusiveMin` / `exclusiveMax`). With `@db.column.precision` too it stays `number`.                                                                                                                                                                       |
+| `decimal`              | `decimal`    | `AsDecimal`       | Value is TEXT (`"12.50"`), a `@meta.default` too. **`@expect.min` / `.max` do not compile on `decimal` and `long`**: use `number` + `@db.column.precision` (server checks too), or `@ui.form.validate '(v) => v == null \|\| Number(v) >= 0 \|\| "Not below zero"'` (form only, check on the server yourself). |
+| `long`                 | `text`       | `AsInput`         | Plain text input; value stays canonical int64 TEXT (validator-checked) — never `Number()` it.                                                                                                                                                                                                                  |
+| `boolean`              | `checkbox`   | `AsCheckbox`      | Technical optional → tri-state; read-only: label / `Yes` / `No`.                                                                                                                                                                                                                                               |
+| `number.timestamp`     | `datetime`   | `AsDatetime`      | Epoch ms; a new form leaves it UNSET (below).                                                                                                                                                                                                                                                                  |
+| `string.date`          | `date`       | `AsDate`          | Commits `YYYY-MM-DD`; starts UNSET in a new form. `@ui.form.type 'text'` opts out.                                                                                                                                                                                                                             |
+| `string.isoDate`       | `datetime`   | `AsDatetime`      | Commits the ISO instant (`toISOString()`, `…Z`); starts UNSET in a new form.                                                                                                                                                                                                                                   |
+| `T[]`                  | `array`      | `AsArray`         | `T` can be primitive, object, union, tuple.                                                                                                                                                                                                                                                                    |
+| `[A, B]`               | `tuple`      | `AsTuple`         | Fixed-length positional.                                                                                                                                                                                                                                                                                       |
+| `A \| B`               | `union`      | `AsUnion`         | Discriminated by required-prop fingerprint.                                                                                                                                                                                                                                                                    |
+| `interface { ... }`    | `object`     | `AsObject`        | Renders flat at root; collapsible when nested.                                                                                                                                                                                                                                                                 |
+| FK ref (`@db.rel.FK`)  | `ref`        | `AsRef`           | Requires `@db.http.path` on the target type.                                                                                                                                                                                                                                                                   |
+
+What an own control writes back:
+
+| Field type                 | Value to write                                                                                                       | Vue                         | React                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------ |
+| `number`                   | JS number, `null` when emptied                                                                                       | `useAsNumber`               | `useAsNumberInput(props).inputProps`                   |
+| `decimal`                  | text with a dot, padded to the precision (`"12.50"`)                                                                 | `useAsDecimal`              | `useAsDecimal(props)` → `integerProps`, `decimalProps` |
+| `date`, `datetime`, `time` | by the type: epoch ms (`number`), ISO instant (`string.isoDate`), `YYYY-MM-DD` (`string.date`); `time`: `HH:mm` text | `useAsDate({ kind, prop })` | `useAsDate({ ...props, kind }).inputProps`             |
 
 A field carrying `@ui.form.type 'X'` forces `:types['X']` to render it (or `:components['Y']` via `@ui.form.component 'Y'`).
 
@@ -193,11 +200,11 @@ A field carrying `@ui.form.type 'X'` forces `:types['X']` to render it (or `:com
 
 Three layers, run in order on submit. Live (pre-submit) validation runs only the same checks per `firstValidation` policy.
 
-| Layer                       | Source                                       | Runs at                                                                                                                                         |
-| --------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@expect.*` rules           | Atscript Validator (`getFormValidator(def)`) | Submit + live (when active). Built-in rules: `email`, `int`, `minLength`, `maxLength`, `minValue`, `maxValue`, `pattern`, `notEmpty`, `values`. |
-| `@meta.required`            | Implicit non-empty check                     | Same as above. The `*` marker follows the validator, not this annotation — see [Required marker](#required-marker).                             |
-| `@ui.form.validate '(...)'` | Custom validator strings (requires ui-fns)   | Same as above. Receives `TFnScope` with `v`/`data`/`context`/`entry`.                                                                           |
+| Layer                       | Source                                       | Runs at                                                                                                                                                                                                             |
+| --------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@expect.*` rules           | Atscript Validator (`getFormValidator(def)`) | Submit + live (when active). `min`, `max`, `exclusiveMin`, `exclusiveMax`, `int`, `minLength`, `maxLength`, `pattern 're', 'flags', 'msg'`, `array.uniqueItems`, plus the formats of the types (`string.email`, …). |
+| `@meta.required`            | Implicit non-empty check                     | Same as above. The `*` marker follows the validator, not this annotation — see [Required marker](#required-marker).                                                                                                 |
+| `@ui.form.validate '(...)'` | Custom validator strings (requires ui-fns)   | Same as above. Receives `TFnScope` with `v`/`data`/`context`/`entry`.                                                                                                                                               |
 
 Optional + `@meta.required` (`name?: string`): atscript rejects `null` there, and `""` fails it — see [Optional fields](#optional-fields) for what an emptied input holds.
 

@@ -52,7 +52,8 @@ const types = createDefaultCellTypes();
 <template>
   <AsTableRoot url="/api/db/tables/products" :types="types" :limit="20">
     <AsTableActions />
-    <AsFilters />
+    <!-- AsFilters has no element of its own: the one around it sets row and gap -->
+    <div class="filters"><AsFilters /></div>
     <AsTable :column-menu="{ sort: true, filters: true, hide: true, resetWidth: true }" />
   </AsTableRoot>
 </template>

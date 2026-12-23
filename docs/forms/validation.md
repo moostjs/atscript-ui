@@ -75,6 +75,29 @@ worded as a missing value, so the [required marker](#the-required-marker)
 follows it. A `@meta.required` field keeps its own message. A picker's `""`
 [counts as unpicked](/forms/references#in-a-new-form) on a foreign key.
 
+#### Limits of numbers
+
+`@expect.min`, `@expect.max` and their `exclusive` forms are for `number`
+fields. The value of a `decimal` or a `long` is text, and the compiler refuses
+them there. For an amount with a limit there are two ways:
+
+- **`number` with `@db.column.precision`** takes the limits, and the server
+  checks them too. A JavaScript number holds about 15 digits exactly, enough for
+  most amounts.
+- **`decimal` with a rule of the form**, when every digit counts. The rule runs
+  in the form only, so check the value on the server as well.
+
+```atscript
+@meta.label 'Price'
+@db.column.precision 10, 2
+@expect.min 0, 'Not below zero'
+price: number
+
+@meta.label 'Balance'
+@ui.form.validate '(v) => v == null || Number(v) >= 0 || "Not below zero"'
+balance: decimal
+```
+
 ### Layer 3: `@ui.form.validate`
 
 Custom JS expression evaluated against `(value, data, context)`. Return

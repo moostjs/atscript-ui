@@ -86,8 +86,10 @@ interface Address {
     city: string
 }
 
-@ui.form.label.singular 'Address'
-addresses: Address[]
+export interface Person {
+    @ui.form.label.singular 'Address'
+    addresses: Address[]
+}
 ```
 
 Each item renders as an `AsObject` (collapsible — see below).
@@ -109,7 +111,9 @@ points: [number, number][]
 interface CreditCard { type: 'card', number: string }
 interface BankTransfer { type: 'bank', iban: string }
 
-paymentMethods: (CreditCard | BankTransfer)[]
+export interface Customer {
+    paymentMethods: (CreditCard | BankTransfer)[]
+}
 ```
 
 `useAsArray` sets `isUnion = true` and exposes `unionVariants`. The default `AsArray` renders a per-item variant picker; calling `addItem(variantIndex)` adds the chosen variant.

@@ -159,11 +159,12 @@ Register `wfPlugin()` so `@wf.*` annotations resolve at compile time. Without it
 // atscript.config.ts
 import { defineConfig } from "@atscript/core";
 import ts from "@atscript/typescript";
+import uiPlugin from "@atscript/ui/plugin"; // `@ui.*` of the forms
 import wfPlugin from "@atscript/moost-wf/plugin";
 
 export default defineConfig({
   rootDir: "src",
-  plugins: [ts(), wfPlugin()],
+  plugins: [ts(), uiPlugin(), wfPlugin()],
   format: "dts",
 });
 ```

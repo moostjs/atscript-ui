@@ -51,9 +51,9 @@ So it discards every other sorter, those of a preset too. For more than one
 sorter there is the [config dialog](#the-config-dialog).
 
 The header cell only offers sort when `column.sortable === true`, which
-itself derives from `meta.fields[path].sortable` (the server flag from
-`@db.index.*` / `@db.column.sortable` / `@db.table.sortable`). For
-non-sortable columns the header exposes no sort control.
+itself derives from `meta.fields[path].sortable`. The server sets it for every
+plain column; with `@db.table.sortable 'manual'` only for those with
+`@db.column.sortable`. No index is needed. For non-sortable columns the header exposes no sort control.
 
 ### The config dialog
 

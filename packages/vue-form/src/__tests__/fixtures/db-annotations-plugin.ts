@@ -21,6 +21,11 @@ export function dbAnnotationsPlugin(): TAtscriptPlugin {
       return {
         annotations: {
           db: {
+            table: new AnnotationSpec({
+              description: "Database table of the type.",
+              nodeType: ["interface"],
+              argument: { name: "name", type: "string" },
+            }),
             // Fields the database fills on insert (`db-defaults.spec.ts`).
             default: {
               $self: new AnnotationSpec({

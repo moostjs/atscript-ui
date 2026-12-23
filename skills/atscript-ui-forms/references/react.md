@@ -59,7 +59,7 @@ export function ContactForm({ save }: { save: (contact: Contact) => void }) {
 | 3   | **`errors` is state** (`useState`): a new object shows its errors again. By path, `__form` for the banner.                                                                                                                                                                       |
 | 4   | **Read once:** `clientFactory`, `sections`, `trackChanges`. Without `trackChanges` nothing fails: `isDirty` stays `false`, `getPatch()` is `{}`.                                                                                                                                 |
 | 5   | **`onChange` of `<AsForm>` fires when a change is finished** (input left, row added or removed, variant switched), not per key. For each key: `useAsFormState((s) => s.data)`.                                                                                                   |
-| 6   | **`<AsForm>` renders the `<form>`.** Don't put it in one. Other attributes (`id`, `className`) go to it. `hideSubmit` + `form.submit()` for a button elsewhere.                                                                                                                  |
+| 6   | **`<AsForm>` renders the `<form>`.** Don't put it in one. Other attributes (`id`, `className`) go to it. A button elsewhere: `hideSubmit`, `<AsForm id="edit">` and `<button form="edit">`. With `type="button"` + `form.submit()` Enter in a field does nothing.                |
 | 7   | **Save while the user may type: `sent = form.getState().data` BEFORE the request, `form.rebase(sent)` after it.** Never `.then(form.rebase)` (passes the answer), never the data of `onSubmit` (normalized). `form.rebase()` alone only when nothing could be typed (`loading`). |
 | 8   | **`renderSubmit={() => null}` renders nothing**, unlike an empty slot in Vue; `hideSubmit` says it shorter.                                                                                                                                                                      |
 
@@ -68,6 +68,7 @@ export function ContactForm({ save }: { save: (contact: Contact) => void }) {
 ```atscript
 // ticket.as
 @meta.label 'Ticket'
+@db.table 'tickets'
 export interface Ticket {
     @meta.id
     @ui.form.hidden
@@ -83,7 +84,12 @@ export interface Ticket {
 ```
 
 ```tsx
-import { ClientError, VersionMismatchError, type Client } from "@atscript/db-client";
+import {
+  ClientError,
+  TransportError,
+  VersionMismatchError,
+  type Client,
+} from "@atscript/db-client";
 import {
   AsForm,
   createDefaultTypes,
@@ -114,9 +120,10 @@ export function EditTicket({ id, client }: { id: number; client: Client<typeof T
 
   useEffect(() => {
     let current = true;
-    void client.one({ id }).then((found) => {
-      if (current && found) setRow(found);
-    });
+    client.one(id).then(
+      (found) => current && (found ? setRow(found) : setErrors({ __form: "No such ticket" })),
+      (error) => current && show(error), // the form stays locked by `loading`
+    );
     return () => {
       current = false;
     };
@@ -131,25 +138,38 @@ export function EditTicket({ id, client }: { id: number; client: Client<typeof T
     try {
       await client.update({ id, ...patch } as never);
       form.rebase(sent); // what was typed meanwhile stays an edit
-      form.rebaseOnto({ value: await client.one({ id }) }); // the new version
+      form.rebaseOnto({ value: await client.one(id) }); // the new version
     } catch (error) {
-      if (error instanceof VersionMismatchError) {
-        // Fresh values below the user's edits; the next save carries the new version.
-        form.rebaseOnto({ value: await client.one({ id }) }, { conflict: "ours" });
-        setErrors({ __form: "Somebody else changed this ticket. Check and save again." });
-      } else if (error instanceof ClientError) {
-        const entries = error.errors.map((e) => [e.path || "__form", e.message]);
-        setErrors(entries.length ? Object.fromEntries(entries) : { __form: error.message });
-      } else throw error;
+      if (error instanceof VersionMismatchError) await takeIn().catch(show);
+      else show(error);
     } finally {
       saving.current = false;
     }
   }
 
+  /** Fresh values below the user's edits; the next save carries the new version. */
+  async function takeIn() {
+    form.rebaseOnto({ value: await client.one(id) }, { conflict: "ours" });
+    setErrors({ __form: "Somebody else changed this ticket. Check and save again." });
+  }
+
+  /** On the fields, else in the banner. Never rethrow: nobody would see it. */
+  function show(error: unknown) {
+    const entries = error instanceof ClientError ? error.errors : [];
+    const message =
+      error instanceof TransportError ? "No answer. Try again." : (error as Error).message;
+    setErrors(
+      entries.length
+        ? Object.fromEntries(entries.map((e) => [e.path || "__form", e.message]))
+        : { __form: message },
+    );
+  }
+
   return (
     <>
-      <AsForm form={form} types={types} hideSubmit />
-      <button type="button" disabled={!isDirty} onClick={() => form.submit()}>
+      <AsForm id="ticket" form={form} types={types} hideSubmit />
+      {/* `form`: the submit button of that form, so Enter in a field saves too. */}
+      <button form="ticket" disabled={!isDirty}>
         Save
       </button>
       <button type="button" disabled={!isDirty} onClick={() => form.revert()}>
@@ -160,7 +180,7 @@ export function EditTicket({ id, client }: { id: number; client: Client<typeof T
 }
 ```
 
-A type served by `/meta`: `createFormDef(deserializeServedType(meta.type), { mode: "edit", versionColumn: meta.versionColumn, metaFields: meta.fields })` (`@atscript/ui`) once per load, kept in state with `{ value: row }`.
+A type served by `/meta`: `createFormDef(deserializeServedType(meta.type), { mode: "edit", metaFields: meta.fields })` (`@atscript/ui`) once per load, kept in state with `{ value: row }`.
 
 ## A field component
 
@@ -188,17 +208,17 @@ export function SlugInput(props: TAsComponentProps<string>) {
 }
 ```
 
-| #   | Rule                                                                                                                                                                                                                                                              |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C1  | `<AsFieldShell {...props}>` brings label, hint, error, remove and unset buttons. Without it put `className` AND `style` on your root, else the field loses its place in the grid.                                                                                 |
-| C2  | Write new objects and arrays: `onChange([...tags, tag])`. `value` is a copy; changing it in place does nothing.                                                                                                                                                   |
-| C3  | Emptied by the user → `onChange(props.emptiedValue)`, not `""` or `null` of your own.                                                                                                                                                                             |
-| C4  | `onBlur()` once, when the focus leaves the whole control: `<div {...useAsGroupUse(onBlur).groupProps}>` around several buttons. Without it the form never hears of a finished change (`onChange`, validation "on-blur").                                          |
-| C5  | Numbers, amounts, dates: `useAsNumberInput(props).inputProps`, `useAsDecimal(props)`, `useAsDate({ ...props, kind: "date" }).inputProps`. Not `type="number"` with `Number(…)`: decimals are strings.                                                             |
-| C6  | Read-only text: `useTracked(props.displayText)`, only where it shows (it may ask the server).                                                                                                                                                                     |
-| C7  | A component for an object, array, tuple or union gets no `value` updates it needs: set `MyTabs.readsValue = false` and render the children with `<AsIterator>` / `<AsField>`. Read `field` while rendering, never keep it in state: it changes with the language. |
-| C8  | A value outside of the type (captcha, terms): `useAsCustomField({ path, value, onChange, rules, resetValue })` in a component inside the form → `{ error, onBlur }`. It is not in the data of `onSubmit`.                                                         |
-| C9  | `className` of `@ui.form.classes` and `style` arrive ready. For annotations you read yourself: `classOf(value)`, `styleOf(value)`, `cx(…)`.                                                                                                                       |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | `<AsFieldShell {...props}>` brings label, hint, error, remove and unset buttons. Without it put `className` AND `style` on your root, else the field loses its place in the grid.                                                                                                                                                                                               |
+| C2  | Write new objects and arrays: `onChange([...tags, tag])`. `value` is a copy; changing it in place does nothing.                                                                                                                                                                                                                                                                 |
+| C3  | Emptied by the user → `onChange(props.emptiedValue)`, not `""` or `null` of your own.                                                                                                                                                                                                                                                                                           |
+| C4  | `onBlur()` once, when the focus leaves the whole control: `<div {...useAsGroupUse(onBlur).groupProps}>` around several buttons. Without it the form never hears of a finished change (`onChange`, validation "on-blur").                                                                                                                                                        |
+| C5  | Numbers, amounts, dates: `useAsNumberInput(props).inputProps`, `useAsDecimal(props)`, `useAsDate({ ...props, kind: "date" }).inputProps`. Not `type="number"` with `Number(…)`: decimals are strings, so `@expect.min` / `.max` do not compile on them. Which `.as` type gives which field and what each hook writes back: [forms.md](forms.md#atscript-primitive--field-type). |
+| C6  | Read-only text: `useTracked(props.displayText)`, only where it shows (it may ask the server).                                                                                                                                                                                                                                                                                   |
+| C7  | A component for an object, array, tuple or union gets no `value` updates it needs: set `MyTabs.readsValue = false` and render the children with `<AsIterator>` / `<AsField>`. Read `field` while rendering, never keep it in state: it changes with the language.                                                                                                               |
+| C8  | A value outside of the type (captcha, terms): `useAsCustomField({ path, value, onChange, rules, resetValue })` in a component inside the form → `{ error, onBlur }`. It is not in the data of `onSubmit`.                                                                                                                                                                       |
+| C9  | `className` of `@ui.form.classes` and `style` arrive ready. For annotations you read yourself: `classOf(value)`, `styleOf(value)`, `cx(…)`.                                                                                                                                                                                                                                     |
 
 ## Aooth fields
 
@@ -206,4 +226,4 @@ export function SlugInput(props: TAsComponentProps<string>) {
 
 ## See also
 
-https://ui.atscript.dev/api/react-form, https://ui.atscript.dev/forms/custom-components-react.
+A server to copy: https://ui.atscript.dev/guide/server. Docs: https://ui.atscript.dev/api/react-form, https://ui.atscript.dev/forms/custom-components-react.

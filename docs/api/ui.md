@@ -33,14 +33,15 @@ Framework-agnostic core for type-driven UIs. Reads compiled Atscript metadata, b
 `@atscript/ui/plugin` exposes the build-time plugin that registers every static `@ui.*` annotation key. Wire it in `atscript.config.ts`:
 
 ```typescript
+import ts from "@atscript/typescript";
 import uiPlugin from "@atscript/ui/plugin";
 
 export default {
-  plugins: [uiPlugin()],
+  plugins: [ts(), uiPlugin()],
 };
 ```
 
-For dynamic `@ui.fn.*` and `@ui.form.validate`, also register [`@atscript/ui-fns/plugin`](/api/ui-fns).
+`ts()` writes the code and the types: without it `asc` writes no file, and says nothing about it. For dynamic `@ui.form.fn.*` and `@ui.form.validate`, also register [`@atscript/ui-fns/plugin`](/api/ui-fns).
 
 ## Form types
 
@@ -95,7 +96,7 @@ interface FormFieldDef<V = unknown> {
   component?: string;
   phantom: boolean;
   name: string;
-  /** True when no `ui.fn.*` keys exist on the prop — perf flag. */
+  /** True when no `ui.form.fn.*` keys exist on the prop — perf flag. */
   allStatic: boolean;
   /** `@ui.form.pushDown` — render below the submit button instead of in the main grid. */
   pushDown: boolean;
@@ -311,7 +312,6 @@ A form built without `mode` is a create form, so a workflow or action input form
 // An edit form
 formDef.value = createFormDef(deserializeServedType(meta.type), {
   mode: "edit",
-  versionColumn: meta.versionColumn,
   metaFields: meta.fields,
 });
 ```
@@ -592,7 +592,7 @@ interface RelationInfo {
 }
 ```
 
-**`versionColumn?: string`** — logical field name of the server-managed row version field on OCC-protected tables (declared with `@db.column.version` in your `.as` schema). A `@db.column 'row_version'` rename changes only the storage column; `/meta` reports the field name you read and write. Absent on tables that don't opt into OCC. Consumer code should pass this through to `createFormDef` so the version field doesn't render as an editable input, while still riding in the form data for the server's `$cas` round-trip. See the [Edit forms with optimistic concurrency](/tables/edit-form-occ) pattern guide for the full flow.
+**`versionColumn?: string`** — logical field name of the server-managed row version field on OCC-protected tables (declared with `@db.column.version` in your `.as` schema). A `@db.column 'row_version'` rename changes only the storage column; `/meta` reports the field name you read and write. Absent on tables that don't opt into OCC. A form of the served type has no input for this field, and still has its value in the data for the server's `$cas` round-trip. See the [Edit forms with optimistic concurrency](/tables/edit-form-occ) pattern guide for the full flow.
 
 ### `TableActionsModel`
 

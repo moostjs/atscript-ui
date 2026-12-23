@@ -6,6 +6,7 @@
 /// One row of a support desk. `version` is the optimistic-concurrency column:
 /// it is never written as a normal field, only round-tripped through `$cas`.
 @meta.label 'Service Ticket'
+@db.table 'tickets'
 @ui.form.submit.text 'Save'
 export interface ServiceTicket {
     @meta.id
@@ -16,15 +17,14 @@ export interface ServiceTicket {
     @meta.required 'Subject is required'
     subject: string
 
-    /// Rendered by the custom `priority` control registered in `types`.
+    /// Rendered by the control registered as `priority` in `components`.
     @meta.label 'Priority'
-    @ui.type 'priority'
+    @ui.form.component 'priority'
     priority: 'low' | 'normal' | 'high'
 
     @meta.label 'Notes'
     notes?: string
 
     @db.column.version
-    @ui.form.hidden
     version: number
 }

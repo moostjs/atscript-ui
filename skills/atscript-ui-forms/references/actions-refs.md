@@ -452,11 +452,7 @@ import { Client } from "@atscript/db-client";
 const clientFactory: ClientFactory = (url, options) =>
   new Client(url, {
     ...options, // library-requested metaKey / metaStore, locale
-    fetch: (input, init) =>
-      fetch(input, {
-        ...init,
-        headers: { ...init?.headers, Authorization: `Bearer ${token.value}` },
-      }),
+    headers: () => ({ Authorization: `Bearer ${token.value}` }), // read before each request
   });
 </script>
 
@@ -469,7 +465,7 @@ Resolution chain:
 
 1. Nearest-ancestor `:client-factory` prop (per-form override).
 2. App-wide default set via `setDefaultClientFactory()` from `@atscript/ui`.
-3. Built-in `(url) => new Client(url)`.
+3. Built-in `(url, options) => new Client(url, options)`.
 
 Apply once globally if every form needs the same auth wiring:
 
@@ -478,7 +474,16 @@ Apply once globally if every form needs the same auth wiring:
 import { setDefaultClientFactory } from "@atscript/vue-form";
 import { Client } from "@atscript/db-client";
 
-setDefaultClientFactory((url, options) => new Client(url, { ...options, fetch: authedFetch }));
+setDefaultClientFactory(
+  (url, options) =>
+    new Client(url, { ...options, headers: () => ({ Authorization: `Bearer ${token()}` }) }),
+);
+```
+
+A `fetch` of your own hands on its second argument (method, body, headers); without it a save or a delete goes out as a plain `GET`:
+
+```typescript
+fetch: (input, init) => fetch(input, { ...init, credentials: "include" }),
 ```
 
 Same startup slot for the app-wide optional-field mode: `setDefaultOptionalMode("technical")` (from `@atscript/vue-form` / `@atscript/ui`) switches every form to the "Not set" tri-state — rules in [forms.md](forms.md#optional-fields).

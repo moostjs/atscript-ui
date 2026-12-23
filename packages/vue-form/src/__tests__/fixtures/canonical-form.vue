@@ -6,13 +6,14 @@
   Covers, in one component:
     - a compiled `.as` import → `createAsFormDef(type)` → `{ def, formData }`,
       where `formData` is the WRAPPED container `{ value: domainData }`,
-    - `createDefaultTypes()` plus ONE custom control registered by `@ui.type`,
+    - `createDefaultTypes()` plus ONE control of our own, by `@ui.form.component`,
     - change tracking → `getPatch()` (PATCH body) with the `$cas`
       optimistic-concurrency sibling, and "unchanged ⇒ no request at all",
     - fetch-then-fill: the row is assigned into the wrapped container after the
       form has mounted, and the clean swap re-baselines the tracker,
     - `VersionMismatchError` → reload + `rebaseOnto()` (keep local edits),
-    - a server 400 validation envelope mapped onto fields via `:errors`.
+    - a server 400 validation envelope mapped onto fields via `:errors`,
+    - a save without an answer (offline) in the form's banner.
 
   Only the imports differ from the documented version: inside the repo they
   point at the sources instead of `@atscript/vue-form`.
@@ -20,7 +21,12 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { deepClone } from "@atscript/ui";
-import { ClientError, VersionMismatchError, type Client } from "@atscript/db-client";
+import {
+  ClientError,
+  TransportError,
+  VersionMismatchError,
+  type Client,
+} from "@atscript/db-client";
 import AsForm from "../../components/as-form.vue";
 import type { AsFormExposed } from "../../components/types";
 import { createAsFormDef } from "@atscript/ui-core/form";
@@ -35,9 +41,10 @@ const props = defineProps<{
   client: Client<typeof ServiceTicket>;
 }>();
 
-// One custom control, registered under the key `@ui.type 'priority'` names.
-// Everything else keeps its default renderer.
-const types = { ...createDefaultTypes(), priority: TicketPriority };
+// The default control of each field type, and one of our own: the one
+// `@ui.form.component 'priority'` names.
+const types = createDefaultTypes();
+const components = { priority: TicketPriority };
 
 // `def` describes WHAT to render; `formData` is the wrapped container
 // `{ value: domainData }` with every `@meta.default` already applied.
@@ -54,8 +61,9 @@ const notice = ref("");
 
 async function load(): Promise<void> {
   loading.value = true;
+  notice.value = "";
   try {
-    const row = await props.client.one({ id: props.id });
+    const row = await props.client.one(props.id);
     // Fill the SAME container, whenever you like — before or after the form
     // mounts. Replacing `.value` on a CLEAN form re-baselines the change
     // tracker onto the loaded row (since 0.1.134), so the form is not born
@@ -63,8 +71,11 @@ async function load(): Promise<void> {
     // DIRTY form keeps the old baseline; that one needs an explicit
     // `rebase()` / `rebaseOnto()`.
     if (row) formData.value = row;
-  } finally {
-    loading.value = false;
+    else notice.value = "There is no such ticket";
+    loading.value = !row;
+  } catch {
+    // The form stays locked: without the row there is nothing to edit.
+    notice.value = "The ticket could not be loaded";
   }
 }
 watch(() => props.id, load, { immediate: true });
@@ -101,11 +112,12 @@ async function onSubmit(): Promise<void> {
     // The write returns no new version, so re-read the row and fold it in: the
     // next patch then carries the new `$cas`. Without it, the next save would be
     // a 409.
-    const fresh = await props.client.one({ id: props.id });
+    const fresh = await props.client.one(props.id);
     if (fresh) form.rebaseOnto({ value: fresh });
     notice.value = "Saved";
   } catch (e) {
-    await onSubmitFailed(e);
+    // Reading the row again can fail too.
+    await onSubmitFailed(e).catch(showError);
   } finally {
     saving = false;
   }
@@ -117,37 +129,45 @@ async function onSubmitFailed(e: unknown): Promise<void> {
   // nothing they typed is lost and the new baseline carries the new version
   // (the next `getPatch()` lifts `$cas` against it).
   if (e instanceof VersionMismatchError) {
-    const fresh = await props.client.one({ id: props.id });
+    const fresh = await props.client.one(props.id);
     const { conflicts } = asForm.value!.rebaseOnto({ value: fresh }, { conflict: "ours" });
     notice.value = conflicts.length
       ? `Row changed on the server — kept your edits to: ${conflicts.join(", ")}`
       : "Row changed on the server — your edits were merged in";
     return;
   }
-  // 400 validation envelope: `{ message, statusCode, errors: [{ path, message }] }`.
-  // Map it onto the fields; an entry without a path becomes the form banner.
+  showError(e);
+}
+
+function showError(e: unknown): void {
+  // 400: `{ message, statusCode, errors: [{ path, message }] }`. Onto the
+  // fields; an entry without a path becomes the form banner.
+  const mapped: Record<string, string> = {};
   if (e instanceof ClientError) {
-    const mapped: Record<string, string> = {};
     for (const err of e.errors) mapped[err.path || "__form"] = err.message;
-    if (Object.keys(mapped).length === 0) mapped.__form = e.message;
-    serverErrors.value = mapped;
-    return;
   }
-  throw e;
+  // Everything else in the banner, also when nobody answered: the user has to
+  // know that the ticket is not saved.
+  if (Object.keys(mapped).length === 0) {
+    mapped.__form =
+      e instanceof TransportError ? "No answer from the server. Try again." : (e as Error).message;
+  }
+  serverErrors.value = mapped;
 }
 </script>
 
 <template>
   <div class="ticket-editor">
-    <p v-if="loading" class="ticket-loading">Loading…</p>
     <p v-if="notice" class="ticket-notice">{{ notice }}</p>
-    <!-- No `v-if` gate: the form may mount before the row lands. -->
+    <!-- No `v-if` gate: the form may mount before the row lands, and `loading` locks it. -->
     <AsForm
       ref="asForm"
       :def="def"
       :form-data="formData"
       :types="types"
+      :components="components"
       :errors="serverErrors"
+      :loading="loading"
       track-changes
       @submit="onSubmit"
     />

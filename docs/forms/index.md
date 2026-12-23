@@ -147,6 +147,11 @@ one field with a widget of its own: [Customization](/forms/customization).
   components for consent collection, password rules, QR-code enrolment,
   one-shot copy values and SSO/social-login provider picking.
 
+::: tip A server to try it with
+Forms that load and save a row need one. [A server for tables and forms](/guide/server) is a
+complete small one: type, database, controller, start.
+:::
+
 ::: tip Related ecosystem docs
 The `.as` language, `asc` CLI, `@meta.*`, `@expect.*` and validators
 live in the [atscript core docs](https://atscript.dev). The `@db.*`

@@ -28,7 +28,7 @@ One-line route phrases:
 
 ```
 @atscript/ui                    framework-agnostic — FormDef, TableDef, annotation keys, FieldResolver, validators, value-help
-  ├─ @atscript/ui-fns           framework-agnostic — opt-in plugin for @ui.fn.* / @ui.form.validate (new Function)
+  ├─ @atscript/ui-fns           framework-agnostic — opt-in plugin for @ui.form.fn.* / @ui.form.validate (new Function)
   ├─ @atscript/ui-table         framework-agnostic — filter model, filter→Uniquery, presets, table state contracts
   ├─ @atscript/ui-core          internal — reactive state and behaviour the vue-* and react-* packages share (installed with them; never import it)
   ├─ @atscript/ui-styles        both — UnoCSS shortcuts (`as-*`), presets, icon loader; AsResolver() for Vue templates
@@ -65,7 +65,7 @@ One-line route phrases:
 | **FormUnionVariant**                   | One branch of a union — `{ label, type, def?, itemField?, designType? }`.                                                                                                                                                                                                                       |
 | **TableDef**                           | `{ type, columns, flatMap, primaryKeys, preferredId, versionColumn?, crud, canRemove, actions, searchable, ... }` — built from a moost-db `/meta` response via `createTableDef(meta)`. `versionColumn` is present on OCC-protected tables (`@db.column.version`) and is skipped from `columns`. |
 | **ColumnDef**                          | Single column descriptor — path, label, type, sortable, filterable, visible, width, valueHelpInfo, currencyCode/Ref, unitCode/Ref, precisionScale, fixed.                                                                                                                                       |
-| **FieldResolver**                      | Pluggable interface `{ resolveFieldProp, resolveFormProp, hasComputedAnnotations }`. `StaticFieldResolver` reads static metadata only; `DynamicFieldResolver` (from `@atscript/ui-fns`) compiles `@ui.fn.*` via `new Function`.                                                                 |
+| **FieldResolver**                      | Pluggable interface `{ resolveFieldProp, resolveFormProp, hasComputedAnnotations }`. `StaticFieldResolver` reads static metadata only; `DynamicFieldResolver` (from `@atscript/ui-fns`) compiles `@ui.form.fn.*` via `new Function`.                                                            |
 | **FilterCondition**                    | `{ type: FilterConditionType, value: (string \| number \| boolean)[] }` — one filter clause; 13 types: eq, ne, gt, gte, lt, lte, contains, starts, ends, bw, null, notNull, regex.                                                                                                              |
 | **FieldFilters**                       | `Record<path, FilterCondition[]>` — applied filter conditions keyed by field path.                                                                                                                                                                                                              |
 | **PresetSnapshot**                     | In-memory `{ columns?, filters?, filterOps?, sorters?, itemsPerPage? }` — per-aspect opt-in container for table preset persistence. Wire form is `PresetSnapshotWire`.                                                                                                                          |

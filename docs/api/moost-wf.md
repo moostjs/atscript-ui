@@ -19,10 +19,12 @@ Server-side workflow runtime that pairs with [`@atscript/vue-wf`](/api/vue-wf). 
 Registers the workflow-specific annotation keys at build time.
 
 ```typescript
+import ts from "@atscript/typescript";
+import uiPlugin from "@atscript/ui/plugin";
 import wfPlugin from "@atscript/moost-wf/plugin";
 
 export default {
-  plugins: [wfPlugin()],
+  plugins: [ts(), uiPlugin(), wfPlugin()],
 };
 ```
 

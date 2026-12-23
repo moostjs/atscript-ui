@@ -735,7 +735,9 @@ import { Client } from "@atscript/db-client";
 import { setDefaultClientFactory } from "@atscript/vue-table";
 import { router } from "./router";
 
-setDefaultClientFactory((url) => new Client(url, { navigate: (to) => router.push(to) }));
+setDefaultClientFactory(
+  (url, options) => new Client(url, { ...options, navigate: (to) => router.push(to) }),
+);
 ```
 
 ```vue
@@ -764,7 +766,9 @@ import { Client } from "@atscript/db-client";
 import { setDefaultClientFactory } from "@atscript/react-table";
 import { router } from "./router";
 
-setDefaultClientFactory((url) => new Client(url, { navigate: (to) => void router.navigate(to) }));
+setDefaultClientFactory(
+  (url, options) => new Client(url, { ...options, navigate: (to) => void router.navigate(to) }),
+);
 ```
 
 ```tsx
