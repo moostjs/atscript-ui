@@ -62,6 +62,12 @@ catalog:
   vue-tsc: ~3.2.9
   vunor: ^0.6.0
 
+catalogs:
+  # The `vue` the React packages bring along for their state. With 3.4 the types of react-table do
+  # not compile, 3.3 renders for nothing, and 3.5.0 to 3.5.5 throw in a server render of Vue.
+  react:
+    vue: ^3.5.6
+
 catalogMode: prefer
 
 overrides:

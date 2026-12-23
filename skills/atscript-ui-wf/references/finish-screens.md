@@ -190,8 +190,9 @@ defineEmits<{
 }>();
 ```
 
-- `navigate` prop — receives targets of the page's OWN origin only, as the
-  server sent them. Another origin (SSO), `mailto:`, `myapp://` →
+- `navigate` prop — receives targets of the page's OWN origin only: a path as the
+  server sent it, of a full address (`https://app.example/home?x=1`) its path
+  (`/home?x=1`). Another origin (SSO), `mailto:`, `myapp://` →
   `window.location.assign`, without a call; `javascript:` is refused. Wire to
   your router, no check of the origin needed:
   ```ts
@@ -200,8 +201,8 @@ defineEmits<{
   Matches the `navigate` option on `@atscript/db-client`'s `Client` so one
   handler covers both workflow redirects and DB `processor: 'navigate'`
   actions. Omitted, throwing or rejecting → `window.location.assign(url)`
-  (a failure is logged). Send PATHS (`/home`) from the server for pages of the
-  app: a router adds its own base.
+  (a failure is logged). A router with a base (`base`, `basename`, `basePath`)
+  adds it to every path: send that app paths WITHOUT the base.
 - `@dismiss` — fires on `action.type === 'dismiss'`. Use to close modals or
   reset state — `AsWfFinish` does not navigate.
 - `@action` — fires on every action (redirect / reload / dismiss). Analytics

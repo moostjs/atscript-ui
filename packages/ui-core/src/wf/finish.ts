@@ -4,7 +4,7 @@ import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../
 export interface WfFinishOptions {
   payload: () => WfFinished | null;
   /**
-   * The app's router: gets the targets of the app's own origin, as the server sent them. Without
+   * The app's router: gets the targets of the app's own origin, of a full address the path. Without
    * one, for a target elsewhere, and when it fails, the browser loads the address.
    */
   navigate: () => ((url: string) => void | Promise<void>) | undefined;
@@ -36,19 +36,22 @@ export interface WfFinish extends Unit {
   onKeydown: (ev: KeyboardEvent) => void;
 }
 
-/** Where a target leads from the page at `href`; `undefined`: only a router may know. */
-function placeOf(
-  target: string,
-  href: string | undefined,
-): "app" | "elsewhere" | "script" | undefined {
+/** A target with a host of its own: `https://…`, `//…`. */
+const FULL_ADDRESS = /^\s*(https?:)?[\\/]{2}/i;
+
+/** Where a target leads from the page at `href`: `path` for the router, or the browser loads it. */
+function routeOf(target: string, href: string | undefined): { path?: string; isScript?: boolean } {
   try {
     const url = new URL(target, href);
-    if (url.protocol === "javascript:") return "script";
+    if (url.protocol === "javascript:") return { isScript: true };
     const here = href === undefined ? undefined : new URL(href);
     // Not `origin`: a page in an app's shell (`capacitor:`, `file:`) has none.
-    return url.protocol === here?.protocol && url.host === here.host ? "app" : "elsewhere";
+    if (url.protocol !== here?.protocol || url.host !== here.host) return {};
+    if (!FULL_ADDRESS.test(target)) return { path: target };
+    // A path that starts with `//` is the address of another host.
+    return url.pathname.startsWith("//") ? {} : { path: url.pathname + url.search + url.hash };
   } catch {
-    return undefined;
+    return { path: target };
   }
 }
 
@@ -56,17 +59,17 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
   // ── Action execution ───────────────────────────────────────
   async function dispatchRedirect(url: string): Promise<void> {
     const loc = (globalThis as { location?: Partial<Location> }).location;
-    const place = placeOf(url, loc?.href);
-    if (place === "script") {
+    const { path, isScript } = routeOf(url, loc?.href);
+    if (isScript) {
       console.error(
         `[AsWfFinish] Refused to redirect to "${url}": it is a script, not an address.`,
       );
       return;
     }
-    const navigate = place === "elsewhere" ? undefined : opts.navigate();
-    if (navigate) {
+    const navigate = opts.navigate();
+    if (navigate && path !== undefined) {
       try {
-        await navigate(url);
+        await navigate(path);
         return;
       } catch (error) {
         // The run is over and its form gone: without a page to go to, the user would be stuck.

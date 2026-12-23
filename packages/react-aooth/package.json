@@ -104,7 +104,7 @@
   "dependencies": {
     "@atscript/ui": "workspace:^",
     "@atscript/ui-core": "workspace:^",
-    "vue": "catalog:"
+    "vue": "catalog:react"
   },
   "devDependencies": {
     "@atscript/core": "catalog:",

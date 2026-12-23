@@ -312,7 +312,7 @@
     "@atscript/ui-table": "workspace:^",
     "@uniqu/core": "catalog:",
     "radix-ui": "catalog:",
-    "vue": "catalog:"
+    "vue": "catalog:react"
   },
   "devDependencies": {
     "@atscript/core": "catalog:",

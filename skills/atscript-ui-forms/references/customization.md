@@ -356,6 +356,8 @@ defineEmits<TAsComponentEmits<number>>();
 </template>
 ```
 
+Password / one-time code in your own input: `v-model="props.model.value"`, never `:value` (Vue copies `:value` into the HTML; a server render writes `v-model` there too). Better the built-in `AsInput`: it leaves them out in both cases, by `type` `password` or `@ui.form.autocomplete` `one-time-code` / `current-password` / `new-password`.
+
 Notes:
 
 - Mutate `model.value`, not `props.model` (the wrapper is stable, the inner value is reactive).
