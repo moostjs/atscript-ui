@@ -121,8 +121,8 @@ control (a checkbox or radio counts).
 
 A root that freezes itself while busy — `inert` on its `<form>`, or a
 submit button disabled by `form.submitDisabled` — loses keyboard focus the
-same way. Pass the busy flag to `useAsForm` as `loading` (it disables the
-submit), bind `inert` and a template ref on the `<form>`, and call
+same way. Pass the busy flag to `useAsForm` as `loading` (nothing
+submits the form then), bind `inert` and a template ref on the `<form>`, and call
 `useAsBusyFocus` with both to get [`<AsForm>`'s `loading` rule](/forms/customization#hide-props).
 The additions to the root above:
 

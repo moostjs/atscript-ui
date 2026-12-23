@@ -431,9 +431,10 @@ Three booleans on `<AsForm>` control the default chrome:
   the submit affordance). A submit button of yours outside the form
   [names the form](/forms/actions#customising-the-submit-button), so that Enter
   in a field still submits.
-- **`loading`** — freeze the form: the body becomes `inert` and a loading
-  overlay paints over the whole form area. `<AsWfForm>` wires this to its
-  server round-trip. `inert` takes keyboard focus away from the element that
+- **`loading`** — freeze the form: the body becomes `inert`, a loading
+  overlay paints over the whole form area, and nothing submits the form: no
+  button outside it (`<button form="…">`), no `submit()`. `<AsWfForm>` wires
+  this to its server round-trip. `inert` takes keyboard focus away from the element that
   had it; when `loading` turns off and focus is free, it goes back to that
   element, or — when the element is gone or refuses focus — to the first field
   control the user can edit, an invalid one (`aria-invalid="true"`) first

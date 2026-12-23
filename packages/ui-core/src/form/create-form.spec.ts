@@ -188,6 +188,33 @@ describe("createForm", () => {
     expect(name.error.value).toBeUndefined();
   });
 
+  // WHY: a button outside the form (`<button form="…">`) submitted it again while the first save
+  // ran, and the record was created twice.
+  it("does not submit while it is loading, and leaves what it shows alone", async () => {
+    const submit = vi.fn();
+    const error = vi.fn();
+    const loading = ref(false);
+    const { form, data } = orderForm(
+      { loading: () => loading.value, emits: { submit: () => submit(), error } },
+      { ...loaded(), name: "" },
+    );
+    form.start();
+    expect(form.onSubmit().ok).toBe(false);
+    const shown = { ...form.internalErrors.value };
+    expect(Object.keys(shown)).toEqual(["name"]);
+
+    data.value.name = "Ada";
+    loading.value = true;
+    expect(form.onSubmit()).toEqual({ ok: false, errors: [] });
+    expect(submit).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledOnce();
+    expect(form.internalErrors.value).toEqual(shown);
+
+    loading.value = false;
+    expect(form.onSubmit().ok).toBe(true);
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
   it("creating it writes nothing; the start prepares loaded data once, and that is no edit", () => {
     const { data, form } = orderForm({ trackChanges: () => true }, loaded());
     expect(data.value).toEqual(loaded());
