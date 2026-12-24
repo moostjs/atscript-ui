@@ -187,8 +187,9 @@ export default {
 Each plugin teaches the compiler about its annotation namespace (`@ui.*`, `@db.*`, `@wf.*`, `@ui.form.fn.*` and `@ui.table.fn.*`). Skip a plugin and the compiler will reject those annotations as unknown. Keep `ts()` in the list: without it `asc` writes no file, and says nothing about it. The full atscript-config reference is at [atscript.dev/packages/typescript](https://atscript.dev/packages/typescript).
 
 The bundler compiles the files as it serves and builds. For the types, run `npx asc`: it writes a `.as.d.ts`
-next to each `.as` file. The generated files point at their `.as` file, which TypeScript refuses to open (`TS6054`). Keep
-`"skipLibCheck": true` in the `tsconfig.json`, as the Vite templates have it: then it does not look.
+next to each `.as` file. Keep `"skipLibCheck": true` in the
+`tsconfig.json`, as the Vite templates have it: the types of `@atscript/db`, which come with
+`@atscript/db-client`, use some of Node.js, which the project of a browser app does not have.
 
 ## Dynamic resolver (opt-in)
 

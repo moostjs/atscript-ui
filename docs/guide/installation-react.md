@@ -91,8 +91,9 @@ The dynamic annotations need a call at the start of the app too:
 
 Vite compiles the files as it serves and builds. For the types, run `npx asc`: it writes a `.as.d.ts` next
 to each `.as` file, which is where TypeScript finds the type of `import { Contact } from "./contact.as"`.
-Run it again when a type changes, and before `tsc` in CI. The generated files point at their `.as` file, which TypeScript refuses to open (`TS6054`). Keep
-`"skipLibCheck": true` in the `tsconfig.json`, as the Vite templates have it: then it does not look.
+Run it again when a type changes, and before `tsc` in CI. Keep `"skipLibCheck": true` in the
+`tsconfig.json`, as the Vite templates have it: the types of `@atscript/db`, which come with
+`@atscript/db-client`, use some of Node.js, which the project of a browser app does not have.
 
 ## UnoCSS
 

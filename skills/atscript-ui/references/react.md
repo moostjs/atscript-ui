@@ -53,7 +53,7 @@ installDynamicResolver();
 createRoot(document.getElementById("root")!).render(<App />);
 ```
 
-Without UnoCSS drop `uno.config.ts` and its plugin; keep the reset. Types: `npx asc -f dts` writes the `.as.d.ts` files; run it after a type changed and before `tsc`; `tsconfig.json` needs `"skipLibCheck": true` (else `TS6054` in each of them).
+Without UnoCSS drop `uno.config.ts` and its plugin; keep the reset. Types: `npx asc -f dts` writes the `.as.d.ts` files; run it after a type changed and before `tsc`; `tsconfig.json` needs `"skipLibCheck": true` (else the types of `@atscript/db` ask for those of Node.js).
 
 ## Next.js (app router)
 

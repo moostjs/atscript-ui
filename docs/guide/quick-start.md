@@ -358,8 +358,9 @@ When you change a `.as` file at dev time, `unplugin-atscript` regenerates the ru
 npx asc
 ```
 
-You only need to run this when types change. The vite plugin handles the rest. The generated files point at their `.as` file, which TypeScript refuses to open (`TS6054`). Keep
-`"skipLibCheck": true` in the `tsconfig.json`, as the Vite templates have it: then it does not look.
+You only need to run this when types change. The vite plugin handles the rest. Keep `"skipLibCheck": true` in the
+`tsconfig.json`, as the Vite templates have it: the types of `@atscript/db`, which come with
+`@atscript/db-client`, use some of Node.js, which the project of a browser app does not have.
 
 ## 8. Your first table
 

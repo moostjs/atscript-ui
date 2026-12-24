@@ -48,7 +48,7 @@ export default defineConfig({
 });
 ```
 
-`npx asc -f dts` writes a `.as.d.ts` next to each `.as` file. The app's `tsconfig.json` needs `"skipLibCheck": true`, else each of them fails with `TS6054` (they reference the `.as` file). A complete server for a table and a form — type, SQLite, schema sync, controller, start: https://ui.atscript.dev/guide/server.
+`npx asc -f dts` writes a `.as.d.ts` next to each `.as` file. The app's `tsconfig.json` needs `"skipLibCheck": true`: the types of `@atscript/db` (they come with `@atscript/db-client`) use `Buffer` of Node.js and `AsyncDisposable`, which a browser project does not have. A complete server for a table and a form — type, SQLite, schema sync, controller, start: https://ui.atscript.dev/guide/server.
 
 `dbPlugin({ manifest: "src/models.gen.ts" })` additionally emits a generated model manifest module (exports `atscriptModels`, `dbTables`, `dbViews`, `modelsBySpace`) on every atscript build — feed `atscriptModels` to `buildModelRoutes` from `@atscript/ui` to derive router/nav entries from models. See [annotations.md](annotations.md#uinav-model-level-navigation).
 
