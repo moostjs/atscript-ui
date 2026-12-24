@@ -1,6 +1,6 @@
 {
   "name": "@atscript/react-table",
-  "version": "0.1.241",
+  "version": "0.1.242",
   "description": "Type-driven table components for Atscript with React 19",
   "keywords": [
     "atscript",
