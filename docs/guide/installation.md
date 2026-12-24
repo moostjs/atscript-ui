@@ -41,11 +41,11 @@ The packages peer on the ecosystem release they were built against. The current 
 
 | Peer                                                                                                           | Range                |
 | -------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                                             | `^0.2.51`            |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                                                    | `^0.1.239`           |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                                             | `^0.2.54`            |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                                                    | `^0.1.244`           |
 | `@uniqu/core` (`@atscript/ui-table`, `@atscript/ui-core`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.6.1`             |
-| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                                          | `^0.7.26`            |
-| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                                              | `^0.8.16`            |
+| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                                          | `^0.7.27`            |
+| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                                              | `^0.8.17`            |
 | `vunor` (`@atscript/ui-styles`)                                                                                | `^0.5.7 \|\| ^0.6.0` |
 
 The packages whose classes and types pass between your app and atscript-ui
