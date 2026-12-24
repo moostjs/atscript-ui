@@ -2,7 +2,7 @@ import { Fragment, type MouseEvent, type ReactNode } from "react";
 import { DropdownMenu } from "radix-ui";
 import type { TTableActionInfo } from "@atscript/ui-table";
 import { cx } from "../../class-names";
-import { useAsActionItem } from "../../hooks";
+import { useAsActionItem, type AsActionTriggers } from "../../hooks";
 
 /** The names of a menu with actions: each surface has its own. */
 export interface ActionClasses {
@@ -19,7 +19,7 @@ export interface ActionItemsProps {
   /** Marked as the default one. */
   defaultAction?: TTableActionInfo;
   classes: ActionClasses;
-  hrefFor: (action: TTableActionInfo) => string | undefined;
+  menuItems: AsActionTriggers["menuItems"];
   onSelect: (action: TTableActionInfo, event?: MouseEvent) => void;
   onNewTab: (action: TTableActionInfo) => void;
   /** In place of icon and label. */
@@ -27,27 +27,25 @@ export interface ActionItemsProps {
 }
 
 /** Actions as the items of a menu, a line between the groups. */
-export function ActionItems({ groups, defaultAction, hrefFor, ...item }: ActionItemsProps) {
+export function ActionItems({ groups, defaultAction, menuItems, ...item }: ActionItemsProps) {
   const { classes } = item;
-  return groups
-    .filter((group) => group.length > 0)
-    .map((group, index) => (
-      <Fragment key={index}>
-        {index > 0 && <DropdownMenu.Separator className={classes.separator} />}
-        {group.map((action, i) => (
-          <ActionItem
-            key={`${action.name}-${i}`}
-            {...item}
-            action={action}
-            href={hrefFor(action)}
-            isDefault={action === defaultAction}
-          />
-        ))}
-      </Fragment>
-    ));
+  return menuItems(groups).map((items, index) => (
+    <Fragment key={index}>
+      {index > 0 && <DropdownMenu.Separator className={classes.separator} />}
+      {items.map(({ action, href }, i) => (
+        <ActionItem
+          key={`${action.name}-${i}`}
+          {...item}
+          action={action}
+          href={href}
+          isDefault={action === defaultAction}
+        />
+      ))}
+    </Fragment>
+  ));
 }
 
-interface ActionItemProps extends Omit<ActionItemsProps, "groups" | "defaultAction" | "hrefFor"> {
+interface ActionItemProps extends Omit<ActionItemsProps, "groups" | "defaultAction" | "menuItems"> {
   action: TTableActionInfo;
   href: string | undefined;
   isDefault: boolean;

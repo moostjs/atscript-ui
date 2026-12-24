@@ -65,6 +65,7 @@ export {
 // The types the props, the hooks and the state of a table use
 export type {
   ActionFormRequest,
+  ActionMenuItem,
   ActionQueryTarget,
   ActionResult,
   ActionSelectionTarget,

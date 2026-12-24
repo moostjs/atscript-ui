@@ -187,7 +187,11 @@ export {
   type RowAt,
   type RowToggleState,
 } from "./table/nav-controller";
-export { actionMenuItems, resolveRowActions } from "./table/resolve-row-actions";
+export {
+  actionMenuItems,
+  resolveRowActions,
+  type ActionMenuItem,
+} from "./table/resolve-row-actions";
 export { createMainActionListener } from "./table/main-action-registry";
 export {
   createActionsToolbar,

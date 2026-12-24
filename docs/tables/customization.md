@@ -709,7 +709,8 @@ with a `disabledReason` must render disabled (see
 this row.
 `trigger` runs an action as our cell does: it asks, shows the input form,
 follows the link. `onAction` of `<AsTableRoot>` is called when it has run.
-`hrefFor(action)` is the link of a navigate action.
+`hrefFor(action)` is the link of an action that has one. In a menu that is open, take
+`menuItems(view.menuGroups)`: the groups with `{ action, href }`, also when an `href` throws.
 
 :::
 

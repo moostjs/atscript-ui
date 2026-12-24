@@ -74,7 +74,7 @@ export function AsTableActions(props: AsTableActionsProps) {
               <ActionItems
                 groups={[otherActions, trailingRowActions]}
                 classes={CLASSES}
-                hrefFor={actions.hrefFor}
+                menuItems={actions.menuItems}
                 onSelect={(action, event) => void actions.trigger(action, event)}
                 onNewTab={actions.openNewTab}
                 renderItem={renderMenuItem}

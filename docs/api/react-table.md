@@ -624,6 +624,8 @@ interface UseAsActionsToolbarReturn {
   hasAny: boolean;
   trigger(action: TTableActionInfo, event?: AsTableEvent): Promise<ActionResult | undefined>;
   hrefFor(action: TTableActionInfo): string | undefined;
+  /** For an open menu: the actions of each group with their links, `{ action, href }`. */
+  menuItems(groups: TTableActionInfo[][]): ActionMenuItem[][];
   openNewTab(action: TTableActionInfo): void;
   isRunning(action: TTableActionInfo | undefined): boolean;
   /** Its accessible name: it says when the action is running. */
@@ -638,9 +640,11 @@ interface UseAsActionsToolbarReturn {
 
 ### `useAsRowActions({ row, pk, actions }, table?)`
 
-The actions of one row: `view` with `total`, `single` (the only one), `default` and `menuGroups`; `trigger(action, event?)`, `hrefFor(action)`, `openNewTab(action)`; `isOpen` and `setOpen` of a menu, which closes when the cell shows another row.
+The actions of one row: `view` with `total`, `single` (the only one), `default` and `menuGroups`; `trigger(action, event?)`, `hrefFor(action)`, `menuItems(groups)`, `openNewTab(action)`; `isOpen` and `setOpen` of a menu, which closes when the cell shows another row.
 
 `actionTriggerProps(actions, action, href)` has the handlers of a button or a link for one action, with what a middle click and Ctrl or Cmd do. `useAsActionItem({ action, href, onSelect, onNewTab })` has the props of one in a menu: `isLink`, `itemProps`, `onSelect`.
+
+`hrefFor` throws what the `href` of an action [throws](/tables/customization#a-row-function-that-throws). `menuItems(view.menuGroups)` does not: it has the items of our menu, for as long as yours is open.
 
 `useTableActions(table?)` has the actions of the table as the server declares them (`table`, `row`, `rows`, `default`, `invoking`) with `trigger`, `invoke`, `href` and `countTarget`.
 
@@ -738,7 +742,7 @@ Next to the ones above, the package exports the types of what its props, hooks a
 - **Table**: `TableDef`, `ColumnDef`, `SortControl`, `PaginationControl`, `RelationInfo`, `SearchIndexInfo`, `DisplayColumnDef`, `ColumnWidthsMap`, `ColumnWidthEntry`, `QueryFn`, `QueryOptions`, `UrlQuerySync`, `ApplyUrlQueryOptions`, `AsTableErrorKind`, `AsRowsPage`, `CellLocale`, `CellTextOptions`
 - **Filters**: `FieldFilters`, `FilterCondition`, `FilterConditionType`, `ColumnFilterType`, `TemporalShortcut`, `UnsupportedFilter`, `UnsupportedFilterReason`, `DroppedFieldsReport`, `FilterChip`, `FilterDialogChip`, `FilterDialogTab`, `ValuePickerMode`
 - **Selection and rows**: `SelectionMode`, `SelectAllState`, `QuerySelection`, `SelectionQuery`, `TableSelection`, `SelectionResetEvent`, `RowHookContext`, `RowSelectableHook`, `RowSelectableVerdict`, `RowDeleteOpt`, `ColumnMenuConfig`, `NavKeyOptions`
-- **Actions**: `AsTableEvent`, `AsTableActionsHandle`, `AsTableActionsState`, `TTableActionInfo`, `TableActionsModel`, `RowActionsConfig`, `LocalRowAction`, `ActionResult`, `AsActionTriggerOptions`, `AsActionInvokeOptions`, `ActionQueryTarget`, `ActionSelectionTarget`, `ActionFormRequest`, `AsActionFormState`, `ActionsLevel`, `ActionBuckets`, `ActionGate`, `ActionVerdict`, `RowActionsView`, `ResolvedToolbar`, `ConfirmOptions`, `ConfirmRequest`
+- **Actions**: `AsTableEvent`, `AsTableActionsHandle`, `AsTableActionsState`, `TTableActionInfo`, `TableActionsModel`, `RowActionsConfig`, `LocalRowAction`, `ActionResult`, `AsActionTriggerOptions`, `AsActionInvokeOptions`, `ActionQueryTarget`, `ActionSelectionTarget`, `ActionFormRequest`, `ActionMenuItem`, `AsActionFormState`, `ActionsLevel`, `ActionBuckets`, `ActionGate`, `ActionVerdict`, `RowActionsView`, `ResolvedToolbar`, `ConfirmOptions`, `ConfirmRequest`
 - **Presets**: `AsTablePresetHandle`, `AsTablePresetState`, `AsPresetConfig`, `PresetSnapshot`, `PresetSnapshotWire`, `PresetData`, `PresetAspect`, `PresetCapabilities`, `PresetColumnWidthEntry`, `PresetFilterOpEntry`, `PresetSorterEntry`, `SystemPreset`, `SystemPresetInput`, `ActivePresetView`, `AsPresetEntryRow`, `AsPresetEntryData`, `UserConfData`, `AppConfData`, `PresetPickerItem`, `PresetPickerSection`, `PresetManagerRow`, `PresetManagerSection`, `PresetRowKind`
 - **Export**: `ExportRowsOptions`, `ExportResult`, `ExportResultBase`, `ExportProgress`, `ExportCellFormatter`, `ExportScalar`, `CsvOptions`
 - **Settings**: `ConfigTab`, `ConfigSummary`, `OrderableItem`, `AsSorterEntry`

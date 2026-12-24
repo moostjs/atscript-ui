@@ -1203,3 +1203,195 @@ it.each(["rows", "url"])("a copy of a row can be selected when the row can: %s",
     table.toggleRow({ ...row }, i, "multi");
   expect(picked).toEqual(["p0", "p2"]);
 });
+
+describe("the menu of a row for which a link throws", () => {
+  const say = (row: AsRow) => {
+    if (row.id === "p1") throw new Error("nothing of p1");
+    return `/${String(row.id)}`;
+  };
+  const items = () => [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
+  const texts = () =>
+    items().map((item) => [item.textContent, item.tagName, item.getAttribute("href")]);
+
+  async function page(where: string) {
+    const ran: unknown[] = [];
+    const told: string[] = [];
+    const reported = vi.fn();
+    vi.stubGlobal("reportError", reported);
+    const onInvoke = (row: AsRow) => void ran.push(row.id);
+    const extra: LocalRowAction[] = [
+      { name: "open", label: "Open", href: say },
+      { name: "both", label: "Both", href: say, onInvoke },
+      { name: "run", label: "Run", onInvoke },
+    ];
+    const { container } = await render(
+      <AsTableRoot
+        rows={some(0, 1)}
+        columns={COLUMNS}
+        types={types}
+        rowValueFn={(row) => row.id}
+        rowActions={{ extra }}
+        defaultSelectedRows={where === "toolbar" ? ["p1"] : []}
+        onAction={(action) => void told.push(action.name)}
+      >
+        <AsTableActions />
+        <AsTable {...GRID} />
+      </AsTableRoot>,
+    );
+    async function open(place = 1) {
+      const button =
+        where === "toolbar"
+          ? container.querySelector(".as-table-actions-more")!
+          : container.querySelectorAll(".as-row-actions-more")[place]!;
+      await click(button);
+    }
+    return { container, open, ran, told, reported };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("the row for which it does not throw has all of them", async () => {
+    const { open } = await page("row");
+    await open(0);
+    expect(texts()).toEqual([
+      ["Open", "A", "/p0"],
+      ["Both", "A", "/p0"],
+      ["Run", "DIV", null],
+    ]);
+  });
+
+  describe.each(["row", "toolbar"])("%s", (where) => {
+    it("opens, without the action that is nothing but this link", async () => {
+      const { container, open, reported } = await page(where);
+      await open();
+      expect(texts()).toEqual([
+        ["Both", "DIV", null],
+        ["Run", "DIV", null],
+      ]);
+      expect(shownRows(container)).toHaveLength(2);
+      expect(reported).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([{}, { ctrlKey: true }, { metaKey: true }])(
+      "a click with %o runs the action on this row, and opens no page",
+      async (keys) => {
+        const { open, ran, told, reported } = await page(where);
+        const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+        const { href } = location;
+        await open();
+        const [both] = items();
+        both!.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+        await settle();
+        expect(ran).toEqual([]);
+        both!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, ...keys }));
+        both!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...keys }));
+        await settle();
+        expect([ran, told]).toEqual([["p1"], ["both"]]);
+        expect(opened).not.toHaveBeenCalled();
+        expect(location.href).toBe(href);
+        expect(reported).toHaveBeenCalledTimes(1);
+      },
+    );
+  });
+});
+
+it("an open menu has the link as soon as it does not throw any more", async () => {
+  const lookups: { of: string }[] = [{ of: "found" }];
+  vi.stubGlobal("reportError", vi.fn());
+  const { container, set } = await through(
+    ({ state: { tab } }: { state: State }) => (
+      <AsTableRoot
+        rows={DATA}
+        columns={COLUMNS}
+        types={types}
+        rowActions={{
+          extra: [
+            { name: "open", label: "Open", href: () => `/${lookups[tab!]!.of}` },
+            { name: "run", label: "Run", onInvoke: () => {} },
+          ],
+        }}
+      >
+        <AsTable {...GRID} />
+      </AsTableRoot>
+    ),
+    [{ rows: [], tab: 1 }],
+    false,
+  );
+  const links = () =>
+    [...document.querySelectorAll("[role=menuitem]")].map((item) => item.getAttribute("href"));
+  await click(container.querySelector(".as-row-actions-more"));
+  expect(links()).toEqual([null]);
+  set({ rows: [], tab: 0 });
+  await settle();
+  expect(links()).toEqual(["/found", null]);
+  vi.unstubAllGlobals();
+});
+
+it("the functions of an action may be methods, and each gets its arguments", async () => {
+  const heard = new Set<string>();
+  const kindOf = (value: unknown) =>
+    Object.keys(value as object)
+      .toSorted()
+      .join();
+  function told<R>(name: string, say: (row: AsRow) => R) {
+    return (...args: unknown[]): R => {
+      heard.add(`${name}: ${args.map(kindOf).join(" | ")}`);
+      return say(args[0] as AsRow);
+    };
+  }
+  const ran: unknown[] = [];
+  const actions = () => {
+    const own = {
+      name: "x",
+      label: "X",
+      only: ["p1"],
+      enabled(row: AsRow) {
+        return this.only.includes(row.id as string);
+      },
+      href(row: AsRow) {
+        return `/${this.name}/${String(row.id)}`;
+      },
+    };
+    const other = {
+      name: "y",
+      label: "Y",
+      only: ["p0"],
+      enabled(row: AsRow) {
+        return this.only.includes(row.id as string);
+      },
+      onInvoke(row: AsRow, pk?: Record<string, unknown>) {
+        ran.push([this.only, row.id, pk]);
+      },
+    };
+    return { extra: [own, other] };
+  };
+  const { container } = await through(
+    ({ state: { rows } }: { state: State }) => (
+      <AsTableRoot
+        rows={rows}
+        columns={COLUMNS}
+        types={types}
+        rowActions={actions()}
+        rowValueFn={told("rowValueFn", (row) => row.id)}
+      >
+        <AsTable
+          {...GRID}
+          rowClass={told("rowClass", () => "x")}
+          rowAttrs={told("rowAttrs", () => ({}))}
+          rowSelectable={told("rowSelectable", () => true)}
+        />
+      </AsTableRoot>
+    ),
+    [{ rows: [{ id: "p0" }, { id: "p1" }] }, { rows: [{ id: "p1" }, { id: "p0" }] }],
+    false,
+  );
+  const links = shownRows(container).map((row) => row.querySelector("a")?.getAttribute("href"));
+  expect(links).toEqual(["/x/p1", undefined]);
+  await click(shownRows(container)[1]!.querySelector("button"));
+  expect(ran).toEqual([[["p0"], "p0", undefined]]);
+  expect([...heard].toSorted()).toEqual([
+    "rowAttrs: id | index,selected",
+    "rowClass: id | index,selected",
+    "rowSelectable: id | index,selected",
+    "rowValueFn: id",
+  ]);
+});

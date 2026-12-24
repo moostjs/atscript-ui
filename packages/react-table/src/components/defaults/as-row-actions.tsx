@@ -84,7 +84,7 @@ export function AsRowActions({ row, pk, actions, cellProps }: AsRowActionsProps)
           groups={view.menuGroups}
           defaultAction={view.default}
           classes={CLASSES}
-          hrefFor={own.hrefFor}
+          menuItems={own.menuItems}
           onSelect={(action, event) => void own.trigger(action, event)}
           onNewTab={own.openNewTab}
         />

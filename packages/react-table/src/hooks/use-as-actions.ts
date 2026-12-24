@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useMemo,
   useState,
   type ComponentPropsWithoutRef,
@@ -8,11 +9,14 @@ import {
 import { useSame } from "@atscript/react-form/internal";
 import { useAsUnitTexts, useUnit } from "@atscript/react-form/reactivity";
 import {
+  actionMenuItems,
   createActionsToolbar,
   createRowActions,
+  type ActionMenuItem,
   type ActionResult,
   type ActionsLevel,
   type ResolvedToolbar,
+  type ReactiveTableState,
   type RowActionsView,
 } from "@atscript/ui-core/table";
 import {
@@ -37,8 +41,13 @@ export interface AsActionTriggers {
   trigger: (action: TTableActionInfo, event?: AsTableEvent) => Promise<ActionResult | undefined>;
   /** Asks, then opens the action's link in a new tab. */
   openNewTab: (action: TTableActionInfo) => void;
-  /** The action's link; `undefined` when it has none. */
+  /** The action's link; `undefined` when it has none. Throws what `href` of the action throws. */
   hrefFor: (action: TTableActionInfo) => string | undefined;
+  /**
+   * The items of a menu that is open: the actions of each group that has some, with their links. An
+   * action whose `href` throws has none; when it is nothing but a link, it is left out.
+   */
+  menuItems: (groups: readonly (readonly TTableActionInfo[])[]) => ActionMenuItem[][];
   /**
    * For the click on an action's button or link. On a link (`<a href>`) a plain click runs the
    * action and any other is the browser's; on a button Ctrl or Cmd opens the link in a new tab.
@@ -67,6 +76,12 @@ export interface UseAsRowActionsReturn extends AsActionTriggers {
   isOpen: boolean;
   setOpen: (open: boolean) => void;
 }
+
+const useMenuItems = (state: ReactiveTableState, hrefFor: AsActionTriggers["hrefFor"]) =>
+  useCallback<AsActionTriggers["menuItems"]>(
+    (groups) => actionMenuItems(state, groups, hrefFor),
+    [state, hrefFor],
+  );
 
 /** The actions of one row, for its cell: a button when there is one, a menu for more. */
 export function useAsRowActions(
@@ -110,7 +125,9 @@ export function useAsRowActions(
     });
     return { view: keptRef(view), hrefFor };
   }, [state, row, pk, own]);
-  return forReact({ ...useView(actions), ...useView(ofRow, [], ["hrefFor"]) });
+  const shown = useView(ofRow, [], ["hrefFor"]);
+  const menuItems = useMenuItems(state, shown.hrefFor);
+  return forReact({ ...useView(actions), ...shown, menuItems });
 }
 
 export interface UseAsActionsToolbarOptions {
@@ -159,7 +176,8 @@ export function useAsActionsToolbar(
     options,
     [state, t],
   );
-  return forReact(useView(toolbar, ["isRunning", "triggerLabel"], ["hrefFor"]));
+  const own = useView(toolbar, ["isRunning", "triggerLabel"], ["hrefFor"]);
+  return forReact({ ...own, menuItems: useMenuItems(state, own.hrefFor) });
 }
 
 /** The handlers of a button or a link that runs `action`. */
