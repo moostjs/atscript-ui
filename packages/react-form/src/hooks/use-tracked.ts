@@ -45,35 +45,47 @@ export function useTracked<T>(source: WatchSource<T>): T {
  *    reported, once for the component.
  *
  * Only the part that throws is kept. A computed of Vue throws once, and then says what it said
- * before: so a second read has what is new in all the others. For that, `source` reads such parts
+ * before: so another read has what is new in all the others. For that, `source` reads such parts
  * itself, not through a computed that has them all: this would say what it said before, too.
  */
 function tracked<T>(source: WatchSource<T>, shown: Shown<T>, again: () => void) {
   const read = isRef(source) ? () => source.value : source;
   // Another `source` at every render goes on from what the page shows.
-  const value = computed<T>((before) => keep(before ?? shown.value(), read(), sameParts));
-  let hasSaid = false;
+  const compute = (hasThrown = false) =>
+    computed<T>((before = shown.value()) => {
+      const next = read();
+      // A computed of Vue that threw at its first read says `undefined` at the next one.
+      const isNone = hasThrown && next === undefined;
+      hasThrown = false;
+      return isNone ? (before as T) : keep(before, next, sameParts);
+    });
+  let value = compute();
   /** What it says until something it reads is another; none while nobody follows it. */
   let held: { said: T } | undefined;
 
   function ask(): T {
-    try {
-      const said = value.value;
-      hasSaid = true;
-      shown.answered();
-      return said;
-    } catch (error) {
-      // Vue asks a computed that never said anything again only after some change, of whatever it
-      // is. Nothing reads this one, so nothing else runs again: `++` would read it here.
-      unread.value = Symbol();
-      if (!shown.isOnPage()) throw error;
-      const others = secondRead(read);
-      shown.failed(error, !others);
-      // One that never said anything may have parts that did not either, and say `undefined` now.
-      const said = hasSaid && others ? keep(shown.value(), others.said, sameParts) : shown.value();
-      held = { said: said as T };
-      return held.said;
+    let failure: { error: unknown } | undefined;
+    for (let run = 0; run < MAX_RUNS; run++) {
+      try {
+        const said = value.value;
+        if (failure) shown.failed(failure.error, false);
+        else shown.answered();
+        return failure ? hold(said) : said;
+      } catch (error) {
+        // This one follows only what it had read when it threw, and says what it said before that
+        // for all that comes behind.
+        value = compute(true);
+        if (!shown.isOnPage()) throw error;
+        failure ??= { error };
+      }
     }
+    // It is `read` itself that throws, not a computed in it.
+    shown.failed(failure!.error, true);
+    return hold(shown.value() as T);
+  }
+  function hold(said: T): T {
+    held = { said };
+    return said;
   }
   return {
     get: (): T => (held ? held.said : ask()),
@@ -102,21 +114,8 @@ function tracked<T>(source: WatchSource<T>, shown: Shown<T>, again: () => void) 
   };
 }
 
-/** `undefined` when it throws again and again: then it is `read` itself, not a computed in it. */
-function secondRead<T>(read: () => T): { said: T } | undefined {
-  for (let run = 0; run < MAX_RUNS; run++) {
-    try {
-      return { said: read() };
-    } catch {
-      // The next one may be the turn of another computed.
-    }
-  }
-  return undefined;
-}
 /** More than the functions of one field or form that may throw at once. */
 const MAX_RUNS = 20;
-
-const unread = ref<symbol>();
 
 /** As React does with the error of an event handler: what comes after goes on. */
 function report(error: unknown): void {

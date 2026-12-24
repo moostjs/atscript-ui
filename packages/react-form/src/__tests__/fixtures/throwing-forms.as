@@ -95,3 +95,43 @@ export interface SwitchForm {
     @meta.label 'Payment'
     payment: Card | Cash
 }
+
+/// Each function throws while the context names it in `fails`; with `letters`, some for what is typed.
+@ui.form.fn.title '(data, ctx) => { if (ctx.fails.title || (ctx.fails.letters && data.name.includes("t"))) throw new Error("title"); return "Record " + data.name }'
+@ui.form.fn.submit.text '(data, ctx) => { if (ctx.fails.submit) throw new Error("submit"); return "Send " + data.name }'
+export interface AnyForm {
+    @meta.label 'Name'
+    @ui.form.validate '(v) => v !== "nb" || "Not this name"'
+    name: string
+
+    @meta.label 'Quantity'
+    qty: number
+
+    @meta.label 'Code'
+    @ui.form.fn.hint '(v, data, ctx) => { if (ctx.fails.hint || (ctx.fails.letters && v.includes("h"))) throw new Error("hint"); return "Hint " + v + data.qty }'
+    @ui.form.fn.placeholder '(v, data, ctx) => { if (ctx.fails.placeholder) throw new Error("placeholder"); return "For " + data.name }'
+    @ui.form.fn.classes '(v, data, ctx) => { if (ctx.fails.classes) throw new Error("classes"); return "is-" + data.qty }'
+    @ui.form.validate '(v, data) => !v.includes("e") || "No e for " + data.name'
+    code: string
+
+    @ui.form.type 'select'
+    @ui.form.fn.label '(v, data, ctx) => { if (ctx.fails.label) throw new Error("label"); return "Pick of " + data.name }'
+    @ui.form.fn.options '(v, data, ctx) => { if (ctx.fails.options) throw new Error("options"); return ["a", "b", "q" + data.qty] }'
+    @ui.form.fn.disabled '(v, data, ctx) => { if (ctx.fails.disabled) throw new Error("disabled"); return data.qty > 6 }'
+    pick: string
+
+    @meta.label 'Extra'
+    @ui.form.fn.hidden '(v, data, ctx) => { if (ctx.fails.hidden) throw new Error("hidden"); return data.qty % 2 === 1 }'
+    extra: string
+
+    @meta.label 'Double'
+    @meta.readonly
+    @ui.form.fn.value '(v, data, ctx) => { if (ctx.fails.value) throw new Error("value"); return data.qty * 2 }'
+    double?: number
+
+    @meta.label 'Lines'
+    lines: {
+        @ui.form.fn.label '(v, data, ctx) => { if (ctx.fails.line) throw new Error("line"); return "Line of " + data.name }'
+        product: string
+    }[]
+}

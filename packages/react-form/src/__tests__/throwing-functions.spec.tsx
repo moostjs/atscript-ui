@@ -1,6 +1,14 @@
-import { Component, memo, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import {
+  Component,
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { setValueHelpCacheTtl, type ClientFactory } from "@atscript/ui";
-import { reactive } from "@atscript/ui-core/reactivity";
+import { computed, reactive, ref } from "@atscript/ui-core/reactivity";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AsForm,
@@ -15,6 +23,7 @@ import {
   type AsFormState,
   type UseAsFormOptions,
 } from "../index";
+import { useTracked } from "../hooks/use-tracked";
 import { TwoFieldsForm } from "./fixtures/forms.as";
 import { CodeForm, LinesForm, PartsForm, PickForm, SwitchForm } from "./fixtures/throwing-forms.as";
 import { types } from "./form-helpers";
@@ -74,6 +83,35 @@ describe("typing", () => {
     expect(container.textContent).toContain("Country: Netherlands");
     await type(input, "NLDX");
     expect(container.textContent).toContain("Country: Netherlands");
+    expect(reported).toEqual(once);
+  });
+
+  // WHY: after the second letter the field went back to what it said before the first.
+  it.each([
+    ["a submit", () => expect(form.submit().ok).toBe(false)],
+    ["the server", () => form.setErrors({ code: "No such code" })],
+  ])("the error of %s shows while the hint throws, and stays an edit", async (_of, refuse) => {
+    const { container } = await render(
+      <Page
+        type={CodeForm}
+        data={{ code: "" }}
+        formContext={{ countries: { NLD: { name: "Netherlands" } } }}
+        firstValidation="on-submit"
+        trackChanges
+      />,
+    );
+    const input = control(container, "Code");
+    for (const text of ["N", "NO"]) await type(input, text);
+    const shell = field(container, "Code");
+    expect(shell.textContent).toContain("Modified");
+    refuse();
+    await settle();
+    expect(shell.textContent).toContain("No such code");
+    expect(shell.textContent).toContain("Modified");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    await type(input, "NLD");
+    expect(shell.textContent).toContain("Country: Netherlands");
+    expect(shell.textContent).not.toContain("No such code");
     expect(reported).toEqual(once);
   });
 
@@ -368,6 +406,23 @@ describe("a selector", () => {
     expect(reported).toEqual(once);
     // It makes no other compute again.
     expect(quiet).not.toHaveBeenCalled();
+  });
+
+  it("another computed that throws at its first read: its last value stays", async () => {
+    const at = ref("a");
+    function Computed({ lookup }: { lookup: Partial<Lookup> }) {
+      const source = useMemo(() => computed(() => lookup[at.value]!.label), [lookup]);
+      return String(useTracked(source));
+    }
+    const { container, rerender } = await render(<Computed lookup={{ a: { label: "One" } }} />);
+    await rerender(<Computed lookup={{}} />);
+    expect(container.textContent).toBe("One");
+    at.value = "b";
+    await settle();
+    expect(container.textContent).toBe("One");
+    expect(reported).toEqual(once);
+    await rerender(<Computed lookup={{ b: { label: "Two" } }} />);
+    expect(container.textContent).toBe("Two");
   });
 
   it("reports nothing for a lookup and data that come together", async () => {
