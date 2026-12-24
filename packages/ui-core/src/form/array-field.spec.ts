@@ -1,6 +1,6 @@
 import { getUiTexts, type FormArrayFieldDef } from "@atscript/ui";
 import { describe, expect, it } from "vitest";
-import { nextTick, watch } from "vue";
+import { effect, nextTick, watch } from "vue";
 import { OrderForm } from "../__tests__/fixtures/order-form.as";
 import { root } from "../__tests__/form-helpers";
 import { createArrayField } from "./array-field";
@@ -55,6 +55,24 @@ describe("createArrayField, the fields of the rows", () => {
     access.setByPath(`lines.${b!.path}.product`, "x");
     expect(data.lines).toEqual([{ product: "a", qty: 1 }]);
     expect(Object.keys(data.lines)).toEqual(["0"]);
+  });
+
+  // WHY: the array took itself for changing ever after, and showed no row that came later.
+  it("the keys follow later rows also when a follower of the rows threw at a removal", () => {
+    const { data, array } = lines("a");
+    const stop = array.start({ sync: true });
+    const stopApp = effect(() => {
+      if (data.lines.length === 0) throw new Error("There is no first line.");
+    });
+    expect(() => array.removeItem(0)).toThrow("There is no first line.");
+    stopApp.effect.stop();
+    expect(data.lines).toEqual([]);
+    data.lines = [
+      { product: "x", qty: 1 },
+      { product: "y", qty: 1 },
+    ];
+    expect(array.itemKeys).toHaveLength(2);
+    stop();
   });
 
   it("started with `sync`, the keys follow the app's own changes at once, and ours", () => {
