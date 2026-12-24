@@ -104,7 +104,7 @@ import { resolveRowActions } from "./resolve-row-actions";
 import { actionRefusal, createActionForm, type ActionFormRun } from "./action-form";
 import type { PromptCtx } from "./trigger-action";
 import type { CellLocaleRefs } from "../locale/cell-locale";
-import { createAskApp } from "../ask-app";
+import { createAskApp, type AskApp } from "../ask-app";
 import { createCellBindings } from "./cell-bindings";
 import { createValuePickers } from "./value-pickers";
 import type { UseLocalDraftReturn } from "./local-draft";
@@ -124,16 +124,18 @@ const EMPTY_SORTERS: SortControl[] = Object.freeze([]) as unknown as SortControl
  * Build the value reader used for in-memory sorting: a display column's
  * `sortValue(row)` wins for its own key, everything else reads the row by
  * path. Returns `getCellValue` itself when no display column defines one.
+ * A row `sortValue` throws for is sorted as one without a value.
  */
 function createSortValueReader(
-  display?: readonly DisplayColumnDef[],
+  display: readonly DisplayColumnDef[] | undefined,
+  ask: AskApp,
 ): (row: Record<string, unknown>, field: string) => unknown {
   const map = new Map<string, (row: Record<string, unknown>) => unknown>();
   for (const d of display ?? []) if (d.sortValue) map.set(d.key, d.sortValue);
   if (map.size === 0) return getCellValue;
   return (row, field) => {
     const fn = map.get(field);
-    return fn ? fn(row) : getCellValue(row, field);
+    return fn ? ask("sortValue", () => fn(row), undefined) : getCellValue(row, field);
   };
 }
 
@@ -378,7 +380,7 @@ export interface TableEnv {
   removeIcon?: string;
   /**
    * Hears what a function of the app threw for a row (`rowClass`, `enabled` of an action, a
-   * `@ui.table.fn.*`), each message once. Default: the console.
+   * `@ui.table.fn.*`, `sortValue`), each message once. Default: the console.
    */
   onFunctionError?: (error: unknown, name: string) => void;
 }
@@ -769,7 +771,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   }
 
   /** Reads the value a sorter orders by — a display column's `sortValue` wins. */
-  const sortValueOf = createSortValueReader(opts.displayColumns);
+  const sortValueOf = createSortValueReader(opts.displayColumns, askApp);
 
   /** The app-authored scope, read live — the query, local sort and chrome all go through these. */
   const forceFilters = computed(() => toValue(queryOpts?.forceFilters));
@@ -2403,7 +2405,7 @@ function createStaticMatch(
   state: ReactiveTableState,
 ): StaticTableCore["matching"] {
   const searchPaths = opts.searchPaths ?? [];
-  const sortValueOf = createSortValueReader(opts.displayColumns);
+  const sortValueOf = createSortValueReader(opts.displayColumns, state.askApp);
   const exactFields = exactFieldsOf(opts.columns);
 
   // Sorting the whole dataset is the expensive half, and it only changes when

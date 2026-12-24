@@ -3,7 +3,13 @@ import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { localActionOf, type TTableActionInfo } from "@atscript/ui-table";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { computed, nextTick, shallowRef } from "vue";
-import { mockColumn, mockTableDef, startTableState } from "../__tests__/table-helpers";
+import {
+  flushPromises,
+  mockColumn,
+  mockTableDef,
+  startStaticCore,
+  startTableState,
+} from "../__tests__/table-helpers";
 import { createActionsToolbar } from "./actions-toolbar";
 import { createAskApp } from "../ask-app";
 import { actionMenuItems } from "./resolve-row-actions";
@@ -66,6 +72,38 @@ describe("a function of the app that throws for a row", () => {
     const { state } = startTableState({ selection: { rowValueFn: forTwo((row) => row.id) } });
     const two = { id: 2 };
     expect([state.rowValueFn({ id: 1 }), state.rowValueFn(two)]).toEqual([1, two]);
+  });
+
+  // WHY: the rows as sorted were one computed: with one row it threw for, those of before stayed.
+  it("a row without its `sortValue` is sorted as one with no value", async () => {
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const displayColumns = [
+      {
+        key: "rank",
+        label: "Rank",
+        sortable: "local" as const,
+        sortValue: forTwo((row) => row.id),
+      },
+    ];
+    const ids = (rows: Row[]) => rows.map((row) => row.id);
+    const rows = [{ id: 3 }, { id: 2 }, { id: 1 }];
+
+    const { state } = startTableState({ columns: [mockColumn("id")], displayColumns });
+    state.sorters.value = [{ field: "rank", direction: "asc" }];
+    state.results.value = rows;
+    expect(ids(state.renderedResults.value)).toEqual([2, 1, 3]);
+    state.sorters.value = [{ field: "rank", direction: "desc" }];
+    expect(ids(state.renderedResults.value)).toEqual([3, 1, 2]);
+    await nextTick();
+    expect(said).toHaveBeenCalledTimes(1);
+    expect(said.mock.calls[0]![0]).toContain("`sortValue` of a table threw");
+
+    const local = startStaticCore({ rows, columns: [mockColumn("id")], displayColumns });
+    local.sorters.value = [{ field: "rank", direction: "asc" }];
+    await local.queryImmediate();
+    await flushPromises();
+    expect(ids(local.results.value)).toEqual([2, 1, 3]);
+    expect(local.queryError.value).toBeNull();
   });
 
   it("an action is not offered whose `enabled` or whose link throws", () => {
