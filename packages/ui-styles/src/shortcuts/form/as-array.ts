@@ -5,7 +5,7 @@ export const asArrayShortcuts = defineShortcuts({
   // reuses AsField / AsObject / AsArray chrome (label + X Remove).
   "as-array-add-row": "as-grid-item flex justify-start mt-$xs",
   "as-array-add-btn": {
-    "": "inline-flex items-center gap-$xs h-fingertip-s px-$m border-1 border-dashed rounded-base bg-transparent text-current/60 cursor-pointer transition-all duration-120 disabled-soft",
+    "": "inline-flex items-center gap-$xs h-fingertip-s px-$m border-1 border-dashed rounded-base bg-transparent text-current/65 cursor-pointer transition-all duration-120 disabled-soft",
     [`${whenHover}not-disabled:`]: "border-current-hl text-current-hl bg-current-hl/10",
   },
 

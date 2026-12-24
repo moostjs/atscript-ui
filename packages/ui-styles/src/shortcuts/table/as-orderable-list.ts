@@ -39,7 +39,7 @@ export const asOrderableListShortcuts = defineShortcuts({
   "as-orderable-list-item-actions": {
     "": "inline-flex items-center gap-[0.15em] p-[0.15em] border-1 rounded-r2 layer-0 flex-shrink-0 opacity-0 pointer-events-none transition-opacity duration-120 group-focus-within:opacity-100 group-focus-within:pointer-events-auto shadow-popup",
     "[&_button]:":
-      "inline-grid place-items-center size-fingertip-xs p-0 border-0 bg-transparent cursor-pointer text-current/60 leading-none rounded-base transition-colors duration-120 text-callout",
+      "inline-grid place-items-center size-fingertip-xs p-0 border-0 bg-transparent cursor-pointer text-current/65 leading-none rounded-base transition-colors duration-120 text-callout",
     [`${whenCanHover}group-hover:`]: "opacity-100 pointer-events-auto",
     [`${whenCanHover}[&_button:hover:not(:disabled)]:`]: "bg-current-hl/10 text-current-hl",
     "[&_button:disabled]:": "opacity-35 cursor-not-allowed",

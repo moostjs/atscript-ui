@@ -28,7 +28,7 @@ export const asFilterFieldShortcuts = defineShortcuts({
     [whenHover]: "opacity-100",
   },
   "as-filter-field-search":
-    "border-0 outline-none flex-1 min-w-[64px] p-0 m-0 bg-transparent placeholder:text-current/50",
+    "border-0 outline-none flex-1 min-w-[64px] p-0 m-0 bg-transparent placeholder:text-current/65",
   "as-filter-field-f4": {
     "": "inline-grid place-items-center w-fingertip-s border-0 border-l-1 bg-transparent text-current/70 cursor-pointer flex-shrink-0 transition-colors duration-120 text-[1.25em] leading-none",
     [whenHover]: "layer-2 text-current-hl",

@@ -2,7 +2,7 @@ import { defineShortcuts, whenCanHover, whenHover } from "vunor/theme";
 import { dirtyRail, inputBase, requiredMark, whenCoarse } from "./_shared";
 
 const clearBtnChrome =
-  "border-1 layer-0 text-current/60 rounded-base cursor-pointer transition-all duration-120 disabled-soft";
+  "border-1 layer-0 text-current/65 rounded-base cursor-pointer transition-all duration-120 disabled-soft";
 const clearBtnHover = "scope-error bg-current-hl/10 text-current-hl";
 
 export const asFieldShortcuts = defineShortcuts({
@@ -80,7 +80,7 @@ export const asFieldShortcuts = defineShortcuts({
   // through to the underlying `<select>`.
   "as-select-wrap": "relative block w-full",
   "as-select-caret":
-    "absolute right-$s top-1/2 -translate-y-1/2 text-current/60 text-[1em] pointer-events-none",
+    "absolute right-$s top-1/2 -translate-y-1/2 text-current/65 text-[1em] pointer-events-none",
 
   "as-field-label": "font-600",
 
@@ -95,7 +95,7 @@ export const asFieldShortcuts = defineShortcuts({
   // label-row ×'s hit area: a tap on the input's edge reaches the input.
   "as-field-input-row":
     "relative flex items-center gap-$xs [&>:where(input,select,textarea)]:flex-1 [&>:where(*:only-child)]:flex-1 [&>:where(*:only-child)]:min-w-0",
-  "as-error-slot": "leading-[1] text-callout text-current/60",
+  "as-error-slot": "leading-[1] text-callout text-current/65",
 
   // Screen-reader-only counterpart of the `data-dirty` left rail: the rail is
   // the sighted cue, this node is what `aria-describedby` points at (see
@@ -114,7 +114,7 @@ export const asFieldShortcuts = defineShortcuts({
   },
 
   "as-field-description": "as-description -mt-[0.2em]",
-  "as-field-label-index": "text-current/60 font-400 font-mono normal-case",
+  "as-field-label-index": "text-current/65 font-400 font-mono normal-case",
 
   // Clear/Remove buttons share chrome so they read as one family in
   // headers; only layout (text-pill vs square-icon) differs.

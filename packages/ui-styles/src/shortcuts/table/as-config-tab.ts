@@ -6,7 +6,7 @@ export const asConfigTabShortcuts = defineShortcuts({
   // dialog, so every tab stays reachable on a phone.
   "as-config-tabs-list": `flex gap-0 flex-shrink-0 border-b-1 px-$l overflow-x-auto ${scrollbarHidden}`,
   "as-config-tab-trigger": {
-    "": "scope-primary relative inline-flex items-center gap-$s min-h-fingertip-xs px-$m py-$s border-0 border-b-2 border-b-transparent bg-transparent font-500 text-current/60 cursor-pointer whitespace-nowrap outline-none transition-all duration-120",
+    "": "scope-primary relative inline-flex items-center gap-$s min-h-fingertip-xs px-$m py-$s border-0 border-b-2 border-b-transparent bg-transparent font-500 text-current/65 cursor-pointer whitespace-nowrap outline-none transition-all duration-120",
     [whenHover]: "text-current",
     "aria-[selected=true]:": "text-current [border-bottom-color:rgb(var(--current-hl))] font-600",
   },
@@ -29,7 +29,7 @@ export const asConfigTabShortcuts = defineShortcuts({
   },
   // Badge marking a client-owned (`:display-columns`) column in the columns tab.
   "as-config-field-hint": {
-    "": "inline-flex items-center px-$xs rounded-full layer-2 text-caption text-current/60 uppercase tracking-wide leading-none flex-shrink-0",
+    "": "inline-flex items-center px-$xs rounded-full layer-2 text-caption text-current/65 uppercase tracking-wide leading-none flex-shrink-0",
   },
   "as-config-field-label-wrap": "flex items-center gap-$xs flex-1 min-w-0",
   "as-config-field-label-text": "overflow-hidden text-ellipsis whitespace-nowrap min-w-0",

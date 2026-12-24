@@ -10,7 +10,7 @@ export const asCheckboxRadioShortcuts = defineShortcuts({
   // Read-only value text (`Yes` / `No` or the `@ui.literalLabel` label) in place of the checkbox.
   "as-checkbox-value": "font-medium",
   // Visual cue for the tri-state indeterminate (`undefined`) value.
-  "as-checkbox-indeterminate": "opacity-60",
+  "as-checkbox-indeterminate": "opacity-65",
   "as-radio-group": {
     "": "flex flex-col gap-$s",
     "[&_label]:": "flex items-center gap-$s text-current cursor-pointer font-normal",

@@ -54,7 +54,7 @@ const shellBase = `flex w-full min-w-0 items-center gap-0 ${inputBase} px-$xs py
 // / `as-number` / `as-decimal` below. Putting the gap on the input keeps
 // it at body font-size (1em), so text adornments (1em) and icon adornments
 // (1.25em) produce an identical visual gap. Pills carry no padding.
-const adornmentBase = "text-current/60 select-none whitespace-nowrap";
+const adornmentBase = "text-current/65 select-none whitespace-nowrap";
 
 export const asDecimalNumberShortcuts = defineShortcuts({
   // ── Shared adornment pills (prefix + suffix) ──────────────
@@ -71,8 +71,8 @@ export const asDecimalNumberShortcuts = defineShortcuts({
   // font. No side padding here — the gap to the value lives on the input
   // (see the `:has`-based rules on each shell) so text + icon adornments
   // produce identical visual gaps regardless of their own font-size.
-  "as-prefix-icon": "text-current/60 select-none shrink-0 text-[1.25em] inline-flex items-center",
-  "as-suffix-icon": "text-current/60 select-none shrink-0 text-[1.25em] inline-flex items-center",
+  "as-prefix-icon": "text-current/65 select-none shrink-0 text-[1.25em] inline-flex items-center",
+  "as-suffix-icon": "text-current/65 select-none shrink-0 text-[1.25em] inline-flex items-center",
 
   // ── AsDecimal shell ───────────────────────────────────────
   "as-decimal": {
@@ -95,7 +95,7 @@ export const asDecimalNumberShortcuts = defineShortcuts({
       "!pr-$xs",
   },
   "as-decimal-integer": `${innerInputReset} flex-1 min-w-0 text-right disabled:!text-current/40 disabled:!cursor-not-allowed`,
-  "as-decimal-sep": "text-current/60 select-none px-0",
+  "as-decimal-sep": "text-current/65 select-none px-0",
   // As narrow as its digits on a fine pointer; at least the `fingertip-xs`
   // step wide on a coarse one, so the decimal half takes a tap of its own.
   "as-decimal-decimal": {

@@ -13,7 +13,7 @@ For example, descriptive helper text:
 
 ```typescript
 // common shortcuts
-"as-description": "text-callout text-current/60 m-0",
+"as-description": "text-callout text-current/65 m-0",
 ```
 
 ```typescript

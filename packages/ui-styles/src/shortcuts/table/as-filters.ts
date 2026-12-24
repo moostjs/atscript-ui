@@ -17,7 +17,7 @@ export const asFiltersShortcuts = defineShortcuts({
     "[&[aria-expanded=true]]:": "scope-primary c8-light",
   },
   "as-filters-overflow-trigger-icon": "text-[1.25em] shrink-0",
-  "as-filters-overflow-chevron": "text-[1em] text-current/60 shrink-0",
+  "as-filters-overflow-chevron": "text-[1em] text-current/65 shrink-0",
 
   // Count of ACTIVE filters hidden inside the popover. Mirrors
   // `as-collapsible-error-badge`'s geometry (the other "n things you can't see

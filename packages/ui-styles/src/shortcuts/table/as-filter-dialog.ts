@@ -18,7 +18,7 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-dialog-has-value-help": "sm:w-[640px]",
   "as-filter-dialog-header": "flex items-center justify-between gap-$m px-$l py-$m border-b-1",
   "as-filter-dialog-title": "m-0 text-body-l font-600 tracking-[-0.01em] flex items-center gap-$s",
-  "as-filter-dialog-title-label": "text-current/60 font-500",
+  "as-filter-dialog-title-label": "text-current/65 font-500",
   "as-filter-dialog-title-value": "text-current font-600",
   "as-filter-dialog-close": "as-close-btn",
   "as-filter-dialog-body": "px-$l py-$m overflow-y-auto flex-1 flex flex-col gap-$m",
@@ -28,7 +28,7 @@ export const asFilterDialogShortcuts = defineShortcuts({
 
   "as-filter-dialog-chips-bar":
     "layer-1 flex flex-col gap-$s px-$l py-$m border-t-1 flex-shrink-0 max-h-[10em] overflow-y-auto",
-  "as-filter-dialog-chips-header": "flex items-center justify-between text-callout text-current/60",
+  "as-filter-dialog-chips-header": "flex items-center justify-between text-callout text-current/65",
   "as-filter-dialog-chips-count": "text-current font-600",
   "as-filter-dialog-clear-all": {
     "": "border-0 bg-transparent text-callout font-500 text-current/70 cursor-pointer p-0 whitespace-nowrap",
@@ -55,7 +55,7 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-value-help-search-icon": searchIcon,
   "as-filter-value-help-search": `${smallInputBase} pl-[2em]`,
   "as-filter-value-help-count":
-    "inline-flex items-center gap-$s ml-auto text-callout text-current/50 whitespace-nowrap flex-shrink-0",
+    "inline-flex items-center gap-$s ml-auto text-callout text-current/65 whitespace-nowrap flex-shrink-0",
   "as-filter-value-help-filters-toggle": {
     "": "inline-grid place-items-center size-fingertip-s border-1 rounded-base layer-0 text-current/70 cursor-pointer leading-none transition-colors duration-120",
     [whenHover]: "layer-2 text-current",
@@ -81,10 +81,10 @@ export const asFilterDialogShortcuts = defineShortcuts({
   "as-filter-input-disabled": "flex-1 h-fingertip-m layer-1 rounded-base border-1 min-w-0",
   "as-filter-select": "cursor-pointer",
   "as-filter-input-range": "flex items-center gap-$xs flex-1",
-  "as-filter-input-range-sep": "text-current/50 flex-shrink-0",
+  "as-filter-input-range-sep": "text-current/65 flex-shrink-0",
   "as-filter-input-temporal": "flex items-center gap-$xs flex-1 min-w-0",
   "as-filter-input-time-toggle": {
-    "": "inline-grid place-items-center size-fingertip-m border-1 rounded-base layer-0 text-current/60 cursor-pointer flex-shrink-0 transition-colors duration-120 text-[1.1em]",
+    "": "inline-grid place-items-center size-fingertip-m border-1 rounded-base layer-0 text-current/65 cursor-pointer flex-shrink-0 transition-colors duration-120 text-[1.1em]",
     [whenHover]: "text-current-hl border-current-hl",
   },
   "as-filter-input-time-toggle-on":
@@ -96,12 +96,12 @@ export const asFilterDialogShortcuts = defineShortcuts({
     [whenHover]: "underline",
   },
   "as-filter-input-token-remove": {
-    "": "inline-grid place-items-center size-fingertip-xs border-0 bg-transparent text-current/60 cursor-pointer rounded-base flex-shrink-0 text-[1em]",
+    "": "inline-grid place-items-center size-fingertip-xs border-0 bg-transparent text-current/65 cursor-pointer rounded-base flex-shrink-0 text-[1em]",
     [whenHover]: "text-current",
   },
 
   "as-filter-shortcuts": "flex flex-wrap items-center gap-$xs pt-$xs border-t-1",
-  "as-filter-shortcuts-label": "text-callout text-current/50 flex-shrink-0",
+  "as-filter-shortcuts-label": "text-callout text-current/65 flex-shrink-0",
   "as-filter-shortcut-btn": {
     "": "min-h-fingertip-xs px-$s py-[0.15em] border-1 rounded-base layer-2 text-callout text-current/70 cursor-pointer whitespace-nowrap transition-all duration-120",
     [whenHover]: "border-current-hl text-current-hl bg-current-hl/10",

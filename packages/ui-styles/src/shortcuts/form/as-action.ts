@@ -10,7 +10,7 @@ export const asActionShortcuts = defineShortcuts({
   // template) so its `:hover`/`:focus` underline binds to the button alone.
   "as-action-field": "as-grid-item flex flex-row flex-wrap items-baseline gap-$xs",
   // Prefix text before the action link (e.g. "Already have an account?").
-  "as-action-text": "text-callout text-current/60",
+  "as-action-text": "text-callout text-current/65",
   // Alignment of the action row, driven by `@ui.form.attr 'align', '...'`.
   "as-action-left": "justify-start text-left",
   "as-action-center": "justify-center text-center",

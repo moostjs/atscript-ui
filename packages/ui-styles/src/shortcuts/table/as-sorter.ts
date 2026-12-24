@@ -8,7 +8,7 @@ export const asSorterShortcuts = defineShortcuts({
     "": "inline-flex items-stretch gap-0 p-[0.15em] border-1 rounded-base layer-0 flex-shrink-0",
   },
   "as-sorter-segment-btn": {
-    "": "inline-flex items-center gap-$xs h-fingertip-xs px-$s border-0 bg-transparent text-callout text-current/60 font-500 leading-none cursor-pointer rounded-base transition-colors duration-120",
+    "": "inline-flex items-center gap-$xs h-fingertip-xs px-$s border-0 bg-transparent text-callout text-current/65 font-500 leading-none cursor-pointer rounded-base transition-colors duration-120",
     [`${whenHover}not-disabled:`]: "text-current",
   },
   "as-sorter-segment-btn-active": "layer-2 text-current",

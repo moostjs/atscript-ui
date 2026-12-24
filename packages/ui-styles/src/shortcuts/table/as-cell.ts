@@ -22,7 +22,7 @@ export const asCellShortcuts = defineShortcuts({
     "focus-visible:": "current-outline-hl outline i8-apply-outline",
   },
   "as-cell-json-trigger-glyph": "font-700",
-  "as-cell-json-trigger-count": "text-current/50",
+  "as-cell-json-trigger-count": "text-current/65",
 
   "as-cell-json-popup": `scope-primary popup-card max-w-[40em] max-h-[24em] overflow-auto p-$m ${popupLevel}`,
   "as-cell-json-pre": "font-mono text-callout whitespace-pre m-0",

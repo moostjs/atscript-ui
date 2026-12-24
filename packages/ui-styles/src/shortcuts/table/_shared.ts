@@ -93,7 +93,7 @@ export function buildActionMenuItemShortcuts(
       ...menuItemHighlight,
       "[&[data-default]]:": "font-700",
     },
-    [`${prefix}-menu-item-icon`]: "inline-flex text-[1.25em] text-current/60 shrink-0",
+    [`${prefix}-menu-item-icon`]: "inline-flex text-[1.25em] text-current/65 shrink-0",
     [`${prefix}-menu-item-label`]: "flex-1 min-w-0 overflow-hidden text-ellipsis",
     [`${prefix}-menu-item-reason`]: "block max-w-[20em] whitespace-normal text-caption",
     [`${prefix}-menu-separator`]: "h-0 my-$xs border-t-1",

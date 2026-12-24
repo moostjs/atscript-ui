@@ -36,16 +36,16 @@ export const asPresetPickerShortcuts = defineShortcuts({
   },
   "as-preset-picker-trigger-label": "text-body whitespace-nowrap",
   "as-preset-picker-trigger-dirty": "text-current/70 ml-[-0.25em]",
-  "as-preset-picker-trigger-chevron": "text-[1em] text-current/60 shrink-0 -mr-$xs",
+  "as-preset-picker-trigger-chevron": "text-[1em] text-current/65 shrink-0 -mr-$xs",
 
   "as-preset-picker-menu": `scope-primary popup-card whitespace-nowrap py-$xs min-w-[16em] max-w-[28em] ${popperCapped}`,
 
   "as-preset-picker-section": "flex flex-col",
   "as-preset-picker-section-header":
-    "px-$m pt-$s pb-$xs text-callout uppercase tracking-wider text-current/60 select-none",
+    "px-$m pt-$s pb-$xs text-callout uppercase tracking-wider text-current/65 select-none",
   // Quiet one-liner above the action row: applying the active preset left out
   // fields this user cannot see. Informational, not an error.
-  "as-preset-picker-note": "m-0 px-$m py-$xs text-callout text-current/60 select-none",
+  "as-preset-picker-note": "m-0 px-$m py-$xs text-callout text-current/65 select-none",
 
   // Menu item base — mirrors as-row-actions-menu-item exactly, with
   // optional [data-active] state for the currently-applied preset.
@@ -62,9 +62,9 @@ export const asPresetPickerShortcuts = defineShortcuts({
     "[[data-active]_&]:": "visible",
   },
   "as-preset-picker-item-fav": "text-[1em] text-warn-500 shrink-0",
-  "as-preset-picker-item-icon": "inline-flex text-[1.1em] text-current/60 shrink-0 w-[1em] h-[1em]",
+  "as-preset-picker-item-icon": "inline-flex text-[1.1em] text-current/65 shrink-0 w-[1em] h-[1em]",
   "as-preset-picker-item-label": "flex-1 min-w-0 overflow-hidden text-ellipsis",
-  "as-preset-picker-item-meta": "text-callout text-current/60 ml-$s shrink-0 whitespace-nowrap",
+  "as-preset-picker-item-meta": "text-callout text-current/65 ml-$s shrink-0 whitespace-nowrap",
 
   // Aspect strip on each menu row — bordered transparent capsule, same
   // visual language as the dialog. Primary = will-be-applied, body/25 =
@@ -101,7 +101,7 @@ export const asPresetPickerShortcuts = defineShortcuts({
   },
   // Leading icon on each action row — sits in the same column slot as the
   // item-active checkmark above so the visual rhythm is consistent.
-  "as-preset-picker-action-icon": "shrink-0 w-[1em] h-[1em] text-[1em] text-current/60",
+  "as-preset-picker-action-icon": "shrink-0 w-[1em] h-[1em] text-[1em] text-current/65",
   "as-preset-picker-action-label": "flex-1 min-w-0",
 
   // Inline Save-as popover — same surface chrome as the menu but a small
@@ -127,7 +127,7 @@ export const asPresetPickerShortcuts = defineShortcuts({
   "as-preset-picker-popover-aspects": "flex flex-col gap-$s",
   // One-line caveat under the aspect list (e.g. residual filter conditions
   // are not part of any aspect, so they are not saved).
-  "as-preset-picker-popover-note": "m-0 text-callout text-current/60",
+  "as-preset-picker-popover-note": "m-0 text-callout text-current/65",
   // Aspect / public-toggle row. Icon color tracks the checkbox state —
   // primary when the input next to it is checked, body/40 when not — so
   // the row's "this aspect ships" status reads at a glance.

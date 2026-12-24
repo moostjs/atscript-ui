@@ -55,7 +55,7 @@ export const asCollapsibleShortcuts = defineShortcuts({
     "": "text-body font-600 m-0",
     "[&:is([data-dirty])]:": dirtyTitle,
   },
-  "as-collapsible-title-index": "text-current/60 font-400 font-mono normal-case",
+  "as-collapsible-title-index": "text-current/65 font-400 font-mono normal-case",
   "as-collapsible-description": "as-description",
 
   "as-collapsible-chevron": {

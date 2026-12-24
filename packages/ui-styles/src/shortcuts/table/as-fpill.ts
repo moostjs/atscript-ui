@@ -14,7 +14,7 @@ export const asFpillShortcuts = defineShortcuts({
   "as-fpill-body": "flex items-stretch flex-1 min-w-[8em] cursor-text",
   "as-fpill-chips": `flex items-center gap-$xs px-$xs min-w-0 h-full flex-nowrap overflow-x-auto overflow-y-hidden ${scrollbarHidden}`,
   "as-fpill-input":
-    "flex-1 min-w-[64px] border-0 bg-transparent outline-none p-0 h-full placeholder:text-current/50",
+    "flex-1 min-w-[64px] border-0 bg-transparent outline-none p-0 h-full placeholder:text-current/65",
   "as-fpill-chip":
     "inline-flex items-center gap-[0.15em] h-[1.5em] px-[0.2em] pl-$xs bg-current-hl/10 border-1 border-current-hl/40 rounded-r0 text-callout text-current-hl whitespace-nowrap flex-shrink-0",
   "as-fpill-chip-remove": {
@@ -22,7 +22,7 @@ export const asFpillShortcuts = defineShortcuts({
     [whenHover]: "opacity-100",
   },
   "as-fpill-vh": {
-    "": "inline-grid place-items-center w-fingertip-s border-0 border-l-1 bg-transparent text-current/60 cursor-pointer flex-shrink-0 transition-colors duration-120",
+    "": "inline-grid place-items-center w-fingertip-s border-0 border-l-1 bg-transparent text-current/65 cursor-pointer flex-shrink-0 transition-colors duration-120",
     [whenHover]: "layer-2 text-current-hl",
   },
 });

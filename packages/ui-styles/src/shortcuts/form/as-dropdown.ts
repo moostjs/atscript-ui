@@ -4,7 +4,7 @@ export const asDropdownShortcuts = defineShortcuts({
   "as-dropdown": "relative inline-flex items-center",
   "as-dropdown-anchor": "relative",
   "as-dropdown-trigger": {
-    "": "inline-flex items-center gap-$xs h-fingertip-xs px-$s border-1 bg-transparent text-callout text-current/60 rounded-base cursor-pointer leading-none transition-all duration-120 disabled-soft",
+    "": "inline-flex items-center gap-$xs h-fingertip-xs px-$s border-1 bg-transparent text-callout text-current/65 rounded-base cursor-pointer leading-none transition-all duration-120 disabled-soft",
     [`${whenHover}not-disabled:`]: "border-current-hl text-current-hl",
   },
   "as-dropdown-menu":
@@ -16,7 +16,7 @@ export const asDropdownShortcuts = defineShortcuts({
   "as-dropdown-item--active": "bg-current-hl/10 text-current-hl font-500",
 
   "as-variant-trigger": {
-    "": "inline-flex items-center h-fingertip-xs px-$s text-callout font-mono leading-none border-1 layer-0 text-current/60 rounded-base cursor-pointer transition-all duration-120 disabled-soft flex-shrink-0",
+    "": "inline-flex items-center h-fingertip-xs px-$s text-callout font-mono leading-none border-1 layer-0 text-current/65 rounded-base cursor-pointer transition-all duration-120 disabled-soft flex-shrink-0",
     [`${whenHover}not-disabled:`]: "scope-primary bg-current-hl/10 text-current-hl",
     // Hide the picker when its host collapsible is closed — variant is only
     // switchable while the body is expanded. Array/leaf-context triggers

@@ -116,8 +116,8 @@ export const asTableShortcuts = defineShortcuts({
   "as-table-checkbox-tick": "i-as-check size-[0.9em] text-white",
   "as-table-checkbox-dash": "w-[0.6em] h-[0.125em] bg-white block",
 
-  "as-table-empty": "flex items-center justify-center p-$xl text-current/60 whitespace-normal",
-  "as-table-loading": "flex items-center justify-center p-$xl text-current/60 whitespace-normal",
+  "as-table-empty": "flex items-center justify-center p-$xl text-current/65 whitespace-normal",
+  "as-table-loading": "flex items-center justify-center p-$xl text-current/65 whitespace-normal",
   "as-table-error":
     "scope-error flex items-center justify-center p-$xl text-current-hl whitespace-normal",
   "as-table-query-overlay": "as-overlay",
@@ -129,7 +129,7 @@ export const asTableShortcuts = defineShortcuts({
   "as-vh-error-icon": "as-vh-empty-icon scope-error",
   "as-vh-empty-title": "font-600 text-current m-0",
   "as-vh-empty-body":
-    "text-callout text-current/60 max-w-[44ch] leading-[1.5] m-0 whitespace-normal break-words",
+    "text-callout text-current/65 max-w-[44ch] leading-[1.5] m-0 whitespace-normal break-words",
   "as-vh-empty-code": "font-mono text-current bg-current-hl/10 rounded-r0 px-$xs",
   "as-vh-empty-clear":
     "scope-neutral c8-chrome inline-flex items-center gap-$xs h-fingertip-s px-$m text-callout font-600 cursor-pointer rounded-base",

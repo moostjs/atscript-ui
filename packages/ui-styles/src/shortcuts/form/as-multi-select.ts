@@ -31,14 +31,14 @@ export const asMultiSelectShortcuts = defineShortcuts({
     "inline-flex items-center gap-$xs c8-chrome rounded-base pl-$s pr-$xs h-fingertip-xs text-callout",
   "as-multi-select-chip-label": "leading-none",
   "as-multi-select-chip-remove": {
-    "": "inline-flex items-center justify-center w-[1.25em] h-[1.25em] rounded-full p-0 border-0 bg-transparent text-current/60 cursor-pointer leading-none",
+    "": "inline-flex items-center justify-center w-[1.25em] h-[1.25em] rounded-full p-0 border-0 bg-transparent text-current/65 cursor-pointer leading-none",
     [`${whenHover}not-disabled:`]: "scope-error text-current-hl bg-current-hl/10",
     "disabled:": "cursor-not-allowed opacity-40",
     [whenCoarse]: "size-fingertip-xs",
   },
   "as-multi-select-input": `${innerInputReset} flex-1 min-w-[4em]`,
   "as-multi-select-clear": {
-    "": "inline-flex items-center justify-center w-[1.4em] h-[1.4em] rounded-full p-0 border-0 bg-transparent text-current/50 cursor-pointer leading-none shrink-0",
+    "": "inline-flex items-center justify-center w-[1.4em] h-[1.4em] rounded-full p-0 border-0 bg-transparent text-current/65 cursor-pointer leading-none shrink-0",
     [whenHover]: "scope-error text-current-hl bg-current-hl/10",
     [whenCoarse]: "size-fingertip-xs",
   },
@@ -56,5 +56,5 @@ export const asMultiSelectShortcuts = defineShortcuts({
     "data-[state=checked]:": "bg-current-hl/10 text-current-hl font-semibold",
   },
   "as-multi-select-item-label": "flex-1",
-  "as-multi-select-empty": "flex items-center justify-center px-$m py-$m text-current/50",
+  "as-multi-select-empty": "flex items-center justify-center px-$m py-$m text-current/65",
 });

@@ -25,7 +25,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // Counter pill — small rounded chip showing `<owned>/<limit>`. Soft
   // layer-2 fill so it reads as a subtle status pill, not a button.
   "as-preset-dialog-counter":
-    "inline-flex items-center px-$s py-$xxs rounded-r2 layer-2 text-callout text-current/60 font-mono whitespace-nowrap",
+    "inline-flex items-center px-$s py-$xxs rounded-r2 layer-2 text-callout text-current/65 font-mono whitespace-nowrap",
   "as-preset-dialog-close": {
     "": "ml-auto scope-neutral c8-flat btn btn-square h-fingertip-s rounded-base",
     [whenHover]: "layer-2",
@@ -38,7 +38,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // header is provided by the previous row's `border-b-1` — the header
   // itself just sits as a label.
   "as-preset-dialog-section-header":
-    "px-$l pt-$m pb-$xs text-callout uppercase tracking-wider text-current/50 select-none font-500",
+    "px-$l pt-$m pb-$xs text-callout uppercase tracking-wider text-current/65 select-none font-500",
 
   // Toolbar row: search input on the left, legend on the right. Sits
   // immediately under the header, above the body list. `layer-1` lifts
@@ -59,10 +59,10 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // Hidden on mobile so the search input gets the full toolbar width;
   // hints reappear at sm+ where there's room for them.
   "as-preset-dialog-legend":
-    "hidden sm:flex items-center gap-$m text-callout text-current/60 shrink-0",
+    "hidden sm:flex items-center gap-$m text-callout text-current/65 shrink-0",
   "as-preset-dialog-legend-item": "inline-flex items-center gap-$xs",
   "as-preset-dialog-legend-icon": "text-[1.05em]",
-  "as-preset-dialog-empty": "px-$l py-$m text-body text-current/60 text-center !m-0",
+  "as-preset-dialog-empty": "px-$l py-$m text-body text-current/65 text-center !m-0",
 
   // Hover tint for "this row is interactive". `border-b-1` paints the
   // divider between rows AND between the last row of one section and
@@ -114,13 +114,13 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // the search input — same accent for "actively editing this control".
   "as-preset-dialog-row-rename":
     "scope-primary layer-0 i8-bare flex-1 min-w-0 h-fingertip-s px-$s rounded-r1",
-  "as-preset-dialog-row-meta": "text-callout text-current/60 whitespace-nowrap",
+  "as-preset-dialog-row-meta": "text-callout text-current/65 whitespace-nowrap",
   // Owner column — fixed width so the row's column grid stays consistent
   // across all rows regardless of name length. Hidden on narrow screens
   // (< sm = 640px) so mobile rows aren't crowded — the label still
   // identifies the row, owner reappears at tablet widths and above.
   "as-preset-dialog-row-owner":
-    "hidden sm:block shrink-0 w-[7em] text-callout text-current/60 truncate whitespace-nowrap",
+    "hidden sm:block shrink-0 w-[7em] text-callout text-current/65 truncate whitespace-nowrap",
   // Italic "you" for the current user's own rows — quick visual cue that
   // doesn't compete with real usernames in the same column.
   "as-preset-dialog-row-owner-self": "italic",
@@ -179,7 +179,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // "● unsaved changes" pill on the left — primary dot so it reads as
   // "draft state" without being alarming.
   "as-preset-dialog-footer-unsaved":
-    "inline-flex items-center gap-$xs text-callout text-current/60",
+    "inline-flex items-center gap-$xs text-callout text-current/65",
   "as-preset-dialog-footer-unsaved-dot":
     "inline-block w-[0.55em] h-[0.55em] rounded-full bg-primary-500 shrink-0",
   "as-preset-dialog-footer-actions": "flex items-center gap-$s",

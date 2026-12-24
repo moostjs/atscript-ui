@@ -9,7 +9,7 @@ export const asPasswordRulesShortcuts = defineShortcuts({
   "as-password-rules": "p-$s rounded-base text-callout",
   "as-password-rules-list": "flex flex-col gap-$xs w-full",
   "as-password-rules-row": {
-    "": "flex items-center gap-$s text-current/60 transition-colors duration-140",
+    "": "flex items-center gap-$s text-current/65 transition-colors duration-140",
     "[&[data-passed='true']]:": "scope-good text-current-hl",
   },
   "as-password-rules-icon": {

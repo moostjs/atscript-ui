@@ -65,7 +65,7 @@ Shortcuts are authored with `defineShortcuts({...})` calls, one file per compone
 
 ```typescript
 // Single-string body — class list applied unconditionally.
-"as-description": "text-callout text-current/60 m-0",
+"as-description": "text-callout text-current/65 m-0",
 
 // Object body — keyed by variant selector; "" is the base.
 "as-close-btn": {

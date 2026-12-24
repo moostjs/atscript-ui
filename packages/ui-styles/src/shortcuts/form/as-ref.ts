@@ -10,7 +10,7 @@ export const asRefShortcuts = defineShortcuts({
     "flex flex-1 min-w-0 items-center relative [&>input]:flex-1 [&:has(>.as-ref-clear)>input]:!pr-fingertip-xs",
   "as-ref-input": inputBase,
   "as-ref-clear": {
-    "": "absolute right-$s top-1/2 -translate-y-1/2 as-hit-area p-0 border-0 bg-transparent text-current/50 cursor-pointer leading-none",
+    "": "absolute right-$s top-1/2 -translate-y-1/2 as-hit-area p-0 border-0 bg-transparent text-current/65 cursor-pointer leading-none",
     [whenHover]: "scope-error text-current-hl",
   },
   "as-ref-loading":
@@ -25,8 +25,8 @@ export const asRefShortcuts = defineShortcuts({
     "data-[highlighted]:": "layer-3",
     "data-[state=checked]:": "bg-current-hl/10 text-current-hl",
   },
-  "as-ref-item-id": "font-mono text-callout text-current/50 flex-shrink-0 min-w-[2em] text-right",
+  "as-ref-item-id": "font-mono text-callout text-current/65 flex-shrink-0 min-w-[2em] text-right",
   "as-ref-item-label": "text-current flex-1",
   "as-ref-item-description": "as-description",
-  "as-ref-status": "flex items-center justify-center px-$m py-$m text-current/50",
+  "as-ref-status": "flex items-center justify-center px-$m py-$m text-current/65",
 });
