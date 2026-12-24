@@ -2,7 +2,7 @@ import type { Theme } from "vitepress";
 import DefaultTheme from "vitepress/theme";
 import { nextTick } from "vue";
 import { provideFramework } from "./framework";
-import HomeLayout from "./HomeLayout.vue";
+import DocsLayout from "./DocsLayout.vue";
 
 import "./style.css";
 
@@ -24,7 +24,7 @@ function colorizeAtscriptAnnotations() {
 
 export default {
   extends: DefaultTheme,
-  Layout: HomeLayout,
+  Layout: DocsLayout,
   enhanceApp: provideFramework,
 } satisfies Theme;
 

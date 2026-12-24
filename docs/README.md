@@ -53,6 +53,25 @@ counterpart: /guide/installation
 - `counterpart` is where the switch leads to. Leave it out when there is no such page.
 - In the sidebar (`.vitepress/config.ts`) the entry goes through `vue(…)` or `react(…)`.
 
+## The home page
+
+`index.md` renders `.vitepress/theme/home/HomePage.vue`, one component for each section. It is there to
+catch the eye, and the pages behind its links explain. So keep to these limits:
+
+- A heading has at most five words, the line below it at most fifteen, and a label in a drawing at most five.
+- A section has one link into the docs, or one for each framework. The rest of it is something to look at.
+
+How it is made:
+
+- Its examples are in `home/snippets/`, one file each, and `pnpm docs:examples home/snippets` checks them.
+  Those of one framework have `framework:` in their frontmatter.
+- ` ```vue excerpt ` shows only the lines between the comments `#region` and `#endregion`, about twelve. The
+  whole example is still checked.
+- ` ```atscript parts ` splits an example at its blank lines, so that each part can stand next to the field it
+  makes. With `choose` too, a part can be selected and lights up what it makes (`.vitepress/code-parts.ts`).
+- The forms and tables on it are drawings (`home/mock.css`), hidden from screen readers. Compare them with the
+  components when the default theme changes.
+
 ## Examples
 
 `pnpm docs:examples` checks the examples of all pages and of the skills against the packages as they are

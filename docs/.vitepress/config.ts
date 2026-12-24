@@ -1,5 +1,6 @@
 import { defineConfig } from "vitepress";
 import llmstxtPlugin from "vitepress-plugin-llmstxt";
+import { codeParts } from "./code-parts";
 import {
   frameworkBlocks,
   frameworkHead,
@@ -370,7 +371,7 @@ export default defineConfig({
   transformPageData: (pageData, { siteConfig }) => frameworkPage(pageData, siteConfig.srcDir),
   title: "Atscript UI",
   description:
-    "Type-driven UI components for Atscript — automated forms, smart tables, and HTTP workflow forms from annotated types",
+    "Forms, tables and workflow steps rendered from annotated types, with components for Vue 3 and React 19.",
   lang: "en-US",
   lastUpdated: true,
   cleanUrls: true,
@@ -382,7 +383,11 @@ export default defineConfig({
         hostname: "https://ui.atscript.dev",
         // `srcExclude` is not known to it.
         ignore: notPages,
-        transform: ({ page }) => ({ ...page, content: labelledBlocks(page.content) }),
+        // The home page is a component: of its Markdown only the description is worth reading.
+        transform: ({ page }) => ({
+          ...page,
+          content: labelledBlocks(page.content.replace(/<script setup>[^]*<HomePage \/>/, "")),
+        }),
       }),
     ],
   },
@@ -392,13 +397,13 @@ export default defineConfig({
     ["link", { rel: "icon", href: "/logo.svg" }],
     ["meta", { name: "theme-color", content: "#471AEC" }],
     ["meta", { property: "og:type", content: "website" }],
-    ["meta", { property: "og:title", content: "Atscript UI" }],
+    ["meta", { property: "og:title", content: "Atscript UI for Vue and React" }],
     [
       "meta",
       {
         property: "og:description",
         content:
-          "Type-driven UI components for Atscript — automated forms, smart tables, and HTTP workflow forms from annotated types",
+          "Forms, tables and workflow steps rendered from annotated types, with components for Vue 3 and React 19.",
       },
     ],
   ],
@@ -407,6 +412,7 @@ export default defineConfig({
     theme: { light: "github-light", dark: "github-dark" },
     lineNumbers: true,
     config: frameworkBlocks,
+    codeTransformers: [codeParts],
     languages: ["typescript", "javascript", "json", "bash", "vue", "tsx", atscriptGrammar as any],
   },
 

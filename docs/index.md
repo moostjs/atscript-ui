@@ -1,15 +1,13 @@
 ---
 layout: home
-
-hero2:
-  text: "Your types render themselves."
-  tagline: "Forms, smart tables and multi-step HTTP flows — declared once in `.as`, rendered everywhere. No render boilerplate, no manual wiring, no schema drift."
-
-actions:
-  - theme: brand
-    text: Quick Start
-    link: /guide/quick-start
-  - theme: alt
-    text: View on GitHub
-    link: https://github.com/moostjs/atscript-ui
+markdownStyles: false
+title: "Atscript UI: forms and tables from your types, for Vue and React"
+titleTemplate: false
+description: Annotate a type in an .as file. Atscript UI renders the form, the table and the steps of a server-side workflow from it, with components for Vue 3 and React 19.
 ---
+
+<script setup>
+import HomePage from "./.vitepress/theme/home/HomePage.vue";
+</script>
+
+<HomePage />

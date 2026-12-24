@@ -20,7 +20,10 @@ const plugins = [dbPlugin(), uiPlugin(), uiFnsPlugin(), wfPlugin()];
 
 // ── The blocks of a page ────────────────────────────────────
 
-/** @typedef {{ lang: string, words: string[], line: number, code: string, framework?: string, page: string }} Block */
+/** @typedef {{ lang: string, words: string[], line: number, code: string, framework?: string, page: string, near: string }} Block */
+
+/** The examples of the home page are files of their own. They belong together like those of a page. */
+const home = ".vitepress/theme/home/snippets/";
 
 /** @returns {Block[]} */
 function blocksOf(page) {
@@ -40,7 +43,8 @@ function blocksOf(page) {
     if (ticks) {
       const framework = containers.findLast((name) => name === "vue" || name === "react") ?? own;
       const words = info.trim().split(/\s+/);
-      block = { page, lang, words, framework, line: index + 1, lines: [] };
+      const near = page.startsWith(home) ? home : page;
+      block = { page, near, lang, words, framework, line: index + 1, lines: [] };
       Object.assign(block, { ticks: ticks.length, indent: indent.length });
       blocks.push(block);
       return;
@@ -68,6 +72,7 @@ const pages = [
   ...globSync("**/*.md", { cwd: docs, exclude: ["node_modules/**", ".vitepress/**"] }).filter(
     (page) => page !== "README.md",
   ),
+  ...globSync(`${home}*.md`, { cwd: docs }),
   // What agents read.
   ...globSync("../skills/*/**/*.md", { cwd: docs }),
 ].toSorted(byName);
@@ -80,7 +85,7 @@ const examples = all.filter(
 
 // ── What an example imports ─────────────────────────────────
 
-const slug = (page) => page.replace(/^\.\.\/|\.md$/g, "").replaceAll("/", "-");
+const slug = (page) => page.replace(/^\.(?:\.|vitepress)\/|\.md$/g, "").replaceAll("/", "-");
 const fileOf = (block) => {
   const ext = { atscript: "as", typescript: "ts" }[block.lang] ?? block.lang;
   return `${slug(block.page)}.L${block.line}.${ext}`;
@@ -107,7 +112,7 @@ function declaring(block, names, kind) {
       ? other.lang === "atscript"
       : ["ts", "tsx"].includes(other.lang) && other.framework === block.framework) &&
     names.every((name) => declares[kind](other.code, name));
-  const near = all.filter((other) => other.page === block.page && fits(other));
+  const near = all.filter((other) => other.near === block.near && fits(other));
   near.sort((a, b) => Math.abs(a.line - block.line) - Math.abs(b.line - block.line));
   return (
     near[0] ??
@@ -155,7 +160,7 @@ function write(block) {
     if (path.endsWith(".vue")) {
       const target = all.find(
         (other) =>
-          other.page === block.page &&
+          other.near === block.near &&
           isExample(other) &&
           other !== block &&
           other.code.startsWith("<!-- ") &&
@@ -235,7 +240,7 @@ async function checkTypes() {
         const [, name] = /^Unknown identifier "(\w+)"/.exec(message) ?? [];
         if (!name || imports.has(name) || hidden.has(name)) continue;
         const target = declaring(block, [name], "atscript");
-        if (target?.page === block.page) imports.set(name, fileOf(target).replace(/\.as$/, ""));
+        if (target?.near === block.near) imports.set(name, fileOf(target).replace(/\.as$/, ""));
         else hidden.add(name);
         found ||= imports.has(name);
       }

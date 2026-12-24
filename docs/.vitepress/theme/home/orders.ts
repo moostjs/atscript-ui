@@ -1,0 +1,50 @@
+/** The rows of the drawings, as the components write them. */
+export const ORDERS = [
+  {
+    id: 1042,
+    customer: "Halvorsen Bikes (1)",
+    total: "1,840.00",
+    status: "open",
+    due: "Mar 14, 2026",
+  },
+  {
+    id: 1041,
+    customer: "Studio Okapi (4)",
+    total: "740.20",
+    status: "shipped",
+    due: "Mar 12, 2026",
+  },
+  {
+    id: 1040,
+    customer: "Baker & Sons (7)",
+    total: "2,310.75",
+    status: "paid",
+    due: "Mar 12, 2026",
+  },
+  { id: 1039, customer: "Nordlicht Optik (3)", total: "96.50", status: "open", due: "Mar 9, 2026" },
+  { id: 1038, customer: "Terra Nova (6)", total: "129.90", status: "shipped", due: "Mar 8, 2026" },
+  { id: 1037, customer: "Café Lumière (2)", total: "58.00", status: "paid", due: "Mar 6, 2026" },
+  { id: 1036, customer: "Harbour Print (5)", total: "412.00", status: "open", due: "Mar 5, 2026" },
+  {
+    id: 1035,
+    customer: "Halvorsen Bikes (1)",
+    total: "365.00",
+    status: "shipped",
+    due: "Mar 2, 2026",
+  },
+  {
+    id: 1034,
+    customer: "Studio Okapi (4)",
+    total: "1,120.40",
+    status: "paid",
+    due: "Feb 27, 2026",
+  },
+  {
+    id: 1033,
+    customer: "Baker & Sons (7)",
+    total: "88.00",
+    status: "shipped",
+    due: "Feb 26, 2026",
+  },
+  { id: 1032, customer: "Harbour Print (5)", total: "640.10", status: "paid", due: "Feb 24, 2026" },
+];
