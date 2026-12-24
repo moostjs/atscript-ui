@@ -146,8 +146,8 @@ export interface TableOptions {
   /**
    * Maps a navigate action's href before it is used as an anchor `href` /
    * mod-click `window.open` target (e.g. `router.resolve(url).href` under a
-   * base path). Never applied on the plain-left-click invoke path. Default:
-   * identity.
+   * base path). A plain click goes there, too, when the browser loads the
+   * page; the Client's `navigate` hook gets the raw path. Default: identity.
    */
   resolveHref?: (url: string) => string;
   /** Bridge for `<AsTableRoot>`'s `@action` emit; see `TableActionsOptions.onResolved`. */

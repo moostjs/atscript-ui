@@ -284,18 +284,18 @@ Trigger — user clicks a linkable navigate action (anchor variant):
 | Plain left click (main button, no ctrl/meta/shift/alt) | `preventDefault()` → same path (`state.actions.trigger` → `invoke`). SPA `navigate` hook runs **and** `@action` fires (`kind: 'navigate'`). |
 | Modified / middle / right click                        | Native browser (new tab, copy link). **No invoke, no `@action` emit.**                                                                      |
 
-Where links go (plain click, Enter / Space in a menu, main action; navigate actions AND `extra[].href`): a path → the client's `navigate` hook, else `location.assign`; any other address (`https:`, `mailto:`, `//host`) → the browser, never the hook; `javascript:` → error result. A table of the app's own `rows` takes the hook of the app-wide client factory.
+Where links go (plain click, Enter / Space in a menu, main action; navigate actions AND `extra[].href`): a path → the client's `navigate` hook (raw path), without one the browser loads what the link shows (`resolveHref(path)`); any other address (`https:`, `mailto:`, `//host`) → the browser, as shown, never the hook; `javascript:` → error result. A table of the app's own `rows` takes the hook of the app-wide client factory.
 
 Confirmable navigate action (has `promptText`) stays a `<button>`: plain click → confirm → invoke; middle / cmd(ctrl)+click → same confirm → on accept `window.open(href, "_blank", "noopener,noreferrer")` (no invoke, no emit).
 
-**`resolveHref`** — `<AsTableRoot :resolve-href>` prop / `useTable({ resolveHref })` option, `(url: string) => string`, default identity. Maps the interpolated href for base-path apps (`(url) => router.resolve(url).href`). Applied ONLY to the anchor `href` / `window.open` target — **never** on the invoke path (the client `navigate` hook already accounts for the base).
+**`resolveHref`** — `<AsTableRoot :resolve-href>` prop / `useTable({ resolveHref })` option, `(url: string) => string`, default identity. Maps the interpolated href for base-path apps (`(url) => router.resolve(url).href`). Applied to the anchor `href`, the `window.open` target and a page the browser loads on a plain click — **never** to what the client `navigate` hook gets (it already accounts for the base).
 
 Invariants:
 
-| #   | Rule                                                                                                                                                                                                                                                                    |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| N1  | **Native new-tab navigations are silent to `@action`.** Only a plain left click on a navigate action invokes + emits (`kind: 'navigate'`). Modified/middle/right clicks are owned by the browser — no `invoke`, no emit. Never hang new-tab side effects off `@action`. |
-| N2  | **`resolveHref` never touches the invoke path.** It maps only the anchor `href` and `window.open` target. The plain-left-click SPA route goes through the client `navigate` hook, which already applies the base path.                                                  |
+| #   | Rule                                                                                                                                                                                                                                                                                                                              |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| N1  | **Native new-tab navigations are silent to `@action`.** Only a plain left click on a navigate action invokes + emits (`kind: 'navigate'`). Modified/middle/right clicks are owned by the browser — no `invoke`, no emit. Never hang new-tab side effects off `@action`.                                                           |
+| N2  | **The `navigate` hook gets the raw path, everything else the resolved one.** `resolveHref` maps the anchor `href`, the `window.open` target and, without a hook, the page a plain click loads: the shown and the visited address are the same. A client that is no `Client` runs server navigate actions with its own `action()`. |
 
 ## Selection model
 

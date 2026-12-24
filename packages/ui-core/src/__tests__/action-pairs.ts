@@ -12,7 +12,7 @@ type Row = Record<string, unknown>;
 
 /** What an action did. */
 export interface ActionEffect {
-  /** Where the app's `navigate` hook was sent. */
+  /** Where the app's `navigate` hook was sent, or the browser without one. */
   went: string[];
   /** The writing requests of the client. */
   sent: string[];
@@ -26,6 +26,7 @@ export interface TableProps {
   url: string;
   clientFactory: () => Client;
   rowActions?: RowActionsConfig;
+  resolveHref?: (href: string) => string;
   onAction: (action: { name: string }, ids: unknown[], result: ActionResult) => void;
 }
 
@@ -157,7 +158,16 @@ const ROWS = [
 
 let tables = 0;
 
-function pairOf(kind: Kind, place: Place, level: Level, key: string | undefined): ActionPair {
+/** The base path of an app without a `navigate` hook: the browser loads what the links show. */
+const BASE = "/crm";
+
+function pairOf(
+  kind: Kind,
+  place: Place,
+  level: Level,
+  key: string | undefined,
+  hasHook: boolean,
+): ActionPair {
   const { isMenu = false, isMain = false, isToolbar = false } = place;
   const url = `/db/pairs-${++tables}`;
   const info = { name: "act", label: "Act", level, default: isMain };
@@ -179,8 +189,11 @@ function pairOf(kind: Kind, place: Place, level: Level, key: string | undefined)
         path === "/meta" ? metaOf(actions) : method === "GET" ? PAGE : { deletedCount: 1 };
       return Response.json(answer);
     }) as unknown as typeof fetch,
-    navigate: (to) => void effect.went.push(to),
+    navigate: hasHook ? (to) => void effect.went.push(to) : undefined,
   });
+  if (!hasHook) {
+    vi.spyOn(location, "assign").mockImplementation((to) => void effect.went.push(String(to)));
+  }
 
   const ids =
     level === "table"
@@ -193,6 +206,7 @@ function pairOf(kind: Kind, place: Place, level: Level, key: string | undefined)
     props: {
       url,
       clientFactory: () => client,
+      resolveHref: hasHook ? undefined : (href) => BASE + href,
       rowActions: kind.local && {
         extra: [{ name: "act", label: "Act", ...kind.local(effect.ran) }],
       },
@@ -242,6 +256,7 @@ function pairOf(kind: Kind, place: Place, level: Level, key: string | undefined)
       sent: [],
       ran: [],
       ...done,
+      ...(!hasHook && { went: done.went!.map((to) => BASE + to) }),
       told: [{ name, ids, kind: result }],
     },
   };
@@ -284,12 +299,14 @@ function metaOf(actions: TDbActionInfo[]): MetaResponse {
 
 const OF = { table: "the table", row: "a row", rows: "rows" };
 
+const isLink = (kind: Kind) => kind.effect("row", []).went !== undefined;
+
 /**
  * All pairs there are, with the name of each: an action of the app and `remove` are for one row, and
- * never its main action.
+ * never its main action. Without the app's `navigate` hook those of the links.
  */
-export function actionPairs(): { name: string; open: () => ActionPair }[] {
-  return KINDS.flatMap((kind) =>
+export function actionPairs(hasHook = true): { name: string; open: () => ActionPair }[] {
+  return KINDS.filter((kind) => hasHook || isLink(kind)).flatMap((kind) =>
     PLACES.filter((place) => kind.server || !place.isMain).flatMap((place) =>
       place.levels
         .filter((level) => kind.server || level === "row")
@@ -297,8 +314,9 @@ export function actionPairs(): { name: string; open: () => ActionPair }[] {
           (place.isMenu ? [undefined, "Enter", " "] : [undefined]).map((key) => ({
             name:
               `${kind.name} of ${OF[level]}, in ${place.name}` +
-              (key ? `, with ${key === " " ? "Space" : key}` : ""),
-            open: () => pairOf(kind, place, level, key),
+              (key ? `, with ${key === " " ? "Space" : key}` : "") +
+              (hasHook ? "" : ", without a router"),
+            open: () => pairOf(kind, place, level, key, hasHook),
           })),
         ),
     ),

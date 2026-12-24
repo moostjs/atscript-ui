@@ -7,7 +7,7 @@ import { expect, test, type Locator, type Page } from "../fixtures";
 const OUTSIDE = "https://outside.test/";
 
 /** The first customer: where the actions of its row are, and what its links lead to. */
-async function openPage(page: Page, side: "menu" | "button") {
+async function openPage(page: Page, side: "menu" | "button" | "browser") {
   await page
     .context()
     .route(`${OUTSIDE}**`, (route) =>
@@ -119,6 +119,35 @@ test.describe("Section 53 — a link as the only action", () => {
       const href = (await link.getAttribute("href"))!;
       await choose(link);
       await isAtEditPage(page, href);
+    });
+  }
+});
+
+test.describe("Section 53 — without a router, below a base path", () => {
+  for (const [whose, name] of [
+    ["the server's", "Open"],
+    ["the page's own", "Own"],
+  ] as const) {
+    test(`${whose} link: a click and one with Ctrl or Cmd open the same address`, async ({
+      page,
+      context,
+    }) => {
+      const { row } = await openPage(page, "browser");
+      const item = page.getByRole("menuitem", { name, exact: true });
+      await row.locator(".as-row-actions-more").click();
+      const href = (await item.getAttribute("href"))!;
+      expect(href).toMatch(/^\/orders\/[^/]+\/edit\?from=link$/u);
+      const [tab] = await Promise.all([
+        context.waitForEvent("page"),
+        item.click({ modifiers: ["ControlOrMeta"] }),
+      ]);
+      await tab.waitForURL(`**${href}`);
+      await row.locator(".as-row-actions-more").click();
+      await item.click();
+      await page.waitForURL(`**${href}`);
+      await expect(page.getByRole("heading", { name: "Edit orders #" })).toBeVisible();
+      // The browser loaded the page.
+      expect(await page.evaluate(() => "isSamePage" in window)).toBe(false);
     });
   }
 });

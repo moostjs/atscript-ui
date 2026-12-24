@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import { Client } from "@atscript/db-client";
 import {
   AsTable,
   AsTableActions,
   AsTableRoot,
+  type ClientFactory,
   type LocalRowAction,
   type RowActionsConfig,
 } from "@atscript/vue-table";
@@ -32,6 +34,15 @@ const sides: Record<string, RowActionsConfig> = {
   menu: { include: [], extra },
   button: { include: [], extra: extra.slice(0, 1) },
 };
+// An app without a router, below a base path: the browser loads what the links show.
+const withoutRouter = {
+  clientFactory: ((url, options) => new Client(url, options)) satisfies ClientFactory,
+  resolveHref: (href: string) => `${href}?from=link`,
+  rowActions: {
+    include: ["open"],
+    extra: [{ name: "own", label: "Own", href: (row) => `/orders/${String(row.id)}/edit` }],
+  } satisfies RowActionsConfig,
+};
 const { loaded } = useMe();
 </script>
 
@@ -59,6 +70,22 @@ const { loaded } = useMe();
         >
           <AsTableActions />
           <AsTable class="flex-1 min-h-0" select="multi" row-actions-column="last" />
+        </AsTableRoot>
+      </section>
+      <section
+        v-if="loaded"
+        data-testid="actions-browser"
+        class="flex flex-col gap-$s h-[24em] min-h-0"
+      >
+        <AsTableRoot
+          v-bind="withoutRouter"
+          url="/api/db/tables/orders"
+          :types="types"
+          :components="components"
+          :limit="5"
+          class="flex-1 flex flex-col min-h-0"
+        >
+          <AsTable class="flex-1 min-h-0" row-actions-column="last" />
         </AsTableRoot>
       </section>
     </div>

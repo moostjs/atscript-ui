@@ -24,7 +24,11 @@ function browser() {
 }
 
 /** The real client: only it knows the app's `navigate` hook. */
-function table(navigate?: (to: string) => void | Promise<void>, client?: ClientLike) {
+function table(
+  navigate?: (to: string) => void | Promise<void>,
+  client?: ClientLike,
+  resolveHref?: (to: string) => string,
+) {
   const navigateAction: TDbActionInfo = {
     name: "go",
     label: "Go",
@@ -43,7 +47,7 @@ function table(navigate?: (to: string) => void | Promise<void>, client?: ClientL
   const { state, internals } = startCore({
     client: (client ?? real) as Client,
     query: { queryOnMount: false },
-    actions: { refreshOnAction: () => true, onResolved },
+    actions: { refreshOnAction: () => true, onResolved, resolveHref },
   });
   internals.init(mockTableDef([mockColumn("id")]));
   /** Runs a link as a click does: the server's with this value, or the app's. */
@@ -62,8 +66,7 @@ describe.each(["server", "own"])("a link of the %s: where a plain click goes", (
   it("a path: to the app's `navigate`, without the base path of the link", async () => {
     const assign = browser();
     const went = vi.fn();
-    const { state, run, onResolved } = table(went);
-    (state as { resolveHref: (to: string) => string }).resolveHref = (to) => `/crm${to}`;
+    const { run, onResolved } = table(went, undefined, (to) => `/crm${to}`);
     expect(await run(kind, "/orders/7?tab=1#a")).toEqual({ ok: true, kind: "navigate" });
     expect(went.mock.calls).toEqual([["/orders/7?tab=1#a"]]);
     expect(assign).not.toHaveBeenCalled();
@@ -74,6 +77,40 @@ describe.each(["server", "own"])("a link of the %s: where a plain click goes", (
     const assign = browser();
     expect(await table().run(kind, "/orders/7")).toEqual({ ok: true, kind: "navigate" });
     expect(assign.mock.calls).toEqual([["/orders/7"]]);
+  });
+
+  // WHY: a click with Ctrl, which is the browser's, opened another page.
+  it.each(["/orders/7", "https://example.com/7"])(
+    "without a `navigate` the browser loads what the link of %s shows",
+    async (to) => {
+      const assign = browser();
+      const { state, run } = table(undefined, undefined, (href) => `/crm?to=${href}`);
+      expect(await run(kind, to)).toEqual({ ok: true, kind: "navigate" });
+      expect(assign.mock.calls).toEqual([[state.resolveHref(to)]]);
+    },
+  );
+
+  it("an address is what its link shows, also with a `navigate`", async () => {
+    const assign = browser();
+    const went = vi.fn();
+    const { run } = table(went, undefined, (href) => `${href}?from=crm`);
+    await run(kind, "https://example.com/7");
+    expect(assign.mock.calls).toEqual([["https://example.com/7?from=crm"]]);
+    expect(went).not.toHaveBeenCalled();
+  });
+
+  it("a `resolveHref` that throws is the action's error, unless `navigate` goes there", async () => {
+    const assign = browser();
+    const went = vi.fn();
+    const failed = new Error("no base path");
+    const resolveHref = () => {
+      throw failed;
+    };
+    const result = await table(undefined, undefined, resolveHref).run(kind, "/orders/7");
+    expect(result).toEqual({ ok: false, kind: "error", error: failed });
+    expect(assign).not.toHaveBeenCalled();
+    await table(went, undefined, resolveHref).run(kind, "/orders/7");
+    expect(went.mock.calls).toEqual([["/orders/7"]]);
   });
 
   it.each(["https://example.com/7", "//example.com/7", "mailto:a@example.com", "tel:123"])(
@@ -120,13 +157,21 @@ describe("a link of the app", () => {
     expect(went.mock.calls).toEqual([["/people/7"]]);
   });
 
-  it("with a client that is no `Client`: the browser loads it", async () => {
+  it.each([
+    [undefined, "/orders/7"],
+    [(to: string) => `/crm${to}`, "/crm/orders/7"],
+  ])("with a client that is no `Client`: the browser loads it (%o)", async (resolveHref, to) => {
     const assign = browser();
     const action = vi.fn();
-    const { run } = table(undefined, { action, meta: vi.fn() } as unknown as ClientLike);
+    const other = { action, meta: vi.fn() } as unknown as ClientLike;
+    const { run } = table(undefined, other, resolveHref);
     expect(await run("own", "/orders/7")).toMatchObject({ kind: "navigate" });
-    expect(assign.mock.calls).toEqual([["/orders/7"]]);
+    expect(assign.mock.calls).toEqual([[to]]);
     expect(action).not.toHaveBeenCalled();
+    // A `navigate` action of the server is its own to run: it may have a router.
+    await run("server", "/orders/7");
+    expect(action).toHaveBeenCalledExactlyOnceWith("go", { id: 7 });
+    expect(assign).toHaveBeenCalledOnce();
   });
 
   it("without its row, or with a throwing `href`, is an error and goes nowhere", async () => {

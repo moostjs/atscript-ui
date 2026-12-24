@@ -712,9 +712,10 @@ such an address without a table.
 | Middle click / cmd(ctrl)+click / right click | What the browser does with any link (new tab, copy link, …). You are not told.                        |
 
 A plain click, Enter in a menu and a double click on the row go to an address by
-the same rule. A path of your app goes to the `navigate` hook of the client, or the
-browser loads it when there is none. Any other address (`https://…`, `mailto:…`) goes to the
-browser, never to the hook: a router has no such page. A `javascript:` address is
+the same rule. A path of your app goes to the `navigate` hook of the client. When there is
+none, the browser loads the address in the link, the one of
+[`resolveHref`](#wiring-vue-router-both-halves). It does so with any other address
+(`https://…`, `mailto:…`), never the hook: a router has no such page. A `javascript:` address is
 refused, and the result is an error. The links of your own
 [`extra` actions](#selecting-and-extending-row-actions) follow it, too.
 
@@ -733,8 +734,8 @@ It has two halves, and an app with a router needs **both**:
   it the browser loads the whole page anew, and your app starts again.
 - **`resolveHref`** of the table makes the address in the link, for an app that
   does not live at the root of its domain (a router with a base path). The
-  link of `/customers/1` must be `/crm/customers/1` there. It changes only the
-  link, never where a plain click goes, since the router adds the base itself.
+  link of `/customers/1` must be `/crm/customers/1` there. The
+  `navigate` hook gets the path without it, since the router adds the base itself.
 
 ::: vue
 

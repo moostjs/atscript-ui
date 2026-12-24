@@ -17,7 +17,7 @@ import {
 } from "@atscript/ui-table";
 import { triggerAction } from "./trigger-action";
 import { actionHref } from "./resolve-row-actions";
-import { followLink, goToPath } from "./follow-link";
+import { followLink } from "./follow-link";
 import { createWatcher } from "../units";
 
 const REMOVE_NAME = REMOVE_PROCESSOR;
@@ -146,6 +146,8 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
     lastResult.value = next;
   }
 
+  const way = () => ({ client: opts.client(), resolveHref: opts.state().resolveHref });
+
   async function invoke(
     action: TTableActionInfo,
     pk?: Record<string, unknown> | Record<string, unknown>[],
@@ -166,7 +168,7 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
           if (local?.href && !local.onInvoke) {
             const href = callOpts?.row && local.href(callOpts.row);
             if (!href) throw new Error(`The action "${name}" has no link for this row.`);
-            await followLink(href, () => goToPath(opts.client(), href));
+            await followLink(href, way());
             result = { ok: true, kind: "navigate" };
             break;
           }
@@ -180,11 +182,11 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
           break;
         }
         case "navigate": {
-          const go = () => opts.client().action(name, pk);
+          const run = () => opts.client().action(name, pk);
           const preferredId = opts.tableDef.value?.preferredId ?? [];
           const id = Array.isArray(pk) ? pk[0] : pk;
           const href = navigateHrefFor(action as TDbActionInfo, id, preferredId);
-          await (href ? followLink(href, go) : go());
+          await (href ? followLink(href, { ...way(), run }) : run());
           result = { ok: true, kind: "navigate" };
           break;
         }

@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { Client } from "@atscript/db-client";
 import {
   AsTable,
   AsTableActions,
   AsTableRoot,
   type AsRow,
+  type ClientFactory,
   type LocalRowAction,
   type RowActionsConfig,
 } from "@atscript/react-table";
@@ -11,6 +13,16 @@ import { components, types } from "../tables/cell-types";
 import { useMe } from "../api/me";
 
 const edit = (row: AsRow) => `/customers/${String(row.id)}/edit`;
+
+/** An app without a router, below a base path: the browser loads what the links show. */
+const withoutRouter = {
+  clientFactory: ((url, options) => new Client(url, options)) satisfies ClientFactory,
+  resolveHref: (href: string) => `${href}?from=link`,
+  rowActions: {
+    include: ["open"],
+    extra: [{ name: "own", label: "Own", href: (row) => `/orders/${String(row.id)}/edit` }],
+  } satisfies RowActionsConfig,
+};
 
 /** Row actions of the page itself, that the server does not know of: links, a function, and both. */
 export default function Page() {
@@ -59,6 +71,19 @@ export default function Page() {
               </AsTableRoot>
             </section>
           ))}
+        {loaded && (
+          <section data-testid="actions-browser" className="flex flex-col gap-$s h-[24em] min-h-0">
+            <AsTableRoot
+              {...withoutRouter}
+              url="/api/db/tables/orders"
+              types={types}
+              components={components}
+              limit={5}
+            >
+              <AsTable className="flex-1 min-h-0" rowActionsColumn="last" />
+            </AsTableRoot>
+          </section>
+        )}
       </div>
     </div>
   );

@@ -191,8 +191,8 @@ const props = withDefaults(
      * Maps a navigate action's interpolated href before it is used as an
      * anchor's `href` attribute or a mod/middle-click `window.open` target —
      * e.g. `(url) => router.resolve(url).href` for apps served under a
-     * router base path. NOT applied on the plain-left-click invoke path (the
-     * Client's `navigate` hook owns that URL). Default: identity.
+     * router base path. A plain click goes there, too, when the browser
+     * loads the page; the Client's `navigate` hook gets the raw path. Default: identity.
      */
     resolveHref?: (url: string) => string;
     /**

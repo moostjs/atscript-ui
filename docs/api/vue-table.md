@@ -88,7 +88,7 @@ interface AsTableRootProps {
   formComponents?: Record<string, Component>;
   preset?: PresetConfig;
   refreshOnAction?: boolean;
-  /** Base-path href mapping for navigate-action anchors (also a `useTable` option). Applied only to the `href` attribute / new-tab target, never to the invoke path. Default: identity. See [Navigate actions](/tables/actions#navigate-actions). */
+  /** Base-path href mapping for navigate-action anchors (also a `useTable` option). A plain click goes there, too, when the client has no `navigate` hook; the hook gets the path as it is. Default: identity. See [Navigate actions](/tables/actions#navigate-actions). */
   resolveHref?: (url: string) => string;
   urlQuerySync?: UrlQuerySync;
 }

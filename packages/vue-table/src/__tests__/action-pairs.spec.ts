@@ -1,5 +1,5 @@
 import { flushPromises, mount } from "@vue/test-utils";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { h } from "vue";
 import { actionPairs } from "../../../ui-core/src/__tests__/action-pairs";
 import AsTableActions from "../components/as-table-actions.vue";
@@ -12,12 +12,14 @@ let unmount: () => void;
 afterEach(() => {
   unmount();
   clearTableCache();
+  vi.restoreAllMocks();
   document.body.innerHTML = "";
 });
 
 // WHY: a link of the app closed the menu and went nowhere, and its test read only the address.
 describe("each kind of action does what it says in each place", () => {
-  it.each(actionPairs().map(({ name, open }) => [name, open] as const))("%s", async (_, open) => {
+  const pairs = [...actionPairs(), ...actionPairs(false)];
+  it.each(pairs.map(({ name, open }) => [name, open] as const))("%s", async (_, open) => {
     const { props, isRemove, selected, use, effect, expected } = open();
     const wrapper = mount(
       () =>
