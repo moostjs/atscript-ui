@@ -192,24 +192,24 @@ const FIRST_CLICK_EVENTS = ["mousedown", "mouseup", "keydown", "input", "blur"] 
 
 function onFirstClick(e: Event): void {
   const el = e.currentTarget as HTMLInputElement;
-  if (e.type.startsWith("mouse") && !isPartSelected(el)) {
+  const selected = selectedLength(el);
+  const isPart = selected > 0 && selected < el.value.length;
+  if (e.type.startsWith("mouse") && !isPart) {
     if (e.type === "mousedown" || (e as MouseEvent).button !== 0) return;
     // The browser drops the selection a click was made into, after `mouseup` and `click`.
     e.preventDefault();
-    el.select();
+    // Not set again while it is whole: Chromium would keep it at the second tap of a finger too.
+    if (selected === 0) el.select();
   }
   for (const type of FIRST_CLICK_EVENTS) el.removeEventListener(type, onFirstClick);
 }
 
-function isPartSelected(el: HTMLInputElement): boolean {
+function selectedLength(el: HTMLInputElement): number {
   const { selectionStart: start, selectionEnd: end } = el;
+  if (start !== null && end !== null) return end - start;
   // A native number input tells no positions, but its selected text is the document's (not in
   // Firefox, where it reads as none).
-  const length =
-    start === null || end === null
-      ? (el.ownerDocument.getSelection()?.toString().length ?? 0)
-      : end - start;
-  return length > 0 && length < el.value.length;
+  return el.ownerDocument.getSelection()?.toString().length ?? 0;
 }
 
 const composing = new WeakSet<EventTarget>();

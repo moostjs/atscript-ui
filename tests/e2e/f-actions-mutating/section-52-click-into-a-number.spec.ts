@@ -69,6 +69,8 @@ async function dragToMiddle(page: Page, input: Locator) {
   await page.mouse.up();
 }
 
+type Field = (typeof FIELDS)[number];
+
 const FIELDS = [
   { name: "a number", section: "Numbers", label: "Plain", input: "input", value: "123456" },
   {
@@ -94,30 +96,34 @@ const FIELDS = [
   },
 ];
 
-for (const { name, section, label, input: selector, value } of FIELDS) {
-  test(`52.2 ${name}`, async ({ page }) => {
-    await page.goto("/forms-demo/adornments");
-    await page.waitForLoadState("networkidle");
-    const details = page.locator("details", {
-      has: page.locator(`summary:has-text("${section}")`),
-    });
-    if (!(await details.last().evaluate((el) => (el as HTMLDetailsElement).open))) {
-      await details.last().locator("> summary").click();
-    }
-    const field = details
-      .last()
-      .locator(".as-default-field", { has: page.getByText(label, { exact: true }) });
-    const input = field.locator(selector);
-    const text = async () => (await input.inputValue()).replaceAll(",", "");
-    const isDecimals = selector === ".as-decimal-decimal";
+/** One of `FIELDS` on its page: its input, its text, and `reset` — its value, without the focus. */
+async function openField(page: Page, { section, label, input: selector, value }: Field) {
+  await page.goto("/forms-demo/adornments");
+  await page.waitForLoadState("networkidle");
+  const details = page
+    .locator("details", { has: page.locator(`summary:has-text("${section}")`) })
+    .last();
+  if (!(await details.evaluate((el) => (el as HTMLDetailsElement).open))) {
+    await details.locator("> summary").click();
+  }
+  const field = details.locator(".as-default-field", {
+    has: page.getByText(label, { exact: true }),
+  });
+  const input = field.locator(selector);
+  const text = async () => (await input.inputValue()).replaceAll(",", "");
+  const reset = async () => {
+    if (selector === ".as-decimal-decimal") await field.locator(".as-decimal-integer").fill("8");
+    await input.fill(value);
+    await input.blur();
+    await expect.poll(text).toBe(value);
+  };
+  return { field, input, text, reset };
+}
 
-    /** The field with its value, without the focus. */
-    const reset = async () => {
-      if (isDecimals) await field.locator(".as-decimal-integer").fill("8");
-      await input.fill(value);
-      await input.blur();
-      await expect.poll(text).toBe(value);
-    };
+for (const FIELD of FIELDS) {
+  const { name, value } = FIELD;
+  test(`52.2 ${name}`, async ({ page }) => {
+    const { input, text, reset } = await openField(page, FIELD);
     const typed = async () => {
       await page.keyboard.type("9");
       return text();
@@ -196,3 +202,34 @@ for (const { name, section, label, input: selector, value } of FIELDS) {
     });
   });
 }
+
+test.describe("on a phone", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  for (const FIELD of FIELDS) {
+    const { name, value } = FIELD;
+    test(`52.4 ${name}: the first tap, then the second`, async ({ page }) => {
+      const { input, text, reset } = await openField(page, FIELD);
+      const tap = async () => {
+        const { x, y } = await pointInText(input, 0.5);
+        await page.touchscreen.tap(x, y);
+        // Not a double tap.
+        await page.waitForTimeout(600);
+      };
+      for (const focused of [false, true]) {
+        await reset();
+        if (focused) await input.focus();
+        await tap();
+        await page.keyboard.type("9");
+        expect(await text()).toBe("9");
+
+        await reset();
+        if (focused) await input.focus();
+        await tap();
+        await tap();
+        await page.keyboard.press("Backspace");
+        expect(await text()).toHaveLength(value.length - 1);
+      }
+    });
+  }
+});

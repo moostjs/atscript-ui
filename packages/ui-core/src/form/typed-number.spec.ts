@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readNumberText, selectAll } from "./typed-number";
 
 describe("readNumberText", () => {
@@ -77,8 +77,12 @@ describe("selectAll", () => {
   });
 
   // WHY: a browser drops the selection only after `mouseup` and `click`, so it still is whole there.
-  it("keeps the browser from dropping a selection that is still whole", () => {
-    expect(focused().click(0, 4)).toBe(true);
+  // Set again, a touch browser takes the next tap for the first one into it, and keeps it once more.
+  it("keeps the browser from dropping a selection that is still whole, and does not set it again", () => {
+    const { el, click } = focused();
+    const select = vi.spyOn(el, "select");
+    expect(click(0, 4)).toBe(true);
+    expect(select).not.toHaveBeenCalled();
   });
 
   it("a drag keeps the part it selected, and the clicks after it place the cursor", () => {
