@@ -309,7 +309,10 @@ test.describe("Section 23 — numeric inputs showcase", () => {
     await fee.integer.fill("42");
     await fee.decimal.fill("50");
     await fee.decimal.focus();
-    await fee.decimal.press("Home");
+    // Not by Home, which moves no caret in Safari on a Mac.
+    await fee.decimal.press("ArrowLeft");
+    await fee.decimal.press("ArrowLeft");
+    await expect(fee.decimal).toBeFocused();
     await fee.decimal.press("Backspace");
     await expect(fee.integer).toBeFocused();
     await expect(fee.decimal).toHaveValue("50");
