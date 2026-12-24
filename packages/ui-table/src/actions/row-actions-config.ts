@@ -115,8 +115,9 @@ export function compileRowActionsConfig(
       if (locals.length === 0) return EMPTY;
       if (row === undefined) return locals;
       return applyGate({ default: undefined, others: locals, rows: EMPTY }, (a) => {
-        const { enabled } = (a as LocalActionInfo).$local;
-        return enabled ? (ask("enabled", () => enabled(row), false) ?? true) : true;
+        // Called on its action, which may read `this`.
+        const { $local } = a as LocalActionInfo;
+        return $local.enabled ? (ask("enabled", () => $local.enabled!(row), false) ?? true) : true;
       }).others;
     },
   };

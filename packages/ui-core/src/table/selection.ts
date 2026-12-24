@@ -211,9 +211,12 @@ export function createSelectionApi(
       : { mode: "ids", ids: selectedRows.value, count: selectedCount.value };
   });
   const { rowValueFn: givenValueFn, ask = createAskApp() } = opts ?? {};
-  // A row whose value is not to be had stands for itself, as without a `rowValueFn`.
+  // A row whose value is not to be had stands for itself, as without a `rowValueFn`. It is called
+  // with the caller's `this`, as the function itself would be.
   const rowValueFn = givenValueFn
-    ? (row: Row) => ask("rowValueFn", () => givenValueFn(row), row)
+    ? function (this: unknown, row: Row) {
+        return ask("rowValueFn", () => givenValueFn.call(this, row), row);
+      }
     : (row: Row) => row;
   const identityOf = opts?.identityOf ?? ((value: unknown) => value);
 

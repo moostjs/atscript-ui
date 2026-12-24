@@ -52,13 +52,12 @@ export function resolveRowMeta(
       return isSelected();
     },
   };
-  const { rowClass, rowAttrs } = hooks;
   const ask = state?.askApp ?? askAlone;
   return {
     selectable: state?.rowSelectable.value
       ? state.isRowSelectable(row, index)
       : PLAIN_ROW_META.selectable,
-    cls: rowClass && ask("rowClass", () => rowClass(row, ctx), undefined),
-    attrs: rowAttrs && ask("rowAttrs", () => rowAttrs(row, ctx), undefined),
+    cls: hooks.rowClass && ask("rowClass", () => hooks.rowClass!(row, ctx), undefined),
+    attrs: hooks.rowAttrs && ask("rowAttrs", () => hooks.rowAttrs!(row, ctx), undefined),
   };
 }
