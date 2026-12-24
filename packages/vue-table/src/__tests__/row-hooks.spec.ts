@@ -12,6 +12,7 @@ import AsWindowTable from "../components/as-window-table.vue";
 import type { RowAttrsHook, RowClassHook, RowSelectableHook } from "../types";
 import { mockColumn, mountWithTableContext } from "./helpers";
 
+type Row = Record<string, unknown>;
 const columns = [mockColumn("name")];
 const rows = [
   { id: 1, name: "Ann" },
@@ -232,6 +233,23 @@ describe("<AsWindowTable> rowSelectable", () => {
 
     expect(state.selectedRows.value).toEqual([1, 3]);
   });
+});
+
+it.each([
+  ["an object of the row", (row: Row) => row.ref],
+  ["another object each time", (row: Row) => ({ id: row.id })],
+  ["the row itself", undefined],
+] as const)("a copy is judged as the row when its value is %s", (_, rowValueFn) => {
+  const own = rows.map((row) => ({ ...row, ref: { of: row.id } }));
+  const { state } = mountWithTableContext(AsTable, {
+    columns,
+    seedRows: own,
+    selection: { rowValueFn },
+    props: { columns, rows: own, select: "multi", rowSelectable: (row: Row) => row.id !== 2 },
+  });
+  expect(own.map((row, i) => state.isRowSelectable({ ...row }, i).ok)).toEqual([true, false, true]);
+  for (const [i, row] of own.entries()) state.toggleRow({ ...row }, i, "multi");
+  expect(state.selectedRows.value).toHaveLength(2);
 });
 
 describe("<AsTable> rowClass / rowAttrs", () => {

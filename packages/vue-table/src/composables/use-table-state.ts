@@ -2,6 +2,7 @@ import {
   createMainActionListener,
   createStaticTableCore,
   createTableCore,
+  logTableError,
   type CreateStaticTableStateOptions,
   type TableCoreOptions,
   type TableEnv,
@@ -69,13 +70,16 @@ export interface CreateTableStateOptions extends Omit<TableCoreOptions, "client"
 /** The {@link TableEnv} of the calling component; the app-wide texts and the browser's locale outside one. */
 export function useTableEnv(): TableEnv {
   const instance = getCurrentInstance();
-  const handler = instance?.appContext.config.errorHandler;
   return {
     texts: useAsTexts(),
     cellLocale: instance ? useCellLocale() : undefined,
     removeIcon: "i-as-trash",
-    onFunctionError:
-      handler && ((error, name) => handler(error, instance.proxy, `${name} of a table`)),
+    onFunctionError(error, name) {
+      // The one of now: an app may install it after the table is there.
+      const handler = instance?.appContext.config.errorHandler;
+      if (handler) handler(error, instance.proxy, `${name} of a table`);
+      else logTableError(error, name);
+    },
   };
 }
 

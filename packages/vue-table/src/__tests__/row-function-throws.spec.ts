@@ -131,6 +131,68 @@ describe("a row function that throws for one row", () => {
   );
 });
 
+// WHY: the rows of before stayed on the page.
+it("a row for which `sortValue` throws is sorted as one without a value, and errors go to the handler of now", async () => {
+  const rows = shallowRef(some(5, 3));
+  const direction = shallowRef("asc");
+  app = createApp({
+    render: () =>
+      h(
+        AsTableRoot as never,
+        {
+          rows: rows.value,
+          columns: [mockColumn("name")],
+          displayColumns: [{ key: "rank", label: "Rank", sortable: "local", sortValue: say }],
+          sorters: [{ field: "rank", direction: direction.value }],
+        },
+        { default: () => h(AsTable as never) },
+      ),
+  });
+  const element = document.body.appendChild(document.createElement("div"));
+  app.mount(element);
+  await rendered();
+  const shown = () =>
+    [...element.querySelectorAll("tbody tr")].map((row) => /N\d+/.exec(row.textContent!)![0]);
+  expect(shown()).toEqual(["N3", "N5"]);
+  // One that the app installs once the table is there, such as an error tracker that loads later.
+  const handler = vi.fn();
+  app.config.errorHandler = handler;
+  rows.value = some(5, 4, 3);
+  await rendered();
+  expect(shown()).toEqual(["N4", "N3", "N5"]);
+  direction.value = "desc";
+  await rendered();
+  expect(shown()).toEqual(["N5", "N3", "N4"]);
+  expect(handler.mock.calls.map(([error, , name]) => [String(error), name])).toEqual([
+    ["Error: nothing of r4", "sortValue of a table"],
+  ]);
+  expect(logged).not.toHaveBeenCalled();
+});
+
+describe("a row function that throws after another handler came", () => {
+  it.each(["one", "none"])("the errors go to it: %s", async (which) => {
+    const [first, last] = [vi.fn(), vi.fn()];
+    const rows = shallowRef(some(1));
+    app = createApp({
+      render: () =>
+        h(
+          AsTableRoot as never,
+          { rows: rows.value, columns: [mockColumn("name")] },
+          { default: () => h(AsTable as never, { rowClass: say }) },
+        ),
+    });
+    app.config.errorHandler = first;
+    app.mount(document.body.appendChild(document.createElement("div")));
+    await rendered();
+    app.config.errorHandler = which === "one" ? last : undefined;
+    rows.value = some(1, 4);
+    await rendered();
+    expect(first).not.toHaveBeenCalled();
+    expect(which === "one" ? last : logged).toHaveBeenCalledTimes(1);
+    expect(which === "one" ? logged : last).not.toHaveBeenCalled();
+  });
+});
+
 describe("the menu of a row for which a link throws", () => {
   const ran: unknown[] = [];
   const told: unknown[] = [];
