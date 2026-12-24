@@ -23,7 +23,7 @@ export const asFiltersShortcuts = defineShortcuts({
   // `as-collapsible-error-badge`'s geometry (the other "n things you can't see
   // right now" badge in the system) in the primary scope instead of error.
   "as-filters-overflow-badge":
-    "scope-primary surface-500 inline-flex items-center justify-center min-w-[1.4em] h-[1.4em] px-$xxs rounded-r0 text-callout font-mono font-600 leading-none shrink-0",
+    "scope-primary surface-700 inline-flex items-center justify-center min-w-[1.4em] h-[1.4em] px-$xxs rounded-r0 text-callout font-mono font-600 leading-none shrink-0",
 
   // Vertical stack — the popover is narrow, so the fields go one per row
   // rather than trying to reproduce the toolbar's wrapping flow.
