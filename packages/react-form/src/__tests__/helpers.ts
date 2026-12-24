@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -12,9 +13,29 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-/** Lets React, the core and the effects finish. */
+/** The scheduler of React DOM itself: its tasks are in there. */
+const scheduler = createRequire(createRequire(import.meta.url).resolve("react-dom/client"))(
+  "scheduler",
+) as {
+  unstable_IdlePriority: number;
+  unstable_scheduleCallback: (priority: number, run: () => void) => unknown;
+};
+
+/** Once React has nothing left to render, however slow the machine is. */
+const reactIdle = () =>
+  new Promise<void>((resolve) => {
+    scheduler.unstable_scheduleCallback(scheduler.unstable_IdlePriority, () => resolve());
+  });
+
+/**
+ * Lets React, the core and the effects finish. A number of timer turns is not enough: React
+ * renders a transition, as of a router, in slices of 5 ms and continues in a later turn.
+ */
 export const settle = async () => {
-  for (let i = 0; i < 3; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+  for (let i = 0; i < 3; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await reactIdle();
+  }
 };
 
 /**

@@ -32,10 +32,8 @@ afterEach(() => {
 
 describe("AsCopy", () => {
   it("copies the text and says so for a moment", async () => {
+    const { container } = await renderForm(TextForm, AsCopy, { value: { text: "https://a.b" } });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    const shown = renderForm(TextForm, AsCopy, { value: { text: "https://a.b" } });
-    await vi.runAllTimersAsync();
-    const { container } = await shown;
     const copy = button(container, "Copy");
     expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("https://a.b");
     copy.click();

@@ -153,9 +153,7 @@ async function through<S extends object | string>(
     expect([...wrong]).toEqual([]);
     await settle();
     expect([...wrong]).toEqual([]);
-    // A transition may take longer.
-    if (update === flushSync) check(view.container, state);
-    else await vi.waitFor(() => check(view.container, state));
+    check(view.container, state);
   }
   return { ...view, set: (state: S) => flushSync(() => set(state)) };
 }
@@ -1137,7 +1135,8 @@ describe("a row function that throws for one row", () => {
           await check(container);
           for (const state of steps.slice(1)) {
             update(() => set(state));
-            await vi.waitFor(() => check(container));
+            await settle();
+            await check(container);
           }
           await settle();
           expect(reported.mock.calls.map(([error]) => String(error))).toEqual([

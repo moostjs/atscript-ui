@@ -8,7 +8,7 @@
 // post-open mount and the dialog renders empty (e.g. zero `.as-filter-input`
 // condition rows). The dialog's displayed rows must be derivable from state
 // at any mount time.
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick } from "vue";
 import { mount, flushPromises } from "@vue/test-utils";
 import AsTableRoot from "../components/as-table-root.vue";
@@ -47,6 +47,7 @@ async function mountRoot(url: string) {
 /** Latch watcher flush → async chunk resolve → dialog mount + portal. */
 async function settleLazyDialog() {
   await flushPromises();
+  await vi.dynamicImportSettled();
   await flushPromises();
   await flushPromises();
   await nextTick();
