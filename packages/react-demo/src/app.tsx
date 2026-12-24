@@ -13,6 +13,7 @@ const shellPages: Record<string, Page> = {
   "/": () => import("./pages/dashboard"),
   "/preferences": () => import("./pages/preferences"),
   "/preset-twins": () => import("./pages/preset-twins"),
+  "/own-actions": () => import("./pages/own-actions"),
   "/own-table": () => import("./pages/own-table"),
   "/profile": () => import("./pages/profile"),
   "/profile/change-password": () => import("./pages/change-password"),

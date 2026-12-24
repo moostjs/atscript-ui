@@ -29,8 +29,10 @@ export type TTableActionInfo = Omit<TDbActionInfo, "processor" | "disabled"> & {
 /**
  * A row action the APP owns — it has no server counterpart, so the backend
  * never gates it. Either `href` (rendered as a real anchor, mapped through
- * `state.resolveHref`) or `onInvoke` (runs locally, then settles as
- * every action does, with `kind: 'custom'`).
+ * `state.resolveHref`; a plain click goes there and settles with
+ * `kind: 'navigate'`) or `onInvoke` (runs locally, then settles as every
+ * action does, with `kind: 'custom'`). With both, `onInvoke` is what a plain
+ * click runs.
  */
 export interface LocalRowAction {
   /** Unique among the row actions; also the `action.name` of its result. */
@@ -40,7 +42,10 @@ export interface LocalRowAction {
   intent?: TDbActionInfo["intent"];
   /** Confirmation copy — same `$1` / `$N` substitution as a server action. */
   promptText?: string | [string, string];
-  /** Link target for the row. Rendered as an anchor, mapped through `state.resolveHref`. */
+  /**
+   * Link target for the row: a path of the app without its base path, as a navigate action's
+   * `value`, or an address. Rendered as an anchor, mapped through `state.resolveHref`.
+   */
   href?: (row: Record<string, unknown>) => string;
   /** Local handler. Awaited; a rejection settles the action as an error result. */
   onInvoke?: (row: Record<string, unknown>, pk?: Record<string, unknown>) => void | Promise<void>;

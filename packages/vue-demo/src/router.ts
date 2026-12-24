@@ -187,6 +187,11 @@ const routes = [
     component: () => import("./client/pages/preset-twins.vue"),
   },
   {
+    path: "/own-actions",
+    name: "own-actions",
+    component: () => import("./client/pages/own-actions.vue"),
+  },
+  {
     path: "/:table",
     name: "table",
     component: () => import("./client/pages/table-page-route.vue"),

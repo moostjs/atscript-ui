@@ -1,3 +1,4 @@
+import { linkKindOf } from "../link-kind";
 import type { WfActionRequest, WfButton, WfFinished, WfMessage, WfNext } from "./finish-types";
 import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../reactivity";
 
@@ -37,26 +38,11 @@ export interface WfFinish extends Unit {
   onKeydown: (ev: KeyboardEvent) => void;
 }
 
-/** Any scheme or host in a target replaces this one. Not `http:`: `http:home` would keep its host. */
-const NO_ADDRESS = "ws://path.invalid";
-
-/** What a target is: a `path` of the app, a `script`, or an `address`, which the browser loads. */
-function kindOf(target: string): "path" | "script" | "address" {
-  try {
-    const url = new URL(target, NO_ADDRESS);
-    if (url.protocol === "javascript:") return "script";
-    return url.host === "path.invalid" ? "path" : "address";
-  } catch {
-    // A path always parses: this is an address with a mistake in its host.
-    return "address";
-  }
-}
-
 export function createWfFinish(opts: WfFinishOptions): WfFinish {
   // ── Action execution ───────────────────────────────────────
   async function dispatchRedirect(url: string): Promise<void> {
     const loc = (globalThis as { location?: Partial<Location> }).location;
-    const kind = kindOf(url);
+    const kind = linkKindOf(url);
     if (kind === "script") {
       console.error(
         `[AsWfFinish] Refused to redirect to "${url}": it is a script, not an address.`,

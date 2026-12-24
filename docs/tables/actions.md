@@ -585,7 +585,8 @@ async function run(table: AsTableHandle, action: TTableActionInfo) {
 `pk` is always an identifier **object** (or array of objects),
 never a bare scalar: also a table with one key takes `{ id: "..." }`.
 
-`opts.input` is the input of an action with a form, `opts.suppressRefresh`
+`opts.input` is the input of an action with a form, `opts.row` is the record for the
+`href` or `onInvoke` of an [`extra` action](#selecting-and-extending-row-actions), `opts.suppressRefresh`
 keeps the table from asking for its rows afterwards, and `opts.event` is handed
 on to your [listener](#the-action-emit). It never throws: what went wrong is in
 the result.
@@ -658,7 +659,7 @@ A custom action is for an export that must run on the server (a signed URL, a
 heavy report).
 
 ::: warning A link opened in a new tab is not reported
-When the user opens a [navigate action](#navigate-actions) in a new tab
+When the user opens a [navigate action](#navigate-actions) or a link of your own in a new tab
 (middle-click, cmd/ctrl+click), the browser does it, and you are not told.
 Only a plain click on one is reported, with `kind: 'navigate'`.
 :::
@@ -709,6 +710,13 @@ such an address without a table.
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Plain left click                             | The `navigate` hook of the client goes there, and you are told of the action with `kind: 'navigate'`. |
 | Middle click / cmd(ctrl)+click / right click | What the browser does with any link (new tab, copy link, …). You are not told.                        |
+
+A plain click, Enter in a menu and a double click on the row go to an address by
+the same rule. A path of your app goes to the `navigate` hook of the client, or the
+browser loads it when there is none. Any other address (`https://…`, `mailto:…`) goes to the
+browser, never to the hook: a router has no such page. A `javascript:` address is
+refused, and the result is an error. The links of your own
+[`extra` actions](#selecting-and-extending-row-actions) follow it, too.
 
 Confirmable navigate actions (those with a confirm prompt) stay
 `<button>`s, because a confirm dialog can't guard a native anchor
@@ -865,11 +873,15 @@ being listed in `extra` _is_ the opt-in. `include: []` therefore hides
 every server action while keeping the extras, which is how a screen
 replaces the row actions wholesale. Each takes either:
 
-- **`href(row)`** — rendered as a real `<a>` through `resolveHref`,
-  with all the native link affordances of a
-  [navigate action](#navigate-actions); or
+- **`href(row)`** — a link like that of a [navigate action](#navigate-actions):
+  a real `<a>` through `resolveHref`, and a [plain click](#click-semantics) goes there,
+  with `kind: 'navigate'`. Give a path without the base path of your app. An empty one means
+  no link for this row: the action is not offered there; or
 - **`onInvoke(row, pk)`** — called and awaited; you are told of the result
   as of any action, with `kind: 'custom'` (or `'error'` when it rejects).
+
+With both, a plain click runs `onInvoke`, and the `href` is for the browser: a new
+tab, "copy link address".
 
 Add `promptText` for a confirmation, and `enabled(row)` to hide the
 action on rows it doesn't apply to (`false`) or show it disabled with a

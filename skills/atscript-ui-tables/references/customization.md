@@ -43,7 +43,7 @@ Props on both `<AsTable>` and `<AsWindowTable>`. Each hook receives `(row, { ind
 />
 ```
 
-A row function that throws has no answer for THAT row only: `rowClass` / `rowAttrs` nothing extra, `rowSelectable` not selectable, `rowValueFn` the row itself, `sortValue` of a display column sorts the row as one without a value, `enabled` of an extra action hidden, `href` no link in the menu (the item runs `onInvoke`, or is left out without one) and no actions when it is the only one, `@ui.table.fn.*` nothing. All rows show; the last answer is never kept. Reported once per message: Vue `app.config.errorHandler` (else console), React `reportError`, no error boundary.
+A row function that throws has no answer for THAT row only: `rowClass` / `rowAttrs` nothing extra, `rowSelectable` not selectable, `rowValueFn` the row itself, `sortValue` of a display column sorts the row as one without a value, `enabled` of an extra action hidden, `href` (also an empty one) no link in the menu (the item runs `onInvoke`, or is left out without one) and no actions when it is the only one, `@ui.table.fn.*` nothing. All rows show; the last answer is never kept. Reported once per message: Vue `app.config.errorHandler` (else console), React `reportError`, no error boundary.
 
 Precedence: framework `id` / `role` / `aria-*` / `data-*` / `class` / `style` always win over `:row-attrs`. Types: `RowSelectableHook`, `RowClassHook`, `RowAttrsHook`, `RowHookContext`, exported from `@atscript/vue-table`. Selection semantics: [actions-selection.md](actions-selection.md#per-row-selectability-row-selectable).
 

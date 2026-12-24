@@ -259,12 +259,12 @@ type ActionResult =
 
 Processor → result mapping:
 
-| `action.processor`    | Behavior                                                                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `'backend'` (default) | `client.action(name, pk, opts.input)` → `{ ok: true, kind: 'backend', data, message? }`                                                                                   |
-| `'navigate'`          | Renders as `<a href>` (href = `navigateHrefFor` → `resolveHref`). Plain-left-click → invoke → SPA `navigate` hook + `{ ok: true, kind: 'navigate' }`. See gestures below. |
-| `'__remove'`          | `client.remove(pk)` → `{ ok: true, kind: 'remove', data }`                                                                                                                |
-| `'custom'`            | Bypasses HTTP. `{ ok: true, kind: 'custom', dispatched: true }` — caller writes the side effect via the `@action` emit.                                                   |
+| `action.processor`    | Behavior                                                                                                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'backend'` (default) | `client.action(name, pk, opts.input)` → `{ ok: true, kind: 'backend', data, message? }`                                                                                                                                                 |
+| `'navigate'`          | Renders as `<a href>` (href = `navigateHrefFor` → `resolveHref`). Plain-left-click → invoke → where links go (below) + `{ ok: true, kind: 'navigate' }`. See gestures below.                                                            |
+| `'__remove'`          | `client.remove(pk)` → `{ ok: true, kind: 'remove', data }`                                                                                                                                                                              |
+| `'custom'`            | Bypasses HTTP. `{ ok: true, kind: 'custom', dispatched: true }` — caller writes the side effect via the `@action` emit. An `extra` action with only `href`: goes there, `kind: 'navigate'`; with `onInvoke`: runs it, `kind: 'custom'`. |
 
 Refetch policy: post-success refetch only fires for `'backend'` / `'__remove'` and only when:
 
@@ -283,6 +283,8 @@ Trigger — user clicks a linkable navigate action (anchor variant):
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Plain left click (main button, no ctrl/meta/shift/alt) | `preventDefault()` → same path (`state.actions.trigger` → `invoke`). SPA `navigate` hook runs **and** `@action` fires (`kind: 'navigate'`). |
 | Modified / middle / right click                        | Native browser (new tab, copy link). **No invoke, no `@action` emit.**                                                                      |
+
+Where links go (plain click, Enter / Space in a menu, main action; navigate actions AND `extra[].href`): a path → the client's `navigate` hook, else `location.assign`; any other address (`https:`, `mailto:`, `//host`) → the browser, never the hook; `javascript:` → error result. A table of the app's own `rows` takes the hook of the app-wide client factory.
 
 Confirmable navigate action (has `promptText`) stays a `<button>`: plain click → confirm → invoke; middle / cmd(ctrl)+click → same confirm → on accept `window.open(href, "_blank", "noopener,noreferrer")` (no invoke, no emit).
 
@@ -411,8 +413,8 @@ interface LocalRowAction {
   icon?: string;
   intent?: TDbActionIntent;
   promptText?: string | [string, string];
-  href?: (row) => string; // → real <a>, mapped through state.resolveHref
-  onInvoke?: (row, pk?) => void | Promise<void>; // → awaited, then @action kind: 'custom'
+  href?: (row) => string; // → real <a>, mapped through state.resolveHref; plain click goes there (kind: 'navigate'); "" = not offered for this row
+  onInvoke?: (row, pk?) => void | Promise<void>; // → awaited, then @action kind: 'custom'; wins over href on a plain click
   enabled?: (row) => boolean;
 }
 ```

@@ -9,7 +9,7 @@ import {
   type TTableActionInfo,
 } from "@atscript/ui-table";
 import { createWatcher } from "../units";
-import { resolveRowActions } from "./resolve-row-actions";
+import { isDeadLink, resolveRowActions } from "./resolve-row-actions";
 import {
   createNavigateGestures,
   selectionTarget,
@@ -75,15 +75,16 @@ export function createActionsToolbar(
   const resolved = computed<ResolvedToolbar>(() => {
     const actions = promoteOnly(resolveActions(state, opts));
     const { defaultAction: action, ids, row } = actions;
+    // Without its button when the link throws or is empty.
+    const none = { defaultAction: undefined, defaultHref: undefined, defaultTrigger: undefined };
     const link = () => {
       const defaultHref = action && state.actions.href(action, { ids, row });
+      if (action && isDeadLink(action, defaultHref)) return none;
       return {
         defaultHref,
         defaultTrigger: action && triggerBindings(action, defaultHref),
       };
     };
-    // Without its button when the link throws.
-    const none = { defaultAction: undefined, defaultHref: undefined, defaultTrigger: undefined };
     return {
       ...actions,
       ...state.askApp<Partial<ResolvedToolbar>>("href", link, none),

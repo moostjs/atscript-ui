@@ -44,7 +44,8 @@ export interface InvokeOpts {
   input?: unknown;
   /**
    * The row the action was triggered from. Only consumed by client-only row
-   * actions (`RowActionsConfig.extra`), whose `onInvoke(row, pk)` receives it.
+   * actions (`RowActionsConfig.extra`): `onInvoke(row, pk)` and `href(row)`
+   * receive it.
    */
   row?: Record<string, unknown>;
   /**

@@ -33,12 +33,26 @@ export function actionHref(
   const local = localActionOf(action);
   let href: string | undefined;
   if (local) {
-    if (local.href && target.row !== undefined) href = local.href(target.row);
+    // An empty one leads nowhere.
+    if (local.href && target.row !== undefined) href = local.href(target.row) || undefined;
   } else if (action.processor === "navigate" && !action.inputForm) {
     const id = targetIdentifiers(state, target)[0];
     href = navigateHrefFor(action as TDbActionInfo, id, preferredIdOf(state));
   }
   return href === undefined ? undefined : state.resolveHref(href);
+}
+
+/**
+ * An action of the app that is nothing but a link, without one for this row (`href(row)` threw or
+ * was empty): it would do nothing, so it is not shown. A disabled one is, with its reason.
+ */
+export function isDeadLink(action: TTableActionInfo, href: string | undefined): boolean {
+  return href === undefined && isOnlyLink(action) && !isActionDisabled(action);
+}
+
+function isOnlyLink(action: TTableActionInfo): boolean {
+  const local = localActionOf(action);
+  return local?.href !== undefined && !local.onInvoke;
 }
 
 /** An action in a menu, with its link. */
@@ -49,8 +63,7 @@ export interface ActionMenuItem {
 
 /**
  * The items of a menu, by group; a group without any is left out. An action whose link throws is an
- * item without one, which runs the action. One of the app that is nothing but a link has no item
- * then: it would do nothing.
+ * item without one, which runs the action. A dead link has no item.
  */
 export function actionMenuItems(
   state: Pick<ReactiveTableState, "askApp">,
@@ -58,10 +71,12 @@ export function actionMenuItems(
   hrefFor: (action: TTableActionInfo) => string | undefined,
 ): ActionMenuItem[][] {
   const itemsOf = (action: TTableActionInfo): ActionMenuItem[] => {
-    const local = localActionOf(action);
-    const isOnlyLink = local?.href !== undefined && !local.onInvoke;
-    const plain = isOnlyLink ? [] : [{ action, href: undefined }];
-    return state.askApp("href", () => [{ action, href: hrefFor(action) }], plain);
+    const plain = isOnlyLink(action) ? [] : [{ action, href: undefined }];
+    const linked = () => {
+      const href = hrefFor(action);
+      return isDeadLink(action, href) ? [] : [{ action, href }];
+    };
+    return state.askApp("href", linked, plain);
   };
   return groups.map((group) => group.flatMap(itemsOf)).filter((items) => items.length > 0);
 }

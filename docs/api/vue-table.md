@@ -1620,9 +1620,9 @@ interface LocalRowAction {
   icon?: string;
   intent?: TDbActionInfo["intent"];
   promptText?: string | [string, string];
-  /** Renders a real anchor, mapped through `state.resolveHref`. */
+  /** Renders a real anchor, mapped through `state.resolveHref`; a plain click goes there (`kind: 'navigate'`). */
   href?: (row: Record<string, unknown>) => string;
-  /** Awaited locally, then settled as an `@action` emit with `kind: 'custom'`. */
+  /** Awaited locally, then settled as an `@action` emit with `kind: 'custom'`. With an `href`, too, a plain click runs this. */
   onInvoke?: (row: Record<string, unknown>, pk?: Record<string, unknown>) => void | Promise<void>;
   /** Per-row gate: `false` hides, a non-empty string disables with that reason. */
   enabled?: (row: Record<string, unknown>) => boolean | string;

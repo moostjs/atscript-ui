@@ -1,6 +1,6 @@
 import { computed, shallowRef, type ComputedRef, type ShallowRef, type Unit } from "../reactivity";
-import type { ClientLike, TDbActionTargetSummary } from "@atscript/db-client";
-import { invalidateValueHelpCache, type TableDef, type UiT } from "@atscript/ui";
+import type { ClientLike, TDbActionInfo, TDbActionTargetSummary } from "@atscript/db-client";
+import { invalidateValueHelpCache, navigateHrefFor, type TableDef, type UiT } from "@atscript/ui";
 import type {
   ActionQueryTarget,
   ActionResult,
@@ -17,6 +17,7 @@ import {
 } from "@atscript/ui-table";
 import { triggerAction } from "./trigger-action";
 import { actionHref } from "./resolve-row-actions";
+import { followLink, goToPath } from "./follow-link";
 import { createWatcher } from "../units";
 
 const REMOVE_NAME = REMOVE_PROCESSOR;
@@ -158,10 +159,17 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
       switch (action.processor) {
         case "custom": {
           // A client-only row action (`RowActionsConfig.extra`) carries its
-          // handler on the descriptor; run it here so a rejection settles as
-          // an error result like any other invoke, and the `@action` emit
-          // still fires once with `kind: 'custom'`.
+          // handler or its link on the descriptor; run it here so a rejection
+          // settles as an error result like any other invoke, and the
+          // `@action` emit still fires once. A link alone is a `navigate`.
           const local = localActionOf(action);
+          if (local?.href && !local.onInvoke) {
+            const href = callOpts?.row && local.href(callOpts.row);
+            if (!href) throw new Error(`The action "${name}" has no link for this row.`);
+            await followLink(href, () => goToPath(opts.client(), href));
+            result = { ok: true, kind: "navigate" };
+            break;
+          }
           if (local?.onInvoke) {
             await local.onInvoke(
               callOpts?.row ?? {},
@@ -172,7 +180,11 @@ export function createActions(opts: CreateActionsOpts): CreateActionsResult {
           break;
         }
         case "navigate": {
-          await opts.client().action(action.name, pk);
+          const go = () => opts.client().action(name, pk);
+          const preferredId = opts.tableDef.value?.preferredId ?? [];
+          const id = Array.isArray(pk) ? pk[0] : pk;
+          const href = navigateHrefFor(action as TDbActionInfo, id, preferredId);
+          await (href ? followLink(href, go) : go());
           result = { ok: true, kind: "navigate" };
           break;
         }
