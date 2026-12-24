@@ -30,6 +30,7 @@ import {
   type AsRow,
   type AsTableHandle,
   type ColumnDef,
+  type DisplayColumnDef,
   type UseAsTableGridOptions,
   type UseTableOptions,
 } from "../index";
@@ -1202,6 +1203,87 @@ it.each(["rows", "url"])("a copy of a row can be selected when the row can: %s",
   for (const [i, row] of table.getState().results.entries())
     table.toggleRow({ ...row }, i, "multi");
   expect(picked).toEqual(["p0", "p2"]);
+});
+
+// WHY: such a value is no row, so the function was asked about none, and all copies could be selected.
+it.each([
+  ["an object of the row", (row: AsRow) => row.ref],
+  ["another object each time", (row: AsRow) => ({ id: row.id })],
+  ["the row itself", undefined],
+] as const)("a copy is judged as the row when its value is %s", async (_, rowValueFn) => {
+  let table!: AsTableHandle;
+  let picked: unknown[] = [];
+  const asked: unknown[] = [];
+  function Table() {
+    const handle = useTableContext();
+    useEffect(() => {
+      table = handle;
+    });
+    return null;
+  }
+  const rows = some(0, 1, 2).map((row) => ({ ...row, ref: { of: row.id } }));
+  await render(
+    <AsTableRoot
+      rows={rows}
+      columns={COLUMNS}
+      rowValueFn={rowValueFn}
+      onSelectedRowsChange={(to) => (picked = to)}
+    >
+      <AsTable
+        select="multi"
+        rowSelectable={(row) => {
+          asked.push(row.id);
+          return row.id !== "p1";
+        }}
+      />
+      <Table />
+    </AsTableRoot>,
+  );
+  await settle();
+  asked.length = 0;
+  const { results, isRowSelectable } = table.getState();
+  expect(results.map((row, i) => isRowSelectable({ ...row }, i).ok)).toEqual([true, false, true]);
+  expect(asked).toEqual(["p0", "p1", "p2"]);
+  for (const [i, row] of results.entries()) table.toggleRow({ ...row }, i, "multi");
+  expect(picked).toHaveLength(2);
+});
+
+it("a row for which `sortValue` throws is sorted as one without a value", async () => {
+  const reported = vi.fn();
+  vi.stubGlobal("reportError", reported);
+  const displayColumns: DisplayColumnDef[] = [
+    {
+      key: "rank",
+      label: "Rank",
+      sortable: "local",
+      sortValue: (row) => {
+        if (row.id === "p4") throw new Error("no rank of p4");
+        return String(row.id);
+      },
+    },
+  ];
+  const page = (rows: AsRow[], direction: "asc" | "desc" = "asc") => (
+    <AsTableRoot
+      rows={rows}
+      columns={COLUMNS}
+      displayColumns={displayColumns}
+      sorters={[{ field: "rank", direction }]}
+    >
+      <AsTable />
+    </AsTableRoot>
+  );
+  const { container, rerender } = await render(page(some(5, 3)));
+  const shown = () => shownRows(container).map((row) => /Product \d/.exec(row.textContent!)![0]);
+  await settle();
+  expect(shown()).toEqual(["Product 3", "Product 5"]);
+  await rerender(page(some(5, 4, 3)));
+  await settle();
+  expect(shown()).toEqual(["Product 4", "Product 3", "Product 5"]);
+  await rerender(page(some(5, 4, 3), "desc"));
+  await settle();
+  expect(shown()).toEqual(["Product 5", "Product 3", "Product 4"]);
+  expect(reported.mock.calls.map(([error]) => String(error))).toEqual(["Error: no rank of p4"]);
+  vi.unstubAllGlobals();
 });
 
 describe("the menu of a row for which a link throws", () => {

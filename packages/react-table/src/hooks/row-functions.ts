@@ -12,6 +12,7 @@ import type {
   RowHookContext,
   RowSelectableHook,
 } from "@atscript/ui-core/table";
+import { deepEqual } from "@atscript/ui";
 import type { LocalRowAction } from "@atscript/ui-table";
 import type { AsRow } from "./table-types";
 import type { AsGridOptions } from "./use-as-grid";
@@ -267,8 +268,19 @@ export function gridFunctionsOf(options: GridRowFunctions): GridRowFunctions | u
 export const followSelectable = (
   functions: RowFunctions<GridRowFunctions | undefined>,
   options: GridRowFunctions,
-  { rowOf, rowValueFn }: Pick<ReactiveTableState, "rowOf" | "rowValueFn">,
-) => followRow(functions, options, "rowSelectable", (row) => rowOf(rowValueFn(row)));
+  { rowByValue, rowValueFn }: Pick<ReactiveTableState, "rowByValue" | "rowValueFn">,
+) =>
+  followRow(functions, options, "rowSelectable", (row) =>
+    rowWithValue(rowByValue.value, rowValueFn(row)),
+  );
+
+/** An object as the value may be another one for a copy: without a `rowValueFn` it is the copy. */
+function rowWithValue(rows: ReadonlyMap<unknown, AsRow>, value: unknown): AsRow | undefined {
+  const row = rows.get(value);
+  if (row || typeof value !== "object" || value === null) return row;
+  for (const [known, one] of rows) if (deepEqual(known, value)) return one;
+  return undefined;
+}
 
 /**
  * The function `name` of a grid for the core, which follows `options`: another one when the app has
