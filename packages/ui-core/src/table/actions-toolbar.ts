@@ -9,7 +9,7 @@ import {
   type TTableActionInfo,
 } from "@atscript/ui-table";
 import { createWatcher } from "../units";
-import { isDeadLink, resolveRowActions } from "./resolve-row-actions";
+import { isDeadLink, isDeadMenu, resolveRowActions } from "./resolve-row-actions";
 import {
   createNavigateGestures,
   selectionTarget,
@@ -85,8 +85,12 @@ export function createActionsToolbar(
         defaultTrigger: action && triggerBindings(action, defaultHref),
       };
     };
+    const groups = [actions.otherActions, actions.trailingRowActions];
+    const hrefFor = (one: TTableActionInfo) => state.actions.href(one, { ids, row });
+    const isEmpty = groups.flat().length > 0 && isDeadMenu(state, groups, hrefFor);
     return {
       ...actions,
+      ...(isEmpty && { otherActions: [], trailingRowActions: [] }),
       ...state.askApp<Partial<ResolvedToolbar>>("href", link, none),
     } as ResolvedToolbar;
   });

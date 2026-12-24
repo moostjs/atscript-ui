@@ -6,6 +6,7 @@ import {
   rowActionGate,
   type TTableActionInfo,
 } from "@atscript/ui-table";
+import { linkKindOf } from "../link-kind";
 import type { ActionTriggerOpts, ReactiveTableState, ResolvedRowActions } from "./types";
 import { preferredIdOf, targetIdentifiers, triggerScope } from "./trigger-action";
 
@@ -21,7 +22,9 @@ import { preferredIdOf, targetIdentifiers, triggerScope } from "./trigger-action
  * mod/middle-click new-tab path needs it); whether to render an anchor is
  * the call site's `promptText` check. A disabled action has none — one of
  * the two disabled choke points (the other is `triggerAction`): no href
- * means no anchor, no new-tab gesture, nothing to follow.
+ * means no anchor, no new-tab gesture, nothing to follow. Nor has an address
+ * that is a script, before or after `resolveHref`: a click with Ctrl, Cmd or
+ * Shift is the browser's, which would run it.
  */
 export function actionHref(
   state: ReactiveTableState,
@@ -39,12 +42,14 @@ export function actionHref(
     const id = targetIdentifiers(state, target)[0];
     href = navigateHrefFor(action as TDbActionInfo, id, preferredIdOf(state));
   }
-  return href === undefined ? undefined : state.resolveHref(href);
+  if (href === undefined || linkKindOf(href) === "script") return undefined;
+  const shown = state.resolveHref(href);
+  return linkKindOf(shown) === "script" ? undefined : shown;
 }
 
 /**
  * An action of the app that is nothing but a link, without one for this row (`href(row)` threw or
- * was empty): it would do nothing, so it is not shown. A disabled one is, with its reason.
+ * was empty or a script): it would do nothing, so it is not shown. A disabled one is, with its reason.
  */
 export function isDeadLink(action: TTableActionInfo, href: string | undefined): boolean {
   return href === undefined && isOnlyLink(action) && !isActionDisabled(action);
@@ -79,6 +84,18 @@ export function actionMenuItems(
     return state.askApp("href", linked, plain);
   };
   return groups.map((group) => group.flatMap(itemsOf)).filter((items) => items.length > 0);
+}
+
+/** Whether nothing would be left in a menu of these groups: they have dead links alone. */
+export function isDeadMenu(
+  state: Pick<ReactiveTableState, "askApp">,
+  groups: readonly (readonly TTableActionInfo[])[],
+  hrefFor: (action: TTableActionInfo) => string | undefined,
+): boolean {
+  return (
+    groups.every((group) => group.every(isOnlyLink)) &&
+    actionMenuItems(state, groups, hrefFor).length === 0
+  );
 }
 
 const EMPTY: TTableActionInfo[] = Object.freeze([]) as unknown as TTableActionInfo[];

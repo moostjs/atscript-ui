@@ -7,7 +7,7 @@ import { expect, test, type Locator, type Page } from "../fixtures";
 const OUTSIDE = "https://outside.test/";
 
 /** The first customer: where the actions of its row are, and what its links lead to. */
-async function openPage(page: Page, side: "menu" | "button" | "browser") {
+async function openPage(page: Page, side: string) {
   await page
     .context()
     .route(`${OUTSIDE}**`, (route) =>
@@ -148,6 +148,70 @@ test.describe("Section 53 — without a router, below a base path", () => {
       await expect(page.getByRole("heading", { name: "Edit orders #" })).toBeVisible();
       // The browser loaded the page.
       expect(await page.evaluate(() => "isSamePage" in window)).toBe(false);
+    });
+  }
+});
+
+// WHY: a click with Ctrl, Cmd or Shift is the browser's, and it ran the script.
+test.describe("Section 53 — an address that is a script is no link", () => {
+  const CLICKS = [
+    ["Ctrl", { modifiers: ["Control"] }],
+    ["Cmd", { modifiers: ["Meta"] }],
+    ["Shift", { modifiers: ["Shift"] }],
+    ["the middle button", { button: "middle" }],
+  ] satisfies [string, Parameters<Locator["click"]>[0]][];
+
+  /** Nothing ran in the page, and no other opened. */
+  async function expectNothingRan(page: Page) {
+    // The time a script of the address would have.
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => sessionStorage.getItem("hacked"))).toBeNull();
+    expect(page.context().pages()).toHaveLength(1);
+    expect(new URL(page.url()).pathname).toBe("/own-actions");
+  }
+
+  // One click for each page: after one with Ctrl, a right click on a Mac, WebKit's own menu is open.
+  for (const [how, click] of CLICKS) {
+    for (const [where, side, open] of [
+      ["the row's menu", "scripts", ".as-row-actions-more"],
+      ["the toolbar's menu", "scripts", ".as-table-actions-more"],
+      ["the row's button", "script-button", ".as-row-actions-btn"],
+      ["the toolbar's button", "script-button", ".as-table-actions-btn"],
+    ] as const) {
+      test(`of the page: a click with ${how} runs no script in ${where}`, async ({ page }) => {
+        const { table, row } = await openPage(page, side);
+        await row.getByRole("checkbox").click();
+        let action = table.locator(open);
+        if (side === "scripts") {
+          await action.first().click();
+          const items = page.getByRole("menuitem");
+          // The ones that are nothing but this address are not there.
+          await expect(items).toHaveText(["Run", "Note"]);
+          action = items;
+        }
+        await expect(page.locator('a[href*="script" i]')).toHaveCount(0);
+        await action.first().click(click);
+        await expectNothingRan(page);
+      });
+    }
+  }
+
+  for (const [how, click] of [["no key", {}] as const, ...CLICKS]) {
+    test(`of the server: a button, and a click with ${how} runs no script`, async ({ page }) => {
+      await page.route("**/api/db/tables/orders/meta", async (route) => {
+        const response = await route.fetch();
+        const meta = (await response.json()) as { actions: { name: string; value?: string }[] };
+        meta.actions.find(({ name }) => name === "open")!.value =
+          "JaVa\nscript:void(sessionStorage.setItem('hacked','1'))";
+        await route.fulfill({ response, json: meta });
+      });
+      const { row } = await openPage(page, "browser");
+      await row.locator(".as-row-actions-more").click();
+      const item = page.getByRole("menuitem", { name: "Open", exact: true });
+      await expect(item).toBeVisible();
+      await expect(item).not.toHaveAttribute("href");
+      await item.click(click);
+      await expectNothingRan(page);
     });
   }
 });

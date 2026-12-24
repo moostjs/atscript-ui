@@ -6,7 +6,7 @@ import {
   type TTableActionInfo,
 } from "@atscript/ui-table";
 import { createWatcher } from "../units";
-import { isDeadLink, resolveRowActions } from "./resolve-row-actions";
+import { isDeadLink, isDeadMenu, resolveRowActions } from "./resolve-row-actions";
 import { createNavigateGestures, type NavigateGestures } from "./trigger-action";
 import type { ReactiveTableState } from "./types";
 
@@ -51,7 +51,7 @@ const NO_ACTIONS: RowActionsView = {
   menuGroups: [],
 };
 
-/** The actions of one row, in its cell; none when the only one is a link and has none. */
+/** The actions of one row, in its cell; none when they are links alone and have none. */
 export function createRowActions(state: ReactiveTableState, opts: RowActionsOptions): RowActions {
   const gestures = createNavigateGestures(state, () => {
     const pk = opts.pk();
@@ -70,6 +70,7 @@ export function createRowActions(state: ReactiveTableState, opts: RowActionsOpti
       resolved.extra,
     ];
     const total = menuGroups.reduce((sum, group) => sum + group.length, 0);
+    if (total > 1 && isDeadMenu(state, menuGroups, gestures.hrefFor)) return NO_ACTIONS;
     const single = total === 1 ? menuGroups.find((group) => group.length > 0)![0] : undefined;
     const singleHref = single && gestures.hrefFor(single);
     if (single && isDeadLink(single, singleHref)) return NO_ACTIONS;

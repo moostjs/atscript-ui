@@ -30,9 +30,25 @@ const extra: LocalRowAction[] = [
     onInvoke: (row) => void (said.value = `both ${String(row.id)}`),
   },
 ];
+// As an address in the data of a row may be: it leaves a flag where it runs.
+const script = () => "javascript:void(sessionStorage.setItem('hacked','1'))";
+const run: LocalRowAction = {
+  name: "run",
+  label: "Run",
+  href: script,
+  onInvoke: (row) => void (said.value = `run ${String(row.id)}`),
+};
+const scripts: LocalRowAction[] = [
+  { name: "script", label: "Script", href: script },
+  { name: "ask-script", label: "Ask script", href: script, promptText: "Open $1?" },
+  run,
+  { name: "note", label: "Note", onInvoke: () => {} },
+];
 const sides: Record<string, RowActionsConfig> = {
   menu: { include: [], extra },
   button: { include: [], extra: extra.slice(0, 1) },
+  scripts: { include: [], extra: scripts },
+  "script-button": { include: [], extra: [run] },
 };
 // An app without a router, below a base path: the browser loads what the links show.
 const withoutRouter = {

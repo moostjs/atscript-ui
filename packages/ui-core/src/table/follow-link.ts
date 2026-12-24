@@ -16,14 +16,20 @@ interface LinkWay {
  * link shows, as it does for any other address. A script is refused.
  */
 export async function followLink(href: string, way: LinkWay): Promise<void> {
-  const kind = linkKindOf(href);
-  if (kind === "script") {
-    throw new Error(`Refused to go to "${href}": it is a script, not an address.`);
-  }
+  const kind = kindOf(href);
   if (kind === "path" && (await goToPath(href, way))) return;
   const { location } = globalThis as { location?: Partial<Location> };
   if (!location?.assign) throw new Error(`Cannot go to "${href}": there is no browser.`);
-  location.assign(way.resolveHref(href));
+  const shown = way.resolveHref(href);
+  kindOf(shown); // Refuses a script, too.
+  location.assign(shown);
+}
+
+/** The kind of an address; throws for a script. */
+function kindOf(href: string): "path" | "address" {
+  const kind = linkKindOf(href);
+  if (kind !== "script") return kind;
+  throw new Error(`Refused to go to "${href}": it is a script, not an address.`);
 }
 
 /** `false` when the client has no `navigate` option: the browser loads the page. */

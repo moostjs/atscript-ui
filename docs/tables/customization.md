@@ -206,7 +206,7 @@ A row hook that throws for one row has no answer for that row, and only for that
 - `rowValueFn`: the row stands for itself, as without the function.
 - [`sortValue`](#display-only-columns) of a display column: the row is sorted as one without a value.
 - [`enabled(row)`](./actions.md#selecting-and-extending-row-actions) of an action: the action is hidden.
-- `href(row)` of an action (also when it is empty): in a menu the action has no link, and runs its `onInvoke`. Without an `onInvoke` it is
+- `href(row)` of an action (also when it is empty or a `javascript:` address): in a menu the action has no link, and runs its `onInvoke`. Without an `onInvoke` it is
   left out. When it is the row's only action, the row has none.
 - [`@ui.table.fn.*`](./annotations.md#ui-table-fn-—-dynamic-column-annotations): the cell has no such class, style or
   attribute.

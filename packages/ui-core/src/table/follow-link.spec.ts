@@ -14,6 +14,7 @@ const row: Row = { id: 7 };
 afterEach(() => {
   resetDefaultClientFactory();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 /** Where the browser is sent. */
@@ -191,13 +192,53 @@ describe("a link of the app", () => {
   });
 
   // WHY: it was offered, and did nothing.
-  it("with an empty `href` is not offered, unless it is a function, too, or disabled", () => {
-    const { state } = table();
-    const offered = (action: Partial<LocalRowAction>) => {
-      state.rowActions.value = {
-        extra: [{ name: "own", label: "Own", href: () => "", ...action }],
+  it.each(["", "javascript:void(0)"])(
+    "whose `href` is %j is not offered, unless it is a function, too, or disabled",
+    (to) => {
+      const { state } = table();
+      const offered = (action: Partial<LocalRowAction>) => {
+        state.rowActions.value = {
+          extra: [{ name: "own", label: "Own", href: () => to, ...action }],
+        };
+        const { view, hrefFor } = createRowActions(state, {
+          row: () => row,
+          pk: () => undefined,
+          actions: () => undefined,
+          onRowChange: () => {},
+        });
+        state.windowCache.value = new Map([[0, row]]);
+        state.selectedRows.value = [row];
+        const { resolved } = createActionsToolbar(state, {
+          level: () => "auto",
+          t: (code) => code,
+        });
+        const group = state.rowActionsPolicy.value.extra(row);
+        return [
+          view.value.single?.name,
+          resolved.value.defaultAction?.name,
+          ...actionMenuItems(state, [group], hrefFor)
+            .flat()
+            .map(({ action: { name } }) => name),
+        ];
       };
-      const { view, hrefFor } = createRowActions(state, {
+      expect(offered({})).toEqual([undefined, undefined]);
+      expect(offered({ onInvoke: () => {} })).toEqual(["own", "own", "own"]);
+      expect(offered({ enabled: () => "Closed" })).toEqual(["own", "own", "own"]);
+    },
+  );
+
+  it("a menu of which nothing would be left is not offered either", () => {
+    const { state } = table();
+    const link = (name: string, to = ""): LocalRowAction => ({ name, label: name, href: () => to });
+    const offered = (extra: LocalRowAction[], isDefault = false) => {
+      state.rowActions.value = { extra };
+      const go = { name: "go", label: "Go", level: "row", processor: "backend", value: "/go" };
+      const row1 = isDefault ? [{ ...go, default: true } as TDbActionInfo] : [];
+      state.tableDef.value = {
+        ...mockTableDef([mockColumn("id")]),
+        actions: { table: [], row: row1, rows: [], default: { row: row1[0] } },
+      } as never;
+      const { view } = createRowActions(state, {
         row: () => row,
         pk: () => undefined,
         actions: () => undefined,
@@ -206,17 +247,45 @@ describe("a link of the app", () => {
       state.windowCache.value = new Map([[0, row]]);
       state.selectedRows.value = [row];
       const { resolved } = createActionsToolbar(state, { level: () => "auto", t: (code) => code });
-      const group = state.rowActionsPolicy.value.extra(row);
-      return [
-        view.value.single?.name,
-        resolved.value.defaultAction?.name,
-        ...actionMenuItems(state, [group], hrefFor)
-          .flat()
-          .map(({ action: { name } }) => name),
-      ];
+      return [view.value.total, resolved.value.otherActions.length];
     };
-    expect(offered({})).toEqual([undefined, undefined]);
-    expect(offered({ onInvoke: () => {} })).toEqual(["own", "own", "own"]);
-    expect(offered({ enabled: () => "Closed" })).toEqual(["own", "own", "own"]);
+    expect(offered([link("a"), link("b")])).toEqual([0, 0]);
+    expect(offered([link("a"), link("b", "/b")])).toEqual([2, 2]);
+    // The toolbar has the default action beside its menu, the row has it in the menu.
+    expect(offered([link("a")], true)).toEqual([2, 0]);
+  });
+});
+
+// WHY: a click with Ctrl or Cmd is the browser's, and it ran the script.
+describe("an address that is a script is no link", () => {
+  const SCRIPTS = ["javascript:alert(1)", "  JAVASCRIPT:alert(1)", "JaVa\nscript:alert(1)"];
+
+  it.each(SCRIPTS)("%j", async (script) => {
+    const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+    const go = { name: "go", label: "Go", level: "row", processor: "navigate", value: script };
+    const own = (href: string, promptText?: string) => {
+      const extra = [{ name: "own", label: "Own", href: () => href, promptText }];
+      state.rowActions.value = { extra };
+      return state.rowActionsPolicy.value.extra(row)[0]!;
+    };
+    const { state } = table();
+    expect(state.actions.href(go as TTableActionInfo, { row })).toBeUndefined();
+    expect(state.actions.href(own(script), { row })).toBeUndefined();
+    expect(state.actions.href(own("/7"), { row })).toBe("/7");
+    await state.actions.trigger(own(script), { row, newTab: true });
+    expect(opened).not.toHaveBeenCalled();
+
+    // Also when only one of the two is, what `href` says and what `resolveHref` makes of it.
+    const toPath = table(undefined, undefined, () => "/safe").state;
+    expect(toPath.actions.href(go as TTableActionInfo, { row })).toBeUndefined();
+    const toScript = table(undefined, undefined, () => script).state;
+    expect(toScript.actions.href({ ...go, value: "/7" } as never, { row })).toBeUndefined();
+  });
+
+  it.each(["server", "own"])("a `resolveHref` that makes one of a path: %s", async (kind) => {
+    const assign = browser();
+    const { run } = table(undefined, undefined, () => "java\nscript:alert(1)");
+    expect(await run(kind, "/orders/7")).toMatchObject({ ok: false, kind: "error" });
+    expect(assign).not.toHaveBeenCalled();
   });
 });

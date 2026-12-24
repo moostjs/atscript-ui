@@ -284,7 +284,7 @@ Trigger — user clicks a linkable navigate action (anchor variant):
 | Plain left click (main button, no ctrl/meta/shift/alt) | `preventDefault()` → same path (`state.actions.trigger` → `invoke`). SPA `navigate` hook runs **and** `@action` fires (`kind: 'navigate'`). |
 | Modified / middle / right click                        | Native browser (new tab, copy link). **No invoke, no `@action` emit.**                                                                      |
 
-Where links go (plain click, Enter / Space in a menu, main action; navigate actions AND `extra[].href`): a path → the client's `navigate` hook (raw path), without one the browser loads what the link shows (`resolveHref(path)`); any other address (`https:`, `mailto:`, `//host`) → the browser, as shown, never the hook; `javascript:` → error result. A table of the app's own `rows` takes the hook of the app-wide client factory.
+Where links go (plain click, Enter / Space in a menu, main action; navigate actions AND `extra[].href`): a path → the client's `navigate` hook (raw path), without one the browser loads what the link shows (`resolveHref(path)`); any other address (`https:`, `mailto:`, `//host`) → the browser, as shown, never the hook; `javascript:` (raw or after `resolveHref`) → never an anchor nor a new tab: `state.actions.href` is `undefined`, a link-only `extra` is not offered for the row, a server navigate action is a button whose click gives an error result, as `trigger` / `invoke` from code do. A table of the app's own `rows` takes the hook of the app-wide client factory.
 
 Confirmable navigate action (has `promptText`) stays a `<button>`: plain click → confirm → invoke; middle / cmd(ctrl)+click → same confirm → on accept `window.open(href, "_blank", "noopener,noreferrer")` (no invoke, no emit).
 
@@ -413,7 +413,7 @@ interface LocalRowAction {
   icon?: string;
   intent?: TDbActionIntent;
   promptText?: string | [string, string];
-  href?: (row) => string; // → real <a>, mapped through state.resolveHref; plain click goes there (kind: 'navigate'); "" = not offered for this row
+  href?: (row) => string; // → real <a>, mapped through state.resolveHref; plain click goes there (kind: 'navigate'); "" or a javascript: address = not offered for this row
   onInvoke?: (row, pk?) => void | Promise<void>; // → awaited, then @action kind: 'custom'; wins over href on a plain click
   enabled?: (row) => boolean;
 }

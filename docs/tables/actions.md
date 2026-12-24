@@ -530,8 +530,8 @@ does.
 `actions.href(action, { row })` (or `{ ids }`) is the action's
 link: a [navigate action](#navigate-actions)'s `value` with `$1` filled,
 or a client-only action's `href(row)`, mapped through `resolveHref`;
-`undefined` for any other action, one with an input form, and a disabled
-one. Render an anchor when there is a link and no `promptText`; a
+`undefined` for any other action, one with an input form, a disabled
+one, and an address that is a script. Render an anchor when there is a link and no `promptText`; a
 prompted navigate action stays a button, and its cmd/ctrl- or
 middle-click runs `trigger(action, { row, newTab: true })` — confirm,
 then the link in a new tab (never on a query `target`: a link carries no
@@ -716,8 +716,9 @@ the same rule. A path of your app goes to the `navigate` hook of the client. Whe
 none, the browser loads the address in the link, the one of
 [`resolveHref`](#wiring-vue-router-both-halves). It does so with any other address
 (`https://…`, `mailto:…`), never the hook: a router has no such page. A `javascript:` address is
-refused, and the result is an error. The links of your own
-[`extra` actions](#selecting-and-extending-row-actions) follow it, too.
+never a link, neither yours nor the server's, so data in an `href` cannot run a script. A
+navigate action of the server with one is a plain button, and a click on it gives an error. The
+links of your own [`extra` actions](#selecting-and-extending-row-actions) follow this rule, too.
 
 Confirmable navigate actions (those with a confirm prompt) stay
 `<button>`s, because a confirm dialog can't guard a native anchor
@@ -876,8 +877,8 @@ replaces the row actions wholesale. Each takes either:
 
 - **`href(row)`** — a link like that of a [navigate action](#navigate-actions):
   a real `<a>` through `resolveHref`, and a [plain click](#click-semantics) goes there,
-  with `kind: 'navigate'`. Give a path without the base path of your app. An empty one means
-  no link for this row: the action is not offered there; or
+  with `kind: 'navigate'`. Give a path without the base path of your app. An empty one, or a
+  `javascript:` address, means no link for this row: the action is not offered there; or
 - **`onInvoke(row, pk)`** — called and awaited; you are told of the result
   as of any action, with `kind: 'custom'` (or `'error'` when it rejects).
 

@@ -102,6 +102,38 @@ const KINDS: Kind[] = [
   },
 ];
 
+// Sets a flag of the page, where a browser runs it.
+const SCRIPT = "JaVa\nscript:void(window.hacked=1)";
+
+const refused = () => ({ kind: "error" as const });
+
+/** Links whose address is a script: from the data of a row, or of the server. */
+const SCRIPT_KINDS: Kind[] = [
+  {
+    name: "a navigate action",
+    server: () => ({ processor: "navigate", value: SCRIPT }),
+    effect: refused,
+  },
+  {
+    name: "a navigate action that asks",
+    asks: true,
+    server: () => ({ processor: "navigate", value: SCRIPT, promptText: "Sure?" }),
+    effect: refused,
+  },
+  { name: "a link of the app", local: () => ({ href: () => SCRIPT }), effect: refused },
+  {
+    name: "a link of the app that asks",
+    asks: true,
+    local: () => ({ href: () => SCRIPT, promptText: "Sure?" }),
+    effect: refused,
+  },
+  {
+    name: "a link of the app with a function",
+    local: (ran) => ({ href: () => SCRIPT, onInvoke: (row) => void ran.push(row.id) }),
+    effect: refused,
+  },
+];
+
 interface Place {
   name: string;
   levels: Level[];
@@ -147,6 +179,11 @@ export interface ActionPair {
   selected: string[];
   /** Uses the action as a person does. */
   use: (page: HTMLElement, settle: () => Promise<unknown>) => Promise<void>;
+  /**
+   * The addresses of all links on the page that are scripts, then a click with Ctrl and a middle
+   * click on the action where it is offered, with a yes to what it asks.
+   */
+  look: (page: HTMLElement, settle: () => Promise<unknown>) => Promise<string[]>;
   effect: ActionEffect;
   expected: ActionEffect;
 }
@@ -250,6 +287,33 @@ function pairOf(
       clickOn(accept);
       await settle();
     },
+    async look(page, settle) {
+      if (isMenu) {
+        const more = page.querySelector<HTMLElement>(place.find);
+        if (!more) throw new Error("There is no menu.");
+        clickOn(more);
+        await settle();
+      }
+      const scripts = [...document.querySelectorAll("a[href]")]
+        .map((link) => link.getAttribute("href")!)
+        .filter((href) => /^\s*j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t\s*:/i.test(href));
+      const offered = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")].find((one) =>
+        one.textContent!.includes("Act"),
+      );
+      const button = !isMenu && !isMain && page.querySelector<HTMLElement>(place.find);
+      const target = button || offered;
+      if (!target) return scripts;
+      target.dispatchEvent(
+        new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 }),
+      );
+      await settle();
+      clickOn(target, { ctrlKey: true });
+      await settle();
+      const accept = document.querySelector<HTMLElement>(".as-confirm-dialog-confirm");
+      if (accept) clickOn(accept);
+      await settle();
+      return scripts;
+    },
     effect,
     expected: {
       went: [],
@@ -263,8 +327,8 @@ function pairOf(
 }
 
 /** The events of a mouse, in their order. */
-function clickOn(element: HTMLElement): void {
-  const init = { bubbles: true, cancelable: true, button: 0, detail: 1 };
+function clickOn(element: HTMLElement, keys: MouseEventInit = {}): void {
+  const init = { bubbles: true, cancelable: true, button: 0, detail: 1, ...keys };
   element.dispatchEvent(new PointerEvent("pointerdown", init));
   element.dispatchEvent(new MouseEvent("mousedown", init));
   element.dispatchEvent(new PointerEvent("pointerup", init));
@@ -305,8 +369,17 @@ const isLink = (kind: Kind) => kind.effect("row", []).went !== undefined;
  * All pairs there are, with the name of each: an action of the app and `remove` are for one row, and
  * never its main action. Without the app's `navigate` hook those of the links.
  */
-export function actionPairs(hasHook = true): { name: string; open: () => ActionPair }[] {
-  return KINDS.filter((kind) => hasHook || isLink(kind)).flatMap((kind) =>
+export const actionPairs = (hasHook = true) =>
+  pairsOf(
+    KINDS.filter((kind) => hasHook || isLink(kind)),
+    hasHook,
+  );
+
+/** The pairs of the links whose address is a script. */
+export const scriptPairs = () => pairsOf(SCRIPT_KINDS, true).filter(({ key }) => !key);
+
+function pairsOf(kinds: Kind[], hasHook: boolean) {
+  return kinds.flatMap((kind) =>
     PLACES.filter((place) => kind.server || !place.isMain).flatMap((place) =>
       place.levels
         .filter((level) => kind.server || level === "row")
@@ -316,6 +389,7 @@ export function actionPairs(hasHook = true): { name: string; open: () => ActionP
               `${kind.name} of ${OF[level]}, in ${place.name}` +
               (key ? `, with ${key === " " ? "Space" : key}` : "") +
               (hasHook ? "" : ", without a router"),
+            key,
             open: () => pairOf(kind, place, level, key, hasHook),
           })),
         ),
