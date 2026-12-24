@@ -40,22 +40,19 @@ export interface MfaPincodeForm {
     // Plain action — no form data.
     @ui.form.action 'resend'
     @meta.label 'Resend Code'
-    _resend?: boolean
+    resend: ui.action
 
     // Action with data — sends current form fields with deep-partial validation.
     @wf.action.withData 'saveDraft'
     @meta.label 'Save Draft'
-    _saveDraft?: boolean
+    saveDraft: ui.action
 }
 ```
 
-The field itself is a placeholder — the runtime never stores a value
-on it. It only carries the annotation and the label. Use a leading
-underscore name to make the intent clear, and make it optional so it
-doesn't fail required-field validation.
-
-The form renderer reads these annotations and emits one button per
-action next to the submit button.
+`ui.action` is the type of a field without a value. The form shows a button in
+its place, with the text of `@meta.label`, and the data never has the field, so
+it needs no `?`. On a field that has a value, the annotation adds a link below
+the input instead: a `boolean` would show a checkbox as well.
 
 Only `@ui.form.action` carries a link label. To give an action with data
 one — a "Forgot password?" link under a password input that sends the typed
