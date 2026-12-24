@@ -583,7 +583,7 @@ test.describe("Section 26 — array-showcase", () => {
 
 // WHY: the radios of every row had one name, so the browser took them for one group: a choice in
 // a row unchecked the one of another row, and the arrow keys walked over into it.
-test("radio groups in rows are groups of their own", async ({ page }) => {
+test("radio groups in rows are groups of their own", async ({ page, browserName }) => {
   await gotoDemo(page);
   await clickEmptyAdd(page, "Parcels");
   const parcels = arraySection(page, "Parcels");
@@ -604,16 +604,17 @@ test("radio groups in rows are groups of their own", async ({ page }) => {
   await expect(radio(1, "Fast")).toBeChecked();
   expect(await speeds()).toEqual(["slow", "fast", "normal"]);
 
-  // the arrow after the last option goes to the first of the same row
+  // the arrow after the last option goes to the first of the same row; Safari stays at the last
+  const [option, speed] = browserName === "webkit" ? ["Fast", "fast"] : ["Slow", "slow"];
   await radio(1, "Fast").focus();
   await page.keyboard.press("ArrowDown");
-  await expect(radio(1, "Slow")).toBeFocused();
-  expect(await speeds()).toEqual(["slow", "slow", "normal"]);
+  await expect(radio(1, option)).toBeFocused();
+  expect(await speeds()).toEqual(["slow", speed, "normal"]);
 
   // the rows that move up keep their choice
   await removeFirstItem(parcels);
   await expect(groups).toHaveCount(2);
-  await expect(radio(0, "Slow")).toBeChecked();
+  await expect(radio(0, option)).toBeChecked();
   await expect(radio(1, "Normal")).toBeChecked();
-  expect(await speeds()).toEqual(["slow", "normal"]);
+  expect(await speeds()).toEqual([speed, "normal"]);
 });
