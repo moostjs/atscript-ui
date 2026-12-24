@@ -123,8 +123,8 @@ abortWf("rate-limited", {
 The default `AsWfFinish` (Tier-2, swappable) reads `payload.next.trigger`:
 
 - **`immediate`** — no DOM rendered; action fires on mount. `redirect`
-  goes to the `navigate` prop for a target of the page's own origin,
-  else to `window.location.assign`
+  goes to the `navigate` prop for a path, to `window.location.assign`
+  for a full address
   ([Routing](#routing--events--navigate-prop-dismiss-action)).
 - **`auto`** — filled primary CTA (the skip button) whose background
   fills L→R with a `bg-black/20` darken overlay over `timeoutMs`, plus
@@ -190,11 +190,13 @@ defineEmits<{
 }>();
 ```
 
-- `navigate` prop — receives targets of the page's OWN origin only: a path as the
-  server sent it, of a full address (`https://app.example/home?x=1`) its path
-  (`/home?x=1`). Another origin (SSO), `mailto:`, `myapp://` →
-  `window.location.assign`, without a call; `javascript:` is refused. Wire to
-  your router, no check of the origin needed:
+- `navigate` prop — receives PATHS only (`/home?x=1`), as the server sent them.
+  Anything with a scheme or a host (`https://…`, `//…`, `mailto:`, `myapp://`),
+  the app's OWN host included → `window.location.assign`, without a call;
+  `javascript:` is refused. Server side: send a path for a page of the app; a
+  full address costs a page load, and is always right. A server route on the own
+  host (a proxied identity provider) needs the full address. Wire to your
+  router, no check of the address needed:
   ```ts
   const navigate = (url: string) => router.push(url);
   ```

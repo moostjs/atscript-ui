@@ -335,7 +335,7 @@ the built-in one. For a screen without any of our markup there is
 
 ## Routing
 
-A `redirect` to a page of your app goes through the `navigate` prop on
+A `redirect` to a path (`/home`) goes through the `navigate` prop on
 `<AsWfForm>`: a function that receives the target and hands it to your
 router.
 
@@ -375,16 +375,18 @@ With Next.js it is `navigate={(url) => router.push(url)}`, with `useRouter` of
 
 :::
 
-| Target                                                                                    | What happens                                                       |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| A path: `/home`, `?tab=2`                                                                 | `navigate` gets it, exactly as the server sent it                  |
-| A full address of the page's own origin: `https://app.example/home?tab=2`                 | `navigate` gets the path: `/home?tab=2`                            |
-| Another origin (host, port or `http`/`https`): `https://idp.example/authorize`, `//cdn.…` | The browser loads it (`location.assign`). `navigate` is not called |
-| Another scheme: `mailto:`, `myapp://`                                                     | The same                                                           |
-| `javascript:`                                                                             | Refused, with an error in the console                              |
+| Target                                                                            | What happens                                                       |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| A path: `/home`, `?tab=2`                                                         | `navigate` gets it, exactly as the server sent it                  |
+| A full address, also of your own host: `https://idp.example/authorize`, `//cdn.…` | The browser loads it (`location.assign`). `navigate` is not called |
+| Another scheme: `mailto:`, `myapp://`                                             | The same                                                           |
+| `javascript:`                                                                     | Refused, with an error in the console                              |
 
-So the server may send either form for a page of the app, and a sign-in with
-another site needs nothing in `navigate`. A router with a base (`base`,
+So let the server send a path for a page of the app; a full address costs a page
+load, and is always right. A route of the server on your own host, such as an
+identity provider behind the same proxy, needs the full address: as a path it
+would go to your router, which has no such page. A sign-in with another site
+needs nothing in `navigate`. A router with a base (`base`,
 `basename`, `basePath`) adds it to every path it gets: send such an app the path
 without the base.
 

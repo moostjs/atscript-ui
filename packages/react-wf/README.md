@@ -40,7 +40,7 @@ export function Login({ onDone }: { onDone: () => void }) {
 }
 ```
 
-`path` is the endpoint of the workflows, `name` the one to start. `navigate` takes your router's function for redirects within the app; the browser loads the others.
+`path` is the endpoint of the workflows, `name` the one to start. `navigate` takes your router's function for redirects to a path (`/home`); the browser loads a full address.
 
 The styles build on a CSS reset, such as `@unocss/reset/tailwind.css`. An app with UnoCSS uses the preset of [`@atscript/ui-styles`](../ui-styles) in place of the CSS file.
 

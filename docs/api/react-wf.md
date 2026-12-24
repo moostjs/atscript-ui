@@ -59,15 +59,15 @@ interface AsWfErrorState {
 
 A workflow with our markup. Give it either the options of [`useWfForm`](#usewfform-options), or a `wf` that you made with it. The props of the form are those of [`<AsForm>`](/api/react-form#asform).
 
-| Prop               | What it does                                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `onSubmit`         | The user submitted a step. Its data goes out after this                                                                                                            |
-| `navigate`         | Your router, for a redirect to a page of the same origin. The browser loads any other target, and one this fails for: [Routing](/workflows/finish-screens#routing) |
-| `onFinishAction`   | The finish screen runs an action: a redirect, a reload or a dismissal                                                                                              |
-| `onDismiss`        | The user closed the finish screen                                                                                                                                  |
-| `renderWfLoading`  | In place of the spinner before the first step                                                                                                                      |
-| `renderWfError`    | In place of the message of a failed request: above the step, or alone when there is no step                                                                        |
-| `renderWfFinished` | In place of the finish screen. An `<AsWfFinish>` in it gets its own `navigate` and callbacks                                                                       |
+| Prop               | What it does                                                                                                                                                                |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onSubmit`         | The user submitted a step. Its data goes out after this                                                                                                                     |
+| `navigate`         | Your router, for a redirect to a path. The browser loads a full address, also one of your own host, and a path this fails for: [Routing](/workflows/finish-screens#routing) |
+| `onFinishAction`   | The finish screen runs an action: a redirect, a reload or a dismissal                                                                                                       |
+| `onDismiss`        | The user closed the finish screen                                                                                                                                           |
+| `renderWfLoading`  | In place of the spinner before the first step                                                                                                                               |
+| `renderWfError`    | In place of the message of a failed request: above the step, or alone when there is no step                                                                                 |
+| `renderWfFinished` | In place of the finish screen. An `<AsWfFinish>` in it gets its own `navigate` and callbacks                                                                                |
 
 `AsWfFormOptionsProps` is the type for a component of yours that takes the options and hands them on.
 

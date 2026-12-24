@@ -121,8 +121,8 @@ interface AsWfFormProps {
 
   // ── Finish screen routing ──────────────────────────────────
   /**
-   * Forwarded to `<AsWfFinish>`. Your router, for a redirect to a page of
-   * the same origin; any other target is loaded by the browser. Matches the
+   * Forwarded to `<AsWfFinish>`. Your router, for a redirect to a path
+   * (`/home`); a full address is loaded by the browser. Matches the
    * `navigate` option on `@atscript/db-client`'s `Client`.
    */
   navigate?: (url: string) => void | Promise<void>;
