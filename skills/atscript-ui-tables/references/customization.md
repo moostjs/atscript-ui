@@ -43,6 +43,8 @@ Props on both `<AsTable>` and `<AsWindowTable>`. Each hook receives `(row, { ind
 />
 ```
 
+A row function that throws has no answer for THAT row only: `rowClass` / `rowAttrs` nothing extra, `rowSelectable` not selectable, `rowValueFn` the row itself, `enabled` of an extra action hidden, `href` of the only action no actions, `@ui.table.fn.*` nothing. All rows show; the last answer is never kept. Reported once per message: Vue `app.config.errorHandler` (else console), React `reportError`, no error boundary.
+
 Precedence: framework `id` / `role` / `aria-*` / `data-*` / `class` / `style` always win over `:row-attrs`. Types: `RowSelectableHook`, `RowClassHook`, `RowAttrsHook`, `RowHookContext`, exported from `@atscript/vue-table`. Selection semantics: [actions-selection.md](actions-selection.md#per-row-selectability-row-selectable).
 
 `<AsTableRoot>`'s default `v-slot` exposes the full table-state surface for page chrome (toolbar, pagination, filter bar): `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columnNames`, `columnWidths`, `columns`, `filterFields`, `filters`, `residualFilters`, `sorters`, `results`, `loading`, `querying`, `queryingNext`, `totalCount`, `totalCountKnown`, `loadedCount`, `pagination`, `queryError`, `mustRefresh`, `searchTerm`, `selectedRows`, `selectedCount`, `navBridge`, `query`, `queryNext`, `resetFilters`, `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`, `setFieldFilter`, `removeFieldFilter`, `setResidualFilters`, `removeResidualFilter`, `addFilterField`, `removeFilterField`, `actions`, `prompt`.

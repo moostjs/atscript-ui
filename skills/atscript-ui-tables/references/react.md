@@ -131,6 +131,7 @@ export function Pages() {
 | 11  | **Dialogs come with `<AsTableRoot>`.** `controls={{ configDialog: null }}` leaves one out. Nothing opens the settings by itself: `table.showConfigDialog("columns")` from a button of yours.                                                                                                                             |
 | 12  | **Presets need an app name** (`<AsPresetsAppProvider app>` or `preset.app`), else they throw. `draftScope` is a string: the user's id, and another user needs another `key`.                                                                                                                                             |
 | 13  | **State inside a cell** (an input, an open detail) goes with its row, which the table knows by `@meta.id` or `rowValueFn`. Without either it stays at the place: set `rowValueFn` for `rows` of your own. A row that leaves the page loses it.                                                                           |
+| 14  | **A row function that throws for one row** (`rowClass`, `rowSelectable`, `enabled`, …) has no answer for that row, and goes to `reportError` once per message. Unlike a form, a table never shows what it said last.                                                                                                     |
 
 ## A cell component
 

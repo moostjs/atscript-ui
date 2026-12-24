@@ -1,5 +1,6 @@
 import {
   Activity,
+  Fragment,
   memo,
   startTransition,
   StrictMode,
@@ -22,6 +23,7 @@ import {
   useAsTableRows,
   useAsWindowTableGrid,
   useTable,
+  useTableContext,
   useTableRenderer,
   useTableState,
   type AsGrid,
@@ -31,7 +33,8 @@ import {
   type UseAsTableGridOptions,
   type UseTableOptions,
 } from "../index";
-import { click, render, settle } from "./helpers";
+import type { LocalRowAction } from "@atscript/ui-table";
+import { click, press, render, settle } from "./helpers";
 import { products, server } from "./server";
 
 // An app changes its rows and what its functions read in one go: `colors[row.id].name`. So a
@@ -984,4 +987,219 @@ describe("after a render that React drops", () => {
     await settle();
     expect(links(container)).toEqual([`0 p${place}`]);
   });
+});
+
+describe("a row function that throws for one row", () => {
+  /** Not for p4. */
+  const say = (row: AsRow) => {
+    if (row.id === "p4") throw new Error("nothing of p4");
+    return `of-${String(row.id)}`;
+  };
+  const actions = (action: Partial<LocalRowAction>): UseTableOptions => ({
+    rowActions: {
+      extra: [{ name: "a", label: "A", href: (row) => `/${String(row.id)}`, ...action }],
+    },
+  });
+  const THROWS: Record<string, { root?: UseTableOptions; grid?: UseAsTableGridOptions }> = {
+    rowClass: { grid: { rowClass: say } },
+    rowAttrs: { grid: { rowAttrs: (row) => ({ title: say(row) }) } },
+    rowSelectable: { grid: { rowSelectable: (row) => !!say(row) } },
+    rowValueFn: { root: { rowValueFn: (row) => say(row) && row.id } },
+    enabled: { root: actions({ enabled: (row) => !!say(row) }) },
+    href: { root: actions({ href: (row) => `/${say(row).slice(3)}` }) },
+  };
+  /** With the text of the row, and its link. */
+  function Own({ options }: { options: UseAsTableGridOptions }) {
+    const grid = useAsTableGrid(options);
+    const { rows, bodyProps } = useAsTableRows(grid);
+    return (
+      <table>
+        <tbody {...bodyProps}>
+          {rows.map((view) => (
+            <tr key={view.index} {...grid.getRowProps(view)} className={view.className}>
+              <td>
+                <span {...grid.getSelectProps(view)} />
+                {String(view.row!.name)}
+                <Single row={view.row!} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
+  function Single({ row }: { row: AsRow }) {
+    const { view } = useAsRowActions({ row });
+    return view.single && <a href={view.singleHref}>{view.single.label}</a>;
+  }
+  const KINDS: Record<string, (options: UseAsTableGridOptions) => ReactNode> = {
+    "a table": (options) => <AsTable {...options} />,
+    "a table with the key of the tab": (options) => <AsTable {...options} />,
+    "a window table": (options) => <AsWindowTable {...options} rows={4} />,
+    "a table of the app": (options) => <Own options={options} />,
+  };
+  const STATES: [name: string, states: State[]][] = [
+    ["it comes in", [{ rows: some(0, 1, 2) }, { rows: some(3, 4, 5) }, { rows: some(0, 1) }]],
+    ["it is there at first, and moves", [{ rows: some(4, 1) }, { rows: some(1, 4) }]],
+    ["it is alone, in the place of another", [{ rows: some(0) }, { rows: some(4) }]],
+    ["every row is another object", [{ rows: products(5) }, { rows: products(5).toReversed() }]],
+    [
+      "it is on the next page",
+      [
+        { rows: products(6), more: { pagination: { page: 1, itemsPerPage: 3 } } },
+        { rows: products(6), more: { pagination: { page: 2, itemsPerPage: 3 } } },
+      ],
+    ],
+    [
+      "the order is another one",
+      [
+        { rows: products(5), more: { sorters: [{ field: "price", direction: "asc" }] } },
+        { rows: products(5), more: { sorters: [{ field: "price", direction: "desc" }] } },
+      ],
+    ],
+  ];
+  const idOf = (row: HTMLElement) =>
+    [...row.children]
+      .map((cell) => /Product (\d+)/.exec(cell.textContent!))
+      .flatMap((name) => (name ? `p${name[1]}` : []))[0]!;
+
+  describe.each([
+    ["at once", false, flushSync],
+    ["in StrictMode", true, flushSync],
+    ["in a transition", false, startTransition],
+  ] as const)("%s", (_, strict, update) => {
+    describe.each(Object.keys(THROWS))("%s", (name) => {
+      describe.each(Object.keys(KINDS))("%s", (kind) => {
+        // A window table has no pages.
+        const states = STATES.filter(
+          ([what]) => !(kind.includes("window") && what.includes("page")),
+        );
+        it.each(states)("%s: an event acts on the record the row shows", async (_, states) => {
+          const reported = vi.fn();
+          vi.stubGlobal("reportError", reported);
+          const acted: string[] = [];
+          let picked: unknown[] = [];
+          let table!: AsTableHandle;
+          const { root = {}, grid = {} } = THROWS[name]!;
+          const options = { ...grid, ...GRID, selectOn: "control" } as const;
+          function Page({ state: { rows, more, tab } }: { state: State }) {
+            const own = useTable({
+              rows,
+              columns: COLUMNS,
+              rowValueFn: (row) => row.id,
+              selectionPersistence: "persist",
+              onMainAction: (row) => void acted.push(String(row.id)),
+              onSelectedRowsChange: (next) => (picked = next),
+              ...root,
+              ...more,
+            });
+            useEffect(() => {
+              table = own;
+            });
+            return (
+              <AsTableRoot table={own} types={types}>
+                <Fragment key={kind.includes("key") ? tab : 0}>{KINDS[kind]!(options)}</Fragment>
+              </AsTableRoot>
+            );
+          }
+          async function check(container: HTMLElement) {
+            const shown = () =>
+              shownRows(container).filter((row) => row.textContent!.includes("Product"));
+            const ids = shown().map(idOf);
+            const loaded = table.getState().results.map((row) => row.id);
+            expect(ids.length).toBeGreaterThan(0);
+            // A window table has one more in sight.
+            expect(ids.slice(0, loaded.length)).toEqual(loaded.slice(0, ids.length));
+            for (const [i, id] of ids.entries()) {
+              const row = shown()[i]!;
+              const isBad = id === "p4";
+              if (name === "rowClass") expect(row.classList.contains(`of-${id}`)).toBe(!isBad);
+              if (name === "rowAttrs") expect(row.title).toBe(isBad ? "" : `of-${id}`);
+              if (name === "enabled" || name === "href") {
+                const link = row.querySelector("a")?.getAttribute("href");
+                expect(link).toBe(isBad ? undefined : `/${id}`);
+              }
+              const isFree = !(isBad && name === "rowSelectable");
+              expect(row.getAttribute("data-selectable")).toBe(isFree ? null : "false");
+              acted.length = 0;
+              row.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+              flushSync(() => table.setActive(i));
+              press(row, "Enter");
+              expect(acted).toEqual([id, id]);
+              flushSync(() => table.clearSelection());
+              await click(shown()[i]!.querySelector("[role=checkbox]"));
+              expect(picked.map((one) => (one as AsRow).id ?? one)).toEqual(isFree ? [id] : []);
+            }
+          }
+          const steps = states.map((state, i) => ({ ...state, tab: i % 2 }));
+          const { container, set } = await through(Page, steps.slice(0, 1), strict);
+          await check(container);
+          for (const state of steps.slice(1)) {
+            update(() => set(state));
+            await vi.waitFor(() => check(container));
+          }
+          await settle();
+          expect(reported.mock.calls.map(([error]) => String(error))).toEqual([
+            "Error: nothing of p4",
+          ]);
+          vi.unstubAllGlobals();
+        });
+      });
+    });
+  });
+
+  it("on a page the server sends", async () => {
+    vi.stubGlobal("reportError", vi.fn());
+    const { url, clientFactory } = server(products(9));
+    const opened: string[] = [];
+    const { container } = await through(
+      ({ state: { tab = 1 } }: { state: State }) => (
+        <AsTableRoot
+          url={url}
+          clientFactory={clientFactory}
+          pagination={{ page: tab, itemsPerPage: 3 }}
+          onMainAction={(row) => void opened.push(String(row.id))}
+        >
+          <AsTable rowClass={say} />
+        </AsTableRoot>
+      ),
+      [{ rows: [] }, { rows: [], tab: 2 }],
+      false,
+    );
+    await vi.waitFor(() => expect(shownRows(container).map(idOf)).toEqual(["p3", "p4", "p5"]));
+    for (const row of shownRows(container)) {
+      row.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    }
+    expect(opened).toEqual(["p3", "p4", "p5"]);
+    expect(shownRows(container).map((row) => row.className)).toEqual(["of-p3", "", "of-p5"]);
+    vi.unstubAllGlobals();
+  });
+});
+
+it.each(["rows", "url"])("a copy of a row can be selected when the row can: %s", async (how) => {
+  const { url, clientFactory } = server(products(3));
+  const own = how === "rows" ? { rows: some(0, 1, 2), columns: COLUMNS } : { url, clientFactory };
+  let table!: AsTableHandle;
+  let picked: unknown[] = [];
+  function Copies() {
+    const handle = useTableContext();
+    useEffect(() => {
+      table = handle;
+    });
+    const { results, isRowSelectable } = useTableState();
+    return results.map((row, i) => String(isRowSelectable({ ...row }, i).ok)).join();
+  }
+  const { container } = await render(
+    <AsTableRoot {...own} rowValueFn={(row) => row.id} onSelectedRowsChange={(to) => (picked = to)}>
+      <AsTable select="multi" rowSelectable={(row) => row.id !== "p1"} />
+      <output>
+        <Copies />
+      </output>
+    </AsTableRoot>,
+  );
+  await settle();
+  expect(container.querySelector("output")!.textContent).toBe("true,false,true");
+  for (const [i, row] of table.getState().results.entries())
+    table.toggleRow({ ...row }, i, "multi");
+  expect(picked).toEqual(["p0", "p2"]);
 });

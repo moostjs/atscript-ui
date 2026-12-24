@@ -7,7 +7,11 @@ import {
   useRef,
   useState,
 } from "react";
-import type { RowHookContext, RowSelectableHook } from "@atscript/ui-core/table";
+import type {
+  ReactiveTableState,
+  RowHookContext,
+  RowSelectableHook,
+} from "@atscript/ui-core/table";
 import type { LocalRowAction } from "@atscript/ui-table";
 import type { AsRow } from "./table-types";
 import type { AsGridOptions } from "./use-as-grid";
@@ -259,17 +263,30 @@ export function gridFunctionsOf(options: GridRowFunctions): GridRowFunctions | u
   return rowClass || rowAttrs || rowSelectable ? { rowClass, rowAttrs, rowSelectable } : undefined;
 }
 
+/** `rowSelectable` of a grid for the core: `toggleRow` of the app may get a copy of a row. */
+export const followSelectable = (
+  functions: RowFunctions<GridRowFunctions | undefined>,
+  options: GridRowFunctions,
+  { rowOf, rowValueFn }: Pick<ReactiveTableState, "rowOf" | "rowValueFn">,
+) => followRow(functions, options, "rowSelectable", (row) => rowOf(rowValueFn(row)));
+
 /**
  * The function `name` of a grid for the core, which follows `options`: another one when the app has
- * given another, and `undefined` when there is none.
+ * given another, and `undefined` when there is none. `rowOf`: the row of the table with the same
+ * value. The app may pass a copy of it, which stands for that row.
  */
 export function followRow<K extends keyof GridRowFunctions>(
   functions: RowFunctions<GridRowFunctions | undefined>,
   options: GridRowFunctions,
   name: K,
+  rowOf?: (row: AsRow) => AsRow | undefined,
 ): GridRowFunctions[K] {
   if (!options[name]) return undefined;
-  const follow: RowSelectableHook = (row: AsRow, context: RowHookContext) =>
-    (functions.of(row)?.[name] as RowSelectableHook | undefined)?.(row, context);
+  const follow: RowSelectableHook = (row: AsRow, context: RowHookContext) => {
+    const own = functions.of(row);
+    const asked = own ? row : rowOf?.(row);
+    const of = own ?? (asked && functions.of(asked));
+    return (of?.[name] as RowSelectableHook | undefined)?.(asked!, context);
+  };
   return follow as GridRowFunctions[K];
 }

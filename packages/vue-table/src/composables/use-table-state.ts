@@ -68,10 +68,14 @@ export interface CreateTableStateOptions extends Omit<TableCoreOptions, "client"
 
 /** The {@link TableEnv} of the calling component; the app-wide texts and the browser's locale outside one. */
 export function useTableEnv(): TableEnv {
+  const instance = getCurrentInstance();
+  const handler = instance?.appContext.config.errorHandler;
   return {
     texts: useAsTexts(),
-    cellLocale: getCurrentInstance() ? useCellLocale() : undefined,
+    cellLocale: instance ? useCellLocale() : undefined,
     removeIcon: "i-as-trash",
+    onFunctionError:
+      handler && ((error, name) => handler(error, instance.proxy, `${name} of a table`)),
   };
 }
 

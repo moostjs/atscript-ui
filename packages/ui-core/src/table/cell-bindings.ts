@@ -17,6 +17,7 @@ import {
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import type { FieldFilters } from "@atscript/ui-table";
 import type { Ref, ShallowRef, StyleValue } from "../reactivity";
+import type { AskApp } from "./ask-app";
 import type { CellBindings } from "./types";
 
 /** Frozen sentinel for columns with no cell-level annotations. */
@@ -100,6 +101,7 @@ export function createCellBindings(scope: {
   filters: ShallowRef<FieldFilters>;
   sorters: ShallowRef<SortControl[]>;
   t: UiT;
+  ask: AskApp;
 }): (row: Record<string, unknown>, column: ColumnDef, index: number) => CellBindings {
   return (row, column, rowIndex) => {
     const def = scope.tableDef.value;
@@ -121,18 +123,27 @@ export function createCellBindings(scope: {
         rowIndex,
       },
     };
+    const { prop } = colMeta;
+    const ask = <T>(key: string, resolve: () => T) =>
+      scope.ask<T | undefined>(`@${key} of ${column.path}`, resolve, undefined);
     const cls = colMeta.hasClasses
-      ? resolveFieldProp<CellBindings["class"]>(
-          colMeta.prop,
-          UI_TABLE_FN_CLASSES,
-          UI_TABLE_CLASSES,
-          fnScope,
+      ? ask(UI_TABLE_FN_CLASSES, () =>
+          resolveFieldProp<CellBindings["class"]>(
+            prop,
+            UI_TABLE_FN_CLASSES,
+            UI_TABLE_CLASSES,
+            fnScope,
+          ),
         )
       : undefined;
     const style = colMeta.hasStyles
-      ? resolveFieldProp<StyleValue>(colMeta.prop, UI_TABLE_FN_STYLES, UI_TABLE_STYLES, fnScope)
+      ? ask(UI_TABLE_FN_STYLES, () =>
+          resolveFieldProp<StyleValue>(prop, UI_TABLE_FN_STYLES, UI_TABLE_STYLES, fnScope),
+        )
       : undefined;
-    const attrs = colMeta.hasAttrs ? resolveAttrs(colMeta.prop, fnScope, TABLE_FN_KEYS) : undefined;
+    const attrs = colMeta.hasAttrs
+      ? ask(UI_TABLE_FN_ATTR, () => resolveAttrs(prop, fnScope, TABLE_FN_KEYS))
+      : undefined;
     return toBindings(cls, style, attrs);
   };
 }

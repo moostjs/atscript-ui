@@ -147,7 +147,9 @@ throw: `names[id].title` for an `id` that is not there, say.
   boundary does. The new text shows as soon as the function answers.
 
 So a form may show the title of the last record while the function throws for the new one. When a value
-can be missing, write it down: `names[id]?.title`. What your own components and render props throw while
+can be missing, write it down: `names[id]?.title`. A table keeps nothing: the last answer may be about another
+record, so a [row function that throws](/tables/customization#a-row-function-that-throws) has no answer for that
+row, also in the first render. What your own components and render props throw while
 they render goes to the error boundary, always.
 
 ## When a component renders without end

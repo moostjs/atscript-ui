@@ -308,7 +308,13 @@ export function useTable(given: UseTableOptions): AsTableHandle {
   );
 
   const [made] = useState(() => {
-    const env = { texts, cellLocale, presetsApp, removeIcon: "i-as-trash" };
+    const env = {
+      texts,
+      cellLocale,
+      presetsApp,
+      removeIcon: "i-as-trash",
+      onFunctionError: report,
+    };
     const common = {
       limit: options.limit,
       queryOnMount: options.queryOnMount,
@@ -320,7 +326,7 @@ export function useTable(given: UseTableOptions): AsTableHandle {
     const onActionResolved: TableOptions["onActionResolved"] = (action, ids, result, event) =>
       handlers.current.onAction?.(action, ids, result, reactEventOf(event));
 
-    const reportError = (error: Error, kind: AsTableErrorKind) => {
+    const tellError = (error: Error, kind: AsTableErrorKind) => {
       const { onError } = handlers.current;
       if (onError) onError(error, kind);
       else console.error(error);
@@ -397,11 +403,17 @@ export function useTable(given: UseTableOptions): AsTableHandle {
       throw new Error("[react-table] A table needs a `url`, or `rows` with `columns`.");
     }
     const make = (model: Models) => (rows ? makeLocal(rows, model) : makeRemote(url!, model));
-    return createTableHandle(make(models), reportError, () => make(modelsOf(initial)));
+    return createTableHandle(make(models), tellError, () => make(modelsOf(initial)));
   });
   const rows = useRenderedRows(coreOf(made).own, options.rows);
   useRowsWith(functions, rows?.rows, () => rowFunctions);
   return useMemo(() => (rows ? withRows(made, rows) : made), [made, rows]);
+}
+
+/** As React does with the error of an event handler: the page goes on. */
+function report(error: unknown): void {
+  if (typeof reportError === "function") reportError(error);
+  else console.error(error);
 }
 
 type Models = {

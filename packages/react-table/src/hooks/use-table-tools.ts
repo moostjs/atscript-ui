@@ -26,7 +26,7 @@ import { createCellTexts } from "@atscript/ui-table";
 import { useCore, useCoreState, useMaybeTableContext } from "./context";
 import { asCoreEvent, forReact } from "../events";
 import { setModels, useView } from "./plain";
-import { followRow, gridFunctionsOf, useRowFunctions } from "./row-functions";
+import { followSelectable, gridFunctionsOf, useRowFunctions } from "./row-functions";
 import { coreOf } from "./table-handle";
 import type {
   AsRow,
@@ -253,7 +253,7 @@ export function useTableRenderer(given: UseTableRendererOptions, table?: Table):
         select: () => live.select,
         rowActionsColumn: () => live.rowActionsColumn,
         rowDelete: () => live.rowDelete,
-        rowSelectable: () => followRow(functions, live, "rowSelectable"),
+        rowSelectable: () => followSelectable(functions, live, state),
         columns: () => live.columns,
         window: options.window,
       }),

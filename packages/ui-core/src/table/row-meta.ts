@@ -1,3 +1,4 @@
+import { createAskApp } from "./ask-app";
 import type { ReactiveTableState, RowAttrsHook, RowClassHook, RowSelectableVerdict } from "./types";
 
 type Row = Record<string, unknown>;
@@ -18,7 +19,9 @@ export interface RowHooks {
 }
 
 /** The state {@link resolveRowMeta} reads; a renderer without a table has none. */
-export type RowMetaState = Pick<ReactiveTableState, "rowSelectable" | "isRowSelectable">;
+export type RowMetaState = Pick<ReactiveTableState, "rowSelectable" | "isRowSelectable" | "askApp">;
+
+const askAlone = createAskApp();
 
 /** The meta of every row of a table without hooks: one shared object. */
 export const PLAIN_ROW_META: RowMeta = Object.freeze({
@@ -33,8 +36,8 @@ export function hasRowHooks(state: RowMetaState | undefined, hooks: RowHooks): b
 }
 
 /**
- * Asks the row hooks about one row. `isSelected` is asked only by a hook that reads
- * `ctx.selected`: any other is not run again when the selection changes.
+ * Asks the row hooks about one row; one that throws has no answer for it. `isSelected` is asked
+ * only by a hook that reads `ctx.selected`: any other is not run again when the selection changes.
  */
 export function resolveRowMeta(
   state: RowMetaState | undefined,
@@ -49,11 +52,13 @@ export function resolveRowMeta(
       return isSelected();
     },
   };
+  const { rowClass, rowAttrs } = hooks;
+  const ask = state?.askApp ?? askAlone;
   return {
     selectable: state?.rowSelectable.value
       ? state.isRowSelectable(row, index)
       : PLAIN_ROW_META.selectable,
-    cls: hooks.rowClass?.(row, ctx),
-    attrs: hooks.rowAttrs?.(row, ctx),
+    cls: rowClass && ask("rowClass", () => rowClass(row, ctx), undefined),
+    attrs: rowAttrs && ask("rowAttrs", () => rowAttrs(row, ctx), undefined),
   };
 }

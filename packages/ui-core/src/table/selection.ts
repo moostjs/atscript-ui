@@ -1,3 +1,4 @@
+import { createAskApp, type AskApp } from "./ask-app";
 import {
   computed,
   ref,
@@ -44,6 +45,8 @@ export interface SelectionApiOptions {
    * Default: the value itself.
    */
   identityOf?: (value: unknown) => unknown;
+  /** Asks `rowValueFn` and `rowSelectable`. */
+  ask?: AskApp;
 }
 
 /** Shared verdicts — frozen, so the common case allocates nothing per row. */
@@ -207,7 +210,11 @@ export function createSelectionApi(
         }
       : { mode: "ids", ids: selectedRows.value, count: selectedCount.value };
   });
-  const rowValueFn = opts?.rowValueFn ?? ((row: Row) => row);
+  const { rowValueFn: givenValueFn, ask = createAskApp() } = opts ?? {};
+  // A row whose value is not to be had stands for itself, as without a `rowValueFn`.
+  const rowValueFn = givenValueFn
+    ? (row: Row) => ask("rowValueFn", () => givenValueFn(row), row)
+    : (row: Row) => row;
   const identityOf = opts?.identityOf ?? ((value: unknown) => value);
 
   // Every writer replaces `windowCache` wholesale, so this rebuilds once per
@@ -268,17 +275,16 @@ export function createSelectionApi(
   function isRowSelectable(row: Row, index: number): RowSelectableVerdict {
     const hook = rowSelectable.value;
     if (!hook) return SELECTABLE;
-    return verdictOf(
-      hook(row, {
-        index,
-        // A getter, not a value: most predicates never read `selected`, and
-        // computing it eagerly would make every selection change a reason to
-        // re-run every row's hooks in the renderer's memoised pass.
-        get selected() {
-          return isPkSelected(rowValueFn(row));
-        },
-      }),
-    );
+    const context = {
+      index,
+      // A getter, not a value: most predicates never read `selected`, and
+      // computing it eagerly would make every selection change a reason to
+      // re-run every row's hooks in the renderer's memoised pass.
+      get selected() {
+        return isPkSelected(rowValueFn(row));
+      },
+    };
+    return verdictOf(ask("rowSelectable", () => hook(row, context), false));
   }
 
   function selectableRows(rows: readonly Row[]): Row[] {

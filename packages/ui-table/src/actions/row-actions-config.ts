@@ -62,8 +62,17 @@ const PASS_THROUGH: RowActionsPolicy = {
   extra: () => EMPTY,
 };
 
-/** Compile a per-screen {@link RowActionsConfig} into a {@link RowActionsPolicy}. */
-export function compileRowActionsConfig(config: RowActionsConfig | undefined): RowActionsPolicy {
+/**
+ * Compile a per-screen {@link RowActionsConfig} into a {@link RowActionsPolicy}. `ask` calls an
+ * action's `enabled` and says what counts when it throws; by default the caller gets the error.
+ */
+export function compileRowActionsConfig(
+  config: RowActionsConfig | undefined,
+  ask: (name: string, enabled: () => boolean | string, otherwise: boolean) => boolean | string = (
+    _name,
+    enabled,
+  ) => enabled(),
+): RowActionsPolicy {
   if (!config) return PASS_THROUGH;
 
   const include = config.include ? new Set(config.include) : null;
@@ -105,10 +114,10 @@ export function compileRowActionsConfig(config: RowActionsConfig | undefined): R
     extra: (row) => {
       if (locals.length === 0) return EMPTY;
       if (row === undefined) return locals;
-      return applyGate(
-        { default: undefined, others: locals, rows: EMPTY },
-        (a) => (a as LocalActionInfo).$local.enabled?.(row) ?? true,
-      ).others;
+      return applyGate({ default: undefined, others: locals, rows: EMPTY }, (a) => {
+        const { enabled } = (a as LocalActionInfo).$local;
+        return enabled ? (ask("enabled", () => enabled(row), false) ?? true) : true;
+      }).others;
     },
   };
 }
