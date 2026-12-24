@@ -94,12 +94,16 @@ describe("where a redirect goes", () => {
   afterEach(() => void vi.restoreAllMocks());
   const loaded = () => vi.spyOn(window.location, "assign").mockImplementation(() => {});
 
-  // WHY: React Router throws for the address of a sign-in provider, and the page stayed empty.
-  it("another origin is loaded by the browser, without the router", async () => {
+  // WHY: React Router throws for the address of a sign-in provider, or finds no page for one
+  // behind the app's own host, and the user was stuck.
+  it.each([
+    ["another host", "https://idp.example/authorize"],
+    ["the app's own host", `${window.location.origin}/idp/authorize`],
+  ])("a full address of %s is loaded by the browser, without the router", async (_, target) => {
     const assign = loaded();
-    const { went, router } = app((end) => end, redirectTo("https://idp.example/authorize"));
+    const { went, router } = app((end) => end, redirectTo(target));
     await render(<RouterProvider router={router} />);
-    expect(assign.mock.calls).toEqual([["https://idp.example/authorize"]]);
+    expect(assign.mock.calls).toEqual([[target]]);
     expect(went).not.toHaveBeenCalled();
     expect(router.state.location.pathname).toBe("/end");
   });

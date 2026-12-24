@@ -12,19 +12,23 @@ const redirectTo = (target: string): WfFinished => ({
 
 afterEach(() => void vi.restoreAllMocks());
 
-// WHY: Vue Router got the address of a sign-in provider and showed its own "not found".
-it("a redirect to another origin is loaded by the browser, one of the app goes to `navigate`", async () => {
+// WHY: Vue Router got the address of a sign-in provider and showed its own "not found", also for
+// one behind the app's own host.
+it("a full address is loaded by the browser, a path goes to `navigate`", async () => {
   const assign = vi.spyOn(window.location, "assign").mockImplementation(() => {});
   const navigate = vi.fn();
-  mount(AsWfFinish, { props: { payload: redirectTo("https://idp.example/authorize"), navigate } });
-  await flushPromises();
-  expect(assign.mock.calls).toEqual([["https://idp.example/authorize"]]);
+  const addresses = ["https://idp.example/authorize", `${window.location.origin}/idp/authorize`];
+  for (const target of addresses) {
+    mount(AsWfFinish, { props: { payload: redirectTo(target), navigate } });
+    await flushPromises();
+  }
+  expect(assign.mock.calls).toEqual(addresses.map((target) => [target]));
   expect(navigate).not.toHaveBeenCalled();
 
   mount(AsWfFinish, { props: { payload: redirectTo("/home"), navigate } });
   await flushPromises();
   expect(navigate.mock.calls).toEqual([["/home"]]);
-  expect(assign).toHaveBeenCalledOnce();
+  expect(assign).toHaveBeenCalledTimes(2);
 });
 
 it("nothing navigates on a server", async () => {

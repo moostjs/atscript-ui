@@ -45,8 +45,8 @@ interface AsWfFormViewProps extends Pick<
   /** The user closed the finish screen. */
   onDismiss?: (() => void) | undefined;
   /**
-   * Your router, for a redirect to a page of the same origin. Any other target is loaded by the
-   * browser, and so is one this fails for.
+   * Your router, for a redirect to a path (`/home`). The browser loads a full address, also one of
+   * the app's own host, and a path this fails for.
    */
   navigate?: AsWfFinishProps["navigate"] | undefined;
   /** Instead of the spinner before the first step. */

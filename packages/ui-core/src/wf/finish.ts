@@ -4,8 +4,9 @@ import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../
 export interface WfFinishOptions {
   payload: () => WfFinished | null;
   /**
-   * The app's router: gets the targets of the app's own origin, of a full address the path. Without
-   * one, for a target elsewhere, and when it fails, the browser loads the address.
+   * The app's router: gets a target that is a path (`/home`), as the server sent it. The browser
+   * loads a full address, also one of the app's own host, and any target without a router or when
+   * it fails.
    */
   navigate: () => ((url: string) => void | Promise<void>) | undefined;
   /** Every action, just before it runs. */
@@ -36,22 +37,18 @@ export interface WfFinish extends Unit {
   onKeydown: (ev: KeyboardEvent) => void;
 }
 
-/** A target with a host of its own: `https://…`, `//…`. */
-const FULL_ADDRESS = /^\s*(https?:)?[\\/]{2}/i;
+/** Any scheme or host in a target replaces this one. Not `http:`: `http:home` would keep its host. */
+const NO_ADDRESS = "ws://path.invalid";
 
-/** Where a target leads from the page at `href`: `path` for the router, or the browser loads it. */
-function routeOf(target: string, href: string | undefined): { path?: string; isScript?: boolean } {
+/** What a target is: a `path` of the app, a `script`, or an `address`, which the browser loads. */
+function kindOf(target: string): "path" | "script" | "address" {
   try {
-    const url = new URL(target, href);
-    if (url.protocol === "javascript:") return { isScript: true };
-    const here = href === undefined ? undefined : new URL(href);
-    // Not `origin`: a page in an app's shell (`capacitor:`, `file:`) has none.
-    if (url.protocol !== here?.protocol || url.host !== here.host) return {};
-    if (!FULL_ADDRESS.test(target)) return { path: target };
-    // A path that starts with `//` is the address of another host.
-    return url.pathname.startsWith("//") ? {} : { path: url.pathname + url.search + url.hash };
+    const url = new URL(target, NO_ADDRESS);
+    if (url.protocol === "javascript:") return "script";
+    return url.host === "path.invalid" ? "path" : "address";
   } catch {
-    return { path: target };
+    // A path always parses: this is an address with a mistake in its host.
+    return "address";
   }
 }
 
@@ -59,17 +56,17 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
   // ── Action execution ───────────────────────────────────────
   async function dispatchRedirect(url: string): Promise<void> {
     const loc = (globalThis as { location?: Partial<Location> }).location;
-    const { path, isScript } = routeOf(url, loc?.href);
-    if (isScript) {
+    const kind = kindOf(url);
+    if (kind === "script") {
       console.error(
         `[AsWfFinish] Refused to redirect to "${url}": it is a script, not an address.`,
       );
       return;
     }
     const navigate = opts.navigate();
-    if (navigate && path !== undefined) {
+    if (navigate && kind === "path") {
       try {
-        await navigate(path);
+        await navigate(url);
         return;
       } catch (error) {
         // The run is over and its form gone: without a page to go to, the user would be stuck.

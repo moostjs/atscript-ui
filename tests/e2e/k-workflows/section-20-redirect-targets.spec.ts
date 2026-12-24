@@ -21,25 +21,39 @@ async function redirectTo(page: Page, target: string) {
   await page.getByRole("button", { name: /Run/i }).click();
 }
 
-for (const [name, target] of [
-  ["a path", () => "/wf-demo"],
-  ["a full address of the app", (origin: string) => `${origin}/wf-demo`],
-] as const) {
-  test(`${name}: the router goes there, without a page load`, async ({ page, baseURL }) => {
-    await redirectTo(page, target(new URL(baseURL!).origin));
-    await expect(page.getByRole("heading", { name: /Workflow variations/i })).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe("/wf-demo");
-    expect(await page.evaluate(() => "marked" in window)).toBe(true);
-  });
-}
+const heading = (page: Page) => page.getByRole("heading", { name: /Workflow variations/i });
+const isMarked = (page: Page) => page.evaluate(() => "marked" in window);
 
-for (const target of ["http://sso.test/authorize?state=1", "//sso.test/authorize?state=1"]) {
-  test(`another host: the browser loads ${target}`, async ({ page }) => {
-    await page.route("http://sso.test/**", (route) =>
+test("a path: the router goes there, without a page load", async ({ page }) => {
+  // Not the path the server sends by itself.
+  await redirectTo(page, "/wf-demo?tab=2");
+  await expect(heading(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/wf-demo\?tab=2$/);
+  expect(await isMarked(page)).toBe(true);
+});
+
+test("a full address of the app: the browser loads the page", async ({ page, baseURL }) => {
+  const target = `${new URL(baseURL!).origin}/wf-demo`;
+  await redirectTo(page, target);
+  await expect(page).toHaveURL(target);
+  await expect(heading(page)).toBeVisible();
+  expect(await isMarked(page)).toBe(false);
+});
+
+for (const [name, address] of [
+  ["another host", () => "http://sso.test/authorize?state=1"],
+  ["another host, without a scheme", () => "//sso.test/authorize?state=1"],
+  // Such as an identity provider behind the same proxy: the router has no page for it.
+  ["a server route on the app's own host", (origin: string) => `${origin}/idp/authorize?state=1`],
+] as const) {
+  test(`${name}: the browser loads it`, async ({ page, baseURL }) => {
+    const { origin } = new URL(baseURL!);
+    const target = address(origin);
+    await page.route("**/authorize?state=1", (route) =>
       route.fulfill({ contentType: "text/html", body: "<h1>Sign in elsewhere</h1>" }),
     );
     await redirectTo(page, target);
     await expect(page.getByRole("heading", { name: "Sign in elsewhere" })).toBeVisible();
-    expect(page.url()).toBe("http://sso.test/authorize?state=1");
+    expect(page.url()).toBe(new URL(target, origin).href);
   });
 }

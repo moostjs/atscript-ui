@@ -7,9 +7,9 @@ import { useAsTexts } from "@atscript/vue-form/locale";
 const props = defineProps<{
   payload: WfFinished | null;
   /**
-   * Your router, for a redirect to a page of the same origin: gets the target
-   * the server sent, of a full address its path. Any other target is loaded by the browser, and so is
-   * one this fails for. Mirrors the `navigate` option on
+   * Your router, for a redirect to a path (`/home`), which it gets as the
+   * server sent it. The browser loads a full address, also one of the app's own
+   * host, and a path this fails for. Mirrors the `navigate` option on
    * `@atscript/db-client`'s `Client`.
    */
   navigate?: (url: string) => void | Promise<void>;

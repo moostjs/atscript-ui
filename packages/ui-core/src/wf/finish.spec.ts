@@ -156,7 +156,7 @@ describe("where a redirect goes", () => {
     logged.mockReset();
   });
 
-  it.each(["/home", "home?tab=1", "../orders", "?done", "#end", ""])(
+  it.each(["/home", "home", "home?tab=1", "../orders", "?done", "#end", ""])(
     "%j, a path of the app, goes to `navigate` as the server sent it",
     async (target) => {
       const navigate = vi.fn();
@@ -166,67 +166,46 @@ describe("where a redirect goes", () => {
     },
   );
 
-  // WHY: a router read the full address as a path of the app and found no page.
+  // WHY: only the server knows if an address is a page of the app. A server route on the app's own
+  // host, such as an identity provider behind the same proxy, went to the router as a path: it had
+  // no such page, and the user was stuck in the sign-in.
   it.each([
-    ["https://app.example/home?tab=1#top", "/home?tab=1#top"],
-    ["https://app.example:443/home", "/home"],
-    ["HTTPS://App.Example", "/"],
-    ["//app.example/home", "/home"],
-    ["/\\app.example/home", "/home"],
-  ])("%j, a full address of this origin, goes to `navigate` as %j", async (target, path) => {
-    const navigate = vi.fn();
-    await redirectTo(target, navigate);
-    expect(navigate.mock.calls).toEqual([[path]]);
-    expect(assign).not.toHaveBeenCalled();
-  });
-
-  it("a full address is right for a `navigate` that looks at the origin itself", async () => {
-    const target = "https://app.example/home?tab=1";
-    const push = vi.fn();
-    await redirectTo(target, (url) => {
-      const { origin, pathname, search } = new URL(url, location.href);
-      if (origin === new URL(location.href).origin) push(pathname + search);
-      else location.assign(url);
-    });
-    await redirectTo(target, (url) => {
-      if (url.startsWith("http")) location.assign(url);
-      else push(url);
-    });
-    expect(push.mock.calls).toEqual([["/home?tab=1"], ["/home?tab=1"]]);
-    expect(assign).not.toHaveBeenCalled();
-  });
-
-  it("a `navigate` that needs a full address throws for a path, and the browser loads it", async () => {
-    const push = vi.fn();
-    await redirectTo("https://app.example/home?tab=1", (url) => push(new URL(url).pathname));
-    expect(push).not.toHaveBeenCalled();
-    expect(assign.mock.calls).toEqual([["https://app.example/home?tab=1"]]);
-  });
-
-  it.each([
+    "https://app.example/__idp/authorize?client_id=1",
+    "https://app.example/home",
+    "HTTPS://App.Example",
+    "//app.example/home",
+    "/\\app.example/home",
+    "https:home",
+    "http:home",
     "https://idp.example/authorize?client_id=1",
-    // Its path alone would be the address of another host.
-    "https://app.example//idp.example",
-    "http://app.example/home",
-    "https://app.example:8443/home",
     "//idp.example/authorize",
     "/\\idp.example",
-    "HTTPS://IDP.example",
+    "/\t/idp.example",
+    " https://idp.example",
+    "mailto:help@app.example",
     "myapp://signed-in",
-  ])("%j, elsewhere, is loaded by the browser", async (target) => {
+    // No address at all, but not a path either.
+    "https://idp example",
+  ])("%j, with a scheme or a host of its own, is loaded by the browser", async (target) => {
     const navigate = vi.fn();
     await redirectTo(target, navigate);
     expect(navigate).not.toHaveBeenCalled();
     expect(assign.mock.calls).toEqual([[target]]);
   });
 
-  // An app in a shell has a scheme of its own, which has no origin.
-  it("a path in an app that is no web page goes to `navigate`", async () => {
-    vi.stubGlobal("location", { href: "capacitor://localhost/login", assign });
+  // An app in a shell has a scheme of its own, and a server render has no page at all.
+  it.each([
+    ["capacitor://localhost/login", { href: "capacitor://localhost/login", assign }],
+    ["file:///app/index.html", { href: "file:///app/index.html", assign }],
+    ["no page", undefined],
+  ])("at %s a path goes to `navigate`, a full address does not", async (_, location) => {
+    vi.stubGlobal("location", location);
     const navigate = vi.fn();
     await redirectTo("/home", navigate);
-    expect(navigate).toHaveBeenCalledWith("/home");
-    expect(assign).not.toHaveBeenCalled();
+    await redirectTo("https://localhost/authorize", navigate);
+    expect(navigate.mock.calls).toEqual([["/home"]]);
+    expect(assign.mock.calls).toEqual(location ? [["https://localhost/authorize"]] : []);
+    expect(logged).toHaveBeenCalledTimes(location ? 0 : 1);
   });
 
   it.each(["javascript:alert(1)", " java\nscript:alert(1)"])("%j goes nowhere", async (target) => {
