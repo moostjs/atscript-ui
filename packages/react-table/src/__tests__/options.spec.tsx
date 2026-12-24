@@ -404,7 +404,9 @@ it("a table that is mounted again asks for its first page once, in StrictMode to
   setShown(false);
   await settle();
   setShown(true);
+  await vi.waitFor(() => expect(api.pages).toHaveBeenCalledTimes(2));
   await wait(50);
+  await settle();
   expect(api.pages).toHaveBeenCalledTimes(2);
   expect(api.meta).toHaveBeenCalledTimes(1);
 });
