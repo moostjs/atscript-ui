@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { flushPromises } from "@vue/test-utils";
 import { createApp, h, shallowRef, type App } from "vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import AsTable from "../components/as-table.vue";
 import AsTableActions from "../components/as-table-actions.vue";
 import AsWindowTable from "../components/as-window-table.vue";
-import { mockColumn } from "./helpers";
+import { mockColumn, rendered } from "./helpers";
 
 // WHY: a row function of the app that threw for one row left the rows of before on the page, in a
 // window table in production too, and a double click on them opened the new ones.
@@ -95,13 +94,13 @@ describe("a row function that throws for one row", () => {
       if (hasHandler) app.config.errorHandler = handler;
       const element = document.body.appendChild(document.createElement("div"));
       app.mount(element);
-      await flushPromises();
+      await rendered();
       const shown = () => [...element.querySelectorAll<HTMLElement>("tbody tr")];
       const idOf = (row: HTMLElement) => `r${/N(\d+)/.exec(row.textContent!)![1]}`;
 
       for (const ids of [[3, 4, 5], [4], [5, 4, 3], [0, 1]]) {
         rows.value = some(...ids);
-        await flushPromises();
+        await rendered();
         expect(shown().map(idOf)).toEqual(ids.map((id) => `r${id}`));
         for (const [i, id] of ids.entries()) {
           const row = shown()[i]!;
@@ -115,9 +114,9 @@ describe("a row function that throws for one row", () => {
           row.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
           expect(opened.at(-1)).toBe(`r${id}`);
           selected.value = [];
-          await flushPromises();
+          await rendered();
           shown()[i]!.querySelector<HTMLElement>("[role=checkbox]")!.click();
-          await flushPromises();
+          await rendered();
           const picked = selected.value.map((one: unknown) => (one as Row).id ?? one);
           expect(picked).toEqual(isBad && name === "rowSelectable" ? [] : [`r${id}`]);
         }
@@ -167,12 +166,12 @@ describe("the menu of a row for which a link throws", () => {
     });
     const element = document.body.appendChild(document.createElement("div"));
     app.mount(element);
-    await flushPromises();
+    await rendered();
     async function open(place = 1) {
       const [first] = element.querySelectorAll<HTMLElement>(".as-table-actions-more");
       const button = [...element.querySelectorAll<HTMLElement>(".as-row-actions-more")][place]!;
       (where === "toolbar" ? first! : button).click();
-      await flushPromises();
+      await rendered();
     }
     return { element, open };
   }
@@ -208,11 +207,11 @@ describe("the menu of a row for which a link throws", () => {
         await open();
         const [both] = items();
         both!.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 1 }));
-        await flushPromises();
+        await rendered();
         expect(ran).toEqual([]);
         both!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, ...keys }));
         both!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...keys }));
-        await flushPromises();
+        await rendered();
         expect([ran, told]).toEqual([["r4"], ["both"]]);
         expect(opened).not.toHaveBeenCalled();
         expect(location.href).toBe(before);

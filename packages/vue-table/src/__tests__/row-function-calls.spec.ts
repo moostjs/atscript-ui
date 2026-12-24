@@ -1,11 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { flushPromises } from "@vue/test-utils";
 import { createApp, h, shallowRef, toRaw, type App } from "vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import AsTable from "../components/as-table.vue";
 import AsWindowTable from "../components/as-window-table.vue";
-import { mockColumn } from "./helpers";
+import { mockColumn, rendered } from "./helpers";
 
 // WHY: an app may write a function of a row as a method, `enabled(row) { return this.only… }`. Taken
 // out of its action it threw for every row, and the action was gone. So it is held here how each
@@ -30,7 +29,7 @@ async function mount(Grid: object, root: () => object, grid: object) {
   });
   const element = document.body.appendChild(document.createElement("div"));
   app.mount(element);
-  await flushPromises();
+  await rendered();
   return element;
 }
 
@@ -111,13 +110,13 @@ describe.each([
     };
     expect(heard()).toEqual(expected.mount);
     tint.value = "b";
-    await flushPromises();
+    await rendered();
     expect(heard()).toEqual(expected.change);
     element.querySelector<HTMLElement>("tbody [role=checkbox]")!.click();
-    await flushPromises();
+    await rendered();
     expect(heard()).toEqual(expected.select);
     rows.value = some(2, 5);
-    await flushPromises();
+    await rendered();
     expect(heard()).toEqual(expected.rows);
   });
 
@@ -159,7 +158,7 @@ describe.each([
       undefined,
     ]);
     shown[0]!.querySelector<HTMLElement>("button")!.click();
-    await flushPromises();
+    await rendered();
     expect(ran).toEqual([["y", "r0"]]);
   });
 });

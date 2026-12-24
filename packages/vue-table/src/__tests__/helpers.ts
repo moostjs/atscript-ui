@@ -1,6 +1,6 @@
 import { setDefaultClientFactory, type ColumnDef, type TableDef } from "@atscript/ui";
 import type { Client } from "@atscript/db-client";
-import { mount, type VueWrapper } from "@vue/test-utils";
+import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { defineComponent, h, type Component, type Slots } from "vue";
 import { vi } from "vitest";
 import {
@@ -300,3 +300,12 @@ export function recordingFactory() {
 /** A filterable column with a `/owners` dictionary. */
 export const ownerColumn = (): ColumnDef =>
   mockColumn("owner", { filterable: true, valueHelpInfo: { url: "/owners", targetField: "id" } });
+
+/**
+ * Renders, and lets a millisecond go by: Vue passes over an event for a listener it has added in
+ * the same one, when the event comes up from a child.
+ */
+export async function rendered(): Promise<void> {
+  await flushPromises();
+  await new Promise((resolve) => setTimeout(resolve, 2));
+}
