@@ -330,10 +330,7 @@ export function useAsFormState(
   const around = use(FormContext);
   const handle = form ?? around?.handle;
   if (!handle) throw new Error("useAsFormState needs a form: pass its handle, or call it inside.");
-  const { state, snapshot } = coreOf(handle);
-  const read = useCallback(
-    () => (select ? select(state) : snapshot.value),
-    [select, state, snapshot],
-  );
+  const { state, readAll } = coreOf(handle);
+  const read = useCallback(() => (select ? select(state) : readAll()), [select, state, readAll]);
   return useTracked(read);
 }
