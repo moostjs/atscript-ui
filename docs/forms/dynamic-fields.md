@@ -84,6 +84,10 @@ defaults `createAsFormDef` makes: they are no part of an app yet.
 
 :::
 
+The form's banner and the error counts of the sections go on for all other fields. While a label
+throws, the banner lists the error under the name of the field. While `fn.hidden` throws, it lists the
+error of that field, so that it is seen in any case.
+
 ## Texts in the user's language {#texts-in-the-users-language}
 
 A server that translates (moost's `setTranslator`, see

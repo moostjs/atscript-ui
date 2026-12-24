@@ -1,4 +1,4 @@
-import type { AskApp } from "./ask-app";
+import type { AskApp } from "../ask-app";
 import type {
   HTMLAttributes,
   ShallowRef,

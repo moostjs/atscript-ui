@@ -1,10 +1,11 @@
-import { createFormData } from "@atscript/ui";
+import { createFormData, type FormObjectFieldDef } from "@atscript/ui";
 import { installDynamicResolver } from "@atscript/ui-fns";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { effect, nextTick, watchEffect } from "vue";
+import { computed, effect, nextTick, shallowRef, watchEffect } from "vue";
 import { fieldOf, root, texts } from "../__tests__/form-helpers";
 import {
   BrokenForm,
+  FailingForm,
   LabelledForm,
   LockedForm,
   OrderForm,
@@ -236,4 +237,123 @@ it("the texts of a field follow while its state or its options throw", () => {
   data.value = { title: "d", name: "D", asks: true, lock: { isOn: true } };
   expect(said()).toMatchObject({ label: "Of D", hint: "Now d!", disabled: true, options: ["a"] });
   follower.stop();
+});
+
+describe("the errors of a form while a function of a field throws", () => {
+  type Fails = Partial<Record<"label" | "hidden" | "rule", boolean>>;
+
+  async function failing(value: Row) {
+    const { def, formData } = createAsFormDef(FailingForm);
+    const data = formData as unknown as { value: Row };
+    data.value = value;
+    const fails = shallowRef<Fails>({});
+    const onFunctionError = vi.fn();
+    const form = createForm<{ value: Row }, { fails: Fails }>(
+      { def: () => def, formData: () => data, formContext: () => ({ fails: fails.value }) },
+      { texts, onFunctionError },
+    );
+    const env = { level: 0, locale: () => undefined, texts };
+    const fields = ["name", "code", "rated", "box.city"].map((path) => {
+      const field =
+        path === "box.city"
+          ? fieldOf((fieldOf(def, "box") as FormObjectFieldDef).objectDef, "city")
+          : fieldOf(def, path);
+      const scope = path === "box.city" ? { path: computed(() => "box") } : root;
+      return createFieldModel(form.handle, scope, { field }, { ...env, id: path });
+    });
+    const stops = [form.start(), ...fields.map((field) => field.start())];
+    // As a page does, which shows both.
+    stops.push(watchEffect(() => void [form.hiddenErrors.value, form.descendantErrorCounts.value]));
+    await settle();
+    const listed = () => form.hiddenErrors.value.map((one) => `${one.label}: ${one.message}`);
+    const told = async () => {
+      await settle();
+      return onFunctionError.mock.calls.splice(0).map(([error, name]) => [error.message, name]);
+    };
+    return {
+      form,
+      data,
+      rated: fields[2]!,
+      fails,
+      listed,
+      told,
+      stop: () => stops.forEach((stop) => stop()),
+    };
+  }
+
+  // WHY: one computed asked for the label of each: the list stayed as it was for all of them.
+  it("the banner has those of now, one without its label under the name of the field", async () => {
+    const it = await failing({ name: "", code: "a", rated: "", box: { city: "" } });
+    it.form.onSubmit();
+    expect(it.listed()).toEqual(["Name of : Name is missing", "City: City is missing"]);
+    it.fails.value = { label: true };
+    it.data.value.box.city = "Bonn";
+    await nextTick();
+    expect(it.listed()).toEqual(["name: Name is missing"]);
+    it.data.value.code = "";
+    await nextTick();
+    expect(it.listed()).toEqual(["name: Name is missing", "Code: Code is missing"]);
+    expect(await it.told()).toEqual([["no label", '@ui.form.fn.label of the field "name"']]);
+    it.fails.value = {};
+    expect(it.listed()).toEqual(["Name of Bonn: Name is missing", "Code: Code is missing"]);
+    it.stop();
+  });
+
+  it("the banner has the error of a field that does not say whether it is hidden", async () => {
+    const it = await failing({ name: "a", code: "", rated: "", box: { city: "" } });
+    it.fails.value = { hidden: true };
+    it.form.onSubmit();
+    expect(it.listed()).toEqual(["Code: Code is missing", "City: City is missing"]);
+    it.data.value.box.city = "Bonn";
+    await nextTick();
+    expect(it.listed()).toEqual(["Code: Code is missing"]);
+    expect(await it.told()).toEqual([["no answer", '@ui.form.fn.hidden of the field "code"']]);
+    it.stop();
+  });
+
+  // WHY: the rule threw in the computed of all errors, and those of the fields behind it were not in.
+  it("a rule that throws keeps no error of another field out", async () => {
+    const it = await failing({ name: "", code: "a", rated: "x", box: { city: "" } });
+    it.form.onSubmit();
+    const counts = () => Object.fromEntries(it.form.descendantErrorCounts.value);
+    expect(it.listed()).toEqual(["Name of : Name is missing", "City: City is missing"]);
+    const all = { name: 1, rated: 1, box: 1 };
+    expect(counts()).toMatchObject(all);
+    for (const [rated, city] of [
+      ["y", ""],
+      ["x", "Bonn"],
+    ]) {
+      Object.assign(it.data.value, { rated, box: { city } });
+      await nextTick();
+    }
+    expect(counts()).not.toHaveProperty("box");
+    expect(it.rated.error.value).toBe("Not x");
+    it.fails.value = { rule: true };
+    it.data.value.box.city = "";
+    await nextTick();
+    expect(it.listed()).toEqual(["Name of : Name is missing", "City: City is missing"]);
+    // The field shows what its rule said last, and counts. It throws once, for its component.
+    expect(counts()).toMatchObject(all);
+    expect(() => it.rated.error.value).toThrow("no rates");
+    expect(it.rated.error.value).toBe("Not x");
+    expect(await it.told()).toEqual([["no rates", 'validation of the field "rated"']]);
+    it.fails.value = {};
+    it.data.value.rated = "y";
+    await nextTick();
+    expect(counts()).not.toHaveProperty("rated");
+    it.stop();
+  });
+
+  it("a rule that throws from the start gives its field no error, and the others theirs", async () => {
+    const it = await failing({ name: "a", code: "a", rated: "x", box: { city: "" } });
+    it.fails.value = { rule: true };
+    // Its validator is that of all fields.
+    expect(() => it.form.onSubmit()).toThrow("no rates");
+    expect(it.listed()).toEqual(["City: City is missing"]);
+    expect(Object.fromEntries(it.form.descendantErrorCounts.value)).toEqual({
+      box: 1,
+      "box.city": 1,
+    });
+    it.stop();
+  });
 });

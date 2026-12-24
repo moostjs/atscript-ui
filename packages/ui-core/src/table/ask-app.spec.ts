@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { computed, nextTick, shallowRef } from "vue";
 import { mockColumn, mockTableDef, startTableState } from "../__tests__/table-helpers";
 import { createActionsToolbar } from "./actions-toolbar";
-import { createAskApp } from "./ask-app";
+import { createAskApp } from "../ask-app";
 import { actionMenuItems } from "./resolve-row-actions";
 import { createRowActions } from "./row-actions";
 import { resolveRowMeta } from "./row-meta";

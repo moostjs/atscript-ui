@@ -26,7 +26,7 @@ import { storeOf, type AsNestedSectionsStore } from "./sections-store";
 import type { OrUndefined } from "../or-undefined";
 import { isEdited, remember, useSame } from "./same";
 import { useLatest } from "./use-latest";
-import { createLive, useTracked, writeAtOnce } from "./use-tracked";
+import { createLive, report, useTracked, writeAtOnce } from "./use-tracked";
 
 /** `createAsFormDef`'s result for a type: the form's definition, and its data in a container. */
 export interface AsFormDefOf<T extends TAtscriptAnnotatedType> {
@@ -256,6 +256,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
         // The sections of a form around this one are not its own: other paths, another root.
         {
           texts,
+          onFunctionError: report,
           clientFactory: enclosing?.clientFactory,
           sections: storeOf(options.sections),
         },

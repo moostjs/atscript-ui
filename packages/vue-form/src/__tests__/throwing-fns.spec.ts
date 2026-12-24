@@ -2,12 +2,12 @@ import { createFormDef } from "@atscript/ui";
 import { installDynamicResolver } from "@atscript/ui-fns";
 import { DOMWrapper, flushPromises } from "@vue/test-utils";
 import { afterEach, expect, it, vi } from "vitest";
-import { createApp, h, reactive } from "vue";
+import { createApp, h, reactive, shallowRef } from "vue";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
 import { createAsFormDef } from "../index";
-import { ThrowingForm, ThrowingOrder } from "./fixtures/throwing-fns.as";
-import { fieldOf } from "./helpers";
+import { FailingForm, ThrowingForm, ThrowingOrder } from "./fixtures/throwing-fns.as";
+import { fieldOf, sectionOf } from "./helpers";
 
 installDynamicResolver();
 afterEach(() => vi.restoreAllMocks());
@@ -102,3 +102,66 @@ it.each([true, false])(
     app.unmount();
   },
 );
+
+// WHY: a label, a `hidden` or a rule that threw stopped the list of the errors for all fields. The
+// handler is one the app installs once the form is there, such as an error tracker that loads later.
+it("the banner and the sections have the errors of now while functions throw", async () => {
+  const handler = vi.fn();
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const def = createFormDef(FailingForm);
+  const value = {
+    name: "",
+    code: "a",
+    rated: "y",
+    box: { city: "" },
+    place: { town: "a" },
+  };
+  const data = reactive({ value });
+  const fails = shallowRef<Record<string, boolean>>({});
+  const root = document.createElement("div");
+  let form: any;
+  const app = createApp({
+    render: () =>
+      h(AsForm, {
+        ref: (instance: unknown) => void (form = instance),
+        def,
+        formData: data,
+        formContext: { fails: fails.value },
+        types: createDefaultTypes(),
+      }),
+  });
+  app.mount(root);
+  form.submit();
+  await flushPromises();
+  const page = new DOMWrapper(root) as never;
+  const lines = () =>
+    [...root.querySelectorAll(".as-form-error-list li")].map((line) => line.textContent!.trim());
+  expect(lines()).toEqual(["Name of : Name is missing", "City: City is missing"]);
+  app.config.errorHandler = handler;
+
+  fails.value = { label: true, hidden: true };
+  Object.assign(data.value, { code: "", box: { city: "Bonn" } });
+  await flushPromises();
+  expect(lines()).toEqual(["name: Name is missing", "Code: Code is missing"]);
+
+  fails.value = { rule: true };
+  Object.assign(data.value, { code: "a", box: { city: "" }, place: { town: "" } });
+  await flushPromises();
+  expect(lines()).toEqual(["Name of : Name is missing", "City: City is missing"]);
+  const place = () => sectionOf(page, "Place");
+  expect(place().text()).toContain("Town is missing");
+  (place().element as HTMLDetailsElement).open = false;
+  await place().trigger("toggle");
+  expect(place().find(".as-collapsible-error-badge").text()).toBe("1");
+
+  const said = handler.mock.calls.map((call) => String(call[2]));
+  for (const name of [
+    '@ui.form.fn.label of the field "name"',
+    '@ui.form.fn.hidden of the field "code"',
+    'validation of the field "rated"',
+  ]) {
+    expect(said.filter((one) => one.includes(name))).toHaveLength(1);
+  }
+  expect(log).not.toHaveBeenCalled();
+  app.unmount();
+});

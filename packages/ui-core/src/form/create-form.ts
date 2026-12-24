@@ -39,6 +39,7 @@ import {
   type UiTexts,
 } from "@atscript/ui";
 import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
+import { createAskApp, logFormError } from "../ask-app";
 import {
   computed,
   nextTick,
@@ -318,6 +319,11 @@ export interface Form<TFormData = unknown, TFormContext = unknown>
 
 /** What a form takes from around it. */
 export interface FormEnvironment extends Pick<FormHandle, "onError"> {
+  /**
+   * Hears what a function of the app threw while the form collected its errors (a rule, a label,
+   * `@ui.form.fn.hidden`), each message once. `name` says which, of which field. Default: the console.
+   */
+  onFunctionError?: (error: unknown, name: string) => void;
   /** The app's UI texts. */
   texts: UiTexts;
   /** A client factory provided above the form, for one without its own. */
@@ -341,6 +347,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   env: FormEnvironment,
 ): Form<TFormData, TFormContext> {
   const { t } = env.texts;
+  const ask = createAskApp(env.onFunctionError ?? logFormError);
   // ── Data container ───────────────────────────────────────────
   const _data = ref<TFormData>({} as TFormData);
   const data = computed<TFormData>(() => {
@@ -384,6 +391,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   // ── State of the fields ─────────────────────────────────────
   const state = createFormState({
     texts: env.texts,
+    ask,
     // The form's own client factory, else the one above the form.
     clientFactory: options.clientFactory?.() ?? env.clientFactory,
     firstValidation: computed(() => options.firstValidation?.()),
@@ -701,6 +709,8 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   // it — shows in the banner with the field's label. Read off the def, so a
   // renderer that leaves a hidden field out (`useAsVisibleFields`) loses none.
   // An unchanged list keeps its identity, so the slot props stay put.
+  // A function that throws is asked for its field alone. One that does not say whether the field is
+  // hidden counts as hidden: better an error shown twice than one that nobody sees.
   const hiddenErrors = computed<TAsHiddenError[]>((prev) => {
     const list: TAsHiddenError[] = [];
     if (!bannerHidden()) {
@@ -708,7 +718,14 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
         const along = fieldsAlongPath(options.def(), path, data.value as Record<string, unknown>);
         if (
           isUnplaced(path) ||
-          along.some((at) => isFieldHidden(at.field.prop, scopeIf(UI_FORM_FN_HIDDEN, at)))
+          along.some((at) =>
+            askField(
+              UI_FORM_FN_HIDDEN,
+              at,
+              () => isFieldHidden(at.field.prop, scopeIf(UI_FORM_FN_HIDDEN, at)),
+              true,
+            ),
+          )
         ) {
           const label = along.length > 0 ? labelAlong(along, along.length - 1) : path;
           list.push({ path, label, message });
@@ -717,6 +734,8 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     }
     return prev && deepEqual(prev, list) ? prev : list;
   });
+  const askField = <T>(fnKey: string, at: { path: string }, read: () => T, otherwise: T): T =>
+    ask(`@${fnKey} of the field "${at.path}"`, read, otherwise);
   // The fn scope of the field at `at.path`, built only when the field has
   // `fnKey` (presence-gated, as `useAsFieldScope().resolveProp`): a static read
   // takes the inert `emptyScope` and reads no value, so typing in a field with
@@ -732,14 +751,18 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     return buildFieldEntry(at.field, base, at.path, { modelT: modelT() });
   }
   // The label `along[i]`'s field shows (`@ui.form.fn.label` / `@meta.label`, else
-  // its name); an array item or a tuple position without one: its array's, numbered.
+  // its name, also when the function throws); an array item or a tuple position without one: its array's, numbered.
   function labelAlong(along: { field: FormFieldDef; path: string }[], i: number): string {
     const at = along[i]!;
-    const scope = scopeIf(UI_FORM_FN_LABEL, at, true);
-    const label =
-      resolveFieldProp<string>(at.field.prop, UI_FORM_FN_LABEL, META_LABEL, scope, {
-        t: modelT(),
-      }) || at.field.name;
+    const read = () =>
+      resolveFieldProp<string>(
+        at.field.prop,
+        UI_FORM_FN_LABEL,
+        META_LABEL,
+        scopeIf(UI_FORM_FN_LABEL, at, true),
+        { t: modelT() },
+      );
+    const label = askField(UI_FORM_FN_LABEL, at, read, undefined) || at.field.name;
     if (label || i === 0) return label;
     return `${labelAlong(along, i - 1)} #${Number(at.path.slice(at.path.lastIndexOf(".") + 1)) + 1}`;
   }

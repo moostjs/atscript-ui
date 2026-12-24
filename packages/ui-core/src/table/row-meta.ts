@@ -1,4 +1,4 @@
-import { createAskApp } from "./ask-app";
+import { createAskApp } from "../ask-app";
 import type { ReactiveTableState, RowAttrsHook, RowClassHook, RowSelectableVerdict } from "./types";
 
 type Row = Record<string, unknown>;

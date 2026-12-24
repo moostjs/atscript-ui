@@ -118,7 +118,7 @@ function tracked<T>(source: WatchSource<T>, shown: Shown<T>, again: () => void) 
 const MAX_RUNS = 20;
 
 /** As React does with the error of an event handler: what comes after goes on. */
-function report(error: unknown): void {
+export function report(error: unknown): void {
   if (typeof reportError === "function") reportError(error);
   else console.error(error);
 }

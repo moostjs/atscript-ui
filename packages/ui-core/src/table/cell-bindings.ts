@@ -17,7 +17,7 @@ import {
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import type { FieldFilters } from "@atscript/ui-table";
 import type { Ref, ShallowRef, StyleValue } from "../reactivity";
-import type { AskApp } from "./ask-app";
+import type { AskApp } from "../ask-app";
 import type { CellBindings } from "./types";
 
 /** Frozen sentinel for columns with no cell-level annotations. */

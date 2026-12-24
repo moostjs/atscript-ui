@@ -212,6 +212,8 @@ Defaults (new form, `reset()`, added row / optional object / variant): `data` is
 
 React, any other fn that throws: in the first render of its field an error of the page (error boundary); later the last text stays, all else of the field goes on, and the error goes to `reportError` once.
 
+Banner and section error counts are isolated per field: a label that throws lists the error under the field's name, a `fn.hidden` that throws lists the field's error (never lost), a rule that throws leaves its field the error it had. Vue: `app.config.errorHandler`, else the console, once per message.
+
 ## Function-string syntax
 
 `compileFieldFn` wraps the string in:

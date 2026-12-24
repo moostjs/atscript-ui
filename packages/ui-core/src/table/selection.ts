@@ -1,4 +1,4 @@
-import { createAskApp, type AskApp } from "./ask-app";
+import { createAskApp, type AskApp } from "../ask-app";
 import {
   computed,
   ref,

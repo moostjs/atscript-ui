@@ -25,7 +25,14 @@ import {
 } from "../index";
 import { useTracked } from "../hooks/use-tracked";
 import { TwoFieldsForm } from "./fixtures/forms.as";
-import { CodeForm, LinesForm, PartsForm, PickForm, SwitchForm } from "./fixtures/throwing-forms.as";
+import {
+  CodeForm,
+  FailingForm,
+  LinesForm,
+  PartsForm,
+  PickForm,
+  SwitchForm,
+} from "./fixtures/throwing-forms.as";
 import { types } from "./form-helpers";
 import { button, click, control, field, render, section, settle, type } from "./helpers";
 
@@ -169,6 +176,50 @@ describe("typing", () => {
 });
 const LINES = { name: "n", other: "", lines: [{ product: "a" }] };
 const LIMITS: Record<string, unknown> = { a: { max: 1 }, long: { max: 0 } };
+
+// WHY: a label, a `hidden` or a rule that threw stopped the list of the errors for all fields.
+it("the banner and the sections have the errors of now while functions throw", async () => {
+  const data = {
+    name: "",
+    code: "a",
+    rated: "y",
+    box: { city: "" },
+    place: { town: "a" },
+  };
+  const { def, formData } = createAsFormDef(FailingForm);
+  Object.assign(formData, { value: data });
+  function Own({ fails }: { fails: Record<string, boolean> }) {
+    const own = useAsForm<any, any>({ def, formData, formContext: { fails } });
+    useEffect(() => {
+      form = own;
+    }, [own]);
+    return <AsForm form={own} types={types} />;
+  }
+  const page = (fails: Record<string, boolean>) => <Own fails={fails} />;
+  const { container, rerender } = await render(page({}));
+  const write = (next: Partial<typeof data>) => Object.assign(reactive(formData).value, next);
+  const lines = () =>
+    [...container.querySelectorAll(".as-form-error-list li")].map((line) => line.textContent);
+  form.submit();
+  await settle();
+  expect(lines()).toEqual(["Name of : Name is missing", "City: City is missing"]);
+
+  await rerender(page({ label: true, hidden: true }));
+  write({ code: "", box: { city: "Bonn" } });
+  await settle();
+  expect(lines()).toEqual(["name: Name is missing", "Code: Code is missing"]);
+
+  await rerender(page({ rule: true }));
+  write({ code: "a", box: { city: "" }, place: { town: "" } });
+  await settle();
+  expect(lines()).toEqual(["Name of : Name is missing", "City: City is missing"]);
+  const place = section(container, "Place");
+  expect(place.textContent).toContain("Town is missing");
+  await click(place.querySelector("summary"));
+  expect(place.querySelector(".as-collapsible-error-badge")!.textContent).toBe("1");
+  // By the field, and by the form, which has the errors of all: once each.
+  expect(new Set(reported)).toEqual(new Set(["no label", "no answer", "no rates"]));
+});
 
 // WHY: the error of a text stopped the core in the middle of what the user did.
 describe("an action is done to its end", () => {

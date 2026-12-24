@@ -1,4 +1,10 @@
-import type { FieldScope, FormHandle, MaybeFormHandle } from "@atscript/ui-core/form";
+import {
+  logFormError,
+  type FieldScope,
+  type FormEnvironment,
+  type FormHandle,
+  type MaybeFormHandle,
+} from "@atscript/ui-core/form";
 import { computed, getCurrentInstance, inject, provide } from "vue";
 import {
   CHANGE_HANDLER_KEY,
@@ -29,20 +35,27 @@ export function useFormHandle(): MaybeFormHandle {
     optional: inject(FORM_OPTIONAL_KEY, undefined),
     // Absent when `track-changes` is off: `useAsFormPatch()` would throw.
     patch: inject(FORM_PATCH_KEY, undefined),
-    onError: useErrorHandler(),
+    onError: useFunctionErrors().onError,
     t: useAsTexts().t,
     modelT: useAsModelTexts(),
   };
 }
 
-/** The app's error handler, if it has one, for what a `@ui.form.fn.value` throws. */
-export function useErrorHandler(): FormHandle["onError"] {
+/** Where what the functions of a form throw goes: to the app's error handler, else to the console. */
+export function useFunctionErrors(): Required<
+  Pick<FormEnvironment, "onError" | "onFunctionError">
+> {
   const instance = getCurrentInstance();
-  const handler = instance?.appContext.config.errorHandler;
-  return (
-    handler &&
-    ((error, path) => handler(error, instance.proxy, `@ui.form.fn.value of the field "${path}"`))
-  );
+  function onFunctionError(error: unknown, name: string) {
+    // The one of now: an app may install it after the form is there.
+    const handler = instance?.appContext.config.errorHandler;
+    if (handler) handler(error, instance.proxy, name);
+    else logFormError(error, name);
+  }
+  return {
+    onError: (error, path) => onFunctionError(error, `@ui.form.fn.value of the field "${path}"`),
+    onFunctionError,
+  };
 }
 
 /** The caller's position in the form's tree. */

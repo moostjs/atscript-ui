@@ -173,6 +173,7 @@ export {
   type RowMeta,
   type RowMetaState,
 } from "./table/row-meta";
+export { logTableError } from "./ask-app";
 export {
   createLocalDraft,
   type StorageLike,

@@ -104,7 +104,7 @@ import { resolveRowActions } from "./resolve-row-actions";
 import { actionRefusal, createActionForm, type ActionFormRun } from "./action-form";
 import type { PromptCtx } from "./trigger-action";
 import type { CellLocaleRefs } from "../locale/cell-locale";
-import { createAskApp } from "./ask-app";
+import { createAskApp } from "../ask-app";
 import { createCellBindings } from "./cell-bindings";
 import { createValuePickers } from "./value-pickers";
 import type { UseLocalDraftReturn } from "./local-draft";

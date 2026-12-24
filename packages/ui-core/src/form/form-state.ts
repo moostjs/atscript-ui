@@ -6,6 +6,7 @@ import {
   type ClientFactory,
   type UiTexts,
 } from "@atscript/ui";
+import { createAskApp, logFormError, type AskApp } from "../ask-app";
 import { createValueHelpTexts } from "../locale/value-help-texts";
 import {
   computed,
@@ -42,6 +43,8 @@ export interface TValidatedRegistration extends TFormFieldRegistration {
   validated?: boolean;
   /** The error set on the field that still counts, as the field goes. */
   leftError?: () => string | undefined;
+  /** The error the field shows while a rule of it throws: the one before that. */
+  errorBefore?: () => string | undefined;
 }
 
 export interface UseAsStateReturn {
@@ -78,6 +81,8 @@ export interface FormStateOptions {
   clientFactory?: ClientFactory;
   /** The app's UI texts. */
   texts: UiTexts;
+  /** Asks the rules of the fields. */
+  ask?: AskApp;
   /** Whether the form has a field at `path` for the data it holds, on the page or not. */
   hasFieldAt?: (path: string) => boolean;
 }
@@ -120,6 +125,7 @@ export function checkFormStarted(state: TFormState, path: string): void {
 /** The state a form's fields register with: what a submit, a reset and the error counts go through. */
 export function createFormState(opts: FormStateOptions): FormState {
   const fieldsById = new Map<symbol, TValidatedRegistration>();
+  const { ask = createAskApp(logFormError) } = opts;
   // Bumped on register/unregister so the aggregation computeds below see
   // mounts/unmounts. `fieldsById` itself stays a plain Map — per-edit
   // reactivity flows through each field's `getError`/`path` (cached computed
@@ -275,7 +281,7 @@ export function createFormState(opts: FormStateOptions): FormState {
     // The fields that still show it: one edited since, or with an error the app set, does not.
     const showing = [...fieldsById.values()].filter((reg) => {
       const text = said[reg.path()];
-      return text !== undefined && reg.callbacks.getError?.() === text;
+      return text !== undefined && shownError(reg) === text;
     });
     const judged = opts.submitValidator?.() ?? {};
     const now = Object.fromEntries(
@@ -291,6 +297,13 @@ export function createFormState(opts: FormStateOptions): FormState {
     return now;
   }
 
+  /** What a rule throws is about its field alone. */
+  function shownError(reg: TValidatedRegistration): string | undefined {
+    const name = `validation of the field "${reg.path()}"`;
+    const said = ask<string | undefined | null>(name, () => reg.callbacks.getError?.(), null);
+    return said === null ? reg.errorBefore?.() : said;
+  }
+
   // What every mounted field displays right now. Reading `getError()` inside
   // the computed subscribes it to each field's cached error computed, so it
   // recomputes exactly when a display changes (and on mount/unmount via the
@@ -301,7 +314,7 @@ export function createFormState(opts: FormStateOptions): FormState {
     void fieldsRevision.value;
     const errors: Record<string, string> = {};
     for (const reg of fieldsById.values()) {
-      const msg = reg.callbacks.getError?.();
+      const msg = shownError(reg);
       if (msg) errors[reg.path()] = msg;
     }
     return errors;

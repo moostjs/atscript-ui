@@ -106,3 +106,28 @@ export interface LabelledForm {
         name: string
     }
 }
+
+/// The label, `hidden` and the rule of a field throw while the context names them in `fails`.
+export interface FailingForm {
+    @ui.form.hidden
+    @ui.form.fn.label '(v, data, ctx) => { if (ctx.fails.label) throw new Error("no label"); return "Name of " + data.box.city }'
+    @meta.required 'Name is missing'
+    name: string
+
+    @meta.label 'Code'
+    @ui.form.fn.hidden '(v, data, ctx) => { if (ctx.fails.hidden) throw new Error("no answer"); return true }'
+    @meta.required 'Code is missing'
+    code: string
+
+    @meta.label 'Rated'
+    @ui.form.validate '(v, data, ctx) => { if (ctx.fails.rule) throw new Error("no rates"); return v !== "x" || "Not x" }'
+    rated: string
+
+    @meta.label 'Box'
+    @ui.form.hidden
+    box: {
+        @meta.label 'City'
+        @meta.required 'City is missing'
+        city: string
+    }
+}

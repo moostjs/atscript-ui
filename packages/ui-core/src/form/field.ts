@@ -69,6 +69,12 @@ export interface FieldState {
   externalError?: string;
 }
 
+/** What a rule threw, and the error the field had before. */
+interface Thrown {
+  cause: unknown;
+  before: string | undefined;
+}
+
 /** What a rendered field ({@link createFieldModel}) has over one a control registers itself. */
 export interface RenderedField {
   /** Follows the field's derived value and writes it now; returns the stop. */
@@ -164,7 +170,7 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
     return undefined;
   }
 
-  const error = computed<string | undefined>(() => {
+  function judge(): string | undefined {
     if (externalError.value) return externalError.value;
     // Return submitError directly — validate() already ran during the submit callback,
     // calling it again here would double-validate every field on every submit.
@@ -173,7 +179,23 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
       return validate();
     }
     return undefined;
+  }
+  // What a rule throws is a value here: the form reads the errors of all its fields in one computed,
+  // and one that throws among what it reads would keep that as it was, for all of them.
+  const verdict = computed<string | undefined | Thrown>((before) => {
+    try {
+      return judge();
+    } catch (cause) {
+      return { cause, before: typeof before === "object" ? before.before : before };
+    }
   });
+  function verdictOrThrow(): string | undefined {
+    const said = verdict.value;
+    if (typeof said === "object") throw said.cause;
+    return said;
+  }
+  // Throws once, for who shows the field, and says what it said before after that.
+  const error = computed(verdictOrThrow);
 
   function onBlur() {
     blur.value = true;
@@ -209,10 +231,14 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
         externalError.value = msg;
         erredValue = model.value;
       },
-      // Live-error feed: reading the cached `error` computed inside the
+      // Live-error feed: reading the cached computed inside the
       // form's aggregation computed subscribes it to THIS field's displayed
       // error, so badges update the moment the display does.
-      getError: () => error.value,
+      getError: verdictOrThrow,
+    },
+    errorBefore: () => {
+      const said = verdict.value;
+      return typeof said === "object" ? said.before : said;
     },
   };
 

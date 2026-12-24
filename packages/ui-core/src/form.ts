@@ -22,6 +22,7 @@ export {
   type TAsFormValue,
   type UseAsFormReturn,
 } from "./form/create-form";
+export { logFormError } from "./ask-app";
 export {
   createDateInput,
   type DateInputValue,
