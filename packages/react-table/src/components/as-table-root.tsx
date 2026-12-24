@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { Start } from "@atscript/react-form/internal";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Unit } from "@atscript/ui-core/reactivity";
 import { MapsContext, TableContext, type TableContextValue } from "../hooks/context";
 import { RowsContext } from "../hooks/own-rows";
 import { FunctionsContext, useFunctionsOfRender } from "../hooks/row-functions";
@@ -69,7 +69,7 @@ function Root(props: RootProps & { table: AsTableHandle }) {
         <FunctionsContext value={functions}>
           <MapsContext value={maps}>
             <CellLocaleScope locale={cellLocale}>
-              <Start unit={unit} />
+              <StartTable unit={unit} />
               {typeof children === "function" ? <WithState render={children} /> : children}
               <TableDialogs
                 onFailed={(dialog, error) => closeFailed(coreOf(table), dialog, error)}
@@ -80,6 +80,19 @@ function Root(props: RootProps & { table: AsTableHandle }) {
       </RowsContext>
     </TableContext>
   );
+}
+
+/**
+ * Starts the table with all that is on the page with it: React runs the effects of one commit, in
+ * which its components begin to follow the state too, in one task. A `/meta` that is there, and the
+ * rows, come in the microtasks after them. So the first render that knows the columns is part of that
+ * task, and what it asks for goes out with the rows, as a client that gathers the calls of a task
+ * (`$batch` of OData) needs it. A layout effect is too early: a plain `root.render` runs the others
+ * in a later task.
+ */
+function StartTable({ unit }: { unit: Unit }): null {
+  useEffect(() => unit.start(), [unit]);
+  return null;
 }
 
 /** Closes a dialog that could not be loaded, and tells why. */

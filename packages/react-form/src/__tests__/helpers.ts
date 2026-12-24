@@ -17,11 +17,14 @@ export const settle = async () => {
   for (let i = 0; i < 3; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
-/** Renders as an app does, without `act`: what React does by itself is what is tested. */
+/**
+ * Renders as an app does, without `act` and without `flushSync`: what React does by itself is what
+ * is tested, also that it runs the effects of a render in a later task.
+ */
 export async function render(node: ReactNode) {
   const container = document.body.appendChild(document.createElement("div"));
   const root = createRoot(container);
-  flushSync(() => root.render(node));
+  root.render(node);
   await settle();
   const unmount = () => {
     if (!mounted.delete(unmount)) return;
@@ -32,7 +35,7 @@ export async function render(node: ReactNode) {
     container,
     unmount,
     rerender: async (next: ReactNode) => {
-      flushSync(() => root.render(next));
+      root.render(next);
       await settle();
     },
   };
