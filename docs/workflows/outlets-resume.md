@@ -217,7 +217,11 @@ token wiring at all:
 <AsWfForm path="/api/wf" name="auth/login" token-transport="cookie" :types="types" />
 ```
 
-Good for "save and continue later" on the same machine.
+Good for "save and continue later" on the same machine, for a flow that is
+open in one tab at a time. The browser holds one cookie, and a submit goes
+to the run it holds **now**: with `approve/7` and `approve/9` open in two
+tabs, a submit in the first tab approves 9. For such pages use the body
+transport with [`persistToken`](#keeping-the-current-token-across-reloads).
 
 ## Keeping the current token across reloads
 

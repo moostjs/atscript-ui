@@ -150,12 +150,13 @@ Behaviour detail:
 | Story                                                                               | Transport                         |
 | ----------------------------------------------------------------------------------- | --------------------------------- |
 | Single-session flow that finishes in one go (login, simple multi-step form)         | `body`                            |
-| Long flow with potential reload but same browser (multi-day wizard, approval queue) | `cookie`                          |
+| Long flow with reloads, same browser, open in one tab at a time (multi-day wizard)  | `cookie`                          |
+| Pages open side by side (approval queue: `approve/7` and `approve/9` in two tabs)   | `body` + `persistToken`           |
 | Magic-link or webhook resume (email confirm, payment redirect, admin link)          | `query`                           |
 | Multi-device handoff (start on desktop, finish on phone)                            | `query` (URL shareable)           |
 | API-driven flow (mobile app, no browser)                                            | `body` (carry token in app state) |
 
-`cookie` requires server-side cookie handling on the trigger endpoint — set `Set-Cookie: wfs=<token>; HttpOnly; SameSite=Lax` on each response. The vue-wf client only enables `credentials: 'include'`; it does not parse cookies itself.
+`cookie` requires server-side cookie handling on the trigger endpoint — set `Set-Cookie: wfs=<token>; HttpOnly; SameSite=Lax` on each response. The vue-wf client only enables `credentials: 'include'`; it does not parse cookies itself. One browser holds one cookie: a submit goes to the run it holds NOW, so a second tab with another run of the same trigger redirects the first tab's submit.
 
 `tokenTransport` must match the server's `token.write` (`body` or `cookie` only): client `body` / `query` ↔ `write: 'body'`, client `cookie` ↔ `write: 'cookie'`.
 
