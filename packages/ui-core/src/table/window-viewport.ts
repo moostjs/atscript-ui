@@ -207,7 +207,10 @@ export function createWindowViewport(
     start() {
       started = true;
       const stop = startUnits(units);
-      scheduleMeasure();
+      // A box that is laid out, now: with its metadata at hand the table's first query starts
+      // before the next tick, and asks for a block only where a viewport is known.
+      if (opts.wrapper.value?.clientHeight) measure();
+      else scheduleMeasure();
       return () => {
         started = false;
         stop();

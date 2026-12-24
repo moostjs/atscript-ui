@@ -259,7 +259,9 @@ export function createWindowFetcher(inputs: WindowFetcherInputs): WindowFetcher 
     if (isQueryBlocked()) return;
     queryingNext.value = true;
     const skip = resultsStart.value + results.value.length;
-    void loadRangeInternal(skip, blockSize, "queryNext").finally(() => {
+    // 0 is what the total says before the first query, too.
+    const total = totalCountKnown.value && totalCount.value > 0 ? totalCount.value : Infinity;
+    void loadRangeInternal(skip, Math.min(blockSize, total - skip), "queryNext").finally(() => {
       queryingNext.value = false;
     });
   }

@@ -51,7 +51,7 @@ export function planFetch(args: PlanFetchArgs): FetchPlan | null {
   if (fwdCachedInView < effectiveViewport) {
     const skip = start + fwdCachedInView;
     if (skip >= totalCount) return null;
-    return { skip, limit: blockSize, mode: "steady" };
+    return { skip, limit: Math.min(blockSize, totalCount - skip), mode: "steady" };
   }
 
   // Both buffer scans stop at `buffer`: only "fewer than `buffer` cached rows"
@@ -63,7 +63,8 @@ export function planFetch(args: PlanFetchArgs): FetchPlan | null {
   // STEADY (forward prefetch).
   const forwardEdge = end + 1 + fwdBuffer;
   if (fwdBuffer < buffer && forwardEdge < totalCount) {
-    return { skip: forwardEdge, limit: blockSize, mode: "steady" };
+    const limit = Math.min(blockSize, totalCount - forwardEdge);
+    return { skip: forwardEdge, limit, mode: "steady" };
   }
 
   let bwdBuffer = 0;

@@ -132,6 +132,19 @@ describe("planFetch", () => {
     expect(plan).toEqual({ skip: 80, limit: blockSize, mode: "steady" });
   });
 
+  // WHY: a block's length from row 25 of 97 reached into the block at 100, which has no rows.
+  it("never asks past the known total", () => {
+    const args = { top: 0, totalCount: 97, blockSize, buffer };
+    // a gap in the view, and one behind it
+    for (const viewport of [30, 10]) {
+      expect(planFetch({ ...args, viewport, cache: cacheRange(0, 25) })).toEqual({
+        skip: 25,
+        limit: 72,
+        mode: "steady",
+      });
+    }
+  });
+
   it("empty cache + scroll-to-middle → jump with symmetric blockSize/2 lookBack + lookAhead", () => {
     const plan = planFetch({
       top: 5000,
@@ -256,12 +269,14 @@ function planFetchUnbounded(args: Parameters<typeof planFetch>[0]) {
   while (inView < effectiveViewport && cache.has(start + inView)) inView++;
   if (inView < effectiveViewport) {
     const skip = start + inView;
-    return skip >= totalCount ? null : { skip, limit: blockSize, mode: "steady" };
+    const limit = Math.min(blockSize, totalCount - skip);
+    return limit <= 0 ? null : { skip, limit, mode: "steady" };
   }
   let fwd = 0;
   while (cache.has(end + 1 + fwd)) fwd++;
   if (fwd < buffer && end + 1 + fwd < totalCount) {
-    return { skip: end + 1 + fwd, limit: blockSize, mode: "steady" };
+    const skip = end + 1 + fwd;
+    return { skip, limit: Math.min(blockSize, totalCount - skip), mode: "steady" };
   }
   let bwd = 0;
   while (start - 1 - bwd >= 0 && cache.has(start - 1 - bwd)) bwd++;

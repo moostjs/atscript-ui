@@ -98,6 +98,28 @@ describe("state.queryNext()", () => {
     expect(state.windowCache.value.has(250)).toBe(true);
   });
 
+  // WHY: a block's length from row 25 of 97 reached into the block at 100, which has no rows.
+  it("asks for nothing past the known total", async () => {
+    const pages = vi.fn((_q: unknown, page: number, size: number) => {
+      const start = (page - 1) * size;
+      const data = rows(start, Math.max(0, Math.min(size, 97 - start)));
+      return Promise.resolve({ data, count: 97, page, itemsPerPage: size, pages: 1 });
+    });
+    const { state } = setup({ pages });
+    state.pagination.value = { page: 1, itemsPerPage: 25 };
+    state.query();
+    await flushPromises();
+    pages.mockClear();
+    state.queryNext();
+    await flushPromises();
+    expect(pages.mock.calls.map(([, page, size]) => [page, size])).toEqual([[1, 100]]);
+    expect(state.results.value.length).toBe(97);
+    state.queryNext();
+    await flushPromises();
+    expect(pages).toHaveBeenCalledTimes(1);
+    expect(state.queryingNext.value).toBe(false);
+  });
+
   it("honours blockQuery", async () => {
     const { state, pagesFn } = setup({ blockQuery: true });
     state.queryNext();

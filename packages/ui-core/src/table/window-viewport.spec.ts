@@ -59,6 +59,14 @@ describe("createWindowViewport", () => {
     expect(sizes.observed.size).toBe(0);
   });
 
+  // WHY: with the metadata at hand the first query starts before the next tick, and without a
+  // measurement it asks for a page instead of a block.
+  it("has measured when its start returns", () => {
+    const { state, viewport } = setup();
+    viewport.start();
+    expect(state.viewportRowCount.value).toBe(10);
+  });
+
   it("measures the rows that fit, and again after a resize or new columns", async () => {
     const { wrapper, viewport, onMetrics, columns } = setup();
     viewport.start();
@@ -157,13 +165,14 @@ describe("createWindowViewport", () => {
     expect(sizes.observed.size).toBe(0);
     expect(frames.waiting.size).toBe(0);
     await nextTick();
-    expect(onMetrics).not.toHaveBeenCalled();
+    // The one of its start.
+    expect(onMetrics).toHaveBeenCalledTimes(1);
     expect(state.viewportRowCount.value).toBe(0);
 
     viewport.start();
     expect(listeners.map((count) => count())).toEqual(started);
     await nextTick();
-    expect(onMetrics).toHaveBeenCalledTimes(1);
+    expect(onMetrics).toHaveBeenCalledTimes(2);
     pool.dispatchEvent(wheel(1));
     frames.frame();
     expect(state.topIndex.value).toBe(1);
