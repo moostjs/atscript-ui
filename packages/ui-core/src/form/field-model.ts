@@ -588,9 +588,15 @@ export function createFieldModel(
     const fullScope = needsFullScope
       ? computed<TFnScope>(() =>
           buildFieldEntry(props.field, bs.value, absolutePath.value, {
-            disabled: unref(disabled),
-            hidden: unref(hidden),
-            readonly: unref(readonly),
+            get disabled() {
+              return unref(disabled);
+            },
+            get hidden() {
+              return unref(hidden);
+            },
+            get readonly() {
+              return unref(readonly);
+            },
             modelT: modelT(),
           }),
         )

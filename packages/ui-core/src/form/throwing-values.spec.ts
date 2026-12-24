@@ -1,13 +1,18 @@
 import { createFormData } from "@atscript/ui";
 import { installDynamicResolver } from "@atscript/ui-fns";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { nextTick, watchEffect } from "vue";
+import { effect, nextTick, watchEffect } from "vue";
 import { fieldOf, root, texts } from "../__tests__/form-helpers";
-import { BrokenForm, LabelledForm, OrderForm } from "../__tests__/fixtures/throwing-form.as";
+import {
+  BrokenForm,
+  LabelledForm,
+  LockedForm,
+  OrderForm,
+} from "../__tests__/fixtures/throwing-form.as";
 import { createArrayField } from "./array-field";
 import { createAsFormDef } from "./create-as-form-def";
 import { createForm, type FormOptions } from "./create-form";
-import { createFieldModel } from "./field-model";
+import { createFieldModel, type FieldModel } from "./field-model";
 import { createOptionalField } from "./optional-field";
 import { createUnionField } from "./union-field";
 import { createFieldAccess } from "./field-access";
@@ -26,7 +31,7 @@ afterEach(() => vi.restoreAllMocks());
 const named = () => log.mock.calls.map(([message]) => /field "(.*)" threw/.exec(message)?.[1]);
 
 function formOf(
-  type: typeof OrderForm | typeof BrokenForm | typeof LabelledForm,
+  type: typeof OrderForm | typeof BrokenForm | typeof LabelledForm | typeof LockedForm,
   value?: Row,
   options: Partial<FormOptions<{ value: Row }>> = {},
   onError?: (error: unknown, path: string) => void,
@@ -197,4 +202,38 @@ it("`readShown` has what is new of a field one of whose texts threw", () => {
     disabled: true,
   });
   stop();
+});
+
+/** What a field says once each of its functions that throw has done so. */
+function saidBy(field: FieldModel) {
+  for (let run = 0; run < 5; run++) {
+    try {
+      return field.readShown();
+    } catch {
+      // The next one may be the turn of another function.
+    }
+  }
+  throw new Error("It throws for good.");
+}
+
+// WHY: each function got an `entry` with the state and the options of the field in it, so one of these
+// that threw kept every text of the field at the old data.
+it("the texts of a field follow while its state or its options throw", () => {
+  const { data, field } = formOf(LockedForm, {
+    title: "a",
+    name: "Ann",
+    lock: { isOn: false },
+    names: ["a"],
+  });
+  const title = field("title");
+  const said = () => saidBy(title);
+  // A computed says what it said before only while something follows it.
+  const { effect: follower } = effect(() => void said(), { scheduler: () => {} });
+  for (const [v, name] of ["bB", "cC"]) {
+    data.value = { title: v, name };
+    expect(said()).toMatchObject({ label: `Of ${name}`, hint: `Now ${v}`, disabled: false });
+  }
+  data.value = { title: "d", name: "D", asks: true, lock: { isOn: true } };
+  expect(said()).toMatchObject({ label: "Of D", hint: "Now d!", disabled: true, options: ["a"] });
+  follower.stop();
 });

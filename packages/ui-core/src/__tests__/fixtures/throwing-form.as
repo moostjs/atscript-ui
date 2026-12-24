@@ -74,6 +74,25 @@ export interface BrokenForm {
 @ui.form.fn.value '(v, data) => data.team.code'
 export type CodeText = string
 
+/// Whether it is disabled throws, or what it lists; the texts read neither.
+export interface LockedForm {
+    @ui.form.fn.label '(v, data) => "Of " + data.name'
+    @ui.form.fn.hint '(v, data, ctx, entry) => "Now " + v + (data.asks && entry.disabled ? "!" : "")'
+    @ui.form.fn.disabled '(v, data) => data.lock.isOn'
+    @ui.form.fn.options '(v, data) => data.names.slice()'
+    title: string
+
+    name: string
+
+    asks?: boolean
+
+    lock?: {
+        isOn: boolean
+    }
+
+    names?: string[]
+}
+
 /// The label throws, the others of the field do not.
 export interface LabelledForm {
     @ui.form.fn.label '(v, data) => "Of " + data.owner.name'

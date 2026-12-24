@@ -207,6 +207,9 @@ function resolveAnnotatedProp<T>(
  * (`isFieldDisabled`, `isFieldHidden`, `isFieldReadonly`) unless `opts` gives
  * them; `options` are resolved in the full scope, so an options fn reads the
  * entry too.
+ *
+ * These are read when a fn asks for them: one of them that throws takes no fn
+ * along that does not.
  */
 export function buildFieldEntry(
   field: FormFieldDef,
@@ -215,17 +218,29 @@ export function buildFieldEntry(
   opts?: TBuildFieldEntryOpts,
 ): TFnScope {
   const prop = field.prop;
-  const entry: TFieldEvaluated = {
+  const evaluated = (): TFieldEvaluated => ({
     field: path,
     type: field.type,
     component: field.component,
     name: path.slice(path.lastIndexOf(".") + 1),
     optional: prop.optional ?? false,
-    disabled: opts?.disabled ?? isFieldDisabled(prop, baseScope),
-    hidden: opts?.hidden ?? isFieldHidden(prop, baseScope),
-    readonly: opts?.readonly ?? isFieldReadonly(field, baseScope),
-  };
-  const scope: TFnScope = { ...baseScope, entry };
-  entry.options = resolveOptions(prop, scope, field.labelsFrom, baseScope.t, opts?.modelT);
-  return scope;
+    get disabled() {
+      return opts?.disabled ?? isFieldDisabled(prop, baseScope);
+    },
+    get hidden() {
+      return opts?.hidden ?? isFieldHidden(prop, baseScope);
+    },
+    get readonly() {
+      return opts?.readonly ?? isFieldReadonly(field, baseScope);
+    },
+  });
+  const entry = Object.defineProperty(evaluated(), "options", {
+    enumerable: true,
+    get: () => {
+      // The entry an options fn gets has no options yet.
+      const scope = { ...baseScope, entry: evaluated() };
+      return resolveOptions(prop, scope, field.labelsFrom, baseScope.t, opts?.modelT);
+    },
+  });
+  return { ...baseScope, entry };
 }

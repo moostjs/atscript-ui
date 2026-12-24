@@ -227,6 +227,19 @@ describe("buildFieldEntry", () => {
     expect(scope.entry!.options).toEqual(["a", "b", "c"]);
   });
 
+  // WHY: a label that reads neither was gone with them.
+  it("runs the functions of the state and the options when they are asked for", () => {
+    const prop = defineAnnotatedType().designType("string").$type;
+    for (const key of [UI_FORM_FN_DISABLED, UI_FORM_FN_OPTIONS]) {
+      prop.metadata.set(key as keyof AtscriptMetadata, "(v, data) => data.none.at" as never);
+    }
+    const baseScope: TFnScope = { v: "", data: {}, context: {}, entry: undefined };
+    const { entry } = buildFieldEntry(fieldOf(prop), baseScope, "name");
+    expect(entry).toMatchObject({ field: "name", hidden: false, readonly: false });
+    expect(() => entry!.disabled).toThrow("at");
+    expect(() => entry!.options).toThrow("at");
+  });
+
   it("extracts name from dotted path", () => {
     const prop = defineAnnotatedType().designType("string").$type;
 
