@@ -360,6 +360,7 @@ Password / one-time code in your own input: `v-model="props.model.value"`, never
 
 Notes:
 
+- Number in your own input: `@focus="selectOnFocus"` (from `@atscript/vue-form`): the value is selected on focus and stays so at the first click, so the next key replaces it; after a key or that click, a click places the cursor. Built-in number inputs do it already.
 - Mutate `model.value`, not `props.model` (the wrapper is stable, the inner value is reactive).
 - The shell's default slot is a flex ROW: a lone root fills it (`flex:1; min-width:0`). Several roots side by side → size them yourself (`flex-1 min-w-0` on the control, `shrink-0` on extras). A content-width control (segmented switch) keeps its width with a flex utility on its root, `class="flex-none"`: with the UnoCSS preset a flex utility on the row's direct child — a root element or a bare `<input>` / `<select>` / `<textarea>` — wins over the fill. A min-width utility only sets how far the control may shrink. With the pre-built CSS the outcome depends on the app's own CSS load order.
 - Array / object / tuple field bound to one control: assign a NEW value (`props.model.value = [...tags, tag]`), never mutate the held one — the assignment dismisses the server error and is what `onBlur` reports.

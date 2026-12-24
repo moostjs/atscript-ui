@@ -261,3 +261,32 @@ test.describe("on a phone", () => {
     });
   }
 });
+
+/** How much of the input's text is selected. */
+const selected = (input: Locator) =>
+  input.evaluate((el: HTMLInputElement) => {
+    const { selectionStart: start, selectionEnd: end } = el;
+    const length = start === null ? getSelection()!.toString().length : end! - start;
+    return length === 0 ? "nothing" : length === el.value.length ? "all" : "a part";
+  });
+
+/** What a click does as it brings the focus, and in an input that has it; then the second one. */
+async function expectSelectedByFirstClick(page: Page, input: Locator) {
+  for (const focused of [false, true]) {
+    await input.blur();
+    if (focused) await input.focus();
+    await clickAt(page, input, "middle");
+    await expect.poll(() => selected(input)).toBe("all");
+    await page.waitForTimeout(600);
+    await clickAt(page, input, "middle");
+    await expect.poll(() => selected(input)).toBe("nothing");
+  }
+}
+
+test("52.5 a number input of the app's own component", async ({ page }) => {
+  await page.goto("/forms-demo/custom-components");
+  await page.waitForLoadState("networkidle");
+  const input = page.locator("input.demo-stepper-input");
+  await input.fill("1234");
+  await expectSelectedByFirstClick(page, input);
+});

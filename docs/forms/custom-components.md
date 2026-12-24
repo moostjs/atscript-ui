@@ -141,6 +141,9 @@ Notes:
 - The shell exposes the resolved `inputId` via the default slot scope — put it
   on your innermost control so the shell's `<label :for>` works.
 - `onBlur` is a prop (not an emit). Call it from your control's blur handler.
+- For a number, add [`@focus="selectOnFocus"`](/api/vue-form#selectonfocus): the
+  value is selected as the input gets the focus and stays so at the first click,
+  so the next key replaces it, as in the built-in number inputs.
 - Emptied by the user, write `props.emptiedValue`, as the default inputs do:
   it is `undefined`, `""` or `null` depending on the field, its
   [optional mode](/forms/validation#optional-fields) and whether the form

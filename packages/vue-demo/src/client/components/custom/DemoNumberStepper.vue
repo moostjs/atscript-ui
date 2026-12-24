@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
+import { AsFieldShell, selectOnFocus, type TAsComponentProps } from "@atscript/vue-form";
 
 /**
  * Number stepper — `[ - ][ input ][ + ]` — registered via the
@@ -94,6 +94,7 @@ function onGroupBlur(e: FocusEvent): void {
           :aria-describedby="ariaDescribedBy"
           :aria-label="!label ? name : undefined"
           min="0"
+          @focus="selectOnFocus"
           @input="onInput"
         />
         <button

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readNumberText, selectAll } from "./typed-number";
+import { readNumberText, selectAll, selectOnFocus } from "./typed-number";
 
 describe("readNumberText", () => {
   const en = { decimal: ".", group: "," };
@@ -41,7 +41,7 @@ describe("readNumberText", () => {
 
 // happy-dom moves no caret: a test puts the selection where the browser would. What a browser
 // does with a click is in tests/e2e/f-actions-mutating/section-52-click-into-a-number.spec.ts.
-describe("selectAll", () => {
+describe("selectOnFocus", () => {
   afterEach(() => {
     document.body.innerHTML = "";
   });
@@ -50,7 +50,7 @@ describe("selectAll", () => {
     const el = document.createElement("input");
     el.value = value;
     document.body.append(el);
-    el.addEventListener("focus", (e) => selectAll(e.target));
+    el.addEventListener("focus", selectOnFocus);
     el.focus();
     const selection = () => [el.selectionStart, el.selectionEnd];
     const mouse = (type: string, button = 0) => {

@@ -1,4 +1,4 @@
-import { AsFieldShell, type AsComponentProps } from "@atscript/react-form";
+import { AsFieldShell, selectOnFocus, type AsComponentProps } from "@atscript/react-form";
 import { boxClass, leavesGroup } from "./leaves-group";
 
 const stepClass =
@@ -39,6 +39,7 @@ export function DemoNumberStepper(props: AsComponentProps<number | null>) {
           aria-invalid={!!error || undefined}
           aria-describedby={props.ariaDescribedBy}
           aria-label={label ? undefined : name}
+          onFocus={selectOnFocus}
           onChange={({ target }) =>
             target.value === "" ? onChange(null) : set(Number(target.value))
           }

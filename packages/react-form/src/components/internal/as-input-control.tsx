@@ -1,6 +1,5 @@
-import type { FocusEvent } from "react";
 import { codeOf, numberStep } from "@atscript/ui";
-import { selectAll } from "@atscript/ui-core/form";
+import { selectOnFocus } from "@atscript/ui-core/form";
 import { useAsTextInput, useTracked } from "../../hooks";
 import type { AsComponentProps } from "../types";
 import { controlProps } from "./control-props";
@@ -28,7 +27,8 @@ export function AsInputControl(props: AsComponentProps) {
       type={inputType}
       step={inputType === "number" ? numberStep(props.field.prop) : undefined}
       autoComplete={props.autocomplete}
-      onFocus={type === "number" ? selectText : undefined}
+      // The next key replaces a number; in a text it goes where the user clicked.
+      onFocus={type === "number" ? selectOnFocus : undefined}
     />
   );
 }
@@ -37,9 +37,4 @@ export function AsInputControl(props: AsComponentProps) {
 function numberOf(typed: string): string | number {
   const number = Number.parseFloat(typed);
   return Number.isNaN(number) ? typed : number;
-}
-
-/** The next key replaces a number; in a text it goes where the user clicked. */
-function selectText(event: FocusEvent<HTMLInputElement>) {
-  selectAll(event.currentTarget);
 }

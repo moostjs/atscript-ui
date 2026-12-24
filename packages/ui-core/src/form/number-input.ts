@@ -4,7 +4,7 @@ import {
   readNumberText,
   readsAfterComposition,
   readTypedText,
-  selectAll,
+  selectOnFocus,
   typedText,
   writeText,
 } from "./typed-number";
@@ -75,5 +75,5 @@ export function createNumberInput(opts: NumberInputOptions): NumberInput {
     opts.onCommit((Number.isFinite(base) ? base : 0) + delta);
   }
 
-  return { ...number, editValue, onFocus: (e) => selectAll(e.target), onBlur, onInput, onKeydown };
+  return { ...number, editValue, onFocus: selectOnFocus, onBlur, onInput, onKeydown };
 }

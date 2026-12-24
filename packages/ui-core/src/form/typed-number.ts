@@ -188,6 +188,15 @@ export function selectAll(target: EventTarget | null | undefined): void {
   for (const type of FIRST_CLICK_EVENTS) el.addEventListener(type, onFirstClick);
 }
 
+/**
+ * For the `focus` event of an input whose value is replaced more often than edited, such as a
+ * number: its whole text gets selected, and the first click into it leaves it selected. Any key,
+ * a drag over a part of the text or the next click places the cursor as usual.
+ */
+export function selectOnFocus(event: { readonly target: EventTarget | null }): void {
+  selectAll(event.target);
+}
+
 const FIRST_CLICK_EVENTS = ["mousedown", "mouseup", "keydown", "input", "blur"] as const;
 
 function onFirstClick(e: Event): void {

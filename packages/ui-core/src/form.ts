@@ -137,6 +137,7 @@ export {
   readTypedText,
   readsAfterComposition,
   selectAll,
+  selectOnFocus,
   typedText,
   writeText,
   type NumberFormat,

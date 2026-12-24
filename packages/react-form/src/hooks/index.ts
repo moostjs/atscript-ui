@@ -149,6 +149,7 @@ export {
   removeRowKeepingFocus,
   replacementOf,
   type RowFocusTargets,
+  selectOnFocus,
 } from "@atscript/ui-core/form";
 
 // Texts, and what a function reads of the form's state

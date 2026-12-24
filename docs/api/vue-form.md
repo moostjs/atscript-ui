@@ -1054,6 +1054,14 @@ Powers the merged-shell `AsDecimal` layout — two visual inputs (integer and fr
 function useAsDualInput(options: UseAsDualInputOptions): UseAsDualInputReturn;
 ```
 
+### `selectOnFocus(event)` {#selectonfocus}
+
+```typescript
+function selectOnFocus(event: { readonly target: EventTarget | null }): void;
+```
+
+For the `focus` event of an input whose value is replaced more often than edited, as the built-in number inputs do it: `<input @focus="selectOnFocus" />`. The whole text is selected, and the first click into the input leaves it selected, however the focus came. After any key, a drag over a part of the text or that first click, a click places the cursor as usual. The next focus starts again.
+
 ## Composables — context / utility {#composables-context-utility}
 
 ### `useAsLocale()` / `provideAsLocale(getter)`
