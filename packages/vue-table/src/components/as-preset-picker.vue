@@ -9,6 +9,7 @@ import {
 } from "reka-ui";
 import { h, nextTick, onScopeDispose, ref, useId, watch } from "vue";
 import { type PresetAspect, ASPECT_LABELS } from "@atscript/ui-table";
+import { selectOnFocus } from "@atscript/ui-core/form";
 import { createPresetPicker } from "@atscript/ui-core/table";
 import { useTableContext } from "../composables/use-table-state";
 import { useAsTexts } from "@atscript/vue-form/locale";
@@ -82,7 +83,8 @@ watch(saveAsOpen, (open) => {
       return;
     }
     input.focus();
-    input.select();
+    // The name it starts with is there to be replaced.
+    selectOnFocus({ target: input });
   };
   focusStickListener = stickFocus;
   void nextTick(() => stickFocus());

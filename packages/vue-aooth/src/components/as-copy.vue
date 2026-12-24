@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createCopyText } from "@atscript/ui-core/aooth";
 import { computed, onScopeDispose } from "vue";
-import { AsFieldShell, type TAsComponentProps } from "@atscript/vue-form";
+import { AsFieldShell, selectOnFocus, type TAsComponentProps } from "@atscript/vue-form";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import { shellProps } from "../shell-props";
 
@@ -29,10 +29,6 @@ const text = computed<string>(
 const copyText = createCopyText(() => text.value, t);
 onScopeDispose(copyText.start());
 const { copied, error, copy } = copyText;
-
-function onFocus(e: FocusEvent) {
-  (e.target as HTMLInputElement).select();
-}
 </script>
 
 <template>
@@ -46,7 +42,7 @@ function onFocus(e: FocusEvent) {
         :name="name"
         class="as-copy-input"
         :aria-describedby="ariaDescribedBy"
-        @focus="onFocus"
+        @focus="selectOnFocus"
       />
       <button
         type="button"

@@ -1,12 +1,14 @@
 // Section 52: the first click into a number field leaves its value selected, so the next key
-// replaces it; every later click places the cursor.
+// replaces it; every later click places the cursor. So do the texts an app has for it.
 
 import { expect, test } from "../fixtures";
 import {
   awaitActionFormReady,
   clickRowMenuItem,
   gotoTable,
+  openPresetPicker,
   openRowActionsMenu,
+  openSaveAsPopover,
   userRowByName,
 } from "../helpers";
 import type { Locator, Page } from "@playwright/test";
@@ -289,4 +291,23 @@ test("52.5 a number input of the app's own component", async ({ page }) => {
   const input = page.locator("input.demo-stepper-input");
   await input.fill("1234");
   await expectSelectedByFirstClick(page, input);
+});
+
+test("52.6 the text of AsCopy", async ({ page }) => {
+  await page.goto("/wf-demo/qr-and-copy");
+  const input = page.locator(".as-copy-input");
+  await expect(input).toHaveValue(/^https:/);
+  await expectSelectedByFirstClick(page, input);
+});
+
+test("52.7 the name that Save as starts with", async ({ page }) => {
+  await gotoTable(page, "orders");
+  const popover = await openSaveAsPopover(page, await openPresetPicker(page));
+  const input = popover.locator(".as-preset-picker-popover-input");
+  await expect(input).toBeFocused();
+  await expect(input).not.toHaveValue("");
+  await expect.poll(() => selected(input)).toBe("all");
+  await clickAt(page, input, "middle");
+  await page.keyboard.type("Mine");
+  await expect(input).toHaveValue("Mine");
 });

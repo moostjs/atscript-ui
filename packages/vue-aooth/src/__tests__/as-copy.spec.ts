@@ -53,6 +53,21 @@ describe("AsCopy", () => {
     expect(input.attributes("readonly")).toBeDefined();
   });
 
+  it("the focus selects the text, and the first click keeps it", () => {
+    // WHY: Safari dropped the selection at the click that brought the focus.
+    const wrapper = mount(AsCopy, {
+      props: baseProps({ model: { value: "hello" } }),
+      attachTo: document.body,
+    });
+    const input = wrapper.find<HTMLInputElement>("input.as-copy-input").element;
+    input.focus();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+    const click = new MouseEvent("mouseup", { bubbles: true, cancelable: true });
+    input.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    wrapper.unmount();
+  });
+
   it("clicking the button calls clipboard.writeText with the value", async () => {
     // WHY: the whole point of the component is the one-click copy.
     // If we don't pipe the value to the clipboard API, the user is

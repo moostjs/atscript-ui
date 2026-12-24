@@ -72,6 +72,10 @@ describe("AsCopy", () => {
     const input = container.querySelector<HTMLInputElement>("input")!;
     input.focus();
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, 3]);
+    // The first click keeps it: the browser does not get to drop it.
+    const click = new MouseEvent("mouseup", { bubbles: true, cancelable: true });
+    input.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
     expect(button(container, "Take it")).toBeDefined();
   });
 });

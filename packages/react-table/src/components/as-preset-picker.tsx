@@ -1,6 +1,6 @@
 import { Fragment, useId, useRef } from "react";
 import { DropdownMenu } from "radix-ui";
-import { isComposing } from "@atscript/react-form";
+import { isComposing, selectOnFocus } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
 import { ASPECT_LABELS } from "@atscript/ui-table";
 import { cx } from "../class-names";
@@ -188,7 +188,7 @@ function SaveAs({ picker, titleId }: { picker: UseAsPresetPickerReturn; titleId:
             className="as-preset-picker-popover-input"
             value={saveAs.label}
             // The name it starts with is there to be replaced.
-            onFocus={(event) => event.target.select()}
+            onFocus={selectOnFocus}
             onChange={(event) => saveAs.set({ label: event.target.value })}
             onKeyDown={(event) => {
               if (event.key !== "Enter" || isComposing(event)) return;

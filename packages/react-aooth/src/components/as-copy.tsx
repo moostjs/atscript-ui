@@ -1,4 +1,9 @@
-import { AsFieldShell, useAsLocale, type AsComponentProps } from "@atscript/react-form";
+import {
+  AsFieldShell,
+  selectOnFocus,
+  useAsLocale,
+  type AsComponentProps,
+} from "@atscript/react-form";
 import { useAsCopy } from "../hooks";
 
 export interface AsCopyProps extends AsComponentProps<string> {
@@ -27,7 +32,7 @@ export function AsCopy(props: AsCopyProps) {
           name={props.name}
           className="as-copy-input"
           aria-describedby={props.ariaDescribedBy}
-          onFocus={(event) => event.target.select()}
+          onFocus={selectOnFocus}
         />
         <button
           type="button"
