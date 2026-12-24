@@ -1,4 +1,12 @@
-import { useInsertionEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  use,
+  useInsertionEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { RowHookContext, RowSelectableHook } from "@atscript/ui-core/table";
 import type { LocalRowAction } from "@atscript/ui-table";
 import type { AsRow } from "./table-types";
@@ -7,31 +15,43 @@ import type { AsGridOptions } from "./use-as-grid";
 // An app changes its rows and what its functions read in one update: `colors[row.id].name`. So a
 // function may get the rows of its own render alone, while the table takes over a render piece by
 // piece, and components show its rows before that. So it goes by the row which function is called.
+// A row that no render of the component had is one of before or after it, and has no function: a
+// grid that is new, or goes away, in the update that brings other rows. It never shows that row.
 
 /** The functions of the app that get a row, as `F`. */
 export interface RowFunctions<F> {
   /**
    * Those for a row: of the last render on the page. A row that is not there yet has those of the
-   * render it comes with, and one that is gone those of the last render it was in.
+   * render it comes with, and one that is gone those of the last render it was in. `undefined` for
+   * any other, when the component knows all rows there are, or is gone.
    */
-  of: (row: AsRow) => F;
+  of: (row: AsRow) => F | undefined;
   /** Those of the last render on the page. */
   shown: () => F;
-  /** Those of a render, for the rows that come with it, also in a component below. */
+  /** Those of the render that was last. It may never get on the page. */
+  next: () => F;
   render: (functions: F) => void;
   /** The render is on the page. */
   show: (functions: F) => void;
   createList: () => RowList<F>;
+  /** Whether the row is on the page. */
+  has: (row: AsRow) => boolean;
   /** {@link RowList.render} for one row that a component gets from the app. */
-  meet: (row: AsRow) => void;
-  /** The component is on the page, until the returned function is called. */
-  hold: (row: AsRow) => () => void;
+  meet: (row: AsRow, functions: F) => void;
+  /**
+   * A component shows them, until the returned function is called. Those that nobody else shows are
+   * gone then, and have the functions it is called with, if any.
+   */
+  hold: (rows: readonly AsRow[]) => (before?: { functions: F }) => void;
+  /** Whether a render lists all rows there are. Of one on the page, or the first. */
+  knowAll: (does: () => boolean, isOnPage: boolean) => void;
 }
 
 /** Rows that are on the page together. */
 interface RowList<F> {
+  isShown: (rows: readonly AsRow[]) => boolean;
   /** Those of a render that is not on the page yet. */
-  render: (rows: readonly AsRow[], functions?: F) => void;
+  render: (rows: readonly AsRow[], functions: F) => void;
   /** They are on the page; `before`: the functions of the render before. */
   show: (rows: readonly AsRow[], before: F) => void;
 }
@@ -43,7 +63,9 @@ export function createRowFunctions<F>(first: F): RowFunctions<F> {
   const counts = new Map<AsRow, number>();
   /** For rows that are on their way, or gone. */
   const apart = new WeakMap<AsRow, F>();
-  function meet(row: AsRow, functions = next): void {
+  let knowsAll = () => false;
+  let wasOnPage = false;
+  function meet(row: AsRow, functions: F): void {
     if (!counts.has(row)) apart.set(row, functions);
   }
   function add(row: AsRow): void {
@@ -58,24 +80,36 @@ export function createRowFunctions<F>(first: F): RowFunctions<F> {
     return others === 0;
   }
   return {
-    of: (row) => (apart.has(row) ? apart.get(row)! : shown),
+    of(row) {
+      if (apart.has(row)) return apart.get(row);
+      return counts.has(row) || !knowsAll() ? shown : undefined;
+    },
     shown: () => shown,
+    next: () => next,
     render(functions) {
       next = functions;
     },
     show(functions) {
       shown = next = functions;
     },
-    meet: (row) => meet(row),
-    hold(row) {
-      add(row);
-      return () => void take(row);
+    has: (row) => counts.has(row),
+    meet,
+    hold(rows) {
+      rows.forEach(add);
+      return (before) => {
+        for (const row of rows) if (take(row) && before) apart.set(row, before.functions);
+      };
+    },
+    knowAll(does, isOnPage) {
+      if (!isOnPage && wasOnPage) return;
+      knowsAll = does;
+      wasOnPage = isOnPage;
     },
     createList() {
       let own: readonly AsRow[] = [];
       return {
+        isShown: (rows) => rows === own,
         render(rows, functions) {
-          if (rows === own) return;
           rows.forEach((row, i) => {
             if (row !== own[i]) meet(row, functions);
           });
@@ -105,32 +139,80 @@ export function useRowFunctions<F>(functions: F): RowFunctions<F> {
   return own;
 }
 
+/** Those of the table's options, of the render around. */
+export interface FunctionsOfRender {
+  own: RowFunctions<TableRowFunctions | undefined>;
+  functions: TableRowFunctions | undefined;
+}
+export const FunctionsContext = createContext<FunctionsOfRender | null>(null);
+
+/** What a table hands down in {@link FunctionsContext}. */
+export function useFunctionsOfRender(own: FunctionsOfRender["own"]): FunctionsOfRender {
+  "use no memo"; // `next` is another at each render.
+  const functions = own.next();
+  return useMemo(() => ({ own, functions }), [own, functions]);
+}
+
 const NO_ROWS: readonly AsRow[] = [];
 
 /**
- * The component shows `rows` in this render: with `functions`, or those of the last render of the
- * component that made `own`. `undefined`: as before.
+ * The component shows `rows` in this render, with the functions `take` gives. `undefined`: as
+ * before.
  */
 export function useRowsWith<F>(
   own: RowFunctions<F>,
   rows: readonly AsRow[] | undefined,
-  functions?: F,
+  take: () => F,
 ): void {
   "use no memo"; // `shown` is another at each render.
   const list = useMemo(() => own.createList(), [own]);
   const before = own.shown();
-  if (rows) list.render(rows, functions);
+  if (rows && !list.isShown(rows)) list.render(rows, take());
   useInsertionEffect(() => {
     if (rows) list.show(rows, before);
   });
   useInsertionEffect(() => () => list.show(NO_ROWS, own.shown()), [list, own]);
 }
 
-/** {@link useRowsWith} for one row, which may be none of the table. */
-export function useRowWith<F>(own: RowFunctions<F>, row: AsRow | undefined): void {
-  "use no memo"; // What it meets is another at each render.
-  if (row) own.meet(row);
-  useInsertionEffect(() => row && own.hold(row), [own, row]);
+/**
+ * {@link useRowsWith} for the functions of the table, in a component that shows rows of its own.
+ * `isOwn`: the table has rows of the app. The component lets go of them while it is hidden
+ * (`<Activity>`): it does not hear then what becomes of them.
+ */
+export function useHeldRows(
+  own: FunctionsOfRender["own"],
+  rows: readonly AsRow[] | undefined,
+  isOwn: boolean,
+): void {
+  "use no memo"; // What they meet is another at each render.
+  if (rows?.some((row) => !own.has(row))) {
+    let functions = own.next();
+    // The last render of the table is not on the page. The context alone says whether this one is
+    // part of it, or the component renders by itself.
+    if (functions !== own.shown()) {
+      const around = use(FunctionsContext);
+      if (around?.own === own) functions = around.functions;
+    }
+    for (const row of rows) own.meet(row, functions);
+  }
+  // The component that makes the table may be this one, and has shown its new functions then.
+  const last = useRef(own.shown());
+  const before = own.shown();
+  useInsertionEffect(() => void (last.current = before));
+  useLayoutEffect(() => {
+    if (!rows) return undefined;
+    const letGo = own.hold(rows);
+    return () => letGo(isOwn ? { functions: last.current } : undefined);
+  }, [own, rows, isOwn]);
+  useLayoutEffect(() => void (last.current = own.shown()));
+}
+
+/** Whether this render lists all rows there are: {@link RowFunctions.of}. */
+export function useKnowsAll<F>(own: RowFunctions<F>, knowsAll: () => boolean): void {
+  "use no memo"; // The first render tells it before it is on the page.
+  own.knowAll(knowsAll, false);
+  useInsertionEffect(() => own.knowAll(knowsAll, true));
+  useInsertionEffect(() => () => own.knowAll(() => true, true), [own]);
 }
 
 /**

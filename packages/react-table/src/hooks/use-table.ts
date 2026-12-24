@@ -400,7 +400,7 @@ export function useTable(given: UseTableOptions): AsTableHandle {
     return createTableHandle(make(models), reportError, () => make(modelsOf(initial)));
   });
   const rows = useRenderedRows(coreOf(made).own, options.rows);
-  useRowsWith(functions, rowFunctions && rows?.rows);
+  useRowsWith(functions, rows?.rows, () => rowFunctions);
   return useMemo(() => (rows ? withRows(made, rows) : made), [made, rows]);
 }
 

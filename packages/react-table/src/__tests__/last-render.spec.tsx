@@ -814,6 +814,41 @@ describe("a link is asked of the app for the actions a component asks for, and n
     await settle();
     expect(href).toHaveBeenCalledTimes(1);
   });
+
+  it("once too, when the action is another object at each render", async () => {
+    const href = vi.fn((row: AsRow, at: string) => `/${at}/${String(row.id)}`);
+    let again!: (count: number) => void;
+    function Copies() {
+      const [, setCount] = useState(0);
+      useEffect(() => {
+        again = setCount;
+      }, []);
+      const { view, hrefFor } = useAsRowActions({ row: ADA });
+      return view.menuGroups.flat().map((one) => <a key={one.name} href={hrefFor({ ...one })} />);
+    }
+    const copies = <Copies />;
+    const { container, set } = await page({ at: "x" }, ({ state }) => (
+      <AsTableRoot
+        rows={DATA}
+        columns={COLUMNS}
+        rowActions={{
+          extra: [
+            { name: "a", label: "A", href: (row) => href(row, state.at) },
+            { name: "b", label: "B", onInvoke: () => {} },
+          ],
+        }}
+        children={copies}
+      />
+    ));
+    for (let count = 1; count <= 20; count++) flushSync(() => again(count));
+    href.mockClear();
+    set({ at: "x" });
+    await settle();
+    expect(href).toHaveBeenCalledTimes(1);
+    set({ at: "y" });
+    await settle();
+    expect(links(container)).toEqual(["/y/a"]);
+  });
 });
 
 describe("an object that was edited, and then copied, is another one", () => {

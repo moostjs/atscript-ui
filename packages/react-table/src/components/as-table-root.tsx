@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Start } from "@atscript/react-form/internal";
 import { MapsContext, TableContext, type TableContextValue } from "../hooks/context";
 import { RowsContext } from "../hooks/own-rows";
+import { FunctionsContext, useFunctionsOfRender } from "../hooks/row-functions";
 import { coreOf, rowsOf, type AsTableCore } from "../hooks/table-handle";
 import type { AsTableHandle, AsTableState } from "../hooks/table-types";
 import { CellLocaleScope, useCellLocaleRefs } from "../hooks/use-cell-locale";
@@ -50,7 +51,8 @@ function RootOfOptions(props: RootProps & UseTableOptions) {
 
 function Root(props: RootProps & { table: AsTableHandle }) {
   const { table, children, controls, types, components, formTypes, formComponents } = props;
-  const { state, unit, own } = coreOf(table);
+  const { state, unit, own, functions: rowFunctions } = coreOf(table);
+  const functions = useFunctionsOfRender(rowFunctions);
   const maps = useMemo(
     (): AsTableMaps => ({ controls, types, components, formTypes, formComponents }),
     [controls, types, components, formTypes, formComponents],
@@ -64,13 +66,17 @@ function Root(props: RootProps & { table: AsTableHandle }) {
   return (
     <TableContext value={context}>
       <RowsContext value={rows}>
-        <MapsContext value={maps}>
-          <CellLocaleScope locale={cellLocale}>
-            <Start unit={unit} />
-            {typeof children === "function" ? <WithState render={children} /> : children}
-            <TableDialogs onFailed={(dialog, error) => closeFailed(coreOf(table), dialog, error)} />
-          </CellLocaleScope>
-        </MapsContext>
+        <FunctionsContext value={functions}>
+          <MapsContext value={maps}>
+            <CellLocaleScope locale={cellLocale}>
+              <Start unit={unit} />
+              {typeof children === "function" ? <WithState render={children} /> : children}
+              <TableDialogs
+                onFailed={(dialog, error) => closeFailed(coreOf(table), dialog, error)}
+              />
+            </CellLocaleScope>
+          </MapsContext>
+        </FunctionsContext>
       </RowsContext>
     </TableContext>
   );

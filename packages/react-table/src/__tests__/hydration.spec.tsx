@@ -111,14 +111,14 @@ it("a table of rows does too, and what is read with its handle", async () => {
         </Late>
         <AsTableRoot table={table}>
           <Late wait={wait}>
-            <AsTable />
+            <AsTable rowClass={(row) => `is-${String(row.id)}`} />
           </Late>
         </AsTableRoot>
       </>
     );
   }
   const { container, unmount } = await hydrateLate((wait) => <Page wait={wait} />);
-  expect(container.querySelectorAll("tbody tr")).toHaveLength(3);
+  expect(container.querySelectorAll("tbody tr[class*=is-p]")).toHaveLength(3);
   expect(container.querySelector("output")!.textContent).toBe("3");
   unmount();
 });

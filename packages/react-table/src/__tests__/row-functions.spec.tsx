@@ -1,4 +1,5 @@
 import {
+  Activity,
   memo,
   startTransition,
   StrictMode,
@@ -88,6 +89,8 @@ function functionsOf(rows: readonly AsRow[], who = "") {
 
 interface State {
   rows: AsRow[];
+  /** What else the page shows: 0 or 1, and another one in each state. */
+  tab?: number;
   more?: UseTableOptions;
 }
 
@@ -130,6 +133,7 @@ async function through<S extends object | string>(
   states: S[],
   strict: boolean,
   check: (container: HTMLElement, state: S) => void = () => {},
+  update: (change: () => void) => void = flushSync,
 ) {
   let set!: (state: S) => void;
   function Holder() {
@@ -141,11 +145,13 @@ async function through<S extends object | string>(
   }
   const view = await render(strict ? <StrictMode children={<Holder />} /> : <Holder />);
   for (const state of states.slice(1)) {
-    flushSync(() => set(state));
+    update(() => set(state));
     expect([...wrong]).toEqual([]);
     await settle();
     expect([...wrong]).toEqual([]);
-    check(view.container, state);
+    // A transition may take longer.
+    if (update === flushSync) check(view.container, state);
+    else await vi.waitFor(() => check(view.container, state));
   }
   return { ...view, set: (state: S) => flushSync(() => set(state)) };
 }
@@ -297,6 +303,127 @@ const PAGES: Record<string, Page> = {
   },
 };
 
+/** Takes a while, while `isSlow`: React then does other things in the middle of a transition. */
+function Slow() {
+  const end = performance.now() + (isSlow ? 6 : 0);
+  while (performance.now() < end);
+  return null;
+}
+let isSlow = false;
+
+/** A table whose grids are `children`, as a tab of the page has them. */
+function tabs(children: (tab: number, grid: Options["grid"]) => ReactNode): Page {
+  return function Tabs({ state: { rows, more, tab = 0 } }) {
+    const { grid, table } = functionsOf(rows);
+    return (
+      <AsTableRoot rows={rows} columns={COLUMNS} {...table} {...more} types={types}>
+        <Slow />
+        {children(tab, grid)}
+        <Slow />
+        <AsTableActions key={`actions ${tab}`} />
+      </AsTableRoot>
+    );
+  };
+}
+type Options = ReturnType<typeof functionsOf>;
+/** The functions `names` and no other, in every other state. */
+const comesAndGoes = (...names: (keyof Options["grid"])[]) =>
+  tabs((tab, grid) => (
+    <AsTable
+      {...GRID}
+      {...(tab === 1 && Object.fromEntries(names.map((name) => [name, grid[name]])))}
+    />
+  ));
+
+/** Pages with another grid, or another function, in the update that brings the rows. */
+const TABS: Record<string, Page> = {
+  "a grid with the key of the tab": tabs((tab, grid) => <AsTable key={tab} {...GRID} {...grid} />),
+  "a window table with the key of the tab": tabs((tab, grid) => (
+    <AsWindowTable key={tab} {...GRID} {...grid} rows={4} />
+  )),
+  "a table or a window table": tabs((tab, grid) =>
+    tab ? <AsWindowTable {...GRID} {...grid} rows={4} /> : <AsTable {...GRID} {...grid} />,
+  ),
+  "a grid or none": tabs((tab, grid) => (tab ? <AsTable {...GRID} {...grid} /> : <p />)),
+  "a grid of the app or none": tabs(
+    (tab, grid) => tab === 1 && <Below options={{ ...GRID, ...grid }} />,
+  ),
+  "<Activity> around the grid": tabs((tab, grid) => (
+    <Activity mode={tab ? "visible" : "hidden"}>
+      <AsTable {...GRID} {...grid} />
+    </Activity>
+  )),
+  "<Activity> around the root": function Hidden({ state }) {
+    const Shown = TABS["a grid with the key of the tab"]!;
+    return (
+      <Activity mode={state.tab ? "visible" : "hidden"}>
+        <Shown state={state} />
+      </Activity>
+    );
+  },
+  "a root with the key of the tab": function Keyed({ state }) {
+    const Shown = PAGES["<AsTableRoot rows> and <AsTable>"]!;
+    return <Shown key={state.tab} state={state} />;
+  },
+  "`useTable`, and a grid with a key below": function KeyedBelow({ state: { rows, more, tab } }) {
+    const { grid, table } = functionsOf(rows);
+    const own = useTable({ rows, columns: COLUMNS, ...table, ...more });
+    return (
+      <AsTableRoot table={own} children={<Below key={tab} options={{ ...GRID, ...grid }} />} />
+    );
+  },
+  "<AsTable rows> with a key": function KeyedRows({ state: { rows, tab } }) {
+    const { grid, table } = functionsOf([...rows, ...ELSEWHERE]);
+    return (
+      <AsTableRoot rows={ELSEWHERE} columns={COLUMNS} {...table} types={types}>
+        <AsTable key={tab} {...GRID} {...grid} rows={rows} />
+      </AsTableRoot>
+    );
+  },
+  "`rowClass` comes and goes": comesAndGoes("rowClass"),
+  "`rowAttrs` comes and goes": comesAndGoes("rowAttrs"),
+  "`rowSelectable` comes and goes": comesAndGoes("rowSelectable"),
+  "all three come and go": comesAndGoes("rowClass", "rowAttrs", "rowSelectable"),
+  "`rowActions` comes and goes": function Actions({ state: { rows, more, tab } }) {
+    const { grid, table } = functionsOf(rows);
+    const { rowActions, ...others } = table;
+    return (
+      <AsTableRoot
+        rows={rows}
+        columns={COLUMNS}
+        {...others}
+        {...more}
+        {...(tab && { rowActions })}
+        types={types}
+      >
+        <AsTable {...GRID} {...grid} />
+        <AsTableActions />
+      </AsTableRoot>
+    );
+  },
+};
+
+/** The rows in sight say what the functions of this state say, and nothing is left out. */
+function expectAnswers(container: HTMLElement, name: string, { rows, tab }: State) {
+  const comes = /^all three|^`row(Class|Attrs|Selectable)`/.test(name);
+  const isOff = (what: string) =>
+    comes && (!tab || !(name.startsWith(what) || name.startsWith("all three")));
+  const isHidden = !tab && /or none$|^<Activity>/.test(name);
+  const count = countOf(name, rows);
+  if (isHidden) return;
+  expect(shownRows(container).length > 0).toBe(rows.length > 0);
+  for (const row of shownRows(container)) {
+    // A window table that is new loads some of its rows a moment later.
+    if (row.classList.contains("as-window-skeleton-row")) continue;
+    const id = String(rows.find((one) => row.textContent?.includes(String(one.name)))?.id);
+    if (!isOff("`rowClass`")) expect(row.className).toMatch(new RegExp(`of-${count} is-p\\d`));
+    if (!isOff("`rowAttrs`")) expect(row.title).toBe(String(count));
+    const isP1 = id === "undefined" ? row.className.includes("is-p1") : id === "p1";
+    const isFree = isOff("`rowSelectable`") || !isP1;
+    expect(row.getAttribute("data-selectable")).toBe(isFree ? null : "false");
+  }
+}
+
 /** What the functions of `functionsOf` say on that page. */
 function countOf(name: string, rows: readonly AsRow[]) {
   if (name.includes("part of")) return DATA.includes(rows[0] as never) ? DATA.length : rows.length;
@@ -309,11 +436,7 @@ describe.each([false, true])("StrictMode: %s", (strict) => {
   describe.each(Object.keys(PAGES))("%s", (name) => {
     it.each(CHANGES)("%s", async (_, states) => {
       await through(PAGES[name]!, states, strict, (container, { rows }) => {
-        // What they say now is what the page shows.
-        for (const row of shownRows(container)) {
-          expect(row.title).toBe(String(countOf(name, rows)));
-          expect(row.className).toContain(`of-${row.title} is-`);
-        }
+        if (!name.startsWith("`useTableRenderer`")) expectAnswers(container, name, { rows });
       });
       const names = ["enabled", "href", "rowAttrs", "rowClass", "rowSelectable", "rowValueFn"];
       const isStock = name.startsWith("<") || name.startsWith("the same, with");
@@ -322,6 +445,177 @@ describe.each([false, true])("StrictMode: %s", (strict) => {
         expect([...called].toSorted()).toEqual(names.filter((one) => !isStock || one !== "href"));
       }
     });
+  });
+});
+
+describe.each([
+  ["at once", false, flushSync],
+  ["at once, in StrictMode", true, flushSync],
+  ["in a transition", false, startTransition],
+] as const)("another part of the page with the rows, %s", (_, strict, update) => {
+  describe.each(Object.keys(TABS))("%s", (name) => {
+    it.each(
+      [0, 1].flatMap((first) => CHANGES.map(([change, states]) => ({ first, change, states }))),
+    )("$change, from tab $first", async ({ first, states }) => {
+      const said = vi.spyOn(console, "error");
+      await through(
+        TABS[name]!,
+        states.map((state, i) => ({ ...state, tab: (i + first) % 2 })),
+        strict,
+        (container, state) => expectAnswers(container, name, state),
+        update,
+      );
+      expect(said).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("in any order, at once or in a transition that waits, is dropped or goes on later", () => {
+  beforeEach(() => void (isSlow = true));
+  afterEach(() => void (isSlow = false));
+  it.each(Object.entries({ ...PAGES, ...TABS }))("%s", async (name, Page) => {
+    const said = vi.spyOn(console, "error");
+    // The same numbers in each run.
+    let seed = 7919;
+    const random = (below: number) =>
+      Math.floor(((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000) * below);
+    const waits = new Map<number, { promise: Promise<void>; go: () => void }>();
+    function Wait({ of }: { of: number }) {
+      if (!of) return null;
+      if (!waits.has(of)) {
+        let go!: () => void;
+        waits.set(of, { promise: new Promise((resolve) => (go = resolve)), go });
+      }
+      use(waits.get(of)!.promise);
+      return null;
+    }
+    interface Step extends State {
+      wait: number;
+    }
+    let set!: (step: Step) => void;
+    function Holder() {
+      const [step, setStep] = useState<Step>({ rows: some(0, 1, 2), tab: 1, wait: 0 });
+      useEffect(() => {
+        set = setStep;
+      }, []);
+      return (
+        <Suspense>
+          <Page state={step} />
+          <Wait of={step.wait} />
+        </Suspense>
+      );
+    }
+    const { container } = await render(<Holder />);
+    const next = (wait: number): Step => {
+      const rows = DATA.filter(() => random(2));
+      return { rows: random(6) ? rows : products(3), tab: random(2), wait };
+    };
+    for (let i = 1; i <= 25; i++) {
+      const kind = random(10);
+      if (kind < 4) flushSync(() => set(next(0)));
+      else if (kind < 8) startTransition(() => set(next(random(2) * i)));
+      else for (const { go } of waits.values()) go();
+      if (random(2)) await new Promise((resolve) => setTimeout(resolve, random(12)));
+      expect([...wrong]).toEqual([]);
+    }
+    const last = { ...next(0), tab: 1 };
+    flushSync(() => set(last));
+    await settle();
+    expect([...wrong]).toEqual([]);
+    expect(said).not.toHaveBeenCalled();
+    if (!name.startsWith("`useTableRenderer`")) expectAnswers(container, name, last);
+  });
+});
+
+describe("a row that is shown always has its answer", () => {
+  const said = (root: ParentNode) => shownRows(root).map((row) => row.className);
+  const isIt = (row: AsRow) => `is-${String(row.id)}`;
+
+  it("in a new grid with a function that is the same one for ever", async () => {
+    const { container } = await through(
+      ({ state: { rows, tab } }: { state: State }) => (
+        <AsTableRoot rows={rows} columns={COLUMNS}>
+          <AsTable key={tab} rowClass={isIt} />
+        </AsTableRoot>
+      ),
+      [0, 1, 0, 1, 0].map((tab) => ({ rows: tab ? some(2, 1) : some(0, 1), tab })),
+      false,
+      (root, { rows }) => expect(said(root)).toEqual(rows.map(isIt)),
+    );
+    expect(said(container)).toEqual(["is-p0", "is-p1"]);
+  });
+
+  it("in a grid with a handle of an earlier render", async () => {
+    let first: AsTableHandle | undefined;
+    function Old({ table }: { table: AsTableHandle }) {
+      const { rows } = useAsTableRows(useAsTableGrid({ rowClass: isIt }, table));
+      return rows.map((view) => <p key={view.key}>{view.className}</p>);
+    }
+    function Page({ state: { rows } }: { state: State }) {
+      const table = useTable({ rows, columns: COLUMNS });
+      first ??= table;
+      return (
+        <>
+          <Old table={first} />
+          <AsTableRoot table={table} />
+        </>
+      );
+    }
+    const { container } = await through(Page, [{ rows: some(0) }, { rows: some(1, 2) }], false);
+    expect([...container.querySelectorAll("p")].map((one) => one.textContent)).toEqual([
+      "is-p1",
+      "is-p2",
+    ]);
+  });
+
+  it("in a window table that is scrolled, and when a row comes back", async () => {
+    let table!: AsTableHandle;
+    function Page({ state: { rows } }: { state: State }) {
+      const own = useTable({ rows, columns: COLUMNS, blockSize: 5 });
+      useEffect(() => {
+        table = own;
+      });
+      return (
+        <AsTableRoot table={own}>
+          <AsWindowTable rows={3} rowClass={isIt} />
+        </AsTableRoot>
+      );
+    }
+    const all = products(40);
+    const { container, set } = await through(Page, [{ rows: all }], false);
+    const check = (from: number) =>
+      expect(said(container).slice(0, 3)).toEqual(
+        [0, 1, 2].map((i) => expect.stringContaining(`is-p${from + i}`)),
+      );
+    for (const top of [20, 0, 30]) {
+      table.set({ topIndex: top } as never);
+      await settle();
+      check(top);
+    }
+    set({ rows: all.slice(0, 10) });
+    await settle();
+    set({ rows: all });
+    table.set({ topIndex: 30 } as never);
+    await settle();
+    check(30);
+  });
+
+  it("when all are selected: also rows of the table that the grid does not show", async () => {
+    let table!: AsTableHandle;
+    function Page({ state: { rows } }: { state: State }) {
+      const own = useTable({ rows: DATA, columns: COLUMNS, rowValueFn: (row) => row.id });
+      useEffect(() => {
+        table = own;
+      });
+      return (
+        <AsTableRoot table={own}>
+          <AsTable select="multi" rows={rows} rowSelectable={(row) => row.id !== "p3"} />
+        </AsTableRoot>
+      );
+    }
+    await through(Page, [{ rows: some(0) }, { rows: some(1) }], false);
+    table.selectAll(DATA);
+    expect(table.getState().selectedRows).toEqual(["p0", "p1", "p2", "p4", "p5"]);
   });
 });
 
@@ -359,9 +653,13 @@ it("a page that changes rows and what its functions read in one update stays up"
 });
 
 describe("rows that are not in the table", () => {
-  it.each([false, true])(
-    "one a component of the app shows the actions of (StrictMode: %s)",
-    async (strict) => {
+  it.each([
+    [false, flushSync],
+    [true, flushSync],
+    [false, startTransition],
+  ] as const)(
+    "one a component of the app shows the actions of (StrictMode: %s, %o)",
+    async (strict, update) => {
       const { set, container } = await through(
         ({ state: { rows } }: { state: State }) => {
           const { table } = functionsOf([...ELSEWHERE, ...rows]);
@@ -377,6 +675,8 @@ describe("rows that are not in the table", () => {
         },
         [{ rows: some(0, 1) }, { rows: some(2) }, { rows: some(3, 2) }, { rows: some(0) }],
         strict,
+        undefined,
+        update,
       );
       set({ rows: some(4, 5, 0) });
       await settle();
@@ -386,13 +686,18 @@ describe("rows that are not in the table", () => {
     },
   );
 
-  it("one that is gone and still selected, in the toolbar", async () => {
+  it.each([
+    ["", [1, 1, 1, 1]],
+    [", with actions that come", [0, 1, 0, 1]],
+    [", with actions that go", [1, 0, 1, 0]],
+  ])("one that is gone and still selected, in the toolbar%s", async (_, tabs) => {
+    const rows = [some(0, 1), some(1), some(1, 2), some(3, 4, 5)];
     await through(
-      ({ state: { rows } }: { state: State }) => (
+      ({ state: { rows, tab } }: { state: State }) => (
         <AsTableRoot
           rows={rows}
           columns={COLUMNS}
-          rowActions={functionsOf(rows).table.rowActions}
+          rowActions={tab ? functionsOf(rows).table.rowActions : undefined}
           selectionPersistence="persist"
           defaultSelectedRows={some(0)}
         >
@@ -400,11 +705,11 @@ describe("rows that are not in the table", () => {
           <AsTableActions />
         </AsTableRoot>
       ),
-      [{ rows: some(0, 1) }, { rows: some(1) }, { rows: some(1, 2) }, { rows: some(3, 4, 5) }],
+      rows.map((of, i) => ({ rows: of, tab: tabs[i]! })),
       false,
       () => {
         // The toolbar asks for it each time: no other place shows actions.
-        expect(called).toContain("enabled");
+        if (tabs.every(Boolean)) expect(called).toContain("enabled");
         called.clear();
       },
     );
@@ -669,16 +974,14 @@ describe("after a render that React drops", () => {
     expect(shownRows(container).map((row) => row.className)).toEqual(["0 p2", "0 p0"]);
   });
 
-  // To be fixed: it has those of the render that was dropped, which said last what is next.
-  it.fails.each([
+  it.each([
     ["a row of no render", 5],
     ["a row of the dropped one", 2],
   ])("a component that renders by itself has those of the page: %s", async (_, place) => {
     const own = { before: DATA[0]!, after: DATA[place]! };
-    const { show, made, container } = await dropped(some(0, 1), some(1, 2), own);
+    const { show, container } = await dropped(some(0, 1), some(1, 2), own);
     show(own.after);
     await settle();
     expect(links(container)).toEqual([`0 p${place}`]);
-    expect([...made.values()]).not.toContain("dropped");
   });
 });

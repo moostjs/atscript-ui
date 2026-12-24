@@ -27,7 +27,7 @@ import { useCore, useCoreState, useMaybeTableContext } from "./context";
 import { asCoreEvent, forReact } from "../events";
 import { setModels, useView } from "./plain";
 import { followRow, gridFunctionsOf, useRowFunctions } from "./row-functions";
-import { coreOf, rowsOf } from "./table-handle";
+import { coreOf } from "./table-handle";
 import type {
   AsRow,
   AsTableActionsHandle,
@@ -246,7 +246,7 @@ export function useTableRenderer(given: UseTableRendererOptions, table?: Table):
   const options = useGridOptions(given);
   const { state, own } = useCore("useTableRenderer", table);
   const functions = useRowFunctions(gridFunctionsOf(options));
-  useRowsOfGrid(functions, options, own, table && rowsOf(table));
+  useRowsOfGrid(functions, options, own, table);
   const renderer = useUnit(
     (live) =>
       createTableRenderer(state, {

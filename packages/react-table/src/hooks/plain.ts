@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { keep, sameParts } from "@atscript/react-form/internal";
+import { keep, sameParts, saysSame } from "@atscript/react-form/internal";
 import { useTracked } from "@atscript/react-form/reactivity";
 import {
   computed,
   isRef,
   plainOf,
   shallowReactive,
+  toRaw,
   type ComputedRef,
   type Ref,
 } from "@atscript/ui-core/reactivity";
@@ -144,6 +145,10 @@ function createAsked(read: Fn) {
       // Asked again it is read again, and only what it read then makes it read once more.
       const now = computed(() => answerOf(read, of));
       const said = now.value;
+      // `{ ...action }` is another object at each render: the last one stands for those before.
+      if (!answers.has(of)) {
+        for (const one of toRaw(answers).keys()) if (saysSame(one, of)) answers.delete(one);
+      }
       answers.set(of, { said, now });
       if ("error" in said) throw said.error;
       return said.value;

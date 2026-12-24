@@ -71,19 +71,20 @@ import {
   useRenderedRows,
   useRowsAround,
   type OwnRows,
-  type RenderedRows,
   type RowsOfRender,
 } from "./own-rows";
 import {
   followRow,
   gridFunctionsOf,
+  useHeldRows,
+  useKnowsAll,
   useRowFunctions,
   useRowsWith,
   type GridRowFunctions,
   type RowFunctions,
 } from "./row-functions";
 import { createRowKeys } from "./row-key";
-import { rowsOf, type AsTableCore } from "./table-handle";
+import { coreOf, rowsOf, type AsTableCore } from "./table-handle";
 import type { AsRow, AsTableHandle } from "./table-types";
 import { together } from "./use-table";
 
@@ -248,8 +249,8 @@ export function useGridOf<G extends AsGrid>(
   const rendered = useRenderedRows(given && core.givenRows, given);
   const own = rendered ? core.givenRows : core.own;
   const rows = rendered ?? (table && rowsOf(table));
-  useRowsWith(core.functions, rendered?.rows);
-  useRowsOfGrid(functions, options, own, rows);
+  useHeldRows(core.functions, rendered?.rows, !!core.own);
+  useRowsOfGrid(functions, options, core.own, table, rendered?.rows);
   return useMemo(
     () => ({
       ...grid,
@@ -267,18 +268,33 @@ export function useGridOf<G extends AsGrid>(
 
 type GridFunctions = RowFunctions<GridRowFunctions | undefined>;
 
-/** The rows the functions of `options` come with: `rows`, or those of the table around. */
+/**
+ * The rows the functions of `options` come with: those of the table (`own`: rows of the app), and
+ * `rows` the grid shows in their place.
+ */
 export function useRowsOfGrid(
   functions: GridFunctions,
   options: GridRowFunctions,
   own: OwnRows | undefined,
-  rows: RenderedRows | undefined,
+  table: AsTableHandle | undefined,
+  rows?: readonly AsRow[],
 ): void {
   const given = gridFunctionsOf(options);
-  // Without functions the component need not render for new rows.
-  const around = given && !rows ? use(RowsContext) : null;
-  const shown = rows ?? (around?.own === own ? around?.rendered : undefined);
-  useRowsWith(functions, given && shown?.rows, given);
+  // Without functions the component need not render for new rows. In the render that takes them away
+  // the last ones are there still.
+  const isAsked = !!given || !!functions.shown();
+  const around = isAsked && own ? use(RowsContext) : null;
+  const ofRoot = around?.own === own ? around?.rendered : undefined;
+  const ofHandle = table && coreOf(table).own === own ? rowsOf(table) : undefined;
+  const rendered = ofRoot ?? ofHandle;
+  const take = () => given;
+  useRowsWith(functions, isAsked ? rows : undefined, take);
+  useRowsWith(functions, isAsked ? rendered?.rows : undefined, take);
+  useKnowsAll(functions, () => {
+    if (!own || !rendered) return false;
+    // A handle may be one of an earlier render, and the table has gone on without it.
+    return !!ofRoot || own.shown().version <= rendered.version;
+  });
 }
 
 export const gridOf = (grid: Pick<AsGrid, typeof GRID>): GridCore => grid[GRID];
