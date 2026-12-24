@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-atscript-ui is a monorepo for generating automated forms and smart tables driven by atscript type metadata. Framework-agnostic logic lives in `ui` and `ui-table`; Vue 3 implementations live in `vue-form` and `vue-table`.
+atscript-ui is a monorepo for generating automated forms and smart tables driven by atscript type metadata. Framework-agnostic logic lives in `ui` and `ui-table`, the state and behaviour both frameworks share in `ui-core`. On top of it are the Vue 3 packages `vue-form`, `vue-table`, `vue-wf`, `vue-aooth` and the React 19 packages `react-form`, `react-table`, `react-wf`, `react-aooth`, which cover the same features and are released together.
 
 ## Commands
 
@@ -12,6 +12,7 @@ atscript-ui is a monorepo for generating automated forms and smart tables driven
 # Development
 pnpm dev                    # Alias for demo:dev (run vue-demo on :3200)
 pnpm demo:dev               # Run vue-demo dev server on :3200 (full app, server + client)
+pnpm --filter @atscript/react-demo run dev  # Run react-demo on :3201 (same server code and pages as vue-demo)
 pnpm docs:dev               # Run docs dev server (VitePress)
 
 # Testing
@@ -19,6 +20,7 @@ pnpm test                   # Run all unit tests across workspace (vitest via vi
 pnpm --filter @atscript/vue-form run test   # Run tests for a single package
 vp test src/__tests__/use-form.spec.ts      # Run a single test file (from package dir)
 pnpm test:e2e               # Run Playwright e2e suites (tests/e2e/)
+E2E_APP=react pnpm test:e2e # The same suites against react-demo, plus tests/e2e/react-only (never at the same time as the Vue run: shared SQLite files)
 pnpm test:e2e:install       # Install the chromium browser used by e2e
 
 # Building
@@ -47,17 +49,24 @@ pnpm release:major          # Major bump
 @atscript/ui                ← framework-agnostic core: FormDef, TableDef, annotation keys, field resolver, validators
   ├─ @atscript/ui-fns       ← opt-in plugin: ui.fn.* dynamic computed props (uses new Function)
   ├─ @atscript/ui-table     ← framework-agnostic: filter model, filter→Uniquery conversion, presets
-  ├─ @atscript/ui-styles    ← shared UnoCSS shortcuts + presets + icon loader (consumed by every vue-* pkg)
+  ├─ @atscript/ui-styles    ← shared UnoCSS shortcuts + presets + icon loader (the classes of every vue-* and react-* pkg)
+  ├─ @atscript/ui-core      ← state + behaviour shared by the vue-* and react-* pkgs, on Vue's reactivity; not for apps
   ├─ @atscript/vue-form     ← Vue 3 form components + composables
   ├─ @atscript/vue-table    ← Vue 3 table components + composables (depends on ui-table)
   ├─ @atscript/vue-wf       ← Vue 3 workflow form: HTTP round-trip loop driven by atscript metadata
+  ├─ @atscript/vue-aooth    ← Vue 3 form components for sign-in and accounts (Aooth)
+  ├─ @atscript/react-form   ← React 19 form components + hooks
+  ├─ @atscript/react-table  ← React 19 table components + hooks (depends on ui-table)
+  ├─ @atscript/react-wf     ← React 19 workflow form
+  ├─ @atscript/react-aooth  ← React 19 form components for sign-in and accounts (Aooth)
   ├─ @atscript/moost-wf     ← Moost server-side workflow integration (decorators, interceptors, serialization)
   └─ @atscript/moost-ui-presets ← Moost controller + atscript schema for table-preset persistence
 ```
 
-One private dev app lives in the workspace:
+Two private dev apps live in the workspace:
 
 - `@atscript/vue-demo` — full server+client app on **:3200** with feature pages (forms-demo, table-demo, workflows). This is the consumer app the user typically opens to verify behaviour. Run with `pnpm demo:dev`.
+- `@atscript/react-demo` — the same app with the React packages, on **:3201**. It uses the server code of vue-demo.
 
 **Important:** dev apps import library packages from their built `dist/` files (via `package.json` `main`/`exports`), not from source. After changing code in any library package, rebuild that package AND restart the consumer dev server — HMR alone won't pick up `dist/` changes or cached UnoCSS presets:
 
@@ -69,6 +78,7 @@ pnpm build                                  # rebuild all packages
 ### Key design principles
 
 - **ui and ui-table have zero framework dependencies** — pure TypeScript. Before adding a utility to a Vue package, check if it belongs in ui/ui-table so React can reuse it.
+- **State and behaviour live in `ui-core`** — reactive logic both frameworks need goes there, not into a `vue-*` or `react-*` package; those only bind it to components, composables and hooks. `ui-core` takes everything it uses from Vue through `src/reactivity.ts` (lint checks it). A change of behaviour is made for Vue and React together, with specs in both.
 - **Annotation-driven** — all UI configuration flows from `@ui.*`, `@meta.*`, and `@expect.*` atscript annotations. ui reads static values; ui-fns adds dynamic `@ui.fn.*` support via a pluggable `FieldResolver`.
 - **Types map pattern** — both vue-form and vue-table accept a `components`/`types` map that maps field/cell types to Vue components. Default unstyled HTML implementations are provided; users override with their design system (e.g., vunor).
 - **Single-context provide/inject** — each renderless (or rendered) component provides its context as a single object under one provide key. Child composables inject the full context and destructure only what they need. Never use multiple provide keys for the same component's state.
@@ -191,6 +201,14 @@ swap via a prop map? → Tier 2 (`defaults/`). Otherwise → Tier 3
 (`internal/`).
 
 Background: see STYLES.md Decision 17.
+
+### Component organization (react-\* packages)
+
+The same three tiers and the same `as-*` class names, with `src/components/**/*.tsx`: primary components in the root, swap targets in `defaults/`, the rest in `internal/`. `scripts/gen-exports.mjs` makes the subpath exports from the root and `defaults/`, for Vue and React alike. There is no auto-resolver: apps import the components. Differences:
+
+- Hooks live in `src/hooks/` (`useAs*`, `useTable*`, `useWf*`), in place of composables.
+- React conventions in the API: `onSubmit`, `formData`, `render*` props in place of slots.
+- React 19 only; `vue` comes along as a dependency for the reactivity of `ui-core`, and no React component imports it.
 
 ### Commit style
 
