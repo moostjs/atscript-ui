@@ -26,6 +26,16 @@ describe("computeDefaultColumnWidth", () => {
     expect(computeDefaultColumnWidth(mockColumn("a", { type: "number" }))).toBe("96px");
   });
 
+  // WHY: `€1,84…` in the 96px of a plain number.
+  it("fits an amount of seven digits with its currency", () => {
+    const fits = (column: Parameters<typeof mockColumn>[1]) =>
+      computeDefaultColumnWidth(mockColumn("a", { type: "number", ...column }));
+    expect(fits({ currencyCode: "EUR" })).toBe("160px");
+    expect(fits({ currencyRefField: "currency" })).toBe("160px");
+    expect(fits({ currencyCode: "EUR", width: "6em" })).toBe("6em");
+    expect(fits({ currencyCode: "EUR", label: "Outstanding amount" })).toBe("192px");
+  });
+
   it("uses generous defaults for ref / array / object", () => {
     expect(computeDefaultColumnWidth(mockColumn("a", { type: "ref" }))).toBe("200px");
     expect(computeDefaultColumnWidth(mockColumn("a", { type: "array" }))).toBe("240px");

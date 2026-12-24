@@ -58,7 +58,7 @@ sku: string
 username: string
 ```
 
-Without `@ui.table.width`, a column's default width follows its type (`@expect.maxLength` for text, the longest option label for booleans and enums) and is never narrower than its header label needs, up to 320px. A column relabelled through `columns` of `<AsTable>` measures the label it is shown with, and a `width` set there is its default.
+Without `@ui.table.width`, a column's default width follows its type (`@expect.maxLength` for text, the longest option label for booleans and enums, an amount of seven digits for a number with a currency) and is never narrower than its header label needs, up to 320px. A column relabelled through `columns` of `<AsTable>` measures the label it is shown with, and a `width` set there is its default.
 
 ### Filling a wide table
 

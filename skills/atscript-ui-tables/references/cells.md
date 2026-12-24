@@ -279,7 +279,7 @@ Static annotations (resolved once per column, cached):
 | `@ui.table.width "8em"`          | Default column width (rendered if not user-resized).                                                                                                                       |
 | `@ui.table.fill`                 | Column takes the spare width of a wide table (no filler column); its width is its minimum, the table scrolls sideways rather than squeeze columns. First visible one wins. |
 
-Without `@ui.table.width`, `computeDefaultColumnWidth` derives the default from the type (`@expect.maxLength` for text, the longest option label for booleans and enums), widened to fit the header label (label length × 8px + 48px), clamped to 64–320px. A renderer's `columns` override (`<AsTable :columns>`, `useTableRenderer({ columns })`) counts: its `label` is the one measured and its `width` is the default; a resized width stays.
+Without `@ui.table.width`, `computeDefaultColumnWidth` derives the default from the type (`@expect.maxLength` for text, the longest option label for booleans and enums, 160px for a number with a currency), widened to fit the header label (label length × 8px + 48px), clamped to 64–320px. A renderer's `columns` override (`<AsTable :columns>`, `useTableRenderer({ columns })`) counts: its `label` is the one measured and its `width` is the default; a resized width stays.
 
 Dynamic variants (per-cell, require `@atscript/ui-fns`):
 

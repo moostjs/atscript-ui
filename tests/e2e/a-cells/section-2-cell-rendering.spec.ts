@@ -165,6 +165,30 @@ test.describe("Section 2 — Cell rendering by type", () => {
     expect(chipCount).toBeGreaterThan(0);
   });
 
+  test("2.2b: an amount of seven digits fits a column without a width of its own", async ({
+    page,
+  }) => {
+    for (const [name, path] of [
+      ["products", "price"],
+      ["orders", "total"],
+    ] as const) {
+      await page.route(`**/api/db/tables/${name}/pages**`, async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        for (const row of body.data) row[path] = "1234567.89";
+        await route.fulfill({ response, json: body });
+      });
+      await gotoTable(page, name);
+      const table = page.locator("table.as-table").first();
+      const cell = await cellLocatorByPath(table, table.locator("tbody tr").first(), path);
+      await expect(cell).toContainText("1,234,567.89");
+      const cut = await cell.evaluate((td) =>
+        [td, ...td.querySelectorAll("*")].some((el) => el.scrollWidth > el.clientWidth),
+      );
+      expect(cut).toBe(false);
+    }
+  });
+
   test("2.3: Tags chips — horizontal overflow, hidden scrollbar", async ({ page }) => {
     await gotoTable(page, "products");
     const table = page.locator("table.as-table").first();

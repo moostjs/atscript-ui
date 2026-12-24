@@ -16,6 +16,12 @@ export const MAX_DEFAULT_COLUMN_WIDTH_PX = 320;
 const CHAR_PX = 8;
 
 /**
+ * An amount of seven digits: 16 characters in the longest usual form (`CHF 1,234,567.00`), and
+ * the cell's padding. The same for every currency, as the row or the locale decides its text.
+ */
+const AMOUNT_PX = 16 * CHAR_PX + 32;
+
+/**
  * What a header cell takes beyond its label: the `<th>` padding (`px-$m`,
  * 1em per side), the gap before the indicators (`$xs`, 0.382em) and one
  * 1em indicator (the column-menu chevron or the sort arrow) — 3.4em, 44px
@@ -48,7 +54,7 @@ function rawDefaultPx(col: ColumnDef): number {
       // truncation; `capDefault` supplies the 64px floor
       return longestLabel(col) * CHAR_PX + 32;
     case "number":
-      return 96;
+      return col.currencyCode || col.currencyRefField ? AMOUNT_PX : 96;
     case "ref":
       return 200;
     case "array":
