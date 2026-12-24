@@ -203,6 +203,34 @@ for (const FIELD of FIELDS) {
   });
 }
 
+test("52.3 from one half of a decimal into the other", async ({ page }) => {
+  const { field } = await openField(page, FIELDS[2]!);
+  const halves = [
+    { input: field.locator(".as-decimal-integer"), value: "64" },
+    { input: field.locator(".as-decimal-decimal"), value: "75" },
+  ];
+  for (const [from, to, key] of [
+    [halves[0]!, halves[1]!, "Tab"],
+    [halves[1]!, halves[0]!, "Shift+Tab"],
+  ] as const) {
+    for (const enter of [
+      async () => {
+        await page.keyboard.press(key);
+        await expect(to.input).toBeFocused();
+      },
+      // the click itself brings the focus
+      async () => {},
+    ]) {
+      for (const half of halves) await half.input.fill(half.value);
+      await from.input.focus();
+      await enter();
+      await clickAt(page, to.input, "middle");
+      await page.keyboard.type("9");
+      await expect(to.input).toHaveValue("9");
+    }
+  }
+});
+
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 

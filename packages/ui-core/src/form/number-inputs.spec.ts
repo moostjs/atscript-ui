@@ -105,9 +105,9 @@ describe("createDualInput", () => {
   });
 });
 
-describe("the focus of an amount shown with its grouping", () => {
-  // WHY: the render without the grouping dropped the selection, so a typed digit went behind it.
-  it("leaves the text without it selected", async () => {
+describe("the focus of an amount", () => {
+  /** Both halves on the page, wired as a renderer does it. */
+  function setup() {
     const value = ref<string | number | null>("1234.50");
     const decimal = createDecimal({
       modelValue: () => value.value,
@@ -123,14 +123,67 @@ describe("the focus of an amount shown with its grouping", () => {
       setFromParts: decimal.setFromParts,
       setFromInput: decimal.setFromInput,
     });
-    const el = inputElement();
-    dual.integerInput.value = el;
-    controlled(el, () => dual.integerDisplay.value);
-    expect(el.value).toBe("1,234");
-    el.addEventListener("focus", dual.onIntegerFocus);
-    el.focus();
+    const [integer, decimals] = [inputElement(), inputElement()];
+    dual.integerInput.value = integer;
+    dual.decimalInput.value = decimals;
+    controlled(integer, () => dual.integerDisplay.value);
+    controlled(decimals, () => dual.decimalDisplay.value);
+    integer.addEventListener("focus", dual.onIntegerFocus);
+    integer.addEventListener("keydown", dual.onIntegerKeydown);
+    decimals.addEventListener("focus", dual.onDecimalFocus);
+    decimals.addEventListener("keydown", dual.onDecimalKeydown);
+    for (const el of [integer, decimals]) el.addEventListener("blur", dual.onBlurAll);
+    const press = async (el: HTMLInputElement, key: string) => {
+      el.dispatchEvent(new KeyboardEvent("keydown", { key, cancelable: true }));
+      await nextTick();
+      await nextTick();
+    };
+    const state = (el: HTMLInputElement) => [el.value, el.selectionStart, el.selectionEnd];
+    return { integer, decimals, press, state };
+  }
+
+  // WHY: the render without the grouping dropped the selection, so a typed digit went behind it.
+  it("leaves the text without the grouping selected", async () => {
+    const { integer, state } = setup();
+    expect(integer.value).toBe("1,234");
+    integer.focus();
     await nextTick();
-    expect([el.value, el.selectionStart, el.selectionEnd]).toEqual(["1234", 0, 4]);
+    expect(state(integer)).toEqual(["1234", 0, 4]);
+  });
+
+  // WHY: a focus from the other half was taken for the one of the arrow keys, which places the caret.
+  it("selects a half that Tab or a click brings the focus to from the other one", async () => {
+    const { integer, decimals } = setup();
+    for (const [from, to] of [
+      [integer, decimals],
+      [decimals, integer],
+    ] as const) {
+      from.focus();
+      to.focus();
+      await nextTick();
+      const click = new MouseEvent("mouseup", { cancelable: true });
+      to.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(true);
+    }
+  });
+
+  it("the arrow keys and Backspace place the caret in the other half", async () => {
+    const { integer, decimals, press, state } = setup();
+    integer.focus();
+    integer.setSelectionRange(4, 4);
+    await press(integer, "ArrowRight");
+    expect(document.activeElement).toBe(decimals);
+    expect(state(decimals)).toEqual(["50", 0, 0]);
+    for (const key of ["ArrowLeft", "Backspace"]) {
+      decimals.focus();
+      decimals.setSelectionRange(0, 0);
+      await press(decimals, key);
+      expect(document.activeElement).toBe(integer);
+      expect(state(integer)).toEqual(["1234", 4, 4]);
+      const click = new MouseEvent("mouseup", { cancelable: true });
+      integer.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(false);
+    }
   });
 });
 

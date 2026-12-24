@@ -147,15 +147,19 @@ export function createDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetu
     return d;
   });
 
+  // While the keyboard bridge (an arrow key, a typed separator, Backspace) moves the focus to the
+  // other half: it places the caret itself. Any other focus selects, also Tab or a click from there.
+  let bridging = false;
+  function bridgeTo(el: HTMLInputElement): void {
+    bridging = true;
+    el.focus();
+    bridging = false;
+  }
+
   function onIntegerFocus(e?: FocusEvent): void {
     focusActive.value = true;
     decimalEdit.value = null;
-    // Skip select-all when focus came via the keyboard bridge from the
-    // sibling decimal half: `focusInteger(true)` intentionally lands the
-    // caret at end-of-value mid-typing, and select-all would override
-    // that. Genuine focus (click, Tab from another field) selects.
-    const bridged = !!e?.relatedTarget && e.relatedTarget === decimalInput.value;
-    if (bridged || !e?.target) return;
+    if (bridging || !e?.target) return;
     // Now, not at the next render: a new text would drop the selection.
     writeText(e.target as HTMLInputElement, integerDisplay.value);
     selectAll(e.target);
@@ -172,9 +176,9 @@ export function createDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetu
     } else {
       decimalEdit.value = d;
     }
-    // See `onIntegerFocus` — bridge focus from integer leaves the caret
-    // at decimal position 0; select-all would override that.
-    if (e?.relatedTarget !== integerInput.value) selectAll(e?.target);
+    if (bridging || !e?.target) return;
+    writeText(e.target as HTMLInputElement, decimalDisplay.value);
+    selectAll(e.target);
   }
 
   function onBlurAll(e: FocusEvent): void {
@@ -221,7 +225,7 @@ export function createDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetu
     await nextTick();
     const el = decimalInput.value;
     if (!el) return;
-    el.focus();
+    bridgeTo(el);
     if (typeof at === "number") {
       const pos = Math.max(0, Math.min(at, el.value.length));
       try {
@@ -242,7 +246,7 @@ export function createDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetu
     await nextTick();
     const el = integerInput.value;
     if (!el) return;
-    el.focus();
+    bridgeTo(el);
     if (atEnd) {
       const pos = el.value.length;
       try {
