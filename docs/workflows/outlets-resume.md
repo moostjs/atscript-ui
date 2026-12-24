@@ -91,7 +91,8 @@ on resume.
 
 `@StepTTL(ms)` from `@moostjs/event-wf` sets a per-step expiry: the
 row gets `expiresAt = now + ms`. After that window, the resume
-request returns an error.
+request returns an error. On an email step this is the lifetime of the
+link: the forms the recipient opens under it keep the same expiry.
 
 ## Registering outlets on the controller
 
@@ -391,8 +392,10 @@ function keepToken(token: string | undefined) {
 ## How resume works on the wire
 
 A resuming `start()` posts the workflow id and the token. With a token
-present, the engine resumes it and ignores `wfid`. Later requests
-(submit, action) carry only the token.
+present, the engine resumes it and ignores `wfid`. A token that comes
+only from the cookie is resumed when its run belongs to the workflow
+`wfid` names; otherwise that workflow starts. Later requests (submit,
+action) carry only the token.
 
 ```http
 POST /wf
