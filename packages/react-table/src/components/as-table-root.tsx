@@ -1,8 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Start } from "@atscript/react-form/internal";
-import { useLive } from "@atscript/react-form/reactivity";
-import { computed } from "@atscript/ui-core/reactivity";
-import { TableContext, type TableContextValue } from "../hooks/context";
+import { MapsContext, TableContext, type TableContextValue } from "../hooks/context";
 import { RowsContext } from "../hooks/own-rows";
 import { coreOf, rowsOf, type AsTableCore } from "../hooks/table-handle";
 import type { AsTableHandle, AsTableState } from "../hooks/table-types";
@@ -53,11 +51,11 @@ function RootOfOptions(props: RootProps & UseTableOptions) {
 function Root(props: RootProps & { table: AsTableHandle }) {
   const { table, children, controls, types, components, formTypes, formComponents } = props;
   const { state, unit, own } = coreOf(table);
-  const live = useLive<AsTableMaps>({ controls, types, components, formTypes, formComponents });
-  const [context] = useState((): TableContextValue => ({
-    table: coreOf(table).handle,
-    maps: computed(() => ({ ...live })),
-  }));
+  const maps = useMemo(
+    (): AsTableMaps => ({ controls, types, components, formTypes, formComponents }),
+    [controls, types, components, formTypes, formComponents],
+  );
+  const [context] = useState((): TableContextValue => ({ table: coreOf(table).handle }));
   // The cells of the app read dates in the table's time zone too.
   const { locale } = useCellLocaleRefs();
   const [cellLocale] = useState(() => ({ locale, timezone: state.timeZone }));
@@ -66,11 +64,13 @@ function Root(props: RootProps & { table: AsTableHandle }) {
   return (
     <TableContext value={context}>
       <RowsContext value={rows}>
-        <CellLocaleScope locale={cellLocale}>
-          <Start unit={unit} />
-          {typeof children === "function" ? <WithState render={children} /> : children}
-          <TableDialogs onFailed={(dialog, error) => closeFailed(coreOf(table), dialog, error)} />
-        </CellLocaleScope>
+        <MapsContext value={maps}>
+          <CellLocaleScope locale={cellLocale}>
+            <Start unit={unit} />
+            {typeof children === "function" ? <WithState render={children} /> : children}
+            <TableDialogs onFailed={(dialog, error) => closeFailed(coreOf(table), dialog, error)} />
+          </CellLocaleScope>
+        </MapsContext>
       </RowsContext>
     </TableContext>
   );

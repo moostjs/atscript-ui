@@ -893,7 +893,7 @@ A submit with `tenant` empty is refused, and the banner reads
 A banner of your own reads the list as `hiddenErrors` — `{ path, label,
 message }[]` (`TAsHiddenError`) — from the slot props (the `form.error` slot
 renders while `formError` or `hiddenErrors` has something; `message` is
-`undefined` when only hidden fields err) or from
+`undefined` when there are only errors no field shows) or from
 [`useAsForm`](/api/vue-form#useasform-options):
 
 ```vue

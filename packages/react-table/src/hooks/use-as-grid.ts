@@ -1,4 +1,5 @@
 import {
+  use,
   useMemo,
   useState,
   type ComponentPropsWithoutRef,
@@ -65,12 +66,22 @@ import { createKeepRows, createKeepSame } from "./keep-same";
 import { asCoreEvent, isInside, onlyInside } from "../events";
 import {
   createShownRows,
+  RowsContext,
   useAhead,
   useRenderedRows,
   useRowsAround,
-  type RowsOfRender,
   type OwnRows,
+  type RenderedRows,
+  type RowsOfRender,
 } from "./own-rows";
+import {
+  followRow,
+  gridFunctionsOf,
+  useRowFunctions,
+  useRowsWith,
+  type GridRowFunctions,
+  type RowFunctions,
+} from "./row-functions";
 import { createRowKeys } from "./row-key";
 import { rowsOf, type AsTableCore } from "./table-handle";
 import type { AsRow, AsTableHandle } from "./table-types";
@@ -229,6 +240,7 @@ export function useGridOf<G extends AsGrid>(
   grid: G,
   table: AsTableHandle | undefined,
   options: UseAsTableGridOptions,
+  functions: GridFunctions,
 ): G {
   const given = options.rows;
   const select = selectOf(options);
@@ -236,6 +248,8 @@ export function useGridOf<G extends AsGrid>(
   const rendered = useRenderedRows(given && core.givenRows, given);
   const own = rendered ? core.givenRows : core.own;
   const rows = rendered ?? (table && rowsOf(table));
+  useRowsWith(core.functions, rendered?.rows);
+  useRowsOfGrid(functions, options, own, rows);
   return useMemo(
     () => ({
       ...grid,
@@ -251,6 +265,22 @@ export function useGridOf<G extends AsGrid>(
   );
 }
 
+type GridFunctions = RowFunctions<GridRowFunctions | undefined>;
+
+/** The rows the functions of `options` come with: `rows`, or those of the table around. */
+export function useRowsOfGrid(
+  functions: GridFunctions,
+  options: GridRowFunctions,
+  own: OwnRows | undefined,
+  rows: RenderedRows | undefined,
+): void {
+  const given = gridFunctionsOf(options);
+  // Without functions the component need not render for new rows.
+  const around = given && !rows ? use(RowsContext) : null;
+  const shown = rows ?? (around?.own === own ? around?.rendered : undefined);
+  useRowsWith(functions, given && shown?.rows, given);
+}
+
 export const gridOf = (grid: Pick<AsGrid, typeof GRID>): GridCore => grid[GRID];
 
 export interface GridCore extends Unit {
@@ -263,6 +293,8 @@ export interface GridCore extends Unit {
   /** What it shows of the rows of a render. */
   viewsOf: (rows: LocalRows) => AsRowView[];
   own: OwnRows | undefined;
+  /** Those of the table. */
+  functions: AsTableCore["functions"];
   /** The `rows` of its options. */
   givenRows?: OwnRows | undefined;
   /** Heights of the rows left out above and below, in px. */
@@ -311,8 +343,9 @@ const rowAt = (view: AsRowView) => ({ row: view.row!, index: view.index });
 
 /** The grid around the rows `makeRows` gives. */
 export function createGrid(
-  { state, own }: AsTableCore,
+  { state, own, functions: ofTable }: AsTableCore,
   options: AsGridOptions,
+  functions: GridFunctions,
   window: boolean,
   makeRows: (columns: ComputedRef<ColumnDef[]>, container: Ref<HTMLElement | null>) => GridRows,
 ): AsGrid & Unit {
@@ -321,7 +354,7 @@ export function createGrid(
     select: () => selectOf(options),
     rowActionsColumn: () => options.rowActionsColumn,
     rowDelete: () => options.rowDelete,
-    rowSelectable: () => options.rowSelectable,
+    rowSelectable: () => followRow(functions, options, "rowSelectable"),
     columns: () => options.columns,
     window,
   });
@@ -405,6 +438,7 @@ export function createGrid(
     rows: rows.rows,
     viewsOf: rows.viewsOf,
     own,
+    functions: ofTable,
     givenRows: rows.givenRows,
     spacers: rows.spacers ?? computed(() => NO_SPACERS),
     activeRowId: rows.activeRowId,
@@ -530,12 +564,19 @@ export function createGrid(
   };
 }
 
+/** `rowClass` and `rowAttrs` for the core. */
+export const rowHooksOf = (functions: GridFunctions, options: GridRowFunctions) => ({
+  rowClass: followRow(functions, options, "rowClass"),
+  rowAttrs: followRow(functions, options, "rowAttrs") as never,
+});
+
 const placesOf = (page: AsRow[]) => page.map((_, index) => index);
 
 /** The rows of the page, those in view of a long one. */
 function createPageRows(
   state: ReactiveTableState,
   options: UseAsTableGridOptions,
+  functions: GridFunctions,
   columns: ComputedRef<ColumnDef[]>,
   container: Ref<HTMLElement | null>,
 ): GridRows {
@@ -564,7 +605,7 @@ function createPageRows(
   const keep = createKeepRows();
   const keysOf = createRowKeys(state);
   function viewsOf(page: AsRow[], shown: number[]): AsRowView[] {
-    const hooks = { rowClass: options.rowClass, rowAttrs: options.rowAttrs as never };
+    const hooks = rowHooksOf(functions, options);
     const asks = hasRowHooks(state, hooks);
     const active = state.activeIndex.value;
     const keys = keysOf(shown.map((index) => ({ row: page[index], place: index })));
@@ -643,15 +684,16 @@ function createPageRows(
 export function useAsTableGrid(given: UseAsTableGridOptions = {}, table?: AsTableHandle): AsGrid {
   const options = useGridOptions(given);
   const core = useCore("useAsTableGrid", table);
+  const functions = useRowFunctions(gridFunctionsOf(options));
   const grid = useUnit(
     (live) =>
-      createGrid(core, live, false, (columns, container) =>
-        createPageRows(core.state, live, columns, container),
+      createGrid(core, live, functions, false, (columns, container) =>
+        createPageRows(core.state, live, functions, columns, container),
       ),
     options,
     [core],
   );
-  return useGridOf(grid, table, options);
+  return useGridOf(grid, table, options, functions);
 }
 
 /** The options, with those that say the same as in the last render as they were. */

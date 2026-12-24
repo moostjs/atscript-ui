@@ -634,7 +634,7 @@ The open sections of the form around the component, or of a store of the page: [
 
 ## Inputs
 
-### `useAsTextInput(value, onText)`
+### `useAsTextInput(value, onText, options?)` {#useastextinput}
 
 ```typescript
 function useAsTextInput(
@@ -644,9 +644,9 @@ function useAsTextInput(
 ): UseAsTextInputReturn; // { inputProps: AsTextInputProps }
 ```
 
-`<input {...useAsTextInput(value, onChange).inputProps} />`. While an input method composes a word, the text stays in the input.
+`<input {...useAsTextInput(value, onChange, props).inputProps} />`, with the `props` of the field. While an input method composes a word, the text stays in the input.
 
-React writes the `value` of an input into the HTML of the page as well. Give the props of the field as `options`, and a password
+React writes the `value` of an input into the HTML of the page as well. With the props of the field as `options`, a password
 (`type` is `password`) or a one-time code (`autocomplete` has `one-time-code`, `current-password` or `new-password`)
 stays out of it: `inputProps` then has no `value`, and its `ref` writes the text. `<AsInput>` does so. For a `ref` of your own, call both.
 

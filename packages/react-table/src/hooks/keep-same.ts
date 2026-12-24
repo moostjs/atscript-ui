@@ -1,6 +1,7 @@
 import { keep, remember, saysSame } from "@atscript/react-form/internal";
 import { computed, shallowRef, type ComputedRef, type Ref } from "@atscript/ui-core/reactivity";
 import { arraysEqual, type LocalRowAction, type RowActionsConfig } from "@atscript/ui-table";
+import type { AsRow } from "./table-types";
 import type { AsRowAttributes, AsRowView } from "./use-as-grid";
 
 interface KeepOptions<T> {
@@ -129,14 +130,16 @@ function callingLast<T extends object>(attributes: T): T {
 }
 
 const FUNCTIONS = ["href", "onInvoke", "enabled"] as const;
+type ExtraOf = (row: AsRow) => LocalRowAction[] | undefined;
 
 /**
  * `rowActions` with functions that call those of the last one: `extra` with new functions, and
- * nothing else new, is the same object. What a function says is followed (`enabled`, `href`).
+ * nothing else new, is the same object. What a function says is followed (`enabled`, `href`), and
+ * asked of the `extra` of the row.
  */
-export function createKeepRowActions(): (
-  next: RowActionsConfig | undefined,
-) => RowActionsConfig | undefined {
+export function createKeepRowActions(
+  extraOf: ExtraOf,
+): (next: RowActionsConfig | undefined) => RowActionsConfig | undefined {
   let last: { said: unknown; kept: RowActionsConfig; extra: Ref<LocalRowAction[]> } | undefined;
   return (next) => {
     if (!next?.extra) {
@@ -149,7 +152,10 @@ export function createKeepRowActions(): (
       return last.kept;
     }
     const extra = shallowRef(next.extra);
-    const kept = { ...next, extra: next.extra.map((action, i) => followed(action, extra, i)) };
+    const kept = {
+      ...next,
+      extra: next.extra.map((action, i) => followed(action, extra, i, extraOf)),
+    };
     last = { said: remember(said), kept, extra };
     return kept;
   };
@@ -160,10 +166,28 @@ const withoutFunctions = (action: LocalRowAction) => ({
   ...Object.fromEntries(FUNCTIONS.map((name) => [name, !!action[name]])),
 });
 
-function followed(action: LocalRowAction, last: Ref<LocalRowAction[]>, i: number): LocalRowAction {
-  const own = FUNCTIONS.filter((name) => action[name]).map((name) => [
-    name,
-    (...args: unknown[]) => (last.value[i]![name] as Fn)(...args),
-  ]);
-  return { ...action, ...Object.fromEntries(own) };
+function followed(
+  action: LocalRowAction,
+  last: Ref<LocalRowAction[]>,
+  i: number,
+  extraOf: ExtraOf,
+): LocalRowAction {
+  const { name, href, onInvoke, enabled } = action;
+  function of(row: AsRow): LocalRowAction | undefined {
+    void last.value; // Read to be followed.
+    const extra = extraOf(row);
+    return extra?.[i]?.name === name ? extra[i] : extra?.find((one) => one.name === name);
+  }
+  return {
+    ...action,
+    ...(href && { href: (row) => of(row)?.href?.(row) as string }),
+    ...(onInvoke && { onInvoke: (row, pk) => last.value[i]!.onInvoke!(row, pk) }),
+    ...(enabled && {
+      enabled(row) {
+        const own = of(row);
+        // The render of the row has no such action.
+        return !!own && (own.enabled?.(row) ?? true);
+      },
+    }),
+  };
 }

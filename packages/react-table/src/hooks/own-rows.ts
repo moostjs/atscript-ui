@@ -73,8 +73,9 @@ export function createOwnRows(table: LocalTable, source: Ref<AsRow[]>): OwnRows 
       if (rendered === shown.value) return;
       writeShown(() => {
         source.value = rendered.rows;
-        shown.value = rendered;
         table.refresh();
+        // At the end: until now a component shows them as those ahead.
+        shown.value = rendered;
       });
     },
     ahead: ({ rows, version }) => (version > shown.value.version ? table.preview(rows) : undefined),

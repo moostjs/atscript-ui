@@ -66,7 +66,8 @@ async function onSave() {
     await table.updateOne({ id: props.id, ...patch });
     form.rebase(sent); // what was typed since `sent` stays an edit
     // versioned type / server-set fields: re-read and fold in
-    form.rebaseOnto({ value: await table.one(props.id) });
+    const fresh = await table.one(props.id);
+    if (fresh) form.rebaseOnto({ value: fresh });
   } finally {
     saving.value = false;
   }
@@ -298,6 +299,7 @@ other changed something inside it). `reapplied` = the surviving local diff = wha
 
 ```ts
 const fresh = await client.one(id);
+if (!fresh) return notify("Somebody has deleted this row");
 const { conflicts } = asForm.value.rebaseOnto({ value: fresh }, { conflict: "ours" });
 if (conflicts.length)
   notify("Some fields changed on the server", "Kept your edits to: " + conflicts.join(", "));

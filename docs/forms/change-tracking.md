@@ -608,7 +608,7 @@ export function EditProduct({ product }: { product: ProductCard }) {
       await products.updateOne({ id: product.id, ...patch });
       form.rebase(sent); // clean again; what was typed during the save stays an edit
       const fresh = await products.one(product.id);
-      form.rebaseOnto(fresh); // what the server set
+      if (fresh) form.rebaseOnto(fresh); // what the server set
     } finally {
       saving.current = false;
     }
@@ -691,7 +691,7 @@ async function save() {
     await table.updateOne({ id: props.id, ...patch });
     form.rebase(sent); // what was sent is the baseline
     const fresh = await table.one(props.id);
-    form.rebaseOnto({ value: fresh }); // the new version, and what the server set
+    if (fresh) form.rebaseOnto({ value: fresh }); // the new version, and what the server set
   } finally {
     saving = false;
   }
@@ -715,7 +715,7 @@ async function save() {
     await products.updateOne({ id: product.id, ...patch });
     form.rebase(sent); // what was sent is the baseline
     const fresh = await products.one(product.id);
-    form.rebaseOnto(fresh); // the new version, and what the server set
+    if (fresh) form.rebaseOnto(fresh); // the new version, and what the server set
   } finally {
     saving.current = false;
   }
@@ -913,6 +913,7 @@ survive — all in a single write, no remount.
 
 ```ts
 const fresh = await table.one(props.id);
+if (!fresh) return notify("Somebody has deleted this row");
 const { conflicts } = asForm.value.rebaseOnto({ value: fresh }, { conflict: "ours" });
 if (conflicts.length) {
   notify("Some fields changed on the server", "Kept your edits to: " + conflicts.join(", "));
@@ -925,6 +926,7 @@ if (conflicts.length) {
 
 ```ts fragment
 const fresh = await table.one(id);
+if (!fresh) return notify("Somebody has deleted this row");
 const { conflicts } = form.rebaseOnto(fresh, { conflict: "ours" });
 if (conflicts.length) {
   notify("Some fields changed on the server", "Kept your edits to: " + conflicts.join(", "));

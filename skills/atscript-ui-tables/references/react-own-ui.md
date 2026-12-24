@@ -62,7 +62,7 @@ function Cards() {
 
 ## A `<table>` of your own
 
-`useAsTableGrid(options)` is `<AsTable>` without markup. It returns a grid, one object for good; each part of it is read with a hook in the component that shows it.
+`useAsTableGrid(options)` is `<AsTable>` without markup. It returns a grid, the same object at every render while `select` is the same (with `rows`, of its own or of `useTable`: while the rows are the same ones too); each part of it is read with a hook in the component that shows it.
 
 ```tsx
 import {

@@ -15,11 +15,13 @@ import { DEFAULT_ROW_HEIGHT_PX } from "@atscript/ui-table";
 import { useCore, useCoreState } from "./context";
 import { createKeepRows } from "./keep-same";
 import { asCoreEvent } from "../events";
+import { gridFunctionsOf, useRowFunctions } from "./row-functions";
 import { createRowKeys } from "./row-key";
 import type { AsTableHandle } from "./table-types";
 import {
   createGrid,
   measured,
+  rowHooksOf,
   selectOf,
   useGridOf,
   useGridOptions,
@@ -57,6 +59,7 @@ export function useAsWindowTableGrid(
 ): AsWindowGrid {
   const options = useGridOptions(given);
   const core = useCore("useAsWindowTableGrid", table);
+  const functions = useRowFunctions(gridFunctionsOf(options));
   const grid = useUnit(
     (live) => {
       const { state } = core;
@@ -68,7 +71,7 @@ export function useAsWindowTableGrid(
         limits: () => live,
         extraHeight: banner.height,
       });
-      const grid = createGrid(core, live, true, (columns, wrapper) => {
+      const grid = createGrid(core, live, functions, true, (columns, wrapper) => {
         const pool = shallowRef<HTMLElement | null>(null);
         const viewport = createWindowViewport(state, {
           wrapper,
@@ -81,7 +84,7 @@ export function useAsWindowTableGrid(
         const window = createWindowRows(state, {
           columns: () => columns.value,
           select: () => selectOf(live),
-          hooks: () => ({ rowClass: live.rowClass, rowAttrs: live.rowAttrs as never }),
+          hooks: () => rowHooksOf(functions, live),
           peekRow: () => viewport.peekRow.value,
         });
         const keep = createKeepRows();
@@ -126,7 +129,8 @@ export function useAsWindowTableGrid(
     options,
     [core],
   );
-  return useGridOf(grid, table, { select: options.select });
+  // Its `rows` is a number.
+  return useGridOf(grid, table, { ...options, rows: undefined }, functions);
 }
 
 export interface UseAsWindowScrollbarOptions {

@@ -203,7 +203,7 @@ const form = useAsForm({
 </template>
 ```
 
-Bind `form.remountKey` as the field tree's `:key`: `reset()` bumps it to remount the fields, as does a `def` of another form (and, with `trackChanges`, a `rebaseOnto()` landing another union variant). Without it a union offers what its variants held before the reset and a picker keeps its typed search.
+Bind `form.remountKey` as the field tree's `:key`: `reset()` and `revert()` bump it to remount the fields, as does a `def` of another form (and, with `trackChanges`, a `rebaseOnto()` landing another union variant). Without it a union offers what its variants held before the reset and a picker keeps its typed search.
 
 The remount also removes the focused element if focus was inside the fields. `<AsForm>` then focuses the first field control; `form.reset()` leaves focus alone — a custom root mirrors it: note `document.activeElement` before `await form.reset()`, and if it was inside the root and after `await nextTick()` is disconnected or `:disabled` (Reset button bound to `isDirty`), focus the first field control (checkbox / radio included).
 
@@ -229,7 +229,7 @@ A form per write mode: `@db.writable.update` (never set by an insert) is `derive
 
 `useAsForm` returns a `slotProps` bag (a `ComputedRef`) that `<AsForm>` spreads onto **every** slot. Reach for it when overriding a form slot (custom header, error banner, submit button) or when building a fully custom root with `useAsForm` — read keys off the bag instead of re-deriving form state.
 
-Bag keys (typed in the docs' `useAsForm` return — don't paste the type, read them off `slotProps`): `title`, `description`, `data` (the `{ value }` container), `errors` (external, by path), `formError` (`__form` banner), `hiddenErrors` (the errors no field on the page shows, the banner lists, `{ path, label, message }[]`; the `form.error` slot renders while `formError` or `hiddenErrors` has one — its `message` is then `undefined` when only hidden fields err), `disabled` (submit), `loading`, `submitText`, `submit()` (→ `{ ok, data | errors }`), `action(name)` (fire a declared form action as its button does), `reset()`, `revert()`, `clearErrors()`, `setErrors(map)`, `dismissError(path)`, `dismissFormError()`, `formContext`, change tracking (`isDirty`, `changes`, `getPatch(opts?)`, `getChanges()`, `isDirtyPath(path)` — inert when `trackChanges` is off), `displayText(field, value, options?)`.
+Bag keys (typed in the docs' `useAsForm` return — don't paste the type, read them off `slotProps`): `title`, `description`, `data` (the `{ value }` container), `errors` (external, by path), `formError` (`__form` banner), `hiddenErrors` (the errors no field on the page shows, the banner lists, `{ path, label, message }[]`; the `form.error` slot renders while `formError` or `hiddenErrors` has one — its `message` is `undefined` when there are only `hiddenErrors`), `disabled` (submit), `loading`, `submitText`, `submit()` (→ `{ ok, data | errors }`), `action(name)` (fire a declared form action as its button does), `reset()`, `revert()`, `clearErrors()`, `setErrors(map)`, `dismissError(path)`, `dismissFormError()`, `formContext`, change tracking (`isDirty`, `changes`, `getPatch(opts?)`, `getChanges()`, `isDirtyPath(path)` — inert when `trackChanges` is off), `displayText(field, value, options?)`.
 
 Per-slot extras layered on top of the bag:
 

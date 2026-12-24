@@ -260,4 +260,18 @@ describe("canonical form example", () => {
     });
     expect(wrapper.text()).toContain("Saved");
   });
+
+  it("says it when the row of a version mismatch is gone, and keeps what was typed", async () => {
+    const { wrapper, one, update, store } = await mountEditor(row());
+    store(row({ version: 4 }));
+    one.mockResolvedValueOnce(null as never);
+
+    await subjectInput(wrapper).setValue("Printer jammed");
+    await submit(wrapper);
+
+    expect(wrapper.find(".ticket-notice").text()).toBe("Somebody has deleted this ticket");
+    expect(subjectInput(wrapper).element.value).toBe("Printer jammed");
+    expect(one).toHaveBeenCalledTimes(2); // the load, and once after the mismatch
+    expect(update).toHaveBeenCalledTimes(1);
+  });
 });

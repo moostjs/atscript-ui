@@ -32,6 +32,13 @@ import { useCore, useTableContext } from "./context";
 import { createKeepRowActions } from "./keep-same";
 import { useModel } from "./model";
 import { reactEventOf, type AsTableEvent } from "../events";
+import {
+  useRowFunctions,
+  useRowsWith,
+  useWhileShown,
+  type RowFunctions,
+  type TableRowFunctions,
+} from "./row-functions";
 import { createOwnRows, useRenderedRows, useRowsAround, viewAhead } from "./own-rows";
 import { coreOf, createTableHandle, rowsOf, withRows } from "./table-handle";
 import type { AsRow, AsTableErrorKind, AsTableHandle, AsTableState } from "./table-types";
@@ -229,6 +236,8 @@ export function useTable(given: UseTableOptions): AsTableHandle {
   };
   const live = useLive(options);
   const handlers = useLatest(options);
+  const rowFunctions = tableFunctionsOf(options);
+  const functions = useRowFunctions(rowFunctions);
   const texts = useAsUnitTexts();
   const cellLocale = useCellLocaleRefs();
   const presetsApp = usePresetsApp(options.rows ? undefined : options.preset);
@@ -319,8 +328,8 @@ export function useTable(given: UseTableOptions): AsTableHandle {
 
     // Those of the last render; a table made without one keeps its own way.
     const { url, rows, rowValueFn, queryFn, resolveHref } = options;
-    const functions: Pick<TableOptions, "rowValueFn" | "resolveHref"> = {
-      rowValueFn: rowValueFn && ((row) => (handlers.current.rowValueFn ?? rowValueFn)(row)),
+    const following: Pick<TableOptions, "rowValueFn" | "resolveHref"> = {
+      rowValueFn: rowValueFn && ((row) => (functions.of(row)?.rowValueFn ?? rowValueFn)(row)),
       resolveHref: resolveHref && ((href) => (handlers.current.resolveHref ?? resolveHref)(href)),
     };
     const makeLocal = (given: AsRow[], { selectedRows, querySelection, ...model }: Models) => {
@@ -332,15 +341,15 @@ export function useTable(given: UseTableOptions): AsTableHandle {
           columns: options.columns ?? [],
           searchPaths: options.searchPaths,
           localSort: options.localSort,
-          selection: { rowValueFn: functions.rowValueFn, selectedRows, querySelection },
+          selection: { rowValueFn: following.rowValueFn, selectedRows, querySelection },
           model,
-          actions: { resolveHref: functions.resolveHref, onResolved: onActionResolved },
+          actions: { resolveHref: following.resolveHref, onResolved: onActionResolved },
         },
         env,
       );
-      const unit = together(local, policies(local.state, live, handlers));
+      const unit = together(local, policies(local.state, live, handlers, functions));
       const own = createOwnRows(local, source);
-      return { state: local.state, unit, client: () => undefined, own };
+      return { state: local.state, unit, client: () => undefined, own, functions };
     };
 
     const makeRemote = (endpoint: string, model: Models) => {
@@ -350,7 +359,7 @@ export function useTable(given: UseTableOptions): AsTableHandle {
         {
           ...common,
           ...model,
-          ...functions,
+          ...following,
           queryFn: queryFn && ((...args) => (handlers.current.queryFn ?? queryFn)(...args)),
           blockSize: options.blockSize,
           dragReleaseDebounceMs: options.dragReleaseDebounceMs,
@@ -379,9 +388,9 @@ export function useTable(given: UseTableOptions): AsTableHandle {
         env,
       );
       const { state } = remote;
-      const units = [remote, policies(state, live, handlers)];
+      const units = [remote, policies(state, live, handlers, functions)];
       if (syncsUrl) units.push(createUrlQuerySync(state, urlQuery, urlQueryReady));
-      return { state, unit: together(...units), client: remote.client };
+      return { state, unit: together(...units), client: remote.client, functions };
     };
 
     if (!rows && !url) {
@@ -391,12 +400,19 @@ export function useTable(given: UseTableOptions): AsTableHandle {
     return createTableHandle(make(models), reportError, () => make(modelsOf(initial)));
   });
   const rows = useRenderedRows(coreOf(made).own, options.rows);
+  useRowsWith(functions, rowFunctions && rows?.rows);
   return useMemo(() => (rows ? withRows(made, rows) : made), [made, rows]);
 }
 
 type Models = {
   [K in keyof ReturnType<typeof initialModels>]: Ref<ReturnType<typeof initialModels>[K]>;
 };
+
+function tableFunctionsOf(options: UseTableOptions): TableRowFunctions | undefined {
+  const { rowValueFn, rowActions } = options;
+  const extra = rowActions?.extra;
+  return rowValueFn || extra ? { rowValueFn, extra } : undefined;
+}
 
 /** What the parts of a table start with. */
 function initialModels(options: UseTableOptions) {
@@ -427,8 +443,9 @@ function policies(
   state: ReactiveTableState,
   live: UseTableOptions,
   handlers: { readonly current: UseTableOptions },
+  functions: RowFunctions<TableRowFunctions | undefined>,
 ): Unit {
-  const keepRowActions = createKeepRowActions();
+  const keepRowActions = createKeepRowActions((row) => functions.of(row)?.extra);
   const mainAction = createMainActionListener(
     state,
     ({ row, absIndex, event }) =>
@@ -582,7 +599,7 @@ export function useTableState(
     [now, own, rendered],
   );
   const read = useCallback(() => (select ? select(view) : { ...view }), [select, view]);
-  return useTracked(read);
+  return useTracked(useWhileShown(read));
 }
 
 export { useTableContext };

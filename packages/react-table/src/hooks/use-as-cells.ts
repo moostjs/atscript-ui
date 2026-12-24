@@ -1,4 +1,4 @@
-import { useMemo, type ComponentPropsWithoutRef } from "react";
+import { use, useMemo, type ComponentPropsWithoutRef } from "react";
 import { resolveComponent, type ColumnDef } from "@atscript/ui";
 import { saysSame } from "@atscript/react-form/internal";
 import { useTracked } from "@atscript/react-form/reactivity";
@@ -7,19 +7,17 @@ import { computed } from "@atscript/ui-core/reactivity";
 import type { AsCellComponent, AsTableControls, AsTableMaps } from "../components/types";
 import { AsRowActions } from "../components/defaults/as-row-actions";
 import { AsTableCellValue } from "../components/defaults/as-table-cell-value";
-import { useMaybeTableContext, useRequiredContext } from "./context";
+import { MapsContext, useRequiredContext } from "./context";
 import { createKeepSame } from "./keep-same";
 import { reactAttributes } from "./react-attributes";
 import { coreOf } from "./table-handle";
 import type { AsRow } from "./table-types";
 
-const NO_MAPS: AsTableMaps = {};
 const NO_CONTROLS: AsTableControls = {};
 
 /** The maps of the table around, or empty ones. */
 export function useAsTableMaps(): AsTableMaps {
-  const maps = useMaybeTableContext()?.maps;
-  return useTracked(useMemo(() => maps ?? computed(() => NO_MAPS), [maps]));
+  return use(MapsContext);
 }
 
 /** A component for each of the parts `K`. */
