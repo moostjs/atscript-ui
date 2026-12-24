@@ -28,7 +28,7 @@ export const asConsentArrayShortcuts = defineShortcuts({
   // color/decoration without touching the .vue source.
   "as-consent-array-link": {
     "": "scope-primary text-current-hl underline underline-offset-2",
-    [whenHover]: "text-current-hl/80",
+    [whenHover]: "text-current-hl/90",
     "focus-visible:": "outline i8-apply-outline",
   },
 });

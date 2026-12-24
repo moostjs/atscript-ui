@@ -105,7 +105,7 @@ export const asPresetDialogShortcuts = defineShortcuts({
   // `::after` so the `truncate` ellipsis on long labels doesn't eat it.
   "as-preset-dialog-row-label-text": {
     "": "truncate text-body",
-    "[&[data-pending]]:": "italic text-primary-500",
+    "[&[data-pending]]:": "italic scope-primary text-current-hl",
     "[&[data-pending]]:after:": "content-['*'] ml-$xxs not-italic",
   },
   // Modifier on an own row's label, which a click turns into the rename input.
