@@ -1,4 +1,4 @@
-import { use, useCallback, useLayoutEffect, useState } from "react";
+import { use, useCallback, useInsertionEffect, useLayoutEffect, useState } from "react";
 import type { TAtscriptAnnotatedType, TAtscriptDataType } from "@atscript/typescript/utils";
 import {
   createFormDef,
@@ -26,7 +26,7 @@ import { storeOf, type AsNestedSectionsStore } from "./sections-store";
 import type { OrUndefined } from "../or-undefined";
 import { isEdited, remember, useSame } from "./same";
 import { useLatest } from "./use-latest";
-import { useLive, useTracked } from "./use-tracked";
+import { createLive, useTracked, writeAtOnce } from "./use-tracked";
 
 /** `createAsFormDef`'s result for a type: the form's definition, and its data in a container. */
 export interface AsFormDefOf<T extends TAtscriptAnnotatedType> {
@@ -100,8 +100,23 @@ export function useAsFormDef<T extends TAtscriptAnnotatedType>(
     setHeld(made);
   }
   const { form, load } = made;
-  useLayoutEffect(() => load(data), [load, data]);
+  const { formData } = form;
+  useInsertionEffect(() => void toLoad.set(formData, () => load(data)), [formData, load, data]);
+  useLayoutEffect(() => loadNow(formData), [formData, load, data]);
   return form;
+}
+
+/**
+ * The data of the last render, by the container it goes into. The effects of `<AsForm>` run before
+ * those of the component with `useAsFormDef`, so the form takes it from here, in its own order.
+ */
+const toLoad = new WeakMap<object, () => void>();
+
+function loadNow(formData: object | undefined): void {
+  const load = formData && toLoad.get(formData);
+  if (!load) return;
+  toLoad.delete(formData);
+  writeAtOnce(load);
 }
 
 /** What the definition is made with; the rest is about the data. */
@@ -207,8 +222,7 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
       "dealt with. Keep the server's answer in state, and hand that on.",
   );
   const formContext = useSame(context);
-  // In this order: with a new definition and new data at once, the data is read by its own definition.
-  const live = useLive({ def, formContext, ...rest, formData });
+  const live = useLiveOptions({ def, formContext, ...rest, formData });
   const texts = useAsUnitTexts();
   const enclosing = use(FormContext);
   const [handle] = useState(() =>
@@ -256,6 +270,27 @@ export function useAsForm<TFormData = unknown, TFormContext = unknown>(
   const [isDirty] = useState(() => () => handle.getState().isDirty);
   useKnowsEdits(formData, isDirty);
   return handle;
+}
+
+/**
+ * `useLive` for the options of a form. What comes in one render is written at once, and in this
+ * order: new data is read by its own definition; whether the user had changed the last data is
+ * found out with the context that had; and an error of the server for new data comes after it, as
+ * a change of the data hides the error.
+ */
+function useLiveOptions<T extends Pick<UseAsFormOptions, "def" | "formData" | "optionalMode">>(
+  options: T,
+): T {
+  const [live] = useState(() => createLive(options));
+  useLayoutEffect(() =>
+    writeAtOnce(() => {
+      const { def, optionalMode, formData } = options;
+      Object.assign(live.props, { def, optionalMode, formData });
+      loadNow(formData);
+      live.set(options);
+    }),
+  );
+  return live.props;
 }
 
 const ANOTHER_EACH_RENDER =

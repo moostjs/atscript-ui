@@ -2,10 +2,10 @@ import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { DEV } from "@atscript/ui";
 import {
   computed,
+  effect,
   isRef,
   ref,
   shallowReactive,
-  watch,
   type Unit,
   type WatchSource,
 } from "@atscript/ui-core/reactivity";
@@ -24,24 +24,143 @@ import { differenceOf, keep, sameParts } from "./same";
  * makes a copy. A new object or array with the same parts as the last one is that one again.
  */
 export function useTracked<T>(source: WatchSource<T>): T {
-  const [shown] = useState(createShown<T>);
-  const { get, subscribe } = useMemo(() => tracked(source, shown), [source, shown]);
+  const [{ shown }, setHeld] = useState(() => ({ shown: createShown<T>() }));
+  const { get, subscribe, onPage } = useMemo(
+    () => tracked(source, shown, () => setHeld({ shown })),
+    [source, shown],
+  );
   const value = useSyncExternalStore(subscribe, get, get);
-  useLayoutEffect(() => shown.set(value));
+  useLayoutEffect(() => onPage(value));
   return value;
 }
 
-function tracked<T>(source: WatchSource<T>, shown: Shown<T>) {
+/**
+ * `source` for React. It may call a function of the app that throws for one render: that one has
+ * the new lookup already, and the form gets the new record right after it (`data` of
+ * `useAsFormDef`). So a read that throws goes through these renders, all before the browser paints:
+ *
+ * 1. The read throws. The value on the page stands in for it, and goes on the page again.
+ * 2. `onPage` asks for another render (`again`), and the effects around it write what was missing.
+ * 3. The read says something: that shows. Or it throws once more: now the render throws, too.
+ *
+ * A component that is not on the page yet has nothing to stand in, and throws at once.
+ */
+function tracked<T>(source: WatchSource<T>, shown: Shown<T>, again: () => void) {
   const read = isRef(source) ? () => source.value : source;
   // Another `source` at every render goes on from what the page shows.
-  const value = computed<T>((before) => keep(before ?? shown.value(), read(), sameParts));
+  const compute = () => computed<T>((before) => keep(before ?? shown.value(), read(), sameParts));
+  let value = compute();
+  // What the last read threw. A computed throws once, and says what it said before when it is read
+  // again. Its follower hears when that may have changed; without one, it is asked anew.
+  let threw: { error: unknown } | undefined;
+  let isFollowed = false;
+  function askAnew() {
+    // Vue runs a computed that never said anything again only after some change, of whatever it
+    // is. Nothing reads this one, so nothing else runs again.
+    unread.value++;
+    value = compute();
+  }
+  function next(): T {
+    if (threw && isFollowed) throw threw.error;
+    if (threw) askAnew();
+    try {
+      const said = value.value;
+      threw = undefined;
+      return said;
+    } catch (error) {
+      threw = { error };
+      throw error;
+    }
+  }
   return {
-    get: () => value.value,
-    // `sync`: React has to hear of a change inside the event that made it. Told later, it has
-    // already put the old text back into a controlled input, and the caret jumps to the end.
-    subscribe: (changed: () => void) =>
-      watch(value, () => void (untold ? untold.add(changed) : changed()), { flush: "sync" }),
+    get(this: void): T {
+      try {
+        return next();
+      } catch (error) {
+        if (shown.canStandIn()) return shown.value() as T;
+        throw error;
+      }
+    },
+    onPage(this: void, said: T) {
+      shown.set(said, source, threw !== undefined);
+      if (threw) again();
+    },
+    subscribe(this: void, changed: () => void) {
+      if (threw) askAnew();
+      let seen: T | undefined;
+      const look = effect(
+        () => {
+          try {
+            seen = value.value;
+            threw = undefined;
+          } catch (error) {
+            threw = { error };
+          }
+        },
+        // At once: React has to hear of a change inside the event that made it. Told later, it has
+        // already put the old text back into a controlled input, and the caret jumps to the end.
+        { scheduler: () => void (written ? written.add(follow) : follow()) },
+      );
+      function follow() {
+        const before = seen;
+        look();
+        if (threw && !written) {
+          // An edit of the user: who made it hears of the error, and the page stays as it is.
+          const { error } = threw;
+          threw = undefined;
+          throw error;
+        }
+        if (threw) {
+          if (!throws(read)) shown.missed({ ...threw, source });
+          again();
+        } else if (!Object.is(before, seen)) void (untold ? untold.add(changed) : changed());
+      }
+      isFollowed = true;
+      if (threw) again();
+      return () => {
+        isFollowed = false;
+        written?.delete(follow);
+        look.effect.stop();
+      };
+    },
   };
+}
+
+function throws(read: () => unknown): boolean {
+  try {
+    read();
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+const unread = ref(0);
+
+/** Those that follow what {@link writeAtOnce} has written so far. */
+let written: Set<() => void> | undefined;
+
+/**
+ * Writes several values that belong together, such as the data of a form and its context: the
+ * functions of the app run when all are there, not with a new one and an old one. One that throws
+ * then does so where it shows, in the next render, which may have what it lacks.
+ */
+export function writeAtOnce<T>(write: () => T): T {
+  if (written) return write();
+  const all = (written = new Set());
+  try {
+    return write();
+  } finally {
+    try {
+      for (const follow of all) {
+        // First: what changes meanwhile puts it in again, behind the others.
+        all.delete(follow);
+        follow();
+      }
+    } finally {
+      written = undefined;
+    }
+  }
 }
 
 type Shown<T> = ReturnType<typeof createShown<T>>;
@@ -52,10 +171,25 @@ const LOOP = 40;
 /** What the last render on the page had. */
 function createShown<T>() {
   let last: T | undefined;
+  let isOnPage = false;
+  let standsIn = false;
+  let missed: { error: unknown; source: WatchSource<T> } | undefined;
   let changes = 0;
   return {
     value: () => last,
-    set(next: T) {
+    /** For one render only. */
+    canStandIn: () => isOnPage && !standsIn,
+    /** What the state that `source` reads has thrown: Vue throws that once. */
+    missed(what: NonNullable<typeof missed>) {
+      missed = what;
+    },
+    set(next: T, source: WatchSource<T>, isStandIn: boolean) {
+      // A function written in the component is another one at each render: this one got an old value
+      // of the state, and no error. So it is told here.
+      if (missed && missed.source !== source && !isStandIn && Object.is(next, last)) {
+        console.error("[atscript-ui] The page shows an old value, as this threw:", missed.error);
+      }
+      missed = undefined;
       if (DEV && !Object.is(next, last)) {
         changes++;
         // Events and answers of a server come in tasks of their own.
@@ -63,6 +197,8 @@ function createShown<T>() {
         if (changes === LOOP) sayLoop(differenceOf(last, next));
       }
       last = next;
+      isOnPage = true;
+      standsIn = isStandIn;
     },
   };
 }

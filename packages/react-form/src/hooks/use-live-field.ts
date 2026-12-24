@@ -1,5 +1,5 @@
 import type { Unit } from "@atscript/ui-core/reactivity";
-import { createLive, useUnitOf } from "./use-tracked";
+import { createLive, useUnitOf, writeAtOnce } from "./use-tracked";
 
 /** The value of a control, and what it calls to change it. */
 export interface ValueProps<V> {
@@ -25,6 +25,20 @@ export function useFieldUnit<U extends Unit, V, P extends ValueProps<V>>(
   deps?: readonly unknown[],
 ): U {
   return useUnitOf(liveField<V, P>, create, props, deps);
+}
+
+/** {@link useFieldUnit} for a value that comes with rules of the app: they never judge the last one. */
+export function useRuledUnit<U extends Unit, V, P extends ValueProps<V>>(
+  create: (live: P & { model: Model<V> }) => U,
+  props: P,
+  deps?: readonly unknown[],
+): U {
+  return useUnitOf(ruledField<V, P>, create, props, deps);
+}
+
+function ruledField<V, P extends ValueProps<V>>(initial: P) {
+  const { props, set } = liveField<V, P>(initial);
+  return { props, set: (next: P) => writeAtOnce(() => set(next)) };
 }
 
 const liveField = <V, P extends ValueProps<V>>(props: P) =>

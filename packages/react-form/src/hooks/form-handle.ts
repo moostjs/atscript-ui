@@ -18,6 +18,7 @@ import {
 } from "@atscript/ui-core/form";
 import { DEV } from "@atscript/ui";
 import { keptParts, remember } from "./same";
+import { writeAtOnce } from "./use-tracked";
 import {
   computed,
   plainOf,
@@ -212,7 +213,7 @@ function rebasesOf<TFormData>(
     },
     rebaseOnto(row, options) {
       if (!patch) return { conflicts: [], reapplied: [] };
-      if (fits(row)) return patch.rebaseOnto({ value: row }, options);
+      if (fits(row)) return writeAtOnce(() => patch.rebaseOnto({ value: row }, options));
       report(
         "rebaseOnto() got something that is no data of this form, and did nothing, as it would " +
           "have emptied the form. Give it the row itself: `form.rebaseOnto(row)`.",
@@ -316,8 +317,8 @@ export function createFormHandle<TFormData, TFormContext>(
     submit,
     action: form.invokeAction,
     // A reset gives the fields new inputs: the focus goes from the old one to the first of them.
-    reset: () => resetKeepingFocus(form.reset, element),
-    revert: () => resetKeepingFocus(form.revert, element),
+    reset: () => resetKeepingFocus(() => writeAtOnce(form.reset), element),
+    revert: () => resetKeepingFocus(() => writeAtOnce(form.revert), element),
     clearErrors: form.clearErrors,
     setErrors: form.setErrors,
     dismissError: form.dismissError,

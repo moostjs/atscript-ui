@@ -31,7 +31,7 @@ import {
 } from "./context";
 import { useAsUnitTexts } from "./use-as-locale";
 import { useSameField } from "./same";
-import { useFieldUnit, type Model } from "./use-live-field";
+import { useRuledUnit, type Model } from "./use-live-field";
 import { useTracked, useUnit } from "./use-tracked";
 
 export interface UseAsFieldOptions {
@@ -259,7 +259,7 @@ export function useAsCustomField<V, TFormData = unknown, TFormContext = unknown>
 ): UseAsCustomFieldReturn {
   const { form, scope } = useFormPosition("useAsCustomField");
   type Live = typeof options & { onChange(value: V | undefined): void };
-  const unit = useFieldUnit(
+  const unit = useRuledUnit(
     (live: Live & { model: Model<V> }) => {
       const field = createField<V, TFormData, TFormContext>(form, scope, {
         getValue: () => live.model.value as V,

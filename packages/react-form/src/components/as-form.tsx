@@ -1,4 +1,11 @@
-import { useRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
+import type { FormDef } from "@atscript/ui";
 import {
   type AsFormHandle,
   type AsFormState,
@@ -8,7 +15,9 @@ import {
   type UseAsFormOptions,
   useAsFormState,
   useAsLocale,
+  useTracked,
 } from "../hooks";
+import { shallowRef } from "@atscript/ui-core/reactivity";
 import { cx } from "../class-names";
 import { AsField } from "./as-field";
 import { AsFormRoot, type AsFormRootProps } from "./as-form-root";
@@ -161,6 +170,16 @@ function FormView<TFormData, TFormContext>({
   );
 }
 
+// The same functions at every render: one written there is another each time, and the error of the
+// last one would be lost.
+const defOf = (state: AsFormState) => state.def;
+const loadingOf = (state: AsFormState) => state.loading;
+const mountKeyOf = (state: AsFormState) => state.mountKey;
+const formErrorOf = (state: AsFormState) => state.formError;
+const hiddenErrorsOf = (state: AsFormState) => state.hiddenErrors;
+const submitTextOf = (state: AsFormState) => state.submitText;
+const submitDisabledOf = (state: AsFormState) => state.submitDisabled;
+
 function FormElement<TFormData, TFormContext>({
   form,
   hideSubmit,
@@ -175,9 +194,9 @@ function FormElement<TFormData, TFormContext>({
   method = "post",
   ...attributes
 }: Omit<ViewProps<TFormData, TFormContext>, "types">) {
-  const def = useAsFormState((state) => state.def);
-  const loading = useAsFormState((state) => state.loading);
-  const mountKey = useAsFormState((state) => state.mountKey);
+  const def = useAsFormState(defOf);
+  const loading = useAsFormState(loadingOf);
+  const mountKey = useKeyOnPage(useAsFormState(mountKeyOf), def);
   const { ref, onSubmit } = form.formProps;
   const element = useRef<HTMLFormElement | null>(null);
   useAsBusyFocus(element, loading);
@@ -219,6 +238,28 @@ function FormElement<TFormData, TFormContext>({
   );
 }
 
+/**
+ * `key`, one render later. A component that is not on the page yet has nothing to show when a
+ * function of the app throws. So the new fields come once the form has the context that the app
+ * set together with its `reset()`. Those of another form come at once.
+ */
+function useKeyOnPage(key: number, def: FormDef): number {
+  const [last] = useState(() => createLastKey(key, def));
+  useLayoutEffect(() => last.set(key, def), [last, key, def]);
+  const onPage = useTracked(last.read);
+  return onPage.def === def ? onPage.key : key;
+}
+
+function createLastKey(first: number, itsDef: FormDef) {
+  const shown = shallowRef({ key: first, def: itsDef });
+  return {
+    read: () => shown.value,
+    set(key: number, def: FormDef) {
+      if (shown.value.key !== key || shown.value.def !== def) shown.value = { key, def };
+    },
+  };
+}
+
 function useRenderState<TFormData, TFormContext>(): AsFormRenderState<TFormData, TFormContext> {
   const form = useAsFormContext<TFormData, TFormContext>();
   const state = useAsFormState(undefined, form);
@@ -245,8 +286,8 @@ interface ErrorState {
 function FormError({ render }: { render?: Render<unknown, unknown, ErrorState> }) {
   const { t } = useAsLocale();
   const { dismissFormError } = useAsFormContext();
-  const message = useAsFormState((state) => state.formError);
-  const hidden = useAsFormState((state) => state.hiddenErrors);
+  const message = useAsFormState(formErrorOf);
+  const hidden = useAsFormState(hiddenErrorsOf);
   if (!message && !hidden.length) return null;
   if (render) return <Rendered render={render} more={{ message, dismiss: dismissFormError }} />;
   return (
@@ -275,8 +316,8 @@ interface SubmitState {
 }
 
 function Submit({ render }: { render?: Render<unknown, unknown, SubmitState> }) {
-  const text = useAsFormState((state) => state.submitText);
-  const disabled = useAsFormState((state) => state.submitDisabled);
+  const text = useAsFormState(submitTextOf);
+  const disabled = useAsFormState(submitDisabledOf);
   if (render) return <Rendered render={render} more={{ text }} />;
   return (
     <button type="submit" className="as-submit-btn" disabled={disabled}>
