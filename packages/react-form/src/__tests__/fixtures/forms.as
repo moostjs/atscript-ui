@@ -276,3 +276,13 @@ export interface GreedyForm {
     @ui.form.fn.value '(v, data, context) => context.home.city'
     city: string
 }
+
+/// The first field is a hidden reference, which asks nothing.
+export interface HiddenFirstForm {
+    @ui.form.hidden
+    @ui.form.type 'ref'
+    shop?: string
+
+    @meta.label 'Weight'
+    weight: number
+}

@@ -6,6 +6,11 @@ import { CitiesTable } from './cities'
 @meta.label 'Suspend users'
 @ui.form.submit.text 'Suspend'
 export interface SuspendUsersInput {
+    // Not for the user: the caller fills it.
+    @ui.form.hidden
+    @ui.valueHelp CitiesTable, 'code'
+    office?: string
+
     @meta.label 'Reason'
     @ui.form.placeholder 'Why is this account being suspended?'
     @meta.required 'Reason is required'

@@ -325,10 +325,7 @@ export function keepTabInDialog(event: KeyboardEvent): void {
   const dialog = from.closest(TAB_KEEPERS);
   if (!dialog) return;
   const stops = [...dialog.querySelectorAll<HTMLElement>(TAB_STOPS)].filter(
-    (el) =>
-      el.tabIndex >= 0 &&
-      !el.matches(":disabled, input[type=hidden]") &&
-      (el.checkVisibility?.({ visibilityProperty: true }) ?? true),
+    (el) => el.tabIndex >= 0 && !el.matches(":disabled, input[type=hidden]") && isShown(el),
   );
   const [edge, to] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
   if (from !== edge) return;
@@ -336,28 +333,47 @@ export function keepTabInDialog(event: KeyboardEvent): void {
   to?.focus();
 }
 
+/** Whether it is shown: neither it nor anything around it is hidden, or a closed section. */
+const isShown = (el: Element) => el.checkVisibility?.({ visibilityProperty: true }) ?? true;
+
 /**
  * For a dialog whose form has arrived: focuses the first field the user can edit, without opening
  * its list, else the submit button. Focus that is on something in the dialog already stays there;
  * the dialog itself has it while there is nothing to edit yet. A field that is still loading
- * (`aria-busy`, a picker) is waited for.
+ * (`aria-busy`, a picker) is waited for, unless it is hidden: it loads when it shows.
  */
 export function focusFirstField(dialog: HTMLElement | null | undefined): void {
   if (!dialog || !focusFree(dialog)) return;
-  const first = dialog.querySelector(`${FIELD_CONTROL_SELECTOR},[aria-busy=true]`);
-  if (first?.matches("[aria-busy=true]")) {
+  if (isFirstLoading(dialog)) {
     const loaded = new MutationObserver(() => {
-      if (first.isConnected && first.matches("[aria-busy=true]")) return;
+      if (dialog.isConnected && focusFree(dialog) && isFirstLoading(dialog)) return;
       loaded.disconnect();
-      focusFirstField(dialog);
+      if (dialog.isConnected) focusFirstField(dialog);
     });
-    loaded.observe(dialog, { subtree: true, childList: true, attributeFilter: ["aria-busy"] });
+    loaded.observe(dialog, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["aria-busy", "style", "class", "hidden"],
+    });
     return;
   }
   const controls = [FIELD_CONTROL_SELECTOR, "[type=submit]"].flatMap((selector) => [
     ...dialog.querySelectorAll<HTMLElement>(selector),
   ]);
-  if (controls.length > 0) quietly(() => focusFirstTaking(controls, () => !focusFree(dialog)));
+  if (controls.length > 0) {
+    quietly(() => focusFirstTaking(controls.filter(isShown), () => !focusFree(dialog)));
+  }
+}
+
+/** Whether the first field the user can edit is one that is still loading. */
+function isFirstLoading(dialog: HTMLElement): boolean {
+  const fields = dialog.querySelectorAll<HTMLElement>(`${FIELD_CONTROL_SELECTOR},[aria-busy=true]`);
+  for (const el of fields) {
+    const isLoading = el.matches("[aria-busy=true]");
+    if (!isLoading && (el.tabIndex < 0 || el.matches(":disabled"))) continue;
+    if (isShown(el)) return isLoading;
+  }
+  return false;
 }
 
 let quiet = false;

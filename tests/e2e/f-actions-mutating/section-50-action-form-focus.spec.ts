@@ -81,3 +81,14 @@ test("50.3 a form that comes later: its first field, or where the user has gone"
   await awaitActionFormReady(page);
   await expect(close).toBeFocused();
 });
+
+// WHY: a hidden picker asks nothing, so it was waited for without an end.
+test("50.4 a hidden picker before the first field is not waited for", async ({ page }) => {
+  await gotoTable(page, "users");
+  await openForm(page, "Suspend", "alice");
+  const form = page.locator(".as-action-form-content .as-form");
+  const picker = form.locator(".as-ref-loading");
+  await expect(picker).toHaveCount(1);
+  await expect(picker).toBeHidden();
+  await expect(form.locator("input[name=reason]")).toBeFocused();
+});

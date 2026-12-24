@@ -350,6 +350,33 @@ describe("focusFirstField", () => {
     await new Promise((resolve) => setTimeout(resolve));
     expect(document.activeElement).toBe(el.querySelector(".picker"));
   });
+
+  const HIDDEN = '<div style="display:none">';
+  // WHY: a picker that is hidden asks nothing, so it stays loading, and no field got the focus.
+  it("passes over a picker that is hidden", () => {
+    const el = dialog(`${HIDDEN}<span aria-busy=true></span></div><input>`);
+    focusFirstField(el);
+    expect(document.activeElement).toBe(el.querySelector("input"));
+  });
+
+  it("waits for one that is loading behind fields nobody can edit", async () => {
+    const el = dialog(
+      `${HIDDEN}<input></div><input disabled><p><span aria-busy=true></span></p><input>`,
+    );
+    focusFirstField(el);
+    expect(document.activeElement).toBe(el);
+    el.querySelector("p")!.innerHTML = "<input class=picker>";
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.activeElement).toBe(el.querySelector(".picker"));
+  });
+
+  it("waits no more for one that hides meanwhile", async () => {
+    const el = dialog("<p><span aria-busy=true></span></p><input>");
+    focusFirstField(el);
+    el.querySelector("p")!.style.display = "none";
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.activeElement).toBe(el.querySelector("input"));
+  });
 });
 
 describe("pressKeepingFocus", () => {

@@ -39,3 +39,13 @@ export interface RefOtherForm {
     @ui.form.type 'ref'
     owner?: string
 }
+
+/// The first field is a hidden reference, which asks nothing.
+export interface RefHiddenFirstForm {
+    @ui.form.hidden
+    @ui.form.type 'ref'
+    shop?: string
+
+    @meta.label 'Weight'
+    weight: number
+}

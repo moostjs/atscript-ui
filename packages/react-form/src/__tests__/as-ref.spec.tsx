@@ -8,7 +8,8 @@ import {
 import { reactive } from "@atscript/ui-core/reactivity";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AsForm, AsRef, createAsFormDef, type AsRefProps } from "../index";
-import { PickersForm } from "./fixtures/forms.as";
+import { focusFirstField } from "@atscript/ui-core/form";
+import { HiddenFirstForm, PickersForm } from "./fixtures/forms.as";
 import { types } from "./form-helpers";
 import { button, click, control, field, press, render, settle, type, unmountAll } from "./helpers";
 
@@ -364,4 +365,21 @@ describe("AsRef", () => {
     await search();
     expect(query).toHaveBeenCalledTimes(1);
   });
+});
+
+// WHY: it asks nothing while it is hidden, so it stays loading, and the dialog kept the focus.
+it("a hidden one before the first field does not keep the focus from it", async () => {
+  const { meta, clientFactory } = dictionary();
+  const { def, formData } = createAsFormDef(HiddenFirstForm);
+  def.fields.find((f) => f.path === "shop")!.valueHelpInfo = { url: "/shops", targetField: "code" };
+  const { container } = await render(
+    <div role="dialog" tabIndex={-1}>
+      <AsForm def={def} formData={formData} types={types} clientFactory={clientFactory} />
+    </div>,
+  );
+  const dialog = container.querySelector<HTMLElement>("[role=dialog]")!;
+  dialog.focus();
+  focusFirstField(dialog);
+  expect(meta).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(control(container, "Weight"));
 });

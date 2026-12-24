@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { focusFirstField } from "@atscript/ui-core/form";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createFormDef,
   resetDefaultClientFactory,
@@ -7,7 +8,7 @@ import {
   type TOptionalMode,
 } from "@atscript/ui";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
-import { nextTick, reactive } from "vue";
+import { h, nextTick, reactive } from "vue";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
 
@@ -355,4 +356,27 @@ it("a form of another type reads the dictionary of its own field", async () => {
   await wrapper.setProps({ def: defOf(RefOtherForm, "/teams") });
   await flushPromises();
   expect(asked).toEqual(["/users", "/teams"]);
+});
+
+// WHY: it asks nothing while it is hidden, so it stays loading, and the dialog kept the focus.
+it("a hidden one before the first field does not keep the focus from it", async () => {
+  const meta = vi.fn(() => Promise.resolve(USERS_META));
+  setDefaultClientFactory(() => ({ meta }) as never);
+  const { RefHiddenFirstForm } = await import("./fixtures/ref-forms.as");
+  const def = createFormDef(RefHiddenFirstForm);
+  def.fields.find((f) => f.path === "shop")!.valueHelpInfo = { url: "/shops", targetField: "id" };
+  const formData = reactive({ value: {} });
+  const wrapper = mount(
+    () =>
+      h("div", { role: "dialog", tabindex: -1 }, [
+        h(AsForm, { def, formData, types: createDefaultTypes() }),
+      ]),
+    { attachTo: document.body },
+  );
+  await flushPromises();
+  const dialog = wrapper.get<HTMLElement>("[role=dialog]").element;
+  dialog.focus();
+  focusFirstField(dialog);
+  expect(meta).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(wrapper.get("input[name=weight]").element);
 });
