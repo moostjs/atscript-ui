@@ -314,7 +314,7 @@ Caveat: re-validating with a payload that differs only in `@wf.context.pass` key
 `useWfForm` keeps one `AbortController` per round-trip:
 
 - Each `post()` aborts the previous in-flight controller before starting a new one — except with cookie transport, where `start()` (and a `retry()` of a start) **waits** for the in-flight request to settle: a start sends `{ wfid }` + the cookie, a cookie consumed by the in-flight request reads as no token → the server would fork a second run (aborting the fetch doesn't stop the server).
-- `onUnmounted` aborts on component unmount.
+- Unmount aborts, unless another form with the same start mounts in the same tick (another `key`, `v-if`/`v-else`, a route swap): one request goes out for both, the new form shows the answer. "The same start": a start / resume with a token (or cookie transport and the same `fetch` function) with equal `path`, headers, token, `name`, `input`. A start without a token, after the answer, or later than the unmount sends its own. Submits and actions are never shared.
 - `AbortError` from `fetch` is silently swallowed (not surfaced as `error`).
 
 Implication: user typing fast and triple-submitting → only the last request actually runs to completion; earlier ones abort silently.

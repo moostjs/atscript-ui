@@ -888,7 +888,13 @@ a cookie whose state the in-flight request has just consumed reads as no
 token, so the server would start a second run. Aborting the fetch does not
 stop the server.
 
-The component also aborts on unmount.
+The component also aborts on unmount, unless another form takes over at once.
+A form that is replaced by one with the same start (another `key`, a `v-if`, the
+same page rendered by another route) hands its request on: the start of a run
+with a token goes out once, and the new form shows the answer. The two have to
+ask the same: the same `path`, headers, token, `name` and `input`; with cookie
+transport the same `fetch` function, too. A start after the answer, or later than
+the unmount, sends its own request.
 
 ::: react
 

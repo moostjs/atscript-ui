@@ -46,6 +46,44 @@ describe("useWfForm", () => {
     expect(calls).toHaveLength(0);
   });
 
+  // WHY: the server has taken the run out of its store for the first request, and refuses a second.
+  it.each(["another key", "another place"])(
+    "a form replaced by another at once goes on with the request of the first (%s)",
+    async (how) => {
+      const { LoginForm } = await import("./fixtures/login-form.as");
+      const signals: AbortSignal[] = [];
+      let answer!: () => void;
+      const fetch = ((_url: string, init: RequestInit) => {
+        signals.push(init.signal!);
+        return new Promise((resolve) => {
+          answer = () => resolve({ ok: true, json: async () => mockInputRequired(LoginForm) });
+        });
+      }) as unknown as typeof globalThis.fetch;
+      let shown!: UseWfFormReturn;
+      const Form = defineComponent({
+        setup() {
+          shown = useWfForm({ path: "/api/wf", name: "invite", initialToken: "link", fetch });
+          return () => h("div");
+        },
+      });
+      const page = ref("a");
+      mount(() =>
+        how === "another key"
+          ? h(Form, { key: page.value })
+          : h(page.value === "a" ? "div" : "p", [h(Form)]),
+      );
+      const first = shown;
+      page.value = "b";
+      await flushPromises();
+      expect(shown).not.toBe(first);
+      expect(signals.map(({ aborted }) => aborted)).toEqual([false]);
+      answer();
+      await flushPromises();
+      expect(shown.formDef.value!.fields).toHaveLength(2);
+      expect(shown.error.value).toBeNull();
+    },
+  );
+
   it("an unmount aborts the request in flight", async () => {
     const signals: AbortSignal[] = [];
     const fetch = vi.fn((_url: string, init: RequestInit) => {

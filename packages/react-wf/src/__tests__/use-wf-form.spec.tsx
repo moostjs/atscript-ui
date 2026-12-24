@@ -1,4 +1,4 @@
-import { Activity, StrictMode, useEffect } from "react";
+import { Activity, Fragment, StrictMode, useEffect } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -44,6 +44,35 @@ describe("useWfForm", () => {
     expect(requests[0]!.init.signal!.aborted).toBe(false);
     expect(container.querySelector("output")!.textContent).toBe("2");
   });
+
+  // WHY: the server has taken the run out of its store for the first request, and refuses a second.
+  it.each([false, true])(
+    "a form replaced by another at once goes on with the request of the first (StrictMode: %s)",
+    async (isStrict) => {
+      const { requests, fetch: answer } = server(step(LoginForm));
+      let release!: () => void;
+      const slow = new Promise<void>((resolve) => (release = resolve));
+      const fetch = (async (url: string, init: RequestInit) => {
+        const res = await answer(url, init);
+        await slow;
+        return res;
+      }) as unknown as typeof globalThis.fetch;
+      const Mode = isStrict ? StrictMode : Fragment;
+      const page = (key: string) => (
+        <Mode>
+          <Probe key={key} path="/wf" name="login" initialToken="link" fetch={fetch} />
+        </Mode>
+      );
+      const { container, rerender } = await render(page("a"));
+      await rerender(page("b"));
+      await settle();
+      expect(requests).toHaveLength(1);
+      expect(requests[0]!.init.signal!.aborted).toBe(false);
+      release();
+      await settle();
+      expect(container.querySelector("output")!.textContent).toBe("2");
+    },
+  );
 
   it("hidden and shown again it goes on with its run", async () => {
     const { requests, fetch } = server(step(LoginForm));

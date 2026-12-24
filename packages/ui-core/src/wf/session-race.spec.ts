@@ -169,6 +169,8 @@ describe("createWfSession against the real trigger: a request while another one 
     const before = load({ initialToken: link });
     await taken(link);
     before.abort();
+    // A reload takes longer than a form that replaces another one.
+    await until(() => expect(before.wf.loading.value).toBe(false));
 
     const page = await open({ initialToken: link });
     expect(page.wf.error.value).toMatchObject({ status: 410 });
@@ -179,6 +181,33 @@ describe("createWfSession against the real trigger: a request while another one 
     await page.wf.retry();
     expect(field(page)).toBe("username");
   });
+
+  // WHY: the second form asked while the server was at work for the first one, and got the 410.
+  it.each(["the old one leaves first", "the new one comes first"])(
+    "a form replaced by another at once: %s",
+    async (order) => {
+      const link = await mintLink();
+      const sent: string[] = [];
+      const fetch = ((url: string, init: RequestInit) => {
+        sent.push(init.body as string);
+        return api.fetch(url, init);
+      }) as typeof globalThis.fetch;
+      slowDown();
+      const before = load({ initialToken: link, persistToken: undefined, fetch });
+      await taken(link);
+      if (order === "the old one leaves first") before.abort();
+      const page = load({ initialToken: link, persistToken: undefined, fetch });
+      before.abort();
+      release();
+      await until(() => expect(page.wf.loading.value).toBe(false));
+
+      expect(page.wf.error.value).toBeNull();
+      expect(field(page)).toBe("username");
+      expect(sent).toHaveLength(1);
+      await page.wf.submit(LOGIN);
+      expect(field(page)).toBe("code");
+    },
+  );
 
   it("a run that is gone for good expires on the second 410", async () => {
     const page = await open();

@@ -13,6 +13,7 @@ import { isSameForm } from "../form/same-form";
 import { ref, shallowRef, toRaw, type Ref, type ShallowRef, type Unit } from "../reactivity";
 import type { WfFinished } from "./finish-types";
 import { sessionRunEntry, type SessionRun } from "./session-run";
+import { askServer, askServerOnce, type WfAnswer } from "./session-share";
 
 /**
  * A status with its own friendly text (`UI_WF_STATUS_<status>`: client errors
@@ -650,6 +651,24 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
   }
   const startWaits = (): boolean => transport === "cookie" && inFlight !== undefined;
 
+  /** Sends a request: one for all when another form of the page resumes the same run right now. */
+  function ask(
+    payload: Record<string, unknown>,
+    request: { init: RequestInit; signal: AbortSignal; unsure: boolean },
+  ): Promise<WfAnswer> {
+    const { init, signal, unsure } = request;
+    const doFetch = options.fetch ?? fetch;
+    const body = JSON.stringify(payload);
+    const send = (until: AbortSignal) =>
+      doFetch(options.path, { ...init, signal: until, body }) as Promise<Response>;
+    const isToken = payload[tokenName] !== undefined;
+    const isResume = wfidName in payload && (isToken || transport === "cookie");
+    // Not on a server: its forms are those of many users.
+    if (!isResume || typeof window === "undefined") return askServer(send, signal);
+    const key = JSON.stringify([options.path, init.headers, init.credentials, body]);
+    return askServerOnce(key, isToken, { signal, unsure, send, fetch: doFetch });
+  }
+
   /** `link`: what a start that resumes a saved run falls back to when that run is dead. */
   async function send(body: Record<string, unknown>, link?: string): Promise<void> {
     abortController?.abort();
@@ -671,18 +690,19 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
 
     try {
       const { init, language, ownLanguage } = fetchInit(locale);
-      const request = { ...init, signal, body: JSON.stringify(payload) };
-      if (spends !== undefined && unanswered.has(spends)) unsure.add(spends);
+      const again = spends !== undefined && unanswered.has(spends);
+      if (again) unsure.add(spends);
       setUnanswered(spends, true);
-      const doFetch = options.fetch ?? fetch;
-      const res = await doFetch(options.path, request);
-      const wasUnsure = spends !== undefined && unsure.delete(spends);
+      const answer = await ask(payload, { init, signal, unsure: again });
+      const { res } = answer;
+      const own = spends !== undefined && unsure.delete(spends);
+      const wasUnsure = answer.unsure ?? own;
       if (abortController.signal === signal) setUnanswered(spends, false);
       if (sentIn !== runId) return;
       const usedLink = pendingLink;
       pendingLink = undefined;
 
-      const data = await res.json().catch(() => null);
+      const data = await answer.read();
       if (sentIn !== runId) return;
       // Served for the locale this request asked for — not when the app sent its own.
       if (!ownLanguage) texts.merge(locale, servedTexts(data));
