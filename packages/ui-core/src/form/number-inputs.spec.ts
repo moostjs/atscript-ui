@@ -105,6 +105,35 @@ describe("createDualInput", () => {
   });
 });
 
+describe("the focus of an amount shown with its grouping", () => {
+  // WHY: the render without the grouping dropped the selection, so a typed digit went behind it.
+  it("leaves the text without it selected", async () => {
+    const value = ref<string | number | null>("1234.50");
+    const decimal = createDecimal({
+      modelValue: () => value.value,
+      scale: () => 2,
+      locale: () => "en-US",
+      onCommit: (v) => (value.value = v),
+    });
+    const dual = createDualInput({
+      scale: () => decimal.scale.value,
+      decimalSeparator: () => ".",
+      parts: () => decimal.parts.value,
+      rawValue: () => decimal.rawValue.value,
+      setFromParts: decimal.setFromParts,
+      setFromInput: decimal.setFromInput,
+    });
+    const el = inputElement();
+    dual.integerInput.value = el;
+    controlled(el, () => dual.integerDisplay.value);
+    expect(el.value).toBe("1,234");
+    el.addEventListener("focus", dual.onIntegerFocus);
+    el.focus();
+    await nextTick();
+    expect([el.value, el.selectionStart, el.selectionEnd]).toEqual(["1234", 0, 4]);
+  });
+});
+
 describe("createNumberInput", () => {
   function setup(initial: number | null) {
     const value = ref<number | null>(initial);

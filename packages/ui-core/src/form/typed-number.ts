@@ -176,12 +176,40 @@ export function writeText(el: HTMLInputElement, text: string, at?: number): void
 
 /**
  * Selects a numeric input's text as it gets focus, so the next key replaces the value: typing `5`
- * into `1` would give `15` or `51`, by where the caret landed. At once: a render of the value
- * keeps the selection.
+ * into `1` would give `15` or `51`, by where the caret landed. At once: a render of the same
+ * text keeps the selection. The first click into the input leaves the text selected too, unless a key,
+ * a change or a drag over a part of the text came before it; the clicks after it place the caret.
  */
 export function selectAll(target: EventTarget | null | undefined): void {
   const el = target as HTMLInputElement | null;
-  if (typeof el?.select === "function") el.select();
+  if (typeof el?.select !== "function") return;
+  el.select();
+  // One function for all inputs: adding it again, at the next focus, adds nothing.
+  for (const type of FIRST_CLICK_EVENTS) el.addEventListener(type, onFirstClick);
+}
+
+const FIRST_CLICK_EVENTS = ["mousedown", "mouseup", "keydown", "input", "blur"] as const;
+
+function onFirstClick(e: Event): void {
+  const el = e.currentTarget as HTMLInputElement;
+  if (e.type.startsWith("mouse") && !isPartSelected(el)) {
+    if (e.type === "mousedown" || (e as MouseEvent).button !== 0) return;
+    // The browser drops the selection a click was made into, after `mouseup` and `click`.
+    e.preventDefault();
+    el.select();
+  }
+  for (const type of FIRST_CLICK_EVENTS) el.removeEventListener(type, onFirstClick);
+}
+
+function isPartSelected(el: HTMLInputElement): boolean {
+  const { selectionStart: start, selectionEnd: end } = el;
+  // A native number input tells no positions, but its selected text is the document's (not in
+  // Firefox, where it reads as none).
+  const length =
+    start === null || end === null
+      ? (el.ownerDocument.getSelection()?.toString().length ?? 0)
+      : end - start;
+  return length > 0 && length < el.value.length;
 }
 
 const composing = new WeakSet<EventTarget>();

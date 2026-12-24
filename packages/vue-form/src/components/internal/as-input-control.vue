@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { numberStep } from "@atscript/ui";
-import { isSecretInput } from "@atscript/ui-core/form";
+import { isSecretInput, selectAll } from "@atscript/ui-core/form";
 import { computed, inject, ssrContextKey } from "vue";
 import type { TAsComponentProps } from "../types";
 
@@ -54,9 +54,7 @@ const inputType = computed(() => {
  * email or sentence to fix one character shouldn't wipe it).
  */
 function onFocus(e: FocusEvent): void {
-  if (props.type !== "number") return;
-  const el = e.target as HTMLInputElement | null;
-  if (el && typeof el.select === "function") el.select();
+  if (props.type === "number") selectAll(e.target);
 }
 </script>
 

@@ -1,5 +1,6 @@
 import type { FocusEvent } from "react";
 import { codeOf, numberStep } from "@atscript/ui";
+import { selectAll } from "@atscript/ui-core/form";
 import { useAsTextInput, useTracked } from "../../hooks";
 import type { AsComponentProps } from "../types";
 import { controlProps } from "./control-props";
@@ -40,5 +41,5 @@ function numberOf(typed: string): string | number {
 
 /** The next key replaces a number; in a text it goes where the user clicked. */
 function selectText(event: FocusEvent<HTMLInputElement>) {
-  event.currentTarget.select();
+  selectAll(event.currentTarget);
 }

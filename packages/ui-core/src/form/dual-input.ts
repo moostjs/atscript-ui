@@ -155,7 +155,10 @@ export function createDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetu
     // caret at end-of-value mid-typing, and select-all would override
     // that. Genuine focus (click, Tab from another field) selects.
     const bridged = !!e?.relatedTarget && e.relatedTarget === decimalInput.value;
-    if (!bridged) selectAll(e?.target);
+    if (bridged || !e?.target) return;
+    // Now, not at the next render: a new text would drop the selection.
+    writeText(e.target as HTMLInputElement, integerDisplay.value);
+    selectAll(e.target);
   }
 
   function onDecimalFocus(e?: FocusEvent): void {

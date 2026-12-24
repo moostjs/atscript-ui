@@ -1,0 +1,198 @@
+// Section 52: the first click into a number field leaves its value selected, so the next key
+// replaces it; every later click places the cursor.
+
+import { expect, test } from "../fixtures";
+import {
+  awaitActionFormReady,
+  clickRowMenuItem,
+  gotoTable,
+  openRowActionsMenu,
+  userRowByName,
+} from "../helpers";
+import type { Locator, Page } from "@playwright/test";
+
+test("52.1 the first field of an action's form, which has the focus already", async ({ page }) => {
+  // No form of the demo starts with a number: the reason is one here, with a 0.
+  await page.route("**/meta/form/SuspendUsersInput**", async (route) => {
+    const response = await route.fetch();
+    const form = await response.json();
+    form.type.props.reason = {
+      type: { kind: "", designType: "number", tags: [] },
+      metadata: { "meta.label": "Days", "meta.default": "0" },
+    };
+    await route.fulfill({ response, json: form });
+  });
+  await gotoTable(page, "users");
+  const row = await userRowByName(page.locator("table[data-as-main-table]"), "alice");
+  await clickRowMenuItem(await openRowActionsMenu(page, row), "Suspend");
+  const days = (await awaitActionFormReady(page)).locator("input[name=reason]");
+  await expect(days).toBeFocused();
+  await expect(days).toHaveValue("0");
+  await clickAt(page, days, "start");
+  await page.keyboard.type("5");
+  await expect(days).toHaveValue("5");
+});
+
+/** Where the text of an input is: a point at its height, `part` of its width from its left. */
+async function pointInText(input: Locator, part: number) {
+  await input.scrollIntoViewIfNeeded();
+  return input.evaluate((el: HTMLInputElement, part) => {
+    const style = getComputedStyle(el);
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.font = style.font;
+    context.letterSpacing = style.letterSpacing;
+    const width = context.measureText(el.value).width;
+    const box = el.getBoundingClientRect();
+    // The spin buttons are between the text and the right edge.
+    const SPIN = 16;
+    const left =
+      style.textAlign === "right" || style.textAlign === "end"
+        ? box.right - parseFloat(style.paddingRight) - width - (el.type === "number" ? SPIN : 0)
+        : box.left + parseFloat(style.paddingLeft);
+    return { x: left + 1 + (width - 2) * part, y: box.top + box.height / 2 };
+  }, part);
+}
+
+/** A click before the text's first character, or between two of its characters. */
+async function clickAt(page: Page, input: Locator, at: "start" | "middle") {
+  const { x, y } = await pointInText(input, at === "start" ? 0 : 0.5);
+  await page.mouse.click(x, y);
+}
+
+/** A press at the start of the text, released at its middle. */
+async function dragToMiddle(page: Page, input: Locator) {
+  const from = await pointInText(input, 0);
+  const to = await pointInText(input, 0.6);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await page.mouse.up();
+}
+
+const FIELDS = [
+  { name: "a number", section: "Numbers", label: "Plain", input: "input", value: "123456" },
+  {
+    name: "a number with a prefix",
+    section: "Numbers",
+    label: "Prefix text",
+    input: ".as-number-input",
+    value: "123456",
+  },
+  {
+    name: "a decimal",
+    section: "Decimals",
+    label: "Prefix text",
+    input: ".as-decimal-integer",
+    value: "123456",
+  },
+  {
+    name: "the decimals of a decimal",
+    section: "Decimals",
+    label: "Prefix text",
+    input: ".as-decimal-decimal",
+    value: "75",
+  },
+];
+
+for (const { name, section, label, input: selector, value } of FIELDS) {
+  test(`52.2 ${name}`, async ({ page }) => {
+    await page.goto("/forms-demo/adornments");
+    await page.waitForLoadState("networkidle");
+    const details = page.locator("details", {
+      has: page.locator(`summary:has-text("${section}")`),
+    });
+    if (!(await details.last().evaluate((el) => (el as HTMLDetailsElement).open))) {
+      await details.last().locator("> summary").click();
+    }
+    const field = details
+      .last()
+      .locator(".as-default-field", { has: page.getByText(label, { exact: true }) });
+    const input = field.locator(selector);
+    const text = async () => (await input.inputValue()).replaceAll(",", "");
+    const isDecimals = selector === ".as-decimal-decimal";
+
+    /** The field with its value, without the focus. */
+    const reset = async () => {
+      if (isDecimals) await field.locator(".as-decimal-integer").fill("8");
+      await input.fill(value);
+      await input.blur();
+      await expect.poll(text).toBe(value);
+    };
+    const typed = async () => {
+      await page.keyboard.type("9");
+      return text();
+    };
+
+    await test.step("the focus alone", async () => {
+      await reset();
+      await input.focus();
+      expect(await typed()).toBe("9");
+    });
+
+    await test.step("the click brings the focus", async () => {
+      for (const at of ["start", "middle"] as const) {
+        await reset();
+        await clickAt(page, input, at);
+        expect(await typed()).toBe("9");
+      }
+    });
+
+    await test.step("the field has the focus", async () => {
+      for (const at of ["start", "middle"] as const) {
+        await reset();
+        await input.focus();
+        await clickAt(page, input, at);
+        expect(await typed()).toBe("9");
+      }
+    });
+
+    await test.step("the second click places the cursor", async () => {
+      await reset();
+      await input.focus();
+      await clickAt(page, input, "middle");
+      // Not a double click.
+      await page.waitForTimeout(600);
+      await clickAt(page, input, "middle");
+      await page.keyboard.press("Backspace");
+      expect(await text()).toHaveLength(value.length - 1);
+    });
+
+    await test.step("after a key the click places the cursor", async () => {
+      for (const press of [
+        () => page.keyboard.press("End"),
+        () => page.keyboard.press("Shift"),
+        () => page.keyboard.type(value),
+      ]) {
+        await reset();
+        await input.focus();
+        await press();
+        await clickAt(page, input, "middle");
+        await page.keyboard.press("Backspace");
+        expect(await text()).toHaveLength(value.length - 1);
+      }
+    });
+
+    await test.step("a drag keeps the part it selected", async () => {
+      await reset();
+      await dragToMiddle(page, input);
+      await page.keyboard.press("Backspace");
+      const rest = await text();
+      expect(rest.length).toBeGreaterThan(0);
+      expect(rest.length).toBeLessThan(value.length);
+    });
+
+    await test.step("a new focus starts again", async () => {
+      await reset();
+      for (let time = 0; time < 2; time++) {
+        await input.focus();
+        await clickAt(page, input, "middle");
+        await page.waitForTimeout(600);
+        await clickAt(page, input, "middle");
+        await input.blur();
+      }
+      await input.focus();
+      await clickAt(page, input, "middle");
+      expect(await typed()).toBe("9");
+    });
+  });
+}
