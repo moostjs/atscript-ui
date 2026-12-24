@@ -306,7 +306,7 @@ interface AsFormHandle<TFormData, TFormContext> {
   clearErrors(): void;
   dismissError(path: string): void;
   dismissFormError(): void;
-  getPatch(options?: FormDiffOptions): Record<string, unknown>;
+  getPatch<TPatch = Record<string, unknown>>(options?: FormDiffOptions): TPatch;
   getChanges(): FormFieldChange[];
   isDirtyPath(path: string): boolean;
   /** `sent`: `getState().data` from when the save began. */
@@ -367,7 +367,7 @@ interface AsFormState<TFormData, TFormContext> {
   isDirty: boolean;
   changes: readonly FormFieldChange[];
   isDirtyPath: (path: string) => boolean;
-  getPatch: (options?: FormDiffOptions) => Record<string, unknown>;
+  getPatch: <TPatch = Record<string, unknown>>(options?: FormDiffOptions) => TPatch;
   optionalMode: TOptionalMode | undefined;
   /** Whether the form edits a stored record. */
   edit: boolean;

@@ -58,6 +58,7 @@ import {
   TransportError,
   VersionMismatchError,
   type Client,
+  type PatchOf,
 } from "@atscript/db-client";
 import {
   AsForm,
@@ -105,7 +106,7 @@ let saving = false; // one save at a time; the user may type on meanwhile
 async function onSubmit(): Promise<void> {
   if (saving) return;
   const form = asForm.value!;
-  const patch = form.getPatch(); // minimal diff + `$cas`
+  const patch = form.getPatch<PatchOf<typeof ServiceTicket>>(); // minimal diff + `$cas`
   if (Object.keys(patch).length === 0) {
     notice.value = "No changes"; // nothing changed ⇒ NO request at all
     return;
@@ -115,8 +116,7 @@ async function onSubmit(): Promise<void> {
   const sent = deepClone(formData); // the container, as this request sends it
   saving = true;
   try {
-    // getPatch() is a runtime diff — cast at the typed client boundary.
-    await props.client.update({ id: props.id, ...patch } as never);
+    await props.client.update({ id: props.id, ...patch });
     // What was sent is the baseline: whatever was typed since is an unsaved
     // edit, also a value typed back to the one from before the save.
     form.rebase(sent);

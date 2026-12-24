@@ -1,3 +1,4 @@
+import type { Client, PatchOf } from "@atscript/db-client";
 import type { ComponentProps } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 import {
@@ -14,6 +15,7 @@ import {
   type AsFormHandle,
   type AsComponentProps,
   type AsTypeComponents,
+  type FormDiffOptions,
 } from "../index";
 import { TwoFieldsForm } from "./fixtures/forms.as";
 
@@ -46,6 +48,14 @@ function check() {
   useAsNumberInput({ ...amount, field: def.fields[0]! });
   useAsDecimalInput(amount);
   useAsNumberInput<number>({ value: 1, onChange() {} });
+
+  // The type of the patch, as the app says it, goes into the client without a cast.
+  const client = {} as Client<typeof TwoFieldsForm>;
+  void client.update(form.getPatch<PatchOf<typeof TwoFieldsForm>>());
+  void client.update(form.getState().getPatch<PatchOf<typeof TwoFieldsForm>>());
+  expectTypeOf(form.getPatch()).toEqualTypeOf<Record<string, unknown>>();
+  const plain: (options?: FormDiffOptions) => Record<string, unknown> = form.getPatch;
+  void plain;
 
   const result = form.submit();
   if (result.ok) expectTypeOf(result.data.first).toEqualTypeOf<string>();

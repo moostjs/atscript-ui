@@ -1,9 +1,17 @@
 // Type-level checks, enforced by the type-aware lint (`vp lint`): what the
 // form's events carry for each shape of `formData` container.
+import type { PatchOf } from "@atscript/db-client";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { FormDef } from "@atscript/ui";
 import type { TAsFormValue } from "../composables/use-as-form";
-import type { TAsFormError, TAsFormSubmitResult, UseAsFormOptions } from "../index";
+import type {
+  AsFormExposed,
+  AsFormPatchHandle,
+  FormDiffOptions,
+  TAsFormError,
+  TAsFormSubmitResult,
+  UseAsFormOptions,
+} from "../index";
 
 interface Product {
   id: number;
@@ -50,5 +58,22 @@ describe("submit outcome and the exported form types", () => {
 
   it("useAsForm options need no `types`", () => {
     expectTypeOf<{ def: () => FormDef }>().toExtend<UseAsFormOptions>();
+  });
+});
+
+describe("the patch", () => {
+  type GetPatch = AsFormExposed["getPatch"];
+
+  it("has the type the app says, else the one of any record", () => {
+    const getPatch = (() => ({})) as GetPatch;
+    expectTypeOf(getPatch<PatchOf<Product>>()).toEqualTypeOf<PatchOf<Product>>();
+    expectTypeOf(getPatch()).toEqualTypeOf<Record<string, unknown>>();
+    expectTypeOf<AsFormPatchHandle["getPatch"]>().toEqualTypeOf<GetPatch>();
+    expect(getPatch()).toEqual({});
+  });
+
+  it("goes where a function without a type of its own is asked for", () => {
+    expectTypeOf<GetPatch>().toExtend<(options?: FormDiffOptions) => Record<string, unknown>>();
+    expectTypeOf<ReturnType<GetPatch>>().toExtend<Record<string, unknown>>();
   });
 });

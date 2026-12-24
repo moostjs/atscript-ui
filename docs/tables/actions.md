@@ -895,6 +895,48 @@ It holds everywhere the actions of a row show: in its cell, in the toolbar and
 for the [main action](#row-level-default-action). Pass `actions` to
 `<AsRowActions>` to render exactly those instead.
 
+With the type of the rows, its functions need no casts. The type is taken as you say
+it; which fields a row has depends on what the table asks for:
+
+::: vue
+
+```ts
+import type { LocalRowAction } from "@atscript/vue-table";
+
+interface Order {
+  id: number;
+  customer: string;
+}
+
+export const extra: LocalRowAction<Order>[] = [
+  { name: "print", label: "Print", href: (row) => `/print/orders/${row.id}` },
+  { name: "greet", label: "Greet", onInvoke: (row) => alert(row.customer.toUpperCase()) },
+];
+```
+
+:::
+
+::: react
+
+```ts
+import type { LocalRowAction } from "@atscript/react-table";
+
+interface Order {
+  id: number;
+  customer: string;
+}
+
+export const extra: LocalRowAction<Order>[] = [
+  { name: "print", label: "Print", href: (row) => `/print/orders/${row.id}` },
+  { name: "greet", label: "Greet", onInvoke: (row) => alert(row.customer.toUpperCase()) },
+];
+```
+
+The same type is that of the row in `onMainAction`: `useTable<Order>({ … })`, or
+`<AsTableRoot<Order> …>`.
+
+:::
+
 ### DOs and DON'Ts
 
 - **DO** use `include` / `exclude` for per-screen presentation; keep

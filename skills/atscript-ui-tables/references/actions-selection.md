@@ -397,17 +397,18 @@ Window-mode scroll extensions don't reconcile selection — only fresh top-level
 `<AsTableRoot :row-actions="config">` narrows / relabels the server's row-action set for one screen and appends app-owned actions. Pushed into `state.rowActions` like `:row-delete` and compiled once into `state.rowActionsPolicy`, which EVERY row-action surface reads: `<AsRowActions>` (including a standalone one inside the table) and the `<AsTableActions level="row">` selection toolbar. They cannot show different sets.
 
 ```ts
-interface RowActionsConfig {
+interface RowActionsConfig<TRow = Record<string, unknown>> {
   include?: string[]; // allowlist of SERVER action names
   exclude?: string[]; // denylist, applied after include; also drops a same-named extra
   overrides?: Record<
     string,
     Partial<Pick<TVueTableActionInfo, "label" | "icon" | "intent" | "promptText">>
   >;
-  extra?: LocalRowAction[]; // app-owned, appended after the server ones
+  extra?: LocalRowAction<TRow>[]; // app-owned, appended after the server ones
 }
 
-interface LocalRowAction {
+// `LocalRowAction<Order>`: `row` is an Order, no cast (taken as said, not checked)
+interface LocalRowAction<TRow = Record<string, unknown>> {
   name: string;
   label: string;
   icon?: string;

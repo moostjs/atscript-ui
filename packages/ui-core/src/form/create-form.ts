@@ -32,7 +32,6 @@ import {
   UI_FORM_SUBMIT_TEXT,
   type ClientFactory,
   type FormDef,
-  type FormDiffOptions,
   type FormFieldDef,
   type FormFieldChange,
   type TOptionalMode,
@@ -259,7 +258,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     /** Revert-aware per-field change list (empty when tracking is off). */
     changes: readonly FormFieldChange[];
     /** Build the `@atscript/db` patch on demand (`{}` when tracking is off). */
-    getPatch: (opts?: FormDiffOptions) => Record<string, unknown>;
+    getPatch: AsFormPatchHandle["getPatch"];
     /** Build the per-field change list on demand (`[]` when tracking is off). */
     getChanges: () => FormFieldChange[];
     /** Per-field dirty predicate (`false` for every path when tracking is off). */
@@ -297,7 +296,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
 // Stable no-op fallbacks for the change-tracking slot-props when tracking is
 // OFF. Frozen / shared so `slotProps` keeps a constant identity for them.
 const EMPTY_CHANGES: readonly FormFieldChange[] = Object.freeze([]);
-const EMPTY_GET_PATCH = (): Record<string, unknown> => ({});
+const EMPTY_GET_PATCH = (() => ({})) as AsFormPatchHandle["getPatch"];
 const EMPTY_GET_CHANGES = (): FormFieldChange[] => [];
 const EMPTY_IS_DIRTY_PATH = (): boolean => false;
 

@@ -187,6 +187,16 @@ await table.updateOne({ id, ...patch });
 
 :::
 
+Say what the patch is for, and a typed client takes it without a cast. The type is
+taken as you say it:
+
+```ts fragment
+import type { PatchOf } from "@atscript/db-client";
+
+const patch = form.getPatch<PatchOf<typeof Ticket>>();
+await client.update({ id, ...patch }); // client: Client<typeof Ticket>
+```
+
 `getPatch()` and `getChanges()` snapshot a frozen, proxy-free copy of the
 current data at call time, so they are safe to call at submit time —
 even mid-edit, and a later

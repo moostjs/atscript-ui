@@ -1600,7 +1600,7 @@ type ActionResult =
 Per-screen row-action policy. See [Selecting and extending row actions](/tables/actions#selecting-and-extending-row-actions).
 
 ```typescript
-interface RowActionsConfig {
+interface RowActionsConfig<TRow = Record<string, unknown>> {
   /** Allowlist of server action names. Omitted = every eligible action. */
   include?: string[];
   /** Denylist, applied after `include`. Also removes an `extra` of the same name. */
@@ -1611,21 +1611,22 @@ interface RowActionsConfig {
     Partial<Pick<TVueTableActionInfo, "label" | "icon" | "intent" | "promptText">>
   >;
   /** App-owned actions, appended after the server ones. */
-  extra?: LocalRowAction[];
+  extra?: LocalRowAction<TRow>[];
 }
 
-interface LocalRowAction {
+/** `TRow`: the type of the table's rows, `LocalRowAction<Order>`. */
+interface LocalRowAction<TRow = Record<string, unknown>> {
   name: string;
   label: string;
   icon?: string;
   intent?: TDbActionInfo["intent"];
   promptText?: string | [string, string];
   /** Renders a real anchor, mapped through `state.resolveHref`; a plain click goes there (`kind: 'navigate'`). */
-  href?: (row: Record<string, unknown>) => string;
+  href?: (row: TRow) => string;
   /** Awaited locally, then settled as an `@action` emit with `kind: 'custom'`. With an `href`, too, a plain click runs this. */
-  onInvoke?: (row: Record<string, unknown>, pk?: Record<string, unknown>) => void | Promise<void>;
+  onInvoke?: (row: TRow, pk?: Record<string, unknown>) => void | Promise<void>;
   /** Per-row gate: `false` hides, a non-empty string disables with that reason. */
-  enabled?: (row: Record<string, unknown>) => boolean | string;
+  enabled?: (row: TRow) => boolean | string;
 }
 ```
 

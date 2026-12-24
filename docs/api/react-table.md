@@ -257,10 +257,14 @@ interface AsValueHelpDialogProps {
 ### `useTable(options)`
 
 ```typescript
-function useTable(options: UseTableOptions): AsTableHandle;
+function useTable<TRow = AsRow>(options: UseTableOptions<TRow>): AsTableHandle;
 ```
 
 Makes a table and returns its [handle](#astablehandle), the same object at every render; with `rows`, for as long as the rows are the same ones, in whatever array. `<AsTableRoot table={table}>` runs it. Which options follow a later render: [the table there](/tables/own-ui-react#which-options-follow-the-last-render).
+
+`TRow` is the type of the rows for `rowActions` and `onMainAction`: `useTable<Order>({ … })` or
+`<AsTableRoot<Order> …>`. Without it a row is a `Record<string, unknown>`. The type is taken as you say it: which fields a
+row has depends on what the table asks for.
 
 The rows, either from an endpoint or your own:
 

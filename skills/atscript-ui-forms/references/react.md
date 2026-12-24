@@ -93,6 +93,7 @@ import {
   TransportError,
   VersionMismatchError,
   type Client,
+  type PatchOf,
 } from "@atscript/db-client";
 import {
   AsForm,
@@ -134,13 +135,13 @@ export function EditTicket({ id, client }: { id: number; client: Client<typeof T
   }, [client, id]);
 
   async function save() {
-    const patch = form.getPatch(); // changed fields only, `$cas` with a version column
+    const patch = form.getPatch<PatchOf<typeof Ticket>>(); // changed fields only, `$cas` with a version column
     if (saving.current || Object.keys(patch).length === 0) return;
     const sent = form.getState().data;
     saving.current = true;
     setErrors(undefined);
     try {
-      await client.update({ id, ...patch } as never);
+      await client.update({ id, ...patch });
       form.rebase(sent); // what was typed meanwhile stays an edit
       const fresh = await client.one(id);
       if (fresh) form.rebaseOnto(fresh); // the new version

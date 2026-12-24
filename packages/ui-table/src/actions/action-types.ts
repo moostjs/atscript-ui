@@ -33,8 +33,11 @@ export type TTableActionInfo = Omit<TDbActionInfo, "processor" | "disabled"> & {
  * `kind: 'navigate'`) or `onInvoke` (runs locally, then settles as every
  * action does, with `kind: 'custom'`). With both, `onInvoke` is what a plain
  * click runs.
+ *
+ * `TRow` is the type of the table's rows: `LocalRowAction<Order>`. It is taken as it is said:
+ * which fields a row has depends on what the table asks for.
  */
-export interface LocalRowAction {
+export interface LocalRowAction<TRow extends Record<string, any> = Record<string, unknown>> {
   /** Unique among the row actions; also the `action.name` of its result. */
   name: string;
   label: string;
@@ -46,15 +49,15 @@ export interface LocalRowAction {
    * Link target for the row: a path of the app without its base path, as a navigate action's
    * `value`, or an address. Rendered as an anchor, mapped through `state.resolveHref`.
    */
-  href?: (row: Record<string, unknown>) => string;
+  href?: (row: TRow) => string;
   /** Local handler. Awaited; a rejection settles the action as an error result. */
-  onInvoke?: (row: Record<string, unknown>, pk?: Record<string, unknown>) => void | Promise<void>;
+  onInvoke?: (row: TRow, pk?: Record<string, unknown>) => void | Promise<void>;
   /**
    * Per-row gate. `false` hides the action for that row; a non-empty string
    * shows it disabled with that string as the reason.
    * Anything else — `true`, `""` — enables it.
    */
-  enabled?: (row: Record<string, unknown>) => boolean | string;
+  enabled?: (row: TRow) => boolean | string;
 }
 
 /**
@@ -66,7 +69,7 @@ export interface LocalRowAction {
  * change how an action looks — neither can surface an action the server
  * gated away.
  */
-export interface RowActionsConfig {
+export interface RowActionsConfig<TRow extends Record<string, any> = Record<string, unknown>> {
   /** Allowlist of server action names. Omitted = every eligible action. */
   include?: string[];
   /** Denylist of server action names, applied after `include`. */
@@ -77,7 +80,7 @@ export interface RowActionsConfig {
     Partial<Pick<TTableActionInfo, "label" | "icon" | "intent" | "promptText">>
   >;
   /** App-owned actions appended after the server ones. */
-  extra?: LocalRowAction[];
+  extra?: LocalRowAction<TRow>[];
 }
 
 /**

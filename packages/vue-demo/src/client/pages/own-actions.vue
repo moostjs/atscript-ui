@@ -56,8 +56,8 @@ const withoutRouter = {
   resolveHref: (href: string) => `${href}?from=link`,
   rowActions: {
     include: ["open"],
-    extra: [{ name: "own", label: "Own", href: (row) => `/orders/${String(row.id)}/edit` }],
-  } satisfies RowActionsConfig,
+    extra: [{ name: "own", label: "Own", href: (row) => `/orders/${row.id.toFixed()}/edit` }],
+  } satisfies RowActionsConfig<{ id: number }>,
 };
 const { loaded } = useMe();
 </script>

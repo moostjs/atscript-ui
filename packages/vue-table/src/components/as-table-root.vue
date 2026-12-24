@@ -105,7 +105,7 @@ const props = withDefaults(
      * app-owned actions (`extra`). The server stays authoritative — an action
      * a row's `$actions` gated away never appears.
      */
-    rowActions?: RowActionsConfig;
+    rowActions?: RowActionsConfig<any>;
     /** Factory to create a client from a URL. Falls back to the app-wide default set via `setDefaultClientFactory` (or the built-in `new Client(url)` factory if unset). */
     clientFactory?: ClientFactory;
     /**

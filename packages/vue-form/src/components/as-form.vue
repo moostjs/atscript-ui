@@ -161,7 +161,7 @@ defineExpose<AsFormExposed<TFormData>>({
     return form.patch?.changes.value ?? [];
   },
   /** Build the `@atscript/db` patch object on demand (`{}` when off). */
-  getPatch: form.patch ? form.patch.getPatch : () => ({}),
+  getPatch: form.patch ? form.patch.getPatch : ((() => ({})) as AsFormExposed["getPatch"]),
   /** Build the per-field change list on demand (`[]` when off). */
   getChanges: form.patch ? form.patch.getChanges : () => [],
   /**

@@ -61,8 +61,13 @@ export interface AsFormPatchHandle {
    * `@atscript/db`: made anew at each call, `{}` when nothing changed. With a
    * `@db.column.version` column it carries `$cas`, so that the server refuses it
    * when the record has changed since; `opts.cas: false` leaves that out.
+   *
+   * `TPatch` is the type of the patch: `getPatch<PatchOf<typeof Ticket>>()`, with the `PatchOf` of
+   * `@atscript/db-client`. It is taken as it is said.
    */
-  getPatch: (opts?: FormDiffOptions) => Record<string, unknown>;
+  getPatch: <TPatch extends Record<string, any> = Record<string, unknown>>(
+    opts?: FormDiffOptions,
+  ) => TPatch;
   /** What differs, field by field, as it is at the call. */
   getChanges: () => FormFieldChange[];
   /**
@@ -310,10 +315,10 @@ export function createAsFormPatch(
   // carry Vue reactive proxies onto the wire. Cloning `current` (the baseline is
   // already a clone) isolates the after-side. Safe to call at submit time. Empty
   // results when tracking has no baseline yet.
-  function getPatch(opts?: FormDiffOptions): Record<string, unknown> {
-    if (baseline === undefined) return {};
+  function getPatch<TPatch extends Record<string, any>>(opts?: FormDiffOptions): TPatch {
+    if (baseline === undefined) return {} as TPatch;
     const frozen = deepClone(getData(), toRaw);
-    return buildFormDiff(def(), baseline, frozen, opts).patch;
+    return buildFormDiff(def(), baseline, frozen, opts).patch as TPatch;
   }
 
   function getChanges(): FormFieldChange[] {

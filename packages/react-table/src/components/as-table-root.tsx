@@ -4,7 +4,7 @@ import { MapsContext, TableContext, type TableContextValue } from "../hooks/cont
 import { RowsContext } from "../hooks/own-rows";
 import { FunctionsContext, useFunctionsOfRender } from "../hooks/row-functions";
 import { coreOf, rowsOf, type AsTableCore } from "../hooks/table-handle";
-import type { AsTableHandle, AsTableState } from "../hooks/table-types";
+import type { AsRow, AsTableHandle, AsTableState } from "../hooks/table-types";
 import { CellLocaleScope, useCellLocaleRefs } from "../hooks/use-cell-locale";
 import { useTable, useTableState, type UseTableOptions } from "../hooks/use-table";
 import { TableDialogs, type LoadedDialog } from "./internal/table-dialogs";
@@ -15,10 +15,10 @@ interface RootProps extends AsTableMaps {
   children?: ReactNode | ((state: AsTableState) => ReactNode) | undefined;
 }
 
-/** With `table` the options are those of its `useTable`. */
-export type AsTableRootProps = RootProps &
+/** With `table` the options are those of its `useTable`. `TRow` is the type of the table's rows. */
+export type AsTableRootProps<TRow extends Record<string, any> = AsRow> = RootProps &
   (
-    | (UseTableOptions & { table?: undefined })
+    | (UseTableOptions<TRow> & { table?: undefined })
     | ({
         /** A table made with `useTable`, to call its handle from around it. */
         table: AsTableHandle;
@@ -37,9 +37,11 @@ export type AsTableRootProps = RootProps &
  * </AsTableRoot>
  * ```
  */
-export function AsTableRoot(props: AsTableRootProps) {
+export function AsTableRoot<TRow extends Record<string, any> = AsRow>(
+  props: AsTableRootProps<TRow>,
+) {
   if (props.table) return <Root key={coreOf(props.table).id} {...props} table={props.table} />;
-  return <RootOfOptions {...props} />;
+  return <RootOfOptions {...(props as RootProps & UseTableOptions)} />;
 }
 
 function RootOfOptions(props: RootProps & UseTableOptions) {

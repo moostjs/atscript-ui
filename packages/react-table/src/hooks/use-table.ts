@@ -151,11 +151,17 @@ export interface AsPresetConfig extends OrUndefined<Omit<CorePresetConfig, "draf
   draftScope?: string | undefined;
 }
 
-export interface UseTableOptions extends CoreOptions, AsTableModelProps {
+/**
+ * `TRow` is the type of the table's rows, for the functions that get one:
+ * `useTable<Order>({ … })`, or by the type a function says: `onMainAction: (row: Order) => …`. It is
+ * taken as it is said: which fields a row has depends on what the table asks for.
+ */
+export interface UseTableOptions<TRow extends Record<string, any> = AsRow>
+  extends CoreOptions, AsTableModelProps {
   /** The table's endpoint, such as `/db/tables/products`. Read once; another table needs another `key`. */
   url?: string | undefined;
   /** Rows the app has already, instead of `url`: no requests. New ones are taken over. Needs `columns`. */
-  rows?: AsRow[] | undefined;
+  rows?: AsRow[] | NoInfer<TRow>[] | undefined;
   /** The columns of `rows`. Read once. */
   columns?: ColumnDef[] | undefined;
   /** With `rows`: the fields the search text is looked for in. Read once. */
@@ -177,7 +183,7 @@ export interface UseTableOptions extends CoreOptions, AsTableModelProps {
   /** Asks for the rows again after an action. Default `true`. */
   refreshOnAction?: boolean | undefined;
   /** Which actions the rows of this screen offer: left out, renamed, or added. */
-  rowActions?: RowActionsConfig | undefined;
+  rowActions?: RowActionsConfig<TRow> | undefined;
   /** The table's presets, stored on the server. Read once. */
   preset?: AsPresetConfig | undefined;
   /** Offers to select every row that matches the query, not only the loaded ones. */
@@ -197,7 +203,7 @@ export interface UseTableOptions extends CoreOptions, AsTableModelProps {
    */
   onError?: ((error: Error, kind: AsTableErrorKind) => void) | undefined;
   /** A row was opened: a double click, or Enter. Without it the row's default action runs. */
-  onMainAction?: ((row: AsRow, index: number, event: AsTableEvent) => void) | undefined;
+  onMainAction?: ((row: TRow, index: number, event: AsTableEvent) => void) | undefined;
   /** An action ran or was refused; one of the app (`processor: "custom"`) is run here. */
   onAction?:
     | ((
@@ -227,9 +233,11 @@ const copyRows = (rows: unknown[]) => [...rows];
  * );
  * ```
  */
-export function useTable(given: UseTableOptions): AsTableHandle {
+export function useTable<TRow extends Record<string, any> = AsRow>(
+  given: UseTableOptions<TRow>,
+): AsTableHandle {
   const options: UseTableOptions = {
-    ...given,
+    ...(given as UseTableOptions),
     forceFilters: useSame(given.forceFilters),
     forceSorters: useSame(given.forceSorters),
     alwaysSelected: useSame(given.alwaysSelected),

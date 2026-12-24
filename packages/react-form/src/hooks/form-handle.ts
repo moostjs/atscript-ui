@@ -56,7 +56,9 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
   /** Whether the field at a path differs from what was loaded: `state.isDirtyPath("address.city")`. */
   readonly isDirtyPath: (path: string) => boolean;
   /** The change as a patch of the record, for a page that shows it; to save it, `getPatch` of the handle. */
-  readonly getPatch: (options?: FormDiffOptions) => Record<string, unknown>;
+  readonly getPatch: <TPatch extends Record<string, any> = Record<string, unknown>>(
+    options?: FormDiffOptions,
+  ) => TPatch;
   /** The form's optional mode; `undefined` for the app-wide default. */
   readonly optionalMode: TOptionalMode | undefined;
   /** Whether the form edits a stored record. */
@@ -173,7 +175,7 @@ let lastId = 0;
 
 const NO_CHANGES: FormFieldChange[] = [];
 const NO_PATCH: Pick<AsFormPatchHandle, "getPatch" | "getChanges" | "isDirtyPath"> = {
-  getPatch: (_options?: FormDiffOptions) => ({}),
+  getPatch: (() => ({})) as AsFormPatchHandle["getPatch"],
   getChanges: () => [],
   isDirtyPath: () => false,
 };
@@ -286,7 +288,7 @@ export function createFormHandle<TFormData, TFormContext>(
     },
     get getPatch() {
       void patch?.changes.value;
-      return (options?: FormDiffOptions) => getPatch(options);
+      return ((options) => getPatch(options)) as AsFormPatchHandle["getPatch"];
     },
     get optionalMode() {
       return form.handle.optional.mode.value;

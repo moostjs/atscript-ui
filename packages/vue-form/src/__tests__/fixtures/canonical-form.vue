@@ -26,6 +26,7 @@ import {
   TransportError,
   VersionMismatchError,
   type Client,
+  type PatchOf,
 } from "@atscript/db-client";
 import AsForm from "../../components/as-form.vue";
 import type { AsFormExposed } from "../../components/types";
@@ -92,7 +93,7 @@ let saving = false;
 async function onSubmit(): Promise<void> {
   if (saving) return;
   const form = asForm.value!;
-  const patch = form.getPatch();
+  const patch = form.getPatch<PatchOf<typeof ServiceTicket>>();
   if (Object.keys(patch).length === 0) {
     notice.value = "No changes";
     return;
@@ -103,9 +104,7 @@ async function onSubmit(): Promise<void> {
   const sent = deepClone(formData);
   saving = true;
   try {
-    // `getPatch()` is a runtime diff (`Record<string, unknown>`), so the client's
-    // typed write signature needs a cast at this boundary.
-    await props.client.update({ id: props.id, ...patch } as never);
+    await props.client.update({ id: props.id, ...patch });
     // Saved: what was sent is the new baseline, and what was typed since is an
     // unsaved edit, also a value typed back to what it was before the save.
     form.rebase(sent);

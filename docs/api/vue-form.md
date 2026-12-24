@@ -80,7 +80,7 @@ interface AsFormExposed<TFormData = any> {
   setErrors: (errors: Record<string, string>) => void;
   readonly isDirty: boolean;
   readonly changes: readonly FormFieldChange[];
-  getPatch: (opts?: FormDiffOptions) => Record<string, unknown>;
+  getPatch: <TPatch = Record<string, unknown>>(opts?: FormDiffOptions) => TPatch;
   getChanges: () => FormFieldChange[];
   isDirtyPath: (path: string) => boolean;
   rebase: { (): void; (snapshot: { value?: unknown }): void };
@@ -513,7 +513,7 @@ interface UseAsFormReturn<TFormData, TFormContext> {
     /** Change tracking (`trackChanges`); without it: `false`, `[]`, `{}`, `[]`, `() => false`. */
     isDirty: boolean;
     changes: readonly FormFieldChange[];
-    getPatch: (opts?: FormDiffOptions) => Record<string, unknown>;
+    getPatch: <TPatch = Record<string, unknown>>(opts?: FormDiffOptions) => TPatch;
     getChanges: () => FormFieldChange[];
     isDirtyPath: (path: string) => boolean;
     /**
@@ -609,7 +609,7 @@ interface AsFormPatchHandle {
    * time (snapshots a frozen, proxy-free copy). `{}` when nothing changed; carries
    * `$cas` when the form has a `@db.column.version` column and `opts.cas` is on.
    */
-  getPatch: (opts?: FormDiffOptions) => Record<string, unknown>;
+  getPatch: <TPatch = Record<string, unknown>>(opts?: FormDiffOptions) => TPatch;
   /** Builds the per-field change list on demand (same data as `changes`). */
   getChanges: () => FormFieldChange[];
   /**
