@@ -210,6 +210,8 @@ total: number
 
 Defaults (new form, `reset()`, added row / optional object / variant): `data` is `{}` for a new form and there is no `entry`; a function that throws is asked again once the other defaults are there (`data.lines.length` → `0`), else the field starts unset. An editable field is not computed later.
 
+React, any other fn that throws: in the first render of its field an error of the page (error boundary); later the last text stays, all else of the field goes on, and the error goes to `reportError` once.
+
 ## Function-string syntax
 
 `compileFieldFn` wraps the string in:

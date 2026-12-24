@@ -66,6 +66,17 @@ While the defaults of a new form are made, `data` is empty and there is no
 `entry`. A function that throws for want of data runs again once the other
 defaults are there, so `data.lines.length` is `0` in a new form.
 
+::: react
+
+Any other function that throws, such as a label, a hint or `fn.hidden`:
+
+- In the first render of its field it is an error of the page, for the error boundary around the form.
+- Later the field keeps what that function said last. All else goes on: what is typed shows, and so do the
+  error of the field and its other texts. The error goes to `reportError`, as that of an event handler
+  does, once for each field, and the function shows again as soon as it answers.
+
+:::
+
 ::: vue
 
 With an `app.config.errorHandler`, the error goes there instead, except for the
