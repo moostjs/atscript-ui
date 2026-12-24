@@ -91,10 +91,11 @@ export function useAsFieldScope(): UseAsFieldScopeReturn {
 export function useAsVisibleFields(fields: readonly FormFieldDef[] | undefined): FormFieldDef[] {
   const { form, scope } = useFormPosition("useAsVisibleFields");
   return useTracked(
-    useMemo(
-      () => createVisibleFields(form, scope, fields as FormFieldDef[]),
-      [form, scope, fields],
-    ),
+    useMemo(() => {
+      // Each by itself: when the function of one throws, the others still come and go.
+      const each = (fields ?? []).map((field) => createVisibleFields(form, scope, [field]));
+      return () => each.flatMap((one) => one.value);
+    }, [form, scope, fields]),
   );
 }
 

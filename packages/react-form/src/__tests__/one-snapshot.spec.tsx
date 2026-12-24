@@ -1,8 +1,7 @@
-import { Component, memo, StrictMode, useEffect, useState, type ReactNode } from "react";
+import { StrictMode, useEffect, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AsForm,
-  AsFormRoot,
   useAsCustomField,
   useAsForm,
   useAsFormDef,
@@ -15,7 +14,7 @@ import { types } from "./form-helpers";
 import { control, field, render, type } from "./helpers";
 
 // An app changes two things in one update that belong together: the data, and what a function looks
-// a value of it up in. No function may take the page away because it met one of them alone.
+// a value of it up in. No function may be heard of because it met one of them alone.
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -151,26 +150,6 @@ it("revert, and another context in one event", async () => {
   expect(form.getPatch()).toEqual({ total: 6 });
 });
 
-// Who types cannot wait for the app: the error goes to the console, the page stays.
-it("an edit that makes a function throw keeps the last text until one that does not", async () => {
-  const thrown: string[] = [];
-  const onError = (event: ErrorEvent) => {
-    event.preventDefault();
-    thrown.push(event.message);
-  };
-  window.addEventListener("error", onError);
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  const { container } = await render(
-    <Beside {...FROM} context={{ records: { a: ann, bc: rex } }} />,
-  );
-  await type(control(container, "Id"), "b");
-  expect(thrown.join()).toContain("undefined");
-  expect(container.textContent).toContain("Record Person");
-  await type(control(container, "Id"), "bc");
-  expect(container.textContent).toContain("Record Dog");
-  window.removeEventListener("error", onError);
-});
-
 it("rows that come, go and are others", async () => {
   function Page({ data, context }: Given) {
     const { def, formData } = useAsFormDef(RecordRows, { data });
@@ -226,67 +205,6 @@ it("a function given to useAsFormState reads the lookup of its render", async ()
   expect(container.querySelector("output")!.textContent).toBe("Person");
   expect(new Set(seen)).toEqual(new Set(["Person", "Dog"]));
 });
-
-// Compiled, the function is the same one, and the component fails. Else it is another at each render,
-// which gets the last title: Vue throws the error of a computed once.
-it("what the form throws for good is told, also to a function written in the component", async () => {
-  const Title = () => <output>{useAsFormState((state) => state.title)}</output>;
-  function Page({ context }: Pick<Given, "context">) {
-    const { def, formData } = useAsFormDef(RecordForm, { data: FROM.data });
-    const handle = useAsForm<any>({ def, formData, formContext: context });
-    return (
-      <AsFormRoot form={handle}>
-        <ErrorBoundary>
-          <Title />
-        </ErrorBoundary>
-      </AsFormRoot>
-    );
-  }
-  const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  const { container, rerender } = await render(<Page context={FROM.context} />);
-  expect(container.textContent).toBe("Record Person");
-  await rerender(<Page context={{ records: { a: ann, b: rex } }} />);
-  expect(log).not.toHaveBeenCalled();
-  await rerender(<Page context={{ records: {} }} />);
-  expect(log.mock.calls.flat().join()).toContain("reading 'label'");
-});
-
-it("one that throws makes no other compute again", async () => {
-  const quiet = vi.fn((state: { data: any }) => state.data.second);
-  function Page({ lookup, id }: { lookup: Record<string, { label: string }>; id: number }) {
-    const { def, formData } = useAsFormDef(TwoFieldsForm, { data: FIXED });
-    const handle = useAsForm<any>({ def, formData });
-    return (
-      <AsFormRoot form={handle} types={types}>
-        <Quiet read={quiet} />
-        <ErrorBoundary key={id}>
-          <Loud lookup={lookup} />
-        </ErrorBoundary>
-      </AsFormRoot>
-    );
-  }
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  const { container, rerender } = await render(<Page id={1} lookup={{ a: { label: "One" } }} />);
-  expect(container.textContent).toBe("xOne");
-  quiet.mockClear();
-  await rerender(<Page id={1} lookup={{}} />);
-  expect(container.textContent).toBe("xfailed");
-  await rerender(<Page id={2} lookup={{ a: { label: "Two" } }} />);
-  expect(container.textContent).toBe("xTwo");
-  expect(quiet).not.toHaveBeenCalled();
-});
-const FIXED = { first: "a", second: "x" };
-const Quiet = memo(({ read }: { read: (state: any) => string }) => useAsFormState(read));
-function Loud({ lookup }: { lookup: Record<string, { label: string }> }) {
-  return useAsFormState((state) => lookup[(state.data as typeof FIXED).first]!.label);
-}
-class ErrorBoundary extends Component<{ children: ReactNode }> {
-  override state = { failed: false };
-  static getDerivedStateFromError = () => ({ failed: true });
-  override render() {
-    return this.state.failed ? "failed" : this.props.children;
-  }
-}
 
 it("a render prop reads the lookup of the data from the state of the form", async () => {
   function Page({ data, context }: Given) {
@@ -355,17 +273,4 @@ it("an error of the server for the data that comes with it shows", async () => {
   const errors = { first: "Taken" };
   await rerender(<Page first="b" errors={errors} />);
   expect(container.textContent).toContain("Taken");
-});
-
-it("a function that throws for good is an error of the page, not an old text", async () => {
-  const thrown: string[] = [];
-  const onError = (event: ErrorEvent) => {
-    event.preventDefault();
-    thrown.push(event.message);
-  };
-  window.addEventListener("error", onError);
-  const { rerender } = await render(<Beside {...FROM} />);
-  await rerender(<Beside {...FROM} context={{ records: {} }} />);
-  window.removeEventListener("error", onError);
-  expect(thrown.join()).toContain("undefined");
 });

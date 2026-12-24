@@ -1,9 +1,9 @@
 import { createFormData } from "@atscript/ui";
 import { installDynamicResolver } from "@atscript/ui-fns";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { nextTick } from "vue";
+import { nextTick, watchEffect } from "vue";
 import { fieldOf, root, texts } from "../__tests__/form-helpers";
-import { BrokenForm, OrderForm } from "../__tests__/fixtures/throwing-form.as";
+import { BrokenForm, LabelledForm, OrderForm } from "../__tests__/fixtures/throwing-form.as";
 import { createArrayField } from "./array-field";
 import { createAsFormDef } from "./create-as-form-def";
 import { createForm, type FormOptions } from "./create-form";
@@ -26,7 +26,7 @@ afterEach(() => vi.restoreAllMocks());
 const named = () => log.mock.calls.map(([message]) => /field "(.*)" threw/.exec(message)?.[1]);
 
 function formOf(
-  type: typeof OrderForm | typeof BrokenForm,
+  type: typeof OrderForm | typeof BrokenForm | typeof LabelledForm,
   value?: Row,
   options: Partial<FormOptions<{ value: Row }>> = {},
   onError?: (error: unknown, path: string) => void,
@@ -181,4 +181,20 @@ describe("a computed field that throws", () => {
     expect(await times()).toBe(3);
     stop();
   });
+});
+
+// WHY: `shown` says what it said before after a throw, for all of the field: it stayed enabled.
+it("`readShown` has what is new of a field one of whose texts threw", () => {
+  const { data, field } = formOf(LabelledForm, { title: "", owner: { name: "Ann" } });
+  const title = field("title");
+  expect(title.readShown()).toEqual(title.shown.value);
+  const stop = watchEffect(() => void title.readShown(), { flush: "post" });
+  data.value = { title: "", lock: true };
+  expect(() => title.readShown()).toThrow("name");
+  expect(title.readShown()).toMatchObject({
+    label: "Of Ann",
+    placeholder: "Locked",
+    disabled: true,
+  });
+  stop();
 });

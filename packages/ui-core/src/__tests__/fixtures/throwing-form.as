@@ -73,3 +73,17 @@ export interface BrokenForm {
 
 @ui.form.fn.value '(v, data) => data.team.code'
 export type CodeText = string
+
+/// The label throws, the others of the field do not.
+export interface LabelledForm {
+    @ui.form.fn.label '(v, data) => "Of " + data.owner.name'
+    @ui.form.fn.placeholder '(v, data) => data.lock ? "Locked" : "Open"'
+    @ui.form.fn.disabled '(v, data) => !!data.lock'
+    title: string
+
+    lock?: boolean
+
+    owner?: {
+        name: string
+    }
+}

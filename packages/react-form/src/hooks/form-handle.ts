@@ -19,13 +19,7 @@ import {
 import { DEV } from "@atscript/ui";
 import { keptParts, remember } from "./same";
 import { writeAtOnce } from "./use-tracked";
-import {
-  computed,
-  plainOf,
-  reactive,
-  type ComputedRef,
-  type Unit,
-} from "@atscript/ui-core/reactivity";
+import { plainOf, reactive, type Unit } from "@atscript/ui-core/reactivity";
 
 /**
  * What a form shows, as plain values. Read it with `useAsFormState`; the same names are what the
@@ -169,8 +163,8 @@ export interface AsFormCore {
   clientFactory?: ClientFactory;
   /** {@link AsFormHandle.getState}: each property reads the form when it is read. */
   state: AsFormState;
-  /** Every property of `state`, as a new object after each change. */
-  snapshot: ComputedRef<AsFormState>;
+  /** Every property of `state`, as a new object. */
+  readAll: () => AsFormState;
 }
 
 export const coreOf = (handle: Pick<AsFormHandle, typeof CORE>): AsFormCore => handle[CORE];
@@ -364,7 +358,7 @@ export function createFormHandle<TFormData, TFormContext>(
       element: () => element,
       clientFactory,
       state,
-      snapshot: computed(() => ({ ...state })),
+      readAll: () => ({ ...state }),
     },
   };
 }

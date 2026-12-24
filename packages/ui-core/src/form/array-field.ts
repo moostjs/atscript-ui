@@ -116,8 +116,12 @@ export function createArrayField(
   let changing = false;
   function change(keysAndRows: () => void) {
     changing = true;
-    moveRows(keysAndRows);
-    changing = false;
+    try {
+      moveRows(keysAndRows);
+    } finally {
+      // What the app follows the rows with may throw here: later rows need their keys all the same.
+      changing = false;
+    }
   }
 
   syncKeys();

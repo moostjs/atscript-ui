@@ -135,6 +135,21 @@ same goes for a component of yours that takes the names from a React context: th
 Set both in one update. Of two updates, such as `form.rebaseOnto(row)` now and the names in a transition, the
 page shows one before the other.
 
+## A function that throws
+
+A function you give to `useAsFormState`, a rule, or one of the [`@ui.form.fn.*`](/forms/dynamic-fields) may
+throw: `names[id].title` for an `id` that is not there, say.
+
+- In the first render of the component that shows it, this is an error of the page: the nearest error
+  boundary catches it. The same is true for a field that starts over after a `reset()`.
+- On the page, the component keeps what the function said last, and everything else goes on. The error goes
+  to `reportError`, once for each component, so `window.onerror` and your error tracker hear of it. No error
+  boundary does. The new text shows as soon as the function answers.
+
+So a form may show the title of the last record while the function throws for the new one. When a value
+can be missing, write it down: `names[id]?.title`. What your own components and render props throw while
+they render goes to the error boundary, always.
+
 ## When a component renders without end
 
 A component that passes something in and reads what comes of it can render again for each of its own renders,

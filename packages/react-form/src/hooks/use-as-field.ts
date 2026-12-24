@@ -118,9 +118,12 @@ export function useAsField<V = unknown>(
   const follows =
     !unit.holdsFields ||
     (followValue === "component" ? component?.readsValue !== false : followValue);
-  const props = useTracked(follows ? unit.props : unit.propsWithoutValue);
+  const props = useTracked(unit.props);
+  // By itself: no function of the app that throws for what was typed may hold that back.
+  const value = useTracked<unknown>(follows ? unit.value : notFollowed);
   const returned = {
     ...(props as AsComponentProps<V>),
+    ...(value !== NOT_FOLLOWED && { value: value as V }),
     onRemove,
     canRemove,
     removeLabel,
@@ -145,6 +148,9 @@ function sayingItsValue<T extends UseAsFieldReturn<any>>(returned: T): T {
     },
   });
 }
+
+const NOT_FOLLOWED = Symbol();
+const notFollowed = () => NOT_FOLLOWED;
 
 interface Live extends Pick<UseAsFieldOptions, "error"> {
   field: FormFieldDef;
@@ -174,8 +180,12 @@ interface FieldUnit extends Unit {
   state: FieldModel["state"];
   holdsFields: boolean;
   component: ComputedRef<AsFieldComponent | undefined>;
-  props: ComputedRef<AsComponentProps>;
-  propsWithoutValue: ComputedRef<AsComponentProps>;
+  /**
+   * Reads all but the value; for a field without data, what it shows is among them. No computed: see
+   * `readShown` of the core.
+   */
+  props: () => AsComponentProps;
+  value: ComputedRef<unknown>;
   position: AsFieldPosition;
 }
 
@@ -190,11 +200,8 @@ function createFieldUnit(
     value.value = next;
   };
   const isSet = computed(() => value.value != null);
-  const className = computed(() =>
-    cx("as-grid-item", classesOn(model.classes()), model.gridClasses),
-  );
-  const propsWithoutValue = computed(() => {
-    const { value: shownValue, ...shown } = model.shown.value;
+  const props = () => {
+    const { value: shownValue, ...shown } = model.readShown();
     return {
       ...fixed,
       value: shownValue,
@@ -207,9 +214,9 @@ function createFieldUnit(
       isSet: isSet.value,
       isDirty: model.isDirty.value,
       ariaDescribedBy: model.ariaDescribedBy.value,
-      className: className.value,
+      className: cx("as-grid-item", classesOn(model.classes()), model.gridClasses),
     };
-  });
+  };
   return {
     at,
     state: model.state,
@@ -222,10 +229,8 @@ function createFieldUnit(
           types: types.value,
         }) as AsFieldComponent | undefined,
     ),
-    propsWithoutValue,
-    props: field.phantom
-      ? propsWithoutValue
-      : computed(() => ({ ...propsWithoutValue.value, value: plainOf(value.value) })),
+    props,
+    value: computed(() => (field.phantom ? NOT_FOLLOWED : plainOf(value.value))),
     position: toOpaque({ scope: model.scope, level: fixed.level ?? at.around.level, model: value }),
     start: () => model.start(),
   };
@@ -279,7 +284,7 @@ export function useAsCustomField<V, TFormData = unknown, TFormContext = unknown>
         ],
         ...("resetValue" in live && { resetValue: live.resetValue }),
       });
-      const shown = computed(() => ({ error: field.error.value, isDirty: field.isDirty.value }));
+      const shown = () => ({ error: field.error.value, isDirty: field.isDirty.value });
       return { shown, onBlur: field.onBlur, start: () => field.start() };
     },
     options as never,

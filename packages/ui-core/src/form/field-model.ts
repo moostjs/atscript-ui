@@ -191,6 +191,11 @@ export interface FieldModel extends Unit {
   fixed: FixedFieldProps;
   /** Apart from {@link error} and {@link isDirty}, so that those do not renew every prop. */
   shown: ComputedRef<ShownFieldProps>;
+  /**
+   * What {@link shown} says, without a computed around all of it: after one function of the app threw,
+   * that one says what it said before, for each of its parts. Here the others are the new ones.
+   */
+  readShown: () => ShownFieldProps;
   /** The error shown: the server's, else `props.error`, else the validation's. */
   error: ComputedRef<string | undefined>;
   isDirty: ComputedRef<boolean>;
@@ -902,7 +907,7 @@ export function createFieldModel(
 
   // For allStatic fields this computed reads only the app's texts (the locale, the
   // served dicts) and the form def — never the data.
-  const shown = computed<ShownFieldProps>(() => {
+  const readShown = (): ShownFieldProps => {
     const titleValue =
       isRoot && env.hideRootTitle
         ? undefined
@@ -940,12 +945,18 @@ export function createFieldModel(
       scale: measured ? measured.value.scale : measurement.precisionScale,
       ...unref(attrs),
     };
-  });
+  };
+  const shown = computed(readShown);
 
   // The ids of the control's texts: error and hint share `errorId`, the description owns
   // `descId`, the dirty status node `statusId`.
   const ariaDescribedBy = computed<string | undefined>(() => {
-    const dp = shown.value;
+    // Not through `shown`, which has every function of the field in it.
+    const dp = {
+      hint: shownText(UI_FORM_HINT, hint),
+      description: shownText(META_DESCRIPTION, description),
+      ...unref(attrs),
+    };
     const ids: string[] = [];
     if (error.value || dp.hint) ids.push(errorId);
     else if (dp.description) ids.push(descId);
@@ -970,6 +981,7 @@ export function createFieldModel(
       boundOptions?.overflow.value ? { ...props.field, customType: "ref" } : props.field,
     fixed,
     shown,
+    readShown,
     error,
     isDirty,
     ariaDescribedBy,
