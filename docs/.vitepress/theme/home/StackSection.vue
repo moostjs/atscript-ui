@@ -5,7 +5,7 @@ const SITES = [
   ["Atscript", "The language of the .as file", "https://atscript.dev"],
   ["Atscript DB", "Database tables and REST from the model", "https://db.atscript.dev"],
   ["Moost", "TypeScript server for the API and workflows", "https://moost.org"],
-  ["Atscript OData", "Vue tables and forms for OData services", "https://odata.atscript.dev"],
+  ["Atscript OData", "Tables and forms for OData services", "https://odata.atscript.dev"],
 ] as const;
 </script>
 
