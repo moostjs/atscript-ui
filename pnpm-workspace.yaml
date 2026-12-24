@@ -5,14 +5,14 @@ packages:
 catalog:
   "@aooth/arbac": ^0.2.69
   "@aooth/arbac-moost": ^0.2.69
-  "@atscript/core": ^0.2.52
-  "@atscript/db": ^0.1.243
-  "@atscript/db-client": ^0.1.243
-  "@atscript/db-sql-tools": ^0.1.243
-  "@atscript/db-sqlite": ^0.1.243
-  "@atscript/moost-db": ^0.1.243
-  "@atscript/moost-validator": ^0.2.52
-  "@atscript/typescript": ^0.2.52
+  "@atscript/core": ^0.2.54
+  "@atscript/db": ^0.1.244
+  "@atscript/db-client": ^0.1.244
+  "@atscript/db-sql-tools": ^0.1.244
+  "@atscript/db-sqlite": ^0.1.244
+  "@atscript/moost-db": ^0.1.244
+  "@atscript/moost-validator": ^0.2.54
+  "@atscript/typescript": ^0.2.54
   "@babel/core": ^7.28.5
   "@iconify/utils": ^3.1.3
   "@moostjs/event-http": ^0.7.27
@@ -52,7 +52,7 @@ catalog:
   sirv: ^3.0.2
   typescript: ^5
   unocss: ^66.7.0
-  unplugin-atscript: ^0.2.52
+  unplugin-atscript: ^0.2.54
   unplugin-swc: ^1.5.9
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vite-plus: 1.11.1
