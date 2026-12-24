@@ -28,7 +28,7 @@ export default {
 };
 ```
 
-`ts()` writes the code and the types: without it `asc` writes no file, and says nothing about it.
+`ts()` writes the code and the types: without it `asc` writes no file, only a warning.
 
 ## Installer
 

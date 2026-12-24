@@ -41,11 +41,11 @@ The packages peer on the ecosystem release they were built against. The current 
 
 | Peer                                                                                                           | Range      |
 | -------------------------------------------------------------------------------------------------------------- | ---------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                                             | `^0.2.56`  |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                                             | `^0.2.57`  |
 | `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                                                    | `^0.1.247` |
 | `@uniqu/core` (`@atscript/ui-table`, `@atscript/ui-core`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.6.1`   |
-| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                                          | `^0.7.32`  |
-| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                                              | `^0.8.25`  |
+| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                                          | `^0.7.34`  |
+| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                                              | `^0.8.27`  |
 | `vunor` (`@atscript/ui-styles`)                                                                                | `^0.7.0`   |
 
 The packages whose classes and types pass between your app and atscript-ui
@@ -184,7 +184,7 @@ export default {
 };
 ```
 
-Each plugin teaches the compiler about its annotation namespace (`@ui.*`, `@db.*`, `@wf.*`, `@ui.form.fn.*` and `@ui.table.fn.*`). Skip a plugin and the compiler will reject those annotations as unknown. Keep `ts()` in the list: without it `asc` writes no file, and says nothing about it. The full atscript-config reference is at [atscript.dev/packages/typescript](https://atscript.dev/packages/typescript).
+Each plugin teaches the compiler about its annotation namespace (`@ui.*`, `@db.*`, `@wf.*`, `@ui.form.fn.*` and `@ui.table.fn.*`). Skip a plugin and the compiler will reject those annotations as unknown. Keep `ts()` in the list: without it `asc` writes no file, only a warning. The full atscript-config reference is at [atscript.dev/packages/typescript](https://atscript.dev/packages/typescript).
 
 The bundler compiles the files as it serves and builds. For the types, run `npx asc`: it writes a `.as.d.ts`
 next to each `.as` file. Keep `"skipLibCheck": true` in the

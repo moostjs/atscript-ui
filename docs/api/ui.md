@@ -41,7 +41,7 @@ export default {
 };
 ```
 
-`ts()` writes the code and the types: without it `asc` writes no file, and says nothing about it. For dynamic `@ui.form.fn.*` and `@ui.form.validate`, also register [`@atscript/ui-fns/plugin`](/api/ui-fns).
+`ts()` writes the code and the types: without it `asc` writes no file, only a warning. For dynamic `@ui.form.fn.*` and `@ui.form.validate`, also register [`@atscript/ui-fns/plugin`](/api/ui-fns).
 
 ## Form types
 

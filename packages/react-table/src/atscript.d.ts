@@ -39,6 +39,79 @@ declare global {
     "normalize.uppercase": boolean
     "emit.jsonSchema": boolean
     "emit.compiledValidator": boolean
+    "ui.form.validate": (string)[]
+    "ui.form.fn.title": string
+    "ui.form.fn.submit.text": string
+    "ui.form.fn.submit.disabled": string
+    "ui.form.fn.label": string
+    "ui.form.fn.description": string
+    "ui.form.fn.hint": string
+    "ui.form.fn.placeholder": string
+    "ui.form.fn.disabled": string
+    "ui.form.fn.hidden": string
+    "ui.form.fn.readonly": string
+    "ui.form.fn.value": string
+    "ui.form.fn.classes": string
+    "ui.form.fn.styles": string
+    "ui.form.fn.options": string
+    "ui.form.fn.attr": ({ name: string, fn: string })[]
+    "ui.form.placeholder": string
+    "ui.form.hint": string
+    "ui.form.classes": (string)[]
+    "ui.form.styles": (string)[]
+    "ui.form.autocomplete": string
+    "ui.form.disabled": boolean
+    "ui.form.options": ({ label: string, value?: string })[]
+    "ui.form.order": number
+    "ui.form.type": string
+    "ui.form.component": string
+    "ui.form.hidden": boolean
+    "ui.form.optionalMode": string
+    "ui.form.attr": ({ name: string, value: string })[]
+    "ui.form.grid.colSpan": { desktop: string, narrow?: string }
+    "ui.form.grid.rowSpan": { desktop: string, narrow?: string }
+    "ui.form.submit.text": string
+    "ui.form.label.singular": string
+    "ui.form.pushDown": boolean
+    "ui.form.action": { id: string, label?: string }
+    "ui.form.prefix": string
+    "ui.form.prefix.ref": string
+    "ui.form.prefix.icon": string
+    "ui.form.suffix": string
+    "ui.form.suffix.ref": string
+    "ui.form.suffix.icon": string
+    "ui.table.fn.attr": ({ name: string, fn: string })[]
+    "ui.table.fn.classes": string
+    "ui.table.fn.styles": string
+    "ui.table.width": string
+    "ui.table.fill": boolean
+    "ui.table.component": string
+    "ui.table.exclude": boolean
+    "ui.table.attr": ({ name: string, value: string })[]
+    "ui.table.classes": (string)[]
+    "ui.table.selectWith": (string)[]
+    "ui.table.styles": (string)[]
+    "ui.table.type": string
+    "ui.table.order": number
+    "ui.type": string
+    "ui.valueHelp": { target: import("@atscript/typescript/utils").AtscriptRef, field: string, filter?: import("@atscript/typescript/utils").AtscriptQueryNode }
+    "ui.valueHelp.fill": ({ local: string, targetField: string })[]
+    "ui.valueHelp.column": (string)[]
+    "ui.valueHelp.label": { field: string, arrangement?: string }
+    "ui.valueHelp.distinct": boolean
+    "ui.literalLabel": ({ value: string, label: string })[]
+    "ui.valueLabel": { field: string, arrangement?: string }
+    "ui.dict.label": string | true
+    "ui.dict.descr": boolean
+    "ui.dict.attr": (boolean)[]
+    "ui.dict.filterable": boolean
+    "ui.dict.sortable": boolean
+    "ui.dict.searchable": boolean
+    "ui.nav.group": string
+    "ui.nav.order": number
+    "ui.nav.hidden": boolean
+    "ui.array.add.label": string
+    "ui.array.remove.label": string
     "db.patch.strategy": string
     "db.table": string | true
     "db.table.filterable": string | true
@@ -116,80 +189,7 @@ declare global {
     "db.amount.currency.ref": string
     "db.unit": string
     "db.unit.ref": string
-    "ui.type": string
-    "ui.form.placeholder": string
-    "ui.form.hint": string
-    "ui.form.classes": (string)[]
-    "ui.form.styles": (string)[]
-    "ui.form.autocomplete": string
-    "ui.form.disabled": boolean
-    "ui.form.options": ({ label: string, value?: string })[]
-    "ui.form.order": number
-    "ui.form.type": string
-    "ui.form.component": string
-    "ui.form.hidden": boolean
-    "ui.form.optionalMode": string
-    "ui.form.attr": ({ name: string, value: string })[]
-    "ui.form.grid.colSpan": { desktop: string, narrow?: string }
-    "ui.form.grid.rowSpan": { desktop: string, narrow?: string }
-    "ui.form.submit.text": string
-    "ui.form.label.singular": string
-    "ui.form.pushDown": boolean
-    "ui.form.action": { id: string, label?: string }
-    "ui.form.prefix": string
-    "ui.form.prefix.ref": string
-    "ui.form.prefix.icon": string
-    "ui.form.suffix": string
-    "ui.form.suffix.ref": string
-    "ui.form.suffix.icon": string
-    "ui.form.validate": (string)[]
-    "ui.form.fn.title": string
-    "ui.form.fn.submit.text": string
-    "ui.form.fn.submit.disabled": string
-    "ui.form.fn.label": string
-    "ui.form.fn.description": string
-    "ui.form.fn.hint": string
-    "ui.form.fn.placeholder": string
-    "ui.form.fn.disabled": string
-    "ui.form.fn.hidden": string
-    "ui.form.fn.readonly": string
-    "ui.form.fn.value": string
-    "ui.form.fn.classes": string
-    "ui.form.fn.styles": string
-    "ui.form.fn.options": string
-    "ui.form.fn.attr": ({ name: string, fn: string })[]
-    "ui.table.width": string
-    "ui.table.fill": boolean
-    "ui.table.component": string
-    "ui.table.exclude": boolean
-    "ui.table.attr": ({ name: string, value: string })[]
-    "ui.table.classes": (string)[]
-    "ui.table.selectWith": (string)[]
-    "ui.table.styles": (string)[]
-    "ui.table.type": string
-    "ui.table.order": number
-    "ui.table.fn.attr": ({ name: string, fn: string })[]
-    "ui.table.fn.classes": string
-    "ui.table.fn.styles": string
-    "ui.valueHelp": { target: import("@atscript/typescript/utils").AtscriptRef, field: string, filter?: import("@atscript/typescript/utils").AtscriptQueryNode }
-    "ui.valueHelp.fill": ({ local: string, targetField: string })[]
-    "ui.valueHelp.column": (string)[]
-    "ui.valueHelp.label": { field: string, arrangement?: string }
-    "ui.valueHelp.distinct": boolean
-    "ui.literalLabel": ({ value: string, label: string })[]
-    "ui.valueLabel": { field: string, arrangement?: string }
-    "ui.dict.label": string | true
-    "ui.dict.descr": boolean
-    "ui.dict.attr": (boolean)[]
-    "ui.dict.filterable": boolean
-    "ui.dict.sortable": boolean
-    "ui.dict.searchable": boolean
-    "ui.nav.group": string
-    "ui.nav.order": number
-    "ui.nav.hidden": boolean
-    "ui.array.add.label": string
-    "ui.array.remove.label": string
   }
-  type AtscriptPrimitiveTags = "never" | "string" | "email" | "phone" | "date" | "isoDate" | "uuid" | "url" | "ipv4" | "ipv6" | "ip" | "char" | "required" | "trimmed" | "number" | "positive" | "negative" | "single" | "double" | "int" | "int8" | "int16" | "int32" | "int64" | "uint8" | "byte" | "uint16" | "port" | "uint32" | "uint64" | "timestamp" | "created" | "updated" | "decimal" | "long" | "boolean" | "true" | "false" | "null" | "void" | "undefined" | "unknown" | "phantom" | "db" | "vector" | "geoPoint" | "currencyCode" | "ui" | "action" | "paragraph" | "select" | "radio" | "checkbox"
+  type AtscriptPrimitiveTags = "never" | "string" | "email" | "phone" | "date" | "isoDate" | "uuid" | "url" | "ipv4" | "ipv6" | "ip" | "char" | "required" | "trimmed" | "number" | "positive" | "negative" | "single" | "double" | "int" | "int8" | "int16" | "int32" | "int64" | "uint8" | "byte" | "uint16" | "port" | "uint32" | "uint64" | "timestamp" | "created" | "updated" | "decimal" | "long" | "boolean" | "true" | "false" | "null" | "void" | "undefined" | "unknown" | "phantom" | "ui" | "action" | "paragraph" | "select" | "radio" | "checkbox" | "db" | "vector" | "geoPoint" | "currencyCode"
 }
 // prettier-ignore-end
