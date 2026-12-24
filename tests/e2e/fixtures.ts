@@ -11,11 +11,60 @@
 // The auth-setup project is intentionally pinned to replica 0 — `auth.setup.ts`
 // imports `test` from `@playwright/test` directly and uses `SERVER_URL`.
 
-import { test as base, expect } from "@playwright/test";
+import { test as base, expect, type Page } from "@playwright/test";
 
 import { BASE_PORT } from "./global-setup";
 
-export const test = base.extend<object, { workerBaseURL: string }>({
+let hasScripts = true;
+
+/**
+ * `goto` and `reload` of `page` come back once the app runs. The page is the server's HTML before
+ * that, and what a test types then is lost: "networkidle" may be over by then. A spec about that
+ * time opens its page with `waitUntil: "commit"`. A page without the app (an answer of the API) has
+ * nothing to wait for, nor has a browser without scripts.
+ */
+function waitForApp(page: Page): void {
+  async function comesToRun(waitUntil?: string) {
+    if (!hasScripts || waitUntil === "commit") return;
+    await page.waitForFunction(
+      () => !document.querySelector("#app") || "hydrated" in document.documentElement.dataset,
+    );
+  }
+  const goto = page.goto.bind(page);
+  page.goto = async (url, options) => {
+    const response = await goto(url, options);
+    await comesToRun(options?.waitUntil);
+    return response;
+  };
+  const reload = page.reload.bind(page);
+  page.reload = async (options) => {
+    const response = await reload(options);
+    await comesToRun(options?.waitUntil);
+    return response;
+  };
+}
+
+export const test = base.extend<{ scripts: void }, { workerBaseURL: string }>({
+  scripts: [
+    async ({ javaScriptEnabled }, use) => {
+      hasScripts = javaScriptEnabled !== false;
+      await use();
+    },
+    { auto: true },
+  ],
+  // Of the browser, so that the pages a spec opens for another user are in.
+  browser: [
+    async ({ browser }, use) => {
+      const newContext = browser.newContext.bind(browser);
+      browser.newContext = async (options) => {
+        const context = await newContext(options);
+        context.on("page", waitForApp);
+        return context;
+      };
+      await use(browser);
+    },
+    { scope: "worker" },
+  ],
   workerBaseURL: [
     // eslint-disable-next-line no-empty-pattern -- Playwright fixture signature
     async ({}, use, workerInfo) => {

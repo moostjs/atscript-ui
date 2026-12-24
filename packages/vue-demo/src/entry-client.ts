@@ -28,4 +28,8 @@ setRouterNavigate((url) => {
     window.location.assign(url);
   });
 });
-void router.isReady().then(() => app.mount("#app"));
+void router.isReady().then(() => {
+  app.mount("#app");
+  // The e2e suites wait for it: what is typed before gives way to the server's value.
+  document.documentElement.dataset.hydrated = "";
+});
