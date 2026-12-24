@@ -173,7 +173,7 @@ All async. All operate on `handle`.
 
 ### getAndDelete contract
 
-`findRow` → `deleteMany({ handle })` → check `deletedCount === 1`. Two concurrent callers: only one's delete returns `1`; the other returns `null`. **If you subclass `AsWfStore` and override `findRow`, preserve this contract.**
+`findRow` → delete of exactly the row read (handle + primary key + `createdAt` + `updatedAt`) → check `deletedCount === 1`. Two concurrent callers: only one's delete returns `1`; the other returns `null`. A run that pauses again is stored under the SAME handle: a caller that read the state before that pause gets `null` and the new state stays, so attempt counters in the context hold under parallel requests. **If you subclass `AsWfStore` and override `findRow`, return the whole row (no `$select`)** — a row without those columns makes `getAndDelete` throw; an extra filter in `findRow` holds for the consume too.
 
 This is why "use `getAndDelete` not `get` + `delete`": separate calls are not atomic — two concurrent resumes could both observe the row and both proceed, double-firing the post-resume flow.
 

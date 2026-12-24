@@ -353,7 +353,7 @@ When a field on the consumer's row schema carries `@wf.store.fromContext 'path'`
 `AsWfStore` is subclass-friendly. Override:
 
 - `getActor()` — custom auth source.
-- `findRow(handle)` — sharded / multi-tenant lookup. Preserve the `getAndDelete` contract.
+- `findRow(handle)` — sharded / multi-tenant lookup. Return the whole row: `getAndDelete` deletes exactly the row it returned.
 - `buildSetPayload(handle, state, opts)` — add custom columns alongside the base payload.
 - `applyShadows(payload, state)` — change how shadow values are resolved or coerced.
 - `scanShadowFields()` — read shadow specs from a different annotation key.

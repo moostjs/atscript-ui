@@ -307,7 +307,7 @@ The original client got `{ outlet: 'awaiting-payment' }` and fired `@finished`. 
 
 ## Race-safe resume invariant
 
-`AsWfStore.getAndDelete(handle)` is atomic — `findRow` → `deleteMany({ handle })` → `deletedCount === 1` gate. Two concurrent callers: only one's delete returns 1; the other returns `null`.
+`AsWfStore.getAndDelete(handle)` is atomic — `findRow` → delete of exactly the row read → `deletedCount === 1` gate. Two concurrent callers: only one's delete returns 1; the other returns `null`.
 
 Implications:
 
