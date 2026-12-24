@@ -11,6 +11,7 @@ export type StoredRow = {
   expiresAt?: number | null;
   createdAt: number;
   createdBy?: string;
+  updatedAt: number;
 };
 
 /** Per-field spec built once by {@link AsWfStore.scanShadowFields}. */
@@ -68,8 +69,7 @@ const defaultClock = { now: () => Date.now() };
  * available for filtering, sorting, and indexing.
  *
  * Subclass-friendly: most behaviour lives in `protected` methods. When
- * overriding `findRow`, preserve the `getAndDelete` contract (deleteMany +
- * `deletedCount === 1` race gate) — see method docstring.
+ * overriding `findRow`, return the whole row — see `getAndDelete`.
  */
 export class AsWfStore implements WfStateStore {
   // biome-ignore lint/suspicious/noExplicitAny: see AsWfStoreOptions.table
@@ -81,6 +81,8 @@ export class AsWfStore implements WfStateStore {
   readonly #warnedFields = new Set<string>();
   /** Whether the table's adapter supports `insertOne(…, { onConflict: "ignore" })`; `undefined` until first tried. */
   #insertIgnore: boolean | undefined;
+  /** The time of the last `set()`. */
+  #lastSet = Number.NEGATIVE_INFINITY;
 
   constructor(opts: AsWfStoreOptions) {
     this.table = opts.table;
@@ -96,7 +98,12 @@ export class AsWfStore implements WfStateStore {
    * without `onConflict: "ignore"` take the read-then-write path every time.
    */
   async set(handle: string, state: WfState, expiresAt?: number): Promise<void> {
-    const now = this.clock.now();
+    // Strictly increasing: two states stored in the same millisecond stay two different rows
+    // for `#sameRow`, also under one primary key. Not where the `updatedAt` column holds whole
+    // seconds (MySQL): a state overwritten within one second, not consumed first, keeps its key
+    // and `createdAt` there and reads as the same row.
+    const now = Math.max(this.clock.now(), this.#lastSet + 1);
+    this.#lastSet = now;
     const actor = this.getActor();
 
     if (this.#insertIgnore !== false) {
@@ -129,7 +136,7 @@ export class AsWfStore implements WfStateStore {
       // Fire-and-forget opportunistic delete; do not block return. A failure
       // leaves an expired row, which reads as absent and is retried here or by
       // `cleanup()`.
-      this.delete(handle).catch(() => {});
+      this.table.deleteMany(this.#sameRow(handle, row)).catch(() => {});
       return null;
     }
     return this.assembleResult(row);
@@ -140,17 +147,17 @@ export class AsWfStore implements WfStateStore {
   }
 
   /**
-   * Race-safe single-use consume.
+   * Race-safe single-use consume: `findRow` → delete of exactly the row that was read →
+   * `deletedCount === 1` gate. Of concurrent callers one gets the state, the others `null`; a
+   * state stored under the same handle in between (the run paused again) stays.
    *
-   * **Contract** (do not violate when overriding `findRow`):
-   *   `findRow` → `deleteMany({ handle })` → `deletedCount === 1` gate.
-   * Two concurrent callers: only one's delete returns `1`; the other returns
-   * `null` (its delete found 0 rows).
+   * An overridden `findRow` must return the whole row: its primary key, `createdAt` and
+   * `updatedAt` say which row was read.
    */
   async getAndDelete(handle: string): Promise<{ state: WfState; expiresAt?: number } | null> {
     const row = await this.findRow(handle);
     if (!row) return null;
-    const result = await this.table.deleteMany({ handle });
+    const result = await this.table.deleteMany(this.#sameRow(handle, row));
     if (result.deletedCount !== 1) return null;
     const expiresAt = row.expiresAt ?? undefined;
     if (expiresAt !== undefined && expiresAt <= this.clock.now()) return null;
@@ -188,6 +195,7 @@ export class AsWfStore implements WfStateStore {
     if (specs.length === 0) return 0;
 
     const batchSize = opts?.batchSize ?? 100;
+    const select = ["handle", "schemaId", "state", ...this.#rowIdentity()];
     const filter = opts?.filter;
     let healed = 0;
     // Paged by the unique handle, not `$skip`: a healed row may leave `filter`
@@ -200,7 +208,7 @@ export class AsWfStore implements WfStateStore {
         controls: {
           $limit: batchSize,
           $sort: { handle: 1 },
-          $select: ["handle", "schemaId", "state"],
+          $select: select,
         },
       })) as Array<StoredRow & { handle: string }>;
       if (rows.length === 0) break;
@@ -210,7 +218,8 @@ export class AsWfStore implements WfStateStore {
         const shadowPatch: Record<string, unknown> = {};
         this.applyShadows(shadowPatch, wfState);
         if (Object.keys(shadowPatch).length > 0) {
-          await this.table.updateMany({ handle: row.handle }, shadowPatch);
+          // Not onto a state stored since the read: `set()` gave it its own shadows.
+          await this.table.updateMany(this.#sameRow(row.handle, row), shadowPatch);
           healed++;
         }
       }
@@ -220,6 +229,24 @@ export class AsWfStore implements WfStateStore {
     }
 
     return healed;
+  }
+
+  /** Columns that together change whenever a state is stored under a handle again. */
+  #rowIdentity(): string[] {
+    return [...this.table.primaryKeys, "createdAt", "updatedAt"];
+  }
+
+  /** Filter matching `row` as it was read, not a later state stored under the same handle. */
+  #sameRow(handle: string, row: StoredRow): Record<string, unknown> {
+    const filter: Record<string, unknown> = { handle };
+    for (const column of this.#rowIdentity()) {
+      const value = (row as Record<string, unknown>)[column];
+      if (value === undefined) {
+        throw new Error(`AsWfStore: findRow() must return the whole row, "${column}" is missing`);
+      }
+      filter[column] = value;
+    }
+    return filter;
   }
 
   // ── Extension points ──────────────────────────────────────────────────

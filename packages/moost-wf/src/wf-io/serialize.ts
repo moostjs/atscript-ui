@@ -26,7 +26,9 @@ export interface SerializeFormSchemaOpts {
  * stripping server-only `@wf.context.pass` annotations from the output.
  * Results are cached per type identity — and, translated, per type and
  * locale (see {@link SerializeFormSchemaOpts.translate}). Without a
- * translator the result is the same object for every request.
+ * translator the result is the same object for every request: treat it as
+ * read-only, in every hook that receives it (`renderEnvelope`, `beforePersist`,
+ * a custom outlet) — a change made in place reaches every client.
  *
  * FK fields ship with a shallow ref: the target's identity (`id`) and
  * interface-level `metadata` (including `db.http.path` when present) are

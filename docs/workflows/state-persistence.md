@@ -378,13 +378,16 @@ same token works again depends on where the run pauses next (see
 The store guarantees:
 
 1. `findRow(handle)` to load the state.
-2. `deleteMany({ handle })` to consume.
+2. A delete of exactly the row that was read: its handle, primary
+   key, `createdAt` and `updatedAt`.
 3. `deletedCount === 1` gate — only the caller whose delete
    returned 1 gets the state; concurrent callers get `null`.
 
 That's why two simultaneous clicks on a magic-link don't both
-proceed. The pattern is preserved in subclasses — see the next
-section.
+proceed. A run that pauses again is stored under the same handle: a
+request that read the state before that pause gets `null`, and the
+new state stays. An attempt counter in the workflow context therefore
+counts parallel requests too.
 
 ## Subclassing for sharded / multi-tenant tables
 
@@ -414,11 +417,11 @@ class TenantedAsWfStore extends AsWfStore {
 }
 ```
 
-When overriding `findRow`, **preserve the `getAndDelete` contract**
-— that method calls `findRow` then `deleteMany({ handle })` and
-gates on `deletedCount === 1`. If your `findRow` adds filters
-(`tenantId`), make sure your delete uses the same key shape so
-race-safety still holds.
+When overriding `findRow`, **return the whole row**, without a
+`$select`. `getAndDelete` deletes only the row that `findRow`
+returned, so a filter you add there (`tenantId`) holds for the
+consume too. A row without its primary key, `createdAt` or
+`updatedAt` makes `getAndDelete` throw.
 
 ## Where to go next
 

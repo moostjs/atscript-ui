@@ -183,6 +183,10 @@ unchanged. A schema in which anything was translated always carries `$i18n`,
 even an empty `{}`: it is how the client knows not to translate the texts
 again. See [Translations on the server](/guide/i18n-server).
 
+Treat the result as read-only. It is one object shared by all requests, so a
+hook that receives it (`renderEnvelope`, `beforePersist`, a custom outlet)
+must return a changed copy: a change made in place reaches every client.
+
 ### `extractPassContext(type, wfContext)`
 
 Extract whitelisted context keys (those marked `@wf.context.pass`) from workflow state.
@@ -355,7 +359,7 @@ When a field on the consumer's row schema carries `@wf.store.fromContext 'path'`
 `AsWfStore` is subclass-friendly. Override:
 
 - `getActor()` — custom auth source.
-- `findRow(handle)` — sharded / multi-tenant lookup. Preserve the `getAndDelete` contract.
+- `findRow(handle)` — sharded / multi-tenant lookup. Return the whole row: `getAndDelete` deletes exactly the row it returned.
 - `buildSetPayload(handle, state, opts)` — add custom columns alongside the base payload.
 - `applyShadows(payload, state)` — change how shadow values are resolved or coerced.
 - `scanShadowFields()` — read shadow specs from a different annotation key.

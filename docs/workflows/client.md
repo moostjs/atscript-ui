@@ -289,17 +289,17 @@ override a `#wf.finish.*` sub-slot instead. See
 
 ## Options
 
-| Option                  | What it does                                                                                                     |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `path`, `name`          | The endpoint, and the workflow to start (the id of `@Workflow` on the server)                                    |
-| `types`                 | The components of the fields, as for any form                                                                    |
-| `input`                 | Data for the first request                                                                                       |
-| `tokenTransport`        | How the token of the run travels: `"body"` (default), `"cookie"` or `"query"`                                    |
-| `initialToken`          | The token of a link, to go on with its run                                                                       |
-| `persistToken`          | `"session"`: a reload goes on with the run. See [The address of the page](#the-address-of-the-page)              |
-| `fetch`, `fetchOptions` | Headers, credentials, your own `fetch`. See [Custom fetch](#custom-fetch-auth-headers-interceptors-status-buses) |
-| `autoStart`             | `false`: nothing is sent until `start()`                                                                         |
-| `navigate`              | Goes to the target of a redirect with your router. See [Finish Screens](/workflows/finish-screens)               |
+| Option                  | What it does                                                                                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`, `name`          | The endpoint, and the workflow to start (the id of `@Workflow` on the server)                                                                                                                 |
+| `types`                 | The components of the fields, as for any form                                                                                                                                                 |
+| `input`                 | Data for the first request                                                                                                                                                                    |
+| `tokenTransport`        | How the token of the run travels: `"body"` (default), `"cookie"` or `"query"`. [`"cookie"`](/workflows/outlets-resume#option-c-tokentransport-cookie) is for a flow open in one tab at a time |
+| `initialToken`          | The token of a link, to go on with its run                                                                                                                                                    |
+| `persistToken`          | `"session"`: a reload goes on with the run. See [The address of the page](#the-address-of-the-page)                                                                                           |
+| `fetch`, `fetchOptions` | Headers, credentials, your own `fetch`. See [Custom fetch](#custom-fetch-auth-headers-interceptors-status-buses)                                                                              |
+| `autoStart`             | `false`: nothing is sent until `start()`                                                                                                                                                      |
+| `navigate`              | Goes to the target of a redirect with your router. See [Finish Screens](/workflows/finish-screens)                                                                                            |
 
 All of them, and the callbacks (`onFinished`, `onError`, `onForm`, `onSubmit`, `onLoading`, `onToken`, `onLinkUsed`,
 `onFinishAction`, `onDismiss`), are in the [API reference](/api/react-wf).
