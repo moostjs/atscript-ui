@@ -75,6 +75,7 @@ import {
 } from "./own-rows";
 import {
   followRow,
+  followSelectable,
   gridFunctionsOf,
   useHeldRows,
   useKnowsAll,
@@ -370,7 +371,7 @@ export function createGrid(
     select: () => selectOf(options),
     rowActionsColumn: () => options.rowActionsColumn,
     rowDelete: () => options.rowDelete,
-    rowSelectable: () => followRow(functions, options, "rowSelectable"),
+    rowSelectable: () => followSelectable(functions, options, state),
     columns: () => options.columns,
     window,
   });
