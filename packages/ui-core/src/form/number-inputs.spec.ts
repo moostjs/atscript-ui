@@ -1,8 +1,9 @@
+import { defineAnnotatedType } from "@atscript/typescript/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, ref, watch } from "vue";
 import { createDecimal } from "./decimal";
 import { createDualInput } from "./dual-input";
-import { createNumberInput } from "./number-input";
+import { createDecimalInput, createFieldNumberInput, createNumberInput } from "./number-input";
 import { createTriStateCheckbox } from "./tri-state-checkbox";
 
 afterEach(() => {
@@ -247,4 +248,115 @@ describe("createTriStateCheckbox", () => {
     await nextTick();
     expect(el.indeterminate).toBe(false);
   });
+});
+
+describe("createDecimalInput", () => {
+  function setup(
+    initial: string | number | null | undefined,
+    { scale = 2, storageScale = 4 as number | undefined, locale = "en-US" } = {},
+  ) {
+    const value = ref(initial);
+    const decimal = createDecimalInput({
+      modelValue: () => value.value,
+      scale: () => scale,
+      storageScale: () => storageScale,
+      locale: () => locale,
+      onCommit: (v) => (value.value = v),
+    });
+    const el = inputElement();
+    const input = controlled(el, () => decimal.editValue.value);
+    el.addEventListener("focus", decimal.onFocus);
+    el.addEventListener("blur", decimal.onBlur);
+    el.addEventListener("keydown", decimal.onKeydown);
+    const type = async (text: string) => {
+      for (const char of text) await input.type(char, decimal.onInput);
+    };
+    const empty = () => {
+      el.select();
+      return input.type("", decimal.onInput);
+    };
+    const step = (key: string) => el.dispatchEvent(new KeyboardEvent("keydown", { key }));
+    return { value, el, type, empty, step };
+  }
+
+  it("shows the value as the locale writes it, and without grouping while it is edited", async () => {
+    const { value, el, type } = setup("1234.5000");
+    expect(el.value).toBe("1,234.50");
+    el.focus();
+    expect([el.value, el.selectionStart, el.selectionEnd]).toEqual(["1234.50", 0, 7]);
+    el.setSelectionRange(1, 2);
+    await type("9");
+    expect([value.value, el.value]).toEqual(["1934.5000", "1934.50"]);
+    el.blur();
+    await nextTick();
+    expect(el.value).toBe("1,934.50");
+  });
+
+  it("keeps the text as typed, and writes a text into an empty value", async () => {
+    const { value, el, type, empty } = setup(undefined, { locale: "de-DE" });
+    el.focus();
+    await type("12,");
+    expect([value.value, el.value]).toEqual(["12.0000", "12,"]);
+    await type("5");
+    expect([value.value, el.value]).toEqual(["12.5000", "12,5"]);
+    el.blur();
+    await nextTick();
+    expect(el.value).toBe("12,50");
+    el.focus();
+    await empty();
+    expect(value.value).toBe(null);
+  });
+
+  it("leaves out digits past the scale, the caret behind the typed one", async () => {
+    const { value, el, type } = setup("1.25");
+    el.focus();
+    el.setSelectionRange(3, 3);
+    await type("9");
+    expect([value.value, el.value, el.selectionStart]).toEqual(["1.2900", "1.29", 4]);
+    await type("7");
+    expect([value.value, el.value]).toEqual(["1.2900", "1.29"]);
+    const yen = setup("", { scale: 0, storageScale: 0 });
+    yen.el.focus();
+    await yen.type("12.5");
+    expect([yen.value.value, yen.el.value]).toEqual(["125", "125"]);
+  });
+
+  it("the arrow keys lose no digit, and cross zero", () => {
+    const { value, step } = setup("12345678901234567.89", { storageScale: 2 });
+    step("ArrowUp");
+    expect(value.value).toBe("12345678901234568.89");
+    value.value = "0.25";
+    step("ArrowDown");
+    expect(value.value).toBe("-0.75");
+    step("ArrowUp");
+    expect(value.value).toBe("0.25");
+    value.value = null;
+    step("ArrowDown");
+    expect(value.value).toBe("-1.00");
+  });
+
+  it("a number stays one", async () => {
+    const { value, el, type } = setup(5);
+    el.focus();
+    await type("7");
+    expect(value.value).toBe(7);
+  });
+});
+
+// WHY: a number was written into a decimal, which the form then refused.
+it.each([
+  ["number", 7],
+  ["decimal", "7.00"],
+  ["long", "7"],
+] as const)("the input of a %s field writes %j", async (designType, written) => {
+  const value = ref<string | number | null>();
+  const number = createFieldNumberInput(defineAnnotatedType().designType(designType).$type, {
+    modelValue: () => value.value,
+    locale: () => "en-US",
+    onCommit: (v) => (value.value = v),
+  });
+  number.start();
+  const el = inputElement();
+  await controlled(el, () => number.editValue.value).type("7", number.onInput);
+  expect(value.value).toBe(written);
 });

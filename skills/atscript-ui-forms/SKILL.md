@@ -154,6 +154,7 @@ import {
   useAsTriStateCheckbox,
   useAsDate,
   useAsDecimal,
+  useAsDecimalInput,
   useAsNumber,
   useAsDualInput,
   useAsLocale,

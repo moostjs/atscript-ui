@@ -5,10 +5,12 @@ import {
   AsInput,
   fieldOf,
   useAsArray,
+  useAsDecimalInput,
   useAsField,
   useAsForm,
   useAsFormDef,
   useAsFormState,
+  useAsNumberInput,
   type AsFormHandle,
   type AsComponentProps,
   type AsTypeComponents,
@@ -34,6 +36,17 @@ function check() {
       expectTypeOf(data.second).toEqualTypeOf<string>();
     },
   });
+  // A number would be written into a text: the field tells what it stores.
+  const amount: { value: string | null; onChange: (value: string | null | undefined) => void } = {
+    value: "1.50",
+    onChange() {},
+  };
+  // @ts-expect-error -- without `field`
+  useAsNumberInput(amount);
+  useAsNumberInput({ ...amount, field: def.fields[0]! });
+  useAsDecimalInput(amount);
+  useAsNumberInput<number>({ value: 1, onChange() {} });
+
   const result = form.submit();
   if (result.ok) expectTypeOf(result.data.first).toEqualTypeOf<string>();
   expectTypeOf(useAsFormState((state) => state.data.first, form)).toEqualTypeOf<string>();

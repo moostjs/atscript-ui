@@ -283,7 +283,7 @@ by name: choose the component by `field.type` then.
 
 | For                                                     | Hook                                                                          |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Numbers and amounts, written as in the user's language  | [`useAsNumberInput`, `useAsDecimal`](/api/react-form#inputs)                  |
+| Numbers and amounts, written as in the user's language  | [`useAsNumberInput`, `useAsDecimalInput`](/api/react-form#inputs)             |
 | Dates and times of every stored form                    | [`useAsDate`](/api/react-form#inputs)                                         |
 | A dropdown: keys, highlighted option, ARIA              | [`useAsPicker`](/api/react-form#pickers)                                      |
 | Chips                                                   | [`useAsTags`](/api/react-form#pickers)                                        |

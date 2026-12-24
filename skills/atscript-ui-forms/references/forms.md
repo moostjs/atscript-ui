@@ -188,11 +188,11 @@ setByPath(formData, "contacts.0.email", "new@example.com");
 
 What an own control writes back:
 
-| Field type                 | Value to write                                                                                                       | Vue                         | React                                                  |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------ |
-| `number`                   | JS number, `null` when emptied                                                                                       | `useAsNumber`               | `useAsNumberInput(props).inputProps`                   |
-| `decimal`                  | text with a dot, padded to the precision (`"12.50"`)                                                                 | `useAsDecimal`              | `useAsDecimal(props)` → `integerProps`, `decimalProps` |
-| `date`, `datetime`, `time` | by the type: epoch ms (`number`), ISO instant (`string.isoDate`), `YYYY-MM-DD` (`string.date`); `time`: `HH:mm` text | `useAsDate({ kind, prop })` | `useAsDate({ ...props, kind }).inputProps`             |
+| Field type                 | Value to write                                                                                                       | Vue                                                                                     | React                                                                    |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `number`                   | JS number, `null` when emptied                                                                                       | `useAsNumber`                                                                           | `useAsNumberInput(props).inputProps`                                     |
+| `decimal`                  | text with a dot, padded to the precision (`"12.50"`)                                                                 | `useAsDecimalInput(opts)` → `inputProps`; two inputs: `useAsDecimal` + `useAsDualInput` | `useAsDecimalInput(props).inputProps`; two inputs: `useAsDecimal(props)` |
+| `date`, `datetime`, `time` | by the type: epoch ms (`number`), ISO instant (`string.isoDate`), `YYYY-MM-DD` (`string.date`); `time`: `HH:mm` text | `useAsDate({ kind, prop })`                                                             | `useAsDate({ ...props, kind }).inputProps`                               |
 
 A field carrying `@ui.form.type 'X'` forces `:types['X']` to render it (or `:components['Y']` via `@ui.form.component 'Y'`).
 

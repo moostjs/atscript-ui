@@ -314,12 +314,15 @@ const fmt = new Intl.NumberFormat(locale.value ?? "en-US");
 
 See [Locale & currency](/forms/locale).
 
-### `useAsDate`, `useAsNumber`, `useAsDecimal`, `useAsDualInput`
+### `useAsDate`, `useAsNumber`, `useAsDecimal`, `useAsDecimalInput`, `useAsDualInput`
 
 Higher-level composables for building date / numeric / decimal / merged-input
 widgets that mirror the built-ins' behaviour. Useful when you want a different
 visual but the same locale-aware parsing: a typed or pasted number is read
-from the `input` event, so soft keyboards and input methods work too.
+from the `input` event, so soft keyboards and input methods work too. For a
+decimal in one input take
+[`useAsDecimalInput`](/api/vue-form#useasdecimalinput-options): its `inputProps`
+go on the `<input>`, and the field keeps its text (`"12.50"`).
 
 ## Worked example — color swatch picker
 

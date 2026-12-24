@@ -117,7 +117,7 @@ export function ReadOnlyNumber({ value, className }: AsComponentProps<number>) {
 ```
 
 For an input that is read and written this way there are
-[`useAsNumberInput`, `useAsDecimal` and `useAsDate`](/api/react-form#inputs).
+[`useAsNumberInput`, `useAsDecimalInput` and `useAsDate`](/api/react-form#inputs).
 
 :::
 

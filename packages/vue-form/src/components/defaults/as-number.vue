@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onScopeDispose } from "vue";
 import type { TAsComponentProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import AsInputControl from "../internal/as-input-control.vue";
 import { useLocaleOr } from "../../composables/use-as-locale";
-import { createNumberInput } from "@atscript/ui-core/form";
+import { createFieldNumberInput } from "@atscript/ui-core/form";
 
 /**
  * Default number renderer — single input with optional leading prefix
@@ -31,7 +31,8 @@ const {
   onInput,
   onKeydown,
   onBlur: onBlurField,
-} = createNumberInput({
+  start,
+} = createFieldNumberInput(props.field?.prop, {
   modelValue: () => props.model.value as string | number | null | undefined,
   onCommit: (v) => {
     props.model.value = v === null ? props.emptiedValue : v;
@@ -40,8 +41,11 @@ const {
   prefix: () => props.prefix,
   suffix: () => props.suffix,
   readonly: () => props.readonly,
+  scale: () => props.scale,
+  storageScale: () => props.precisionScale,
   onBlur: () => props.onBlur(),
 });
+onScopeDispose(start());
 
 const shellTitle = computed(() => props.currencyCode ?? props.unitCode ?? undefined);
 </script>

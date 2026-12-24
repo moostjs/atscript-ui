@@ -658,6 +658,8 @@ function useAsNumberInput(options: UseAsNumberInputOptions): UseAsNumberInputRet
 interface UseAsNumberInputOptions<V> {
   value: V | undefined;
   onChange(value: V | undefined): void;
+  /** Whether it stores a number, or the text of a decimal. */
+  field?: FormFieldDef;
   emptiedValue?: unknown;
   prefix?: string;
   suffix?: string;
@@ -667,6 +669,28 @@ interface UseAsNumberInputOptions<V> {
 ```
 
 A number in one `<input type="text">`, as the user's language writes it. The props of a field component have all the options: `useAsNumberInput(props)`.
+
+It writes a number, and for a `field` that stores a decimal the text the field keeps (`"12.50"`). A value that is a text does
+not compile without `field`; for a decimal of your own state take `useAsDecimalInput`.
+
+### `useAsDecimalInput(options)`
+
+```typescript
+function useAsDecimalInput(options: UseAsDecimalOptions): UseAsDecimalInputReturn;
+
+interface UseAsDecimalInputReturn {
+  inputProps: AsNumberInputProps;
+  /** How many decimals the input takes. */
+  scale: number;
+}
+```
+
+A decimal in one input: `<input {...useAsDecimalInput(props).inputProps} inputMode="decimal" />`. The options are those of
+[`useAsDecimal`](#useasdecimal-options).
+
+- No digit is lost: a value kept as a text stays one, and an empty one becomes one.
+- The text stays as typed (`12.` on the way to `12.5`) until the focus leaves; then it is written as the language does, `1,234.50`.
+- Digits past `scale` are left out. The arrow keys step the value by 1.
 
 ### `useAsDecimal(options)`
 

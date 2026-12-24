@@ -259,6 +259,7 @@ export {
 // Internal: shared with `@atscript/vue-form` and `@atscript/react-form`.
 export { dateTypeOfTags, numberAdornment, numberStep } from "./form/field-type";
 export { soleValueMember } from "./form/db-column";
+export { isExactNumberText } from "./shared/exact-number";
 export type { Measurement, MeasurementInfo } from "./form/measurement";
 
 // ── Decimal formatting + parsing (framework-agnostic) ───────

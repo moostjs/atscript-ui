@@ -82,7 +82,7 @@ For a text, a password or a one-time code, spread the `inputProps` of `useAsText
 `inputProps` has a `ref`. For one of your own, call both.
 
 A plain `<input value={value ?? ""} onChange={…}>` works for any other text. For numbers, amounts and dates that are read and written as the user's language does, take
-[`useAsNumberInput`, `useAsDecimal` and `useAsDate`](/api/react-form#inputs).
+[`useAsNumberInput`, `useAsDecimalInput` (`useAsDecimal` in two inputs) and `useAsDate`](/api/react-form#inputs).
 
 For a number input of your own, add [`onFocus={selectOnFocus}`](/api/react-form#focus): the value is selected as the
 input gets the focus and stays so at the first click, so the next key replaces it, as in the built-in number inputs.

@@ -117,7 +117,16 @@ export {
   type UseAsStateReturn,
 } from "./form/form-state";
 export { createNumber, type UseAsNumberOptions, type UseAsNumberReturn } from "./form/number";
-export { createNumberInput, type NumberInput, type NumberInputOptions } from "./form/number-input";
+export {
+  createDecimalInput,
+  createFieldNumberInput,
+  createNumberInput,
+  type DecimalInput,
+  type DecimalInputOptions,
+  type NumberInput,
+  type NumberInputOptions,
+  type NumberTextOptions,
+} from "./form/number-input";
 export { openingSection, type UseAsOptionalAddFlowOptions } from "./form/optional-add-flow";
 export { createOptionalField, type UseAsOptionalFieldReturn } from "./form/optional-field";
 export { createRefPicker, type RefPicker, type RefPickerProps } from "./form/ref-picker";

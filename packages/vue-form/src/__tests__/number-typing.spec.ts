@@ -5,7 +5,10 @@ import { defineComponent, h, nextTick, reactive } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
 import AsForm from "../components/as-form.vue";
 import { createDefaultTypes } from "../composables/create-default-types";
+import { useAsDecimalInput } from "../composables/use-as-decimal";
 import { provideAsLocale } from "../composables/use-as-locale";
+import type { TAsComponentProps } from "../components/types";
+import AsNumber from "../components/defaults/as-number.vue";
 import { numberProp, objectType } from "./helpers";
 
 // The number inputs read what the `input` event left in them: a soft keyboard sends `keydown`
@@ -330,5 +333,60 @@ describe("a read-only number", () => {
     await focus(n.el(NUM));
     press("ArrowUp");
     expect(n.value()).toBe(5);
+  });
+});
+
+describe("a decimal in one input", () => {
+  /** An input of the app; its props are those of any field component. */
+  const Own = defineComponent({
+    inheritAttrs: false,
+    props: ["model", "scale", "precisionScale"],
+    setup(props) {
+      const own = props as unknown as TAsComponentProps<string | null | undefined>;
+      const { inputProps } = useAsDecimalInput({
+        modelValue: () => own.model.value,
+        scale: () => own.scale,
+        storageScale: () => own.precisionScale,
+        onCommit: (v) => (own.model.value = v as string | null),
+      });
+      return () => h("input", { class: "one", type: "text", ...inputProps.value });
+    },
+  });
+  // WHY: `AsNumber` wrote a number into a decimal, which the form then refused.
+  it.each([
+    ["useAsDecimalInput", Own, ".one"],
+    ["AsNumber", AsNumber, ".as-number-input"],
+  ])("%s writes the text the field keeps", async (_, component, selector) => {
+    const formData = reactive({ value: { a: undefined as unknown } });
+    const prop = decimalProp({
+      "db.column.precision": { precision: 30, scale: 2 },
+      "db.unit": "kg",
+    });
+    const def = createFormDef(objectType({ a: prop }));
+    const types = { ...createDefaultTypes(), decimal: component as never };
+    const w = mount(
+      defineComponent(() => {
+        provideAsLocale(() => "en-US");
+        return () => h(AsForm, { def, formData, types });
+      }),
+      { attachTo: document.body },
+    );
+    const el = w.find<HTMLInputElement>(selector).element;
+    await focus(el);
+    await type("1", "2", ".");
+    expect(el.value).toBe("12.");
+    await type("5");
+    expect([formData.value.a, el.value]).toEqual(["12.50", "12.5"]);
+    press("ArrowUp");
+    expect(formData.value.a).toBe("13.50");
+    await nextTick();
+    el.select();
+    await type("1234567890123456789.12");
+    el.blur();
+    await nextTick();
+    expect([formData.value.a, el.value]).toEqual([
+      "1234567890123456789.12",
+      "1,234,567,890,123,456,789.12",
+    ]);
   });
 });

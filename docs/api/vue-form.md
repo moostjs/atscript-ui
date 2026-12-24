@@ -1032,7 +1032,7 @@ function useAsDate(options: UseAsDateOptions): UseAsDateReturn;
 
 ### `useAsNumber(options)`
 
-Number input model for a single input: the locale's `decimalSeparator` and `thousandsSeparator`, the value to show (`displayValue`) and `setFromInput(text)`. Commits a `number`, or `null` for an empty input.
+Number input model for a single input: the locale's `decimalSeparator` and `thousandsSeparator`, the value to show (`displayValue`) and `setFromInput(text)`. Commits a `number`, or `null` for an empty input. A `decimal` field keeps a text: take [`useAsDecimalInput`](#useasdecimalinput-options) for it.
 
 ```typescript
 function useAsNumber(options: UseAsNumberOptions): UseAsNumberReturn;
@@ -1044,6 +1044,39 @@ Decimal-string input model — enforces `precisionScale`, currency formatting, l
 
 ```typescript
 function useAsDecimal(options: UseAsDecimalOptions): UseAsDecimalReturn;
+```
+
+### `useAsDecimalInput(options)`
+
+A decimal in one input. Returns what `useAsDecimal` does, and `inputProps` to bind:
+
+```vue
+<script setup lang="ts">
+import { useAsDecimalInput, type TAsComponentProps } from "@atscript/vue-form";
+
+const props = defineProps<TAsComponentProps<string | null | undefined>>();
+
+const { inputProps } = useAsDecimalInput({
+  modelValue: () => props.model.value,
+  scale: () => props.scale,
+  storageScale: () => props.precisionScale,
+  readonly: () => props.readonly,
+  onCommit: (value) => (props.model.value = value as string | null),
+  onBlur: () => props.onBlur(),
+});
+</script>
+
+<template>
+  <input type="text" inputmode="decimal" :readonly="readonly" v-bind="inputProps" />
+</template>
+```
+
+- The text stays as typed (`12.` on the way to `12.5`) until the focus leaves; then it is written as the locale does, `1,234.50`.
+- Digits past `scale` are left out. The arrow keys step the value by 1, unless `readonly()`.
+- `prefix()` and `suffix()` are the field's own: a pasted text may carry them.
+
+```typescript
+function useAsDecimalInput(options: UseAsDecimalInputOptions): UseAsDecimalInputReturn;
 ```
 
 ### `useAsDualInput(options)`

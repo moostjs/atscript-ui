@@ -135,8 +135,14 @@ export { useValueHelpTexts } from "./composables/use-value-help-texts";
 export type { UseValueHelpTextsReturn } from "./composables/use-value-help-texts";
 
 // Composables — measurement & date inputs (companions to defaults)
-export { useAsDecimal } from "./composables/use-as-decimal";
-export type { UseAsDecimalOptions, UseAsDecimalReturn } from "./composables/use-as-decimal";
+export { useAsDecimal, useAsDecimalInput } from "./composables/use-as-decimal";
+export type {
+  AsDecimalInputProps,
+  UseAsDecimalInputOptions,
+  UseAsDecimalInputReturn,
+  UseAsDecimalOptions,
+  UseAsDecimalReturn,
+} from "./composables/use-as-decimal";
 export { useAsNumber } from "./composables/use-as-number";
 export type { UseAsNumberOptions, UseAsNumberReturn } from "./composables/use-as-number";
 export { useAsDualInput } from "./composables/use-as-dual-input";

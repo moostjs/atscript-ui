@@ -2,8 +2,10 @@ import type { ChangeEvent, ClipboardEvent, FocusEvent, KeyboardEvent, RefCallbac
 import {
   createDateInput,
   createDecimal,
+  createDecimalInput,
   createDualInput,
-  createNumberInput,
+  createFieldNumberInput,
+  type DecimalInput,
   type UseAsDateReturn as CoreDate,
 } from "@atscript/ui-core/form";
 import { computed } from "@atscript/ui-core/reactivity";
@@ -15,6 +17,8 @@ import { useTracked } from "./use-tracked";
 
 /** What the number hooks go by; the props of a field's component have all of it. */
 export interface UseAsNumberInputOptions<V> extends ValueProps<V> {
+  /** The field, for `useAsNumberInput`: whether it stores a number, or the text of a decimal. Without it: a number. */
+  field?: { prop: TAtscriptAnnotatedType } | undefined;
   /** What an emptied input writes. Default `undefined`. */
   emptiedValue?: unknown;
   /** The field's own prefix and suffix (`$`, `kg`): a pasted text may carry them. */
@@ -47,39 +51,58 @@ function commitTo<V>(live: UseAsNumberInputOptions<V> & { model: { value: V | un
  * A number edited in one text input, written the way the app's locale does: `<input
  * {...useAsNumberInput(props).inputProps} />`. What the user types stays as typed (`10.` on the
  * way to `10.7`) until focus leaves.
+ *
+ * It writes a number. With the props of a field that stores a decimal (`field`), it writes the
+ * text the field keeps, as {@link useAsDecimalInput} does.
  */
 export function useAsNumberInput<V = number | string | null>(
-  options: UseAsNumberInputOptions<V>,
+  options: UseAsNumberInputOptions<V> & FieldOfText<V>,
 ): UseAsNumberInputReturn {
   const texts = useAsUnitTexts();
+  const prop = options.field?.prop;
   const number = useFieldUnit(
-    (live) => ({
-      ...createNumberInput({
-        modelValue: () => live.model.value as number | string | null | undefined,
-        onCommit: commitTo(live),
-        locale: () => texts.locale(),
-        prefix: () => live.prefix,
-        suffix: () => live.suffix,
-        readonly: () => live.readonly,
-        onBlur: () => live.onBlur?.(),
-      }),
-      start: nothingToStart,
-    }),
+    (live) => createFieldNumberInput(prop, numberTextOf(live, texts)),
     options,
+    [prop],
   );
+  return { inputProps: useNumberTextProps(number) };
+}
+
+/** A value that is a text needs its `field`: without one a number would be written. */
+type FieldOfText<V> = [V] extends [string | null | undefined]
+  ? [V] extends [null | undefined]
+    ? unknown
+    : Required<Pick<UseAsNumberInputOptions<V>, "field">>
+  : unknown;
+
+type LiveDecimal<V> = UseAsDecimalOptions<V> & { model: { value: V | undefined } };
+
+/** What the units of the core read of the options, and what they write. */
+const numberTextOf = <V>(live: LiveDecimal<V>, texts: ReturnType<typeof useAsUnitTexts>) => ({
+  modelValue: () => live.model.value as number | string | null | undefined,
+  onCommit: commitTo(live),
+  scale: () => live.scale,
+  storageScale: () => live.precisionScale,
+  locale: () => texts.locale(),
+  prefix: () => live.prefix,
+  suffix: () => live.suffix,
+  readonly: () => live.readonly,
+  onBlur: () => live.onBlur?.(),
+});
+
+function useNumberTextProps(
+  number: Pick<DecimalInput, "editValue" | "onInput" | "onKeydown" | "onFocus" | "onBlur">,
+): AsNumberInputProps {
   const { inputProps } = useAsTextInput(useTracked(number.editValue), (_text, event) =>
     number.onInput(event),
   );
   return {
-    inputProps: {
-      ...inputProps,
-      onKeyDown: (event) => number.onKeydown(event.nativeEvent),
-      onFocus: (event) => number.onFocus(event.nativeEvent),
-      onBlur: number.onBlur,
-    },
+    ...inputProps,
+    onKeyDown: (event) => number.onKeydown(event.nativeEvent),
+    onFocus: (event) => number.onFocus(event.nativeEvent),
+    onBlur: number.onBlur,
   };
 }
-const nothingToStart = () => () => {};
 
 export interface UseAsDecimalOptions<V> extends UseAsNumberInputOptions<V> {
   /** How many decimals to show. Default: {@link precisionScale}, else 2. More, when the value has more. */
@@ -116,13 +139,7 @@ export function useAsDecimal<V = number | string | null>(
 ): UseAsDecimalReturn {
   const texts = useAsUnitTexts();
   const unit = useFieldUnit((live) => {
-    const decimal = createDecimal({
-      modelValue: () => live.model.value as number | string | null | undefined,
-      scale: () => live.scale,
-      storageScale: () => live.precisionScale,
-      locale: () => texts.locale(),
-      onCommit: commitTo(live),
-    });
+    const decimal = createDecimal(numberTextOf(live, texts));
     const { scale, decimalSeparator, thousandsSeparator, parts, rawValue, displayValue } = decimal;
     const dual = createDualInput({
       scale: () => scale.value,
@@ -180,6 +197,24 @@ export function useAsDecimal<V = number | string | null>(
   };
 }
 
+export interface UseAsDecimalInputReturn extends UseAsNumberInputReturn {
+  /** How many decimals the input takes. */
+  scale: number;
+}
+
+/**
+ * A decimal edited in one text input: `<input {...useAsDecimalInput(props).inputProps} />`. No
+ * digit is lost: a value kept as a string stays one, and an empty one becomes one. The arrow keys
+ * step it by 1. Without focus the input shows the value as the locale writes it: `1,234.50`.
+ */
+export function useAsDecimalInput<V = number | string | null>(
+  options: UseAsDecimalOptions<V>,
+): UseAsDecimalInputReturn {
+  const texts = useAsUnitTexts();
+  const decimal = useFieldUnit((live) => createDecimalInput(numberTextOf(live, texts)), options);
+  return { inputProps: useNumberTextProps(decimal), scale: useTracked(decimal.scale) };
+}
+
 export interface UseAsDateOptions<V> extends ValueProps<V> {
   kind: "date" | "datetime" | "time";
   /** What an emptied input writes. Default `undefined`. */
@@ -211,7 +246,7 @@ export function useAsDate<V = number | string | null>(
         modelValue: () => live.model.value as number | string | null | undefined,
         onCommit: commitTo(live),
       }),
-      start: nothingToStart,
+      start: () => () => {},
     }),
     options,
     [kind, field?.prop],

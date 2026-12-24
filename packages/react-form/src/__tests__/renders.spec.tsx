@@ -183,6 +183,9 @@ sweep(
     useAsNumberInput: inside(() =>
       form.useAsNumberInput({ ...control<number>(1200), prefix: "$" }),
     ),
+    useAsDecimalInput: inside(() =>
+      form.useAsDecimalInput({ ...control<number>(1200), prefix: "$" }),
+    ),
     useAsDecimal: inside(() => form.useAsDecimal({ ...control<string>("12.50"), scale: 2 })),
     useAsDate: inside(() =>
       form.useAsDate({ ...control<string>("2026-01-02"), kind: "date", field: name() }),
