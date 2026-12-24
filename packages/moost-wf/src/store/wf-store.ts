@@ -99,7 +99,9 @@ export class AsWfStore implements WfStateStore {
    */
   async set(handle: string, state: WfState, expiresAt?: number): Promise<void> {
     // Strictly increasing: two states stored in the same millisecond stay two different rows
-    // for `#sameRow`, also under one primary key.
+    // for `#sameRow`, also under one primary key. Not where the `updatedAt` column holds whole
+    // seconds (MySQL): a state overwritten within one second, not consumed first, keeps its key
+    // and `createdAt` there and reads as the same row.
     const now = Math.max(this.clock.now(), this.#lastSet + 1);
     this.#lastSet = now;
     const actor = this.getActor();
