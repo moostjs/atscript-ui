@@ -3,16 +3,19 @@ import SectionHead from "./SectionHead.vue";
 
 const SITES = [
   ["Atscript", "The language of the .as file", "https://atscript.dev"],
-  ["Atscript DB", "Tables, relations and a REST API", "https://db.atscript.dev"],
-  ["Moost", "The server for API and workflows", "https://moost.org"],
-  ["Atscript OData", "Vue tables and forms for OData", "https://odata.atscript.dev"],
+  ["Atscript DB", "Database tables and REST from the model", "https://db.atscript.dev"],
+  ["Moost", "TypeScript server for the API and workflows", "https://moost.org"],
+  ["Atscript OData", "Vue tables and forms for OData services", "https://odata.atscript.dev"],
 ] as const;
 </script>
 
 <template>
   <section>
     <div class="inner">
-      <SectionHead title="Same type, whole stack." line="It makes the database and the API, too." />
+      <SectionHead
+        title="Works well with Atscript UI."
+        line="The same .as file can also give you the database tables and the REST API. Take only the projects you need."
+      />
       <ul class="show">
         <li v-for="[name, text, href] in SITES" :key="name">
           <h3>

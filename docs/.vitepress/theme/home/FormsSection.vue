@@ -14,7 +14,7 @@ const LINES = [
     <div class="inner">
       <SectionHead
         title="Forms without form code."
-        line="Pickers, lists, conditions, computed values. All from the type."
+        line="You don’t build the inputs yourself. Record pickers, lists, fields that show only when needed, and computed values are all described in the .as file."
         more="/forms/"
         about="forms"
       />

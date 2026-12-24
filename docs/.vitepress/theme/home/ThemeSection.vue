@@ -6,7 +6,7 @@ import { CHOICES, theme } from "./theme";
 const KNOBS = [
   ["primary", "Colour", ["Blue", "Teal", "Red", "Black"]],
   ["radius", "Corners", ["Soft", "Square", "Round"]],
-  ["height", "Height of controls", ["Normal", "Compact", "Tall"]],
+  ["height", "Height of inputs and buttons", ["Normal", "Compact", "Tall"]],
 ] as const;
 </script>
 
@@ -16,7 +16,11 @@ const KNOBS = [
       <div>
         <SectionHead title="Your brand in one config." more="/styling/theme" about="themes">
           <template #line
-            >Colour, corners, sizes.<span class="needs-script"> Try it.</span></template
+            >Set the colour, corners and sizes once, and every form and table follows.<span
+              class="needs-script"
+            >
+              Try it here.</span
+            ></template
           >
         </SectionHead>
         <div class="knobs needs-script">

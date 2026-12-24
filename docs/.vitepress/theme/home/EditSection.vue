@@ -8,7 +8,7 @@ import SectionHead from "./SectionHead.vue";
     <div class="inner split">
       <SectionHead
         title="No lost edits."
-        line="Two people, one order. Save only your changes and see the conflicts."
+        line="With change tracking, two people can edit one order: the form saves only the fields you changed, and names those you both edited."
         more="/forms/change-tracking"
         about="change tracking"
       />

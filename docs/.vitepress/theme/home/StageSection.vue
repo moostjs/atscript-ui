@@ -7,12 +7,12 @@ import { ORDERS } from "./orders";
 
 /** What each part of the model makes. It shows for the chosen part, and describes its radio button. */
 const MAKES = {
-  Order: "Title, and a database table",
-  id: "Hidden in form, first column",
-  customerId: "Picker, and the customer’s name",
-  total: "An amount with its currency",
-  status: "Select, and a column filter",
-  due: "Date input, readable date column",
+  Order: "Form: the title. Database: the table.",
+  id: "Form: hidden. Table: the first column.",
+  customerId: "Form: a picker. Table: customer name.",
+  total: "Form and table: amount with currency.",
+  status: "Form: a drop-down. Table: a filter.",
+  due: "Form: date input. Table: readable date.",
 };
 
 const stage = ref<HTMLElement>();
@@ -104,8 +104,8 @@ onBeforeUnmount(() => observer?.disconnect());
   <section class="slant">
     <div class="inner">
       <SectionHead
-        title="One type, two views."
-        line="Pick a field and see where it goes."
+        title="A form and a table from one type."
+        line="The labels, inputs and columns all come from order.as. Pick a field to see what it becomes in the form and in the table."
         more="/guide/the-as-file"
         about="the .as file"
       />

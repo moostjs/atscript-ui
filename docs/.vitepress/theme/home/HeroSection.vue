@@ -11,8 +11,8 @@ import FrameworkSwitch from "../FrameworkSwitch.vue";
         <p class="name">Atscript UI</p>
         <h1>Types in. UI out.</h1>
         <p class="line">
-          <span>Forms, tables and workflows from one <code>.as</code> file.</span>
-          <span>{{ " " }}For Vue and React.</span>
+          Describe your data types in an <code>.as</code> file, and Atscript&nbsp;UI renders the
+          forms, tables and multi-step screens for them, in Vue or React.
         </p>
         <FrameworkSwitch place="home" />
         <div class="actions">
@@ -70,16 +70,12 @@ h1 {
   letter-spacing: -0.03em;
 }
 .line {
+  max-width: 32em;
   margin: 16px 0 0;
   color: var(--vp-c-text-2);
   font-size: 20px;
   line-height: 1.5;
   text-wrap: balance;
-}
-@media (min-width: 560px) {
-  .line span {
-    display: block;
-  }
 }
 .line code {
   color: var(--vp-c-brand-1);

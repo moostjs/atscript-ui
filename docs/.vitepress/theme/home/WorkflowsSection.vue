@@ -10,15 +10,17 @@ import SignInServer from "./snippets/sign-in.server.md";
     <div class="inner">
       <div class="split">
         <SectionHead
-          title="Server-led workflows."
-          line="Sign-in, invitation, checkout: one component shows every step."
+          title="Multi-step forms, led by your server."
+          line="For sign-in, invitations or checkout, your server decides which step comes next. One component shows the form for each step."
           more="/workflows/"
           about="workflows"
         />
         <CodePane file="sign-in.flow.ts"><SignInServer /></CodePane>
       </div>
 
-      <p class="component" aria-hidden="true">&lt;AsWfForm&gt;</p>
+      <p class="component" aria-hidden="true">
+        &lt;AsWfForm&gt; <span>shows each step in turn</span>
+      </p>
       <div class="steps" aria-hidden="true">
         <div class="step">
           <p>password</p>
@@ -64,6 +66,13 @@ import SignInServer from "./snippets/sign-in.server.md";
   font-family: var(--vp-font-family-mono);
   font-size: 18px;
   font-weight: 600;
+}
+.component span {
+  margin-left: 8px;
+  color: var(--vp-c-text-2);
+  font-family: var(--vp-font-family-base);
+  font-size: 15px;
+  font-weight: 500;
 }
 .steps {
   display: grid;

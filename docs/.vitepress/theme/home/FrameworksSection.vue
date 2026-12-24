@@ -8,7 +8,10 @@ import FormVue from "./snippets/form.vue.md";
 <template>
   <section>
     <div class="inner">
-      <SectionHead title="Vue or React? Same file." line="Only the component around it changes.">
+      <SectionHead
+        title="Vue or React? Same file."
+        line="Both frameworks read the same order.as. You import it and pass it to the AsForm component for Vue or for React."
+      >
         <a href="/guide/installation">Install for Vue</a>
         <a href="/guide/installation-react">Install for React</a>
       </SectionHead>

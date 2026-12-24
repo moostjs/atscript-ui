@@ -8,11 +8,11 @@ import TableVue from "./snippets/table.vue.md";
 /** The parts of the drawing with a number. */
 const PARTS = [
   "Saved views",
-  "Filters by type",
-  "Actions with a form",
-  "All matching rows at once",
-  "Columns to sort and hide",
-  "The view in the URL",
+  "Filters by field type",
+  "Your own actions",
+  "Select all matching rows",
+  "Sort and hide columns",
+  "A link to this view",
 ];
 const open = ORDERS.filter((order) => order.status !== "shipped").slice(0, 6);
 </script>
@@ -22,8 +22,8 @@ const open = ORDERS.filter((order) => order.status !== "shipped").slice(0, 6);
     <div class="inner">
       <div class="split">
         <SectionHead
-          title="A URL becomes a table."
-          line="The table brings filters, sorting, saved views and bulk actions."
+          title="Give it a URL, get a table."
+          line="Point the component at a REST endpoint from Atscript&nbsp;DB. It loads the columns and rows, with filters, sorting, saved views and bulk actions."
           more="/tables/"
           about="tables"
         />
