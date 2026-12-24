@@ -434,9 +434,12 @@ type TAsFormValue<TFormData> = 0 extends 1 & TFormData
 type TAsFormError = { path: string; message: string };
 
 /**
- * An error of a field hidden where it is (`@ui.form.hidden` / `@ui.form.fn.hidden`, its own or
- * an enclosing field's), listed by the form's banner as `<label>: <message>`. `label` is the
- * field's own label (`@ui.form.fn.label` / `@meta.label`, else its name) — an array item or tuple position without one is named in context: its array's label, numbered `#n`.
+ * An error no field on the page shows, which the form's banner lists as `<label>: <message>`: of a
+ * field hidden where it is (`@ui.form.hidden` / `@ui.form.fn.hidden`, its own or an enclosing
+ * field's), or at a path without a field. `label` is the field's own label (`@ui.form.fn.label` /
+ * `@meta.label`, else its name) — an array item or tuple position without one is named in context:
+ * its array's label, numbered `#n`. Where the form has no such field: the label of the one above,
+ * else the path.
  */
 type TAsHiddenError = { path: string; label: string; message: string };
 

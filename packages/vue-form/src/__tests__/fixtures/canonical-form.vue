@@ -130,6 +130,10 @@ async function onSubmitFailed(e: unknown): Promise<void> {
   // (the next `getPatch()` lifts `$cas` against it).
   if (e instanceof VersionMismatchError) {
     const fresh = await props.client.one(props.id);
+    if (!fresh) {
+      notice.value = "Somebody has deleted this ticket";
+      return;
+    }
     const { conflicts } = asForm.value!.rebaseOnto({ value: fresh }, { conflict: "ours" });
     notice.value = conflicts.length
       ? `Row changed on the server — kept your edits to: ${conflicts.join(", ")}`

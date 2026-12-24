@@ -233,7 +233,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     data: TFormData;
     errors: Record<string, string | undefined> | undefined;
     formError: string | undefined;
-    /** The hidden fields' errors the banner lists (`hiddenErrors`). */
+    /** The errors no field on the page shows, which the banner lists (`hiddenErrors`). */
     hiddenErrors: TAsHiddenError[];
     disabled: boolean;
     loading: boolean;
