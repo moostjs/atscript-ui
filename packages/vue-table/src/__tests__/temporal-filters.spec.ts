@@ -211,6 +211,33 @@ describe("<AsFilterInput>", () => {
     expect(b.emitted.at(-1)!.value).toEqual(["1234567890.1234567"]);
   });
 
+  // The next key replaces a number: typed into 403, 405 gave 403405.
+  it("a number is selected by the focus and the first click, a text and a date are not", () => {
+    const boxes = (
+      column: Parameters<typeof mockColumn>[1],
+      condition: FilterCondition,
+      filterType: string,
+    ) =>
+      mountInput(mockColumn("total", column), condition, filterType)
+        .wrapper.findAll("input")
+        .map(({ element }) => {
+          const select = vi.spyOn(element, "select");
+          element.dispatchEvent(new FocusEvent("focus"));
+          const click = new MouseEvent("mouseup", { cancelable: true });
+          element.dispatchEvent(click);
+          // The browser drops the selection after a `mouseup` that is not prevented.
+          return select.mock.calls.length > 0 && click.defaultPrevented;
+        });
+    for (const valueKind of ["number", "integer", "decimal", "long"] as const) {
+      const column = { type: "number", valueKind };
+      expect(boxes(column, { type: "eq", value: ["403"] }, "number")).toEqual([true]);
+      expect(boxes(column, { type: "bw", value: ["403", "500"] }, "number")).toEqual([true, true]);
+    }
+    expect(boxes({ type: "text" }, { type: "eq", value: ["403"] }, "text")).toEqual([false]);
+    const day = { type: "eq", value: ["2026-01-01"] } as FilterCondition;
+    expect(boxes({ type: "text", valueKind: "date" }, day, "date")).toEqual([false]);
+  });
+
   it("a date column renders a date input and emits the day", async () => {
     const d = mockColumn("day", { type: "text", valueKind: "date" });
     const { wrapper, emitted } = mountInput(d, { type: "eq", value: [] }, "date");

@@ -2,6 +2,7 @@
 import type { ColumnDef } from "@atscript/ui";
 import { useAsTexts } from "@atscript/vue-form/locale";
 import type { FilterCondition, ColumnFilterType } from "@atscript/ui-table";
+import { selectOnFocus } from "@atscript/ui-core/form";
 import { createFilterInput } from "@atscript/ui-core/table";
 import AsFilterTemporalValue from "../internal/as-filter-temporal-value.vue";
 
@@ -45,6 +46,11 @@ const {
   onChange: (condition) => emit("update:condition", condition),
   t,
 });
+
+/** The next key replaces a number, as in a form's number input. */
+function onFocus(event: FocusEvent) {
+  if (props.filterType === "number") selectOnFocus(event);
+}
 </script>
 
 <template>
@@ -107,6 +113,7 @@ const {
       v-bind="inputAttrs"
       :value="boxText(0)"
       :placeholder="t('UI_FILTER_FROM')"
+      @focus="onFocus"
       @input="updateValue(0, ($event.target as HTMLInputElement).value)"
     />
     <span class="as-filter-input-range-sep">&ndash;</span>
@@ -115,6 +122,7 @@ const {
       v-bind="inputAttrs"
       :value="boxText(1)"
       :placeholder="t('UI_FILTER_TO')"
+      @focus="onFocus"
       @input="updateValue(1, ($event.target as HTMLInputElement).value)"
     />
   </div>
@@ -126,6 +134,7 @@ const {
     v-bind="inputAttrs"
     :value="boxText(0)"
     :placeholder="t('UI_FILTER_VALUE_PLACEHOLDER')"
+    @focus="onFocus"
     @input="updateValue(0, ($event.target as HTMLInputElement).value)"
   />
 </template>

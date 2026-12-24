@@ -1,6 +1,7 @@
-import { useAsTextInput } from "@atscript/react-form";
+import { selectOnFocus, useAsTextInput } from "@atscript/react-form";
 import { useAsLocale } from "@atscript/react-form/locale";
 import type { ColumnDef } from "@atscript/ui";
+import type { FocusEventHandler } from "react";
 import { cx } from "../../class-names";
 import { useAsFilterInput, useAsTemporalValue, type UseAsFilterInputReturn } from "../../hooks";
 import type { AsFilterInputProps } from "../types";
@@ -37,6 +38,8 @@ export function AsFilterInput(props: AsFilterInputProps) {
       text={input.texts[index]}
       placeholder={placeholder}
       onText={(text) => input.type(index, text)}
+      // The next key replaces a number, as in a form's number input.
+      onFocus={filterType === "number" ? selectOnFocus : undefined}
     />
   );
   if (!input.isBetween) return box(0, t("UI_FILTER_VALUE_PLACEHOLDER"));
@@ -54,14 +57,16 @@ interface BoxProps {
   text: string;
   placeholder?: string | undefined;
   onText: (text: string) => void;
+  onFocus?: FocusEventHandler<HTMLInputElement> | undefined;
 }
 
-const Box = ({ attributes, text, placeholder, onText }: BoxProps) => (
+const Box = ({ attributes, text, placeholder, onText, onFocus }: BoxProps) => (
   <input
     {...attributes}
     {...useAsTextInput(text, onText).inputProps}
     className="as-filter-input"
     placeholder={placeholder}
+    onFocus={onFocus}
   />
 );
 

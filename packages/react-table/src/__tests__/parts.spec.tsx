@@ -1,6 +1,9 @@
 import { startTransition, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ColumnDef } from "@atscript/ui";
+import type { ColumnFilterType, FilterCondition } from "@atscript/ui-table";
 import {
+  AsFilterInput,
   AsFilters,
   AsTable,
   AsTableActions,
@@ -195,6 +198,42 @@ describe("a filter field", () => {
     await settle();
     expect(table.getState().filters.name).toEqual([{ type: "contains", value: ["bolt"] }]);
     expect(document.activeElement).toBe(input);
+  });
+
+  // The next key replaces a number: typed into 403, 405 gave 403405.
+  it("selects a number by the focus and the first click, a text and a date not", async () => {
+    const boxes = async (
+      column: Partial<ColumnDef>,
+      condition: FilterCondition,
+      filterType: ColumnFilterType,
+    ) => {
+      const { container } = await page(
+        server(),
+        <AsFilterInput
+          column={{ path: "total", label: "Total", ...column } as ColumnDef}
+          condition={condition}
+          filterType={filterType}
+          onChange={() => {}}
+        />,
+      );
+      return [...container.querySelectorAll("input")].map((input) => {
+        const select = vi.spyOn(input, "select");
+        input.focus();
+        const click = new MouseEvent("mouseup", { bubbles: true, cancelable: true });
+        input.dispatchEvent(click);
+        // The browser drops the selection after a `mouseup` that is not prevented.
+        return select.mock.calls.length > 0 && click.defaultPrevented;
+      });
+    };
+    for (const valueKind of ["number", "integer", "decimal", "long"] as const) {
+      const column = { type: "number", valueKind };
+      expect(await boxes(column, { type: "eq", value: ["403"] }, "number")).toEqual([true]);
+      const range: FilterCondition = { type: "bw", value: ["403", "500"] };
+      expect(await boxes(column, range, "number")).toEqual([true, true]);
+    }
+    expect(await boxes({ type: "text" }, { type: "eq", value: ["403"] }, "text")).toEqual([false]);
+    const day: FilterCondition = { type: "eq", value: ["2026-01-01"] };
+    expect(await boxes({ type: "text", valueKind: "date" }, day, "date")).toEqual([false]);
   });
 
   it("lists the values in the dialog as a table to pick from", async () => {

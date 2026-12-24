@@ -3,6 +3,7 @@
 
 import { expect, test } from "../fixtures";
 import {
+  addFilterPill,
   awaitActionFormReady,
   clickRowMenuItem,
   gotoTable,
@@ -310,4 +311,33 @@ test("52.7 the name that Save as starts with", async ({ page }) => {
   await clickAt(page, input, "middle");
   await page.keyboard.type("Mine");
   await expect(input).toHaveValue("Mine");
+});
+
+test("52.8 the numbers of a filter's condition", async ({ page }) => {
+  await gotoTable(page, "orders");
+  const pill = await addFilterPill(page, "Total");
+  await pill.locator(".as-filter-field-search").focus();
+  await pill.locator(".as-filter-field-f4").click();
+  const dialog = page.locator(".as-filter-dialog-content");
+  const boxes = dialog.locator("input.as-filter-input");
+  await expect(boxes).toHaveCount(1);
+  const replaceAll = async (count: number) => {
+    await expect(boxes).toHaveCount(count);
+    for (let index = 0; index < count; index++) {
+      const box = boxes.nth(index);
+      await box.fill("403");
+      await box.blur();
+      await clickAt(page, box, "middle");
+      await page.keyboard.type("405");
+      await expect(box).toHaveValue("405");
+      // The next click places the cursor.
+      await page.waitForTimeout(600);
+      await clickAt(page, box, "middle");
+      await page.keyboard.press("Backspace");
+      await expect(box).toHaveValue(/^\d\d$/);
+    }
+  };
+  await replaceAll(1);
+  await dialog.locator("select.as-filter-condition-select").selectOption("bw");
+  await replaceAll(2);
 });
