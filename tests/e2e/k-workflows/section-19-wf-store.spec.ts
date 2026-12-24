@@ -430,6 +430,23 @@ test.describe("Section 19.W — wf-store (handle-based persistence)", () => {
     });
   });
 
+  // WHY: the strategy was chosen by the id as the request spells it. With a leading slash the
+  // invitation went out as a stateless token: no row, nothing to revoke, and not used up.
+  test.describe("19.W8 — the spelling of an id does not choose how a run is kept", () => {
+    for (const wfid of ["api/users/invite", "/api/users/invite"]) {
+      test(`19.W8 raw — ${wfid} is kept in the store`, async () => {
+        const adminCtx = await newRequestContext("admin");
+        try {
+          const { status, json } = await postWf(adminCtx, { wfid });
+          expect([200, 201]).toContain(status);
+          expect(json.wfs).toMatch(/^handle\./);
+        } finally {
+          await adminCtx.dispose();
+        }
+      });
+    }
+  });
+
   test.describe("19.W5 — schemaId lift round-trips on the wf_states row", () => {
     test("19.W5 raw — seed { schemaId } → handles list reflects the same schemaId per row", async () => {
       const adminCtx = await newRequestContext("admin");
@@ -541,7 +558,8 @@ test.describe("Section 19.W — wf-store (handle-based persistence)", () => {
         const inviteRow = handles.find((h) => h.inviteEmail === "shadow-test@example.com");
         expect(inviteRow, "wf_states row for the new invite must exist").toBeTruthy();
         if (!inviteRow) return;
-        expect(inviteRow.schemaId).toBe("api/users/invite");
+        // The id as the server registers it: with a leading slash.
+        expect(inviteRow.schemaId).toBe("/api/users/invite");
         // roleId 3 in the seeded role table maps to roleName 'viewer' (see
         // packages/vue-demo/src/server/seed.ts).
         expect(inviteRow.inviteRole).toBe("viewer");

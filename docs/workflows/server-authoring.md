@@ -267,9 +267,11 @@ A few things to know:
 
 - **Moost `globalPrefix` applies to workflow IDs too.** If your app
   is constructed with `new Moost({ globalPrefix: "api" })`, every
-  `@Workflow("auth/login")` registers as `api/auth/login`. The
+  `@Workflow("auth/login")` registers as `/api/auth/login`. The
   `allow` whitelist and the client's `name` prop on `<AsWfForm>` must
-  match the prefixed id.
+  match the prefixed id; a leading slash makes no difference to them.
+  Your own code that compares an id does it with `normalizeWfId` from
+  `@moostjs/event-wf` on both sides.
 - **`allow`** — the whitelist of workflow IDs the endpoint accepts.
   Without this, anyone with the URL could trigger any registered
   workflow.

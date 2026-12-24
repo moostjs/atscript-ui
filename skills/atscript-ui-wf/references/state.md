@@ -55,16 +55,16 @@ new AsWfStore({
 
 Exported by `@atscript/moost-wf` as an interface — extend it in your project.
 
-| Column           | Type               | Annotations                                                                   | Notes                                                                     |
-| ---------------- | ------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `handle`         | `string`           | `@db.index.unique 'handle_idx'`, `@expect.maxLength 256`, `@ui.table.exclude` | engine's state token; primary correlation key                             |
-| `schemaId`       | `string`           | `@db.index.plain 'schema_idx'`, `@expect.maxLength 256`                       | workflow id (e.g. `'auth/login'`)                                         |
-| `state`          | object             | `@db.json`, `@ui.table.exclude`                                               | `{ context: JsonValue, indexes: number[], meta?: ... }` — opaque snapshot |
-| `expiresAt?`     | `number.timestamp` | `@db.index.plain 'expires_idx'`                                               | optional expiry; `cleanup()` deletes past this                            |
-| `updatedAt`      | `number.timestamp` | `@db.default.now`, `@db.index.plain 'updated_idx'`                            | bumped on every `set()`                                                   |
-| `createdAt`      | `number.timestamp` | —                                                                             | set once on insert                                                        |
-| `createdBy?`     | `string`           | `@expect.maxLength 128`, `@ui.table.exclude`                                  | actor at insert                                                           |
-| `lastUpdatedBy?` | `string`           | `@expect.maxLength 128`, `@ui.table.exclude`                                  | actor on each update                                                      |
+| Column           | Type               | Annotations                                                                   | Notes                                                                                                                                                               |
+| ---------------- | ------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `handle`         | `string`           | `@db.index.unique 'handle_idx'`, `@expect.maxLength 256`, `@ui.table.exclude` | engine's state token; primary correlation key                                                                                                                       |
+| `schemaId`       | `string`           | `@db.index.plain 'schema_idx'`, `@expect.maxLength 256`                       | workflow id as registered (`'/api/auth/login'`); older rows lack the leading slash and still resume. Compare `normalizeWfId(row.schemaId)`; query `{ $in: [both] }` |
+| `state`          | object             | `@db.json`, `@ui.table.exclude`                                               | `{ context: JsonValue, indexes: number[], meta?: ... }` — opaque snapshot                                                                                           |
+| `expiresAt?`     | `number.timestamp` | `@db.index.plain 'expires_idx'`                                               | optional expiry; `cleanup()` deletes past this                                                                                                                      |
+| `updatedAt`      | `number.timestamp` | `@db.default.now`, `@db.index.plain 'updated_idx'`                            | bumped on every `set()`                                                                                                                                             |
+| `createdAt`      | `number.timestamp` | —                                                                             | set once on insert                                                                                                                                                  |
+| `createdBy?`     | `string`           | `@expect.maxLength 128`, `@ui.table.exclude`                                  | actor at insert                                                                                                                                                     |
+| `lastUpdatedBy?` | `string`           | `@expect.maxLength 128`, `@ui.table.exclude`                                  | actor on each update                                                                                                                                                |
 
 The schema deliberately **does not declare a primary key**. The consumer's extension adds `@meta.id` on whichever column they choose (`id` UUID is the typical default). The store reads/writes by `handle`, not by `@meta.id`.
 
@@ -196,7 +196,7 @@ Override these to customize without rewriting the public surface:
 - After adding a new `@wf.store.fromContext` field — existing rows have `null` / missing column → run `heal()` to backfill.
 - After changing a path on an existing annotation — old rows hold the value from the old path.
 - After observing `[AsWfStore] @wf.store.fromContext field "..." expected ... but got ...` warnings — they fire once per field per process, so you may need `heal()` once the bug is fixed.
-- Optional `filter` narrows the scan (`{ schemaId: 'auth/invite' }` to backfill only one flow; `{ approver: null }` for only the rows whose new column is still empty).
+- Optional `filter` narrows the scan (`{ schemaId: { $in: ['/api/auth/invite', 'api/auth/invite'] } }` to backfill only one flow; `{ approver: null }` for only the rows whose new column is still empty).
 
 `heal()` is a no-op if the schema declares no `@wf.store.fromContext` fields.
 
@@ -251,12 +251,12 @@ export class WorkflowsController {
 }
 ```
 
-`state` accepts a single `WfStateStrategy` instance (auto-registered as name `'default'`) or a named registry `{ strategies: Record<name, WfStateStrategy>, default: name | ((wfid) => name) }`. Mix `HandleStateStrategy` (outlet-resumable, durable) with `EncapsulatedStateStrategy` (stateless) by registering both and routing per `wfid`:
+`state` accepts a single `WfStateStrategy` instance (auto-registered as name `'default'`) or a named registry `{ strategies: Record<name, WfStateStrategy>, default: name | ((wfid, flowId) => name) }`. Mix `HandleStateStrategy` (outlet-resumable, durable) with `EncapsulatedStateStrategy` (stateless) by registering both and routing per `flowId`, the registered id (`wfid` is the client's spelling, `users/invite` or `/users/invite`: by it the caller would choose the strategy):
 
 ```typescript
 state: {
   strategies: { handle: handleStrategy, encapsulated: encapsulatedStrategy },
-  default: (wfid) => (RESUMABLE.has(wfid) ? "handle" : "encapsulated"),
+  default: (_wfid, flowId) => (RESUMABLE.has(normalizeWfId(flowId)) ? "handle" : "encapsulated"),
 },
 ```
 

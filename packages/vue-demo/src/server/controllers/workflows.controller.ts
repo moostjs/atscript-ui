@@ -6,6 +6,7 @@ import {
   createEmailOutlet,
   EncapsulatedStateStrategy,
   HandleStateStrategy,
+  normalizeWfId,
   type WfOutletTriggerDeps,
 } from "@moostjs/event-wf";
 import { createAsHttpOutlet, handleAsOutletRequest } from "@atscript/moost-wf";
@@ -23,7 +24,7 @@ const WF_SECRET = createHash("sha256")
   .digest();
 
 // NOTE: Moost applies its HTTP `globalPrefix` to WF adapter paths too, so registered
-// schema IDs are `api/auth/login` etc. The client/allowlist must match.
+// schema IDs are `/api/auth/login` etc. The client/allowlist must match, but for the leading slash.
 const ALLOWED_WORKFLOWS = [
   "api/auth/login",
   "api/auth/register",
@@ -76,10 +77,10 @@ const handleStrategy = new HandleStateStrategy({ store: wfStore, hashHandles: tr
 // Named strategy registry. Tokens are prefixed `<name>.<raw>` so resume
 // auto-dispatches via the registry — the resume path never sniffs UUID vs
 // base64. The `default` selector only runs on a fresh start (when `wfid` is
-// known).
+// known). By the registered id, not by `wfid`: the caller may send that with a leading slash.
 const strategies = { encapsulated: encapsulatedStrategy, handle: handleStrategy } as const;
-const pickDefault = (wfid: string): keyof typeof strategies =>
-  HANDLE_STATE_WFIDS.has(wfid) ? "handle" : "encapsulated";
+const pickDefault = (_wfid: string, flowId: string): keyof typeof strategies =>
+  HANDLE_STATE_WFIDS.has(normalizeWfId(flowId)) ? "handle" : "encapsulated";
 
 @Controller()
 export class WorkflowsController {
@@ -98,7 +99,10 @@ export class WorkflowsController {
           input: opts?.input,
           eventContext: opts?.eventContext as never,
           strategy: opts?.strategy,
+          expectSchemaId: opts?.expectSchemaId,
         }),
+      resolveSchemaId: (id, opts) =>
+        wfApp.resolveSchemaId(id, { eventContext: opts?.eventContext as never }),
       resume: (state, opts) =>
         wfApp.resume(state as { schemaId: string; indexes: number[]; context: never }, {
           input: opts?.input,

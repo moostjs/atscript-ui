@@ -55,6 +55,7 @@ const encapsulatedStrategy = new EncapsulatedStateStrategy({ secret: WF_SECRET }
 const handleStrategy = new HandleStateStrategy({ store: wfStore, hashHandles: true });
 
 const HANDLE_STATE_WFIDS = new Set<string>(["users/invite", "approvals/multi-step"]);
+const isDurable = (flowId: string) => HANDLE_STATE_WFIDS.has(normalizeWfId(flowId));
 
 @Post("wf")
 handle() {
@@ -63,7 +64,7 @@ handle() {
       allow: ALLOWED_WORKFLOWS,
       state: {
         strategies: { handle: handleStrategy, encapsulated: encapsulatedStrategy },
-        default: (wfid) => (HANDLE_STATE_WFIDS.has(wfid) ? "handle" : "encapsulated"),
+        default: (_wfid, flowId) => (isDurable(flowId) ? "handle" : "encapsulated"),
       },
       // ...
     },
@@ -73,11 +74,16 @@ handle() {
 ```
 
 `default` picks the strategy name when a flow **starts** — a plain
-string or a `(wfid) => name` function. The chosen name is embedded in
+string or a `(wfid, flowId) => name` function. The chosen name is embedded in
 the issued token as `<name>.<raw>`, so on **resume** the framework
 re-selects the strategy that persisted the state automatically — no
 need to inspect token shape. Each strategy keeps its own independent
 storage; names must match `/^[A-Za-z0-9_-]+$/`.
+
+Decide by `flowId`, the id the workflow is registered with, and compare it with
+`normalizeWfId` from `@moostjs/event-wf`, which leaves out the leading slash.
+`wfid` is what the client sent, and `users/invite` and `/users/invite` start the
+same workflow: with `wfid` the caller would choose how its state is kept.
 
 A step can also escalate at runtime with `swapStrategy('name')` (it
 applies to the next pause). See the Moost docs for the full registry
@@ -123,16 +129,16 @@ export interface WfStateRow extends AsWfStateRecord {
 
 The base `AsWfStateRecord` already declares:
 
-| Column           | Type               | Notes                                                                                    |
-| ---------------- | ------------------ | ---------------------------------------------------------------------------------------- |
-| `handle`         | `string`           | Opaque correlation token; uniquely indexed (`handle_idx`).                               |
-| `schemaId`       | `string`           | The workflow ID (`auth/login`, `users/invite`); indexed (`schema_idx`).                  |
-| `state`          | JSON               | `{ context, indexes, meta? }` — the full state blob. `@db.json`, hidden from list views. |
-| `expiresAt?`     | `number.timestamp` | Optional expiry; indexed (`expires_idx`).                                                |
-| `updatedAt`      | `number.timestamp` | Set on every write; indexed (`updated_idx`).                                             |
-| `createdAt`      | `number.timestamp` |                                                                                          |
-| `createdBy?`     | `string`           | Stamped by the `actor` resolver.                                                         |
-| `lastUpdatedBy?` | `string`           |                                                                                          |
+| Column           | Type               | Notes                                                                                            |
+| ---------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
+| `handle`         | `string`           | Opaque correlation token; uniquely indexed (`handle_idx`).                                       |
+| `schemaId`       | `string`           | The workflow ID as it is registered ([its spelling](#querying-shadows)); indexed (`schema_idx`). |
+| `state`          | JSON               | `{ context, indexes, meta? }` — the full state blob. `@db.json`, hidden from list views.         |
+| `expiresAt?`     | `number.timestamp` | Optional expiry; indexed (`expires_idx`).                                                        |
+| `updatedAt`      | `number.timestamp` | Set on every write; indexed (`updated_idx`).                                                     |
+| `createdAt`      | `number.timestamp` |                                                                                                  |
+| `createdBy?`     | `string`           | Stamped by the `actor` resolver.                                                                 |
+| `lastUpdatedBy?` | `string`           |                                                                                                  |
 
 ### 2. Register the table with your db space
 
@@ -307,9 +313,15 @@ Once written, shadows are first-class table columns:
 
 ```ts
 const pending = await wfStateTable.findMany({
-  filter: { schemaId: "users/invite", inviteEmail: "alice@example.com" },
+  filter: { schemaId: "/users/invite", inviteEmail: "alice@example.com" },
 });
 ```
+
+`schemaId` holds the id as Moost registered the workflow: with a leading slash and the
+`globalPrefix`, `/api/users/invite`. Rows of an app whose prefix has no slash (`"api"`)
+may be older and hold `api/users/invite`; they still resume. While there are such
+rows, ask for both: `schemaId: { $in: ["/api/users/invite", "api/users/invite"] }`.
+In code, compare `normalizeWfId(row.schemaId)`.
 
 The classic admin-UI use case: "show all pending invites for
 this email" without scanning JSON blobs.
