@@ -23,7 +23,7 @@
 //     `<AsActionMenuItem>` `default` prop → `:data-default="default ? '' : undefined"`).
 //     We assert on that attribute.
 
-import { type Locator, expect, test } from "../fixtures";
+import { type Locator, type Page, expect, test } from "../fixtures";
 
 import {
   columnCellIndex,
@@ -129,6 +129,70 @@ test.describe("Section 8.1 + 8.17 — Default row action via dblclick / main-act
       nameCell.dblclick(),
     ]);
   });
+});
+
+/** The link in the menu of admin's row. */
+async function openRowLink(page: Page): Promise<Locator> {
+  await gotoTable(page, "users");
+  const table = page.locator("table.as-table").first();
+  const row = rowByCellText(table, await columnCellIndex(table, "username"), "admin").first();
+  return (await openRowActionsMenu(page, row)).getByRole("menuitem", { name: "Edit" });
+}
+
+/** The link in the menu of the toolbar: `Invite user`, a button there while it is the default. */
+async function openToolbarLink(page: Page): Promise<Locator> {
+  await page.route("**/api/db/tables/users/meta", async (route) => {
+    const response = await route.fetch();
+    const meta = (await response.json()) as { actions: { value?: string; default?: boolean }[] };
+    meta.actions.find(({ value }) => value === "/users/invite")!.default = false;
+    await route.fulfill({ response, json: meta });
+  });
+  await gotoTable(page, "users");
+  await page.locator(".as-table-actions-more").click();
+  return page.locator(".as-table-actions-menu").getByRole("menuitem", { name: "Invite user" });
+}
+
+// WHY: the item had its link, and nothing happened at a click on it.
+test.describe("Section 8.18 — a link action in a menu", () => {
+  for (const [where, openLink, path] of [
+    ["row", openRowLink, "/users/admin/edit"],
+    ["toolbar", openToolbarLink, "/users/invite"],
+  ] as const) {
+    for (const [how, choose] of [
+      ["a click", (item: Locator) => item.click()],
+      ["Enter", (item: Locator) => item.press("Enter")],
+      ["Space", (item: Locator) => item.press(" ")],
+    ] as const) {
+      test(`${where}: ${how} goes to its page within the app`, async ({ page }) => {
+        const item = await openLink(page);
+        await expect(item).toHaveAttribute("href", path);
+        // Lost when the browser itself follows the link.
+        await page.evaluate(() => Object.assign(window, { isSamePage: true }));
+        await choose(item);
+        await page.waitForURL((url) => url.pathname === path);
+        await expect(page.locator("table.as-table")).toHaveCount(0);
+        expect(await page.evaluate(() => "isSamePage" in window)).toBe(true);
+      });
+    }
+  }
+
+  for (const [how, click] of [
+    ["Ctrl or Cmd", (edit: Locator) => edit.click({ modifiers: ["ControlOrMeta"] })],
+    ["the middle button", (edit: Locator) => edit.click({ button: "middle" })],
+  ] as const) {
+    test(`a click with ${how} opens a tab of the browser`, async ({
+      page,
+      context,
+      browserName,
+    }) => {
+      const isNoTab = how === "the middle button" && browserName === "webkit";
+      test.skip(isNoTab, "Playwright's WebKit opens no tab for it, on any link");
+      const edit = await openRowLink(page);
+      const [tab] = await Promise.all([context.waitForEvent("page"), click(edit)]);
+      await tab.waitForURL(/\/users\/admin\/edit$/u);
+      expect(new URL(page.url()).pathname).toBe("/users");
+    });
+  }
 });
 
 test.describe("Section 8.2 — Navigate action with $1 substitution", () => {

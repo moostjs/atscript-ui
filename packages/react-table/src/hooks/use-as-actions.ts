@@ -216,7 +216,7 @@ export function useAsActionItem(options: UseAsActionItemOptions): UseAsActionIte
   const { action, href } = options;
   const latest = useLatest(options);
   const [gestures] = useState(() => {
-    // The menu's own event follows a click on the item, by key too, and says nothing of it.
+    // The menu's own event comes from a click on the item, by key too, and says nothing of it.
     let click: MouseEvent | undefined;
     const item = createMenuItemGestures({
       action: () => latest.current.action,
@@ -228,7 +228,12 @@ export function useAsActionItem(options: UseAsActionItemOptions): UseAsActionIte
       ...item,
       onClick(event: MouseEvent) {
         click = event;
-        item.onClick(asCoreEvent(event));
+      },
+      onSelect(event: Event) {
+        // The browser does not follow the link. Not in `onClick`: Radix hears of the click after it,
+        // and does not choose an item whose click has its default prevented by then.
+        if (click) item.onClick(asCoreEvent(click));
+        item.onSelect(event);
       },
     };
   });

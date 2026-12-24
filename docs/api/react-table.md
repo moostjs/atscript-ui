@@ -642,7 +642,7 @@ interface UseAsActionsToolbarReturn {
 
 The actions of one row: `view` with `total`, `single` (the only one), `default` and `menuGroups`; `trigger(action, event?)`, `hrefFor(action)`, `menuItems(groups)`, `openNewTab(action)`; `isOpen` and `setOpen` of a menu, which closes when the cell shows another row.
 
-`actionTriggerProps(actions, action, href)` has the handlers of a button or a link for one action, with what a middle click and Ctrl or Cmd do. `useAsActionItem({ action, href, onSelect, onNewTab })` has the props of one in a menu: `isLink`, `itemProps`, `onSelect`.
+`actionTriggerProps(actions, action, href)` has the handlers of a button or a link for one action, with what a middle click and Ctrl or Cmd do. `useAsActionItem({ action, href, onSelect, onNewTab })` has the props of one in a menu: `isLink`, `itemProps`, `onSelect`. The `onSelect` is for the `Item` of Radix; it also keeps the browser from following the link.
 
 `hrefFor` throws what the `href` of an action [throws](/tables/customization#a-row-function-that-throws). `menuItems(view.menuGroups)` does not: it has the items of our menu, for as long as yours is open.
 
