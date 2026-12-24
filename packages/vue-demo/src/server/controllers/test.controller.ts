@@ -173,6 +173,17 @@ export class TestController {
     return { inserted: body.rows.length };
   }
 
+  /** The time of the invitation of `email` is over, as if its day had passed. */
+  @Post("wf-store/expire-invite")
+  async wfStoreExpireInvite(@Body() body: { email: string }): Promise<{ expired: number }> {
+    if (process.env.DEMO_TEST_MODE !== "1") throw new HttpError(404, "Not found");
+    const { modifiedCount } = await wfStateTable.updateMany(
+      { inviteEmail: body.email },
+      { expiresAt: Date.now() - 1 },
+    );
+    return { expired: modifiedCount };
+  }
+
   /** Run `wfStore.cleanup({ retention })` against the live store. */
   @Post("wf-store/cleanup")
   async wfStoreCleanup(

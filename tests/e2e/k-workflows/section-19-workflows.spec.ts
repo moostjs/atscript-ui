@@ -899,10 +899,11 @@ test.describe("Section 19 — workflows", () => {
   });
 
   test.describe("19.11 — magic-link expiry", () => {
-    // global-setup boots the server with `DEMO_INVITE_TTL_MS=2000` so
-    // `invite-send`'s `@StepTTL` expires after ~2s. Test issues the
-    // invite, sleeps past TTL, asserts the magic-link resume returns 410
-    // and the pending row stays `Status: invited`.
+    // `invite-send`'s `@StepTTL` gives the link one day. The test looks that
+    // up, lets the time of this one invitation run out in the store, and
+    // asserts that the magic-link resume returns 410 and the pending row
+    // stays `Status: invited`. Only this one: a short lifetime for all of them
+    // would be a race with the page for the tests that accept an invitation.
 
     test("19.11 — magic link expires after TTL: resume returns 410; pending row stays 'invited'", async ({
       browser,
@@ -928,12 +929,21 @@ test.describe("Section 19 — workflows", () => {
         });
         if (!entry.link) throw new Error("user-invite outlet had no link line");
         link = entry.link;
+
+        const { handles } = (await (await adminCtx.get("/api/_test/wf-store/handles")).json()) as {
+          handles: Array<{ inviteEmail?: string; expiresAt?: number }>;
+        };
+        const expiresAt = handles.find((row) => row.inviteEmail === email)?.expiresAt ?? 0;
+        const hoursLeft = (expiresAt - Date.now()) / 3_600_000;
+        expect(hoursLeft).toBeGreaterThan(23);
+        expect(hoursLeft).toBeLessThanOrEqual(24);
+        const expire = await adminCtx.post("/api/_test/wf-store/expire-invite", {
+          data: { email },
+        });
+        expect(await expire.json()).toEqual({ expired: 1 });
       } finally {
         await adminCtx.dispose();
       }
-
-      // Wait past the 2s TTL with margin for clock drift / GC pauses.
-      await new Promise((r) => setTimeout(r, 2500));
 
       // The link is `http://localhost:3200/invite/<urlenc-token>`. A direct
       // GET would hit the SPA HTML — re-derive the `wfs` and POST it

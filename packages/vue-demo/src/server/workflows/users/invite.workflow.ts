@@ -32,12 +32,7 @@ interface InviteCtx {
   inviteEmailSent?: boolean;
 }
 
-// Default 1 day. Tests override via `DEMO_INVITE_TTL_MS` (only honored when
-// `DEMO_TEST_MODE=1`) so the magic-link expiry path is testable in real time.
-const INVITE_TTL_MS =
-  process.env.DEMO_TEST_MODE === "1" && process.env.DEMO_INVITE_TTL_MS
-    ? Number(process.env.DEMO_INVITE_TTL_MS)
-    : 24 * 60 * 60 * 1000;
+const INVITE_TTL_MS = 24 * 60 * 60 * 1000;
 
 @Controller()
 export class InviteWorkflow {

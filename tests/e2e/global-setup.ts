@@ -147,18 +147,14 @@ async function setupWorker(idx: number): Promise<void> {
       // `db:setup` — wiping `.data/demo.db` on disk would desync the dev
       // server's long-lived better-sqlite3 connection and flip writes to
       // read-only mid-flight.
-      // `DEMO_INVITE_TTL_MS=2000` shortens the invite magic-link TTL so 19.11
-      // can verify expiry without waiting real time. Read by invite.workflow.ts
-      // only when `DEMO_TEST_MODE=1`.
       // `DEMO_DB_PATH` + `PORT` + `DEMO_BASE_URL` route this replica to its
       // dedicated DB file and listen port. `DEMO_BASE_URL` is what the
       // workflow email-sender stamps into magic-link URLs — must match the
-      // replica's actual listen URL so 19.11's link round-trips.
+      // replica's actual listen URL so the links of section 19 round-trip.
       env: {
         ...process.env,
         DEMO_NO_LATENCY: "1",
         DEMO_TEST_MODE: "1",
-        DEMO_INVITE_TTL_MS: "2000",
         DEMO_DB_PATH: dbPath,
         PORT: String(port),
         DEMO_BASE_URL: url,
