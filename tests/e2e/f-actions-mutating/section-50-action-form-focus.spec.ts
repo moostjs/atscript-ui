@@ -51,13 +51,19 @@ test("50.2 a picker as the first field stays closed, and a held Enter does nothi
 test("50.3 a form that comes later: its first field, or where the user has gone", async ({
   page,
 }) => {
-  let arrive = () => {};
+  // The dialog may have the focus before its request is here: the promise is there before both.
+  let arrive!: () => void;
+  let arrival!: Promise<void>;
+  const holdForm = () => {
+    arrival = new Promise((resolve) => (arrive = resolve));
+  };
   await page.route("**/meta/form/**", async (route) => {
-    await new Promise<void>((resolve) => (arrive = resolve));
+    await arrival;
     await route.continue();
   });
   const dialog = page.locator(".as-action-form-content");
   const close = page.locator(".as-action-form-close");
+  holdForm();
   await gotoTable(page, "users");
   await openForm(page, "Suspend", "alice");
   await expect(dialog.locator(".as-action-form-status")).toBeVisible();
@@ -65,6 +71,7 @@ test("50.3 a form that comes later: its first field, or where the user has gone"
   arrive();
   await expect(dialog.locator("input[name=reason]")).toBeFocused();
 
+  holdForm();
   await gotoTable(page, "users");
   await openForm(page, "Suspend", "alice");
   await expect(dialog).toBeFocused();
