@@ -52,10 +52,10 @@ import SignInServer from "./snippets/sign-in.server.md";
 </template>
 
 <style scoped>
-.home .night {
+.landing .night {
   padding-block: 92px 88px;
 }
-.home .night::before {
+.landing .night::before {
   background: #23184d;
 }
 .component {

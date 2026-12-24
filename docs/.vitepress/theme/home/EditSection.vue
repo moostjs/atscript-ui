@@ -111,7 +111,7 @@ s {
 .ui-field.both::before {
   background: linear-gradient(var(--you) 50%, var(--other) 50%);
 }
-.home .conflicts {
+.landing .conflicts {
   justify-self: end;
   padding: 5px 14px;
   border-radius: 999px;

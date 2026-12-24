@@ -1,5 +1,5 @@
 /* What the sections of the home page share. */
-.home {
+.landing {
   --ui-primary: #2563eb;
   --ui-radius: 4px;
   --ui-height: 2.6em;
@@ -7,93 +7,93 @@
   overflow: clip;
   color: var(--vp-c-text-1);
 }
-.home section {
+.landing section {
   position: relative;
   padding: 54px 24px;
 }
-.home .inner {
+.landing .inner {
   max-width: 1200px;
   margin: 0 auto;
 }
 @media (min-width: 640px) {
-  .home section {
+  .landing section {
     padding: 60px 40px;
   }
 }
 /* No edge between two plain sections: one padding less than where a band begins. */
-.home section:not(.slant) + section:not(.slant) {
+.landing section:not(.slant) + section:not(.slant) {
   padding-top: 24px;
 }
-.home :is(h1, h2, h3) {
+.landing :is(h1, h2, h3) {
   margin: 0;
   font-family: var(--font-display);
   font-stretch: 110%;
   text-wrap: balance;
 }
-.home h2 {
+.landing h2 {
   font-size: 28px;
   font-weight: 780;
   line-height: 1.12;
   letter-spacing: -0.02em;
 }
 @media (min-width: 640px) {
-  .home h2 {
+  .landing h2 {
     font-size: 34px;
   }
 }
 /* What a section shows, below its head. */
-.home .show {
+.landing .show {
   margin-top: 32px;
 }
-.home .links a {
+.landing .links a {
   color: var(--vp-c-brand-1);
   font-weight: 600;
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   text-underline-offset: 4px;
 }
-.home .links a::after {
+.landing .links a::after {
   content: " →";
   content: " →" / "";
 }
-.home .links a:hover {
+.landing .links a:hover {
   text-decoration-color: currentColor;
 }
-.home a:focus-visible,
-.home button:focus-visible {
+.landing a:focus-visible,
+.landing button:focus-visible {
   outline: 2px solid var(--vp-c-brand-1);
   outline-offset: 3px;
   border-radius: 4px;
 }
 /* Text on the left, what it is about on the right. */
-.home .split {
+.landing .split {
   display: grid;
   gap: 36px;
 }
-.home .split > * {
+.landing .split > * {
   min-width: 0;
 }
-.home .split .links {
+.landing .split .links {
   margin-top: 4px;
 }
 @media (min-width: 1080px) {
-  .home .split {
+  .landing .split {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     align-items: center;
     gap: 56px;
   }
 }
 /* The heading starts on the left, where the slant is 40px down. */
-.home .slant {
+.landing .slant {
   isolation: isolate;
   padding-top: 78px;
 }
 @media (min-width: 640px) {
-  .home .slant {
+  .landing .slant {
     padding-top: 92px;
   }
 }
-.home .slant::before {
+.landing .slant::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -103,7 +103,7 @@
 }
 
 /* Dark in both modes, with the code and the logos in it. */
-.home .night {
+.landing .night {
   --vp-c-brand-1: #b9a7ff;
   --vp-c-brand-soft: rgba(174, 153, 252, 0.16);
   --vp-c-text-1: #fff;
@@ -114,27 +114,27 @@
 
   color: var(--vp-c-text-1);
 }
-.home .night .logo-react {
+.landing .night .logo-react {
   color: #58c4dc;
 }
-.home .night .shiki span {
+.landing .night .shiki span {
   color: var(--shiki-dark);
 }
 
 /* Code */
-.home [class*="language-"] {
+.landing [class*="language-"] {
   margin: 0;
   background: none;
 }
-.home [class*="language-"] > :is(.copy, .lang) {
+.landing [class*="language-"] > :is(.copy, .lang) {
   display: none;
 }
-.home pre {
+.landing pre {
   margin: 0;
   padding: 16px 0;
   overflow-x: auto;
 }
-.home pre code {
+.landing pre code {
   display: block;
   width: fit-content;
   min-width: 100%;
@@ -144,34 +144,34 @@
   line-height: 1.65;
 }
 /* Over the colour that the docs give annotations. */
-.home .anno {
+.landing .anno {
   color: var(--vp-c-brand-1) !important;
   font-weight: 600;
 }
-.home .night .anno {
+.landing .night .anno {
   color: #63d3e8 !important;
 }
 /* Some colours of the highlighter are too pale for text of this size. */
-html:not(.dark) .home .shiki:not(.night *) [style*="#E36209"] {
+html:not(.dark) .landing .shiki:not(.night *) [style*="#E36209"] {
   color: #b04a00;
 }
-html:not(.dark) .home .shiki:not(.night *) [style*="#D73A49"] {
+html:not(.dark) .landing .shiki:not(.night *) [style*="#D73A49"] {
   color: #ad2434;
 }
-html:not(.dark) .home .shiki:not(.night *) [style*="#22863A"] {
+html:not(.dark) .landing .shiki:not(.night *) [style*="#22863A"] {
   color: #1b6e2f;
 }
-.home .shiki [style*="#6A737D"] {
+.landing .shiki [style*="#6A737D"] {
   color: var(--vp-c-text-2);
 }
 @media (max-width: 1159px) {
-  .home pre code {
+  .landing pre code {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
 }
 @media (max-width: 639px) {
-  .home pre code {
+  .landing pre code {
     font-size: 12px;
   }
 }

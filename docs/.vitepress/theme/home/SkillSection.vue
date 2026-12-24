@@ -56,7 +56,7 @@ async function copy(): Promise<void> {
   border-radius: 14px;
   background: var(--vp-c-bg);
 }
-.home .command code {
+.landing .command code {
   font-family: var(--vp-font-family-mono);
   font-size: clamp(13px, 1.5vw, 18px);
   overflow-wrap: anywhere;

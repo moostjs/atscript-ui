@@ -19,7 +19,7 @@ import "./mock.css";
 
 <template>
   <div
-    class="home"
+    class="landing"
     :style="{
       '--ui-primary': theme.primary,
       '--ui-radius': theme.radius,

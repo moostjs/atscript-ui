@@ -17,11 +17,11 @@ import FrameworkLogo from "../FrameworkLogo.vue";
 </template>
 
 <style scoped>
-.home .night {
+.landing .night {
   padding-block: 112px 96px;
 }
 /* Down to the footer. */
-.home .night::before {
+.landing .night::before {
   background: #471aec;
   clip-path: polygon(0 40px, 100% 0, 100% 100%, 0 100%);
 }
@@ -56,7 +56,7 @@ a:hover {
 svg {
   height: 24px;
 }
-.home .night .logo-react {
+.landing .night .logo-react {
   color: #087ea4;
 }
 </style>
