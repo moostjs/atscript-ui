@@ -111,7 +111,7 @@
     "@unocss/preset-icons": "catalog:",
     "unocss": "catalog:",
     "unplugin-vue-components": "^32.0.0",
-    "vunor": "^0.5.7 || ^0.6.0"
+    "vunor": "^0.7.0"
   },
   "peerDependenciesMeta": {
     "unplugin-vue-components": {

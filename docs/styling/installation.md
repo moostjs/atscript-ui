@@ -34,13 +34,13 @@ The packages with the components are in [Installation](/guide/installation-react
 
 ::: vue
 
-vunor lists `unocss` as its own peer instead of bundling it, so your app's copy is the one it uses. vunor 0.5 also lists `vue` and `reka-ui` as peers; vunor 0.6 needs neither.
+vunor lists `unocss` as its own peer instead of bundling it, so your app's copy is the one it uses.
 
 :::
 
 ::: react
 
-Take vunor 0.6 or later: it needs nothing but `unocss`. (0.5 asks for Vue component packages as peers.)
+vunor needs nothing but `unocss`: no Vue packages come with it.
 
 :::
 

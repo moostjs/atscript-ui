@@ -60,7 +60,7 @@ catalog:
   vue: ^3
   vue-router: ^4
   vue-tsc: ~3.2.9
-  vunor: ^0.6.0
+  vunor: ^0.7.0
 
 catalogs:
   # The `vue` the React packages bring along for their state. With 3.4 the types of react-table do

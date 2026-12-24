@@ -39,14 +39,14 @@ with "No fs option provided to `compileScript`". Without a version, npm and pnpm
 
 The packages peer on the ecosystem release they were built against. The current peer ranges:
 
-| Peer                                                                                                           | Range                |
-| -------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                                             | `^0.2.56`            |
-| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                                                    | `^0.1.247`           |
-| `@uniqu/core` (`@atscript/ui-table`, `@atscript/ui-core`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.6.1`             |
-| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                                          | `^0.7.32`            |
-| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                                              | `^0.8.25`            |
-| `vunor` (`@atscript/ui-styles`)                                                                                | `^0.5.7 \|\| ^0.6.0` |
+| Peer                                                                                                           | Range      |
+| -------------------------------------------------------------------------------------------------------------- | ---------- |
+| `@atscript/core`, `@atscript/typescript` (and `unplugin-atscript`)                                             | `^0.2.56`  |
+| `@atscript/db`, `@atscript/db-client`, `@atscript/moost-db`                                                    | `^0.1.247` |
+| `@uniqu/core` (`@atscript/ui-table`, `@atscript/ui-core`, `@atscript/vue-table`, `@atscript/moost-ui-presets`) | `^0.6.1`   |
+| `moost`, `@moostjs/event-http`, `@moostjs/event-wf` (server packages)                                          | `^0.7.32`  |
+| `@wooksjs/event-core`, `@wooksjs/event-wf` (`@atscript/moost-wf`)                                              | `^0.8.25`  |
+| `vunor` (`@atscript/ui-styles`)                                                                                | `^0.7.0`   |
 
 The packages whose classes and types pass between your app and atscript-ui
 are peers, so the app and the packages share one copy: `@atscript/db-client`
