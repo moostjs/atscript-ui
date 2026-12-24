@@ -1,3 +1,4 @@
+import type { AskApp } from "./ask-app";
 import type {
   HTMLAttributes,
   ShallowRef,
@@ -1200,6 +1201,8 @@ export interface ReactiveTableState extends TableStateMethods {
    * cell and the selection toolbar — so they cannot show different sets.
    */
   rowActionsPolicy: ComputedRef<RowActionsPolicy>;
+  /** @internal Asks a function of the app about one row. */
+  askApp: AskApp;
 
   /**
    * Preset feature surface. Always present; inert (`available=false`,

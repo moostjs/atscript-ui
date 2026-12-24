@@ -239,7 +239,8 @@ with its label, icon and question.
 `rowSelectable` decides, per row, whether it may be selected at
 all. Return `false`, or a string — the string becomes the disabled
 reason, surfaced on the control as `title` and inside its accessible
-name.
+name. A row for which it
+[throws](./customization.md#a-row-function-that-throws) is not selectable.
 
 ::: vue
 
@@ -873,6 +874,8 @@ replaces the row actions wholesale. Each takes either:
 Add `promptText` for a confirmation, and `enabled(row)` to hide the
 action on rows it doesn't apply to (`false`) or show it disabled with a
 reason (a string — see [Disabled with a reason](#disabled-with-a-reason)).
+An `enabled` that throws hides the action on that row
+(see [A function that throws](./customization.md#a-row-function-that-throws)).
 
 It holds everywhere the actions of a row show: in its cell, in the toolbar and
 for the [main action](#row-level-default-action). Pass `actions` to

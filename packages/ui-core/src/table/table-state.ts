@@ -104,6 +104,7 @@ import { resolveRowActions } from "./resolve-row-actions";
 import { actionRefusal, createActionForm, type ActionFormRun } from "./action-form";
 import type { PromptCtx } from "./trigger-action";
 import type { CellLocaleRefs } from "../locale/cell-locale";
+import { createAskApp } from "./ask-app";
 import { createCellBindings } from "./cell-bindings";
 import { createValuePickers } from "./value-pickers";
 import type { UseLocalDraftReturn } from "./local-draft";
@@ -375,6 +376,11 @@ export interface TableEnv {
   cellLocale?: CellLocaleRefs;
   /** The icon class of the built-in remove action. */
   removeIcon?: string;
+  /**
+   * Hears what a function of the app threw for a row (`rowClass`, `enabled` of an action, a
+   * `@ui.table.fn.*`), each message once. Default: the console.
+   */
+  onFunctionError?: (error: unknown, name: string) => void;
 }
 
 /** A table: `start()` runs its queries and reactions, and its stop dismisses an open dialog. */
@@ -557,6 +563,8 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     return result;
   });
 
+  const askApp = createAskApp(env.onFunctionError);
+
   // Renderer-owned: pushed in by `<AsTable>` / `<AsWindowTable>` watchers.
   const rowDelete = ref<boolean | RowDeleteOpt>(false);
   const includeActions = ref(false);
@@ -568,7 +576,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
    * of once per row per render — and read by every surface that renders row
    * actions, so the cell and the selection toolbar can't drift apart.
    */
-  const rowActionsPolicy = computed(() => compileRowActionsConfig(rowActions.value));
+  const rowActionsPolicy = computed(() => compileRowActionsConfig(rowActions.value, askApp));
 
   const filters = modelOpts?.filters ?? shallowRef<FieldFilters>({});
   const residualFilters = shallowRef<FilterExpr[]>([]);
@@ -959,9 +967,21 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     valueText: readText,
   }));
   const cellTextOptions = computed<CellTextOptions>(() => ({ ...textOptions.value, valueText }));
-  const { cellText, cellItems } = createCellTexts(() => cellTextOptions.value);
+  const cellTexts = createCellTexts(() => cellTextOptions.value);
+  // The app's `translate` words some of them.
+  const cellText: typeof cellTexts.cellText = (row, column) =>
+    askApp("cellText", () => cellTexts.cellText(row, column), "");
+  const cellItems: typeof cellTexts.cellItems = (row, column) =>
+    askApp("cellItems", () => cellTexts.cellItems(row, column), undefined);
   // A cell's `@ui.table.classes` / `styles` / `attr` and the filters' value pickers.
-  const cellBindings = createCellBindings({ tableDef, searchTerm, filters, sorters, t });
+  const cellBindings = createCellBindings({
+    tableDef,
+    searchTerm,
+    filters,
+    sorters,
+    t,
+    ask: askApp,
+  });
   const valuePickers = createValuePickers({
     tableDef,
     forceFilters,
@@ -1122,7 +1142,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
 
   // 3. Selection.
   const selection = createSelectionApi(
-    { ...selectionOpts, identityOf: selectionIdentity },
+    { ...selectionOpts, identityOf: selectionIdentity, ask: askApp },
     { getActiveRow, activeIndex, windowCache, loadedRows },
   );
   const {
@@ -1685,6 +1705,7 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     localSortAvailable,
     sortableColumns,
     rowActionsPolicy,
+    askApp,
     dataAt,
     loadingAt,
     errorAt,

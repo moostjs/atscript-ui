@@ -42,14 +42,23 @@ export interface RowActions extends Unit, NavigateGestures {
   view: ComputedRef<RowActionsView>;
 }
 
-/** The actions of one row, in its cell. */
+const NO_ACTIONS: RowActionsView = {
+  total: 0,
+  default: undefined,
+  single: undefined,
+  singleHref: undefined,
+  trigger: undefined,
+  menuGroups: [],
+};
+
+/** The actions of one row, in its cell; none when the link of the only one throws. */
 export function createRowActions(state: ReactiveTableState, opts: RowActionsOptions): RowActions {
   const gestures = createNavigateGestures(state, () => {
     const pk = opts.pk();
     return { row: opts.row(), ids: pk === undefined ? undefined : [pk] };
   });
 
-  const view = computed(() => {
+  function resolve(): RowActionsView {
     const explicit = opts.actions();
     const resolved = explicit
       ? { default: undefined, others: explicit, rows: [], extra: [] }
@@ -71,7 +80,8 @@ export function createRowActions(state: ReactiveTableState, opts: RowActionsOpti
       trigger: single && triggerBindings(single, singleHref),
       menuGroups,
     };
-  });
+  }
+  const view = computed(() => state.askApp("href", resolve, NO_ACTIONS));
 
   const rowChange = createWatcher<unknown>(() => {
     const pk = opts.pk();

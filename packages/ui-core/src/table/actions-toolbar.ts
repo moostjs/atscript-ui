@@ -74,13 +74,20 @@ export function createActionsToolbar(
 
   const resolved = computed<ResolvedToolbar>(() => {
     const actions = promoteOnly(resolveActions(state, opts));
-    const { defaultAction, ids, row } = actions;
-    const defaultHref = defaultAction && state.actions.href(defaultAction, { ids, row });
+    const { defaultAction: action, ids, row } = actions;
+    const link = () => {
+      const defaultHref = action && state.actions.href(action, { ids, row });
+      return {
+        defaultHref,
+        defaultTrigger: action && triggerBindings(action, defaultHref),
+      };
+    };
+    // Without its button when the link throws.
+    const none = { defaultAction: undefined, defaultHref: undefined, defaultTrigger: undefined };
     return {
       ...actions,
-      defaultHref,
-      defaultTrigger: defaultAction && triggerBindings(defaultAction, defaultHref),
-    };
+      ...state.askApp<Partial<ResolvedToolbar>>("href", link, none),
+    } as ResolvedToolbar;
   });
   const inMenu = computed(() => [
     ...resolved.value.otherActions,

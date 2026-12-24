@@ -197,6 +197,33 @@ the rows for which the answer is another one render again.
 contract: the table's own `id`, `role`, `aria-*`, `data-*`,
 `class` and `style` always win. Use `rowClass` for classes.
 
+### A function that throws {#a-row-function-that-throws}
+
+A row hook that throws for one row has no answer for that row, and only for that row:
+
+- `rowClass` and `rowAttrs`: the row has no extra class or attributes.
+- `rowSelectable`: the row is not selectable.
+- `rowValueFn`: the row stands for itself, as without the function.
+- [`enabled(row)`](./actions.md#selecting-and-extending-row-actions) of an action: the action is hidden. When `href(row)`
+  of its only action throws, the row has none.
+- [`@ui.table.fn.*`](./annotations.md#ui-table-fn-—-dynamic-column-annotations): the cell has no such class, style or
+  attribute.
+
+All rows show, and a click acts on the record you see in the row.
+
+::: vue
+
+The error goes to `app.config.errorHandler`, or to the console without one, once for each message.
+
+:::
+
+::: react
+
+The error goes to `reportError`, so `window.onerror` and your error tracker hear of it, once for each message.
+No error boundary does.
+
+:::
+
 See [Actions & Selection](./actions.md#per-row-selectability) for how
 `rowSelectable` gates click, keyboard and select-all, the same in both
 table components.
