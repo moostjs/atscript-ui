@@ -2097,9 +2097,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
       if (!queryDetected) return;
       // A sorter that only targets a client-owned column never reaches the
       // server — `applyLocalSort` re-orders the loaded page instead, so a
-      // refetch would send the identical query.
+      // refetch would send the identical query. An in-memory table sorts in its
+      // query, by every sorter.
       const paths = localColumnPaths.value;
-      if (paths.size > 0) {
+      if (paths.size > 0 && !queryOpts?.preSorted) {
         const keep = (s: SortControl) => !paths.has(s.field);
         if (sortersEqual(prev.filter(keep), next.filter(keep))) return;
       }

@@ -79,6 +79,29 @@ describe("createStaticTableCore", () => {
     ]);
   });
 
+  // WHY: such a sort never reaches a server, so nothing was asked; here the query is what sorts.
+  it("sorts by a display column too, again at each change", async () => {
+    const state = startStaticCore({
+      rows: [{ id: 2 }, { id: 3 }, { id: 1 }],
+      columns: [mockColumn("id")],
+      displayColumns: [
+        { key: "rank", label: "Rank", sortable: "local", sortValue: (row) => row.id },
+      ],
+    });
+    await flushPromises();
+    for (const [direction, ids] of [
+      ["asc", [1, 2, 3]],
+      ["desc", [3, 2, 1]],
+    ] as const) {
+      state.sorters.value = [{ field: "rank", direction }];
+      await flushPromises();
+      expect(state.results.value.map((row) => row.id)).toEqual(ids);
+    }
+    state.sorters.value = [];
+    await flushPromises();
+    expect(state.results.value.map((row) => row.id)).toEqual([2, 3, 1]);
+  });
+
   it("respects no client and never throws", async () => {
     const state = setupStatic([{ id: "a", label: "Alpha" }]);
     await flushPromises();
