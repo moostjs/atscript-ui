@@ -242,7 +242,7 @@ new HandleStateStrategy({ store: wfStore, hashHandles: { secret: process.env.WF_
   ```
 
   Shadow columns (`@wf.store.fromContext`) remain the way to query rows. Full
-  reference: [Hashing Handles](https://moost.org/wf/outlets#hashing-handles)
+  reference: [Hash the tokens in the store](https://moost.org/wf/state#hash-the-tokens-in-the-store)
   in the Moost docs.
 
 - **Changing or removing the secret** invalidates every open handle.
