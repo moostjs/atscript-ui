@@ -137,6 +137,10 @@ async function onSubmitFailed(e: unknown): Promise<void> {
   if (e instanceof VersionMismatchError) {
     // Somebody wrote first: reload and fold upstream UNDER the local edits.
     const fresh = await props.client.one(props.id);
+    if (!fresh) {
+      notice.value = "Somebody has deleted this ticket";
+      return;
+    }
     const { conflicts } = asForm.value!.rebaseOnto({ value: fresh }, { conflict: "ours" });
     notice.value = conflicts.length
       ? `Row changed on the server — kept your edits to: ${conflicts.join(", ")}`

@@ -351,7 +351,7 @@ function useTableState(select?: undefined, table?: AsTableHandle): AsTableState;
 function useTableState<R>(select: (state: AsTableState) => R, table?: AsTableHandle): R;
 ```
 
-What the table shows, as plain values. With `select` the component renders again only when the selected value changes. Select a value or an object of the state, not a new object: `(state) => state.pagination`, not `(state) => ({ … })`.
+What the table shows, as plain values. With `select` the component renders again only when the selected value changes. It may return a value, a part of the state (`(state) => state.pagination`), or a new object or array of several: `(state) => ({ total: state.totalCount, page: state.pagination.page })` renders when one of its parts is another.
 
 | Part of the state                                                                                                                                                                            | What it is                                                                                                                                                                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

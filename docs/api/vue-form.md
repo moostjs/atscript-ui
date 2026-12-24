@@ -108,7 +108,7 @@ field or a container — see the normalized data live, as a submit does
 
 `data` is the model value itself, not the `{ value }` container passed as `formData`, and is typed that way (`TAsFormValue<typeof formData>`). With `createAsFormDef(Product)`, a `save(product: Product)` handler binds directly: `@submit="save"`. Slots get the container as `data` (`data.value` is the model). Navigation fields the form leaves out (`@db.rel.*` without any `@ui.form.*`) are absent from the `submit` payload.
 
-**Slots**: `form.header`, `form.before`, `form.after`, `form.error`, `form.submit`, `form.footer`, `form.loading`. Every slot receives the unified `slotProps` bag (see [`useAsForm` return](#useasform-options)); `form.error` also gets `message` / `dismiss`, `form.submit` also gets `text`. `form.error` renders while the form has a form-level error or errors of hidden fields (`hiddenErrors`; `message` is then `undefined` when only hidden fields err — see [Errors of hidden fields](/forms/validation#errors-of-hidden-fields)). See [Forms — Slots & the slotProps bag](/forms/customization#slots-the-slotprops-bag).
+**Slots**: `form.header`, `form.before`, `form.after`, `form.error`, `form.submit`, `form.footer`, `form.loading`. Every slot receives the unified `slotProps` bag (see [`useAsForm` return](#useasform-options)); `form.error` also gets `message` / `dismiss`, `form.submit` also gets `text`. `form.error` renders while the form has a form-level error or errors no field on the page shows (`hiddenErrors`; `message` is `undefined` when there are only these — see [Where an error shows](/forms/validation#where-an-error-shows)). See [Forms — Slots & the slotProps bag](/forms/customization#slots-the-slotprops-bag).
 
 ### `AsField`
 

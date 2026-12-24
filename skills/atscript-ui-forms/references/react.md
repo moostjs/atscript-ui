@@ -154,7 +154,11 @@ export function EditTicket({ id, client }: { id: number; client: Client<typeof T
   async function takeIn() {
     const fresh = await client.one(id);
     if (fresh) form.rebaseOnto(fresh, { conflict: "ours" });
-    setErrors({ __form: "Somebody else changed this ticket. Check and save again." });
+    setErrors({
+      __form: fresh
+        ? "Somebody else changed this ticket. Check and save again."
+        : "Somebody has deleted this ticket.",
+    });
   }
 
   /** On the fields, else in the banner. Never rethrow: nobody would see it. */

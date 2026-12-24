@@ -182,6 +182,10 @@ async function onSubmitFailed(e: unknown): Promise<void> {
   // (the next `getPatch()` lifts `$cas` against it).
   if (e instanceof VersionMismatchError) {
     const fresh = await props.client.one(props.id);
+    if (!fresh) {
+      notice.value = "Somebody has deleted this ticket";
+      return;
+    }
     const { conflicts } = asForm.value!.rebaseOnto({ value: fresh }, { conflict: "ours" });
     notice.value = conflicts.length
       ? `Row changed on the server — kept your edits to: ${conflicts.join(", ")}`
@@ -338,7 +342,7 @@ export function TicketEditor({ id, client }: TicketEditorProps) {
     if (error instanceof VersionMismatchError) {
       const fresh = await client.one(id);
       if (!fresh) {
-        setNotice("Somebody has deleted this row.");
+        setNotice("Somebody has deleted this ticket");
         return;
       }
       const { conflicts } = form.rebaseOnto(fresh, { conflict: "ours" });
@@ -554,7 +558,8 @@ user saves again. See
 
 ### Version mismatch is recoverable
 
-A stale write rejects with `VersionMismatchError`. Reload the row and hand it to
+A stale write rejects with `VersionMismatchError`. Reload the row — when it is
+gone, say so: there is nothing left to save — and hand it to
 `rebaseOnto()` with `{ conflict: "ours" }`: untouched fields adopt
 the server's values, the user's edits survive, `conflicts` names the paths that
 diverged, and the new baseline carries the fresh version — so the retry lifts
