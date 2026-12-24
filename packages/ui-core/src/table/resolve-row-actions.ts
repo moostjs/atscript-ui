@@ -41,6 +41,31 @@ export function actionHref(
   return href === undefined ? undefined : state.resolveHref(href);
 }
 
+/** An action in a menu, with its link. */
+export interface ActionMenuItem {
+  action: TTableActionInfo;
+  href: string | undefined;
+}
+
+/**
+ * The items of a menu, by group; a group without any is left out. An action whose link throws is an
+ * item without one, which runs the action. One of the app that is nothing but a link has no item
+ * then: it would do nothing.
+ */
+export function actionMenuItems(
+  state: Pick<ReactiveTableState, "askApp">,
+  groups: readonly (readonly TTableActionInfo[])[],
+  hrefFor: (action: TTableActionInfo) => string | undefined,
+): ActionMenuItem[][] {
+  const itemsOf = (action: TTableActionInfo): ActionMenuItem[] => {
+    const local = localActionOf(action);
+    const isOnlyLink = local?.href !== undefined && !local.onInvoke;
+    const plain = isOnlyLink ? [] : [{ action, href: undefined }];
+    return state.askApp("href", () => [{ action, href: hrefFor(action) }], plain);
+  };
+  return groups.map((group) => group.flatMap(itemsOf)).filter((items) => items.length > 0);
+}
+
 const EMPTY: TTableActionInfo[] = Object.freeze([]) as unknown as TTableActionInfo[];
 
 /**

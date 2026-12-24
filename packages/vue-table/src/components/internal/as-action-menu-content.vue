@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, useSlots } from "vue";
 import { DropdownMenuContent, DropdownMenuSeparator } from "reka-ui";
+import { actionMenuItems } from "@atscript/ui-core/table";
+import { useTableContext } from "../../composables/use-table-state";
 import AsActionMenuItem from "./as-action-menu-item.vue";
 import type { TVueTableActionInfo } from "../../types";
 
@@ -12,11 +14,10 @@ const props = defineProps<{
   /** Class prefix shared with the consumer (`as-row-actions` / `as-table-actions`). */
   prefix: string;
   /**
-   * Per-action resolved navigate href (`state.actions.href`). `undefined` (per
-   * action or wholesale) keeps the classic menu item + `select` path; a
-   * string turns navigate items into real anchors / new-tab-able prompts.
+   * Per-action resolved navigate href (`state.actions.href`). `undefined` keeps the classic menu
+   * item + `select` path; a string turns navigate items into real anchors / new-tab-able prompts.
    */
-  hrefFor?: (action: TVueTableActionInfo) => string | undefined;
+  hrefFor: (action: TVueTableActionInfo) => string | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -38,7 +39,8 @@ function onSelect(action: TVueTableActionInfo, event: Event) {
 }
 
 const slots = useSlots();
-const visibleGroups = computed(() => props.groups.filter((g) => g.length > 0));
+const { state } = useTableContext();
+const visibleGroups = computed(() => actionMenuItems(state, props.groups, props.hrefFor));
 </script>
 
 <template>
@@ -46,12 +48,12 @@ const visibleGroups = computed(() => props.groups.filter((g) => g.length > 0));
     <template v-for="(group, gIdx) in visibleGroups" :key="gIdx">
       <DropdownMenuSeparator v-if="gIdx > 0" :class="`${prefix}-menu-separator`" />
       <AsActionMenuItem
-        v-for="(action, aIdx) in group"
+        v-for="({ action, href }, aIdx) in group"
         :key="`${gIdx}-${action.name}-${aIdx}`"
         :action="action"
         :prefix="prefix"
         :default="action === defaultMarker"
-        :href="hrefFor?.(action)"
+        :href="href"
         @select="onSelect(action, $event)"
         @newtab="$emit('newtab', action)"
       >

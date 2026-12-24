@@ -1,10 +1,12 @@
 import { getResolver, setResolver, StaticFieldResolver, UI_TABLE_CLASSES } from "@atscript/ui";
 import { defineAnnotatedType } from "@atscript/typescript/utils";
+import { localActionOf, type TTableActionInfo } from "@atscript/ui-table";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { computed, nextTick, shallowRef } from "vue";
 import { mockColumn, mockTableDef, startTableState } from "../__tests__/table-helpers";
 import { createActionsToolbar } from "./actions-toolbar";
 import { createAskApp } from "./ask-app";
+import { actionMenuItems } from "./resolve-row-actions";
 import { createRowActions } from "./row-actions";
 import { resolveRowMeta } from "./row-meta";
 
@@ -92,6 +94,40 @@ describe("a function of the app that throws for a row", () => {
     expect(names()).toEqual(["a", "b"]);
     row.value = { id: 2 };
     expect(names()).toEqual([]);
+  });
+
+  it("in a menu it has no link then, and no item when it is nothing else", () => {
+    const { state } = table();
+    const href = forTwo((row) => `/${String(row.id)}`);
+    state.rowActions.value = {
+      extra: [
+        { name: "link", label: "Link", href },
+        { name: "both", label: "Both", href, onInvoke: () => {} },
+      ],
+    };
+    const server = { name: "go", label: "Go", level: "row", processor: "navigate", value: "/go" };
+    const of = (id: number) => {
+      const extra = state.rowActionsPolicy.value.extra({ id });
+      const groups = [[extra[0]!], [], [extra[1]!, server as TTableActionInfo]];
+      const hrefFor = (action: TTableActionInfo) =>
+        localActionOf(action)?.href!({ id }) ?? href({ id });
+      return actionMenuItems(state, groups, hrefFor).map((items) =>
+        items.map((item) => [item.action.name, item.href]),
+      );
+    };
+    expect(of(1)).toEqual([
+      [["link", "/1"]],
+      [
+        ["both", "/1"],
+        ["go", "/1"],
+      ],
+    ]);
+    expect(of(2)).toEqual([
+      [
+        ["both", undefined],
+        ["go", undefined],
+      ],
+    ]);
   });
 
   it("the toolbar has no button for the selected row then", () => {

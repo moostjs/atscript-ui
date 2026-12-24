@@ -4,6 +4,7 @@ import { flushPromises } from "@vue/test-utils";
 import { createApp, h, shallowRef, type App } from "vue";
 import AsTableRoot from "../components/as-table-root.vue";
 import AsTable from "../components/as-table.vue";
+import AsTableActions from "../components/as-table-actions.vue";
 import AsWindowTable from "../components/as-window-table.vue";
 import { mockColumn } from "./helpers";
 
@@ -129,4 +130,94 @@ describe("a row function that throws for one row", () => {
       expect(hasHandler ? logged : handler).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("the menu of a row for which a link throws", () => {
+  const ran: unknown[] = [];
+  const told: unknown[] = [];
+  const href = (row: Row) => `/${say(row).slice(3)}`;
+  const onInvoke = (row: Row) => void ran.push(row.id);
+  const OPEN = { name: "open", label: "Open", href };
+  const BOTH = { name: "both", label: "Both", href, onInvoke };
+  const RUN = { name: "run", label: "Run", onInvoke };
+  const items = () => [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
+  const texts = () =>
+    items().map((item) => [item.textContent!.trim(), item.tagName, item.getAttribute("href")]);
+
+  async function mountMenu(where: string, extra: object[]) {
+    ran.length = told.length = 0;
+    const selected = where === "toolbar" ? ["r4"] : [];
+    app = createApp({
+      render: () =>
+        h(
+          AsTableRoot as never,
+          {
+            rows: some(3, 4),
+            columns: [mockColumn("name")],
+            rowValueFn: (row: Row) => row.id,
+            rowActions: { extra },
+            selectedRows: selected,
+            onAction: (action: { name: string }) => told.push(action.name),
+          },
+          () => [
+            h(AsTableActions as never),
+            h(AsTable as never, { select: "multi", rowActionsColumn: "last" }),
+          ],
+        ),
+    });
+    const element = document.body.appendChild(document.createElement("div"));
+    app.mount(element);
+    await flushPromises();
+    async function open(place = 1) {
+      const [first] = element.querySelectorAll<HTMLElement>(".as-table-actions-more");
+      const button = [...element.querySelectorAll<HTMLElement>(".as-row-actions-more")][place]!;
+      (where === "toolbar" ? first! : button).click();
+      await flushPromises();
+    }
+    return { element, open };
+  }
+
+  it("the row for which it does not throw has all of them", async () => {
+    const { open } = await mountMenu("row", [OPEN, BOTH, RUN]);
+    await open(0);
+    expect(texts()).toEqual([
+      ["Open", "A", "/r3"],
+      ["Both", "A", "/r3"],
+      ["Run", "DIV", null],
+    ]);
+  });
+
+  describe.each(["row", "toolbar"])("%s", (where) => {
+    it("opens, without the action that is nothing but this link", async () => {
+      const { element, open } = await mountMenu(where, [OPEN, BOTH, RUN]);
+      await open();
+      expect(texts()).toEqual([
+        ["Both", "DIV", null],
+        ["Run", "DIV", null],
+      ]);
+      expect(element.querySelectorAll("tbody tr")).toHaveLength(2);
+      expect(logged).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([{}, { ctrlKey: true }, { metaKey: true }])(
+      "a click with %o runs the action on this row, and opens no page",
+      async (keys) => {
+        const { open } = await mountMenu(where, [OPEN, BOTH, RUN]);
+        const opened = vi.spyOn(window, "open").mockImplementation(() => null);
+        const { href: before } = location;
+        await open();
+        const [both] = items();
+        both!.dispatchEvent(new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+        await flushPromises();
+        expect(ran).toEqual([]);
+        both!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, ...keys }));
+        both!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...keys }));
+        await flushPromises();
+        expect([ran, told]).toEqual([["r4"], ["both"]]);
+        expect(opened).not.toHaveBeenCalled();
+        expect(location.href).toBe(before);
+        expect(logged).toHaveBeenCalledTimes(1);
+      },
+    );
+  });
 });
