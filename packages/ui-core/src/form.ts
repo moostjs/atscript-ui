@@ -96,6 +96,7 @@ export {
   ignoreHeldEnter,
   isQuietFocus,
   pressKeepingFocus,
+  rememberFocus,
   removeKeepingFocus,
   removeRowKeepingFocus,
   replacementOf,

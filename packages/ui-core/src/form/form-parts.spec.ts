@@ -14,6 +14,7 @@ import {
   keepTabInDialog,
   isQuietFocus,
   pressKeepingFocus,
+  rememberFocus,
   removeRowKeepingFocus,
 } from "./focus";
 import { createSection } from "./section";
@@ -768,5 +769,43 @@ describe("keepTabInDialog", () => {
     const around = `<div role="dialog" data-state="open" tabindex="-1">${panel}<input id="c"></div>`;
     expect(page(around)("b")).toEqual(["b", false]);
     expect(page(around)("c")).toEqual(["a", true]);
+  });
+});
+
+describe("rememberFocus", () => {
+  it("gives it back to what had it, quietly", () => {
+    const [opener, other] = render("<input><button></button>").children as unknown as HTMLElement[];
+    let quietly: boolean | undefined;
+    opener!.focus();
+    const giveBack = rememberFocus();
+    other!.focus();
+    opener!.addEventListener("focus", () => (quietly = isQuietFocus()));
+    giveBack();
+    expect([document.activeElement, quietly]).toEqual([opener, true]);
+  });
+
+  it("to the button of a menu for an entry of it, and to the opener it is given", () => {
+    const el = render(
+      "<button id=more></button><ul role=menu aria-labelledby=more><li tabindex=-1></li></ul><button></button>",
+    );
+    el.querySelector("li")!.focus();
+    const giveBack = rememberFocus();
+    el.querySelector("ul")!.remove();
+    giveBack();
+    expect(document.activeElement).toBe(el.querySelector("#more"));
+    // Safari does not focus a button that is clicked.
+    (document.activeElement as HTMLElement).blur();
+    rememberFocus(el.lastElementChild)();
+    expect(document.activeElement).toBe(el.lastElementChild);
+  });
+
+  it("leaves the focus alone when the opener is gone", () => {
+    const el = render("<button></button><input>");
+    el.querySelector("button")!.focus();
+    const giveBack = rememberFocus();
+    el.querySelector("button")!.remove();
+    el.querySelector("input")!.focus();
+    giveBack();
+    expect(document.activeElement).toBe(el.querySelector("input"));
   });
 });

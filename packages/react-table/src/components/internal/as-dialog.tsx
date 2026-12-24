@@ -1,5 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import { AlertDialog, Dialog } from "radix-ui";
+import { rememberFocus } from "@atscript/ui-core/form";
 import { useAsLocale } from "@atscript/react-form/locale";
 
 export interface AsDialogProps {
@@ -28,7 +29,7 @@ export function AsDialog(props: AsDialogProps) {
   const { open, onClose, alert, overlayClassName, className, firstFocus, onKeyDown, onLeft } =
     props;
   const Parts = alert ? AlertDialog : Dialog;
-  const opener = useRef<HTMLElement | null>(null);
+  const giveBack = useRef<() => void>(undefined);
   return (
     <Parts.Root open={open} onOpenChange={(next) => next || onClose()}>
       <Parts.Portal>
@@ -38,7 +39,7 @@ export function AsDialog(props: AsDialogProps) {
           onKeyDown={onKeyDown}
           onEscapeKeyDown={props.onEscapeKeyDown}
           onOpenAutoFocus={(event) => {
-            opener.current = openerOf(document.activeElement);
+            giveBack.current = rememberFocus();
             if (!firstFocus && !props.onOpenAutoFocus) return;
             event.preventDefault();
             // What has the focus may be rendered a moment later, such as the panel of a tab.
@@ -51,7 +52,7 @@ export function AsDialog(props: AsDialogProps) {
             props.onCloseAutoFocus?.(event);
             if (event.defaultPrevented) return;
             event.preventDefault();
-            if (opener.current?.isConnected) opener.current.focus();
+            giveBack.current?.();
           }}
         >
           {onLeft && <Left onLeft={onLeft} />}
@@ -68,12 +69,6 @@ export function focusSoon(
   find: NonNullable<AsDialogProps["firstFocus"]>,
 ): void {
   requestAnimationFrame(() => find(content)?.focus());
-}
-
-/** The control to go back to: for an entry of a menu, which is gone by then, the menu's button. */
-function openerOf(element: Element | null): HTMLElement | null {
-  const button = element?.closest("[role=menu]")?.getAttribute("aria-labelledby");
-  return (button ? document.getElementById(button) : element) as HTMLElement | null;
 }
 
 /** Tells when the content is taken out of the page: Radix has no event for the end of the animation. */

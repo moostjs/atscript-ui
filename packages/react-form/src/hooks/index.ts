@@ -143,11 +143,13 @@ export {
 } from "./use-as-focus";
 export {
   clearKeepingFocus,
+  focusFirstField,
   focusNewFocusableAfter,
   focusQuietly,
   ignoreHeldEnter,
   isQuietFocus,
   pressKeepingFocus,
+  rememberFocus,
   removeRowKeepingFocus,
   replacementOf,
   type RowFocusTargets,

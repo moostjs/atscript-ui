@@ -342,6 +342,48 @@ export function LockedForm(props: {
 }
 ```
 
+## A dialog of your own
+
+A form in a dialog or a sheet of your own needs two things from the focus: it goes to the first field as the dialog
+opens, and back to where it was as it closes. `focusFirstField` and `rememberFocus` do that, without our UI:
+
+```tsx
+import {
+  AsForm,
+  createDefaultTypes,
+  focusFirstField,
+  rememberFocus,
+  type FormDef,
+} from "@atscript/react-form";
+import { useLayoutEffect, useRef } from "react";
+
+const types = createDefaultTypes();
+
+export function FormSheet(props: { def: FormDef; formData: { value: unknown }; title: string }) {
+  const { def, formData, title } = props;
+  const sheet = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const giveBack = rememberFocus();
+    sheet.current!.focus({ preventScroll: true });
+    focusFirstField(sheet.current);
+    return giveBack;
+  }, []);
+  return (
+    <div ref={sheet} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
+      <AsForm def={def} formData={formData} types={types} />
+    </div>
+  );
+}
+```
+
+- Focus the dialog itself first (`tabIndex={-1}`): `focusFirstField` leaves focus alone that is on something else. The
+  dialog keeps it while a picker, as the first field, loads.
+- A form that comes later: call `focusFirstField` again once it is rendered. A user who has gone to a button of the
+  dialog meanwhile stays there.
+- Safari gives a clicked button no focus. Pass it on: `rememberFocus(event.currentTarget)` in the click handler.
+- A dialog of a library such as Radix gives the focus back by itself. There, call `focusFirstField` in its
+  `onOpenAutoFocus`, after `event.preventDefault()` and focusing the dialog.
+
 ## See also
 
 - [Custom Field Components](/forms/custom-components-react): the props in detail, and components that hold others.

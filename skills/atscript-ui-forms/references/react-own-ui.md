@@ -200,17 +200,18 @@ export function OwnContactForm() {
 
 ## Hooks for the hard parts
 
-| For                                       | Hook                                                                                                                        |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Numbers, amounts, dates                   | `useAsNumberInput`, `useAsDecimalInput` (one input), `useAsDecimal` (two), `useAsDate`                                      |
-| A list below an input: keys, ARIA         | `useAsPicker` + `<AsPickerPopup>`; options from a search: `pending` (Enter picks none of the old ones), `onEnter`           |
-| Chips                                     | `useAsTags`; `pressKeepingFocus` for the ×                                                                                  |
-| A foreign key with search                 | `useAsRefPicker(props)`; without a list below an input `useAsValueHelp`: commit with `selectItem(row)`, it writes the fills |
-| Tuple / union                             | `useAsTuple` → `positions`; `useAsUnion` → `variants`, `currentIndex`, `changeVariant`, `innerField`                        |
-| Optional object on / off                  | `useAsOptionalField(field)`                                                                                                 |
-| Sections                                  | `<AsCollapsible>` or `useAsSection`; `useAsNestedSections()`; `useAsDescendantErrorCounts()`                                |
-| Label, "Not set", unset button            | `useAsFieldShell(props)`                                                                                                    |
-| Focus after a row goes or a section opens | `removeRowKeepingFocus`, `useAsFocusFirstAfter`, `useAsOptionalAddFlow`                                                     |
+| For                                       | Hook                                                                                                                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Numbers, amounts, dates                   | `useAsNumberInput`, `useAsDecimalInput` (one input), `useAsDecimal` (two), `useAsDate`                                                                                               |
+| A list below an input: keys, ARIA         | `useAsPicker` + `<AsPickerPopup>`; options from a search: `pending` (Enter picks none of the old ones), `onEnter`                                                                    |
+| Chips                                     | `useAsTags`; `pressKeepingFocus` for the ×                                                                                                                                           |
+| A foreign key with search                 | `useAsRefPicker(props)`; without a list below an input `useAsValueHelp`: commit with `selectItem(row)`, it writes the fills                                                          |
+| Tuple / union                             | `useAsTuple` → `positions`; `useAsUnion` → `variants`, `currentIndex`, `changeVariant`, `innerField`                                                                                 |
+| Optional object on / off                  | `useAsOptionalField(field)`                                                                                                                                                          |
+| Sections                                  | `<AsCollapsible>` or `useAsSection`; `useAsNestedSections()`; `useAsDescendantErrorCounts()`                                                                                         |
+| Label, "Not set", unset button            | `useAsFieldShell(props)`                                                                                                                                                             |
+| Own dialog or sheet around a form         | In a layout effect: `const giveBack = rememberFocus(); sheet.focus(); focusFirstField(sheet); return giveBack`. The sheet has `tabIndex={-1}`; focus that is elsewhere is left alone |
+| Focus after a row goes or a section opens | `removeRowKeepingFocus`, `useAsFocusFirstAfter`, `useAsOptionalAddFlow`                                                                                                              |
 
 A container of `@ui.form.component` (tabs, side navigation) renders `<AsIterator def={tab.objectDef} pathPrefix={tab.path} levels={1} />` per object: `pathPrefix` = where these fields are, `levels` = how many sections your markup stands for.
 

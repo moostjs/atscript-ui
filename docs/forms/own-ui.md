@@ -162,6 +162,50 @@ For lower-level access — replacing `<AsField>` itself with your own per-field
 component that calls `useAsField()` — see
 [Custom field components](/forms/custom-components).
 
+## A dialog of your own
+
+A form in a dialog or a sheet of your own needs two things from the focus: it
+goes to the first field as the dialog opens, and back to where it was as it
+closes. `focusFirstField` and `rememberFocus` do that, without our UI:
+
+```vue
+<script setup lang="ts">
+import { AsForm, createDefaultTypes, focusFirstField, rememberFocus } from "@atscript/vue-form";
+import type { FormDef } from "@atscript/ui";
+import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
+
+defineProps<{ def: FormDef; formData: { value: unknown }; title: string }>();
+
+const types = createDefaultTypes();
+const sheet = useTemplateRef<HTMLElement>("sheet");
+let giveBack: (() => void) | undefined;
+
+onMounted(() => {
+  giveBack = rememberFocus();
+  sheet.value?.focus({ preventScroll: true });
+  focusFirstField(sheet.value);
+});
+onBeforeUnmount(() => giveBack?.());
+</script>
+
+<template>
+  <div ref="sheet" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
+    <AsForm :def="def" :form-data="formData" :types="types" />
+  </div>
+</template>
+```
+
+- Focus the dialog itself first (`tabindex="-1"`): `focusFirstField` leaves focus
+  alone that is on something else. The dialog keeps it while a picker, as the first
+  field, loads.
+- A form that comes later: call `focusFirstField` again once it is rendered. A user
+  who has gone to a button of the dialog meanwhile stays there.
+- Safari gives a clicked button no focus. Pass it on:
+  `rememberFocus(event.currentTarget)` in the click handler.
+- A dialog of a library such as Reka UI gives the focus back by itself. There,
+  call `focusFirstField` in its `open-auto-focus` event, after
+  `event.preventDefault()` and focusing the dialog.
+
 ## See also
 
 - [Custom field components](/forms/custom-components): the props of a field, and components that hold others.

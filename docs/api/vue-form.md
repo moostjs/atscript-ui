@@ -1020,6 +1020,20 @@ function useAsFocusFirstAfter(onToggleOptional?: (enabled: boolean) => void): {
 };
 ```
 
+### `focusFirstField(dialog)` / `rememberFocus(opener?)` {#focusfirstfield}
+
+```typescript
+/** Focuses the first field the user can edit, without opening its list, else the submit button. */
+function focusFirstField(dialog: HTMLElement | null | undefined): void;
+/** Remembers what has the focus; the function it returns gives it back. */
+function rememberFocus(opener?: Element | null): () => void;
+```
+
+For a dialog or a sheet of your own around a form, as the action form of the table does it: [A dialog of your own](/forms/own-ui#a-dialog-of-your-own).
+
+- `focusFirstField` waits for a picker that is loading, and passes over hidden, disabled and read-only fields. It moves the focus only while the dialog itself, or nothing, has it: a user who has gone to a button already stays there.
+- `rememberFocus` goes back to `opener`, by default to what has the focus at the call. For an entry of a menu, which is gone by then, it goes to the menu's button. An opener that has left the page is left out.
+
 ## Composables — date / number / decimal {#composables-date-number-decimal}
 
 ### `useAsDate(options)`

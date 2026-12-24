@@ -106,7 +106,7 @@ export {
   focusFirstAfter,
   focusNewFocusableAfter,
 } from "./composables/focus-after-toggle";
-export { selectOnFocus } from "@atscript/ui-core/form";
+export { focusFirstField, rememberFocus, selectOnFocus } from "@atscript/ui-core/form";
 
 // Composables — choreography
 export { useAsOptionalAddFlow } from "./composables/use-as-optional-add-flow";

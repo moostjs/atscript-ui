@@ -461,3 +461,24 @@ export function createBusyFocus(
     },
   };
 }
+
+/** What has the focus, also inside a shadow root. */
+function activeElement(): Element | null {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  return active;
+}
+
+/**
+ * For a dialog or a sheet of your own: call it as that opens, before the focus moves, and what it
+ * returns as that closes. The focus then goes back to `opener`, by default what had it, unless that
+ * has left the page; a picker does not open its list for it. An entry of a menu is gone by then:
+ * the menu's button stands for it. Safari gives a clicked button no focus: hand it over.
+ */
+export function rememberFocus(opener: Element | null = activeElement()): () => void {
+  const button = opener?.closest("[role=menu]")?.getAttribute("aria-labelledby");
+  const target = button ? opener!.ownerDocument.getElementById(button) : opener;
+  return () => {
+    if (target?.isConnected) focusQuietly(target as HTMLElement);
+  };
+}
