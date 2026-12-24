@@ -111,6 +111,30 @@ Replace what you pass in, never edit it. A copy of an edited list of columns or 
 one, but a row is known by its identity: an edited row is the same one, also in a new array. Write
 `rows.map((row) => (row.id === id ? { ...row, name } : row))`.
 
+## A lookup next to the data
+
+A page often has a record and something to look its values up in, such as the names of its customers. Hand
+the lookup to the form as `formContext`, and read it from there:
+
+```tsx fragment
+<AsForm
+  def={def}
+  formData={formData}
+  formContext={{ names }}
+  types={types}
+  renderAfter={({ data, formContext }) => <p>{formContext?.names[data.customer].title}</p>}
+/>
+```
+
+`data` and `formContext` of the state belong together. The form gets the record of a render right after it,
+so a render prop that reads `names` of the page itself runs once with the new names and the last record. The
+same goes for a component of yours that takes the names from a React context: there,
+`useAsFormState((state) => state.formContext)` has the right ones. A `key={record.id}` on the component with
+`useAsFormDef` does it, too: another record is then another form.
+
+Set both in one update. Of two updates, such as `form.rebaseOnto(row)` now and the names in a transition, the
+page shows one before the other.
+
 ## When a component renders without end
 
 A component that passes something in and reads what comes of it can render again for each of its own renders,

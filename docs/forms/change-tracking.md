@@ -815,7 +815,8 @@ function ProductForm({ product }: { product: ProductCard }) {
   const { def, formData } = useAsFormDef(ProductCard, { data: first, mode: "edit" });
   const form = useAsForm({ def, formData, trackChanges: true, onSubmit: () => save.mutate() });
 
-  useEffect(() => {
+  // Not `useEffect`: by then the form may have computed values from the old row and the new context.
+  useLayoutEffect(() => {
     form.rebaseOnto(product); // the user's edits stay on top
   }, [form, product]);
 
