@@ -338,9 +338,10 @@ const isShown = (el: Element) => el.checkVisibility?.({ visibilityProperty: true
 
 /**
  * For a dialog whose form has arrived: focuses the first field the user can edit, without opening
- * its list, else the submit button. Focus that is on something in the dialog already stays there;
- * the dialog itself has it while there is nothing to edit yet. A field that is still loading
- * (`aria-busy`, a picker) is waited for, unless it is hidden: it loads when it shows.
+ * its list, else the submit button, else, in a form that is only read, the first button. Focus that
+ * is on something in the dialog already stays there; the dialog itself has it while there is nothing
+ * to edit yet. A field that is still loading (`aria-busy`, a picker) is waited for, unless it is
+ * hidden: it loads when it shows.
  */
 export function focusFirstField(dialog: HTMLElement | null | undefined): void {
   if (!dialog || !focusFree(dialog)) return;
@@ -357,7 +358,10 @@ export function focusFirstField(dialog: HTMLElement | null | undefined): void {
     });
     return;
   }
-  const controls = [FIELD_CONTROL_SELECTOR, "[type=submit]"].flatMap((selector) => [
+  const places = [FIELD_CONTROL_SELECTOR, "[type=submit]"];
+  // Not while the form is still to come: its first field would not get the focus any more.
+  if (dialog.matches("form") || dialog.querySelector("form")) places.push("button");
+  const controls = places.flatMap((selector) => [
     ...dialog.querySelectorAll<HTMLElement>(selector),
   ]);
   if (controls.length > 0) {
