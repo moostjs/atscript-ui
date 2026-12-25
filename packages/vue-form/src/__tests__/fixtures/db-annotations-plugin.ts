@@ -68,6 +68,10 @@ export function dbAnnotationsPlugin(): TAtscriptPlugin {
               }),
             },
             rel: {
+              FK: new AnnotationSpec({
+                description: "Foreign key: the row of another table this one points to.",
+                nodeType: ["prop"],
+              }),
               from: new AnnotationSpec({
                 description: "Navigation field: rows of another table pointing here.",
                 nodeType: ["prop"],

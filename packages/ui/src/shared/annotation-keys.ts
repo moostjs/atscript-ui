@@ -75,6 +75,7 @@ export const UI_NAV_HIDDEN = "ui.nav.hidden" as const;
 
 // ── DB annotation keys (registered by @atscript/db plugin) ──
 export const DB_REL_FK = "db.rel.FK" as const;
+export const DB_REL_TO = "db.rel.to" as const;
 export const DB_WRITE_ONLY = "db.writeOnly" as const;
 export const DB_TABLE = "db.table" as const;
 export const DB_VIEW = "db.view" as const;

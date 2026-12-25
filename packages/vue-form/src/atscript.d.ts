@@ -47,6 +47,7 @@ declare global {
     "db.unit": string
     "db.column.version": boolean
     "db.column.precision": { precision: number, scale: number }
+    "db.rel.FK": boolean
     "db.rel.from": boolean
     "db.rel.to": boolean
     "db.http.path": string

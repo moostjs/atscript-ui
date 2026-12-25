@@ -1,4 +1,4 @@
-import { isRelatedRow, type FormFieldDef } from "@atscript/ui";
+import { isRelatedRow, type FormFieldDef, type FormObjectFieldDef } from "@atscript/ui";
 import { computed, ref, toRaw, type ComputedRef, type Ref } from "../reactivity";
 import type { FieldScope, FormHandle } from "./context";
 import { createFieldAccess, isLocked } from "./field-access";
@@ -41,6 +41,17 @@ export const switchOf = (model: object | undefined): Ref<boolean> | undefined =>
 
 export function noteSwitch(model: object, { switchedOn }: OptionalField): void {
   switches.set(model, switchedOn);
+}
+
+/**
+ * Whether the record has a related row at `field` that was not loaded with it: its foreign key has
+ * a value. The form knows nothing of the row then, and shows nothing. `valueAt` reads beside the
+ * field, by `path`.
+ */
+export function isUnloadedRow(field: FormFieldDef, valueAt: (path: string) => unknown): boolean {
+  const { keyPaths } = field as Partial<FormObjectFieldDef>;
+  if (!keyPaths?.length || valueAt(field.path) != null) return false;
+  return keyPaths.every((path) => ![undefined, null, ""].includes(valueAt(path) as string));
 }
 
 /** Switches the optional `field` at `scope` on (its empty value) and off. */

@@ -59,6 +59,7 @@ import { createExternalErrors } from "./external-errors";
 import { fieldDisplayText, type UseAsDataReturn } from "./field-data";
 import { createAsFormPatch, type AsFormPatchHandle } from "./form-patch";
 import { createFormState } from "./form-state";
+import { isUnloadedRow } from "./optional-field";
 import { isSameForm } from "./same-form";
 import { followPresses } from "./press";
 import { createNestedSectionsStore, type AsNestedSectionsStore } from "./sections-store";
@@ -730,9 +731,10 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
 
   // The server raises them too, so a hidden field's errors are not dropped:
   // each error at a field hidden there — by its own `@ui.form.hidden` /
-  // `@ui.form.fn.hidden` or an enclosing field's, judged as `<AsField>` judges
-  // it — shows in the banner with the field's label. Read off the def, so a
-  // renderer that leaves a hidden field out (`useAsVisibleFields`) loses none.
+  // `@ui.form.fn.hidden`, as a related row that was not loaded, or by an
+  // enclosing field, judged as `<AsField>` judges it — shows in the banner with
+  // the field's label. Read off the def, so a renderer that leaves a hidden
+  // field out (`useAsVisibleFields`) loses none.
   // An unchanged list keeps its identity, so the slot props stay put.
   // A function that throws is asked for its field alone. One that does not say whether the field is
   // hidden counts as hidden: better an error shown twice than one that nobody sees.
@@ -743,6 +745,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
         const along = fieldsAlongPath(options.def(), path, data.value as Record<string, unknown>);
         if (
           isUnplaced(path) ||
+          along.some(isUnloadedAt) ||
           along.some((at) =>
             askField(
               UI_FORM_FN_HIDDEN,
@@ -759,6 +762,12 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     }
     return prev && deepEqual(prev, list) ? prev : list;
   });
+  function isUnloadedAt({ field, path }: { field: FormFieldDef; path: string }): boolean {
+    if (!options.def().edit) return false;
+    const around = path.slice(0, path.length - field.path.length);
+    const container = data.value as Record<string, unknown>;
+    return isUnloadedRow(field, (beside) => getByPath(container, around + beside));
+  }
   const askField = <T>(fnKey: string, at: { path: string }, read: () => T, otherwise: T): T =>
     ask(`@${fnKey} of the field "${at.path}"`, read, otherwise);
   // The fn scope of the field at `at.path`, built only when the field has

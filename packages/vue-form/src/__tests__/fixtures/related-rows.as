@@ -43,8 +43,9 @@ export interface BilledOrder {
     @meta.label 'Note'
     note?: string
 
+    @db.rel.FK
     @ui.form.hidden
-    customerId?: number
+    customerId?: RelatedCustomer.id
 
     @meta.label 'Customer'
     @ui.form.order 2

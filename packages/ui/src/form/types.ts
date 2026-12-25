@@ -200,6 +200,13 @@ export interface FormArrayFieldDef extends FormFieldDef {
 export interface FormObjectFieldDef extends FormFieldDef {
   /** Pre-built FormDef for the nested object's fields */
   objectDef: FormDef;
+  /**
+   * Of a related row (`@db.rel.to`): the paths of the foreign key that points to it, beside the
+   * field's own `path`.
+   *
+   * @internal Shared with `@atscript/ui-core`.
+   */
+  keyPaths?: string[];
 }
 
 /** Extended field def for union fields — standalone union props and union array items. */
