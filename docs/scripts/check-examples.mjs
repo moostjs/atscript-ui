@@ -23,10 +23,10 @@ function ofDocs(block) {
 }
 
 /** An example that has to compile. What else a page shows is there to be read. */
-function isExample({ lang, words, framework, code }) {
+function isExample({ page, lang, words, framework, code }) {
   if (words.includes("fragment")) return false;
   if (lang === "vue") return code.includes("<script setup");
-  return framework === "react" && (lang === "tsx" || lang === "ts");
+  return (framework === "react" || !ofDocs({ page })) && (lang === "tsx" || lang === "ts");
 }
 
 const pages = [
@@ -39,11 +39,7 @@ const pages = [
 ].toSorted(byName);
 const asked = chosen(pages);
 const all = pages.flatMap(blocksOf);
-// The Vue examples of the skills leave out what the page around them says.
-const examples = all.filter(
-  (block) =>
-    isExample(block) && asked(block.page) && (ofDocs(block) || block.framework === "react"),
-);
+const examples = all.filter((block) => isExample(block) && asked(block.page));
 
 // ── What an example imports ─────────────────────────────────
 
@@ -65,6 +61,10 @@ const declares = {
     ),
 };
 
+/** A block of a skill that is for both frameworks has none. */
+const fitsFramework = (a, b) =>
+  a.framework === b.framework || (!ofDocs(a) && (!a.framework || !b.framework));
+
 /** The nearest block of the page that declares all the names, else one of another page. */
 function declaring(block, names, kind) {
   const fits = (other) =>
@@ -72,10 +72,12 @@ function declaring(block, names, kind) {
     !other.words.includes("fragment") &&
     (kind === "atscript"
       ? other.lang === "atscript"
-      : ["ts", "tsx"].includes(other.lang) && other.framework === block.framework) &&
+      : ["ts", "tsx"].includes(other.lang) && fitsFramework(other, block)) &&
     names.every((name) => declares[kind](other.code, name));
   const near = all.filter((other) => other.near === block.near && fits(other));
-  near.sort((a, b) => Math.abs(a.line - block.line) - Math.abs(b.line - block.line));
+  const distance = (other) =>
+    (other.page === block.page ? 0 : 1e6) + Math.abs(other.line - block.line);
+  near.sort((a, b) => distance(a) - distance(b));
   return (
     near[0] ??
     (kind === "atscript"
@@ -257,7 +259,9 @@ try {
 }
 writeFileSync(
   join(out, "env.d.ts"),
-  '/// <reference types="vite/client" />\ndeclare module "virtual:uno.css";\n',
+  '/// <reference types="vite/client" />\ndeclare module "virtual:uno.css";\n' +
+    // Icons of the reader's choice.
+    'declare module "@iconify-json/*";\n',
 );
 writeFileSync(
   join(out, "tsconfig.json"),
@@ -272,6 +276,8 @@ writeFileSync(
       noEmit: true,
       skipLibCheck: true,
       esModuleInterop: true,
+      experimentalDecorators: true,
+      emitDecoratorMetadata: true,
       types: ["node"],
     },
     // By name: a folder with a dot is left out of a pattern.

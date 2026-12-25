@@ -49,6 +49,9 @@ export function generated(page, text, { check }) {
 /** @returns {Block[]} */
 export function blocksOf(page) {
   const lines = readFileSync(join(docs, page), "utf8").split("\n");
+  // The files of one skill belong together: an agent reads them all.
+  const [skill] = /^\.\.\/skills\/[^/]+/.exec(page) ?? [];
+  const ofSkill = { vue: "vue", tsx: "react" };
   const [, own = /^\.\..*\/react[^/]*$/.test(page) ? "react" : undefined] =
     /^framework: (\w+)$/m.exec(lines.slice(0, 12).join("\n")) ?? [];
   const blocks = [];
@@ -62,9 +65,12 @@ export function blocksOf(page) {
       return;
     }
     if (ticks) {
-      const framework = containers.findLast((name) => name === "vue" || name === "react") ?? own;
+      const framework =
+        containers.findLast((name) => name === "vue" || name === "react") ??
+        (skill && ofSkill[lang]) ??
+        own;
       const words = info.trim().split(/\s+/);
-      const near = page.startsWith(home) ? home : page;
+      const near = page.startsWith(home) ? home : (skill ?? page);
       block = { page, near, lang, words, framework, line: index + 1, lines: [] };
       Object.assign(block, { ticks: ticks.length, indent: indent.length });
       blocks.push(block);

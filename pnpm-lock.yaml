@@ -217,6 +217,15 @@ importers:
       '@atscript/db-client':
         specifier: 'catalog:'
         version: 0.1.250(@atscript/db@0.1.250)(@atscript/typescript@0.2.59)
+      '@atscript/db-sqlite':
+        specifier: 'catalog:'
+        version: 0.1.250(@atscript/core@0.2.59)(@atscript/db@0.1.250)(@atscript/typescript@0.2.59)(@uniqu/core@0.6.1)(better-sqlite3@12.11.1)
+      '@atscript/moost-db':
+        specifier: 'catalog:'
+        version: 0.1.250(@atscript/core@0.2.59)(@atscript/db@0.1.250)(@atscript/typescript@0.2.59)(@moostjs/event-http@0.7.35(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.9)(@wooksjs/event-core@0.8.28)(moost@0.7.35)(wooks@0.8.28))(@uniqu/core@0.6.1)(@wooksjs/event-core@0.8.28)(@wooksjs/http-body@0.8.28(@wooksjs/event-core@0.8.28)(@wooksjs/event-http@0.8.28(@prostojs/logger@0.4.4)(@prostojs/router@0.3.9)(@wooksjs/event-core@0.8.28)(wooks@0.8.28)))(moost@0.7.35)
+      '@atscript/moost-ui-presets':
+        specifier: workspace:^
+        version: link:../packages/moost-ui-presets
       '@atscript/moost-wf':
         specifier: workspace:^
         version: link:../packages/moost-wf
@@ -259,6 +268,15 @@ importers:
       '@atscript/vue-wf':
         specifier: workspace:^
         version: link:../packages/vue-wf
+      '@moostjs/event-http':
+        specifier: 'catalog:'
+        version: 0.7.35(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.9)(@wooksjs/event-core@0.8.28)(moost@0.7.35)(wooks@0.8.28)
+      '@moostjs/event-wf':
+        specifier: 'catalog:'
+        version: 0.7.35(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/mate@0.5.2)(@prostojs/router@0.3.9)(@wooksjs/event-core@0.8.28)(@wooksjs/event-http@0.8.28(@prostojs/logger@0.4.4)(@prostojs/router@0.3.9)(@wooksjs/event-core@0.8.28)(wooks@0.8.28))(@wooksjs/http-body@0.8.28(@wooksjs/event-core@0.8.28)(@wooksjs/event-http@0.8.28(@prostojs/logger@0.4.4)(@prostojs/router@0.3.9)(@wooksjs/event-core@0.8.28)(wooks@0.8.28)))(moost@0.7.35)(wooks@0.8.28)
+      '@moostjs/vite':
+        specifier: 'catalog:'
+        version: 0.7.35(@moostjs/event-http@0.7.35(@prostojs/infact@0.6.2)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.9)(@wooksjs/event-core@0.8.28)(moost@0.7.35)(wooks@0.8.28))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.12.0)(@volar/typescript@2.4.28)(@vue/language-core@3.2.9)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0)(typescript@5.9.3)(unrun@0.2.36)(vue-tsc@3.2.9(typescript@5.9.3)))(moost@0.7.35)
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.4
@@ -280,6 +298,9 @@ importers:
       markdown-it-container:
         specifier: ^4.0.0
         version: 4.0.0
+      moost:
+        specifier: 'catalog:'
+        version: 0.7.35
       oxc-minify:
         specifier: '*'
         version: 0.121.0
@@ -1876,9 +1897,6 @@ packages:
   '@jridgewell/resolve-uri@3.1.2':
     resolution: {integrity: sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==}
     engines: {node: '>=6.0.0'}
-
-  '@jridgewell/sourcemap-codec@1.5.5':
-    resolution: {integrity: sha512-cYQ9310grqxueWbl+WuIUIaiUaDcj7WOq5fVhEljNVgRfOUhY9fy2zTvfoqWsnebh8Sl70VScFbICvJnLKB0Og==}
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
@@ -6559,7 +6577,7 @@ snapshots:
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
-      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/sourcemap-codec': 1.6.0
       '@jridgewell/trace-mapping': 0.3.31
 
   '@jridgewell/remapping@2.3.5':
@@ -6569,14 +6587,12 @@ snapshots:
 
   '@jridgewell/resolve-uri@3.1.2': {}
 
-  '@jridgewell/sourcemap-codec@1.5.5': {}
-
   '@jridgewell/sourcemap-codec@1.6.0': {}
 
   '@jridgewell/trace-mapping@0.3.31':
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
-      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/sourcemap-codec': 1.6.0
 
   '@keyv/bigmap@1.3.1(keyv@5.6.0)':
     dependencies:
@@ -9338,7 +9354,7 @@ snapshots:
 
   magic-string@0.30.21:
     dependencies:
-      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/sourcemap-codec': 1.6.0
 
   magic-string@1.5.2:
     dependencies:

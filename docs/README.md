@@ -84,7 +84,7 @@ checks one page.
 - Every `atscript` example is compiled, those of the skills too. Fields without a type around them are fine.
 - Every annotation named in the text (`@ui.form.order`) has to exist.
 - The `vue` examples with a `<script setup>` and, for React, every `tsx` and `ts` example are type-checked. Of
-  the skills only the files `react*.md`.
+  the skills every `vue`, `tsx` and `ts` example, those of the server too. The files of one skill count as one page.
 
 So write an example that a reader can copy as a whole:
 

@@ -172,7 +172,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`asFpillShortcuts`](/api/ui-styles#by-component) ·
 [`AsGrid`](/api/react-table-state#useastablegrid) (React) ·
 [`AsGridOptions`](/api/react-table-state#useastablegrid) (React) ·
-[`AsGroupUseProps`](/api/react-form-controls#helpers-for-controls) (React) ·
+`AsGroupUseProps` ([Vue](/api/vue-form-controls#useasgroupuse), [React](/api/react-form-controls#helpers-for-controls)) ·
 [`AsHeaderCellView`](/api/react-table-state#asrowview) (React) ·
 [`AsHeaders`](/api/react-table#definecells) (React) ·
 `AsInput` ([Vue](/api/vue-form#fields), [React](/api/react-form-controls#useastextinput)) ·
@@ -198,7 +198,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AspectMask`](/api/ui-table-presets#presetsnapshot) ·
 [`AsPickerOptionProps`](/api/react-form-controls#useaspicker) (React) ·
 [`AsPickerPopup`](/api/react-form#aspickerpopup) (React) ·
-[`AsPresetConfig`](/api/react-table#aspresetconfig) (React) ·
+`AsPresetConfig` ([Vue](/api/vue-table#preset-option), [React](/api/react-table#aspresetconfig)) ·
 `AsPresetDialog` ([Vue](/api/vue-table#default-parts), [React](/api/react-table#default-parts)) ·
 [`asPresetDialogShortcuts`](/api/ui-styles#by-component) ·
 [`AsPresetEntry`](/api/moost-ui-presets#aspresetentry) ·
@@ -278,6 +278,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`AsUnionVariant`](/api/react-form#useasunion) (React) ·
 `AsValueHelpDialog` ([Vue](/api/vue-table#asvaluehelpdialog), [React](/api/react-table#asvaluehelpdialog)) ·
 [`asValueHelpDialogShortcuts`](/api/ui-styles#by-component) ·
+[`AsVunorPresetOptions`](/api/ui-styles) ·
 [`AsWfErrorState`](/api/react-wf#aswfform) (React) ·
 `AsWfFinish` ([Vue](/api/vue-wf#aswffinish), [React](/api/react-wf#aswffinish)) ·
 [`asWfFinishActionsShortcuts`](/api/ui-styles#by-component) ·
@@ -442,6 +443,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 
 [`emptiedValue`](/api/ui-forms#emptiedvalue) ·
 [`enforceScale`](/api/ui-values#decimal-parts) ·
+`EnterAction` ([Vue](/api/vue-table-state#usetablenavbridge), [React](/api/react-table-state)) ·
 [`escapeRegex`](/api/ui-table#parsecolumnfilterinput) ·
 `evaluatePasswordPolicies` ([Vue](/api/vue-aooth#evaluatepasswordpolicies), [React](/api/react-aooth#evaluatepasswordpolicies)) ·
 [`EXPECT_ARRAY_UNIQUE_ITEMS`](/api/ui#annotation-key-constants) ·
@@ -451,7 +453,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`ExportPage`](/api/ui-table#collectexportrows) ·
 [`ExportPageFetcher`](/api/ui-table#collectexportrows) ·
 `ExportResult` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
-[`ExportResultBase`](/api/react-table-state) (React) ·
+`ExportResultBase` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 `ExportRowsOptions` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
 [`ExportScalar`](/api/ui-table#tocsv) ·
 `extractIdentifier` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
@@ -712,7 +714,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`reconcileColumnWidthDefaults`](/api/ui-table#column-widths) ·
 [`RelationInfo`](/api/ui-tables#metaresponse) ·
 `rememberFocus` ([Vue](/api/vue-form-controls#focus), [React](/api/react-form-controls#focus)) ·
-[`removeRowKeepingFocus`](/api/react-form-controls#focus) (React) ·
+`removeRowKeepingFocus` ([Vue](/api/vue-form-controls#removerowkeepingfocus), [React](/api/react-form-controls#focus)) ·
 [`reorderColumnNames`](/api/ui-table#column-widths) ·
 [`replacementOf`](/api/react-form-controls#focus) (React) ·
 [`RESERVED_ID_PREFIXES`](/api/ui-table-presets#presets-id-helpers) ·
@@ -746,7 +748,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`RowAttrsHook`](/api/vue-table#rowhookcontext) (Vue) ·
 [`RowClassHook`](/api/vue-table#rowhookcontext) (Vue) ·
 `RowDeleteOpt` ([Vue](/api/vue-table#rowdeleteopt), [React](/api/react-table#rowdeleteopt)) ·
-[`RowFocusTargets`](/api/react-form-controls#focus) (React) ·
+`RowFocusTargets` ([Vue](/api/vue-form-controls#removerowkeepingfocus), [React](/api/react-form-controls#focus)) ·
 `RowHookContext` ([Vue](/api/vue-table#rowhookcontext), [React](/api/react-table#rowhookcontext)) ·
 `RowSelectableHook` ([Vue](/api/vue-table#rowhookcontext), [React](/api/react-table-state)) ·
 `RowSelectableVerdict` ([Vue](/api/vue-table-state), [React](/api/react-table-state)) ·
@@ -778,6 +780,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`setsEqual`](/api/ui-table#utilities) ·
 [`setUiLocale`](/api/ui-values#setuilocale) ·
 [`setValueHelpCacheTtl`](/api/ui-value-help#invalidatevaluehelpcache) ·
+[`ShadowFieldSpec`](/api/moost-wf#subclassing) ·
 [`SortControl`](/api/ui-tables#tablequerystate) ·
 [`sortersEqual`](/api/ui-table#utilities) ·
 [`sortRowsLocally`](/api/ui-table#utilities) ·
@@ -787,6 +790,7 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`stateToUrlQueryRecord`](/api/ui-table-url#statetourlqueryrecord) ·
 [`stateToUrlQueryString`](/api/ui-table-url#statetourlquerystring) ·
 [`StorageLike`](/api/vue-table-state#uselocaldraft) (Vue) ·
+[`StoredRow`](/api/moost-wf#subclassing) ·
 [`stringifySearch`](/api/ui-table-url#parsesearch-stringifysearch) ·
 [`styleOf`](/api/react-form) (React) ·
 [`SYSTEM_PRESET_PREFIX`](/api/ui-table-presets#presets-id-helpers) ·
@@ -1017,8 +1021,8 @@ What only an adapter for another framework needs is not in this list: it stands 
 [`useAsFormPatch`](/api/vue-form#useasformpatch) (Vue) ·
 [`UseAsFormReturn`](/api/vue-form#useasformreturn) (Vue) ·
 [`useAsFormState`](/api/react-form#useasformstate-select-form) (React) ·
-[`useAsGroupUse`](/api/react-form-controls#helpers-for-controls) (React) ·
-[`UseAsGroupUseReturn`](/api/react-form-controls#helpers-for-controls) (React) ·
+`useAsGroupUse` ([Vue](/api/vue-form-controls#useasgroupuse), [React](/api/react-form-controls#helpers-for-controls)) ·
+`UseAsGroupUseReturn` ([Vue](/api/vue-form-controls#useasgroupuse), [React](/api/react-form-controls#helpers-for-controls)) ·
 [`useAsHeaderLabel`](/api/react-table-state#useastablegrid) (React) ·
 `useAsLevel` ([Vue](/api/vue-form#composables-custom-container-renderers), [React](/api/react-form)) ·
 `useAsLocale` ([Vue](/api/vue-form#useaslocale-provideaslocale-getter), [React](/api/react-form#useaslocale)) ·

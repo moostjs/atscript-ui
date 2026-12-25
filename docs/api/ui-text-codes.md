@@ -62,6 +62,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_FORM_REMOVE_VALUE`       | `Remove {value}`                                |
 | `UI_FORM_NO_MATCHES`         | `No matches`                                    |
 | `UI_FORM_NO_RESULTS`         | `No results`                                    |
+| `UI_FORM_SEARCH_FAILED`      | `The search failed. Press Enter to try again.`  |
 | `UI_FORM_SEE_ALL`            | `See all`                                       |
 | `UI_FORM_BROWSE`             | `Browse {field}`                                |
 | `UI_FORM_PICK_HINT`          | `Double-click a row or press Enter to pick it.` |
