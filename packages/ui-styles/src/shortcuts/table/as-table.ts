@@ -1,4 +1,5 @@
 import { defineShortcuts, whenCanHover, whenHover, whenHoverIdle } from "vunor/theme";
+import { whenCoarse } from "../form/_shared";
 import { chipBase } from "./_shared";
 
 export const asTableShortcuts = defineShortcuts({
@@ -68,6 +69,8 @@ export const asTableShortcuts = defineShortcuts({
     // Idle hover: it stands aside while pressed, so the `active:` paint wins.
     [whenHoverIdle]: "bg-current-hl/40",
     "active:": "bg-current-hl",
+    // A finger hits the padding of the header cell too, up to the button of the menu.
+    [whenCoarse]: 'after:content-[""] after:absolute after:inset-y-0 after:right-0 after:w-$m',
   },
   "as-th-drop-indicator-before":
     "relative before:content-[''] before:absolute before:left-0 before:inset-y-0 before:w-$xxs before:bg-current-hl before:pointer-events-none before:z-[1]",

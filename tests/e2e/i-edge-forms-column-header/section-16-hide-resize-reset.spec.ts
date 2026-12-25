@@ -40,6 +40,8 @@ import {
   expectNoPages,
   expectSinglePages,
   gotoTable,
+  MOBILE_VIEWPORT,
+  newFinger,
   openConfigDialog,
   toggleConfigListRow,
 } from "../helpers";
@@ -159,6 +161,30 @@ test.describe("Section 16.6 — Resize via drag", () => {
       page.locator(".as-column-menu-content .as-column-menu-item", { hasText: "Reset width" }),
     ).toHaveCount(1);
     await page.keyboard.press("Escape");
+  });
+});
+
+test.describe("Section 16.6 — Resize with a finger", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: MOBILE_VIEWPORT });
+  test.skip(({ browserName }) => browserName !== "chromium", "touches are sent through CDP");
+
+  test("/users Username: a finger near the edge widens it, and opens no menu", async ({ page }) => {
+    await gotoTable(page, "users");
+    const before = await thWidth(page, "username");
+    const th = page.locator(
+      'table[data-as-main-table] thead th[data-column-path="username"] .as-th-resize-handle',
+    );
+    await th.scrollIntoViewIfNeeded();
+    const edge = (await th.boundingBox())!;
+    // Beside the handle that shows.
+    const from = { x: edge.x + edge.width - 11, y: edge.y + edge.height / 2 };
+    expect(from.x).toBeLessThan(edge.x);
+    const finger = await newFinger(page);
+    await finger.down(from);
+    await finger.moveTo({ x: from.x + 60, y: from.y });
+    await finger.up();
+    await expect.poll(async () => (await thWidth(page, "username")) - before).toBeGreaterThan(45);
+    await expect(page.locator(".as-column-menu-content")).toHaveCount(0);
   });
 });
 
