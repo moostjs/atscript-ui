@@ -1,99 +1,28 @@
 ---
-outline: deep
+description: Tables made from an annotated type and an address, for Vue and React - filters, sorting, paging, selection and actions, and which page to read for which task.
 ---
 
 # Tables
 
-`@atscript/vue-table` and `@atscript/react-table` render smart, server-driven
-tables straight from an annotated `.as` type. Sorting, filtering, pagination, virtual scrolling,
-column resize/reorder, row selection and contextual actions all flow from
-the same metadata you already wrote for your DB layer — no schema
-duplication, no hand-wired column definitions, no per-cell glue.
-
-## Mental model
-
-The pipeline is three short steps:
+`<AsTable>` shows the rows of an address on your server as a table that users can filter, sort, search and rearrange. You write no list of columns: the type of the record says which columns there are, and the server says what this user may do.
 
 ```text
-.as type + /meta  →  TableDef  →  <AsTable> / <AsWindowTable>
-   (source)          (parsed)        (rendered)
+ /api/orders/meta ──▶ <AsTableRoot>  ──▶ <AsTable>, <AsFilters>, parts of your own
+ /api/orders/pages ─▶ holds the state     show it and change it
 ```
-
-1. **`.as` type.** A normal atscript interface, usually the same one that
-   describes your DB table — decorated with `@db.*` (for the server),
-   `@meta.*`, `@expect.*`, `@ui.table.*` and `@ui.dict.*`. Optional
-   dynamic annotations come from `@atscript/ui-fns`.
-
-2. **`createTableDef(meta, type)`** in `@atscript/ui` combines the server's
-   `/meta` response (capabilities, CRUD permissions, actions, search
-   indexes) with the deserialised type to produce a framework-agnostic
-   `TableDef` — a list of `ColumnDef`s plus action and CRUD descriptors.
-   `<AsTableRoot>` calls this for you; consumers rarely invoke it
-   directly.
-
-3. **`<AsTableRoot url="..">`** owns the state. It fetches `/meta`, builds
-   the `TableDef`, holds what the query is made of (`filters`, `sorters`,
-   `searchTerm`, `pagination`, `columnNames`), runs the queries and hands
-   all of it to what is inside: through its `v-slot` and
-   `useTableContext()` in Vue, through `useTableState` and
-   `useTableContext` in React. A child `<AsTable>` (paginated) or
-   `<AsWindowTable>` (virtualised) renders the rows.
-
-## The components
-
-- **What you write in your markup:** `AsTableRoot`, `AsTable`,
-  `AsWindowTable`, `AsTableActions`, `AsFilters`, `AsPresetPicker`.
-- **What they use, and you can replace:** the cells (`AsCellDate`,
-  `AsCellNumber`, …) by the `types` and `components` maps, and the header
-  cell, menus and dialogs (`AsFilterDialog`, `AsConfigDialog`, …) by the
-  `controls` map. See [Customization](/tables/customization).
-- **Nothing of ours.** `<AsTableRoot>` renders no markup of its own but its
-  dialogs. Filters, sorting, paging, selection, actions and presets work
-  inside it with an interface you write yourself: see
-  [Your own UI](/tables/own-ui).
-
-## Paginated vs windowed
-
-Two renderers consume the same root context:
-
-- **`<AsTable>`** — classic paginated table. Pair with a pagination
-  control bound to `state.pagination`. Best for stable, smaller
-  result sets and CRUD-heavy admin screens.
-- **`<AsWindowTable>`** — virtualised, block-aligned fetcher. Renders
-  only the visible window of rows and streams them in blocks
-  as the user scrolls. Best for 10k+ row datasets or infinite-scroll
-  feels.
-
-See [Pagination & Virtualization](/tables/pagination) for the trade-offs
-and tuning knobs.
-
-## Change the state, and the table follows
-
-Whatever changes the table — a dialog, your toolbar, a value your page
-holds — only writes its state: `filterFields`, `filters`, `columnNames`,
-`sorters`, `searchTerm`, `pagination`. The table watches that state and does
-the rest: it asks for the rows again, and goes back to the first page after
-a new filter. Every change leads to the same behaviour, wherever it came
-from.
-
-Each part stands for itself. In particular, `filterFields` (which filter
-inputs are shown) and `filters` (applied conditions) are independent: hiding
-an input does not clear its value, clearing a value does not hide its input.
 
 ::: vue
 
 ```vue
 <script setup lang="ts">
-import { useTableContext } from "@atscript/vue-table";
-
-const { state } = useTableContext();
+import { AsFilters, AsTable, AsTableRoot } from "@atscript/vue-table";
 </script>
 
 <template>
-  <button @click="state.setFieldFilter('status', [{ type: 'eq', value: ['open'] }])">Open</button>
-  <button @click="state.sorters.value = [{ field: 'createdAt', direction: 'desc' }]">
-    Newest first
-  </button>
+  <AsTableRoot url="/api/orders">
+    <AsFilters />
+    <AsTable />
+  </AsTableRoot>
 </template>
 ```
 
@@ -102,70 +31,74 @@ const { state } = useTableContext();
 ::: react
 
 ```tsx
-import { useTableContext } from "@atscript/react-table";
+import { AsFilters, AsTable, AsTableRoot } from "@atscript/react-table";
 
-function QuickViews() {
-  const table = useTableContext();
+export function OrdersPage() {
   return (
-    <>
-      <button onClick={() => table.setFieldFilter("status", [{ type: "eq", value: ["open"] }])}>
-        Open
-      </button>
-      <button onClick={() => table.set({ sorters: [{ field: "createdAt", direction: "desc" }] })}>
-        Newest first
-      </button>
-    </>
+    <AsTableRoot url="/api/orders">
+      <AsFilters />
+      <AsTable />
+    </AsTableRoot>
   );
 }
 ```
 
-`table` is the handle of the table: `table.set({ … })` writes its state, and
-the functions do single things. Read what is shown with `useTableState`. More
-in [The handle and the state](/tables/own-ui-react#the-handle-and-the-state).
-
 :::
 
-`query()` is for a refresh the user asks for (a refresh button,
-pull-to-refresh), and `query({ silent: true })` for a live refresh on a timer
-([Silent live refresh](/tables/pagination#silent-live-refresh)). To apply a
-change you never need it: the table asks for the rows itself.
+- **`<AsTableRoot>`** loads the columns and the rows, and holds what the user has chosen: filters, sorting, page, selection. It shows no table itself.
+- **What stands inside it** shows this state: `<AsTable>` page by page, or `<AsWindowTable>` for thousands of rows in one scrollbar, the filter bar, a search box of yours.
 
-## Where to go next
+The server is one controller of [Atscript DB](https://db.atscript.dev), as in [A Server for Tables and Forms](/guide/server). Another one works too: [Rows from Your Own Server](./query-function).
 
-- [Hello World](/tables/hello-world) — a full working table in 25 lines.
-- [Annotations Reference](/tables/annotations) — every `@ui.table.*`,
-  `@ui.dict.*`, `@meta.*`, `@expect.*` and `@db.*` key the table reads.
-- [Query Function](/tables/query-function) — moost-db wiring AND the
-  custom `queryFn` escape hatch.
-- [Filtering](/tables/filtering) — the filter model, value-help, which
-  columns take which conditions, and how filters translate to and from
-  Uniquery.
-- [Sorting](/tables/sorting) — multi-sort, force sorters, header
-  interactions.
-- [URL State](/tables/url-state) — address-bar sync, `$snapshot` URLs
-  that reload exactly, and cross-view links.
-- [Fields Hidden by Role](/tables/hidden-fields) — presets and links that
-  name fields the caller cannot read degrade instead of failing.
-- [Pagination & Virtualization](/tables/pagination) — choosing between
-  `<AsTable>` and `<AsWindowTable>`, tuning block size.
-- [Actions & Selection](/tables/actions) — row, bulk and table actions,
-  the selection model, row actions a view delegates to its source table.
-- [Select All Matching Rows](/tables/select-all-matching) — "Select all N
-  matching" and running bulk actions on every row of a query.
-- [Model Routes & Nav](/tables/model-routes) — generate router entries
-  and side-nav items for every DB model with `buildModelRoutes`.
-- [Your own UI](/tables/own-ui) — the table's behaviour without our
-  components.
+## Start
 
-::: tip A server to try it with
-[A server for tables and forms](/guide/server) is a complete small one: type, database,
-controller, start.
-:::
+- [Your First Table](./hello-world): a page with filters, settings and pages
+- [The State of a Table](./state): what it holds, and how your code reads and changes it
+- [Table Annotations](./annotations): all annotations that a table reads
 
-::: tip Related ecosystem docs
-The `.as` language, `asc` CLI and the core `@meta.*` / `@expect.*`
-families live in the [atscript core docs](https://atscript.dev). The
-`@db.*` annotations and the moost-db HTTP surface (`/meta`, `/pages`,
-relations, search indexes) are documented in the
-[atscript-db docs](https://db.atscript.dev).
-:::
+## Rows
+
+- [Pages](./pagination) or [one long scrollbar](./window-table)
+- [Sorting](./sorting) and [Search](./search)
+- [Refresh and Failures](./refresh): load again, refresh on a timer, say what went wrong
+- [Filters the User Cannot Remove](./forced-scope): the orders of one customer
+- [Rows You Already Have](./local-rows): a table without a server
+
+## Filters
+
+- [Filters](./filtering): the bar, the dialog, and what a user can type
+- [Date Filters](./date-filters): "last 7 days", in the time zone of the user
+- [Pick Filter Values from a List](./filter-pickers) and [Labels for Values](./value-labels)
+- [Filter Controls of Your Own](./own-filters)
+- [Conditions No Field Can Hold](./custom-conditions): "large and paid, or small and open"
+
+## Columns and cells
+
+- [Columns](./config-dialog): order, width, and which are shown
+- [Built-in Cells](./cells) and [Cells of Your Own](./custom-cells)
+- [Fields a Cell Needs](./extra-fields)
+- [Columns the Server Does Not Know](./display-columns)
+
+## Actions and selection
+
+- [Actions](./actions): buttons that run on the server
+- [Who May Do What](./action-availability), [Actions That Are Links](./action-links), [Actions of One Screen](./row-actions), [Your Own Action Button](./run-actions)
+- [Selection](./selection) and [Select All Matching Rows](./select-all-matching)
+- [Export](./export): a CSV file of all pages
+
+## Links and saved views
+
+- [The Table in the Address](./url-state), [Links to a View](./url-links), [Other Keys in the Address](./url-keys)
+- [Saved Views](./presets), [How They Behave](./preset-rules), [On the Server](./server-presets)
+- [Settings of the User](./app-prefs): language, time zone, density
+- [Fields Hidden by Role](./hidden-fields)
+
+## Your design
+
+- [Replace Parts of a Table](./customization) and [Dialogs of Your Own](./own-dialogs)
+- [Your Own Table UI](./own-ui): cards, a list, a `<table>` with your markup
+
+## The app around it
+
+- [Edit Forms and Concurrent Changes](./edit-form-occ)
+- [Routes and Menu from Your Models](./model-routes)

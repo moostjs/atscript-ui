@@ -1,364 +1,132 @@
 ---
-outline: deep
+description: Reference of all annotations that a table reads - columns, cells, functions, labels of values, filters and references, and what a table does with the annotations of the database.
 ---
 
-# Annotations Reference
+# Table Annotations
 
-Every visual, behavioural and capability decision the table makes is
-driven by an annotation on the underlying `.as` type. This page is the
-authoritative list of what each one does, where to put it, and which
-component reads it.
+All annotations that a table reads, one line for each, with a link to the page that explains it. They stand in the type on your **server**: the table gets them with `/meta`. The column "Above" says where an annotation may stand:
 
-Annotations cluster into five namespaces:
+- **field:** a field of an interface, so one column
+- **type:** a type with a name, `export type Status = …`. Every column of this type gets it.
+- **interface:** an interface that a column holds as one value, such as an address with `@db.json`. For `@ui.dict.searchable` it is the table to pick from.
 
-- **`@ui.table.*`** — static, table-only.
-- **`@ui.table.fn.*`** — dynamic (runtime JS expressions) — requires
-  `@atscript/ui-fns`.
-- **`@ui.dict.*`** — value-help / dictionary display + capabilities.
-  Read both by the table (FK target columns) and by the value-help
-  picker UI.
-- **`@ui.valueHelp`**, **`@ui.valueHelp.distinct`**, **`@ui.literalLabel`**,
-  **`@ui.valueLabel`** — value-help without a foreign key, distinct-values
-  picker, union labels, a code shown with its text
-  (see [below](#ui-valuehelp-ui-valuehelp-distinct-ui-literallabel)).
-- **`@ui.type`** — cross-cutting renderer override (applies wherever
-  there's no surface-specific override).
-- **`@ui.nav.*`** — model-level navigation metadata, read by
-  `buildModelRoutes` when generating app navigation from models.
-- **`@meta.*`** / **`@expect.*`** — generic atscript metadata read by
-  the table (labels, IDs, max length, nullability).
-- **`@db.*`** — DB-layer annotations read indirectly via the moost-db
-  `/meta` response (relations, search indexes, currency/units) or
-  directly off the type (FK info, JSON, precision).
+An annotation of the field wins over the one of its type. The annotations of forms are in [Form Annotations](/forms/annotations).
 
-## `@ui.table.*` — static column annotations
+## Columns {#ui-table-—-static-column-annotations}
 
-| Annotation                       | Arg(s)                     | Where                       | Controls                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| -------------------------------- | -------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ui.table.type "type"`          | built-in renderer id       | `prop`, `type`              | Flips the built-in cell renderer. Built-in ids: `text`, `number`, `boolean`, `date`, `datetime`, `relative`, `array`, `object`, `union`, `enum`, `ref`. Reserved for built-ins — for custom cells use `@ui.table.component`. Wins over `@ui.type`.                                                                                                                                                                                                                                      |
-| `@ui.table.component "name"`     | component name             | `prop`, `type`, `interface` | Named component override for custom cells — looked up in the `components` map passed to `<AsTableRoot>`. The dedicated mechanism for hand-rolled renderers. Wins over `@ui.table.type` when both resolve.                                                                                                                                                                                                                                                                               |
-| `@ui.table.selectWith "field"`   | sibling leaf field path    | `prop`, `type`              | Extra sibling leaf field a custom cell needs, fetched into `$select` whenever this column is visible. Never a column itself. Repeatable; see [Custom Cells](/tables/custom-cells).                                                                                                                                                                                                                                                                                                      |
-| `@ui.table.width "240px"`        | CSS width string           | `prop`, `type`              | Default column width. Double-clicking the resize handle auto-fits to content; the column menu's _Reset width_ entry restores this value.                                                                                                                                                                                                                                                                                                                                                |
-| `@ui.table.fill`                 | —                          | `prop`                      | The column takes the spare width of a table wider than its columns, in place of the empty filler column; its width is its minimum. The first visible one in display order wins. See [Filling a wide table](#filling-a-wide-table).                                                                                                                                                                                                                                                      |
-| `@ui.table.exclude`              | —                          | `prop`, `type`              | Completely removes the field from the table: it never becomes a column, is not displayable/filterable/sortable, and does not appear in the config dialog (users cannot add it). The field stays in the type — readable/writable in forms — and remains a valid `@ui.table.selectWith` target, so its data can still ride in the row payload to feed a custom cell. Trade-off: the field can never be shown as its own column. Default column visibility is controlled by table presets. |
-| `@ui.table.order N`              | `number`                   | `prop`, `type`              | Initial column ordering. Lower values appear first. The user can change the order; a preset keeps it.                                                                                                                                                                                                                                                                                                                                                                                   |
-| `@ui.table.attr "name", "value"` | name, value                | `prop`, `type`              | Custom attribute or component prop applied to the rendered `<td>`. Repeatable.                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `@ui.table.classes "names"`      | space-separated class list | `prop`, `type`, `interface` | CSS classes appended to every `<td>` in this column. Repeatable. Use `as-*` shortcuts or vunor primitives — see [Customization](/tables/customization).                                                                                                                                                                                                                                                                                                                                 |
-| `@ui.table.styles "css"`         | inline CSS                 | `prop`, `type`, `interface` | Inline styles appended to the rendered `<td>`. Repeatable.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Annotation                           | Above                  | What it does                                                                                                             | More                                            |
+| ------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `@meta.label 'Due'`                  | field, type, interface | the head of the column. Without it, a column shows its name: `customerId` as "Customer Id"                               | [Your First Table](./hello-world)               |
+| `@meta.description 'Day of payment'` | field, type, interface | the tooltip of the head                                                                                                  | [Your First Table](./hello-world)               |
+| `@ui.table.order 1`                  | field, type            | the place among the columns at the start, smaller first. Columns without it come last, in the order of the type          | [Columns](./config-dialog)                      |
+| `@ui.table.width '12em'`             | field, type            | the width at the start: a CSS length                                                                                     | [Columns](./config-dialog)                      |
+| `@ui.table.fill`                     | field                  | the column takes the space that is left in a wide table                                                                  | [Columns](./config-dialog#filling-a-wide-table) |
+| `@ui.table.exclude`                  | field, type            | no column, no filter, no sorting, and not in the settings. A [cell of yours](./extra-fields) can still ask for the field | [below](#exclude)                               |
+| `@expect.maxLength 40`               | field, type            | without `@ui.table.width`: the longer the text may be, the wider the column, up to 320 pixels                            | [Columns](./config-dialog)                      |
+| `@meta.id`                           | field                  | the key of the row, by which [actions](./actions) and deleting find it                                                   | [Actions](./actions)                            |
 
-```atscript
-@ui.table.width "12em"
-@ui.table.order 1
-@ui.table.classes "font-mono"
-sku: string
+A field that is optional (`note?: string`) can also be filtered by "is empty" and "is not empty".
 
-@ui.table.component 'identity'
-@ui.table.selectWith 'firstName'
-@ui.table.selectWith 'lastName'
-username: string
-```
+### `@ui.table.exclude` or a hidden column {#exclude}
 
-Without `@ui.table.width`, a column's default width follows its type (`@expect.maxLength` for text, the longest option label for booleans and enums, an amount of seven digits for a number with a currency) and is never narrower than its header label needs, up to 320px. A column relabelled through `columns` of `<AsTable>` measures the label it is shown with, and a `width` set there is its default.
+`@ui.table.exclude` is for all users and all screens: nobody can bring the column back. To leave out a column only at the start, give the table its [list of columns](./config-dialog), or a [saved view](./presets). Neither of them protects the field: see [Fields Hidden by Role](./hidden-fields).
 
-### Filling a wide table
+## Cells {#cells}
 
-A table wider than its columns shows the spare width as an
-empty column after the last one. Mark one column `@ui.table.fill` to give it
-that width instead:
+| Annotation                          | Above                  | What it does                                                                                                                                                         | More                                                                                            |
+| ----------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `@ui.table.type 'date'`             | field, type            | another one of our cells: `text`, `number`, `boolean`, `date`, `datetime`, `relative`, `array`, `object`, `union`, `enum` or `ref`. It can change the filter as well | [Built-in Cells](./cells), [below](#cell-and-filter)                                            |
+| `@ui.type 'text'`                   | field, type            | the same for tables and forms. In a table, `@ui.table.type` wins                                                                                                     | [Built-in Cells](./cells)                                                                       |
+| `@ui.table.component 'status'`      | field, type, interface | your own component, by its name in the `components` of the table. It wins over both types                                                                            | [Cells of Your Own](./custom-cells)                                                             |
+| `@ui.table.selectWith 'city'`       | field, type, interface | asks for another field of the row whenever this column is visible, for a cell that needs it. Can be repeated                                                         | [Fields a Cell Needs](./extra-fields)                                                           |
+| `@ui.table.classes 'late'`          | field, type, interface | CSS classes for each `<td>` of the column. Can be repeated                                                                                                           | [Styles](/styling/)                                                                             |
+| `@ui.table.styles 'opacity: 0.8'`   | field, type, interface | CSS for each `<td>`. Can be repeated                                                                                                                                 | [Styles](/styling/)                                                                             |
+| `@ui.table.attr 'title', 'In EUR'`  | field, type            | an attribute of each `<td>`, or a prop of your cell component. Can be repeated                                                                                       | [Cells of Your Own](./custom-cells)                                                             |
+| `@ui.valueLabel 'cityName', 'text'` | field                  | shows the code in this column with the text in that field of the row. The arrangement can be left out                                                                | [A text that the row keeps](/forms/reference-texts#a-code-with-a-text-of-the-row-ui-valuelabel) |
 
-```atscript
-@ui.table.fill
-@ui.table.width "28ch"
-description: string
-```
+Classes and styles of a type and of its field add up. Attributes do not: a field with one of its own does not get those of its type.
 
-- The fill column's own width (`@ui.table.width`, or the default) is its
-  minimum. Every other column keeps its width.
-- The table is never narrower than the sum of its column widths: in a narrow
-  container (a side sheet, a phone) it scrolls sideways instead of squeezing
-  the columns.
-- Resizing another column moves it by exactly the drag. Dragging the fill
-  column wider raises its minimum; dragging it narrower changes nothing while
-  it has spare width, and below its minimum it lowers the minimum. _Reset
-  width_ returns it to the default.
-- Every column's width must be a CSS length (`240px`, `12em`, `28ch`), not a
-  keyword such as `auto` or `fit-content` or a bare `0` — with one of those
-  the table is not kept at least as wide as its columns.
-- When several visible columns carry it, the first one in display order
-  fills; hide or move it and the next takes over. With none visible, the
-  filler column is back.
-- It stays with the interface that declares it: a field referring to the prop
-  from another interface (`description: Ticket.description`) does not fill
-  that interface's table.
+### What the cell changes in the filter {#cell-and-filter}
 
-`<AsTable>` and `<AsWindowTable>` both honour it, with or without a header.
+Usually the filter goes by how the value is stored. `@ui.table.type` changes it in these cases:
 
-## `@ui.table.fn.*` — dynamic column annotations
+| Stored as          | With `@ui.table.type` | The filter                             |
+| ------------------ | --------------------- | -------------------------------------- |
+| `number.timestamp` | `'date'`              | takes days, without a time             |
+| `number.timestamp` | `'number'`            | takes the raw number, in milliseconds  |
+| `number`           | `'date'`              | takes days. The number is milliseconds |
+| `string`           | `'number'`, `'date'`  | takes numbers or days                  |
 
-These require `@atscript/ui-fns` (installed alongside `@atscript/ui`).
-The argument is a JavaScript function, called for every rendered cell as
-`(row, ctx, t)`: `row` is the row's data, `ctx` the table state
-(`searchTerm`, `filters`, `sorters`, `rowIndex`), `t(text, params?)` a text in
-the app's language (see [Texts in the user's language](/forms/dynamic-fields#texts-in-the-users-language)).
-Use sparingly — this opts into `new Function()`.
+## Functions {#ui-table-fn-—-dynamic-column-annotations}
 
-| Annotation                       | Arg(s)            | Controls                                                                        |
-| -------------------------------- | ----------------- | ------------------------------------------------------------------------------- |
-| `@ui.table.fn.attr "name", "fn"` | name, JS function | Per-row attribute/prop on the `<td>`. Repeatable; each evaluated for every row. |
-| `@ui.table.fn.classes "fn"`      | JS function       | Per-row class list on the `<td>`.                                               |
-| `@ui.table.fn.styles "fn"`       | JS function       | Per-row inline style on the `<td>`.                                             |
+A function is written as a text and is called for each cell as `(row, ctx, t)`: the row, what the table knows (`searchTerm`, `filters`, `sorters`, `rowIndex`), and [a text in the language of the user](/forms/dynamic-fields#texts-in-the-users-language).
 
-```atscript
-@ui.table.fn.classes "(row) => row.inStock ? 'text-success' : 'text-error'"
-@ui.table.fn.attr 'title', "(row, ctx, t) => row.inStock ? t('In stock') : t('Sold out')"
-inStock: boolean
-```
-
-A column with a `@ui.table.attr` or `@ui.table.fn.attr` of its own does not get those of its
-type: repeat the ones it needs. Only `@ui.table.classes` and `@ui.table.styles` add up.
-
-::: warning Dynamic expressions
-`@ui.table.fn.*` expressions are JS evaluated at runtime — keep them
-short, side-effect free, and never let untrusted content flow into the
-`.as` source.
+::: warning The browser turns these texts into code
+Load types only from servers you trust, and never put a text there that a user has written. A strict Content-Security-Policy blocks them. See [Security](/forms/dynamic-fields#security).
 :::
 
-## `@ui.dict.*` — value-help (FK target) annotations
+| Annotation                                                         | Above       | Returns                                                             | In place of                       |
+| ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------- | --------------------------------- |
+| `@ui.table.fn.classes '(row) => ({ late: row.total > 500 })'`      | field, type | a text, or an object with `true` for each class that is on          | `@ui.table.classes`               |
+| `@ui.table.fn.styles '(row) => ({ opacity: row.note ? 1 : 0.6 })'` | field, type | a text, or an object                                                | `@ui.table.styles`                |
+| `@ui.table.fn.attr 'title', '(row) => row.note'`                   | field, type | the value of one attribute, whose name comes first. Can be repeated | the `@ui.table.attr` of this name |
 
-When a table column is a foreign-key reference (`@db.rel.FK`) or a
-`@ui.valueHelp` binding, and the referenced interface declares its label
-with `@ui.dict.label`, the table shows the ID together with that label
-(`Laptops (2)`) — read from the referenced table by key.
-The referenced interface declares which fields play which role with the
-`@ui.dict.*` family:
+They need the package `@atscript/ui-fns` and a call of `installDynamicResolver()` in the browser: [Install the resolver](/forms/dynamic-fields#install-the-resolver). Without it they do nothing, without a message. A row has the fields of the visible columns only: name the ones that a function needs in `@ui.table.selectWith`.
 
-| Annotation            | Node                | Purpose                                                                                                           |
-| --------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `@ui.dict.label`      | `prop`              | The label of every code bound to the dictionary, and the pickers' row text. Optional arrangement.                 |
-| `@ui.dict.descr`      | `prop`              | Secondary description in the value-help picker.                                                                   |
-| `@ui.dict.attr`       | `prop`              | Additional attribute column in table-mode value-help. Repeatable.                                                 |
-| `@ui.dict.filterable` | `prop`              | Filterable in the picker UI (surfaced via `meta.fields[name].filterable`).                                        |
-| `@ui.dict.sortable`   | `prop`              | Sortable in the picker UI.                                                                                        |
-| `@ui.dict.searchable` | `prop`, `interface` | Participates in `$search` inside the value-help picker. On an interface, marks every `string` prop as searchable. |
+## Values and filters {#ui-valuehelp-ui-valuehelp-distinct-ui-literallabel}
 
-```atscript
-@db.table 'categories'
-export interface Category {
-    @meta.id
-    @db.default.increment
-    id: number
+| Annotation                                    | Above       | What it does                                                                                         | More                                                                                               |
+| --------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `@ui.literalLabel 'open', 'Open'`             | field, type | the label of one value, in cells, filters and the export. Can be repeated. For a `boolean` too       | [Labels for Values](./value-labels)                                                                |
+| `@ui.valueHelp.distinct`                      | field, type | the filter offers the values that the column has                                                     | [Values that the column has](./filter-pickers#distinct-values)                                     |
+| `@db.rel.FK`                                  | field       | the filter offers the rows of the other table, and the cell shows their label                        | [Rows of another table](./filter-pickers#dictionary-bindings)                                      |
+| `@ui.valueHelp City, 'code', 'active = true'` | field, type | the same without a foreign key. A condition that names a field of the form does not count in a table | [Rows of another table](./filter-pickers#dictionary-bindings)                                      |
+| `@ui.valueHelp.column 'name'`                 | field       | a column of the list to pick from. Can be repeated                                                   | [The columns](/forms/reference-lists#dialog-columns-ui-valuehelp-column)                           |
+| `@ui.valueHelp.label 'name', 'text'`          | field       | another field as the text of the code, and the arrangement                                           | [Another text for one field](/forms/reference-texts#another-field-as-the-label-ui-valuehelp-label) |
 
-    @ui.dict.label
-    name: string
+`@ui.valueHelp.fill` is for forms, a table does not read it. The arrangement can be left out: `'textKey'` is "Berlin (BER)", `'keyText'` is "BER (Berlin)", and `'text'` is "Berlin".
 
-    @ui.dict.descr
-    description?: string
-}
-```
+### In the table to pick from {#ui-dict-—-value-help-fk-target-annotations}
 
-When the parent table references `Category`, its `categoryId` column
-renders the category's `name` with the ID (`Laptops (2)`; `@ui.dict.label
-'text'` shows the name alone), its filter chips show it too while the filter
-stays on the ID, and the filter dialog's value-help typeahead searches
-against `name` / `description`. Loading, fallbacks and the binding's own
-`@ui.valueHelp.label`:
-[A code with its text](/forms/references#a-code-with-its-text-ui-dict-label).
+| Annotation                       | Above            | What it does                                                                | More                                                                                      |
+| -------------------------------- | ---------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `@ui.dict.label 'textKey'`       | field            | the text of a row. In the table itself, dialogs of actions name a row by it | [The label of the other table](/forms/reference-texts#a-code-with-its-text-ui-dict-label) |
+| `@ui.dict.descr`                 | field            | a second, smaller text in the list                                          | [What else the list shows](/forms/reference-texts#controlling-display-with-ui-dict)       |
+| `@ui.dict.attr`                  | field            | one more column in the dialog                                               | [What else the list shows](/forms/reference-texts#controlling-display-with-ui-dict)       |
+| `@ui.dict.filterable`            | field            | the user can filter the list by it                                          | [Dictionaries](https://db.atscript.dev/http/dictionaries#hints)                           |
+| `@ui.dict.sortable`              | field            | the user can sort the list by it                                            | [Dictionaries](https://db.atscript.dev/http/dictionaries#hints)                           |
+| `@ui.dict.searchable`            | field, interface | the search looks into it. Above the interface: into all texts               | [Dictionaries](https://db.atscript.dev/http/dictionaries#hints)                           |
+| `@db.http.path '/api/customers'` | interface        | where the browser reads this table                                          | [Rows of another table](./filter-pickers#dictionary-bindings)                             |
 
-::: tip Read server-side
-`@ui.dict.filterable` / `@ui.dict.sortable` / `@ui.dict.searchable` are
-parsed by moost-db's `AsValueHelpController` and emitted into the
-`/meta` response. No additional client wiring is needed.
-:::
+## In the menu of your app {#ui-nav-—-model-level-navigation}
 
-## `@ui.valueHelp`, `@ui.valueHelp.distinct`, `@ui.literalLabel`
+`@ui.nav.group 'Sales'`, `@ui.nav.order 1` and `@ui.nav.hidden` stand above the interface of a table. They place it in a menu made from your types: [Routes and Menu from Your Models](./model-routes). The table itself does not read them.
 
-Declared by the `@atscript/ui` plugin, so the compiler and the
-editor check them. All three apply to `prop` and `type`.
+## Annotations of the database {#db-—-read-indirectly-and-a-couple-directly}
 
-- `@ui.valueHelp` — binds the field to a dictionary
-  without a foreign key: [References](/forms/references#binding-without-a-foreign-key-ui-valuehelp).
-  Host references in its filter (`country = Customer.country`) apply in forms
-  only.
-- `@ui.valueHelp.column` (`prop` only) — the columns of the binding's filter
-  dialog and its inline filter dropdown, in order:
-  [Dialog columns](/forms/references#dialog-columns-ui-valuehelp-column).
-  `@ui.valueHelp.fill` applies in forms only.
-- `@ui.valueHelp.label 'field', 'arrangement'?` (`prop` only) —
-  the binding's label instead of the dictionary's `@ui.dict.label`:
-  [Another field as the label](/forms/references#another-field-as-the-label-ui-valuehelp-label).
-- `@ui.valueHelp.distinct` — offers the column's own stored values in the table
-  filters: [Distinct values](/tables/filtering#distinct-values).
-- `@ui.literalLabel` — labels one literal of a union, or one value of a
-  boolean: [Union labels](/tables/filtering#union-labels),
-  [Boolean labels](/tables/filtering#boolean-labels).
-- `@ui.valueLabel 'field', 'arrangement'?` (`prop` only) — the
-  column's value is a code shown with the text of a sibling field
-  (`Berlin (BER)`; `'keyText'` `BER (Berlin)`, `'text'` `Berlin`) in cells and
-  export, where it wins over a dictionary label. The text field is fetched with
-  the column (it joins `selectWith`), so it may be `@ui.table.exclude`. Sorting
-  and filtering stay on the code; filter chips (no row) show the dictionary's
-  label, if any. Not next to `@ui.literalLabel`:
-  [A code with its text](/forms/references#a-code-with-a-text-of-the-row-ui-valuelabel).
+The server reads these and says in `/meta` what follows from them. They belong to [Atscript DB](https://db.atscript.dev):
 
-## `@ui.type` — shared renderer override
+| Annotation                                                        | Above     | What the table does with it                                                                                             | More                                                                            |
+| ----------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `@db.amount.currency 'EUR'`, `@db.amount.currency.ref 'currency'` | field     | shows an amount of this currency, or of the one in another field. That field is asked for with the column               | [Built-in Cells](./cells)                                                       |
+| `@db.unit 'kg'`, `@db.unit.ref 'unit'`                            | field     | shows the unit                                                                                                          | [Built-in Cells](./cells)                                                       |
+| `@db.column.precision 10, 2`                                      | field     | the second number is the number of digits after the point                                                               | [Built-in Cells](./cells)                                                       |
+| `@db.index.fulltext 'orders_search'`                              | field     | the search box looks into this column                                                                                   | [Search](./search)                                                              |
+| `@db.table.filterable 'manual'`                                   | interface | only the columns with `@db.column.filterable` can be filtered. Without it all can                                       | [Limit Filters and Sorting](https://db.atscript.dev/http/query-gate)            |
+| `@db.table.sortable 'manual'`                                     | interface | only the columns with `@db.column.sortable` can be sorted                                                               | [Limit Filters and Sorting](https://db.atscript.dev/http/query-gate)            |
+| `@db.column.dimension`                                            | field     | on a table that has it, only these columns can offer their own values as a filter                                       | [Values that the column has](./filter-pickers#distinct-values)                  |
+| `@db.json`                                                        | field     | an object is one column, not one for each of its fields. On SQL databases it can only be filtered by empty or not empty | [Storage](https://db.atscript.dev/api/storage)                                  |
+| `@db.writeOnly`                                                   | field     | no column: the server never sends it                                                                                    | [Write-only Fields](https://db.atscript.dev/http/write-only)                    |
+| `@db.column.version`                                              | field     | no column. The number stays in the row, for a form that saves it                                                        | [Edit Forms](./edit-form-occ)                                                   |
+| `@db.compute.host`                                                | field     | a column that can be neither filtered nor sorted                                                                        | [Columns the Server Does Not Know](./display-columns)                           |
+| `@db.rel.filterable`                                              | field     | a [condition in a link](./custom-conditions) may ask for related rows                                                   | [Related Rows](https://db.atscript.dev/http/query-syntax#relational-predicates) |
 
-`@ui.type "name"` flips the renderer type wherever the surface-specific
-override (`@ui.form.type` / `@ui.table.type`) is missing. The value
-must be one of the **built-in** type ids the form/cell type maps know
-how to dispatch — `@ui.type` and `@ui.{form,table}.type` are reserved
-for built-in renderers.
+An index (`@db.index.plain`) changes nothing on the page. It makes filters and sorting fast in a large table.
 
-```atscript
-@ui.type 'textarea'
-notes: string                  // form renders textarea; table cell stays text
-```
+## A field that refers to another one {#by-reference}
 
-For **custom** renderers shared between forms and tables (currency,
-status badge, rating, …), use `@ui.form.component` on the form side
-and `@ui.table.component` on the table side. Both annotations look up
-in the `components` map of the form or the table.
+`email: Customer.email` takes over most annotations of `Customer.email`, and those that you write at the field win. These are **not** taken over, so repeat the ones that you need:
 
-## `@ui.nav.*` — model-level navigation
-
-These sit on the **interface** (not on a prop) and describe how the
-declaring model appears in navigation generated from model metadata by
-[`buildModelRoutes`](/tables/model-routes). They don't change how the
-table itself renders.
-
-| Annotation             | Arg(s) | Where               | Controls                                                                                                                           |
-| ---------------------- | ------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `@ui.nav.group 'name'` | string | `interface`, `type` | Nav section the model belongs to (`route.group`). Models sharing a value render under one section; grouping is the consumer's job. |
-| `@ui.nav.order N`      | number | `interface`, `type` | Position in generated nav (`route.order`) — lower first; models without an order sort last in input order.                         |
-| `@ui.nav.hidden`       | —      | `interface`, `type` | Opts the model out of generated nav (API-only models). The route is still returned with `hidden: true`; consumers filter.          |
-
-```atscript
-@db.table 'orders'
-@ui.nav.group 'Sales'
-@ui.nav.order 1
-export interface OrdersTable {
-    // ...
-}
-```
-
-See [Model Routes & Nav](/tables/model-routes) for the full
-manifest → routes → router pipeline and the path/label derivation
-contract.
-
-## `@meta.*` and `@expect.*` — read by the table
-
-These come from atscript core; the table reads a small subset.
-
-| Annotation                        | Effect on the table                                                                                                       |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `@meta.id`                        | Marks the primary key. Surfaces in `tableDef.primaryKeys`; drives action POSTs, `__remove` and row addressing.            |
-| `@meta.label "..."`               | Column header text. Falls back to a humanised path when absent.                                                           |
-| `@meta.description "..."`         | Tooltip text on the header cell.                                                                                          |
-| `@expect.maxLength N`             | Used to derive the default column width when `@ui.table.width` is absent. The longer the max, the wider the column.       |
-| `optional` (atscript syntax `?:`) | Sets `ColumnDef.nullable = true`. The filter dialog's operator picker shows `null` / `notNull` only for nullable columns. |
-
-```atscript
-@meta.id
-@db.default.increment
-id: number
-
-@meta.label 'Product Name'
-@expect.maxLength 80
-name: string
-
-description?: string
-```
-
-See the [Annotations Reference](https://atscript.dev/packages/typescript/annotations-reference)
-of Atscript for the full `@meta.*` / `@expect.*` reference.
-
-## `@db.*` — read indirectly (and a couple directly)
-
-Most `@db.*` annotations belong to the [atscript-db skill](https://db.atscript.dev),
-but several flow back into the table either through the `/meta`
-response or by direct introspection of the column's atscript type.
-
-| Annotation                                                     | Read by                       | What it does for the table                                                                                                                                            |
-| -------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@db.table 'name'`                                             | server (`/meta`)              | Makes the interface a DB table; required for moost-db to serve it.                                                                                                    |
-| `@db.http.path '/...'`                                         | server                        | Mounts the moost-db controllers under a custom HTTP path — `<AsTableRoot url="..."`> points here.                                                                     |
-| `@db.index.fulltext 'name'`                                    | server (`/meta`)              | Adds a full-text search index. `tableDef.searchable` becomes `true`; the search box drives `controls.$search`.                                                        |
-| `@db.index.plain 'name'`                                       | server                        | Makes sorting and filtering by the column fast in a large table. Neither needs it; every plain column has both. `@db.index.unique` also refuses a second equal value. |
-| `@db.table.sortable 'manual'`, `@db.table.filterable 'manual'` | server (`/meta`)              | Only the columns with `@db.column.sortable` / `@db.column.filterable` can be sorted / filtered. Without `'manual'` every plain column can.                            |
-| `@db.rel.FK`                                                   | client (`extractValueHelp`)   | Marks a column as a foreign key. Cell type becomes `ref`; the filter dialog opens a value-help picker against the referenced table.                                   |
-| `@db.json`                                                     | server                        | Stores the field as opaque JSON. Sub-paths are NOT auto-flattened into columns — the cell shows the JSON via `AsCellJson`.                                            |
-| `@db.amount.currency 'EUR'`                                    | client (`extractMeasurement`) | Literal currency code; `AsCellNumber` formats with `Intl.NumberFormat` for that currency.                                                                             |
-| `@db.amount.currency.ref 'fld'`                                | client                        | Sibling-field reference — currency comes from another column on the same row.                                                                                         |
-| `@db.unit 'kg'`                                                | client                        | Literal unit-of-measure suffix on numeric cells.                                                                                                                      |
-| `@db.unit.ref 'fld'`                                           | client                        | Sibling-field unit reference.                                                                                                                                         |
-| `@db.column.precision p, s`                                    | client                        | Decimal precision/scale — `AsCellNumber` honours the second arg as fraction-digit count.                                                                              |
-
-::: info Where to learn more
-
-- The DB / table / column / index / relation annotations:
-  [db.atscript.dev/api/tables](https://db.atscript.dev/api/tables) and
-  [db.atscript.dev/relations](https://db.atscript.dev/relations).
-- The `/meta` HTTP response shape:
-  [db.atscript.dev/http/crud](https://db.atscript.dev/http/crud).
-:::
-
-## Putting it together
-
-A realistic column annotated for the table:
-
-```atscript
-@db.table 'invoices'
-export interface InvoicesTable {
-    @meta.id
-    @db.default.increment
-    id: number
-
-    @meta.label 'Invoice #'
-    @ui.table.order 1
-    @ui.table.width "8em"
-    @db.index.unique 'invoice_no_idx'
-    number: string
-
-    @meta.label 'Customer'
-    @ui.table.order 2
-    @db.rel.FK
-    customerId: Customer.id
-
-    @meta.label 'Status'
-    @ui.table.order 3
-    @ui.table.fn.classes "(row) => row.status === 'paid' ? 'text-success' : ''"
-    status: 'draft' | 'sent' | 'paid' | 'overdue'
-
-    @meta.label 'Amount'
-    @ui.table.order 4
-    @db.column.precision 12, 2
-    @db.amount.currency.ref 'currency'
-    amount: decimal
-
-    currency: 'USD' | 'EUR' | 'GBP'
-
-    @meta.label 'Issued'
-    @ui.table.type 'date'
-    @db.default.now
-    issuedAt: number
-}
-```
-
-That single declaration drives:
-
-- Column order (`@ui.table.order`), labels (`@meta.label`).
-- A fixed-width `Invoice #` column (`@ui.table.width`).
-- A FK lookup against `Customer` rendering the customer's
-  `@ui.dict.label` (`@db.rel.FK`).
-- A coloured status badge per row (`@ui.table.fn.classes`).
-- A currency-formatted amount that reads the currency from a sibling
-  cell (`@db.amount.currency.ref` + `@db.column.precision`).
-- A date renderer for `issuedAt` (`@ui.table.type 'date'`).
-
-## Next steps
-
-- [Query Function](/tables/query-function) — how `/meta` and CRUD wire
-  up, and how to bring your own data fetcher.
-- [Filtering](/tables/filtering) — the filter model that consumes
-  `filterable` / `nullable` / `options` / `valueHelpInfo`.
-- [Cells](/tables/cells) — the default cell components and how to plug
-  in your own.
+- `@ui.table.order`, `@ui.table.fill`, `@ui.table.exclude`, `@ui.table.selectWith`
+- `@ui.valueLabel`, all `@ui.dict.*`
+- all `@db.*` except `@db.amount.currency` and `@db.unit`

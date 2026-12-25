@@ -1,0 +1,199 @@
+---
+description: Load the rows of a table again after a save, with a button or on a timer, what makes a table ask by itself, and what the user sees when a request fails.
+---
+
+# Refresh and Failures
+
+A table asks for the rows by itself whenever the user or your code changes a filter, the sorting or the page. You only have to ask when the data on the **server** have changed: after a save in a form, or with time.
+
+## Load again {#manual-refresh}
+
+`query()` asks for the rows again, with the filters, the page and the sorting as they are. A [window table](./window-table) goes to the top:
+
+::: vue
+
+```vue
+<!-- src/RefreshButton.vue -->
+<script setup lang="ts">
+import { useTableContext } from "@atscript/vue-table";
+
+const { state } = useTableContext();
+</script>
+
+<template>
+  <button type="button" :disabled="state.querying.value" @click="state.query()">Refresh</button>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/refresh-button.tsx
+import { useTableContext, useTableState } from "@atscript/react-table";
+
+export function RefreshButton() {
+  const table = useTableContext();
+  const querying = useTableState((state) => state.querying);
+  return (
+    <button type="button" disabled={querying} onClick={() => table.query()}>
+      Refresh
+    </button>
+  );
+}
+```
+
+:::
+
+It works inside `<AsTableRoot>`. A page that saves an order in a form next to the table calls it [from outside](./state#from-outside). After an [action](./actions) or a deleted row the table does it by itself.
+
+## Refresh on a timer {#silent-live-refresh}
+
+With `{ silent: true }` the user sees no sign of loading, only the new values:
+
+::: vue
+
+```vue
+<!-- src/LiveRefresh.vue -->
+<script setup lang="ts">
+import { onBeforeUnmount } from "vue";
+import { useTableContext } from "@atscript/vue-table";
+
+const { state } = useTableContext();
+const timer = setInterval(() => {
+  if (!document.hidden) state.query({ silent: true });
+}, 15_000);
+onBeforeUnmount(() => clearInterval(timer));
+</script>
+
+<template>
+  <span>Updated every 15 seconds</span>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/live-refresh.tsx
+import { useEffect } from "react";
+import { useTableContext } from "@atscript/react-table";
+
+export function LiveRefresh() {
+  const table = useTableContext();
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden) table.query({ silent: true });
+    }, 15_000);
+    return () => clearInterval(timer);
+  }, [table]);
+  return <span>Updated every 15 seconds</span>;
+}
+```
+
+:::
+
+- The page and the place in the table stay. So does the [selection](./selection), but only if you gave the table a `rowValueFn` that returns the key of a row. Without it, each new answer clears the selection.
+- **If it fails, nothing happens:** the old rows stay, and no error is reported. To tell the user that the numbers are old, wait for `queryImmediate({ silent: true })` and compare, or watch the network yourself.
+- It disturbs nobody who is typing: an open filter dialog keeps its input, and a filter that waits to be sent is sent with this request.
+
+`queryImmediate()` does the same as `query()`, and returns a promise that is done when the rows are there. It does not fail: look at `queryError` afterwards.
+
+## What asks for the rows {#state-changes-that-invalidate}
+
+| A change of                                    | Asks                             | And the page                            |
+| ---------------------------------------------- | -------------------------------- | --------------------------------------- |
+| `filters`, `residualFilters`, `searchTerm`     | after 500 ms without another     | goes to 1                               |
+| `sorters`, or a column that is shown or hidden | at once                          | stays                                   |
+| `pagination`                                   | at once                          | as you say. Another page size goes to 1 |
+| [`forceFilters`](./forced-scope)               | at once                          | goes to 1                               |
+| `forceSorters`, `alwaysSelected`               | at once                          | stays                                   |
+| the time zone or the first day of the week     | at once, if a date filter is set | stays                                   |
+| an action that has run, a deleted row          | at once                          | stays                                   |
+
+- Changes made together are one request. The order of columns, their width and the selection ask for nothing.
+- Only the last request counts. An older one that answers later is dropped.
+- **The old rows stay** until the new ones are there. `querying` is `true` meanwhile, and `mustRefresh` from the change on: use it to pale the rows, for example.
+
+## When a request fails {#when-a-request-fails}
+
+`<AsTable>` and `<AsWindowTable>` show the message of the error in place of the rows, with a button to try again. With this listener you hear of it as well, for a toast or a log:
+
+::: vue
+
+```vue
+<!-- src/OrdersPage.vue -->
+<script setup lang="ts">
+import { ref } from "vue";
+import { AsTable, AsTableRoot } from "@atscript/vue-table";
+
+const message = ref("");
+
+function failed(error: Error, kind: string) {
+  message.value = kind === "dialog" ? "Please load the page again." : error.message;
+}
+</script>
+
+<template>
+  <p v-if="message" role="alert">{{ message }}</p>
+  <AsTableRoot url="/api/orders" @error="failed">
+    <AsTable />
+  </AsTableRoot>
+</template>
+```
+
+:::
+
+::: react
+
+```tsx
+// src/orders-page.tsx
+import { useState } from "react";
+import { AsTable, AsTableRoot } from "@atscript/react-table";
+
+export function OrdersPage() {
+  const [message, setMessage] = useState("");
+  return (
+    <>
+      {message && <p role="alert">{message}</p>}
+      <AsTableRoot
+        url="/api/orders"
+        onError={(error, kind) =>
+          setMessage(kind === "dialog" ? "Please load the page again." : error.message)
+        }
+      >
+        <AsTable />
+      </AsTableRoot>
+    </>
+  );
+}
+```
+
+:::
+
+It is called once for each failure. `kind` says what failed:
+
+| `kind`                       | What failed                                                      |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `"initial"`                  | the first request for rows                                       |
+| `"query"`                    | a later one                                                      |
+| `"queryNext"`, `"loadRange"` | a block of a [window table](./window-table). The other rows stay |
+| `"dialog"`                   | the code of a dialog did not load, see below                     |
+
+- **The columns did not load:** `/meta` failed. There is no `kind` for it, and the listener is not called. `<AsTable>` shows the message, and the state has it as `metadataError`. Only a new table asks again: change the `key` of `<AsTableRoot>`.
+- **To show the errors yourself**, replace [what stands in place of the rows](./customization#around-the-rows). The state has the error as `queryError`.
+- An error of the server is a [`ClientError`](https://db.atscript.dev/http/client) with its `status` and `code`.
+
+### A dialog that does not open {#dialog-code}
+
+The larger dialogs are loaded when they are first opened. That fails without a network, and after you have put a new version of your app online that no longer has the old files. The dialog then stays closed. Opening it again tries again, but browsers remember a file that failed: with Vite, only loading the page anew helps.
+
+Without a listener, such an error goes to the console (in Vue, first to `app.config.errorHandler` if your app has one).
+
+## Next steps
+
+- [The State of a Table](./state): all parts named here
+- [Search](./search#search-on-enter): search at once with Enter
+- [Edit Forms and Concurrent Changes](./edit-form-occ)
