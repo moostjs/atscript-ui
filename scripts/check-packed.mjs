@@ -24,10 +24,7 @@ import { parseArgs, promisify } from "node:util";
 import { chromium } from "@playwright/test";
 
 /** Failures to accept, until what they name is changed. */
-const KNOWN = [
-  // `vunor` is ESM only.
-  "@atscript/ui-styles: Package subpath './theme' is not defined by \"exports\"",
-];
+const KNOWN = [];
 
 const run = promisify(execFile);
 const root = fileURLToPath(new URL("..", import.meta.url));
