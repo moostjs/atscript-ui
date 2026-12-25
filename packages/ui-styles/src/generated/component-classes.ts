@@ -233,10 +233,6 @@ export const componentClasses: Record<string, readonly string[]> = {
     "as-action-center",
     "as-action-left",
     "as-action-right",
-    "as-cell-json-popup",
-    "as-cell-json-pre",
-    "as-cell-json-trigger",
-    "as-cell-json-trigger-glyph",
     "as-narrow:col-span-1",
     "as-narrow:col-span-10",
     "as-narrow:col-span-11",
@@ -2160,6 +2156,7 @@ export const componentCompanions: Readonly<
     "as-union",
   ],
   "as-array": ["as-collapsible", "as-field"],
+  "as-cell-json": ["as-cell-union"],
   "as-checkbox": ["as-field-shell"],
   "as-consent-array": [
     "as-action",
