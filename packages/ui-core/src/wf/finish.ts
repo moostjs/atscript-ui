@@ -5,7 +5,7 @@ import { computed, ref, watch, type ComputedRef, type Ref, type Unit } from "../
 
 export interface WfFinishOptions {
   payload: () => WfFinished | null;
-  /** The answer itself, which a run that waits for a sent link has without a payload. */
+  /** The answer itself: a run that waits elsewhere has one, and no payload. */
   response?: () => unknown;
   t: UiT;
   /**
@@ -28,7 +28,7 @@ export interface WfFinishOptions {
  */
 export interface WfFinish extends Unit {
   next: ComputedRef<WfNext | null>;
-  /** The payload's; of a run that waits, its answer's `message`, or that something was sent. */
+  /** The payload's; of a run that waits, its answer's `message`, else a text of the form. */
   message: ComputedRef<WfMessage | null>;
   totalSeconds: Ref<number>;
   secondsRemaining: Ref<number>;
@@ -251,7 +251,8 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
 
 /** What the screen of a run that waits elsewhere says. */
 function pauseMessage(response: unknown, t: UiT): WfMessage | undefined {
-  const { message, sent } = (response ?? {}) as { message?: string | WfMessage; sent?: unknown };
+  if (!response) return undefined;
+  const { message, sent } = response as { message?: string | WfMessage; sent?: unknown };
   if (message) return typeof message === "string" ? { level: "info", text: message } : message;
-  return sent === true ? { level: "info", text: t("UI_WF_SENT") } : undefined;
+  return { level: "info", text: t(sent === true ? "UI_WF_SENT" : "UI_WF_WAITING") };
 }

@@ -18,8 +18,9 @@ export interface UseWfFinishOptions {
   /** `finishedPayload` of `useWfFormState`. */
   payload: WfFinished | null;
   /**
-   * `response` of `useWfFormState`. A run that waits for a sent link has no payload: `message` is
-   * then the one of the answer, or that a message was sent (`UI_WF_SENT`).
+   * `response` of `useWfFormState`. A run that waits elsewhere has no payload: `message` is then
+   * the one of the answer, else that a message was sent (`UI_WF_SENT`) or that it continues later
+   * (`UI_WF_WAITING`).
    */
   response?: unknown;
   /**

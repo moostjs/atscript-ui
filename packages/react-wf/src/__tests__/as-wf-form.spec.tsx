@@ -111,7 +111,7 @@ describe("the focus in <AsWfForm>", () => {
 });
 
 describe("<AsWfForm>", () => {
-  it("a run that waits elsewhere ends the form; the screen says that a message was sent, or the outlet's own text", async () => {
+  it("a run that waits elsewhere ends the form; the screen says how it goes on, or the outlet's own text", async () => {
     const shown = async (body: Record<string, unknown>) => {
       const onFinished = vi.fn();
       const onError = vi.fn();
@@ -129,7 +129,11 @@ describe("<AsWfForm>", () => {
     expect(await shown({ sent: true, message: "Look into your inbox" })).toBe(
       "Look into your inbox",
     );
-    expect(await shown({ waiting: true })).toBe("");
+    expect(await shown({ waiting: true })).toBe(AS_UI_MESSAGES.UI_WF_WAITING);
+    expect(await shown({ outlet: "awaiting-payment" })).toBe(AS_UI_MESSAGES.UI_WF_WAITING);
+    expect(await shown({ outlet: "awaiting-payment", message: "Pay the invoice" })).toBe(
+      "Pay the invoice",
+    );
   });
 
   it("tells of what happens, and takes a form made around it", async () => {

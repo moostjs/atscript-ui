@@ -7,9 +7,9 @@ import { useAsTexts } from "@atscript/vue-form/locale";
 const props = defineProps<{
   payload: WfFinished | null;
   /**
-   * The answer itself (`response` of `useWfForm`). A run that waits for a sent
-   * link has no payload: the screen then shows the answer's `message`, or that
-   * a message was sent (`UI_WF_SENT`).
+   * The answer itself (`response` of `useWfForm`). A run that waits elsewhere
+   * has no payload: the screen then shows the answer's `message`, else that a
+   * message was sent (`UI_WF_SENT`) or that it continues later (`UI_WF_WAITING`).
    */
   response?: unknown;
   /**
