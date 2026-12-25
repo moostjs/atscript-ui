@@ -153,7 +153,12 @@ export type QueryFn = (
   query: Uniquery,
   page: number,
   size: number,
+  /** There when the request can be cancelled, as that of an export with a `signal`. */
+  options?: { signal: AbortSignal },
 ) => Promise<PageResult<Record<string, unknown>>>;
+
+/** The last argument of a {@link QueryFn}, which is not passed when there is none. */
+type RequestOptions = [options?: { signal: AbortSignal }];
 
 /** Per-call overrides for `state.buildQuery()`. */
 export interface BuildQueryOptions {
@@ -969,23 +974,36 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     });
   }
 
-  function dispatchPages(query: Uniquery, page: number, size: number): Promise<LoadedPage> {
-    if (queryOpts?.fn) return queryOpts.fn(query, page, size);
+  function dispatchPages(
+    query: Uniquery,
+    page: number,
+    size: number,
+    ...options: RequestOptions
+  ): Promise<LoadedPage> {
+    if (queryOpts?.fn) return queryOpts.fn(query, page, size, ...options);
     const crud = tableDef.value?.crud;
-    if (crud && "query" in crud && !("pages" in crud)) return queryPage(query, page, size);
-    return client().pages(query as Parameters<ClientLike["pages"]>[0], page, size);
+    if (crud && "query" in crud && !("pages" in crud)) {
+      return queryPage(query, page, size, ...options);
+    }
+    return client().pages(query as Parameters<ClientLike["pages"]>[0], page, size, ...options);
   }
 
   /**
    * A page of a source that lists rows but reports no total (`/meta` `crud` without
    * `pages`): one row more is asked for, to know whether another page follows.
    */
-  async function queryPage(query: Uniquery, page: number, size: number): Promise<LoadedPage> {
+  async function queryPage(
+    query: Uniquery,
+    page: number,
+    size: number,
+    ...options: RequestOptions
+  ): Promise<LoadedPage> {
     const skip = (page - 1) * size;
-    const rows = (await client().query({
+    const part = {
       ...query,
       controls: { ...query.controls, $skip: skip, $limit: size + 1 },
-    } as Parameters<ClientLike["query"]>[0])) as Row[];
+    } as Parameters<ClientLike["query"]>[0];
+    const rows = (await client().query(part, ...options)) as Row[];
     const more = rows.length > size;
     const count = skip + rows.length;
     const data = more ? rows.slice(0, size) : rows;

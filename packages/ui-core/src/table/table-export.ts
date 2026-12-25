@@ -32,7 +32,10 @@ export interface ExportRowsOptions {
   format?: "csv" | "rows";
   /** Rows per request while paging. Default 500. */
   pageSize?: number;
-  /** Stop the run between pages; the promise rejects with an `AbortError`. */
+  /**
+   * Cancels the run at once, with the request on its way (a `queryFn` of the app gets the signal,
+   * too); the promise rejects with an `AbortError`.
+   */
   signal?: AbortSignal;
   /** Called after each settled page. `total` is the first page's `count`, when the endpoint reports one. */
   onProgress?: (done: number, total?: number) => void;
@@ -167,8 +170,9 @@ export function createTableExport(state: ReactiveTableState): UseTableExportRetu
         maxRows: opts.maxRows,
         signal: opts.signal,
         // a page's codes read their dictionary texts first (one batched read per dictionary)
-        fetchPage: async (q, page, size) => {
-          const result = await state.fetchPage(q, page, size);
+        fetchPage: async (q, page, size, ...options) => {
+          const result = await state.fetchPage(q, page, size, ...options);
+          opts.signal?.throwIfAborted();
           await state.loadValueTexts(columns, result.data ?? []);
           // a lower bound is no total: the export goes on until a short page
           return result.more ? { data: result.data } : result;

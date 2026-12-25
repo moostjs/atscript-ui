@@ -1,6 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 import type { Uniquery } from "@uniqu/core";
-import { collectExportRows, withStableOrder, ExportAbortError } from "./export-paging";
+import {
+  collectExportRows,
+  withStableOrder,
+  ExportAbortError,
+  type ExportPageFetcher,
+} from "./export-paging";
 
 function pageOf(start: number, size: number, total: number) {
   const data = [];
@@ -84,6 +89,24 @@ describe("collectExportRows", () => {
       }),
     ).rejects.toSatisfy((e: Error) => e instanceof ExportAbortError && e.name === "AbortError");
     expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
+  // WHY: on a slow server the export stayed "running" until the answer nobody waited for.
+  it("an abort does not wait for the page on its way, and hands the signal on", async () => {
+    const controller = new AbortController();
+    const fetchPage = vi.fn<ExportPageFetcher>(() => new Promise(() => {}));
+    const onProgress = vi.fn();
+    const run = collectExportRows({
+      query: { controls: {} },
+      pageSize: 10,
+      signal: controller.signal,
+      fetchPage,
+      onProgress,
+    });
+    expect(fetchPage.mock.calls[0]![3]).toEqual({ signal: controller.signal });
+    controller.abort();
+    await expect(run).rejects.toThrow(ExportAbortError);
+    expect(onProgress).not.toHaveBeenCalled();
   });
 
   it("aborts before the first request when the signal is already aborted", async () => {

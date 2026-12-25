@@ -171,6 +171,8 @@ const props = withDefaults(
       query: Uniquery,
       page: number,
       size: number,
+      /** There when the request can be cancelled, as that of an export with a `signal`. */
+      options?: { signal: AbortSignal },
     ) => Promise<PageResult<Record<string, unknown>>>;
     blockQuery?: boolean;
     rowValueFn?: (row: Record<string, unknown>) => unknown;

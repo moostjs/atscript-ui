@@ -1168,11 +1168,13 @@ export interface ReactiveTableState extends TableStateMethods {
   /**
    * Run one page through the table's configured query function (or its
    * client). The single fetch path — a custom `queryFn` is honoured here too.
+   * `signal` cancels the request.
    */
   fetchPage: (
     query: Uniquery,
     page: number,
     size: number,
+    options?: { signal: AbortSignal },
   ) => Promise<PageResult<Record<string, unknown>> & { more?: boolean }>;
   /**
    * Paths of the client-owned (`local`) columns — the ones no server field
