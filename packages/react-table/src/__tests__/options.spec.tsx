@@ -204,7 +204,7 @@ describe("in development the console says", () => {
     );
     expect(said()).toEqual(
       ["url", "preset", "queryFn", "onUrlQueryChange"].map(
-        (name) => `[react-table] \`${name}\` does nothing in a table with \`rows\`.`,
+        (name) => `[atscript-ui] \`${name}\` does nothing in a table with \`rows\`.`,
       ),
     );
   });
@@ -213,7 +213,7 @@ describe("in development the console says", () => {
     const { url, clientFactory } = server();
     const said = warnings();
     await render(page({ url, clientFactory, urlQuery: "name=x" }));
-    expect(said()).toEqual(["[react-table] `urlQuery` does nothing without `onUrlQueryChange`."]);
+    expect(said()).toEqual(["[atscript-ui] `urlQuery` does nothing without `onUrlQueryChange`."]);
   });
 
   it("that `limit` is read once", async () => {

@@ -96,8 +96,8 @@ describe("rebase and rebaseOnto", () => {
     form.rebase(given as never);
     expect(form.getState().isDirty).toBe(false);
     expect(log.mock.calls.map(([message]) => String(message).split(" got ")[0])).toEqual([
-      "[react-form] rebaseOnto()",
-      "[react-form] rebase()",
+      "[atscript-ui] rebaseOnto()",
+      "[atscript-ui] rebase()",
     ]);
   });
 

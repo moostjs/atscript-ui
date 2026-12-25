@@ -40,7 +40,7 @@ import {
   type TableRowFunctions,
 } from "./row-functions";
 import { createOwnRows, useRenderedRows, useRowsAround, viewAhead } from "./own-rows";
-import { coreOf, createTableHandle, rowsOf, withRows } from "./table-handle";
+import { coreOf, createTableHandle, logNotLoaded, rowsOf, withRows } from "./table-handle";
 import type { AsRow, AsTableErrorKind, AsTableHandle, AsTableState } from "./table-types";
 import { useCellLocaleRefs } from "./use-cell-locale";
 import { useLatest } from "./use-latest";
@@ -337,7 +337,7 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
     const tellError = (error: Error, kind: AsTableErrorKind) => {
       const { onError } = handlers.current;
       if (onError) onError(error, kind);
-      else console.error(error);
+      else logNotLoaded(error);
     };
 
     // Those of the last render; a table made without one keeps its own way.
@@ -408,7 +408,7 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
     };
 
     if (!rows && !url) {
-      throw new Error("[react-table] A table needs a `url`, or `rows` with `columns`.");
+      throw new Error("[atscript-ui] A table needs a `url`, or `rows` with `columns`.");
     }
     const make = (model: Models) => (rows ? makeLocal(rows, model) : makeRemote(url!, model));
     return createTableHandle(make(models), tellError, () => make(modelsOf(initial)));
@@ -421,7 +421,7 @@ export function useTable<TRow extends Record<string, any> = AsRow>(
 /** As React does with the error of an event handler: the page goes on. */
 function report(error: unknown): void {
   if (typeof reportError === "function") reportError(error);
-  else console.error(error);
+  else console.error("[atscript-ui] A function of the app threw.", error);
 }
 
 type Models = {
@@ -554,10 +554,10 @@ function createSetupOnlyCheck(first: UseTableOptions) {
   if (DEV && first.rows) {
     for (const name of NEEDS_SERVER) {
       if (first[name] === undefined) continue;
-      console.warn(`[react-table] \`${name}\` does nothing in a table with \`rows\`.`);
+      console.warn(`[atscript-ui] \`${name}\` does nothing in a table with \`rows\`.`);
     }
   } else if (DEV && first.urlQuery !== undefined && !first.onUrlQueryChange) {
-    console.warn("[react-table] `urlQuery` does nothing without `onUrlQueryChange`.");
+    console.warn("[atscript-ui] `urlQuery` does nothing without `onUrlQueryChange`.");
   }
   return (now: UseTableOptions) => {
     for (const name of READ_ONCE) {
@@ -570,7 +570,7 @@ function createSetupOnlyCheck(first: UseTableOptions) {
           ? "is gone, and the table goes on with its first one."
           : "came after the table was made without one, and is not used.";
       console.warn(
-        `[react-table] \`${name}\` ${what} Give ` +
+        `[atscript-ui] \`${name}\` ${what} Give ` +
           "<AsTableRoot>, or the component that calls `useTable`, another `key` for another table.",
       );
     }

@@ -8,7 +8,7 @@ const LIMIT = 3;
 export function useSaysWhenNew(value: unknown, message: string): void {
   const [check] = useState(() => createCheck(value));
   useEffect(() => {
-    if (DEV && check(value)) console.error(`[react-form] ${message}`);
+    if (DEV && check(value)) console.error(`[atscript-ui] ${message}`);
   });
 }
 
@@ -38,7 +38,7 @@ export function useKnowsEdits(formData: object | undefined, isDirty: () => boole
 export function sayWhenEdited(formData: object): void {
   if (!DEV || !editedForms.get(formData)?.()) return;
   console.error(
-    "[react-form] `useAsFormDef` got other data while the form had edits. It replaced them, and " +
+    "[atscript-ui] `useAsFormDef` got other data while the form had edits. It replaced them, and " +
       "the form still compares with the data from before, so the next save fails when it sends a " +
       "version. For a row that is read again, hand it to `form.rebaseOnto`; for another record, " +
       "give the component a `key`.",
@@ -51,7 +51,7 @@ export function refuseFrozen(formData: object): void {
   const { value } = formData as { value?: unknown };
   if (Object.isFrozen(formData) || (typeof value === "object" && value && Object.isFrozen(value))) {
     throw new Error(
-      "[react-form] The form's data is frozen, as state of Redux or Immer is, and a form edits " +
+      "[atscript-ui] The form's data is frozen, as state of Redux or Immer is, and a form edits " +
         "its data in place. Give `useAsFormDef(type, { data })` the record: it makes a copy.",
     );
   }

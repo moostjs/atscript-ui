@@ -20,7 +20,7 @@ export function useTableNavBridge(
   if (!target) {
     const ctx = useTableContextOptional();
     if (!ctx) {
-      throw new Error("[vue-table] useTableNavBridge() called outside of <as-table-root>.");
+      throw new Error("[atscript-ui] useTableNavBridge() called outside of <as-table-root>.");
     }
     target = ctx.state;
   }

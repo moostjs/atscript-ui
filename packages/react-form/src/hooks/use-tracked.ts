@@ -120,7 +120,7 @@ const MAX_RUNS = 20;
 /** As React does with the error of an event handler: what comes after goes on. */
 export function report(error: unknown): void {
   if (typeof reportError === "function") reportError(error);
-  else console.error(error);
+  else console.error("[atscript-ui] A function of the app threw.", error);
 }
 
 /** Those that follow what {@link writeAtOnce} has written so far. */

@@ -20,7 +20,7 @@ export function useColumnCheck(
       if (known.has(path) || warned.has(path)) continue;
       warned.add(path);
       console.warn(
-        `[react-table] \`${prop}\` has "${path}", which is no column of the table, or none its ` +
+        `[atscript-ui] \`${prop}\` has "${path}", which is no column of the table, or none its ` +
           `user may read. The columns are ${all.map((column) => column.path).join(", ")}.`,
       );
     }

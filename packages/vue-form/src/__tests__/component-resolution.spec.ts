@@ -42,7 +42,9 @@ describe("component resolution", () => {
       expect(wrapper.find(".as-field-missing").exists()).toBe(false);
       expect(wrapper.findAll("input")).toHaveLength(2);
       expect(warn.mock.calls.filter(([m]) => String(m).includes('"missing"'))).toEqual([
-        [`[ui] component "missing" is not in the components map — rendering the type's component`],
+        [
+          `[atscript-ui] component "missing" is not in the components map — rendering the type's component`,
+        ],
       ]);
     } finally {
       warn.mockRestore();

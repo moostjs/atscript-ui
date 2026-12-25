@@ -216,7 +216,7 @@ describe("clear errors", () => {
       return useAsCustomField({ path: "a", value: "", onChange: () => {} }).error;
     }
     expect(await thrownBy(<Rule />)).toBe(
-      "useAsCustomField works inside <AsForm> or <AsFormRoot> only.",
+      "[atscript-ui] useAsCustomField works inside <AsForm> or <AsFormRoot> only.",
     );
   });
 });

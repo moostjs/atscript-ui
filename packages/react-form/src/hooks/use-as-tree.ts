@@ -171,7 +171,9 @@ export function useAsNestedSections(store?: AsNestedSectionsStore): UseAsNestedS
   const context = useMaybeFormContext();
   const sections = storeOf(store) ?? context?.form.sections;
   if (!sections) {
-    throw new Error("useAsNestedSections needs a store: pass one, or call it inside a form.");
+    throw new Error(
+      "[atscript-ui] useAsNestedSections needs a store: pass one, or call it inside a form.",
+    );
   }
   const view = useCallback(
     () => ({

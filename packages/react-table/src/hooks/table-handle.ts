@@ -196,10 +196,15 @@ let lastId = 0;
 type TableParts = Pick<AsTableCore, "state" | "unit" | "client" | "own"> &
   Partial<Pick<AsTableCore, "functions">>;
 
+/** Tells the console that the code of a dialog did not come. */
+export function logNotLoaded(error: Error): void {
+  console.error("[atscript-ui] A dialog of the table could not be loaded.", error);
+}
+
 /** `makeAgain` makes another table like `core`, for {@link AsTableCore.atFirst}. */
 export function createTableHandle(
   core: TableParts,
-  reportError: AsTableCore["reportError"] = (error) => console.error(error),
+  reportError: AsTableCore["reportError"] = logNotLoaded,
   makeAgain?: () => TableParts,
 ): AsTableHandle {
   const { state, unit } = core;
@@ -250,7 +255,7 @@ export function createTableHandle(
 function warnTwice(running: number): void {
   if (!DEV || running < 2) return;
   console.error(
-    "[react-table] One table is on the page twice: a handle of `useTable` belongs to one " +
+    "[atscript-ui] One table is on the page twice: a handle of `useTable` belongs to one " +
       "<AsTableRoot>. Call `useTable` once for each.",
   );
 }

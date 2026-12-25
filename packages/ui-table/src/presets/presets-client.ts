@@ -105,9 +105,9 @@ export class PresetsClient {
   private readonly fetchImpl: typeof globalThis.fetch;
 
   constructor(cfg: PresetsClientConfig) {
-    if (!cfg.url) throw new Error("PresetsClient: `url` is required");
-    if (!cfg.app) throw new Error("PresetsClient: `app` is required");
-    if (!cfg.tableKey) throw new Error("PresetsClient: `tableKey` is required");
+    if (!cfg.url) throw new Error("[atscript-ui] PresetsClient: `url` is required");
+    if (!cfg.app) throw new Error("[atscript-ui] PresetsClient: `app` is required");
+    if (!cfg.tableKey) throw new Error("[atscript-ui] PresetsClient: `tableKey` is required");
     this.url = cfg.url;
     this.app = cfg.app;
     this.tableKey = cfg.tableKey;
@@ -223,7 +223,7 @@ export class PresetsClient {
       | undefined;
     const id = result?.insertedId;
     if (typeof id !== "string" || id.length === 0) {
-      throw new Error("PresetsClient.savePresetAs: server did not return an id");
+      throw new Error("[atscript-ui] PresetsClient.savePresetAs: server did not return an id");
     }
     return { id };
   }

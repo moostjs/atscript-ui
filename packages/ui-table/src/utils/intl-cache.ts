@@ -22,7 +22,7 @@ function lookup(
     } catch {
       format = null;
       if (DEV && opts.timeZone) {
-        console.warn(`[ui-table] Unknown time zone "${opts.timeZone}"; using the local zone.`);
+        console.warn(`[atscript-ui] Unknown time zone "${opts.timeZone}"; using the local zone.`);
       }
     }
     cache.set(key, format);

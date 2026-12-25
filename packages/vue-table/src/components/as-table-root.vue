@@ -311,7 +311,7 @@ const urlEchoes = createEchoes(sameUrlQuery);
 const localMode = props.rows !== undefined;
 
 if (!localMode && !props.url) {
-  throw new Error("[vue-table] <AsTableRoot> requires either :url or :rows (local mode).");
+  throw new Error("[atscript-ui] <AsTableRoot> requires either :url or :rows (local mode).");
 }
 
 /**
@@ -325,16 +325,16 @@ function createLocalState(): ReactiveTableState {
   // in a production bundle.
   if (DEV) {
     if (props.url) {
-      console.warn("[vue-table] <AsTableRoot>: :rows is set, so :url is ignored (local mode).");
+      console.warn("[atscript-ui] <AsTableRoot>: :rows is set, so :url is ignored (local mode).");
     }
     if (props.preset) {
-      console.warn("[vue-table] <AsTableRoot>: presets need a server and are off in local mode.");
+      console.warn("[atscript-ui] <AsTableRoot>: presets need a server and are off in local mode.");
     }
     if (urlQueryActive) {
-      console.warn("[vue-table] <AsTableRoot>: v-model:urlQuery is not wired in local mode.");
+      console.warn("[atscript-ui] <AsTableRoot>: v-model:urlQuery is not wired in local mode.");
     }
     if (props.queryFn) {
-      console.warn("[vue-table] <AsTableRoot>: :queryFn is ignored in local mode.");
+      console.warn("[atscript-ui] <AsTableRoot>: :queryFn is ignored in local mode.");
     }
   }
 
@@ -485,7 +485,7 @@ if (DEV) {
         warned.add(name);
         const fn = typeof next === "function" || typeof prev === "function";
         console.warn(
-          `[vue-table] <AsTableRoot>: :${name} ${fn ? "provided/removed" : "changed"} after mount; ` +
+          `[atscript-ui] <AsTableRoot>: :${name} ${fn ? "provided/removed" : "changed"} after mount; ` +
             "it is read once — key the component (:key) to switch it.",
         );
       },

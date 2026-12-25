@@ -28,6 +28,6 @@ export function injectPresetsApp(explicit?: string): string {
   const fromProvide = inject(AS_PRESETS_APP, undefined);
   if (fromProvide && fromProvide.length > 0) return fromProvide;
   throw new Error(
-    "[vue-table] AS_PRESETS_APP not provided. Call `app.provide(AS_PRESETS_APP, '<your-app>')` once at boot, or pass `app` to the composable.",
+    "[atscript-ui] AS_PRESETS_APP not provided. Call `app.provide(AS_PRESETS_APP, '<your-app>')` once at boot, or pass `app` to the composable.",
   );
 }

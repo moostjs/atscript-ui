@@ -498,7 +498,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
         options.onLinkUsed();
       } catch (err) {
         // The answer stays good: a throwing handler only leaves the link in the URL.
-        if (DEV) console.error("[useWfForm] onLinkUsed threw:", err);
+        if (DEV) console.error("[atscript-ui] useWfForm: onLinkUsed threw:", err);
       }
       return;
     }
@@ -506,7 +506,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     if (router) {
       if (DEV) {
         console.warn(
-          "[useWfForm] persistToken: the link token stays in the URL — pass `onLinkUsed` " +
+          "[atscript-ui] useWfForm: persistToken: the link token stays in the URL — pass `onLinkUsed` " +
             "(`@link-used` on <AsWfForm>) and remove it with your router.",
         );
       }
@@ -839,7 +839,7 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
       const urlToken = new URLSearchParams(window.location.search).get(tokenName);
       if (urlToken) {
         console.warn(
-          `[useWfForm] URL contains ?${tokenName}=… but no \`initialToken\` ` +
+          `[atscript-ui] useWfForm: URL contains ?${tokenName}=… but no \`initialToken\` ` +
             `was passed and \`tokenTransport\` is "${transport}". ` +
             `Workflow will start fresh instead of resuming the magic-link flow. ` +
             `Pass the token as \`initialToken\` or set \`tokenTransport: "query"\`.`,

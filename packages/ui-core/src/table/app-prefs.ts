@@ -311,7 +311,7 @@ function createCache(
     try {
       adopt(raw ? (JSON.parse(raw) as AppConfData) : null);
     } catch (err) {
-      console.error(err);
+      console.error("[atscript-ui] useAppPrefs: corrupted localStorage entry, ignoring", err);
     } finally {
       reading = false;
     }
@@ -331,7 +331,7 @@ function createCache(
         new StorageEvent("storage", { key, oldValue, newValue, storageArea: area }),
       );
     } catch (err) {
-      console.error(err); // the quota
+      console.error("[atscript-ui] useAppPrefs: localStorage write failed", err); // the quota
     }
   }
   function onStorage(event: StorageEvent): void {

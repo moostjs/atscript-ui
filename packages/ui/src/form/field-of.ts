@@ -31,7 +31,9 @@ export function fieldOf<TData, P extends FieldPathOf<TData>>(
   const field = def.fields.find((candidate) => candidate.path === path);
   if (!field) {
     const known = def.fields.map((candidate) => `"${candidate.path}"`).join(", ");
-    throw new Error(`fieldOf: the form has no field "${path}", only ${known || "a single value"}.`);
+    throw new Error(
+      `[atscript-ui] fieldOf: the form has no field "${path}", only ${known || "a single value"}.`,
+    );
   }
   return field as FormFieldDef<FieldValueAt<TData, P>>;
 }

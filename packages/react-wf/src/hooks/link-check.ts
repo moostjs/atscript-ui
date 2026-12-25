@@ -18,14 +18,14 @@ export function createLinkCheck(options: UseWfFormOptions): () => void {
     if (persistToken !== "session" || !link) return;
     if (persistTokenKey === undefined && has(pathname, link)) {
       console.error(
-        "[react-wf] `persistToken` saves the run under the path of the page, and the token of the " +
+        "[atscript-ui] `persistToken` saves the run under the path of the page, and the token of the " +
           "link is in that path. Without the token the page would not find the run again. Name it " +
           `yourself: \`persistTokenKey: "wf:${name}"\`.`,
       );
     }
     if (!onLinkUsed && has(href, link)) {
       console.error(
-        "[react-wf] `persistToken` keeps the token out of the address, but your router has the " +
+        "[atscript-ui] `persistToken` keeps the token out of the address, but your router has the " +
           "one of the link there. Remove it with the router when the server has answered it: " +
           '`onLinkUsed: () => navigate("/invite", { replace: true })`.',
       );

@@ -115,7 +115,7 @@ export function provideTableContext(ctx: TableContext): void {
 export function useTableContext(): TableContext {
   const ctx = inject<TableContext>(TABLE_KEY);
   if (!ctx) {
-    throw new Error("[vue-table] useTableContext() called outside of <as-table-root>.");
+    throw new Error("[atscript-ui] useTableContext() called outside of <as-table-root>.");
   }
   return ctx;
 }

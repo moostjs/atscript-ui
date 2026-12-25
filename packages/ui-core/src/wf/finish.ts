@@ -45,7 +45,7 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
     const kind = linkKindOf(url);
     if (kind === "script") {
       console.error(
-        `[AsWfFinish] Refused to redirect to "${url}": it is a script, not an address.`,
+        `[atscript-ui] AsWfFinish: Refused to redirect to "${url}": it is a script, not an address.`,
       );
       return;
     }
@@ -57,7 +57,7 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
       } catch (error) {
         // The run is over and its form gone: without a page to go to, the user would be stuck.
         console.error(
-          `[AsWfFinish] \`navigate\` failed for "${url}"; the browser loads it.`,
+          `[atscript-ui] AsWfFinish: \`navigate\` failed for "${url}"; the browser loads it.`,
           error,
         );
       }
@@ -69,7 +69,7 @@ export function createWfFinish(opts: WfFinishOptions): WfFinish {
     // Mirrors db-client's SSR-throw posture but soft-fails in the render
     // path — crashing the finish screen is worse than a logged misconfiguration.
     console.error(
-      `[AsWfFinish] Cannot redirect to "${url}": no \`navigate\` prop and no browser environment. ` +
+      `[atscript-ui] AsWfFinish: Cannot redirect to "${url}": no \`navigate\` prop and no browser environment. ` +
         `Pass a \`navigate\` prop to AsWfForm / AsWfFinish.`,
     );
   }

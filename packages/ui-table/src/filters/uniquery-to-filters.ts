@@ -411,7 +411,7 @@ function sameConds(a: FilterCondition[], b: FilterCondition[]): boolean {
 function warnUnsupported(issue: UnsupportedFilter): void {
   if (!DEV) return;
   console.warn(
-    `[ui-table] Filter left out (${issue.reason}): ${JSON.stringify(issue.expr)}. ` +
+    `[atscript-ui] Filter left out (${issue.reason}): ${JSON.stringify(issue.expr)}. ` +
       "Field filters cannot express it, so the result is broader than the source filter.",
   );
 }

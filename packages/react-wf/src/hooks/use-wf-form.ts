@@ -85,7 +85,10 @@ export function useWfFormState(
 ): unknown {
   const around = use(WfFormContext);
   const handle = wf ?? around;
-  if (!handle) throw new Error("useWfFormState needs a form: pass its handle, or call it inside.");
+  if (!handle)
+    throw new Error(
+      "[atscript-ui] useWfFormState needs a form: pass its handle, or call it inside.",
+    );
   const { shown } = coreOf(handle);
   const read = useCallback(() => (select ? select(shown.value) : shown.value), [select, shown]);
   return useTracked(read);
