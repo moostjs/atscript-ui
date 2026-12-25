@@ -197,6 +197,10 @@ export const uiFnsAnnotations: TAnnotationsTree = {
         submit: {
           text: fnTopAnnotation("Computed submit button text: (data, context) => string", true),
           disabled: fnTopAnnotation("Computed submit disabled state: (data, context) => boolean"),
+          hidden: fnTopAnnotation(
+            "Whether the form has no submit button: (data, context) => boolean. While it has none, " +
+              "Enter in an input does not submit it either",
+          ),
         },
 
         // Field-level computed (description also allowed on the root

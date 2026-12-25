@@ -20,6 +20,7 @@ export const UI_FORM_ATTR = "ui.form.attr" as const;
 export const UI_FORM_GRID_COL_SPAN = "ui.form.grid.colSpan" as const;
 export const UI_FORM_GRID_ROW_SPAN = "ui.form.grid.rowSpan" as const;
 export const UI_FORM_SUBMIT_TEXT = "ui.form.submit.text" as const;
+export const UI_FORM_SUBMIT_HIDDEN = "ui.form.submit.hidden" as const;
 export const UI_FORM_LABEL_SINGULAR = "ui.form.label.singular" as const;
 export const UI_FORM_ACTION = "ui.form.action" as const;
 export const UI_FORM_PREFIX = "ui.form.prefix" as const;
@@ -127,6 +128,7 @@ export const UI_FORM_FN_STYLES = "ui.form.fn.styles" as const;
 export const UI_FORM_FN_TITLE = "ui.form.fn.title" as const;
 export const UI_FORM_FN_SUBMIT_TEXT = "ui.form.fn.submit.text" as const;
 export const UI_FORM_FN_SUBMIT_DISABLED = "ui.form.fn.submit.disabled" as const;
+export const UI_FORM_FN_SUBMIT_HIDDEN = "ui.form.fn.submit.hidden" as const;
 
 // ── Table dynamic (registered by @atscript/ui-fns) ──────────
 export const UI_TABLE_FN_PREFIX = "ui.table.fn." as const;

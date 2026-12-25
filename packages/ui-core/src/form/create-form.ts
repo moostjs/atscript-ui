@@ -27,8 +27,10 @@ import {
   UI_FORM_FN_HIDDEN,
   UI_FORM_FN_LABEL,
   UI_FORM_FN_SUBMIT_DISABLED,
+  UI_FORM_FN_SUBMIT_HIDDEN,
   UI_FORM_FN_SUBMIT_TEXT,
   UI_FORM_FN_TITLE,
+  UI_FORM_SUBMIT_HIDDEN,
   UI_FORM_SUBMIT_TEXT,
   type ClientFactory,
   type FormDef,
@@ -217,12 +219,22 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    * validates the result and emits it with `submit` on success, `error` on
    * validation failure. While the form is `loading` it does nothing. The form
    * data itself is left as typed. Returns the outcome ({@link TAsFormSubmitResult}).
+   *
+   * As the handler of a `<form>` it takes the `submit` event. While the model hides the submit
+   * button ({@link submitHidden}) an event without a button (`submitter: null`) does nothing: it
+   * is an Enter in an input, with which a browser submits a form that has one text input, button
+   * or not. A button that names the form (`<button form="id">`) and a call from code submit it.
    */
-  onSubmit: () => TAsFormSubmitResult<TFormData>;
+  onSubmit: (event?: Event) => TAsFormSubmitResult<TFormData>;
   /** Resolved submit-button text (`@ui.form.submit.text` / fn variant). */
   submitText: ComputedRef<string>;
   /** Resolved submit-button disabled state (`@ui.form.fn.submit.disabled`). */
   submitDisabled: ComputedRef<boolean>;
+  /**
+   * Whether the form's model says that it has no submit button (`@ui.form.submit.hidden`,
+   * `@ui.form.fn.submit.hidden`). Not `hideSubmit` of the app, which has a button of its own.
+   */
+  submitHidden: ComputedRef<boolean>;
   /** Resolved form-level title (`@ui.form.fn.title` / `@meta.label`); may be `undefined`. */
   title: ComputedRef<string | undefined>;
   /** Resolved form-level description (`@ui.form.fn.description` / `@meta.description`). */
@@ -239,6 +251,8 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     disabled: boolean;
     loading: boolean;
     submitText: string;
+    /** The model says that the form has no submit button (`@ui.form.submit.hidden`). */
+    submitHidden: boolean;
     submit: () => TAsFormSubmitResult<TFormData>;
     /**
      * Fire a declared form action as its button does: emits `action` (or
@@ -684,6 +698,17 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
         false),
   );
 
+  const submitHidden = computed(
+    () =>
+      resolveFormProp<boolean>(
+        options.def().type,
+        UI_FORM_FN_SUBMIT_HIDDEN,
+        UI_FORM_SUBMIT_HIDDEN,
+        ctx.value,
+        { staticAsBoolean: true },
+      ) ?? false,
+  );
+
   // ── Form-level title / description (root interface, fn-aware) ──
   // Root `@ui.form.fn.title` / `@ui.form.fn.description` are FORM-level fns
   // `(data, context)` — resolved via `resolveFormProp` like submit.*, NOT
@@ -784,6 +809,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     disabled: submitDisabled.value,
     loading: options.loading?.() === true,
     submitText: submitText.value,
+    submitHidden: submitHidden.value,
     submit: onSubmit,
     action: invokeAction,
     reset,
@@ -847,9 +873,13 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   }
 
   // ── Submit ────────────────────────────────────────────────
-  function onSubmit(): TAsFormSubmitResult<TFormData> {
+  function onSubmit(event?: Event): TAsFormSubmitResult<TFormData> {
     // A disabled button stops itself alone, not one outside the form, an Enter or a call.
     if (options.loading?.() === true) return { ok: false, errors: [] };
+    // `null` alone: a browser from before `submitter` does not tell.
+    if ((event as SubmitEvent | undefined)?.submitter === null && submitHidden.value) {
+      return { ok: false, errors: [] };
+    }
     bannerDismissed.value = false;
     setFormError.value = undefined;
     // `@normalize.*` (trim, case) applies to what is validated and submitted,
@@ -967,6 +997,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     onSubmit,
     submitText,
     submitDisabled,
+    submitHidden,
     title,
     description,
     slotProps,

@@ -403,6 +403,12 @@ export const uiAnnotations: TAnnotationsTree = {
             userText: true,
           },
         }),
+        hidden: new AnnotationSpec({
+          description:
+            "The form has no submit button: what it sends goes with its actions " +
+            "(`@ui.form.action`). Enter in an input does not submit it either.",
+          nodeType: ["interface", "type"],
+        }),
       },
 
       label: {
