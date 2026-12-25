@@ -82,6 +82,7 @@ import { createField, type FieldState } from "./field";
 import { createFieldAccess, isReportedWrite } from "./field-access";
 import { fieldDisplayText } from "./field-data";
 import { createOptionalField, noteSwitch } from "./optional-field";
+import { afterPress } from "./press";
 import { isUnchangedField } from "./same-form";
 import { noteOwnWrite } from "./union-field";
 import type { ValueHelpEnvironment } from "./value-help";
@@ -861,7 +862,7 @@ export function createFieldModel(
   }
   const onBlur = () => {
     field.onBlur();
-    optional.switchedOn.value = false;
+    afterPress(() => (optional.switchedOn.value = false));
     const current = model.value;
     if (takeEdited(current)) form.change("update", absolutePath.value, current);
   };

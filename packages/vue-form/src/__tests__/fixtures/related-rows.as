@@ -28,6 +28,7 @@ export interface RelatedLine {
     @ui.form.hidden
     orderId?: number
 
+    @meta.required
     @meta.label 'Product'
     product: string
 }

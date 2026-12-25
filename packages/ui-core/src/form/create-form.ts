@@ -58,6 +58,7 @@ import { fieldDisplayText, type UseAsDataReturn } from "./field-data";
 import { createAsFormPatch, type AsFormPatchHandle } from "./form-patch";
 import { createFormState } from "./form-state";
 import { isSameForm } from "./same-form";
+import { followPresses } from "./press";
 import { createNestedSectionsStore, type AsNestedSectionsStore } from "./sections-store";
 import type { TAsChangeType, TAsFormError, TAsHiddenError, TFormState } from "./types";
 
@@ -913,7 +914,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
       watch([formContext, wording], judgeAgain),
     );
     if (tracker) stops.push(tracker.start());
-    stops.push(ext.start());
+    stops.push(ext.start(), followPresses());
     // A section the user closed over the same errors stays closed at a restart.
     if (!deepEqual(allErrors.value, shownErrors)) openSections(allErrors.value);
     stops.push(watch(allErrors, openSections, { flush: "post" }));

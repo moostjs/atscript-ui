@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nextTick, reactive, ref, shallowRef } from "vue";
+import { listenersOn } from "../__tests__/listeners";
 import { createControlUse, createGroupUse } from "./control-use";
 import { createDropdown } from "./dropdown";
 import { createEditingHold, createFieldShell, type FieldShellProps } from "./field-shell";
@@ -30,31 +31,6 @@ function render(html: string): HTMLElement {
   el.innerHTML = html;
   document.body.append(el);
   return el;
-}
-
-/** The listeners on `targets` that were added and not removed. */
-function listenersOn(...targets: (Document | Window)[]) {
-  const on = new Set<unknown>();
-  for (const target of targets) {
-    const add = target.addEventListener.bind(target);
-    const remove = target.removeEventListener.bind(target);
-    vi.spyOn(target, "addEventListener").mockImplementation(((
-      type: string,
-      fn: never,
-      options?: boolean | AddEventListenerOptions,
-    ) => {
-      on.add(fn);
-      add(type, fn, true);
-      if (typeof options === "object") {
-        options.signal?.addEventListener("abort", () => target.removeEventListener(type, fn));
-      }
-    }) as never);
-    vi.spyOn(target, "removeEventListener").mockImplementation(((type: string, fn: never) => {
-      on.delete(fn);
-      remove(type, fn, true);
-    }) as never);
-  }
-  return on;
 }
 
 describe("createDropdown", () => {

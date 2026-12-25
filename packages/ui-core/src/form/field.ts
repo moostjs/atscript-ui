@@ -10,6 +10,7 @@ import { createWatcher } from "../units";
 import type { FieldScope, MaybeFormHandle } from "./context";
 import { isInLeftRow } from "./field-access";
 import { checkFormStarted, type TValidatedRegistration } from "./form-state";
+import { afterPress } from "./press";
 import type { TFormRule, TFormState } from "./types";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -198,12 +199,15 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
   const error = computed(verdictOrThrow);
 
   function onBlur() {
-    blur.value = true;
-    // Tabbing past a fresh field counts as "considered" — promote it out of
-    // freshness so its error surfaces. Without this, a user can tab through
-    // an entire newly-added array item and never see its required-field
-    // errors until they either type into one or submit again.
-    formState?.freshFields.delete(id);
+    // The error this may show would move the button the user is pressing.
+    afterPress(() => {
+      blur.value = true;
+      // Tabbing past a fresh field counts as "considered" — promote it out of
+      // freshness so its error surfaces. Without this, a user can tab through
+      // an entire newly-added array item and never see its required-field
+      // errors until they either type into one or submit again.
+      formState?.freshFields.delete(id);
+    });
   }
 
   const registration: TValidatedRegistration = {
