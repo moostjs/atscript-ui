@@ -1,224 +1,218 @@
 ---
+description: The components, hooks and rules of @atscript/react-aooth for forms of sign-in and accounts - consents, password rules, QR codes, a text to copy, buttons for other providers.
+outline: [2, 3]
 framework: react
 counterpart: /api/vue-aooth
 ---
 
 # @atscript/react-aooth
 
-Field components for sign-up and sign-in forms, for React 19: consents, password rules, a QR code, a text to copy, sign-in providers. What each one does, and how a field asks for it, is in [Aooth components](/forms/aooth-components). They were made for [Aooth](https://aooth.moost.org), and any other server can feed them.
+Five field components for sign-in and accounts, made for the forms of [Aooth](https://aooth.moost.org). How to use them in a form, and **what the server has to check itself**, is in [Sign-In Components](/forms/aooth-components).
 
 ```bash
-pnpm add @atscript/react-aooth @atscript/react-form @atscript/ui-fns @atscript/ui-styles @atscript/db-client @atscript/typescript
-pnpm add qrcode   # only with AsQrCode
+npm install @atscript/react-aooth
 ```
 
-```tsx
-import { AsConsentArray, AsQrCode } from "@atscript/react-aooth";
-// or each one from a file of its own
-import { AsCopy } from "@atscript/react-aooth/as-copy";
-```
+```ts
+import {
+  AsConsentArray,
+  AsCopy,
+  AsPasswordRules,
+  AsQrCode,
+  AsSsoProviders,
+} from "@atscript/react-aooth";
+import type { AsFieldComponents } from "@atscript/react-form";
 
-Subpaths: `/as-consent-array`, `/as-copy`, `/as-password-rules`, `/as-qr-code`, `/as-sso-providers`.
-
-## Example
-
-```atscript
-@meta.label 'Create account'
-export interface SignupStep {
-    @meta.label 'Email'
-    @meta.required 'Email required'
-    email: string.email
-
-    @meta.label 'Password'
-    @ui.form.type 'password'
-    password: string
-
-    @ui.form.component 'password-rules'
-    @ui.form.fn.attr 'policies', '(_v, _d, ctx) => ctx.passwordPolicies'
-    @ui.form.fn.attr 'password', '(_v, data) => data.password'
-    passwordHints: ui.paragraph
-
-    @ui.form.component 'consent-array'
-    @ui.form.fn.attr 'pendingConsents', '(_v, _d, ctx) => ctx.pendingConsents'
-    consents: string[]
-}
-```
-
-```tsx
-import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
-import { AsConsentArray, AsPasswordRules } from "@atscript/react-aooth";
-import { SignupStep } from "./signup-step.as";
-
-const types = createDefaultTypes();
-const components = { "password-rules": AsPasswordRules, "consent-array": AsConsentArray };
-
-// In an app the server sends it.
-const formContext = {
-  passwordPolicies: [
-    { rule: "(p) => p.length >= 8", description: "At least 8 characters" },
-    { rule: "(p) => /[0-9]/.test(p)", description: "At least one digit" },
-  ],
-  pendingConsents: [
-    {
-      id: "tos",
-      text: "I accept the [Terms of Service](https://example.com/tos)",
-      required: "Please accept the Terms",
-    },
-    { id: "news", text: "Send me product updates" },
-  ],
+// For `<AsForm components={components}>`: the names of `@ui.form.component`.
+export const components: AsFieldComponents = {
+  AsConsentArray,
+  AsCopy,
+  AsPasswordRules,
+  AsQrCode,
+  AsSsoProviders,
 };
-
-export function Signup() {
-  const { def, formData } = useAsFormDef(SignupStep);
-  return (
-    <AsForm
-      def={def}
-      formData={formData}
-      formContext={formContext}
-      types={types}
-      components={components}
-      onSubmit={(data) => console.log(data)}
-    />
-  );
-}
 ```
 
-`@ui.form.fn.attr` needs [the resolver](/forms/dynamic-fields#install-the-resolver).
+Every component also has a file of its own, such as `@atscript/react-aooth/as-copy`.
 
 ## Components
 
-Each takes the props of a field component ([`AsComponentProps`](/api/react-form#ascomponentprops-v)) and some of its own, which come from `@ui.form.attr` or `@ui.form.fn.attr`.
+They take the [props of a field component](/api/react-form#ascomponentprops-v), and those below. A type sets them with [`@ui.form.fn.attr`](/forms/dynamic-fields), which needs the resolver of [`@atscript/ui-fns`](/api/ui-fns#installdynamicresolver). The type of the props of a component is `As…Props`, such as `AsCopyProps`. `<AsQrCode>` and `<AsCopy>` show the value of their field, also of a `ui.paragraph`.
 
-### `AsConsentArray`
+### `<AsConsentArray>` {#asconsentarray}
+
+Checkboxes for texts that the user has to accept, for a `string[]`. The field holds the ids of the ticked ones, in the order of the clicks. The ids are not checked against your list, so the server has to.
+
+| Prop              | Default | Meaning                                      |
+| ----------------- | ------- | -------------------------------------------- |
+| `pendingConsents` | —       | The consents to ask for. None: nothing shows |
 
 ```typescript
-interface AsConsentArrayProps extends AsComponentProps<string[]> {
-  /** The consents to ask for. None: the field shows nothing. */
-  pendingConsents?: readonly AsConsentArrayItem[];
-}
 interface AsConsentArrayItem {
+  /** What the field holds while the box is ticked. */
   id: string;
-  /** `[label](url)` becomes a link, for http(s) and mailto. */
+  /** `[terms](https://…)` in it becomes a link: only for `http`, `https` and `mailto`. */
   text: string;
-  /** A text: the consent is required, and this is the error without it. */
+  /** Makes the consent a must: the message while it is missing. */
   required?: string;
 }
 ```
 
-For a `string[]` field: the ids of the ticked consents, in the order of the clicks.
+The message stands below its own box. The field shows a label only if the type has a `@meta.label`.
 
-### `AsPasswordRules`
+### `<AsPasswordRules>` {#aspasswordrules}
+
+Shows which rules a password meets, while the user types. It does not stop a weak password from being sent.
+
+| Prop       | Default | Meaning                                                                   |
+| ---------- | ------- | ------------------------------------------------------------------------- |
+| `policies` | —       | The rules. None: nothing shows                                            |
+| `password` | —       | The password: `@ui.form.fn.attr 'password', '(v, data) => data.password'` |
+
+::: warning The rules are code
+The browser runs each `rule`. Take them only from a server that you trust, never from what a user has entered.
+:::
 
 ```typescript
-interface AsPasswordRulesProps extends AsComponentProps {
-  policies?: readonly AsPasswordRulesPolicy[];
-  password?: string;
-}
 interface AsPasswordRulesPolicy {
-  /** A function as text, `"(password) => password.length >= 8"`. */
+  /** A function as a text: `"(password) => password.length >= 12"`. */
   rule: string;
+  /** The line that shows. */
   description?: string;
+  /** The line when there is no `description`. */
   errorMessage?: string;
 }
 ```
 
-A list for display. Each row has `data-passed="true"` or `"false"`. The rules are compiled as `@ui.form.fn.*` are, so they have to come from a server you trust. `errorMessage` is not shown.
+For your CSS, each line has the attribute `data-passed`, `"true"` or `"false"`.
 
-### `AsQrCode`
+### `<AsQrCode>` {#asqrcode}
 
-```typescript
-interface AsQrCodeProps extends AsComponentProps<string> {
-  /** The width in pixels. Default 192. */
-  size?: number;
-  /** Default "M". */
-  errorCorrection?: "L" | "M" | "Q" | "H";
-  /** Shows the `secret` of an `otpauth://` URI below the code. Default `true`. */
-  manualSecret?: boolean;
-}
+The text of the field as a QR code. It needs one more package, which the browser loads when the first code shows:
+
+```bash
+npm install qrcode
 ```
 
-Needs the package `qrcode`, which is loaded when the first code shows. Without it the field shows an error, and an app that has no `AsQrCode` on a page builds and runs without the package.
+| Prop              | Default | Meaning                                                                                                        |
+| ----------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `size`            | `192`   | The width in pixels                                                                                            |
+| `errorCorrection` | `"M"`   | `"L"`, `"M"`, `"Q"` or `"H"`: how much of the code may be covered                                              |
+| `manualSecret`    | `true`  | Shows the secret of an `otpauth://` address below the code, to type it in. The code has the secret in any case |
 
-### `AsCopy`
+Without the package, or for a text that is too long, an error shows in place of the code.
+
+### `<AsCopy>` {#ascopy}
+
+A text that is only read, with a button that copies it.
+
+| Prop          | Default                              | Meaning                            |
+| ------------- | ------------------------------------ | ---------------------------------- |
+| `copyLabel`   | "Copy", in the language of the app   | The text of the button             |
+| `copiedLabel` | "Copied", in the language of the app | The same for a moment after a copy |
+
+When the browser refuses, as on every page without HTTPS, a message asks the user to copy the text by hand.
+
+### `<AsSsoProviders>` {#asssoproviders}
+
+Buttons such as "Continue with Google". A click writes the `id` into the field and runs the [action](/forms/actions) of the field. Without `@ui.form.action` it only writes. A field that is disabled or read-only disables the buttons.
+
+| Prop        | Default | Meaning                            |
+| ----------- | ------- | ---------------------------------- |
+| `providers` | —       | The providers. None: nothing shows |
 
 ```typescript
-interface AsCopyProps extends AsComponentProps<string> {
-  copyLabel?: string;
-  copiedLabel?: string;
-}
-```
-
-The labels are "Copy" and "Copied" in the app's language by default.
-
-### `AsSsoProviders`
-
-```typescript
-interface AsSsoProvidersProps extends AsComponentProps<string> {
-  providers?: readonly AsSsoProvider[];
-}
 interface AsSsoProvider {
   id: string;
-  /** The whole text of the button: "Continue with Google". */
+  /** The whole text of the button. */
   text: string;
-  /** The class of an icon. Your CSS has to contain it. */
+  /** A CSS class that draws an icon. */
   icon?: string;
-  /** A small button below the "or". */
+  /** A small button below a line with "or". */
   secondary?: boolean;
 }
 ```
 
-Pressing a button writes its `id` into the field and runs the field's action (`@ui.form.action`): `onAction` of the form gets the data with it.
+UnoCSS does not see an icon that comes from your server: [add its class to the safelist](/styling/icons).
 
 ## Hooks
 
-What the components do, without their markup.
+The components without their markup.
+
+### `useAsConsentArray()` {#useasconsentarray}
 
 ```typescript
 function useAsConsentArray(props: AsConsentArrayProps): UseAsConsentArrayReturn;
 
 interface UseAsConsentArrayReturn {
   rows: AsConsentArrayRow[];
-  /** For the element around the checkboxes: they are one field, left once. */
+  /** For the element around the checkboxes. */
   groupProps: AsGroupUseProps;
-  /** The field's own label; `undefined` when it has none. */
+  /** `undefined` when the type has no `@meta.label`. */
   label: string | undefined;
+  /** Whether to show what is missing. */
   showsErrors: boolean;
 }
 
 interface AsConsentArrayRow {
   item: AsConsentArrayItem;
-  /** Its text, with the links in it. */
+  /** The text, with the links in it. */
   segments: ConsentSegment[];
   error: string | undefined;
   errorId: string;
-  /** For its `<input type="checkbox">`. */
+  /** For the `<input type="checkbox">`. */
   inputProps: InputHTMLAttributes<HTMLInputElement>;
 }
+
 type ConsentSegment =
   | { kind: "text"; value: string }
   | { kind: "link"; label: string; href: string };
+```
 
+For the component of a `string[]` field: pass its props. It also adds the rule for the required ones to the form.
+
+### `useAsSsoProviders()` {#useasssoproviders}
+
+```typescript
 function useAsSsoProviders(props: AsSsoProvidersProps): UseAsSsoProvidersReturn;
 
 interface UseAsSsoProvidersReturn {
+  /** The providers without `secondary`, and those with it. */
   primary: AsSsoProvider[];
   secondary: AsSsoProvider[];
+  /** Writes the id into the field and runs its action. */
   select: (provider: AsSsoProvider) => void;
 }
+```
 
+### `useAsQrCode()` {#useasqrcode}
+
+```typescript
 function useAsQrCode(options: UseAsQrCodeOptions): UseAsQrCodeReturn;
 
 interface UseAsQrCodeOptions {
+  /** The text, such as an `otpauth://` address. */
   uri: string | undefined;
-  size?: number;
-  errorCorrection?: "L" | "M" | "Q" | "H";
+  /** Default `192`. */
+  size?: number | undefined;
+  /** Default `"M"`. */
+  errorCorrection?: "L" | "M" | "Q" | "H" | undefined;
 }
+
 interface UseAsQrCodeReturn {
+  /** The `<svg>` as a text. `undefined` until it is there. */
   svg: string | undefined;
+  /** The secret of an `otpauth://` address. */
   secret: string | undefined;
   error: string | undefined;
 }
+```
 
+Works outside of a form too. It needs the package `qrcode`.
+
+### `useAsCopy()` {#useascopy}
+
+```typescript
 function useAsCopy(text: string): UseAsCopyReturn;
 
 interface UseAsCopyReturn {
@@ -229,26 +223,13 @@ interface UseAsCopyReturn {
 }
 ```
 
-`useAsQrCode` and `useAsCopy` work anywhere in the app, not in forms only:
-
-```tsx
-import { useAsCopy } from "@atscript/react-aooth";
-
-export function InviteLink({ link }: { link: string }) {
-  const { copied, copy, error } = useAsCopy(link);
-  return (
-    <p>
-      <code>{link}</code>{" "}
-      <button type="button" onClick={copy}>
-        {copied ? "Copied" : "Copy"}
-      </button>
-      {error && <em role="alert">{error}</em>}
-    </p>
-  );
-}
-```
+Works outside of a form too.
 
 ## Rules
+
+What the components check, for a component of your own that takes the place of one.
+
+### `evaluatePasswordPolicies()` {#evaluatepasswordpolicies}
 
 ```typescript
 function evaluatePasswordPolicies(
@@ -261,7 +242,25 @@ interface AsPasswordPolicyResult {
   description: string;
   passed: boolean;
 }
+```
 
+The lines of `<AsPasswordRules>`, in the order of the rules. An empty password meets none. A rule that throws is not met, and the console names it once. Pass `t` of [`useAsLocale()`](/api/react-form#useaslocale) for rules with texts of their own: a rule gets it as the last argument.
+
+```tsx
+import { evaluatePasswordPolicies, type AsPasswordRulesProps } from "@atscript/react-aooth";
+import { useAsLocale } from "@atscript/react-form";
+
+export function PasswordMeter({ policies, password }: AsPasswordRulesProps) {
+  const { t } = useAsLocale();
+  const results = evaluatePasswordPolicies(policies, password, t);
+  const met = results.filter(({ passed }) => passed).length;
+  return <meter min={0} max={results.length} value={met} />;
+}
+```
+
+### `consentRule()` {#consentrule}
+
+```typescript
 function consentRule(
   consents:
     | readonly AsConsentArrayItem[]
@@ -270,24 +269,4 @@ function consentRule(
 ): (value: readonly string[] | undefined) => true | string;
 ```
 
-- **`evaluatePasswordPolicies`**: each policy, and whether the password meets it. An empty password meets none. A rule that throws is not met, and is logged once. Pass `t` of [`useAsLocale()`](/api/react-form#language-and-texts) for rules with texts.
-- **`consentRule`**: the rule of a group of consents, for `rules` of [`useAsCustomField`](/api/react-form#useascustomfield-options). It returns `true`, or the `required` text of the first one that is missing. Keep the rule while the consents are the same (`useMemo`), or give a function that returns those of the moment.
-
-```tsx
-import { useAsLocale, type AsComponentProps } from "@atscript/react-form";
-import { evaluatePasswordPolicies, type AsPasswordRulesPolicy } from "@atscript/react-aooth";
-
-type Props = AsComponentProps & { policies?: AsPasswordRulesPolicy[]; password?: string };
-
-export function PasswordMeter({ policies, password }: Props) {
-  const { t } = useAsLocale();
-  const results = evaluatePasswordPolicies(policies, password, t);
-  const met = results.filter(({ passed }) => passed).length;
-  return <meter min={0} max={results.length} value={met} />;
-}
-```
-
-## See also
-
-- [Aooth components](/forms/aooth-components): the guide.
-- [`@atscript/react-form`](/api/react-form) and [`@atscript/react-wf`](/api/react-wf).
+A rule for `rules` of [`useAsCustomField()`](/api/react-form#useascustomfield-options): `true` when every required consent is ticked, else the `required` text of the first that is missing. Keep the rule while the consents are the same (`useMemo`), or give a function that returns those of the moment.
