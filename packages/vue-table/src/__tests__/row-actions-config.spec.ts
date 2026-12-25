@@ -221,16 +221,17 @@ describe("<AsRowActions> row-action policy", () => {
 });
 
 describe("<AsTableActions> reads the same policy", () => {
-  function toolbar(rowActions: RowActionsConfig) {
+  function toolbar(rowActions: RowActionsConfig, rows = [{ id: 1 }]) {
     return mountWithTableContext(AsTableActions, {
       columns: [mockColumn("id")],
       props: { level: "auto" },
       decorateDef: (def) => {
-        def.actions = { ...def.actions, row: serverActions };
+        const bulk = serverActions.map((a) => ({ ...a, level: "rows" as const }));
+        def.actions = { ...def.actions, row: serverActions, rows: rows.length > 1 ? bulk : [] };
       },
       onReady: (state) => {
         state.rowActions.value = rowActions;
-        state.selectedRows.value = [{ id: 1 }];
+        state.selectedRows.value = rows;
       },
     });
   }
@@ -253,6 +254,15 @@ describe("<AsTableActions> reads the same policy", () => {
     await flushPromises();
     const labels = await openMenu(wrapper);
     expect(labels).toEqual(["Suspend", "APPROVE", "Audit"]);
+  });
+
+  it("excludes and relabels for several selected rows too", async () => {
+    const { wrapper } = toolbar(
+      { exclude: ["archive"], overrides: { block: { label: "Suspend" } } },
+      [{ id: 1 }, { id: 2 }],
+    );
+    await flushPromises();
+    expect(await openMenu(wrapper)).toEqual(["Suspend", "APPROVE"]);
   });
 
   it("still cannot show an action the server gated away for the row", async () => {

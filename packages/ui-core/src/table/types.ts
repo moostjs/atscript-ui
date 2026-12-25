@@ -967,7 +967,8 @@ export interface ReactiveTableState extends TableStateMethods {
    * Whether "Select all N matching" can be offered: `allowSelectAllMatching`
    * ∧ `selectMode === "multi"` ∧ a server-backed table (no custom query
    * function, not local mode) ∧ more matching rows than loaded ones
-   * ∧ at least one `'rows'` action that takes a query target.
+   * ∧ at least one `'rows'` action that takes a query target and that
+   * `rowActions` does not leave out.
    */
   canSelectAllMatching: ComputedRef<boolean>;
   /**

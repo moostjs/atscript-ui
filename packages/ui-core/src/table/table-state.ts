@@ -1173,9 +1173,11 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   } = selection;
 
   // 3b. Query selection ("Select all N matching").
-  const hasQueryTargetAction = computed(
-    () => tableDef.value?.actions.rows.some((a) => !!a.queryTarget) ?? false,
-  );
+  const hasQueryTargetAction = computed(() => {
+    const rows = tableDef.value?.actions.rows ?? [];
+    const shown = rowActionsPolicy.value.apply({ default: undefined, others: [], rows });
+    return shown.rows.some((a) => !!a.queryTarget);
+  });
 
   const canSelectAllMatching = computed(
     () =>

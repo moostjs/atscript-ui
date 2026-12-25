@@ -110,11 +110,12 @@ export function createActionsToolbar(
   function labelOf(name: string): string {
     const started = startedLabels.get(name);
     if (started !== undefined) return started;
-    for (const bucket of [state.actions.table, state.actions.row, state.actions.rows]) {
-      const action = bucket.find((a) => a.name === name);
-      if (action) return ariaLabelFor(action);
-    }
-    return name;
+    // As the buttons name it (`overrides`, `extra`); an action the screen leaves out as the server does.
+    const { default: first, others, rows, extra } = resolveRowActions(state, undefined);
+    const { table, row: allRow, rows: allRows } = state.actions;
+    const shown = [...table, ...(first ? [first] : []), ...others, ...rows, ...extra];
+    const action = [...shown, ...allRow, ...allRows].find((a) => a.name === name);
+    return action ? ariaLabelFor(action) : name;
   }
   const announcer = createWatcher(running, (now, before) => {
     for (const name of now) {
@@ -201,28 +202,20 @@ function resolveActions(state: ReactiveTableState, opts: ActionsToolbarOptions):
   }
 
   const buckets = { default: actions.default.rows, others: actions.others.rows, rows: [] };
-  if (query) {
-    // Not gated by the loaded rows: a sample does not speak for the rest, and the server checks
-    // every row.
-    const gated = applyGate(buckets, queryTargetGate(selected, opts.t));
-    return {
-      defaultAction: gated.default,
-      otherActions: gated.others,
-      trailingRowActions: [],
-      level,
-      ids: [],
-      target: selectionTarget(state).target,
-      count: selected,
-    };
-  }
-  // Enabled when at least one loaded selected row allows it (`rowsActionGate`); the server checks
-  // every row. A selected value whose row is not loaded has no say.
-  const gated = applyRowsGate(buckets, state.selectedRowObjects.value);
+  // A query selection is not gated by the loaded rows: a sample does not speak for the rest. Else
+  // an action is enabled when at least one loaded selected row allows it (`rowsActionGate`); a
+  // selected value whose row is not loaded has no say. The server checks every row in both.
+  const gated = query
+    ? applyGate(buckets, queryTargetGate(selected, opts.t))
+    : applyRowsGate(buckets, state.selectedRowObjects.value);
+  // The screen's policy last, as for one row: it cannot bring an action back.
+  const own = state.rowActionsPolicy.value.apply(gated);
+  const { ids, target } = selectionTarget(state);
   return {
-    defaultAction: gated.default,
-    otherActions: gated.others,
+    defaultAction: own.default,
+    otherActions: own.others,
     trailingRowActions: [],
     level,
-    ids: selectionTarget(state).ids ?? [],
+    ...(query ? { ids: [], target, count: selected } : { ids: ids ?? [] }),
   };
 }
