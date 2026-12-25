@@ -45,6 +45,10 @@ declare global {
     "db.default.increment": boolean
     "db.onUpdate.now": boolean
     "db.unit": string
+    "db.amount.currency": string
+    "db.amount.currency.ref": string
+    "db.amount.minor": { currency: string, digits?: number }
+    "db.amount.minor.ref": { fieldName: string, digits?: number }
     "db.column.version": boolean
     "db.column.precision": { precision: number, scale: number }
     "db.rel.FK": boolean
