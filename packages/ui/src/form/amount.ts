@@ -269,18 +269,21 @@ const LIMIT_CODES = new Set(["MIN", "MAX", "EXCLUSIVE_MIN", "EXCLUSIVE_MAX", "IN
 /** What a value that does not fit its type fails with ({@link storedOrRefused}). */
 const MISFIT_CODES = new Set(["TYPE", "LONG_FORMAT"]);
 
+/** What is read of an error: the validator's own and an entry of a server's answer have it. */
+type AmountFailure = Pick<TError, "path" | "message" | "code" | "params" | "custom">;
+
 /**
  * `error` of an amount in the smallest unit with its numbers as the user sees them ("Expected
  * minimum €1.00, got €0.50"); `value` is what failed. A message of the app's own stays.
  *
  * @internal Shared with `@atscript/ui-core`.
  */
-export function amountError(
-  error: TError,
+export function amountError<E extends AmountFailure>(
+  error: E,
   value: unknown,
   amount: { currency?: string; digits: number },
   locale?: string,
-): TError {
+): E {
   const { code, params } = error;
   if (error.custom || code === undefined) return error;
   if (MISFIT_CODES.has(code) && typeof value === "string" && /^-?\d+$/.test(value)) {
@@ -313,12 +316,12 @@ export function amountError(
  *
  * @internal Shared with `@atscript/moost-wf`.
  */
-export function amountErrorIn(
-  error: TError,
+export function amountErrorIn<E extends AmountFailure>(
+  error: E,
   type: TAtscriptAnnotatedType,
   data: unknown,
   locale?: string,
-): TError {
+): E {
   const read = (path: string) => getByPath({ value: data }, path);
   const found = error.path ? amountAt(type, error.path) : undefined;
   if (!found) return error;
@@ -345,14 +348,14 @@ export interface TErrorsOf {
  * €0.50", not "100, got 50". For `validatorErrorsToMap(amountErrors(error.errors, { type:
  * def.type, data }))`. An error without its `code`, and a text of the app's own, stay.
  */
-export function amountErrors<E extends TError>(errors: readonly E[], of: TErrorsOf): E[] {
+export function amountErrors<E extends AmountFailure>(errors: readonly E[], of: TErrorsOf): E[] {
   const texts = getUiTexts();
   const { type, data, t = texts.t, locale = texts.locale() } = of;
   return errors.map((error) => {
     const said = amountErrorIn(error, type, data, locale);
     if (said === error) return error;
     const text = t(said.code!, said.params);
-    return { ...error, ...said, message: text === said.code ? said.message : text };
+    return { ...said, message: text === said.code ? said.message : text };
   });
 }
 

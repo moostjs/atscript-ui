@@ -1,6 +1,7 @@
+import { ClientError } from "@atscript/db-client";
 import { serializeMetaType } from "@atscript/db/meta";
-import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TAtscriptAnnotatedType, TError } from "@atscript/typescript/utils";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { mockIntlDigits } from "../__tests__/other-intl";
 import { AmtCopies, AmtInvoice, AmtPayment, AmtSale } from "../__tests__/fixtures/amounts.as";
 import { deserializeServedType } from "../i18n/model-texts";
@@ -254,6 +255,32 @@ describe("messages say the main unit", () => {
     });
     const t = (id: string) => (id === "MIN" ? "zu wenig" : id);
     expect(amountErrors(errors, { type: payment.type, data, t })[0]!.message).toBe("zu wenig");
+  });
+
+  // WHY: with the entries of the client, whose `details` are `unknown[]`, this did not type-check.
+  it("the errors of a `ClientError` go in and come out as they are typed", () => {
+    const { errors } = new ClientError(400, {
+      message: "Refused",
+      statusCode: 400,
+      errors: [
+        {
+          path: "fee",
+          message: "Low",
+          code: "MIN",
+          params: { min: 100, actual: 50 },
+          details: [1],
+        },
+      ],
+    });
+    const said = amountErrors(errors, { type: payment.type, data: { fee: 50 }, locale: "en-US" });
+    expectTypeOf(said).toEqualTypeOf<ClientError["errors"]>();
+    expect(said).toMatchObject([{ path: "fee", details: [1] }]);
+    expect(validatorErrorsToMap(said)).toEqual({ fee: "Expected minimum €1.00, got €0.50" });
+    expect(validatorErrorsToMap(errors)).toEqual({ fee: "Low" });
+    // the validator's own keep their type too
+    expectTypeOf(amountErrors([] as TError[], { type: payment.type, data: {} })).toEqualTypeOf<
+      TError[]
+    >();
   });
 
   it("a field on its own says it with `reword`", () => {
