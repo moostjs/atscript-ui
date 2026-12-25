@@ -1,4 +1,4 @@
-import { codeOf, optKey, optLabel, optionValue } from "@atscript/ui";
+import { optKey, optLabel, optionValue, str } from "@atscript/ui";
 import { ariaProps } from "../internal/control-props";
 import type { AsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
@@ -25,7 +25,7 @@ export function AsRadio(props: AsComponentProps) {
         {...ariaProps(props)}
       >
         {options?.map((option, index) => {
-          const checked = optKey(option) === codeOf(value);
+          const checked = value != null && optKey(option) === str(value);
           return (
             <label key={`${index}:${optKey(option)}`}>
               <input
