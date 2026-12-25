@@ -1,152 +1,182 @@
+---
+description: The package that runs the functions in your types - its plugin, the one call that installs it, what the functions get, and the compilers for tests and own renderers.
+outline: [2, 3]
+---
+
 # @atscript/ui-fns
 
-Opt-in dynamic resolver that wires `@ui.form.fn.*`, `@ui.table.fn.*`, and `@ui.form.validate` annotation strings into the global resolver in [`@atscript/ui`](/api/ui). Without this package they are silently ignored.
+Runs the functions that stand in annotations: `@ui.form.fn.*`, `@ui.table.fn.*` and `@ui.form.validate`. Without this package they are ignored, without a message. How to write them is in [Dynamic Fields](/forms/dynamic-fields); this page has the exports.
 
-## Contents
-
-- [Plugin](#plugin)
-- [Installer](#installer)
-- [Dynamic resolver](#dynamic-resolver)
-- [Compilers](#compilers)
-- [Validator plugin](#validator-plugin)
-- [Helpers](#helpers)
-- [Types](#types)
-- [Security](#security)
-- [Performance](#performance)
-
-## Plugin
-
-`@atscript/ui-fns/plugin` registers the build-time `@ui.form.fn.*` and `@ui.table.fn.*` annotation keys and `@ui.form.validate`. Add it next to `uiPlugin()` in `atscript.config.ts`:
-
-```typescript
-import ts from "@atscript/typescript";
-import uiPlugin from "@atscript/ui/plugin";
-import uiFnsPlugin from "@atscript/ui-fns/plugin";
-
-export default {
-  plugins: [ts(), uiPlugin(), uiFnsPlugin()],
-};
+```bash
+npm install @atscript/ui-fns
 ```
 
-`ts()` writes the code and the types: without it `asc` writes no file, only a warning.
-
-## Installer
-
-### `installDynamicResolver()`
-
-One-shot installer. Calls `setResolver(new DynamicFieldResolver())` and `setDefaultValidatorPlugins([uiFnsValidatorPlugin()])`. Invoke once at app startup, before any form/table is built.
-
-```typescript
+```ts
+// src/main.ts
 import { installDynamicResolver } from "@atscript/ui-fns";
 
 installDynamicResolver();
 ```
 
-After this, every `resolveFieldProp`/`resolveFormProp` call walks the `ui.form.fn.*` / `ui.table.fn.*` keys first and compiles them on demand. Static annotations still work exactly as in `@atscript/ui`.
+::: danger These functions are code
+The browser turns the text of an annotation into code (`new Function`). Load types only from servers you trust, and never put a text there that a user has written. A Content-Security-Policy has to allow `'unsafe-eval'`. More: [Security](/forms/dynamic-fields#security).
+:::
 
-## Dynamic resolver
+## Set up
 
-### `DynamicFieldResolver`
+### Plugin {#plugin}
 
-Class implementing [`FieldResolver`](/api/ui#field-resolver). Compiles and evaluates `@ui.form.fn.*` / `@ui.table.fn.*` annotation strings on demand, falling back to static resolution via `resolveStatic`.
+```js
+// atscript.config.js
+import ts from "@atscript/typescript";
+import uiFnsPlugin from "@atscript/ui-fns/plugin";
+import uiPlugin from "@atscript/ui/plugin";
+
+export default {
+  rootDir: "src",
+  plugins: [ts(), uiPlugin(), uiFnsPlugin()],
+};
+```
+
+Teaches the compiler the annotations with functions, next to the [plugin of `@atscript/ui`](/api/ui#plugin). A function with a syntax error stops the compiler.
+
+### `installDynamicResolver()` {#installdynamicresolver}
 
 ```typescript
-class DynamicFieldResolver implements FieldResolver {
-  resolveFieldProp<T>(prop, fnKey, staticKey, scope, opts?): T | undefined;
-  resolveFormProp<T>(type, fnKey, staticKey, scope, opts?): T | undefined;
-  hasComputedAnnotations(prop: TAtscriptAnnotatedType): boolean;
+function installDynamicResolver(): void;
+```
+
+Call it once, before the first form or table, and on a server that renders your pages too. Annotations with fixed values work as before.
+
+It **replaces** the list of [default validator plugins](/api/ui-forms#setdefaultvalidatorplugins), so add your own after it.
+
+## What a function gets
+
+### `TFnScope` {#tfnscope}
+
+```typescript
+interface TFnScope<V = unknown, D = Record<string, unknown>, C = Record<string, unknown>> {
+  /** The value of the field. */
+  v?: V;
+  /** The data of the whole form. */
+  data: D;
+  /** The `formContext` of your page. */
+  context: C;
+  /** What the form knows about the field. */
+  entry?: TFieldEvaluated;
+  /** A text in the language of the user. Default: that of the app. */
+  t?: UiT;
 }
 ```
 
-`hasComputedAnnotations` returns true when at least one metadata key on the prop starts with `ui.form.fn.` or `ui.table.fn.` — forms and tables use this as a perf flag to skip per-keystroke re-resolution for fully static fields.
+A function at a field is called as `(v, data, context, entry, t)`, one above the type as `(data, context, t)`. Where you pass a `scope` yourself, as to [`isFieldHidden()`](/api/ui#isfieldhidden), it is such an object. Guide: [What a function gets](/forms/dynamic-fields#scope-passed-to-every-function).
 
-### Attr handling
-
-Keys ending in `attr` (`UI_FORM_FN_ATTR`, `UI_TABLE_FN_ATTR`) store `[{ name, fn }]` arrays instead of a single fn string; the resolver evaluates each entry and merges into a single record.
-
-## Compilers
-
-The functions return a callable bound to a [`TFnScope`](#types) ([`TTableFnScope`](#ttablefnscope) for table fns). Compiled functions are cached in an internal `FNPool` keyed by the source string.
-
-### `compileFieldFn(fnStr)`
+### `TFieldEvaluated` {#tfieldevaluated}
 
 ```typescript
+interface TFieldEvaluated {
+  /** The path in the data of the form: `"lines.0.pieces"`. */
+  field: string;
+  /** Its last part: `"pieces"`. */
+  name: string;
+  type: string;
+  component?: string;
+  optional?: boolean;
+  disabled?: boolean;
+  hidden?: boolean;
+  readonly?: boolean;
+  options?: TFormEntryOptions[];
+}
+```
+
+The argument `entry`. A function of `@ui.form.fn.options` gets it without `options`.
+
+### `TTableFnScope` {#ttablefnscope}
+
+```typescript
+interface TTableFnScope<R = Record<string, unknown>> {
+  row: R;
+  /** `searchTerm`, `filters`, `sorters` and `rowIndex` of the table. */
+  ctx: Record<string, unknown>;
+  t?: UiT;
+}
+```
+
+For the functions of [`@ui.table.fn.*`](/tables/annotations), called as `(row, ctx, t)` for each cell.
+
+`TComputed<T>` is a type for your own code: a value, or a function that makes it from a `TFnScope`.
+
+```typescript
+type TComputed<T> = T | ((scope: TFnScope) => T);
+```
+
+## Run a function yourself
+
+### `compileFieldFn()` and others {#compilefieldfn}
+
+```typescript
+/** `(v, data, context, entry, t) => …` */
 function compileFieldFn<R = unknown>(fnStr: string): (scope: TFnScope) => R;
-```
-
-The string is wrapped as:
-
-```javascript
-return (<fnStr>)(v, data, context, entry, t)
-```
-
-`t` is the scope's `t`, else the active UI texts (see [`TFnScope`](#tfnscope)).
-
-So a field-level dynamic annotation reads like:
-
-```atscript
-@ui.form.fn.hidden '(v, data) => !data.optedIn'
-```
-
-### `compileTopFn(fnStr)`
-
-```typescript
+/** `(data, context, t) => …`, for the title and the submit button. */
 function compileTopFn<R = unknown>(fnStr: string): (scope: TFnScope) => R;
-```
-
-Form-level wrapping — no leaf value or entry:
-
-```javascript
-return (<fnStr>)(data, context, t)
-```
-
-Used for root-interface `@ui.form.fn.title`, `@ui.form.fn.description`,
-`@ui.form.fn.submit.text`, `@ui.form.fn.submit.disabled`.
-
-### `compileTableFn(fnStr)`
-
-```typescript
+/** `(row, ctx, t) => …` */
 function compileTableFn<R = unknown>(fnStr: string): (scope: TTableFnScope) => R;
-```
-
-Per-cell wrapping for `@ui.table.fn.*`:
-
-```javascript
-return (<fnStr>)(row, ctx, t)
-```
-
-### `compileValidatorFn(fnStr)`
-
-Delegates to `compileFieldFn` with a narrowed return type. Returns `true` for valid, or a string error message for invalid.
-
-```typescript
+/** As `compileFieldFn()`, for a rule: `true`, or the message. */
 function compileValidatorFn(fnStr: string): (scope: TFnScope) => boolean | string;
 ```
 
-## Validator plugin
+Make a function from the text of an annotation, for example to test it. The same text gives the same function. A syntax error throws here, and what the function itself throws is not caught.
 
-### `uiFnsValidatorPlugin()`
+```ts
+import { compileFieldFn } from "@atscript/ui-fns";
 
-Returns a [`TValidatorPlugin`](/api/ui#validators) that walks `@ui.form.validate` annotations on a field, compiles each, and reports the first non-`true` result as the field's validation error. On an object, array or tuple (including an interface-level rule), the error is reported at the container's path and the container's children are still validated. See [Form-level errors](/forms/validation#form-level-errors).
+const hidden = compileFieldFn<boolean>("(v, data) => !data.gift");
+hidden({ data: { gift: false }, context: {} }); // true
+```
+
+## Rules in a validator of your own
+
+### `uiFnsValidatorPlugin()` {#uifnsvalidatorplugin}
 
 ```typescript
 function uiFnsValidatorPlugin(): TValidatorPlugin;
 ```
 
-The plugin is auto-registered by `installDynamicResolver()`. Re-export and add it manually if you need a fine-grained Validator instance.
+Runs `@ui.form.validate` in a [validator of Atscript](https://atscript.dev/packages/typescript/validation) that you make yourself. In forms it works already. A rule passes only with `true`. A text that it returns is the message, anything else gives "Validation failed".
 
-```atscript
-@ui.form.validate '(v, data) => v === data.passwordConfirm || "Passwords do not match"'
-password: string
+```ts
+import { uiFnsValidatorPlugin } from "@atscript/ui-fns";
+import { Order } from "./order.as";
+
+export function check(order: Order) {
+  const validator = Order.validator({ plugins: [uiFnsValidatorPlugin()] });
+  // the third argument is what the rules get
+  return validator.validate(order, true, { data: order, context: {} }) || validator.errors;
+}
 ```
 
-See [Validation](/forms/validation) for end-to-end usage.
+After a failed rule, the other rules of a single field are skipped. The fields inside an object, a list or a tuple are still checked.
 
-## Helpers
+### `TValidatorContext` {#tvalidatorcontext}
 
-### `buildFieldEntry(field, baseScope, path, opts?)`
+```typescript
+interface TValidatorContext {
+  data: Record<string, unknown>;
+  context: Record<string, unknown>;
+  /** The texts for the messages. Default: those of the app. */
+  t?: UiT;
+  /** Where the value is in the data of the form, when you validate a single field. Default `""`. */
+  path?: string;
+}
+```
 
-`baseScope` with the field's evaluated `entry` — the `entry` of a `@ui.form.fn.*` fn and of a `@ui.form.validate` rule. The one builder: `<AsField>`, `useAsFieldScope().scopeFor(field, { withEntry: true })` and the validator plugin all build it here.
+The third argument of `validate()`. Without it the rules get empty objects.
+
+## For adapters
+
+Exported for the packages for Vue and React, and for an adapter of your own. An app does not need them.
+
+### `buildFieldEntry()` {#buildfieldentry}
 
 ```typescript
 function buildFieldEntry(
@@ -156,124 +186,14 @@ function buildFieldEntry(
   opts?: TBuildFieldEntryOpts,
 ): TFnScope;
 
-/** The field's own flags when the caller resolved them already; else resolved in `baseScope`. */
 type TBuildFieldEntryOpts = Partial<Pick<TFieldEvaluated, "disabled" | "hidden" | "readonly">> & {
-  /** Translates the model's option labels of `entry.options` (`useAsModelTexts()()`). */
+  /** Translates the labels of options in the type. Leave it out for a type that a server has translated. */
   modelT?: UserTextT;
 };
 ```
 
-- `path` is the field's path in the form data — `entry.field` (`rows.0.qty` for a field of an array row); its last segment is `entry.name`. `entry.type` and `entry.component` are the field def's (`FormFieldDef.type`, `.component`), `entry.optional` its prop's.
-- `disabled`, `hidden` and `readonly` are the field's own state in `baseScope` — [`isFieldDisabled`, `isFieldHidden`, `isFieldReadonly`](/api/ui#standalone-helpers) (a server-owned field is read-only) — unless `opts` gives them: always booleans.
-- `options` are resolved in the full scope `{ ...baseScope, entry }`, so an options fn reads the entry too. `opts.modelT` translates the static option labels (`@ui.form.options`, `@ui.literalLabel`) of a type compiled into the client, with the source text as the key; omit it for a served type, which arrives translated. The default boolean labels are worded with `baseScope.t`. See [Types compiled into the client](/guide/i18n#types-compiled-into-the-client).
+A copy of a scope with the `entry` of a field, for functions and rules that read it. `path` is the place of the field in the data of the form. `opts` has the states that you know already, such as the lock of an object around the field; the others are read from the type.
 
-The validator plugin judges a node as the field a form of its type renders (`createFormDef(node).rootField`), at its path in the form data (`TValidatorContext.path` joined with the walk's path), so a rule gets the same `entry` live and at submit.
-
-## Types
-
-### `TFnScope`
-
-The eval scope passed to every compiled function. Properties become positional arguments inside the wrapping shim:
-
-```typescript
-interface TFnScope<V = unknown, D = Record<string, unknown>, C = Record<string, unknown>> {
-  /** Current field value (leaf). Undefined for form-level fns. */
-  v?: V;
-  /** Whole form's domain data. */
-  data: D;
-  /** Caller-supplied formContext. */
-  context: C;
-  /** Resolved field meta (label, type, disabled, hidden, options, …). */
-  entry?: TFieldEvaluated;
-  /** Action name when the fn is evaluated during action dispatch. */
-  action?: string;
-  /** `t(text, params?)` — the text in the app's language. */
-  t?: UiT;
-}
-```
-
-Without a `t` in scope, the active UI texts are used (`provideAsLocale` in the
-browser, else `setUiLocale`). What `t` returns and which results the resolver
-shows through it: [Texts in the user's language](/forms/dynamic-fields#texts-in-the-users-language).
-
-### `TTableFnScope`
-
-The scope of a `@ui.table.fn.*` function, called as `(row, ctx, t)`. `<AsTable>` passes the row, the table state and its app's `t`.
-
-```typescript
-interface TTableFnScope<R = Record<string, unknown>> {
-  row: R;
-  /** searchTerm, filters, sorters, rowIndex */
-  ctx: Record<string, unknown>;
-  t?: UiT;
-}
-```
-
-### `TComputed<T>`
-
-Convenience union for "static value or scope-bound function".
-
-```typescript
-type TComputed<T> = T | ((scope: TFnScope) => T);
-```
-
-### `TFieldEvaluated`
-
-Resolved per-field snapshot passed to validators and computed annotations as `entry` — built by [`buildFieldEntry`](#buildfieldentry-field-basescope-path-opts): `field` is the path in the form data, `name` its last segment.
-
-```typescript
-interface TFieldEvaluated {
-  field: string;
-  type: string;
-  component?: string;
-  name: string;
-  disabled?: boolean;
-  optional?: boolean;
-  hidden?: boolean;
-  readonly?: boolean;
-  options?: TFormEntryOptions[];
-}
-```
-
-### `TValidatorContext`
-
-Per-call context passed via `validator.validate(value, safe, context)` and unpacked by `uiFnsValidatorPlugin`.
-
-```typescript
-interface TValidatorContext {
-  data: Record<string, unknown>;
-  context: Record<string, unknown>;
-  /** The rules' `t`; a string result is reported through it. Default: the active UI texts. */
-  t?: UiT;
-  /**
-   * Where the validated value sits in the form data — a field validated on its own is walked
-   * from `""`, so its rules' `entry.field` starts here. Default `""`.
-   */
-  path?: string;
-}
-```
-
-### `TBuildFieldEntryOpts`
-
-Defined above next to [`buildFieldEntry`](#buildfieldentry-field-basescope-path-opts).
-
-## Security
-
-`compileFieldFn`, `compileTopFn`, and `compileValidatorFn` all use `new Function` under the hood (via `@prostojs/deserialize-fn`'s `FNPool`). The compiled function runs in the host JS realm — it sees `globalThis`, can throw, can loop forever.
-
-This is **only safe for compile-time-validated schemas you author or trust**. Never accept user-authored fn strings from the network and feed them through this resolver. The atscript compiler validates expression syntax at build time so a typo fails CI rather than at runtime.
-
-A page served with a Content-Security-Policy needs `script-src 'unsafe-eval'` to run them — see [Dynamic Fields — Security](/forms/dynamic-fields#security).
-
-## Performance
-
-- Every fn string is compiled once and cached in `FNPool` for the lifetime of the process. Identical strings on different fields share the same compiled function.
-- `hasComputedAnnotations` short-circuits the re-resolution on every keystroke: fields where every annotation is static skip the resolver loop entirely. The `FormFieldDef.allStatic` flag mirrors this on the form side.
-- `buildFieldEntry` resolves constraints once, then reuses the entry across `options` and the rules of one node.
-
-## Cross-links
-
-- [Forms — Dynamic Fields](/forms/dynamic-fields)
-- [Forms — Validation](/forms/validation)
-- [@atscript/ui — FieldResolver](/api/ui#field-resolver)
-- [@atscript/ui — Validators](/api/ui#validators)
+| Export                 | What it does                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| `DynamicFieldResolver` | the [`FieldResolver`](/api/ui#field-resolver) that `installDynamicResolver()` sets, as a class to extend |

@@ -1,327 +1,272 @@
+---
+description: The styles of Atscript UI - the UnoCSS preset with its options, the maps of all as-* styles, the icons, the resolver for Vue tags, and the finished CSS files.
+outline: [2, 3]
+---
+
 # @atscript/ui-styles
 
-The vunor-powered UnoCSS preset, the safelist extractor that drives our as-component class collection, the `as-*` shortcut tree, the baked-icon collection, and the `unplugin-vue-components` resolver. Spread `asPresetVunor()` into UnoCSS, register `AsResolver()` in Vite, and every `as-*` class used by `@atscript/vue-form` / `@atscript/vue-table` / `@atscript/vue-wf` resolves correctly.
+The look of all components for forms, tables and workflows, in Vue and React: a preset for [UnoCSS](/guide/installation#unocss), or [finished CSS files](#pre-built-css-subpaths) without it.
 
-## Contents
-
-- [Preset](#preset)
-- [Extractor](#extractor)
-- [Base UnoCSS config](#base-unocss-config)
-- [Shortcuts](#shortcuts)
-- [Component class maps](#component-class-maps)
-- [Icons](#icons)
-- [vunor re-exports](#vunor-re-exports)
-- [Vite subpath — AsResolver](#vite-subpath-asresolver)
-- [Pre-built CSS subpaths](#pre-built-css-subpaths)
-
-## Preset
-
-### `asPresetVunor(options?)`
-
-Returns an array of UnoCSS presets + rules + safelist entries spreadable into `unocss.config.ts`. Bundles vunor (palette / scope / layer / surface / c8 / i8), the `as-*` shortcut tree, the baked icon collection (`i-as-*`), and the safelist extractor.
-
-```typescript
-// AsBaseUnoConfigOptions IS vunor's presetVunor option type — every field
-// (`baseRadius`, `palette`, `fingertip`, `typography`, `animation`, …) is
-// accepted flat at the top level. Omitted fields fall back to the baked
-// `defaultAsVunorOptions`. `palette.colors` and `fingertip` shallow-merge
-// per-key so you can override one entry without redeclaring the whole map.
-type AsVunorPresetOptions = NonNullable<Parameters<typeof presetVunor>[0]>;
-interface AsBaseUnoConfigOptions extends AsVunorPresetOptions {}
-
-interface AsPresetVunorOptions extends AsBaseUnoConfigOptions {
-  /** Drop a kebab-case component's classes from the safelist when the consumer has replaced it.
-   *  Typed against the generated `AsComponentName` union — autocompletes, typos fail the build. */
-  excludeComponents?: AsComponentName[];
-  /** Replace built-in `i-as-<name>` icons with custom SVG strings. Unknown keys ignored. */
-  iconOverrides?: Record<string, string>;
-  /**
-   * Register the baked `i-as-*` icon collection. Default `true`.
-   *
-   * Set to `false` when the config already runs its OWN `presetIcons()`
-   * instance — two instances fight over the `i-` prefix and the second one
-   * never resolves. Pass your own loader the `as` collection instead:
-   * `presetIcons({ collections: { as: createIconsLoader({ aliases }) } })`.
-   *
-   * Nothing else is affected: shortcuts, the component extractor, keyframes,
-   * the form-grid variant + safelist and vunor itself are all still applied —
-   * only the baked-icons `presetIcons` instance is skipped.
-   */
-  icons?: boolean;
-}
-
-function asPresetVunor(options?: AsPresetVunorOptions): Preset[];
-
-/** The baked-in vunor theme atscript-ui ships with. Exported so
- *  consumers can read or extend it (e.g. spread + tweak one field). */
-const defaultAsVunorOptions: AsVunorPresetOptions;
+```bash
+npm install @atscript/ui-styles
 ```
 
-```typescript
+```ts
+// uno.config.ts
+import { allShortcuts, asPresetVunor } from "@atscript/ui-styles";
 import { defineConfig } from "unocss";
-import { asPresetVunor } from "@atscript/ui-styles";
+import { vunorShortcuts } from "vunor/theme";
 
 export default defineConfig({
-  presets: [
-    ...asPresetVunor({
-      baseRadius: "0.5rem",
-      palette: { colors: { primary: "#a855f7" } }, // keeps grey/neutral/error defaults
-      fingertip: { m: "36px" }, // keeps xs/s/l/xl defaults
-      excludeComponents: ["as-input"],
-    }),
-  ],
+  content: { pipeline: { include: [/\.(vue|tsx?|as)($|\?)/] } },
+  presets: asPresetVunor(),
+  shortcuts: [vunorShortcuts(allShortcuts)],
 });
 ```
 
-See [Styling — Installation](/styling/installation) and [Theme & Palette](/styling/theme).
+Import from it in config files only. `/vite` has the [resolver for Vue](#asresolver), and `/css/…` the finished files.
 
-## Extractor
+## The preset
 
-### `createAsExtractor(opts)`
-
-Builds the UnoCSS source-code extractor that pre-seeds the safelist with every class our components reference. Used internally by `asPresetVunor`; expose your own for advanced setups (e.g. running the safelist build inside a different bundler).
+### `asPresetVunor()` {#aspresetvunor}
 
 ```typescript
-interface AsExtractorOptions {
-  /** Kebab-case component names to drop from the safelist. */
-  excludeComponents?: AsComponentName[];
-}
+function asPresetVunor(options?: AsPresetVunorOptions): Preset[];
+```
 
-function createAsExtractor(opts?: AsExtractorOptions): {
-  name: string;
-  extract(ctx: { code: string; id?: string }): Set<string>;
+The presets for `uno.config.ts`: the theme of [Vunor](https://vunor.atscript.dev), our icons, and what finds the components that you use. **The styles themselves are not in it:** they come with `allShortcuts`, as above.
+
+#### `AsPresetVunorOptions`
+
+| Option              | Default   | Meaning                                                                                                                                           |
+| ------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `palette`           | see below | `palette.colors` is merged by name, so one color is enough. Everything else in `palette` replaces the default of the same name                    |
+| `fingertip`         | see below | The heights of controls, merged by name                                                                                                           |
+| `baseRadius`        | `"4px"`   | How round the corners are                                                                                                                         |
+| `iconOverrides`     | none      | SVGs as text, by name without `i-as-`. A name of ours is replaced, a new name is added                                                            |
+| `icons`             | `true`    | `false` leaves our icons out, for a [`presetIcons()` of your own](/styling/icons#own-preset). `iconOverrides` then has no effect                  |
+| `excludeComponents` | none      | [Components without styles](/guide/bundle-optimization#excludecomponents), such as `"as-config-dialog"`. The type `AsComponentName` has all names |
+
+All other [options of Vunor](https://vunor.atscript.dev/guide/theme-settings) are taken too. Guide: [Theme & Palette](/styling/theme).
+
+### `defaultAsVunorOptions` {#defaultasvunoroptions}
+
+```ts
+const defaultAsVunorOptions = {
+  baseRadius: "4px",
+  fingertip: { xs: "1.5em", s: "2.15em", m: "2.6em", l: "2.9em", xl: "3.25em" },
+  palette: {
+    colors: { primary: "#2563eb", grey: "#64748b", neutral: "#475569", error: "#dc2626" },
+    lightest: 0.97,
+    darkest: 0.22,
+    layersDepth: 0.08,
+  },
 };
 ```
 
-## Base UnoCSS config
+The defaults, to spread them where an option replaces a whole object.
 
-### `createAsBaseUnoConfig(opts?)`
-
-Returns the minimal UnoCSS base config (vunor + presets + safelist) the demo apps use. Most consumers spread `asPresetVunor()` directly; reach for `createAsBaseUnoConfig` only when you want the entire opinionated config object pre-assembled.
+### `createAsBaseUnoConfig()` {#createasbaseunoconfig}
 
 ```typescript
-function createAsBaseUnoConfig(opts?: AsBaseUnoConfigOptions): UserConfig;
+function createAsBaseUnoConfig(options?: AsBaseUnoConfigOptions): {
+  presets: Preset<object>[];
+  shortcuts: Record<string, string>[];
+};
 ```
 
-## Shortcuts
+Presets and shortcuts in one object, without the search for components. Take it to build a stylesheet by a script, where you name the classes yourself: `safelist: getComponentClasses(["as-form", "as-input"])`. `AsBaseUnoConfigOptions` are the options of Vunor.
 
-The shortcut tree is split per package so consumers can opt in. Each export is a `TVunorShortcut[]` ready to spread into a vunor config.
+## The styles {#shortcuts}
+
+A style is a **shortcut**: a name such as `as-form-title`, with the utility classes behind it. How to change one: [Change the Style of a Part](/styling/shortcuts).
 
 ```typescript
-import {
-  commonShortcuts,
-  formShortcuts,
-  tableShortcuts,
-  wfShortcuts,
-  aoothShortcuts,
-  allShortcuts,
-} from "@atscript/ui-styles";
+/** All of them, for `uno.config.ts`. */
+const allShortcuts: TVunorShortcut;
 
-const commonShortcuts: TVunorShortcut[];
-const formShortcuts: TVunorShortcut[];
-const tableShortcuts: TVunorShortcut[];
-const wfShortcuts: TVunorShortcut[];
-const aoothShortcuts: TVunorShortcut[];
-
-const allShortcuts: TVunorShortcut[]; // mergeVunorShortcuts of the five above
+const commonShortcuts: TVunorShortcut;
+const formShortcuts: TVunorShortcut;
+const tableShortcuts: TVunorShortcut;
+const wfShortcuts: TVunorShortcut;
+const aoothShortcuts: TVunorShortcut;
 ```
 
-`asPresetVunor()` already injects `allShortcuts`. Spread individual shortcut sets only when assembling a custom preset for a subset of the libraries.
+`allShortcuts` is the other five in one map. To see all names, or what is behind one:
 
-See [The as-\* Shortcut System](/styling/shortcuts).
+```ts
+import { allShortcuts } from "@atscript/ui-styles";
 
-## Component class maps
+console.log(Object.keys(allShortcuts));
+console.log(allShortcuts["as-form-title"]);
+```
 
-Generated at build time by walking every `as-*.vue` template. Drives the safelist extractor and the optional component-exclusion knob.
+### For your own markup {#own-markup}
+
+These are made for your pages, and need UnoCSS. Guide: [Styles for Your Own Markup](/styling/own-markup).
+
+- **Page above a table:** `as-page-header`, `as-page-header-titles`, `as-page-header-eyebrow`, `as-page-header-title-row`, `as-page-header-title`, `as-page-header-sub`, `as-page-header-actions`, `as-page-title-toggle`, `as-page-toolbar`, `as-page-toolbar-right`, `as-page-toolbar-btn`, `as-page-toolbar-island`, `as-page-toolbar-island-btn`, `as-page-search`, `as-page-search-icon`, `as-page-search-input`, `as-page-filters-row`, `as-page-pill`, `as-page-pill-strong`, `as-page-selection-summary`, `as-page-selection-count`, `as-page-clear`
+- **A filter as a pill:** `as-fpill`, `as-fpill-active`, `as-fpill-label`, `as-fpill-label-active`, `as-fpill-body`, `as-fpill-chips`, `as-fpill-chip`, `as-fpill-chip-remove`, `as-fpill-input`, `as-fpill-vh`
+- **Small parts:** `as-status-badge`, `as-tag-chip`, `as-spacer`, `as-kbd`, `as-description`, `as-sr-only`, `as-overlay`, `as-overlay-icon`, `as-close-btn`, `as-dialog-close`, `as-hit-area`, `c8-progress`, `c8-progress-fill`, `c8-progress-label`
+
+### By component {#by-component}
+
+Each component has a map of its own, which is in the big ones already. The names in it begin alike:
+
+| Export                                                                                                                                                                                                  | Names                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `asFormShortcuts`, `asFormGridShortcuts`                                                                                                                                                                | `as-form-…`, `as-form-grid`, `as-grid-item`                                                                                         |
+| `asFieldShortcuts`                                                                                                                                                                                      | `as-field-…`, `as-default-field`, `as-error-slot`, `as-select-wrap`, `as-select-caret`, `as-optional-clear`                         |
+| `asDecimalNumberShortcuts`                                                                                                                                                                              | `as-decimal-…`, `as-number-…`, `as-exact-number`, `as-prefix-…`, `as-suffix-…`, `as-input-shell`                                    |
+| `asCheckboxRadioShortcuts`                                                                                                                                                                              | `as-checkbox-…`, `as-radio-group`                                                                                                   |
+| `asMultiSelectShortcuts`, `asRefShortcuts`                                                                                                                                                              | `as-multi-select-…`, `as-ref-…`                                                                                                     |
+| `asObjectShortcuts`, `asCollapsibleShortcuts`, `asArrayShortcuts`                                                                                                                                       | `as-object-…`, `as-collapsible-…`, `as-array-…`                                                                                     |
+| `asDropdownShortcuts`, `asNoDataShortcuts`                                                                                                                                                              | `as-dropdown-…`, `as-variant-trigger`, `as-no-data-…`                                                                               |
+| `asActionShortcuts`                                                                                                                                                                                     | `as-action-field`, `as-action-text`, `as-action-left`, `as-action-center`, `as-action-right`, `as-submit-btn`, `as-paragraph-field` |
+| `asTableShortcuts`                                                                                                                                                                                      | `as-table-…`, `as-th-…`, `as-td-…`, `as-vh-…`, `as-virtual-row`, `as-cell-number`, `as-status-badge`, `as-tag-chip`, `as-spacer`    |
+| `asCellShortcuts`                                                                                                                                                                                       | `as-cell-…`                                                                                                                         |
+| `asWindowTableShortcuts`, `asWindowScrollbarShortcuts`, `asWindowSkeletonShortcuts`                                                                                                                     | `as-window-…`                                                                                                                       |
+| `asFiltersShortcuts`, `asFilterFieldShortcuts`, `asResidualFilterShortcuts`, `asFilterDialogShortcuts`                                                                                                  | `as-filters-…`, `as-filter-field-…`, `as-residual-filter-…`, `as-filter-dialog-…`, and the other `as-filter-…`                      |
+| `asConfigDialogShortcuts`, `asConfigTabShortcuts`, `asOrderableListShortcuts`, `asSorterShortcuts`                                                                                                      | `as-config-dialog-…`, `as-config-tab-…`, `as-config-tabs-list`, `as-config-field-…`, `as-orderable-list-…`, `as-sorter-…`           |
+| `asPresetPickerShortcuts`, `asPresetDialogShortcuts`                                                                                                                                                    | `as-preset-picker-…`, `as-preset-dialog-…`                                                                                          |
+| `asColumnMenuShortcuts`, `asRowActionsShortcuts`, `asTableActionsShortcuts`, `asSelectionBannerShortcuts`                                                                                               | `as-column-menu-…`, `as-row-actions-…`, `as-table-actions-…`, `as-selection-banner-…`                                               |
+| `asConfirmDialogShortcuts`, `asActionFormShortcuts`                                                                                                                                                     | `as-confirm-dialog-…`, `as-action-form-…`                                                                                           |
+| `asRefPickerShortcuts`, `asValueHelpDialogShortcuts`                                                                                                                                                    | `as-ref-picker-…`, `as-value-help-dialog-…`                                                                                         |
+| `asPageShortcuts`, `asFpillShortcuts`                                                                                                                                                                   | `as-page-…`, `as-fpill-…`                                                                                                           |
+| `asWfFormShortcuts`, `asWfFormLoadingShortcuts`                                                                                                                                                         | `as-wf-form-error`, `as-wf-form-loading`                                                                                            |
+| `asWfFinishShortcuts`, `asWfFinishMessageShortcuts`, `asWfFinishCountdownShortcuts`, `asWfFinishActionsShortcuts`, `asWfFinishPrimaryShortcuts`, `asWfFinishOptionShortcuts`, `asWfFinishSkipShortcuts` | `as-wf-finish-…`                                                                                                                    |
+| `asConsentArrayShortcuts`, `asPasswordRulesShortcuts`, `asQrCodeShortcuts`, `asCopyShortcuts`, `asSsoProvidersShortcuts`                                                                                | `as-consent-array-…`, `as-password-rules-…`, `as-qr-code-…`, `as-copy-…`, `as-sso-provider-…`, `as-sso-providers-…`                 |
+
+### `defineShortcuts()`, `mergeVunorShortcuts()`, `toUnoShortcut()` {#defineshortcuts}
 
 ```typescript
-/** Union of every published kebab-case component name — generated from the component set; powers `excludeComponents` autocomplete (typos fail the build). */
-type AsComponentName =
-  | "as-action"
-  | "as-array"
-  | /* …every published component… */ "as-window-table";
-
-/** Map: kebab-case component name → list of class names it references (own classes only). */
-const componentClasses: Record<string, readonly string[]>;
-
-/** Map: kebab-case component name → tracked components it renders or lazy-mounts.
- *  The extractor expands these recursively; each entry is independently veto-able
- *  via `excludeComponents`. See the Bundle Optimization guide. */
-const componentCompanions: Record<string, readonly string[]>;
-
-/** Map: kebab-case component name → owning package ("form" | "table" | "wf"). */
-const componentPackages: Record<string, "form" | "table" | "wf">;
-
-/** Union of every class referenced by the given kebab-case component names, companions included.
- *  Names in `exclude` contribute nothing and are not traversed through. */
-function getComponentClasses(names: readonly string[], exclude?: ReadonlySet<string>): string[];
-
-/** Same as `getComponentClasses`, but takes helper-function names and expands them via `helperAliases`. */
-function getHelperClasses(...helpers: string[]): string[];
-
-/**
- * Map: default-bundle helper function name → list of kebab-case components it wires up.
- * Keys are `createDefaultCellTypes`, `createDefaultControls`, `createDefaultTypes`.
- * A call to `createDefaultControls()` in your source pulls in the classes for every default
- * component it returns.
- */
-const helperAliases: Record<string, readonly string[]>;
+/** Your map as it is, with the right type. */
+function defineShortcuts(sc: TVunorShortcut): TVunorShortcut;
+/** Several maps in one. The last one wins. */
+function mergeVunorShortcuts(sc: TVunorShortcut[]): TVunorShortcut;
+/** One style as the text for UnoCSS: `{ "": "p-1", "hover:": "p-2" }` gives `"p-1 hover:p-2"`. */
+function toUnoShortcut(obj: TVunorShortcut): string;
 ```
+
+Exported again from `vunor/theme`, with the type `TVunorShortcut`: a map of names, each with its states. The other functions, such as `vunorShortcuts()`, `replaceShortcut()` and `whenHover`, come from `vunor/theme`.
 
 ## Icons
 
-### `bakedIcons`
+### `bakedIcons` {#bakedicons}
 
 ```typescript
 const bakedIcons: Record<string, string>;
 ```
 
-Map of semantic icon name → Iconify id or inline SVG string. Baked at publish time so the preset works offline and inside CSP-restricted environments. Override individual entries via `asPresetVunor({ iconOverrides })`.
+All built-in icons as SVG texts, by name. The class is `i-as-` with the name:
 
-Built-in semantic names include: `search`, `close`, `plus`, `chevron-{up,down,left,right}`, `chevron-double-*`, `arrow-{up,down}`, `grip`, `filter`, `filter-ops`, `sort-asc`, `value-help`, `sun`, `moon`, `check`, `check-square`, `sorters`, `refresh`, `columns`, `eye`, `eye-off`, `eye-slash`, `star`, `star-filled`, `pin`, `pin-filled`, `settings`, `ellipsis`, `menu`, `trash`, `loading`, `warning`, `field-empty`, `field-fill`.
+`arrow-down`, `arrow-up`, `check`, `check-circle`, `check-square`, `chevron-double-down`, `chevron-double-left`, `chevron-double-right`, `chevron-double-up`, `chevron-down`, `chevron-left`, `chevron-right`, `chevron-up`, `clock`, `close`, `columns`, `copy`, `ellipsis`, `eye`, `eye-off`, `eye-slash`, `field-empty`, `field-fill`, `filter`, `filter-ops`, `grip`, `loading`, `menu`, `moon`, `pin`, `pin-filled`, `plus`, `refresh`, `search`, `settings`, `sort-asc`, `sorters`, `star`, `star-filled`, `sun`, `trash`, `value-help`, `warning`
 
-Reference an icon in your own shortcut with `i-as-<name>`:
+`eye` and `eye-off` are drawn as people: they stand for a view that others can see. Guide: [Icons](/styling/icons).
 
-```typescript
-defineShortcuts({
-  "my-button": "i-as-plus c8-filled scope-primary",
-});
-```
-
-### `defaultAsIconAliases`
+### `createIconsLoader()` {#createiconsloader}
 
 ```typescript
-const defaultAsIconAliases: Record<string, string>;
-```
-
-The semantic-name → icon-source map the baked collection is generated from.
-Exported so a consumer running their own `presetIcons()` can feed the same
-aliases to `createIconsLoader`, keeping every `i-as-*` class in our shortcuts
-resolvable.
-
-### `createIconsLoader(options?)`
-
-**Node-only — build-time.** It reads and writes an on-disk icon cache, so
-import it from a build config (`uno.config.ts`), never from browser code.
-
-```typescript
-interface IconsLoaderOptions {
-  /** Semantic name → Iconify id (or local file name). Defaults to `{}`; pass `defaultAsIconAliases` to cover our own icons. */
-  aliases?: Record<string, string>;
-  /** On-disk cache / local-SVG directory. Default `".icons"`. */
-  iconsDir?: string;
-  /** Iconify API base. Default `"https://api.iconify.design"`. */
-  iconifyApiUrl?: string;
-  /** Cache fetched icons under `iconsDir`. Default `true`. */
-  enableCache?: boolean;
-  /**
-   * Post-process a local SVG. The default drops a `width` / `height` pinned on the
-   * root `<svg>` (the icon then sizes from its `viewBox` and the class, `1em`), and
-   * recolours hard-coded fills to `currentColor` unless the file starts with
-   * `<!-- colored -->`.
-   */
-  processLocalSvg?: (svg: string) => string;
-  /**
-   * Where to report. Default: failures only (an icon the API doesn't have, a failed
-   * request) on the console. `console` also reports every icon load; `false` is silent.
-   */
-  logger?: IconsLoaderLogger | false;
-}
-
-type IconsLoaderLogger = Pick<Console, "info" | "warn" | "error">;
-
 function createIconsLoader(options?: IconsLoaderOptions): CustomIconLoader;
 ```
 
-Pair it with `asPresetVunor({ icons: false })` so only one `presetIcons()`
-instance owns the `i-` prefix:
+A collection for `presetIcons()` that reads SVG files from a folder, and loads icons by the names of [Iconify](https://iconify.design), such as `ph:truck`. It needs Node.js: use it in `uno.config.ts`, never in the browser.
 
-```typescript
-import presetIcons from "@unocss/preset-icons";
-import { asPresetVunor, createIconsLoader, defaultAsIconAliases } from "@atscript/ui-styles";
+```ts fragment
+const shop = createIconsLoader({ iconsDir: "icons", aliases: { truck: "ph:truck" } });
 
-export default defineConfig({
-  presets: [
-    ...asPresetVunor({ icons: false }),
-    presetIcons({
-      collections: {
-        as: createIconsLoader({ aliases: { ...defaultAsIconAliases, ...myAliases } }),
-        // …your own collections
-      },
-    }),
-  ],
-});
+// i-shop-truck, and i-shop-logo from the file icons/logo.svg
+const presets = [
+  ...asPresetVunor({ icons: false }),
+  presetIcons({ collections: { as: (name) => bakedIcons[name], shop } }),
+];
 ```
 
-With `icons: false` the `iconOverrides` option does not apply either —
-merge your overrides yourself (`{ ...bakedIcons, ...myOverrides }`), or point
-the `as` collection straight at `bakedIcons` (`as: (name) => bakedIcons[name]`)
-when you want the baked SVGs without the loader's network/disk access.
+#### `IconsLoaderOptions`
 
-See [Styling — Icons](/styling/icons).
+| Option            | Default                        | Meaning                                                                                                                                                 |
+| ----------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aliases`         | `{}`                           | Your name → a name of Iconify with a colon, or of a file in the folder                                                                                  |
+| `iconsDir`        | `".icons"`                     | The folder with your SVG files. Loaded icons are kept there too, so that the next build does not need the network                                       |
+| `enableCache`     | `true`                         | `false` does not write loaded icons into the folder                                                                                                     |
+| `iconifyApiUrl`   | `"https://api.iconify.design"` | Where icons are loaded from                                                                                                                             |
+| `processLocalSvg` | see the meaning                | Changes the SVG of a file. By default a fixed size is removed, and every color becomes that of the text, unless the file begins with `<!-- colored -->` |
+| `logger`          | failures only, on the console  | `console` tells of each icon, `false` of nothing. The type is `IconsLoaderLogger`                                                                       |
 
-## vunor re-exports
+::: warning Take our own icons from `bakedIcons`
+`defaultAsIconAliases` has the names of our icons at Iconify. Four of them, `loading`, `value-help`, `field-empty` and `field-fill`, are files that are not in the package. With this map as `aliases`, they stay empty.
+:::
 
-For convenience, the package re-exports the vunor shortcut authoring helpers and the `TVunorShortcut` type so consumers don't need a second import.
+## Tags in Vue templates {#vite-subpath-asresolver}
 
-```typescript
-import { defineShortcuts, mergeVunorShortcuts, toUnoShortcut } from "@atscript/ui-styles";
-import type { TVunorShortcut } from "@atscript/ui-styles";
-
-function defineShortcuts(map: Record<string, string>): TVunorShortcut[];
-function mergeVunorShortcuts(sets: TVunorShortcut[][]): TVunorShortcut[];
-function toUnoShortcut(shortcut: TVunorShortcut): readonly [string | RegExp, string];
-```
-
-## Vite subpath — AsResolver {#vite-subpath-asresolver}
-
-### `@atscript/ui-styles/vite`
+### `AsResolver()` {#asresolver}
 
 ```typescript
 import { AsResolver } from "@atscript/ui-styles/vite";
-import Components from "unplugin-vue-components/vite";
 
-export default {
-  plugins: [
-    Components({
-      resolvers: [AsResolver()],
-    }),
-  ],
-};
-```
-
-`AsResolver()` returns a `ComponentResolverObject` that auto-imports the **Tier 1 primary components** — `AsField`, `AsFilters`, `AsForm`, `AsIterator`, `AsPresetPicker`, `AsTable`, `AsTableActions`, `AsTableRoot`, `AsWfForm`, `AsWindowTable` — on first use in a template.
-
-Tier-2 defaults (`AsInput`, `AsFilterDialog`, …) are not auto-resolved — users import them explicitly when composing custom defaults. Composables (`useTable`, …) are never handled by `unplugin-vue-components`.
-
-```typescript
 function AsResolver(): ComponentResolverObject;
 ```
 
-## Pre-built CSS subpaths
+Only for Vue: lets [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components) import our tags. The set-up is in [Installation](/guide/installation).
 
-For apps that don't run UnoCSS at all, the package ships pre-baked CSS bundles. Importing one of these subpaths for side-effect injects every class our components need. Import a [CSS reset](/styling/prebuilt-css#the-reset) before it.
+```ts
+// vite.config.ts
+import { AsResolver } from "@atscript/ui-styles/vite";
+import vue from "@vitejs/plugin-vue";
+import Components from "unplugin-vue-components/vite";
+import { defineConfig } from "vite";
 
-```typescript
-import "@atscript/ui-styles/css"; // alias for /css/all
-import "@atscript/ui-styles/css/all"; // form + table + wf + aooth + common
-import "@atscript/ui-styles/css/form"; // form only
-import "@atscript/ui-styles/css/table"; // table only
-import "@atscript/ui-styles/css/wf"; // wf only
-import "@atscript/ui-styles/css/aooth"; // @atscript/vue-aooth components only
+export default defineConfig({
+  plugins: [vue(), Components({ resolvers: [AsResolver()] })],
+});
 ```
 
-Caveat: pre-built CSS skips theme tuning. Use `asPresetVunor()` if you want to change the palette, base radius, fingertip ladder, or icon set.
+It finds these tags:
 
-The files do not have the shortcuts meant for your own markup, such as `c8-progress` or `as-status-badge`: see [What the files hold](/styling/prebuilt-css#what-the-files-hold).
+| Package               | Tags                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| `@atscript/vue-form`  | `AsForm`, `AsField`, `AsIterator`, `AsCollapsible`                                         |
+| `@atscript/vue-table` | `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker` |
+| `@atscript/vue-wf`    | `AsWfForm`                                                                                 |
+| `@atscript/vue-aooth` | `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`                |
 
-## Cross-links
+Import everything else yourself: the components that you put into `types` or `controls`, such as `AsInput`, and all functions.
 
-- [Styling — Overview](/styling/)
-- [Styling — Installation](/styling/installation)
-- [Styling — Theme & Palette](/styling/theme)
-- [Styling — Icons](/styling/icons)
-- [Styling — The as-\* Shortcut System](/styling/shortcuts)
-- [Styling — Pre-built CSS](/styling/prebuilt-css)
-- [Guide — Bundle Optimization](/guide/bundle-optimization)
-- vunor — internal shortcuts engine atscript-ui composes against (`vunor/theme`)
+## Finished CSS files {#pre-built-css-subpaths}
+
+```ts
+import "@atscript/ui-styles/css/all"; // everything; also as "@atscript/ui-styles/css"
+import "@atscript/ui-styles/css/form"; // or one of these
+import "@atscript/ui-styles/css/table";
+import "@atscript/ui-styles/css/wf";
+import "@atscript/ui-styles/css/aooth";
+```
+
+Take one of them, not two, and import a [CSS reset](/styling/prebuilt-css#the-reset) before it. They have no theme: colors, radius and icons are fixed. The classes for your own markup are not in them. Guide: [Pre-built CSS](/styling/prebuilt-css).
+
+## Classes of a component {#component-class-maps}
+
+For a stylesheet that you build by a script. An app does not need them: the preset finds the components by itself.
+
+```typescript
+/** All classes of some components, and of those that they show. Those in `exclude` are left out. */
+function getComponentClasses(names: readonly string[], exclude?: ReadonlySet<string>): string[];
+/** The same for `createDefaultTypes`, `createDefaultCellTypes` and `createDefaultControls`. */
+function getHelperClasses(...helpers: string[]): string[];
+
+/** A component → its own classes. */
+const componentClasses: Record<string, readonly string[]>;
+/** A component → the other ones that it shows, such as the dialogs of a table. */
+const componentCompanions: Readonly<
+  Partial<Record<AsComponentName, readonly AsComponentName[]>>
+>;
+/** A component → its package. */
+const componentPackages: Record<string, "form" | "table" | "wf" | "aooth">;
+/** A function such as `createDefaultTypes` → the components in its result. */
+const helperAliases: Record<string, readonly AsComponentName[]>;
+
+/** Finds the components in your files. `asPresetVunor()` has it. */
+function createAsExtractor(opts?: AsExtractorOptions): Extractor;
+```
+
+`AsComponentName` is the type of all names of components, written with dashes: `"as-form"`. `AsExtractorOptions` has one option, the `excludeComponents` of the preset.
