@@ -141,16 +141,31 @@ describe("<AsTableRoot> local mode", () => {
       forceSorters: [{ field: "id", direction: "asc" }],
       filters: { id: [{ type: "eq", value: [1] }] },
       "onUpdate:urlQuery": () => {},
+      alwaysSelected: ["id"],
+      weekStart: 1,
+      blockQuery: true,
+      refreshOnAction: false,
+      ignoreSortersWhenSearched: true,
     });
     mountLocal({ extraProps });
-    expect(messages()).toEqual(
-      [":url", ":preset", ":forceSorters", ":filters", "v-model:urlQuery"].map(text),
-    );
+    const names = [
+      ":url",
+      ":preset",
+      ":forceSorters",
+      ":alwaysSelected",
+      ":weekStart",
+      ":filters",
+      ":blockQuery",
+      ":refreshOnAction",
+      ":ignoreSortersWhenSearched",
+      "v-model:urlQuery",
+    ];
+    expect(messages()).toEqual(names.map(text));
     extraProps.forceFilters = { id: 1 };
     await flushPromises();
     extraProps.forceFilters = { id: 2 };
     await flushPromises();
-    expect(messages().slice(5)).toEqual([text(":forceFilters")]);
+    expect(messages().slice(names.length)).toEqual([text(":forceFilters")]);
     warn.mockRestore();
   });
 });

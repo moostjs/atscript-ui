@@ -469,11 +469,22 @@ const listKey = (c: { key?: string; path?: string }) => c.key ?? c.path;
 
 // Dev-only: these are authoring mistakes, and the strings have no business in a production bundle.
 if (DEV && localMode) {
-  const names = ["url", "preset", "queryFn", "forceFilters", "forceSorters"] as const;
+  const names = [
+    "url",
+    "preset",
+    "queryFn",
+    "forceFilters",
+    "forceSorters",
+    "alwaysSelected",
+    "weekStart",
+  ] as const;
   const given = {
     ...Object.fromEntries(names.map((name) => [`:${name}`, () => props[name] !== undefined])),
     // The rows of the app are not filtered: that is done where they come from.
     ":filters": () => Object.keys(filtersModel.value).length > 0,
+    ":blockQuery": () => props.blockQuery === true,
+    ":refreshOnAction": () => props.refreshOnAction === false,
+    ":ignoreSortersWhenSearched": () => ignoreSortersWhenSearched.value,
     "v-model:urlQuery": () => urlQueryActive,
   };
   for (const [name, isGiven] of Object.entries(given)) {

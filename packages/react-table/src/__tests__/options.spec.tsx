@@ -201,13 +201,28 @@ describe("in development the console says", () => {
         queryFn: async () => ({ data: [], count: 0, page: 1, itemsPerPage: 1, pages: 0 }),
         onUrlQueryChange: () => {},
         forceSorters: [{ field: "id", direction: "asc" }],
+        alwaysSelected: ["id"],
+        weekStart: 1,
+        blockQuery: true,
+        refreshOnAction: false,
+        ignoreSortersWhenSearched: true,
         filters: {},
       }),
     );
     expect(said()).toEqual(
-      ["url", "preset", "queryFn", "onUrlQueryChange", "forceSorters", "filters"].map(
-        (name) => `[atscript-ui] \`${name}\` does nothing in a table with \`rows\`.`,
-      ),
+      [
+        "url",
+        "preset",
+        "queryFn",
+        "onUrlQueryChange",
+        "forceSorters",
+        "alwaysSelected",
+        "weekStart",
+        "blockQuery",
+        "refreshOnAction",
+        "ignoreSortersWhenSearched",
+        "filters",
+      ].map((name) => `[atscript-ui] \`${name}\` does nothing in a table with \`rows\`.`),
     );
   });
 
