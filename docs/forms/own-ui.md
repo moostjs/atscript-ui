@@ -41,7 +41,7 @@ export interface Order {
 }
 ```
 
-::: vue
+:::: vue
 
 `useAsForm()` runs the form, and `<AsField>` shows one field:
 
@@ -97,7 +97,7 @@ const { remountKey, formError, hiddenErrors, submitText, submitDisabled } = form
 The form checks the data, but nobody gets it. `emits` takes `submit`, `error`, `action` and `change`. Or read what `form.onSubmit()` [returns](./form-control#the-outcome-of-submit).
 :::
 
-:::
+::::
 
 ::: react
 

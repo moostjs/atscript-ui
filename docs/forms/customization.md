@@ -272,7 +272,7 @@ The functions may be written in place. Hooks belong into a component that the fu
 
 ## Leave parts out {#hide-props}
 
-::: vue
+:::: vue
 
 | Prop              | What it does                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------- |
@@ -284,7 +284,7 @@ The functions may be written in place. Hooks belong into a component that the fu
 With an empty `<template #form.submit />` the usual button shows. Take `hide-submit`.
 :::
 
-:::
+::::
 
 ::: react
 

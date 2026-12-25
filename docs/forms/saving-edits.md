@@ -188,7 +188,7 @@ How the server counts, and what to do in your own endpoints: [Save Without Overw
 
 When the connection breaks, nobody knows whether the order was saved. The changes are still in the form. With a version, saving again is safe: if the first save got through, the second one is refused, and `rebaseOnto()` finds that both rows are the same.
 
-::: react
+:::: react
 
 ## With a query library {#a-row-from-a-query-library}
 
@@ -223,7 +223,7 @@ Render it with `key={order.id}`. Keep one save at a time here too.
 On a form with changes it replaces them. The next patch then has the old version, and is refused.
 :::
 
-:::
+::::
 
 ## Next steps
 

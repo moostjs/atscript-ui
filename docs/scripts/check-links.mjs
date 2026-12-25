@@ -99,6 +99,8 @@ for (const page of pages) {
   });
   // What the theme and the components add.
   const html = readFileSync(join(dist, page), "utf8");
+  // A container in another one closes both, when the outer one has no colon more.
+  if (/<p>:{3,}/.test(html)) problems.add(`docs/${source} shows a ":::" of a container`);
   for (const [, href] of html.matchAll(/<a\s[^>]*?href="([^"]*)"/g)) {
     if (!isLink(href)) continue;
     const address = new URL(href.replaceAll("&amp;", "&"), base).href;

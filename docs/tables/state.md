@@ -37,7 +37,7 @@ The complete list is in the reference, for [Vue](/api/vue-table-state#state-tabl
 
 ## Read and change it {#the-handle-and-the-state}
 
-::: vue
+:::: vue
 
 A component inside `<AsTableRoot>` gets the state from `useTableContext()`. Its parts are refs:
 
@@ -67,7 +67,7 @@ In the template of the page itself, the slot has the same values without `.value
 `state.sorters.value.push(…)` and `state.pagination.value.page = 2` load no rows. Write a new array or object: `state.pagination.value = { ...state.pagination.value, page: 2 }`.
 :::
 
-:::
+::::
 
 ::: react
 

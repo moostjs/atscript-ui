@@ -320,7 +320,7 @@ For a group of checkboxes, call `onBlur` once, when the user has left all of the
 
 Some inputs are hard to get right by hand. Take our part for the text in the input, and write the rest yourself:
 
-::: vue
+:::: vue
 
 | For                                                      | Take                                                                                                                                 |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
@@ -333,9 +333,9 @@ Some inputs are hard to get right by hand. Take our part for the text in the inp
 Bind it with `v-model`, not with `:value`. Vue writes `:value` into the HTML, where a script that records the page can read it.
 :::
 
-:::
+::::
 
-::: react
+:::: react
 
 | For                                                      | Take                                                                       |
 | -------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -348,7 +348,7 @@ Bind it with `v-model`, not with `:value`. Vue writes `:value` into the HTML, wh
 React writes the `value` of an input into the HTML, where a script that records the page can read it. Give `useAsTextInput` the props of the field as third argument, `useAsTextInput(value, write, props)`: it knows such a field by its `type` and `autocomplete`, and keeps the text out of the HTML.
 :::
 
-:::
+::::
 
 ## Read and fill other fields {#useasdata}
 
