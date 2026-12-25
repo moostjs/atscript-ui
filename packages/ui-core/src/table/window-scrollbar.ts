@@ -27,7 +27,7 @@ export interface WindowScrollbar extends Unit {
   onThumbPointerMove: (event: PointerEvent) => void;
   /** The thumb is released, or the browser took the pointer away. */
   onThumbPointerEnd: (event: PointerEvent) => void;
-  /** A press beside the thumb moves one viewport towards it. */
+  /** A click beside the thumb moves one viewport towards it. */
   onTrackClick: (event: MouseEvent) => void;
 }
 
@@ -99,8 +99,10 @@ export function createWindowScrollbar(opts: WindowScrollbarOptions): WindowScrol
       (event.currentTarget as HTMLElement).releasePointerCapture?.(pointerId);
     },
     onTrackClick(event) {
-      const rect = opts.track.value?.getBoundingClientRect();
-      if (dragging.value || !rect) return;
+      const track = opts.track.value;
+      // One on the thumb, as after each drag, comes up to the track too.
+      if (!track || event.target !== track) return;
+      const rect = track.getBoundingClientRect();
       const thumbCenter = thumbY.value + thumbHeight.value / 2;
       const direction = event.clientY - rect.top < thumbCenter ? -1 : 1;
       opts.onTopIndexChange(clamp(opts.topIndex() + direction * opts.viewportRowCount()));
