@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [vue() as never, atscript() as never],
   test: {
     environment: "happy-dom",
+    setupFiles: "../vue-form/test-setup.ts",
     globalSetup: "src/__tests__/global-setup.ts",
     // Node >= 25 ships its own `localStorage` global (undefined without
     // `--localstorage-file`), which shadows happy-dom's — turn it off.

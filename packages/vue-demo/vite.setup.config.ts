@@ -8,5 +8,6 @@ export default defineConfig({
   oxc: false,
   test: {
     environment: "happy-dom",
+    setupFiles: "../vue-form/test-setup.ts",
   },
 });
