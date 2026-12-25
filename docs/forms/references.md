@@ -977,7 +977,7 @@ The × empties the field as emptying an input does
 - Server-side relation metadata — [db.atscript.dev/relations](https://db.atscript.dev/relations)
 - Query controls (`$search`, `$select`, `$limit`, filters) —
   [db.atscript.dev/api/queries](https://db.atscript.dev/api/queries)
-- Building the target's REST controller — [db.atscript.dev/moost-db](https://db.atscript.dev/moost-db)
+- Building the target's REST controller — [db.atscript.dev/http](https://db.atscript.dev/http/)
 
 ## Next steps
 
