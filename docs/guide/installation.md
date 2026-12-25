@@ -184,7 +184,7 @@ export default {
 };
 ```
 
-Each plugin teaches the compiler about its annotation namespace (`@ui.*`, `@db.*`, `@wf.*`, `@ui.form.fn.*` and `@ui.table.fn.*`). Skip a plugin and the compiler will reject those annotations as unknown. Keep `ts()` in the list: without it `asc` writes no file, only a warning. The full atscript-config reference is at [atscript.dev/packages/typescript](https://atscript.dev/packages/typescript).
+Each plugin teaches the compiler about its annotation namespace (`@ui.*`, `@db.*`, `@wf.*`, `@ui.form.fn.*` and `@ui.table.fn.*`). Skip a plugin and the compiler will reject those annotations as unknown. Keep `ts()` in the list: without it `asc` writes no file, only a warning. The full reference of the config file is [Configuration](https://atscript.dev/packages/typescript/configuration) in the Atscript docs.
 
 The bundler compiles the files as it serves and builds. For the types, run `npx asc`: it writes a `.as.d.ts`
 next to each `.as` file. Keep `"skipLibCheck": true` in the

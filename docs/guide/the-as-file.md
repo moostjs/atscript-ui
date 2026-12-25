@@ -26,7 +26,7 @@ contact.as.d.ts   ← TypeScript sees this when you `import { Contact } from './
 contact.as.js     ← the components read this at runtime via the FieldResolver
 ```
 
-You import from `'./contact.as'` and both halves are wired up. See the [atscript Build Setup guide](https://atscript.dev/packages/typescript/build-setup) for the full compilation model.
+You import from `'./contact.as'` and both halves are wired up. What is in the two files: [Generated Files](https://atscript.dev/packages/typescript/code-generation) in the Atscript docs.
 
 ## The five annotation families
 
@@ -46,7 +46,7 @@ The portable, framework-agnostic metadata. Every atscript-aware tool understands
 | `@meta.readonly`    | Field is read-only at the metadata level (forms render it read-only). |
 | `@meta.sensitive`   | Field should be redacted in logs / dev tools.                         |
 
-Full reference: [atscript.dev/api/meta](https://atscript.dev).
+Full list: [Meta annotations](https://atscript.dev/packages/typescript/annotations-reference#meta-annotations-meta) in the Atscript docs.
 
 ### `@expect.*` — atscript core
 
@@ -67,7 +67,7 @@ The minimum and maximum annotations are for `number`, not for `decimal` and `lon
 ([what to use](/forms/validation#limits-of-numbers)). Formats are types, not annotations: `string.email`,
 `string.url`, `string.uuid`, `string.phone`, `string.date`, `number.int`, `number.positive`.
 
-Full list: [atscript.dev](https://atscript.dev).
+Full list: [Validation annotations](https://atscript.dev/packages/typescript/annotations-reference#validation-annotations-expect) in the Atscript docs.
 
 ### `@ui.*` — this repo
 

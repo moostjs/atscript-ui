@@ -92,7 +92,7 @@ export default {
   "Unknown module type".
 - **After a change, run `pnpm as` and reload the page.** A form that is open keeps the type it was loaded with.
 
-More about both ways: [Next.js in the Atscript docs](https://atscript.dev/packages/typescript/build-setup#next-js).
+More about both ways: [Next.js in the Atscript docs](https://atscript.dev/packages/typescript/nextjs).
 
 ## The layout
 

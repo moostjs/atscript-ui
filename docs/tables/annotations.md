@@ -268,8 +268,8 @@ name: string
 description?: string
 ```
 
-See [atscript.dev annotations](https://atscript.dev/packages/typescript/annotations)
-for the full `@meta.*` / `@expect.*` reference.
+See the [Annotations Reference](https://atscript.dev/packages/typescript/annotations-reference)
+of Atscript for the full `@meta.*` / `@expect.*` reference.
 
 ## `@db.*` — read indirectly (and a couple directly)
 

@@ -53,8 +53,8 @@ age: number
 nickname: string
 ```
 
-See [atscript.dev — Annotations](https://atscript.dev) for the full
-list of meta annotations the language ships with.
+See [Annotations Reference](https://atscript.dev/packages/typescript/annotations-reference#meta-annotations-meta)
+in the Atscript docs for the full list of meta annotations the language ships with.
 
 ## `@expect.*` — validation
 
