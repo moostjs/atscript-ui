@@ -4,7 +4,7 @@
  * Pipeline:
  *   1. Read defaultAsIconAliases from src/preset.ts (the single source of truth
  *      for which icons we ship).
- *   2. Use createIconsLoader to resolve each alias — loader handles transitive
+ *   2. Use createOwnIconsLoader to resolve each alias — loader handles transitive
  *      alias chains, Iconify API fetch + .icons/ caching for `prefix:name` ids,
  *      and bare-token lookup against `.icons/<name>.svg` for local custom SVGs
  *      (e.g. `loading`, `value-help`, `sorters`).
@@ -19,7 +19,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createIconsLoader } from "../src/icon-loader";
+import { createOwnIconsLoader } from "../src/icon-loader";
 import { defaultAsIconAliases } from "../src/preset";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -33,7 +33,7 @@ async function main() {
     throw new Error(`[bake-icons] .icons/ directory not found at ${iconsDir}`);
   }
 
-  const loader = createIconsLoader({
+  const loader = createOwnIconsLoader({
     aliases: defaultAsIconAliases,
     iconsDir,
   });

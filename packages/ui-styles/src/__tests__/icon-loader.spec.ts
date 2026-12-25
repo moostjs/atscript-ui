@@ -4,7 +4,9 @@ import { join } from "node:path";
 import presetIcons from "@unocss/preset-icons";
 import { createGenerator } from "unocss";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { bakedIcons } from "../generated/baked-icons";
 import { createIconsLoader } from "../icon-loader";
+import { defaultAsIconAliases } from "../preset";
 
 const PINNED =
   '<svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
@@ -76,6 +78,23 @@ describe("createIconsLoader logging", () => {
 });
 
 describe("createIconsLoader local SVGs", () => {
+  // WHY: the call the `icons` option recommends left the four icons empty that are no Iconify ones.
+  it("has the icons of this package that an app has no file for", async () => {
+    const load = createIconsLoader({
+      aliases: { ...defaultAsIconAliases, busy: "loading" },
+      iconsDir,
+    });
+    for (const name of ["loading", "value-help", "field-empty", "field-fill"]) {
+      expect(await load(name)).toBe(bakedIcons[name]);
+    }
+    expect(await load("busy")).toBe(bakedIcons.loading);
+    expect(await load("nothing")).toBeUndefined();
+    writeFileSync(join(iconsDir, "loading.svg"), '<svg viewBox="0 0 2 2"></svg>');
+    const own = createIconsLoader({ aliases: defaultAsIconAliases, iconsDir });
+    expect(await own("loading")).toContain("0 0 2 2");
+    rmSync(join(iconsDir, "loading.svg"));
+  });
+
   it("drops a pinned width / height from the root only", async () => {
     const svg = await createIconsLoader({ iconsDir, logger: false })("pinned");
     expect(svg).toMatch(/^<svg viewBox="0 0 24 24"/);
