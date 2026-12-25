@@ -4,6 +4,7 @@ import { nextTick, ref } from "vue";
 import { consentRow, parseConsentText, toggleConsent } from "./consent";
 import { createCopyText } from "./copy";
 import { createQrCode } from "./qr-code";
+import { evaluatePasswordPolicies } from "./rules";
 
 const { t } = getUiTexts();
 const flush = () => new Promise((done) => setTimeout(done));
@@ -51,6 +52,20 @@ describe("consentRow", () => {
     expect(consentRow({ ...terms, required: "" }, group)).toEqual(quiet);
     expect(consentRow(terms, { ...group, value: [terms.id] })).toEqual({ ...quiet, checked: true });
   });
+});
+
+// WHY: a policy with nothing but its `errorMessage` was a line without a text.
+it("a password policy without a description is told by its error message", () => {
+  const rule = "(p) => p.length > 2";
+  const texts = evaluatePasswordPolicies(
+    [
+      { rule, description: "3 characters", errorMessage: "Too short" },
+      { rule, errorMessage: "Too short" },
+      { rule },
+    ],
+    "ab",
+  );
+  expect(texts.map(({ description }) => description)).toEqual(["3 characters", "Too short", ""]);
 });
 
 describe("createQrCode", () => {

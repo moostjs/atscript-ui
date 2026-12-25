@@ -199,6 +199,13 @@ export interface FormObjectFieldDef extends FormFieldDef {
 export interface FormUnionFieldDef extends FormFieldDef {
   /** Available union branches. */
   unionVariants: FormUnionVariant[];
+  /**
+   * The variant a new array row was added as, while its value cannot show it (a number starts
+   * unset).
+   *
+   * @internal Shared with `@atscript/ui-core`.
+   */
+  startVariant?: number;
 }
 
 /** Extended field def for tuple fields — fixed-length with typed positions. */

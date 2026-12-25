@@ -13,6 +13,7 @@ import {
   logValueError,
   resolveFieldProp,
   setByPath,
+  withoutNaN,
   META_DEFAULT,
   META_READONLY,
   UI_FORM_FN_VALUE,
@@ -124,7 +125,9 @@ export function writeComputedValues(
       // rendered, it throws there.
       return;
     }
-    if (value === undefined || deepEqual(before, value)) return;
+    if (value === undefined) return;
+    value = withoutNaN(value);
+    if (deepEqual(before, value)) return;
     setByPath(data, path, value);
     changed = true;
   }

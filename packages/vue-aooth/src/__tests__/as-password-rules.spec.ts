@@ -186,3 +186,10 @@ it("an attribute the field declares still goes to its root", () => {
   });
   expect(wrapper.attributes("data-testid")).toBe("rules");
 });
+
+// WHY: a policy with nothing but its `errorMessage` was a line without a text.
+it("a policy without a description shows its error message", () => {
+  const policies = [{ rule: "(p) => p.length >= 8", errorMessage: "Too short" }];
+  const wrapper = mount(AsPasswordRules, { props: baseProps({ policies, password: "a" }) });
+  expect(wrapper.get(".as-password-rules-row").text()).toBe("Too short");
+});

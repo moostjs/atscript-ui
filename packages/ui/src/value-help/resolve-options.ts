@@ -45,10 +45,10 @@ export function optionLabel(
 
 /**
  * Converts raw option annotation value to a normalized array. `t` translates
- * the labels (never the keys: an option without a value is its own key).
+ * the labels (never the keys: an option without a value is its own key). None for no value.
  */
 export function parseStaticOptions(raw: unknown, t?: UserTextT): TFormEntryOptions[] {
-  const items = asArray(raw);
+  const items = raw === undefined || raw === null ? [] : asArray<unknown>(raw);
   return items.map((item) => {
     if (typeof item === "object" && item !== null && "label" in item) {
       const { label, value } = item as { label: string; value?: string };

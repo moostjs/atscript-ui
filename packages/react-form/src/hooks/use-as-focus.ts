@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import {
   createBusyFocus,
   createDropdown,
   focusFirstAfter,
   focusNewFocusableAfter,
   openingSection,
+  rememberFocus,
 } from "@atscript/ui-core/form";
 import { useMaybeFormContext } from "./context";
 import { useAsOutsidePress } from "./use-as-outside-press";
@@ -24,6 +25,38 @@ export function useAsBusyFocus(root: RefObject<HTMLElement | null>, busy: boolea
     { busy },
   );
 }
+
+/**
+ * For a dialog of a library: it returns the focus, as `onCloseAutoFocus` of a Radix dialog, to what
+ * had it as `open` became `true`. An entry of a menu is gone by then: the menu's button gets it,
+ * where the library itself would leave the focus on the page.
+ *
+ * ```tsx
+ * const onCloseAutoFocus = useAsFocusReturn(open);
+ * return <Dialog.Content onCloseAutoFocus={onCloseAutoFocus}>…</Dialog.Content>;
+ * ```
+ *
+ * Nothing had it, as after a click on a button in Safari: it leaves the event to the library.
+ */
+export function useAsFocusReturn(open: boolean): (event?: Event) => void {
+  // Read while it renders: once it has, the menu is gone and the dialog may have the focus.
+  const [last, setLast] = useState<{ open: boolean; giveBack?: () => void }>({ open: false });
+  if (open !== last.open) setLast({ open, giveBack: open ? focusNow() : last.giveBack });
+  const { giveBack } = last;
+  return useCallback(
+    (event) => {
+      if (!giveBack) return;
+      event?.preventDefault();
+      giveBack();
+    },
+    [giveBack],
+  );
+}
+
+const focusNow = () =>
+  typeof document === "undefined" || document.activeElement === document.body
+    ? undefined
+    : rememberFocus();
 
 export interface UseAsFocusFirstAfterReturn<E extends HTMLElement> {
   /** For the element whose fields get the focus. It may be another one after the action. */

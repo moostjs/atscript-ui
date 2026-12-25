@@ -186,7 +186,7 @@ describe("form reset (since 0.1.177)", () => {
     );
   });
 
-  it("a required number holds 0 after reset, never an empty string — the reset form passes validation", async () => {
+  it("a required number is empty after reset, unset and not an empty string", async () => {
     const ResetForm = await load();
     const { wrapper, formData } = mountForm(ResetForm, { trackChanges: true });
     const vm = wrapper.vm as unknown as AsFormExposed;
@@ -195,14 +195,13 @@ describe("form reset (since 0.1.177)", () => {
 
     await vm.reset();
 
-    expect(formData.value.count).toBe(0);
+    expect("count" in formData.value).toBe(false);
     expect(formData.value.active).toBe(false);
     expect(formData.value.status).toBe("draft");
     // A required date input starts unset (since 0.1.211, strings too): the rest passes as reset.
     expect(formData.value.due).toBeUndefined();
-    expect(ResetForm.validator().validate({ ...formData.value, due: "2026-12-04" }, true)).toBe(
-      true,
-    );
+    const filled = { count: 1, due: "2026-12-04", address: { street: "", zip: 1 }, point: [1, 1] };
+    expect(ResetForm.validator().validate({ ...formData.value, ...filled }, true)).toBe(true);
   });
 
   it("clears the errors and touched state of the edited fields", async () => {
@@ -218,11 +217,11 @@ describe("form reset (since 0.1.177)", () => {
     expect(errorOf(wrapper, "Count")).toBe("");
 
     // A later submit validates the reset data — no stale error comes back; only the
-    // required date input, unset after a reset (since 0.1.211), is refused.
+    // required numbers and the date, unset after a reset, are refused.
     vm.submit();
     await nextTick();
-    expect(errorOf(wrapper, "Count")).toBe("");
-    expect(wrapper.findAll(".as-error-slot").filter((e) => e.text() !== "")).toHaveLength(1);
+    expect(errorOf(wrapper, "Count")).toBe("Must not be empty");
+    expect(wrapper.findAll(".as-error-slot").filter((e) => e.text() !== "")).toHaveLength(5);
     expect(errorOf(wrapper, "Due")).not.toBe("");
   });
 
@@ -705,7 +704,7 @@ const pickerOf = (wrapper: Wrapper, label: string) =>
   fieldOf(wrapper, label).find<HTMLInputElement>(".as-ref-input");
 
 // Since 0.1.197 a scalar field rendered as a value-help picker starts unset in a
-// new form and after a reset — never at the `0` / `""` a plain number / string
+// new form and after a reset — never at the `""` a plain string
 // gets, which is no valid key (the picker looked empty either way) — and a
 // required one fails validation on submit.
 describe("value-help fields in a new form (since 0.1.197)", () => {
@@ -714,10 +713,10 @@ describe("value-help fields in a new form (since 0.1.197)", () => {
     resetDefaultClientFactory();
   });
 
-  it("start unset with an empty picker; a plain required number still starts at 0", async () => {
+  it("start unset with an empty picker, as a plain required number", async () => {
     const { wrapper, formData } = await mountNewOrder();
 
-    expect(formData.value).toStrictEqual({ qty: 0 });
+    expect(formData.value).toStrictEqual({});
     expect(pickerOf(wrapper, "Store").element.value).toBe("");
     expect(pickerOf(wrapper, "City").element.value).toBe("");
   });
@@ -729,13 +728,13 @@ describe("value-help fields in a new form (since 0.1.197)", () => {
 
     await vm.reset();
 
-    expect(formData.value).toStrictEqual({ qty: 0 });
+    expect(formData.value).toStrictEqual({});
     expect(vm.isDirty).toBe(false);
   });
 
   it("a submit with them unset shows the required error under each picker and is not sent", async () => {
     const { wrapper, formData, vm } = await mountNewOrder();
-    expect(formData.value).toStrictEqual({ qty: 0 });
+    expect(formData.value).toStrictEqual({});
 
     vm.submit();
     await nextTick();
@@ -744,7 +743,7 @@ describe("value-help fields in a new form (since 0.1.197)", () => {
     // (since 0.1.198 — before, the type error "Expected number, got undefined").
     expect(errorOf(wrapper, "Store")).toBe("Must not be empty");
     expect(errorOf(wrapper, "City")).toBe("Pick a city");
-    expect(errorOf(wrapper, "Quantity")).toBe("");
+    expect(errorOf(wrapper, "Quantity")).toBe("Must not be empty");
     expect(wrapper.emitted("submit")).toBeUndefined();
   });
 });

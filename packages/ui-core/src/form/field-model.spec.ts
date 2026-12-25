@@ -3,7 +3,9 @@ import { installDynamicResolver } from "@atscript/ui-fns";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { nextTick, ref } from "vue";
 import { fieldOf, root, texts, tripForm, type Trip } from "../__tests__/form-helpers";
-import type { FormOptions } from "./create-form";
+import { NullableTypesForm } from "../__tests__/fixtures/nullable-types.as";
+import { createAsFormDef } from "./create-as-form-def";
+import { createForm, type FormOptions } from "./create-form";
 import { createFieldModel, type FieldModelProps } from "./field-model";
 
 beforeAll(() => installDynamicResolver());
@@ -43,6 +45,17 @@ describe("createFieldModel", () => {
     expect(field.fixed).toMatchObject({ inputId: "f1", errorId: "f1-err", emptiedValue: "" });
     expect(field.ariaDescribedBy.value).toBe("f1-err");
     expect(field.classes()).toEqual({ disabled: false, required: true, error: false });
+  });
+
+  // WHY: they got the type `union`: a declared textarea was one line, a password could be read.
+  it("the type of a nullable text or number is the declared one, that of a union of types is not", () => {
+    const { def, formData } = createAsFormDef(NullableTypesForm);
+    const form = createForm({ def: () => def, formData: () => formData }, { texts });
+    const types = def.fields.map((field) => {
+      const env = { id: field.path, level: 0, locale: () => undefined, texts };
+      return createFieldModel(form.handle, root, { field }, env).fixed.type;
+    });
+    expect(types).toEqual(["textarea", "password", "number", "union", "union"]);
   });
 
   it("creating it writes nothing and registers nothing", () => {

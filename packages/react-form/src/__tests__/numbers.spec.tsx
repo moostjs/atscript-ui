@@ -35,6 +35,19 @@ describe("a minus typed over a selected amount", () => {
   });
 });
 
+// WHY: the decimal half dropped it: `-5` typed there on an empty price gave 0.50.
+it("a minus typed into the decimals is that of the amount", async () => {
+  const { container, data } = await renderForm(NumbersForm, { amount: "1234.56" });
+  const decimals = container.querySelector<HTMLInputElement>(".as-decimal-decimal")!;
+  decimals.focus();
+  expect(press(decimals, "-").defaultPrevented).toBe(true);
+  await settle();
+  expect(data.amount).toBe("-1234.56");
+  press(decimals, "5");
+  await settle();
+  expect(data.amount).toBe("-1234.50");
+});
+
 // WHY: there was no hook for a decimal in one input, and the one for a number wrote a number into
 // it, which the form then refused.
 describe("a decimal in one input of the app", () => {

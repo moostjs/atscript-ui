@@ -286,7 +286,7 @@ describe("an action is done to its end", () => {
       const items = [...document.querySelectorAll(".as-dropdown-item")];
       return click(items.find((item) => item.textContent!.includes("Cash")));
     });
-    expect(now().payment).toHaveProperty("cash");
+    expect(now().payment).not.toHaveProperty("card");
     expect(control(container, "Amount")).toBeTruthy();
     form.getState();
     const calls = onChange.mock.calls.length;

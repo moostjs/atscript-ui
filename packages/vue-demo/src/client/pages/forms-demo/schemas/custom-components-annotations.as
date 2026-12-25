@@ -74,6 +74,7 @@ export interface BuilderProfile {
     address: Address
 
     @meta.label 'Logo Accent (RGB)'
+    @meta.default '[0, 0, 0]'
     @ui.form.component 'rgb-picker'
     @ui.form.grid.colSpan '12'
     logoRgb: [number, number, number]

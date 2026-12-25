@@ -20,7 +20,7 @@ export interface AsPasswordRulesPolicy {
   rule: string;
   /** The line shown for the rule. */
   description?: string;
-  /** The server's message for a password that breaks the rule. The component does not show it. */
+  /** The server's message for a password that breaks the rule: the line of a rule without a `description`. */
   errorMessage?: string;
 }
 

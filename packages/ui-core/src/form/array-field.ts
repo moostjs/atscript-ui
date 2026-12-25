@@ -157,6 +157,12 @@ export function createArrayField(
   // a separate decorator.
   const itemFieldCache = new Map<number, FormFieldDef>();
   const rowFieldCache = new Map<string, FormFieldDef>();
+  /** The variants of rows added without a value, by their keys. */
+  const startVariants = new Map<string, number>();
+  const startOf = (key: string | undefined): Partial<FormUnionFieldDef> => {
+    const startVariant = key === undefined ? undefined : startVariants.get(key);
+    return startVariant === undefined ? {} : { startVariant };
+  };
   let cachedOf = field.itemField;
   /** The field of an item now; the cached ones are copies of it. */
   function itemField(): FormFieldDef {
@@ -173,7 +179,7 @@ export function createArrayField(
     const template = itemField();
     const cached = itemFieldCache.get(index);
     if (cached && cached.name === name) return cached;
-    const fresh = { ...template, path: String(index), name };
+    const fresh = { ...template, ...startOf(itemKeys[index]), path: String(index), name };
     itemFieldCache.set(index, fresh);
     return fresh;
   }
@@ -184,6 +190,7 @@ export function createArrayField(
     if (cached && cached.name === name) return cached;
     const fresh = {
       ...template,
+      ...startOf(key),
       name,
       get path() {
         const index = itemKeys.indexOf(key);
@@ -216,11 +223,13 @@ export function createArrayField(
     const itemType = isUnion ? unionVariants[variantIndex]?.type : toValue(source).itemType;
     if (!itemType) return;
     const rows = ensureArray();
-    const item = emptyValueOf(itemType, joinPath(pathPrefix.value, `${rows.length}`), isUnion);
+    const item = emptyValueOf(itemType, joinPath(pathPrefix.value, `${rows.length}`));
     // the variant added, which its new value may not show (`markUnionVariant`)
     if (isUnion) markUnionVariant(item, variantIndex);
+    const key = generateKey();
+    if (isUnion && item === undefined) startVariants.set(key, variantIndex);
     change(() => {
-      itemKeys.push(generateKey());
+      itemKeys.push(key);
       rows.push(item);
     });
     form.change("array-add", pathPrefix.value, arrayValue.value);
@@ -235,7 +244,10 @@ export function createArrayField(
     }
     change(() => {
       const [left] = itemKeys.splice(index, 1);
-      if (left !== undefined) rowFieldCache.delete(left);
+      if (left !== undefined) {
+        rowFieldCache.delete(left);
+        startVariants.delete(left);
+      }
       rows.splice(index, 1);
     });
     form.change("array-remove", pathPrefix.value, arrayValue.value);

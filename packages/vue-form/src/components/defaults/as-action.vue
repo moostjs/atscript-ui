@@ -36,6 +36,7 @@ const emit = defineEmits<{
     <button
       type="button"
       class="as-field-action-link"
+      :disabled="disabled"
       @click="formAction && emit('action', formAction.id)"
     >
       {{ formAction?.label }}

@@ -249,7 +249,7 @@ exports[`built-in English texts are unchanged > the dirty status 1`] = `
            annotation on the field — even when the resolved prefix/suffix
            is currently empty (sibling-ref source not selected yet),
            keeping the layout stable. -->
-        <!-- No adornment: the plain control. The type of a \`number | null\` is \`union\`. --><input id="as-field-v-2" name="age" type="number" step="any"></div>
+        <!-- No adornment: the plain control. \`type\`: also for a type of the app's own mapped here. --><input id="as-field-v-2" name="age" type="number" step="any"></div>
       <!--v-if--></div></div>
   <!--v-if--><button type="submit" class="as-submit-btn">Submit</button><!-- \`@ui.form.pushDown\` fields render in their own grid below submit. -->
   <!--v-if-->
@@ -361,7 +361,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
            annotation on the field — even when the resolved prefix/suffix
            is currently empty (sibling-ref source not selected yet),
            keeping the layout stable. -->
-            <!-- No adornment: the plain control. The type of a \`number | null\` is \`union\`. --><input id="as-field-v-2" name="number" type="number" step="any" aria-required="true"></div>
+            <!-- No adornment: the plain control. \`type\`: also for a type of the app's own mapped here. --><input id="as-field-v-2" name="number" type="number" step="any" aria-required="true"></div>
           <!--v-if--></div>
         <div class="as-default-field as-grid-item required"><!-- Header row: label/header on left, action buttons on right -->
           <div class="as-field-header-row"><div class="as-field-header-content"><label for="as-field-v-3" class="as-field-label">Number<span class="as-field-label-index">&nbsp;#2</span></label><!-- Union variant picker — inline next to label -->
@@ -373,7 +373,7 @@ exports[`built-in English texts are unchanged > unions and tuples: variant picke
            annotation on the field — even when the resolved prefix/suffix
            is currently empty (sibling-ref source not selected yet),
            keeping the layout stable. -->
-            <!-- No adornment: the plain control. The type of a \`number | null\` is \`union\`. --><input id="as-field-v-3" name="number" type="number" step="any" aria-required="true"></div>
+            <!-- No adornment: the plain control. \`type\`: also for a type of the app's own mapped here. --><input id="as-field-v-3" name="number" type="number" step="any" aria-required="true"></div>
           <!--v-if--></div></div></details></div>
   <!--v-if--><button type="submit" class="as-submit-btn">Submit</button><!-- \`@ui.form.pushDown\` fields render in their own grid below submit. -->
   <!--v-if-->

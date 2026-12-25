@@ -83,8 +83,18 @@ describe.each([false, true])("data that arrives after the form (trackChanges: %s
     expect(data.refund).toEqual({ via: { cash: 7, cashFee: "cash fee A" } });
   });
 
+  // WHY: a row with a column the model has not, or with a text still empty, opened as the first
+  // variant, and a save could lose what it holds.
+  it("shows the variant that fits best for a record none takes as it is", async () => {
+    const { inputs, names, load, last } = await mountPayment(tracked);
+    await load({ ...RECORD(), payment: { cash: 20, legacy: "k" }, rows: [] });
+    expect(names()).toEqual(["cash", "amount", "cash"]);
+    expect(inputs("cash")[0]!.value).toBe("20");
+    expect((await last()).payment).toMatchObject({ cash: 20, legacy: "k" });
+  });
+
   it("and is replaced, with nothing of the last record to switch back to", async () => {
-    const { container, names, load, last } = await mountPayment(tracked, RECORD());
+    const { container, inputs, names, load, last } = await mountPayment(tracked, RECORD());
     await pickVariant(container, "Card payment");
     await load({
       ...RECORD(),
@@ -94,7 +104,9 @@ describe.each([false, true])("data that arrives after the form (trackChanges: %s
     });
     expect(names()).toEqual(["card", "amount", "card", "reason"]);
     await pickVariant(container, "Cash payment");
-    expect((await last())?.payment?.cash).not.toBe(20);
+    expect(inputs("cash")[0]!.value).toBe("");
+    input(inputs("cash")[0]!, "4");
+    expect((await last())?.payment?.cash).toBe(4);
   });
 });
 

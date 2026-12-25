@@ -12,10 +12,10 @@ import {
 describe("a required timestamp in a new form (since 0.1.209)", () => {
   // WHY: it started at 0 — 1 January 1970, which the date input shows as empty — and a submit
   // sent that without a date picked.
-  it("starts unset, is marked and refuses a submit until a date is picked; a plain number starts at 0", async () => {
+  it("starts unset, is marked and refuses a submit until a date is picked; so does a plain number", async () => {
     const { wrapper, formData } = mountForm(NewEventForm);
     await nextTick();
-    expect(formData.value).toStrictEqual({ seats: 0 });
+    expect(formData.value).toStrictEqual({});
     const starts = fieldOf(wrapper, "Starts");
     const input = starts.find<HTMLInputElement>("input");
     expect(input.element.value).toBe("");
@@ -23,10 +23,14 @@ describe("a required timestamp in a new form (since 0.1.209)", () => {
     expect(input.attributes("aria-required")).toBe("true");
 
     const vm = wrapper.vm as unknown as AsFormExposed;
-    expect(vm.submit()).toMatchObject({ ok: false, errors: [{ path: "startsAt" }] });
+    expect(vm.submit()).toMatchObject({
+      ok: false,
+      errors: [{ path: "startsAt" }, { path: "seats" }],
+    });
     expect(wrapper.emitted("submit")).toBeUndefined();
 
     await input.setValue("2026-12-04T09:30");
+    await fieldOf(wrapper, "Seats").find("input").setValue("0");
     const at = new Date(2026, 11, 4, 9, 30).getTime();
     expect(vm.submit()).toEqual({ ok: true, data: { startsAt: at, seats: 0 } });
   });

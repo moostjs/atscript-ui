@@ -335,6 +335,17 @@ describe("focusFirstField", () => {
     expect(document.activeElement).toBe(el.querySelector("[type=submit]"));
   });
 
+  // WHY: the focus stayed on the dialog, where no key does anything.
+  it("a button of a form that is only read, once the form is there", () => {
+    const html = "<button disabled></button><button class=edit></button>";
+    const el = dialog(html);
+    focusFirstField(el);
+    expect(document.activeElement).toBe(el);
+    el.insertAdjacentHTML("afterbegin", "<form><input readonly></form>");
+    focusFirstField(el);
+    expect(document.activeElement).toBe(el.querySelector(".edit"));
+  });
+
   it("leaves the focus where the user has put it", () => {
     const el = dialog("<button></button><input>");
     const button = el.querySelector("button")!;

@@ -120,12 +120,10 @@ test.describe("Section 28 — tuples", () => {
     await expect(indexSuffixes.nth(2)).toHaveText(/#3/);
   });
 
-  test("rgb: required tuple auto-fills on mount → preview.rgb === [0, 0, 0]", async ({ page }) => {
-    // AsTuple's `useAsTuple` calls `fillMissing()` in `onMounted` when the
-    // field is required. `createFormData` for `number` returns 0, so the
-    // initial preview snapshot is `[0, 0, 0]`.
+  test("rgb: a required tuple has its positions on mount, its numbers empty", async ({ page }) => {
+    // JSON writes an empty position as `null`.
     const preview = await readPreview(page);
-    expect(preview.rgb).toEqual([0, 0, 0]);
+    expect(preview.rgb).toEqual([null, null, null]);
   });
 
   test("rgb: fill three positions → preview reflects [255, 128, 64]", async ({ page }) => {
@@ -192,9 +190,9 @@ test.describe("Section 28 — tuples", () => {
     const { lat, lng } = latLng(origin);
     await expect(lat).toBeVisible();
     await expect(lng).toBeVisible();
-    // Tuple seeds both positions with the default value (0 for number).
+    // Both positions are there, empty.
     const preview = await readPreview(page);
-    expect(preview.origin).toEqual([0, 0]);
+    expect(preview.origin).toEqual([null, null]);
   });
 
   test("origin: fill values → preview.origin reflects [40.7, -74.0]", async ({ page }) => {
@@ -236,10 +234,9 @@ test.describe("Section 28 — tuples", () => {
     await expect(settings.locator('input[type="checkbox"]')).toHaveCount(1);
   });
 
-  test("settings: auto-fills on mount → preview.settings === ['', 0, false]", async ({ page }) => {
-    // `createFormData` defaults: "" for string, 0 for number, false for boolean.
+  test("settings: on mount → preview.settings === ['', null, false]", async ({ page }) => {
     const preview = await readPreview(page);
-    expect(preview.settings).toEqual(["", 0, false]);
+    expect(preview.settings).toEqual(["", null, false]);
   });
 
   test("settings: fill string 'alpha', number 42, toggle checkbox → preview reflects", async ({
@@ -259,15 +256,13 @@ test.describe("Section 28 — tuples", () => {
 
   // ── Submit / validation ─────────────────────────────────────────────
 
-  test("submit immediately after load: required tuples auto-filled → no error slots", async ({
+  test("submit immediately after load: the empty numbers of the required tuples are refused", async ({
     page,
   }) => {
-    // All required tuples (rgb, coords, settings) auto-fill on mount with
-    // primitive defaults; `origin` is optional and absent. Submitting
-    // before any user edit should surface no validation errors.
     await submit(page);
-    await expect(page.locator(".as-error-slot")).toHaveCount(0);
-    await expect(page.locator(".as-collapsible-error")).toHaveCount(0);
+    for (const title of ["RGB color", "Coordinates", "Setting tuple"]) {
+      await expect(tupleSection(page, title).getByText("Must not be empty").first()).toBeVisible();
+    }
   });
 
   test("submit after filling all required tuples: no error slots surface", async ({ page }) => {

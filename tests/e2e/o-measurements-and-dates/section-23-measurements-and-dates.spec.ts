@@ -413,15 +413,6 @@ const FIELDS: FieldCase[] = [
 // standard measurements showcase but every numeric field is optional. The
 // AsFieldShell empty-state placeholder ("Not set" → hover "Click to edit")
 // must transition to an editable input chrome on click for every shape.
-//
-// Pre-fix: the seven decimal fields stayed stuck in the placeholder state
-// because atscript's `finalDefault` doesn't enumerate the `decimal` design
-// type — `createFormData` returned `undefined`, AsFieldShell read that as
-// "still unset", placeholder kept rendering. Fixed in
-// `packages/ui/src/form/path-utils.ts` by backfilling primitive design
-// types whose structural default is undefined (decimal → "0" since the
-// atscript runtime validator ≥ 0.1.54 rejects "" for decimal fields;
-// useAsDecimal pads the display to the field's effective scale).
 test.describe("Section 23.opt — optional placeholder-init across all 10 numeric shapes", () => {
   async function gotoOptionalDemo(page: Page) {
     // The page pins `optional-mode="technical"` (the tri-state this loop guards);
@@ -454,16 +445,15 @@ test.describe("Section 23.opt — optional placeholder-init across all 10 numeri
       await expect(placeholder).toHaveCount(0);
       if (fc.chrome === "decimal") {
         await expect(row.locator(".as-decimal")).toBeVisible();
-        // The decimal integer input must be focusable.
-        await row.locator(".as-decimal-integer").focus();
         await expect(row.locator(".as-decimal-integer")).toBeFocused();
+        await expect(row.locator(".as-decimal-integer")).toHaveValue("");
       } else {
         // `number` fields with adornments → `.as-number` merged shell. The
         // shape on this page guarantees at least one adornment for the
         // number cases (rate has prefix/suffix, weight/quantity have unit).
         await expect(row.locator(".as-number")).toBeVisible();
-        await row.locator(".as-number-input").focus();
         await expect(row.locator(".as-number-input")).toBeFocused();
+        await expect(row.locator(".as-number-input")).toHaveValue("");
       }
     });
   }

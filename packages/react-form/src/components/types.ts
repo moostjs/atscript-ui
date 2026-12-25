@@ -69,10 +69,15 @@ export interface AsComponentProps<V = unknown> {
   /** Whether the field is optional (`name?: T`), in both optional modes (see `optionalMode`). */
   optional?: boolean | undefined;
   /**
-   * Switches an optional field on (its default value) and off (`undefined`). Set when `optional`
-   * is true; the default inputs offer it only when `optionalMode` is `"technical"`.
+   * Switches an optional field on (its default, else its empty value: see `switchedOn`) and off
+   * (`undefined`). Set when `optional` is true; the default inputs offer it only when `optionalMode` is `"technical"`.
    */
   onToggleOptional?: ((enabled: boolean) => void) | undefined;
+  /**
+   * `true` once the optional field was switched on while it has no value yet (a number, a date or
+   * a reference starts empty), until its control calls `onBlur`: show the empty input, not "Not set".
+   */
+  switchedOn?: boolean | undefined;
   /**
    * How the form offers this optional field; set when `optional` is true (`"technical"` for an
    * object, array, tuple or union). `"business"`: a plain input, without an unset control and a

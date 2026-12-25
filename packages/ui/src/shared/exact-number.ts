@@ -9,3 +9,13 @@ export function isExactNumberText(prop: TAtscriptAnnotatedType | undefined): boo
   const t = prop?.type;
   return t?.kind === "" && (t.designType === "decimal" || t.designType === "long");
 }
+
+/**
+ * Whether `prop` holds a number of any kind — a `number` or an {@link isExactNumberText | exact}
+ * one — and not one given number (a literal).
+ */
+export function isNumberValue(prop: TAtscriptAnnotatedType): boolean {
+  const t = prop.type;
+  if (t.kind !== "" || t.value !== undefined) return false;
+  return t.designType === "number" || isExactNumberText(prop);
+}

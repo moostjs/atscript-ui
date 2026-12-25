@@ -110,6 +110,24 @@ describe("the focus in <AsWfForm>", () => {
 });
 
 describe("<AsWfForm>", () => {
+  it("a run that waits elsewhere shows the same with and without a response of the outlet", async () => {
+    const shown = async (body: Record<string, unknown>) => {
+      const onFinished = vi.fn();
+      const onError = vi.fn();
+      const { container, submit } = await open([step(LoginForm), { body }], {
+        onFinished,
+        onError,
+      });
+      await submit();
+      expect(onFinished.mock.calls).toEqual([[body]]);
+      expect(onError).not.toHaveBeenCalled();
+      return container.innerHTML;
+    };
+    const sent = await shown({ sent: true });
+    expect(sent).not.toContain("<form");
+    expect(await shown({ waiting: true })).toBe(sent);
+  });
+
   it("tells of what happens, and takes a form made around it", async () => {
     const { fetch } = server(step(LoginForm, { token: "t1" }), finish({ data: 1 }));
     const heard: string[] = [];

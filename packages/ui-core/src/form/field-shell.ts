@@ -52,6 +52,8 @@ export interface FieldShellProps {
   model?: { value: unknown };
   optional?: boolean;
   optionalMode?: TOptionalMode;
+  /** The field was switched on and has no value yet: its empty input shows. */
+  switchedOn?: boolean;
   disabled?: boolean;
   readonly?: boolean;
   label?: string;
@@ -115,7 +117,7 @@ export function fieldShellView(props: FieldShellProps, state: FieldShellState): 
   // a business optional field renders like a required one.
   const triState = isTriState(props);
   const held = triState && editing && !isSet;
-  const showEditor = !triState || isSet || held;
+  const showEditor = !triState || isSet || held || !!props.switchedOn;
   const editable = !props.disabled && !props.readonly;
   const showPlaceholder = !showEditor && !props.chromeless && !props.hideEmptyPlaceholder;
   const dirty = !!props.isDirty || (held && dirtyBefore);

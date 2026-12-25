@@ -111,7 +111,7 @@ describe("a form of hooks alone", () => {
     const { container } = await render(<Page />);
     expect(container.querySelector("p")!.textContent).toBe("0 of 2: abc");
     await click(button(container, "number"));
-    expect(container.querySelector("p")!.textContent).toBe("1 of 2: 0");
+    expect(container.querySelector("p")!.textContent).toBe("1 of 2: undefined");
     await click(button(container, "place"));
     expect(formData.value.place).toHaveLength(2);
     expect(button(container, "placed")).toBeDefined();

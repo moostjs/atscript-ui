@@ -10,7 +10,6 @@ export interface TFnScope<V = unknown, D = Record<string, unknown>, C = Record<s
   data: D;
   context: C;
   entry?: TFieldEvaluated;
-  action?: string;
   /**
    * `t(text, params?)` — a text in the app's language: the translation the
    * server served for it (exact match), else `text` itself, `{name}`

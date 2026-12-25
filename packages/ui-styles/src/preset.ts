@@ -156,12 +156,12 @@ export interface AsPresetVunorOptions extends AsBaseUnoConfigOptions {
    */
   icons?: boolean;
   /**
-   * Replace any of our built-in `i-as-<name>` icons with custom SVG strings.
-   * Keys are the semantic names listed in `bakedIcons` (e.g. `search`,
-   * `close`, `loading`). Values are full `<svg>...</svg>` strings — fetch
-   * them from anywhere, paste them inline, copy from another Iconify set,
-   * etc. Unknown keys are ignored. Built-in defaults remain untouched for
-   * any name not present in this map.
+   * Replace any of our built-in `i-as-<name>` icons with custom SVG strings,
+   * or add icons. Keys are the semantic names listed in `bakedIcons` (e.g.
+   * `search`, `close`, `loading`); a new key adds an icon, `i-as-<key>`.
+   * Values are full `<svg>...</svg>` strings — fetch them from anywhere, paste
+   * them inline, copy from another Iconify set, etc. Built-in icons stay as
+   * they are for any name not present in this map.
    */
   iconOverrides?: Record<string, string>;
 }

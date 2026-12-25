@@ -12,7 +12,7 @@ type Longitude = number
 export interface TuplesShowcaseForm {
     // ── Required tuple, no labels (positions render as #1, #2) ──
     @meta.label 'RGB color'
-    @meta.description 'Required tuple of three numbers — auto-fills with defaults on mount.'
+    @meta.description 'Required tuple of three numbers — its positions show on mount, empty.'
     rgb: [number, number, number]
 
     // ── Required tuple with labeled positions ──

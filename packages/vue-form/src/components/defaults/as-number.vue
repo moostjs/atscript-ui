@@ -44,7 +44,7 @@ const shellTitle = computed(() => props.currencyCode ?? props.unitCode ?? undefi
         <span v-if="suffix" class="as-suffix" aria-hidden="true">{{ suffix }}</span>
         <span v-if="suffixIcon" class="as-suffix-icon" :class="suffixIcon" aria-hidden="true" />
       </div>
-      <!-- No adornment: the plain control. The type of a `number | null` is `union`. -->
+      <!-- No adornment: the plain control. `type`: also for a type of the app's own mapped here. -->
       <AsInputControl v-else v-bind="$props" type="number" :input-id="inputId" />
     </template>
   </AsFieldShell>

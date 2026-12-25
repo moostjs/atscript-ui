@@ -133,7 +133,7 @@ it("reset, and another context in one event", async () => {
   await rerender(<Beside {...FROM} context={{ records: { "": record("Nobody", "", 1) } }} />);
   await isReset;
   expect(container.textContent).toContain("Record Nobody");
-  expect(form.getState().data).toEqual({ id: "", name: "", price: 0, total: 0 });
+  expect(form.getState().data).toEqual({ id: "", name: "" });
 });
 
 it("revert, and another context in one event", async () => {

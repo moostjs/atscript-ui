@@ -116,20 +116,6 @@ describe("a computed value the data lost is written again, though it comes out t
       full({ payment: { card: "2", cardFee: "card fee 2" } }),
     ],
     [
-      "a reset",
-      (b) => b.form.reset(),
-      full({
-        qty: 0,
-        price: 0,
-        total: 0,
-        discount: "none",
-        address: { zone: "zone 0" },
-        gift: undefined,
-        lines: [],
-        payment: { card: "", cardFee: "card fee 0" },
-      }),
-    ],
-    [
       "a revert",
       async (b) => {
         b.formData.value.note = "x";
@@ -151,6 +137,26 @@ describe("a computed value the data lost is written again, though it comes out t
     await flushPromises();
     expect(at.formData.value).toEqual(expected);
     expect(await at.submitted()).toEqual(expected);
+  });
+
+  // WHY: an empty number makes a sum `NaN`, which showed as such and was sent as `null`.
+  it("a reset, whose numbers are empty: no total until they are there", async () => {
+    const { formData, wrapper, form } = await bill();
+    await form.reset();
+    await flushPromises();
+    expect(formData.value).toEqual({
+      discount: "none",
+      address: { zone: "zone undefined" },
+      lines: [],
+      payment: { card: "", cardFee: "card fee undefined" },
+    });
+    expect(fieldOf(wrapper, "Total").find("input").element.value).toBe("");
+    Object.assign(formData.value, { qty: 2, price: 4 });
+    await flushPromises();
+    expect(fieldOf(wrapper, "Total").find("input").element.value).toBe("8");
+    formData.value.qty = undefined;
+    await flushPromises();
+    expect(formData.value.total).toBeUndefined();
   });
 
   it.each([true, false])(
@@ -211,7 +217,7 @@ describe("a computed value is not written where it does not belong", () => {
     const { wrapper, formData } = await bill();
     await pickVariant(sectionOf(wrapper, "Payment"), "Cash");
     await flushPromises();
-    expect(formData.value.payment).toEqual({ cash: 0, cashFee: "cash fee 2" });
+    expect(formData.value.payment).toEqual({ cashFee: "cash fee 2" });
     await pickVariant(sectionOf(wrapper, "Payment"), "Card");
     await flushPromises();
     expect(formData.value.payment).toEqual({ card: "1", cardFee: "card fee 2" });

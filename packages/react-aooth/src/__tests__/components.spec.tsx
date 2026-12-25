@@ -161,6 +161,15 @@ describe("AsPasswordRules", () => {
     ]);
   });
 
+  // WHY: a policy with nothing but its `errorMessage` was a line without a text.
+  it("shows the error message of a policy without a description", async () => {
+    const Rules = (props: AsPasswordRulesProps) => (
+      <AsPasswordRules {...props} policies={[{ rule: "() => false", errorMessage: "Too short" }]} />
+    );
+    const { container } = await renderForm(TextForm, Rules);
+    expect(passed(container)[0]).toEqual(["Too short", "false"]);
+  });
+
   it("the password is nowhere in the page", async () => {
     const Rules = ({ value, ...props }: AsPasswordRulesProps) => (
       <AsPasswordRules {...props} value={value} policies={policies} password={value as string} />

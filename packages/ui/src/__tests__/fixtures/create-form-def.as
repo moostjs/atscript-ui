@@ -386,6 +386,31 @@ export interface FormWithAction {
     resendAction: ui.action
 }
 
+/// Actions inside a section, and one in the rows of an array.
+export interface SectionActionsForm {
+    @meta.label 'Contact'
+    contact: {
+        phone: string
+
+        @ui.form.action 'resend', 'Resend'
+        resendAction: ui.action
+
+        @meta.label 'More'
+        more?: {
+            @ui.form.action 'call', 'Call'
+            callAction: ui.action
+        }
+    }
+
+    rows: {
+        @ui.form.action 'rowAction', 'Row'
+        rowAction: ui.action
+    }[]
+
+    @meta.label 'Parent'
+    parent?: SectionActionsForm
+}
+
 // ── Server-managed db fields (derived / version / default) ───
 
 /// `customerId` is a REQUIRED `@db.column.derived` field, computed from a

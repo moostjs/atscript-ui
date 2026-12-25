@@ -79,7 +79,7 @@ describe("a @ui.form.fn.value that throws while defaults are made", () => {
       parts: [],
       codes: [],
       pack: "",
-      place: [0, undefined],
+      place: [undefined, undefined],
     });
     expect(named()).toEqual(["boss", "address", "team_name", "size", "place.1"]);
     expect(log.mock.calls[0]).toEqual([
@@ -123,12 +123,11 @@ describe("a @ui.form.fn.value that throws while defaults are made", () => {
     expect(told()).toEqual(["codes.0"]);
     const toggle = (path: string) =>
       createOptionalField(it.form.handle, root, fieldOf(it.def, path)).toggle(true);
-    // Only the value shows that it is switched on.
     toggle("size");
-    expect(it.data.value.size).toBe(0);
+    expect(it.data.value.size).toBeUndefined();
     expect(told()).toEqual(["size"]);
     toggle("box");
-    expect(it.data.value.box).toEqual({ size: 0 });
+    expect(it.data.value.box).toEqual({});
     expect(told()).toEqual(["box.colour"]);
     const pack = it.field("pack").fixed.model;
     const union = createUnionField(it.form.handle, scopeAt("pack"), {
@@ -136,7 +135,7 @@ describe("a @ui.form.fn.value that throws while defaults are made", () => {
       model: pack,
     });
     union.changeVariant(1);
-    expect(pack.value).toEqual({ size: 0 });
+    expect(pack.value).toEqual({});
     expect(told()).toEqual(["pack.colour"]);
     await it.form.reset();
     expect(it.data.value).toEqual({
@@ -144,7 +143,7 @@ describe("a @ui.form.fn.value that throws while defaults are made", () => {
       parts: [],
       codes: [],
       pack: "",
-      place: [0, undefined],
+      place: [undefined, undefined],
     });
     expect(told()).toEqual(["boss", "address", "size", "place.1"]);
     expect(log).not.toHaveBeenCalled();

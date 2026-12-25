@@ -134,6 +134,7 @@ export {
   useAsBusyFocus,
   useAsDropdown,
   useAsFocusFirstAfter,
+  useAsFocusReturn,
   useAsOptionalAddFlow,
   type UseAsDropdownOptions,
   type UseAsDropdownReturn,

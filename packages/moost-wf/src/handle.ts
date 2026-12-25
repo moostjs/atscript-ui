@@ -11,17 +11,24 @@ import {
  */
 const MARKER_KEYS = ["inputRequired", "finished", "error", "sent", "outlet"] as const;
 
+/** The trigger's own answer when an outlet delivers no response: the run waits elsewhere. */
+function isWaiting(result: object): boolean {
+  return (result as { waiting?: unknown }).waiting === true && Object.keys(result).length === 1;
+}
+
 /**
  * Wrap an unmarked plain-object result in `{ finished: true, ...result }` — the marker
  * `<AsWfForm>` reads to fire `@finished`. Pass-through for `null`/`undefined`, arrays,
- * primitives (incl. redirect's empty-string body), and already-marked envelopes.
+ * primitives (incl. redirect's empty-string body), already-marked envelopes, and the
+ * `{ waiting: true }` of a run that waits elsewhere (a pause, not a finish).
  */
 export function wrapFinished(result: unknown): unknown {
   if (
     result !== null &&
     typeof result === "object" &&
     !Array.isArray(result) &&
-    !MARKER_KEYS.some((k) => k in (result as object))
+    !MARKER_KEYS.some((k) => k in result) &&
+    !isWaiting(result)
   ) {
     return { finished: true, ...(result as Record<string, unknown>) };
   }

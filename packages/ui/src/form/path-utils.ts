@@ -10,7 +10,7 @@ import type { FormDef, FormFieldDef, FormUnionVariant } from "./types";
 import { isArrayField, isObjectField, isTupleField, isUnionField } from "./types";
 import { META_DEFAULT, UI_FORM_FN_VALUE } from "../shared/annotation-keys";
 import { hasFieldMeta, resolveFieldProp } from "../shared/field-resolver";
-import { isExactNumberText } from "../shared/exact-number";
+import { isExactNumberText, isNumberValue } from "../shared/exact-number";
 import { isValueHelpPicker } from "../value-help/extract-ref";
 import { isDbDefaulted, soleValueMember, unwritable } from "./db-column";
 import { isDateInput } from "./field-type";
@@ -153,6 +153,14 @@ export type TFormValueResolver = (
   built?: Record<string, unknown>,
 ) => unknown;
 
+/**
+ * What a function computed: `undefined` for a `NaN`, which it gets while a number it reads has no
+ * value yet.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export const withoutNaN = (value: unknown): unknown => (Number.isNaN(value) ? undefined : value);
+
 /** Cached default resolver — reused when no resolver is provided. */
 const defaultValueResolver: TFormValueResolver = createFormValueResolver();
 
@@ -166,36 +174,16 @@ export function createFormValueResolver(
   context: Record<string, unknown> = {},
 ): TFormValueResolver {
   return (prop, _path, built = {}) => {
-    return resolveFieldProp(
-      prop,
-      UI_FORM_FN_VALUE,
-      META_DEFAULT,
-      { v: undefined, data: data ?? built, context, entry: undefined },
-      { transform: (raw) => parseStaticDefault(raw, prop) },
+    return withoutNaN(
+      resolveFieldProp(
+        prop,
+        UI_FORM_FN_VALUE,
+        META_DEFAULT,
+        { v: undefined, data: data ?? built, context, entry: undefined },
+        { transform: (raw) => parseStaticDefault(raw, prop) },
+      ),
     );
   };
-}
-
-/**
- * Type-appropriate "defined-but-empty" fallback for primitive design types
- * whose structural default in atscript's `finalDefault` table is
- * `undefined`. Without this, `createFormData` on an optional `decimal`
- * field (or any other primitive missed by atscript's table) returns
- * `undefined` — but `createFormData` is called from "explicit add"
- * contexts (optional-toggle, array-add, tuple-pad, union-pick) where the
- * caller's intent is "give me a value the renderer can edit", not "no
- * value yet". Returning `undefined` leaves the empty-state placeholder
- * stuck in AsFieldShell.
- *
- * `decimal → "0"` mirrors the `number → 0` default — the atscript runtime
- * validator rejects `""` for decimal fields, so committing the
- * canonical zero is the only init that survives a submit-without-edit.
- * `useAsDecimal` pads the display to the field's effective scale, so the
- * user sees `0.00` / `0.000` per the `@db.column.precision` annotation.
- * `long → "0"` likewise (its value is integer text).
- */
-function primitiveInitFallback(prop: TAtscriptAnnotatedType): unknown {
-  return isExactNumberText(prop) ? "0" : undefined;
 }
 
 /**
@@ -207,16 +195,22 @@ export function logValueError(error: unknown, path: string): void {
   console.error(`[atscript-ui] The @ui.form.fn.value of the field "${path}" threw.`, error);
 }
 
+/**
+ * The data a new form of `type` starts with: the defaults of its fields (`@ui.form.fn.value`,
+ * `@meta.default`), else the empty value of their type. Optional fields without a default are left
+ * out.
+ *
+ * A required field that has no empty value starts unset, or `null` where its type takes it: a
+ * number (`decimal` and `long` too), a date, a reference. The returned type is that of the filled
+ * form, so until the user has filled such a field it is missing in the data although the type has
+ * it. A field the database fills (`@db.default*`) is unset too.
+ *
+ * `type` may also be a value a form adds, such as an array item or a union's variant.
+ */
 export function createFormData<T extends TAtscriptAnnotatedType>(
   type: T,
   resolver?: TFormValueResolver,
   opts?: {
-    /**
-     * `type` is a value a form adds — an array item, a tuple position, a
-     * union variant switched to: a number or a string it renders as a date or
-     * time input starts unset, as such a property does.
-     */
-    added?: boolean;
     /**
      * Gets what the `@ui.form.fn.value` of the field at `path` threw, once per field; the field
      * starts unset. Default: the console.
@@ -227,19 +221,19 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
   },
 ): { value: TAtscriptDataType<T> } {
   const resolve = resolver ?? defaultValueResolver;
-  // Properties that start empty unless they have a default — unset, or `null`
-  // when a required one's type takes it (`T | null`): a scalar
-  // the form renders as a value-help picker (the structural `0` / `""` is
-  // never a valid key; a union-typed field is no picker) and a number or a
-  // string it renders as a date or time input ({@link isDateInput}). Unset: a
-  // field a new record leaves to the database (`@db.default*`), as a create
-  // form does; not below a tuple or a union of several types, where it fills
-  // none. Only a named property of an object built here — not an array item
-  // or `type` itself (an optional field switched on keeps its value) — an
-  // `added` date input, and a date input at a position of a tuple built here
-  // (unset, the position stays: the tuple keeps its length).
+  // What starts empty unless it has a default — unset, or `null` when a required one's type takes
+  // it (`T | null`): a number ({@link isNumberValue}: a `0` nobody typed would be sent), a scalar
+  // the form renders as a value-help picker (the structural `""` is never a valid key; a
+  // union-typed field is no picker; only a property) and a string it renders as a date or time
+  // input ({@link isDateInput}). Unset: a field a new record leaves to the database
+  // (`@db.default*`), as a create form does; not below a tuple or a union of several types, where
+  // it fills none. An unset position of a tuple stays: the tuple keeps its length.
   const startEmpty = new Map<string, { prop: TAtscriptAnnotatedType; empty: null | undefined }>();
-  if (opts?.added && isDateInput(type)) startEmpty.set("", { prop: type, empty: undefined });
+  const emptyOf = (prop: TAtscriptAnnotatedType) =>
+    !prop.optional && takesEmpty(prop, null) ? null : undefined;
+  const hasNoEmpty = (prop: TAtscriptAnnotatedType) =>
+    isNumberValue(soleValueMember(prop) ?? prop) || isDateInput(prop);
+  if (hasNoEmpty(type)) startEmpty.set("", { prop: type, empty: emptyOf(type) });
   const unset: string[] = [];
   // What threw, by path.
   const failed = new Map<string, { prop: TAtscriptAnnotatedType; error: unknown }>();
@@ -247,7 +241,7 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
   const ambiguous: string[] = [];
   const filledAt = (path: string) =>
     !ambiguous.some((a) => a === "" || path === a || path.startsWith(`${a}.`));
-  let value = createDataFromAnnotatedType(type, {
+  const value = createDataFromAnnotatedType(type, {
     mode: (prop, path) => {
       const kind = prop.type.kind;
       let resolved: unknown;
@@ -258,10 +252,13 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
         // Not of a value that stays unset anyway.
         if (unset.some((p) => path === p || path.startsWith(`${p}.`))) return undefined;
         failed.set(path, { prop, error });
-        // `type` itself has to be there, a scalar aside that a form adds.
-        if (path || (opts?.added && kind === "")) unset.push(path);
+        // `type` itself has to be there, a scalar aside.
+        if (path || kind === "") unset.push(path);
       }
-      if (resolved !== undefined) return resolved;
+      // A number whose default is refused gets no `0` in its place.
+      if (resolved !== undefined && (!isNumberValue(prop) || isValueOf(prop, resolved))) {
+        return resolved;
+      }
       const start = startEmpty.get(path);
       if (start?.prop === prop) {
         if (start.empty === null) return null;
@@ -276,32 +273,26 @@ export function createFormData<T extends TAtscriptAnnotatedType>(
             continue;
           }
           const leftOut = filled && isDbDefaulted(child);
-          if (leftOut || isValueHelpPicker(child) || isDateInput(child)) {
-            const empty = !leftOut && !child.optional && takesEmpty(child, null) ? null : undefined;
-            startEmpty.set(childPath, { prop: child, empty });
+          if (leftOut || isValueHelpPicker(child) || hasNoEmpty(child)) {
+            startEmpty.set(childPath, { prop: child, empty: leftOut ? undefined : emptyOf(child) });
           }
         }
       } else if (kind === "tuple") {
         ambiguous.push(path);
         // A position's path as the walk builds it: `${path}.${i}` (`.0` at the root).
         (prop.type as TAtscriptTypeComplex).items.forEach((item, i) => {
-          if (!isDateInput(item)) return;
-          const empty = takesEmpty(item, null) ? null : undefined;
-          startEmpty.set(`${path}.${i}`, { prop: item, empty });
+          if (hasNoEmpty(item))
+            startEmpty.set(`${path}.${i}`, { prop: item, empty: emptyOf(item) });
         });
       } else if (kind === "union" && soleValueMember(prop) === undefined) {
         ambiguous.push(path);
+      } else if (isNumberValue(prop)) {
+        // The first variant of a union.
+        unset.push(path);
       }
       return undefined;
     },
   });
-  // Backfill primitive design types that atscript's `finalDefault` leaves
-  // as `undefined` (notably `decimal`). Form-level callers explicitly want
-  // a defined-but-empty value — `createFormData` is the "make this exist"
-  // boundary, not the "fill if available" one (that's still the resolver).
-  if (value === undefined) {
-    value = primitiveInitFallback(type);
-  }
   const data = { value: value as TAtscriptDataType<T> };
   // Unset: an object's property is removed, a tuple's position holds `undefined`.
   for (const walked of unset) {
@@ -343,7 +334,8 @@ const variantValidatorCache = new WeakMap<
 function getVariantValidator(variant: FormUnionVariant) {
   let v = variantValidatorCache.get(variant.type);
   if (!v) {
-    v = variant.type.validator();
+    // Every error, as their number tells which variant fits best.
+    v = variant.type.validator({ errorLimit: Number.MAX_SAFE_INTEGER });
     variantValidatorCache.set(variant.type, v);
   }
   return v;
@@ -383,6 +375,36 @@ export function markUnionVariant(value: unknown, index: number): void {
   }
 }
 
+/** Whether `value` is of the kind `type` holds, whatever else its rules ask. */
+function isKindOf(prop: TAtscriptAnnotatedType, value: unknown): boolean {
+  const { type } = prop;
+  switch (type.kind) {
+    case "":
+      return typeof value === (isExactNumberText(prop) ? "string" : type.designType);
+    case "object":
+      return isPlainObject(value);
+    case "array":
+    case "tuple":
+      return Array.isArray(value);
+    case "union":
+      return type.items.some((item) => isKindOf(item, value));
+    default:
+      return (type as TAtscriptTypeComplex).items.every((item) => isKindOf(item, value));
+  }
+}
+
+/** How many properties of `value` an object variant has. */
+function knownKeys({ type }: TAtscriptAnnotatedType, value: unknown): number {
+  if (type.kind !== "object" || !isPlainObject(value)) return 0;
+  return Object.keys(value).filter((key) => type.props.has(key)).length;
+}
+
+/**
+ * The index of the variant `value` holds: the one the form recorded ({@link markUnionVariant}),
+ * the one its literal field names, else the first it is valid for. Where it is valid for none — a
+ * stored row with a property more, a required text still empty — the one that fits best: of its
+ * kind, with the fewest errors, then with the most of its properties. `0` for no value.
+ */
 export function detectUnionVariant(value: unknown, variants: FormUnionVariant[]): number {
   if (variants.length <= 1) return 0;
   const chosen =
@@ -406,13 +428,23 @@ export function detectUnionVariant(value: unknown, variants: FormUnionVariant[])
     }
   }
 
+  let best = 0;
+  let bestFit: number[] | undefined;
   for (let i = 0; i < variants.length; i++) {
+    const { type } = variants[i]!;
     try {
-      if (getVariantValidator(variants[i]!).validate(value, true)) return i;
+      const validator = getVariantValidator(variants[i]!);
+      if (validator.validate(value, true)) return i;
+      if (!isKindOf(type, value)) continue;
+      const fit = [-validator.errors.length, knownKeys(type, value)];
+      if (!bestFit || fit[0]! > bestFit[0]! || (fit[0] === bestFit[0] && fit[1]! > bestFit[1]!)) {
+        best = i;
+        bestFit = fit;
+      }
     } catch {}
   }
 
-  return 0;
+  return best;
 }
 
 // ── Fields along a data path ────────────────────────────────

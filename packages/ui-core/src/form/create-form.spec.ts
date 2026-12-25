@@ -154,10 +154,11 @@ describe("createForm", () => {
     index.value = 0;
     expect(product.model.value).toBe("Lamp");
     expect(lines.itemKeys).toEqual([second]);
-    expect(data.value.lines).toEqual([{ product: "Lamp", qty: 0 }]);
+    expect(data.value.lines).toEqual([{ product: "Lamp" }]);
+    data.value.lines[0]!.qty = 2;
 
     // submit
-    const sent = { name: "Ada", lines: [{ product: "Lamp", qty: 0 }] };
+    const sent = { name: "Ada", lines: [{ product: "Lamp", qty: 2 }] };
     expect(form.onSubmit()).toEqual({ ok: true, data: sent });
     expect(emits.submit).toHaveBeenCalledWith(sent);
 
@@ -272,7 +273,7 @@ describe("createForm", () => {
     expect(formData.value).toEqual({});
     tuple.start()();
     tuple.start();
-    expect(formData.value).toEqual({ size: [0, 0] });
+    expect(formData.value).toEqual({ size: [undefined, undefined] });
     expect(change).toHaveBeenCalledOnce();
   });
 });

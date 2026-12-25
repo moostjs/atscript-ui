@@ -37,13 +37,10 @@ export interface FieldAccess {
   /**
    * The value the empty-form preparation (`createFormData`) gives `type`:
    * annotation defaults included, `@ui.form.fn.value` read against the
-   * form's current data and context; an added date input starts unset
-   * (`added`). `needsValue`: only the value shows what was added — an
-   * optional field switched on, an optional union's variant, an array's
-   * union item (its variant is read off the value) — so a date keeps its `0`.
-   * `at`: where the value goes, for what a function throws.
+   * form's current data and context; `undefined` for a number, a date or a
+   * reference without a default. `at`: where the value goes, for what a function throws.
    */
-  emptyValueOf: (type: TAtscriptAnnotatedType, at: string, needsValue?: boolean) => unknown;
+  emptyValueOf: (type: TAtscriptAnnotatedType, at: string) => unknown;
   /** The scope a `@ui.form.fn.*` runs in, for the value `v`. */
   buildScope: (v?: unknown, entry?: TFieldEvaluated) => TFnScope;
 }
@@ -65,13 +62,13 @@ export function createFieldAccess(form: FormHandle, scope: FieldScope): FieldAcc
     setByPath(path, value) {
       if (!isInLeftRow(path)) _setByPath(rootFormData(), path, value);
     },
-    emptyValueOf(type, at, needsValue = false) {
+    emptyValueOf(type, at) {
       const resolver = createFormValueResolver(
         (rootFormData().value ?? {}) as Record<string, unknown>,
         formContext.value,
       );
       const onError = defaultErrors(form.onError, at);
-      return createFormData(type, resolver, { added: !needsValue, onError }).value;
+      return createFormData(type, resolver, { onError }).value;
     },
     // `t`: the app's texts (fns translate with it; their text results too).
     buildScope: (v, entry) => ({

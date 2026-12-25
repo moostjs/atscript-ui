@@ -180,7 +180,7 @@ export interface UseAsUnionOptions extends PositionOption {}
 export interface UseAsUnionReturn extends AsUnionVariant {
   /** The field of the variant shown, for the component that renders it. */
   innerField: FormFieldDef | undefined;
-  /** Whether the union holds a value. */
+  /** Whether the union holds a value, or its variant was just added and has none yet: a number starts empty. */
   isSet: boolean;
   /** Whether focus is in an input of the variant: emptying it unsets the union, and the input should stay until focus leaves. */
   editing: boolean;

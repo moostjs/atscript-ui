@@ -45,7 +45,7 @@ describe("createAsFormDef", () => {
     const data = formData.value as Record<string, unknown>;
 
     expect(data.name).toBe("");
-    expect(data.age).toBe(0);
+    expect(data.age).toBeUndefined();
   });
 
   it("forwards createFormDef options (mode, versionColumn) as the third argument", async () => {

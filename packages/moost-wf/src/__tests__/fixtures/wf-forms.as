@@ -160,3 +160,44 @@ export interface NormalizedForm {
     @expect.pattern '^[A-Z]+$'
     code?: string
 }
+
+// Every kind of field an untouched form leaves empty.
+export interface DraftForm {
+    street: string
+
+    @meta.required 'Enter the city'
+    city: string
+
+    @expect.pattern '^[0-9]{5}$', '', 'Enter 5 digits'
+    zip: string
+
+    email: string.email
+
+    @expect.minLength 2
+    nickname: string | null
+
+    floor: number
+
+    rent: decimal
+
+    size: 's' | 'm'
+
+    contact: {
+        @expect.minLength 3, 'Too short'
+        name: string
+    }
+
+    rows: {
+        @meta.required 'Enter the title'
+        title: string
+
+        amount: number
+    }[]
+
+    tags: string.required[]
+
+    spot: [number, number]
+
+    @wf.action.withData 'saveDraft'
+    save: ui.action
+}

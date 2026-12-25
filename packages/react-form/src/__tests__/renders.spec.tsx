@@ -168,6 +168,7 @@ sweep(
     useAsSection: inside(() => form.useAsSection({ path: "address", level: 1 })),
     useAsBusyFocus: inside(() => form.useAsBusyFocus(useRef(null), false)),
     useAsFocusFirstAfter: inside(() => form.useAsFocusFirstAfter()),
+    useAsFocusReturn: inside(() => form.useAsFocusReturn(false)),
     useAsOptionalAddFlow: inside(() => form.useAsOptionalAddFlow({ path: "address" })),
     useAsDropdown: inside(() => form.useAsDropdown({ locked: false })),
     useAsOutsidePress: inside(() =>

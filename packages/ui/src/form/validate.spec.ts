@@ -188,18 +188,19 @@ describe("a required value-help picker left unpicked (since 0.1.198)", () => {
     expect(createFieldValidator(def.flatMap.get("authorId")!)(undefined)).toBe("Must not be empty");
   });
 
-  it("only for the fields the form renders as a picker: others pass on their seed as before", () => {
+  it("only for the fields the form renders as a picker: others pass on their text seed as before", () => {
     const scope = createFormDef(PickerScopeForm);
     expect(scope.fields.filter((f) => f.picker).map((f) => f.path)).toEqual(["reviewCode"]);
     const seed = createFormData(PickerScopeForm).value;
     // A union-typed reference, a tuple position, an FK typed `text`; an array item added.
-    expect(seed).toStrictEqual({ unionChain: "", pair: ["", ""], codes: [], authorId: 0 });
+    expect(seed).toStrictEqual({ unionChain: "", pair: ["", ""], codes: [] });
     const validateScope = getFormValidator(scope);
-    expect(validateScope({ data: { ...seed, codes: [""], reviewCode: "E1" } })).toEqual({});
+    const filled = { ...seed, authorId: 1 };
+    expect(validateScope({ data: { ...filled, codes: [""], reviewCode: "E1" } })).toEqual({});
     // A `@ui.valueHelp` binding on a plain string column takes "" (not a foreign key) ...
-    expect(validateScope({ data: { ...seed, reviewCode: "" } })).toEqual({});
+    expect(validateScope({ data: { ...filled, reviewCode: "" } })).toEqual({});
     // ... and fails when unpicked.
-    expect(validateScope({ data: { ...seed } })).toEqual({ reviewCode: "Must not be empty" });
+    expect(validateScope({ data: { ...filled } })).toEqual({ reviewCode: "Must not be empty" });
   });
 
   it("a custom picker component (@ui.form.component) is a picker: unset in a new form, required; a custom type name is not", () => {
@@ -208,13 +209,14 @@ describe("a required value-help picker left unpicked (since 0.1.198)", () => {
       "authorId",
       "editorId",
     ]);
-    // A custom type name alone (`reviewerId`) is a plain field: seeded 0, validated as before.
+    // A custom type name alone (`reviewerId`) is a plain field: a number, unset too.
     const seed = createFormData(ComponentPickerForm).value;
-    expect(seed).toStrictEqual({ title: "", reviewerId: 0 });
+    expect(seed).toStrictEqual({ title: "" });
     const validateForm = getFormValidator(form);
     const required = { authorId: "Must not be empty", editorId: "Must not be empty" };
-    expect(validateForm({ data: { ...seed } })).toEqual(required);
-    expect(validateForm({ data: { ...seed, authorId: null, editorId: null } })).toEqual(required);
+    const filled = { ...seed, reviewerId: 1 };
+    expect(validateForm({ data: filled })).toEqual(required);
+    expect(validateForm({ data: { ...filled, authorId: null, editorId: null } })).toEqual(required);
   });
 
   it("marks nested object fields and object rows of an array as pickers", () => {

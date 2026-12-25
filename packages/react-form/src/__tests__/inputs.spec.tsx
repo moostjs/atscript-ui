@@ -45,7 +45,7 @@ describe("an input method", () => {
     const seats = control(container, "Seats");
     compose(seats, "12");
     await settle();
-    expect([seats.value, data.seats]).toEqual(["12", 0]);
+    expect([seats.value, data.seats]).toEqual(["12", undefined]);
     endComposition(seats);
     await settle();
     expect(data.seats).toBe(12);
