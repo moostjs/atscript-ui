@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { TAsComponentProps } from "../types";
+import type { TAsComponentProps, TAsInputmodeProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import AsInputControl from "../internal/as-input-control.vue";
 import AsAdornmentShell from "../internal/as-adornment-shell.vue";
@@ -13,7 +13,7 @@ import AsAdornmentShell from "../internal/as-adornment-shell.vue";
  * `[prefix-icon][prefix-text][input][suffix-text][suffix-icon]`. Without
  * any adornment, the plain control renders directly.
  */
-const props = defineProps<TAsComponentProps>();
+const props = defineProps<TAsComponentProps & TAsInputmodeProps>();
 
 const shellTitle = computed(() => props.currencyCode ?? props.unitCode ?? undefined);
 </script>

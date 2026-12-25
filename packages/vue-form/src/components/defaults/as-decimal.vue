@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { TAsComponentProps } from "../types";
+import type { TAsComponentProps, TAsInputmodeProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 import { useAsDecimal } from "../../composables/use-as-decimal";
@@ -22,7 +22,9 @@ import { useAsDualInput } from "../../composables/use-as-dual-input";
  * All value math goes through `useAsDecimal`; all keyboard glue goes
  * through `useAsDualInput`. The SFC owns only render decisions.
  */
-const props = defineProps<TAsComponentProps<string | number | null | undefined>>();
+const props = defineProps<
+  TAsComponentProps<string | number | null | undefined> & TAsInputmodeProps
+>();
 
 const { scale, decimalSeparator, thousandsSeparator, rawValue, parts, setFromInput, setFromParts } =
   useAsDecimal({
@@ -86,7 +88,7 @@ const { t } = useAsTexts();
           :ref="dualInput.integerInput"
           class="as-decimal-integer"
           type="text"
-          inputmode="decimal"
+          :inputmode="inputmode ?? 'decimal'"
           autocomplete="off"
           :value="integerDisplay"
           @input="onIntegerInput"
@@ -109,7 +111,7 @@ const { t } = useAsTexts();
             :ref="dualInput.decimalInput"
             class="as-decimal-decimal"
             type="text"
-            inputmode="numeric"
+            :inputmode="inputmode ?? 'numeric'"
             autocomplete="off"
             :value="decimalDisplay"
             :size="scale"

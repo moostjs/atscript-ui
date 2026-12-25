@@ -21,7 +21,7 @@ export function AsNumberText({ props, className }: { props: AsComponentProps; cl
       onFocus={words === undefined ? inputProps.onFocus : selectOnFocus}
       className={className}
       type="text"
-      inputMode="decimal"
+      inputMode={props.inputmode ?? "decimal"}
       autoComplete={props.autocomplete ?? "off"}
       placeholder={props.placeholder}
       readOnly={props.readonly}

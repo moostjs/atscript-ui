@@ -13,13 +13,13 @@ import { createRefPicker, focusQuietly, keepTabInDialog } from "@atscript/ui-cor
 import { onScopeDispose, ref } from "vue";
 import { useValueHelpEnvironment } from "../../composables/use-as-value-help";
 import { useFieldScope, useFormHandle } from "../../composables/use-form-context";
-import type { TAsComponentProps, TAsRefSlotProps } from "../types";
+import type { TAsComponentProps, TAsInputmodeProps, TAsRefSlotProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import AsInputControl from "../internal/as-input-control.vue";
 import AsListMark from "../internal/as-list-mark.vue";
 import { useAsTexts } from "../../composables/use-as-locale";
 
-const props = defineProps<TAsComponentProps>();
+const props = defineProps<TAsComponentProps & TAsInputmodeProps>();
 defineSlots<{
   /** After the input — a button opening another picker. */
   trailing?: (props: TAsRefSlotProps) => unknown;

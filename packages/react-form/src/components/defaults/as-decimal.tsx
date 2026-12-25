@@ -27,7 +27,7 @@ function DecimalControl(props: AsComponentProps<string | number | null>) {
         {...integerProps}
         className="as-decimal-integer"
         type="text"
-        inputMode="decimal"
+        inputMode={props.inputmode ?? "decimal"}
         autoComplete="off"
         placeholder={props.placeholder}
         readOnly={props.readonly}
@@ -41,7 +41,7 @@ function DecimalControl(props: AsComponentProps<string | number | null>) {
             {...decimalProps}
             className="as-decimal-decimal"
             type="text"
-            inputMode="numeric"
+            inputMode={props.inputmode ?? "numeric"}
             autoComplete="off"
             size={scale}
             disabled={props.disabled}

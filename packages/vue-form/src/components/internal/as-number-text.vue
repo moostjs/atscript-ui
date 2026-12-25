@@ -3,18 +3,19 @@ import { codeOf } from "@atscript/ui";
 import { createFieldNumberInput, selectOnFocus } from "@atscript/ui-core/form";
 import { computed, onScopeDispose } from "vue";
 import { useLocaleOr } from "../../composables/use-as-locale";
-import type { TAsComponentProps } from "../types";
+import type { TAsComponentProps, TAsInputmodeProps } from "../types";
 
 /**
  * A number in one text input, written as the locale does: a JS number, or the
  * exact text of a `decimal` or a `long`, by what the field stores.
  */
 const props = defineProps<
-  TAsComponentProps & {
-    inputId: string;
-    /** `class` is the field's own. */
-    inputClass: string;
-  }
+  TAsComponentProps &
+    TAsInputmodeProps & {
+      inputId: string;
+      /** `class` is the field's own. */
+      inputClass: string;
+    }
 >();
 
 const {
@@ -52,7 +53,7 @@ const words = computed(() => {
     :id="inputId"
     :class="inputClass"
     type="text"
-    inputmode="decimal"
+    :inputmode="inputmode ?? 'decimal'"
     :autocomplete="autocomplete ?? 'off'"
     :value="words ?? editValue"
     @input="onInput"

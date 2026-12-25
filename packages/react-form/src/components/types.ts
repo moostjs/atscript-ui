@@ -1,4 +1,4 @@
-import type { CSSProperties, JSXElementConstructor, ReactNode, Ref } from "react";
+import type { CSSProperties, HTMLAttributes, JSXElementConstructor, ReactNode, Ref } from "react";
 import type {
   ClientFactory,
   FormFieldDef,
@@ -111,6 +111,11 @@ export interface AsComponentProps<V = unknown> {
   maxLength?: number | undefined;
   /** From `@ui.form.autocomplete`. */
   autocomplete?: string | undefined;
+  /**
+   * The on-screen keyboard, from `@ui.form.attr 'inputmode', '...'`. In the inputs of texts and
+   * numbers it wins over the one the input has by itself: `'text'` for a price with a minus.
+   */
+  inputmode?: HTMLAttributes<HTMLElement>["inputMode"];
   /** The title of a field that holds others, from `@ui.form.fn.title` / `@meta.label`. */
   title?: string | undefined;
   /** How deep a field that holds others is nested: the form's own object is 0. */
