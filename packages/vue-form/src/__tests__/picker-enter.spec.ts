@@ -125,13 +125,17 @@ it("Enter picks no row of an earlier search: it searches at once, then picks fro
 });
 
 it("after a search that failed, Enter searches again", async () => {
-  const { formData, input, answers, answer } = await openOwner();
+  const { wrapper, formData, input, answers, answer } = await openOwner();
+  const status = () => wrapper.find(".as-ref-status");
   await input.setValue("ber");
   await enter(input.element);
   await answer("fail");
+  // It is not "No results": nobody knows.
+  expect(status().text()).toBe("The search failed. Press Enter to try again.");
   expect(await enter(input.element)).toBe(false);
   expect(answers).toHaveLength(3);
   await answer();
+  expect(status().exists()).toBe(false);
   await enter(input.element);
   expect(formData.value.owner).toBe("BER");
 });

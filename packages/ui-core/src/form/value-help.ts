@@ -58,6 +58,8 @@ export interface UseAsValueHelpReturn {
   searchText: Ref<string>;
   results: ShallowRef<Record<string, unknown>[]>;
   searching: Ref<boolean>;
+  /** The last search was not answered, so `results` are empty; `true` until one is. */
+  failed: Ref<boolean>;
   kickoff: () => Promise<void>;
   /**
    * The one pick path: commits `item[info.targetField]`, writes the binding's
@@ -157,6 +159,7 @@ export function createValueHelp(
   const searchText = ref("");
   const results: ShallowRef<Record<string, unknown>[]> = shallowRef([]);
   const searching = ref(false);
+  const failed = ref(false);
   /** The text `results` are for; `undefined` before the first ones. */
   const searchedText = ref<string>();
   const pending = computed(() => searching.value || searchText.value !== searchedText.value);
@@ -229,10 +232,12 @@ export function createValueHelp(
       if (mine !== searchSeq) return;
       results.value = result.items;
       searchedText.value = text;
+      failed.value = false;
     } catch {
       if (mine !== searchSeq) return;
       results.value = [];
       searchedText.value = text;
+      failed.value = true;
       // Not an answer: the next open or search asks again.
       lastSearchedText = undefined;
     } finally {
@@ -346,6 +351,7 @@ export function createValueHelp(
     searchText,
     results,
     searching,
+    failed,
     pending,
     searchNow,
     kickoff,

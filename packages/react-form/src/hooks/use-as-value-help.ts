@@ -55,9 +55,11 @@ export interface UseAsValueHelpReturn extends Pick<
   search: (text: string) => void;
   results: readonly Record<string, unknown>[];
   searching: boolean;
-  /** Whether `results` are not those of `searchText` yet: a search is due, runs or failed. */
+  /** Whether `results` are not those of `searchText` yet: a search is due or runs. */
   pending: boolean;
-  /** Searches for `searchText` at once, when `pending` and no search runs. */
+  /** The last search was not answered, so `results` are empty; `true` until one is. */
+  failed: boolean;
+  /** Searches for `searchText` at once, when `pending` and no search runs, or when it `failed`. */
   searchNow: () => void;
   /** What the search is narrowed to, by the binding and the form's values. */
   scope: ValueHelpScope;
@@ -94,6 +96,7 @@ export function useAsValueHelp(options: UseAsValueHelpOptions): UseAsValueHelpRe
           results: help.results.value,
           searching: help.searching.value,
           pending: help.pending.value,
+          failed: help.failed.value,
           scope: help.scope.value,
         })),
         search: (text: string) => {
@@ -151,9 +154,11 @@ export interface UseAsRefPickerReturn {
   setOpen: (open: boolean) => void;
   rows: readonly AsRefPickerRow[];
   searching: boolean;
-  /** Whether `rows` are not those of the typed text yet: a search is due, runs or failed. */
+  /** Whether `rows` are not those of the typed text yet: a search is due or runs. */
   pending: boolean;
-  /** Searches for the typed text at once, when `pending` and no search runs. */
+  /** The last search was not answered, so there are no `rows`; `true` until one is. */
+  failed: boolean;
+  /** Searches for the typed text at once, when `pending` and no search runs, or when it `failed`. */
   searchNow: () => void;
   /** The key of the row the field holds. */
   selectedKey: string | undefined;
@@ -213,6 +218,7 @@ export function useAsRefPicker(options: UseAsRefPickerOptions): UseAsRefPickerRe
           rows: rows.value,
           searching: !!help?.searching.value,
           pending: !!help?.pending.value,
+          failed: !!help?.failed.value,
           selectedKey: picker.selectedKey.value,
           inputText: picker.inputText.value,
           searchText: help?.searchText.value ?? "",

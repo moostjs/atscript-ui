@@ -114,6 +114,22 @@ describe("createValueHelp", () => {
     expect(help.results.value).toEqual([CITIES[1]]);
   });
 
+  it("`failed` from a search that is not answered to the next one that is", async () => {
+    const query = vi.fn(async (_q: unknown): Promise<unknown[]> => CITIES);
+    const { help } = setup({}, cityClient(query));
+    help.start();
+    await settled();
+    expect(help.failed.value).toBe(false);
+    query.mockRejectedValueOnce(new Error("offline"));
+    help.searchText.value = "bon";
+    help.searchNow();
+    await settled();
+    expect([help.failed.value, help.results.value, help.pending.value]).toEqual([true, [], false]);
+    help.searchNow();
+    await settled();
+    expect([help.failed.value, help.results.value.length]).toEqual([false, 3]);
+  });
+
   it("no search waits after the stop; the next start asks it", async () => {
     const { help, query } = setup();
     const stop = help.start();

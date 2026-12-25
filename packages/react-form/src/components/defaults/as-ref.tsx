@@ -125,7 +125,9 @@ function RefControl({ picker, ...props }: AsRefProps & { picker: UseAsRefPickerR
               <span className="as-ref-spinner" aria-hidden="true" />
             </div>
           ) : rows.length === 0 ? (
-            <div className="as-ref-status">{t("UI_FORM_NO_RESULTS")}</div>
+            <div className="as-ref-status">
+              {t(picker.failed ? "UI_FORM_SEARCH_FAILED" : "UI_FORM_NO_RESULTS")}
+            </div>
           ) : (
             rows.map((row, index) => (
               <div key={row.key} {...list.getOptionProps(row, index)} className="as-ref-item">
