@@ -286,3 +286,56 @@ export interface HiddenFirstForm {
     @meta.label 'Weight'
     weight: number
 }
+
+/// Exact texts edited in the one input of `AsNumber`, without a prefix or a suffix.
+@meta.label 'Exact'
+@ui.form.type 'number'
+export type ExactAmount = decimal
+
+export interface ExactNumbersForm {
+    @meta.label 'Price'
+    @ui.form.type 'number'
+    @ui.form.placeholder '0.00'
+    @db.column.precision 30, 2
+    price?: decimal
+
+    @meta.label 'Sequence'
+    @ui.form.type 'number'
+    seq?: long
+
+    @meta.label 'Price or nothing'
+    @ui.form.type 'number'
+    maybe: decimal | null
+
+    @meta.label 'Prices'
+    prices?: ExactAmount[]
+
+    @meta.label 'Either'
+    either?: ExactAmount | boolean
+
+    @meta.label 'Kept'
+    @ui.form.type 'number'
+    @meta.readonly
+    kept?: decimal
+
+    @meta.label 'Named'
+    @ui.form.type 'number'
+    @ui.valueLabel 'name'
+    @meta.readonly
+    named?: decimal
+
+    @ui.form.hidden
+    name?: string
+
+    @meta.label 'Off'
+    @ui.form.type 'number'
+    @ui.form.disabled
+    off?: decimal
+
+    @meta.label 'Plain number'
+    plain?: number
+
+    @meta.label 'Number or nothing'
+    @ui.form.type 'number'
+    count: number | null
+}

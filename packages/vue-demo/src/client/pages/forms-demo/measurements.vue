@@ -25,7 +25,7 @@ function onSubmit(data: unknown) {
         </div>
         <h1 class="text-h3 m-0">Numeric inputs showcase</h1>
         <p class="text-callout text-current-muted m-0 mt-$xxs">
-          Ten-case matrix exercising the AsDecimal + AsNumber default renderers across static and
+          Eleven-case matrix exercising the AsDecimal + AsNumber default renderers across static and
           dynamic adornments: explicit
           <code>@ui.form.prefix</code> / <code>@ui.form.suffix</code> literals,
           <code>@db.amount.currency</code> / <code>@db.amount.currency.ref</code> for

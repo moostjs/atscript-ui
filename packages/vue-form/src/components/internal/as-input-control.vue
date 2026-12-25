@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { numberStep } from "@atscript/ui";
-import { isSecretInput, selectOnFocus } from "@atscript/ui-core/form";
+import { isSecretInput, selectOnFocus, storesNumberText } from "@atscript/ui-core/form";
 import { computed, inject, ssrContextKey } from "vue";
 import type { TAsComponentProps } from "../types";
+import AsNumberText from "./as-number-text.vue";
 
 // `inputId` is supplied per-mount by AsFieldShell's slot so the chrome and
 // the input share the same id. Other a11y wiring (`ariaDescribedBy`, etc.)
@@ -73,6 +74,12 @@ function onFocus(e: FocusEvent): void {
     :aria-invalid="!!error || undefined"
     :aria-describedby="ariaDescribedBy"
     :aria-label="!label ? name : undefined"
+  />
+  <!-- The browser's number input would round the text of a decimal. -->
+  <AsNumberText
+    v-else-if="type === 'number' && storesNumberText(field?.prop)"
+    v-bind="$props"
+    input-class="as-exact-number"
   />
   <input
     v-else

@@ -81,6 +81,11 @@ export function createDecimalInput(opts: DecimalInputOptions): DecimalInput {
   return { ...decimal, ...createNumberText(decimal, opts, step, fit) };
 }
 
+/** Whether a number field keeps the exact text of its number (`decimal`, `long`), not a JS number. */
+export function storesNumberText(prop: TAtscriptAnnotatedType | undefined): boolean {
+  return isExactNumberText(prop && (soleValueMember(prop) ?? prop));
+}
+
 /**
  * The one input of a number field, by what the field stores (`prop`): a number, or the exact text
  * of a `decimal` or a `long`. Without a `prop`: a number.
@@ -91,9 +96,9 @@ export function createFieldNumberInput(
     onCommit: (value: string | number | null) => void;
   },
 ): NumberInput & Unit {
-  const type = prop && (soleValueMember(prop) ?? prop);
-  if (!isExactNumberText(type)) return { ...createNumberInput(opts), start: () => () => {} };
-  const isLong = (type!.type as { designType?: string }).designType === "long";
+  if (!storesNumberText(prop)) return { ...createNumberInput(opts), start: () => () => {} };
+  const isLong =
+    ((soleValueMember(prop!) ?? prop!).type as { designType?: string }).designType === "long";
   return createDecimalInput(isLong ? { ...opts, scale: () => 0, storageScale: () => 0 } : opts);
 }
 

@@ -121,6 +121,7 @@ export { createNumber, type UseAsNumberOptions, type UseAsNumberReturn } from ".
 export {
   createDecimalInput,
   createFieldNumberInput,
+  storesNumberText,
   createNumberInput,
   type DecimalInput,
   type DecimalInputOptions,

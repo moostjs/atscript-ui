@@ -15,6 +15,7 @@
 //   8.  measurement     (decimal + dynamic unit ref)
 //   9.  tip             (decimal + dynamic @ui.form.prefix.ref → sibling currency value)
 //  10.  invoiceTotal    (decimal + dynamic currency ref, db precision 3)
+//  11.  exact           (decimal in the one input of `number`, no adornment)
 
 import { expect, test, type Page } from "../fixtures";
 
@@ -70,6 +71,31 @@ test.describe("Section 23 — numeric inputs showcase", () => {
 
     // currency=USD has 2 decimals; @db.column.precision 12, 2 → storage="19.99".
     await expect(page.getByTestId("measurements-preview")).toContainText(/"simpleFee":\s*"19\.99"/);
+  });
+
+  // ── 11. A decimal in one plain input: the browser's number input rounded it to a number ─
+  test("a decimal in the input of `number` keeps every digit and is submitted", async ({
+    page,
+  }) => {
+    await gotoDemo(page);
+    const row = page.locator(".as-default-field").filter({ hasText: /Exact amount/ });
+    const input = page.getByLabel(/Exact amount/);
+    await input.click();
+    await page.keyboard.type("9007199254740993.01");
+    const preview = page.getByTestId("measurements-preview");
+    await expect(preview).toContainText('"exact": "9007199254740993.01"');
+    await page.getByRole("button", { name: /Save|Submit/ }).click();
+    await expect(input).toHaveValue("9,007,199,254,740,993.01");
+    // Aligned as the other numbers, and as high as a plain input.
+    await expect(input).toHaveCSS("text-align", "right");
+    // The submit checks the whole form, and the empty required ones fail.
+    await expect(page.locator(".as-default-field.error").first()).toBeVisible();
+    await expect(row).not.toHaveClass(/\berror\b/);
+    await input.blur();
+    await input.click();
+    await page.keyboard.type("5");
+    await expect(input).toHaveValue("5");
+    await expect(preview).toContainText('"exact": "5.00"');
   });
 
   // ── 9 & 10. Dynamic currency rounds when picker shrinks scale ──

@@ -1,13 +1,23 @@
 import { codeOf, numberStep } from "@atscript/ui";
-import { selectOnFocus } from "@atscript/ui-core/form";
+import { selectOnFocus, storesNumberText } from "@atscript/ui-core/form";
 import { useAsTextInput, useTracked } from "../../hooks";
 import type { AsComponentProps } from "../types";
+import { AsNumberText } from "./as-number-text";
 import { controlProps } from "./control-props";
 
 const noText = () => "";
 
 /** A text, a password, a plain number or a textarea. */
 export function AsInputControl(props: AsComponentProps) {
+  // The browser's number input would round the text of a decimal.
+  return props.type === "number" && storesNumberText(props.field?.prop) ? (
+    <AsNumberText props={props} className="as-exact-number" />
+  ) : (
+    <PlainControl {...props} />
+  );
+}
+
+function PlainControl(props: AsComponentProps) {
   const { type, value, readonly, placeholder, displayText, emptiedValue, onChange } = props;
   // Read-only, the value shows as text (`Berlin (BER)`), which may take a dictionary's row.
   const shownText = useTracked(readonly ? displayText : noText);

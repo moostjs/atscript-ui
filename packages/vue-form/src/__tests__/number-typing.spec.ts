@@ -9,7 +9,8 @@ import { useAsDecimalInput } from "../composables/use-as-decimal";
 import { provideAsLocale } from "../composables/use-as-locale";
 import type { TAsComponentProps } from "../components/types";
 import AsNumber from "../components/defaults/as-number.vue";
-import { numberProp, objectType } from "./helpers";
+import { fieldOf, mountForm, numberProp, objectType } from "./helpers";
+import { ExactNumbersForm } from "./fixtures/number-forms.as";
 
 // The number inputs read what the `input` event left in them: a soft keyboard sends `keydown`
 // 229 with no character, a predicted word several characters at once. The same paths with
@@ -388,5 +389,110 @@ describe("a decimal in one input", () => {
       "1234567890123456789.12",
       "1,234,567,890,123,456,789.12",
     ]);
+  });
+});
+
+// WHY: without a prefix or a suffix the browser's number input wrote a number into a decimal,
+// rounded, which the form then refused.
+describe("an exact number in the plain input of `number`", () => {
+  const big = "9007199254740993";
+  function mountExact(initialValue: Record<string, unknown> = {}, errors = {}) {
+    const { wrapper, formData } = mountForm(ExactNumbersForm, {
+      initialValue,
+      errors,
+      attachTo: document.body,
+    });
+    const input = (label: string) => {
+      const field = fieldOf(wrapper, label);
+      const { element } = field.find<HTMLInputElement>("input");
+      expect(field.find("label").attributes("for")).toBe(element.id);
+      return element;
+    };
+    return { wrapper, input, data: formData.value };
+  }
+
+  it("keeps every digit of a decimal and a long, `null` when it is emptied", async () => {
+    const { input, data } = mountExact();
+    for (const [label, key, typed, kept] of [
+      ["Price", "price", `${big}.01`, `${big}.01`],
+      ["Sequence", "seq", big, big],
+      ["Price or nothing", "maybe", "7.5", "7.50"],
+    ] as const) {
+      const el = input(label);
+      expect([el.type, el.inputMode, el.className]).toEqual(["text", "decimal", "as-exact-number"]);
+      await focus(el);
+      await type(typed);
+      expect(data[key]).toBe(kept);
+      el.select();
+      await type("");
+      expect(data[key] ?? null).toBeNull();
+    }
+    expect(input("Price").placeholder).toBe("0.00");
+  });
+
+  it("in a list and in a union too", async () => {
+    const { wrapper, data } = mountExact({ prices: ["1.00"], either: "2.00" });
+    const inputs = wrapper.findAll<HTMLInputElement>("input.as-exact-number");
+    const at = (value: string) => inputs.find((i) => i.element.value === value)!.element;
+    for (const [value, read] of [
+      ["1.00", () => data.prices[0]],
+      ["2.00", () => data.either],
+    ] as const) {
+      await focus(at(value));
+      await type(`${big}.01`);
+      expect(read()).toBe(`${big}.01`);
+    }
+  });
+
+  it("a field that stores a number keeps the browser's number input", async () => {
+    const { input, data } = mountExact();
+    for (const [label, key] of [
+      ["Plain number", "plain"],
+      ["Number or nothing", "count"],
+    ] as const) {
+      const el = input(label);
+      expect([el.type, el.step]).toEqual(["number", "any"]);
+      el.value = "7.5";
+      el.dispatchEvent(new Event("input"));
+      expect(data[key]).toBe(7.5);
+    }
+  });
+
+  it("the focus selects it, the arrow keys step it, the locale writes it without focus", async () => {
+    const { input, data } = mountExact({ price: `${big}.01` });
+    const el = input("Price");
+    expect(el.value).toBe("9,007,199,254,740,993.01");
+    el.focus();
+    expect([el.value, el.selectionStart, el.selectionEnd]).toEqual([`${big}.01`, 0, 19]);
+    press("ArrowUp");
+    expect(data.price).toBe("9007199254740994.01");
+  });
+
+  it("shows its error", async () => {
+    const { input } = mountExact({ price: "12.50" }, { price: "Too much" });
+    await nextTick();
+    expect(input("Price").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("read-only and disabled: the value, or its words, and no key changes it", async () => {
+    const { input, data } = mountExact({
+      kept: "1234.50",
+      named: "7.00",
+      name: "Seven",
+      off: "2.00",
+    });
+    const state = (label: string) => {
+      const { value, readOnly, disabled } = input(label);
+      return [value, readOnly, disabled];
+    };
+    expect(state("Kept")).toEqual(["1,234.50", true, false]);
+    expect(state("Off")).toEqual(["2.00", false, true]);
+    const words = input("Named").value;
+    expect(words).toContain("Seven");
+    await focus(input("Named"));
+    expect(state("Named")).toEqual([words, true, false]);
+    await focus(input("Kept"));
+    press("ArrowUp");
+    expect(data.kept).toBe("1234.50");
   });
 });

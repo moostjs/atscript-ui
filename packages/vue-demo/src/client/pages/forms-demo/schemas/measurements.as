@@ -90,4 +90,11 @@ export interface MeasurementsForm {
     @db.column.precision 14, 3
     @ui.form.grid.colSpan '6'
     invoiceTotal: decimal
+
+    // ── 11. decimal in the one input of `number`, no adornment ──
+    @meta.label 'Exact amount (decimal in one input)'
+    @ui.form.type 'number'
+    @db.column.precision 30, 2
+    @ui.form.grid.colSpan '6'
+    exact?: decimal
 }

@@ -117,6 +117,10 @@ export const asDecimalNumberShortcuts = defineShortcuts({
   },
   "as-number-input": `${innerInputReset} flex-1 min-w-0 text-right disabled:!text-current/40 disabled:!cursor-not-allowed`,
 
+  // The text input of a `decimal` or a `long` in a `number` field without an
+  // adornment: the border of any plain input, the digits as in a number input.
+  "as-exact-number": "text-right",
+
   // ── AsAdornmentShell merged chrome (any adornment is present) ──
   // Same merged-chrome family as AsDecimal / AsNumber so adornment pills
   // line up visually across the input family. The inner control is

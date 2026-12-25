@@ -1,7 +1,6 @@
-import { useAsNumberInput } from "../../hooks";
 import { AsAdornmentShell } from "../internal/as-adornment-shell";
 import { AsInputControl } from "../internal/as-input-control";
-import { controlProps } from "../internal/control-props";
+import { AsNumberText } from "../internal/as-number-text";
 import type { AsComponentProps } from "../types";
 import { AsFieldShell } from "./as-field-shell";
 
@@ -9,25 +8,14 @@ import { AsFieldShell } from "./as-field-shell";
 export function AsNumber(props: AsComponentProps) {
   return (
     <AsFieldShell {...props}>
-      {props.hasAdornment ? <AdornedNumber {...props} /> : <AsInputControl {...props} />}
+      {props.hasAdornment ? (
+        <AsAdornmentShell props={props} className="as-number">
+          <AsNumberText props={props} className="as-number-input" />
+        </AsAdornmentShell>
+      ) : (
+        // The type of a `number | null` is `union`.
+        <AsInputControl {...props} type="number" />
+      )}
     </AsFieldShell>
-  );
-}
-
-function AdornedNumber(props: AsComponentProps) {
-  const { inputProps } = useAsNumberInput(props);
-  return (
-    <AsAdornmentShell props={props} className="as-number">
-      <input
-        {...controlProps(props)}
-        {...inputProps}
-        className="as-number-input"
-        type="text"
-        inputMode="decimal"
-        autoComplete="off"
-        placeholder={props.placeholder}
-        readOnly={props.readonly}
-      />
-    </AsAdornmentShell>
   );
 }

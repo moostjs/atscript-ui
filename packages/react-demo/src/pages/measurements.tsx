@@ -9,7 +9,7 @@ export default function Page() {
       title="Numeric inputs showcase"
       lead={
         <>
-          Ten-case matrix exercising the number and decimal inputs across static and dynamic
+          Eleven-case matrix exercising the number and decimal inputs across static and dynamic
           adornments. Change the <strong>Currency</strong> or the <strong>Unit</strong> to see the
           rows that follow it.
         </>

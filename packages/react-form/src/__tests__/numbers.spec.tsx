@@ -6,7 +6,7 @@ import {
   useAsNumberInput,
   type AsComponentProps,
 } from "../index";
-import { NumbersForm } from "./fixtures/forms.as";
+import { ExactNumbersForm, NumbersForm } from "./fixtures/forms.as";
 import { renderForm, types } from "./form-helpers";
 import { control, input, press, render, settle } from "./helpers";
 
@@ -69,5 +69,112 @@ describe("a decimal in one input of the app", () => {
     await settle();
     expect(amount()).toBe("1234567890123456789.12");
     expect(element.value).toBe("1,234,567,890,123,456,789.12");
+  });
+});
+
+// WHY: without a prefix or a suffix the browser's number input wrote a number into a decimal,
+// rounded, which the form then refused.
+describe("an exact number in the plain input of `number`", () => {
+  const big = "9007199254740993";
+  const type = async (element: HTMLInputElement, text: string) => {
+    element.focus();
+    input(element, text);
+    await settle();
+  };
+
+  it("keeps every digit of a decimal and a long, nothing when it is emptied", async () => {
+    const { container, data } = await renderForm(ExactNumbersForm);
+    for (const [label, key, typed, kept] of [
+      ["Price", "price", `${big}.01`, `${big}.01`],
+      ["Sequence", "seq", big, big],
+      ["Price or nothing", "maybe", "7.5", "7.50"],
+    ] as const) {
+      const element = control(container, label);
+      expect([element.type, element.inputMode, element.className]).toEqual([
+        "text",
+        "decimal",
+        "as-exact-number",
+      ]);
+      await type(element, typed);
+      expect(data[key]).toBe(kept);
+      await type(element, "");
+      expect(data[key] ?? null).toBeNull();
+    }
+    expect(control(container, "Price").placeholder).toBe("0.00");
+  });
+
+  it("in a list and in a union too", async () => {
+    const { container, data } = await renderForm(ExactNumbersForm, {
+      prices: ["1.00"],
+      either: "2.00",
+    });
+    const inputs = [...container.querySelectorAll<HTMLInputElement>("input.as-exact-number")];
+    const at = (value: string) => inputs.find((element) => element.value === value)!;
+    const [item, member] = [at("1.00"), at("2.00")];
+    await type(item, `${big}.01`);
+    await type(member, `${big}.01`);
+    expect([data.prices[0], data.either]).toEqual([`${big}.01`, `${big}.01`]);
+  });
+
+  it("a field that stores a number keeps the browser's number input", async () => {
+    const { container, data } = await renderForm(ExactNumbersForm);
+    for (const [label, key] of [
+      ["Plain number", "plain"],
+      ["Number or nothing", "count"],
+    ] as const) {
+      const element = control(container, label);
+      expect([element.type, element.step]).toEqual(["number", "any"]);
+      await type(element, "7.5");
+      expect(data[key]).toBe(7.5);
+    }
+  });
+
+  it("the focus selects it, the arrow keys step it, the locale writes it without focus", async () => {
+    const { container, data } = await renderForm(ExactNumbersForm, { price: `${big}.01` });
+    const element = control(container, "Price");
+    expect(element.value).toBe("9,007,199,254,740,993.01");
+    element.focus();
+    expect([element.value, element.selectionStart, element.selectionEnd]).toEqual([
+      `${big}.01`,
+      0,
+      19,
+    ]);
+    press(element, "ArrowUp");
+    await settle();
+    expect(data.price).toBe("9007199254740994.01");
+  });
+
+  it("shows its error", async () => {
+    const { container } = await renderForm(
+      ExactNumbersForm,
+      { price: "12.50" },
+      { errors: { price: "Too much" } },
+    );
+    expect(control(container, "Price").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("read-only and disabled: the value, or its words, and no key changes it", async () => {
+    const { container, data } = await renderForm(ExactNumbersForm, {
+      kept: "1234.50",
+      named: "7.00",
+      name: "Seven",
+      off: "2.00",
+    });
+    const state = (label: string) => {
+      const { value, readOnly, disabled } = control(container, label);
+      return [value, readOnly, disabled];
+    };
+    expect(state("Kept")).toEqual(["1,234.50", true, false]);
+    expect(state("Off")).toEqual(["2.00", false, true]);
+    const [words] = state("Named");
+    expect(words).toContain("Seven");
+    control(container, "Named").focus();
+    await settle();
+    expect(state("Named")).toEqual([words, true, false]);
+    const kept = control(container, "Kept");
+    kept.focus();
+    press(kept, "ArrowUp");
+    await settle();
+    expect(data.kept).toBe("1234.50");
   });
 });
