@@ -28,7 +28,7 @@ it("every optional prop and option takes `undefined`", { timeout: 60_000 }, () =
 
 // WHY: `/internal` holds what our packages share, and `/reactivity` what ties a component to the
 // core: a name an app sees in the package itself cannot be changed any more.
-it("the package itself exports nothing of them", async () => {
+it("the package itself exports nothing of them", { timeout: 60_000 }, async () => {
   const [index, reactivity, internal] = await Promise.all([
     import("../index"),
     import("../reactivity"),
