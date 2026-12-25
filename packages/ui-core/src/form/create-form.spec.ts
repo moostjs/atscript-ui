@@ -8,8 +8,10 @@ import {
   type FormObjectFieldDef,
   type FormTupleFieldDef,
 } from "@atscript/ui";
+import { installDynamicResolver } from "@atscript/ui-fns";
 import { describe, expect, it, vi } from "vitest";
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
+import { ComparedForm } from "../__tests__/fixtures/compared-form.as";
 import { BoxForm, OrderForm } from "../__tests__/fixtures/order-form.as";
 import type { Unit } from "../reactivity";
 import { createArrayField } from "./array-field";
@@ -27,6 +29,7 @@ interface Order {
 }
 type OrderData = { value: Order };
 
+installDynamicResolver();
 const texts = getUiTexts();
 const loaded = (): Order => ({ name: "Ada", email: "", lines: [] });
 const root: FieldScope = { path: computed(() => "") };
@@ -275,6 +278,100 @@ describe("createForm", () => {
     tuple.start();
     expect(formData.value).toEqual({ size: [undefined, undefined] });
     expect(change).toHaveBeenCalledOnce();
+  });
+});
+
+// WHY: a refused submit put its errors on the fields until each was edited itself: the one of a rule
+// that compares fields stayed after the other field was corrected, also after a submit that went out.
+describe("the errors of the last submit while the data changes", () => {
+  interface Compared {
+    gift: boolean;
+    greeting?: string;
+    note?: string;
+  }
+  const ASK = "Write a greeting";
+
+  async function refused() {
+    const { def, formData } = createAsFormDef(ComparedForm);
+    const data = formData as { value: Compared };
+    data.value = { gift: true };
+    const form = createForm<{ value: Compared }>(
+      { def: () => def, formData: () => data },
+      { texts },
+    );
+    const at = (path: string) =>
+      fieldAt(form as unknown as Form<OrderData>, root, defOf(def, path));
+    const gift = at("gift");
+    const units = running([form, gift]);
+    expect(form.onSubmit()).toEqual({ ok: false, errors: [{ path: "gift", message: ASK }] });
+    expect(gift.error.value).toBe(ASK);
+    // The page has shown it.
+    await nextTick();
+    return { data, form, gift, units, at };
+  }
+
+  it("an error goes when the other field is corrected, and comes back with it", async () => {
+    const { data, form, gift } = await refused();
+    data.value.greeting = "Hi";
+    await nextTick();
+    expect([gift.error.value, form.internalErrors.value]).toEqual([undefined, {}]);
+    data.value.greeting = "";
+    await nextTick();
+    expect(gift.error.value).toBe(ASK);
+  });
+
+  it("a submit that goes out leaves none, right after the correction too", async () => {
+    const { data, form, gift } = await refused();
+    data.value.greeting = "Hi";
+    expect(form.onSubmit()).toMatchObject({ ok: true });
+    expect([gift.error.value, form.internalErrors.value]).toEqual([undefined, {}]);
+  });
+
+  it("an error of the app stays until its field is edited, whatever its text", async () => {
+    const { data, form, gift } = await refused();
+    form.setErrors({ gift: ASK });
+    data.value.greeting = "Hi";
+    await nextTick();
+    expect(gift.error.value).toBe(ASK);
+    form.onSubmit();
+    expect(gift.error.value).toBe(ASK);
+    data.value.gift = false;
+    await nextTick();
+    expect(gift.error.value).toBeUndefined();
+  });
+
+  it("the error of a rule of a control goes as well, from the field around it too", async () => {
+    const { data, form, units, at } = await refused();
+    const note = units.add(at("note"));
+    const control = units.add(
+      createField<unknown>(
+        form.handle,
+        { path: computed(() => "note") },
+        {
+          getValue: () => data.value.note,
+          setValue: () => {},
+          path: () => "note",
+          rules: [(_, all) => (all as { value: Compared }).value.greeting === "Hi" || "Say Hi"],
+        },
+      ),
+    );
+    data.value.greeting = "Hey";
+    form.onSubmit();
+    expect([note.error.value, control.error.value]).toEqual(["Say Hi", "Say Hi"]);
+    data.value.greeting = "Hi";
+    await nextTick();
+    expect([note.error.value, control.error.value]).toEqual([undefined, undefined]);
+  });
+
+  it("the error of a field that is not on the page goes too", async () => {
+    const { data, form, units } = await refused();
+    units.stop();
+    form.start();
+    await nextTick();
+    expect(form.hiddenErrors.value).toMatchObject([{ path: "gift", message: ASK }]);
+    data.value.greeting = "Hi";
+    await nextTick();
+    expect(form.hiddenErrors.value).toEqual([]);
   });
 });
 

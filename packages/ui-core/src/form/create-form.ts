@@ -174,7 +174,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    * error at the path or below the field, `setErrors`.
    */
   hiddenErrors: ComputedRef<TAsHiddenError[]>;
-  /** Errors discovered by the local validator on the most-recent submit. */
+  /** The errors of the form's own validation that refused the last submit, while they hold. */
   internalErrors: Ref<Record<string, string>>;
   /**
    * Return the form's fields to what a newly created form holds
@@ -373,7 +373,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     getFormValidator(options.def(), { errorLimit: Number.MAX_SAFE_INTEGER }),
   );
   // The data a submit validates and emits: the domain data with the type's
-  // `@normalize.*` applied (set by `onSubmit`, the only caller of `submit()`).
+  // `@normalize.*` applied. Set before each call of `submit()` and `restate()`.
   let submitting: Record<string, unknown> = {};
   // The same normalized view for live validation: `@ui.form.validate` rules
   // read their siblings in it, as on submit. One copy per data change, shared
@@ -878,7 +878,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
       if (!isSameForm(last, def)) {
         clearErrors();
         remountKey.value++;
-      } else if (last.type !== def.type) internalErrors.value = restate(internalErrors.value);
+      } else if (last.type !== def.type) judgeAgain();
     },
     { flush: "sync" },
   );
@@ -893,19 +893,25 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     },
   );
 
-  // The app's texts are others: another locale, or those the server served for it. What the last
-  // submit said is worded anew; the live errors are by themselves.
+  // What the last submit said follows the data, as a rule may compare fields, and the app's texts:
+  // another locale, or those the server served for it. The live errors do by themselves.
   const wording = computed(() => ({ any: t("REQUIRED") }));
-  function reword() {
-    const said = internalErrors.value;
-    if (Object.keys(said).length > 0) internalErrors.value = restate(said);
+  const isRefused = computed(() => Object.keys(internalErrors.value).length > 0);
+  function judgeAgain() {
+    if (!isRefused.value) return;
+    submitting = normalizedData.value;
+    internalErrors.value = restate(internalErrors.value);
   }
 
   function start(): () => void {
     started.value = true;
     const stops = [state.start(), defs.start(), records.start()];
     followLoaded(loadedValue());
-    stops.push(watch(loadedValue, followLoaded, { flush: "sync" }), watch(wording, reword));
+    stops.push(watch(loadedValue, followLoaded, { flush: "sync" }));
+    stops.push(
+      watch(() => isRefused.value && normalizedData.value, judgeAgain, { deep: true }),
+      watch([formContext, wording], judgeAgain),
+    );
     if (tracker) stops.push(tracker.start());
     stops.push(ext.start());
     // A section the user closed over the same errors stays closed at a restart.
