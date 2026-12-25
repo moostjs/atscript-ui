@@ -339,3 +339,16 @@ export interface ExactNumbersForm {
     @ui.form.type 'number'
     count: number | null
 }
+
+export interface PickersFirstForm {
+    @meta.label 'Shop'
+    @ui.form.type 'ref'
+    shop?: string
+
+    @meta.label 'Country'
+    @ui.form.type 'ref'
+    country?: string
+
+    @meta.label 'Title'
+    title?: string
+}

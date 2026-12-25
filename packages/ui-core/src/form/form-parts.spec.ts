@@ -339,6 +339,30 @@ describe("focusFirstField", () => {
     expect(document.activeElement).toBe(el.querySelector(".picker"));
   });
 
+  const FILLED = "<input role=combobox value=BER class=filled>";
+  // WHY: the dialog of a stored record opened on its first picker, though the user came to edit.
+  it("passes over a picker that holds a value, unless there is no other field", () => {
+    const el = dialog(`${FILLED}<input class=next><button type=submit></button>`);
+    focusFirstField(el);
+    expect(document.activeElement).toBe(el.querySelector(".next"));
+    el.querySelector(".next")!.remove();
+    el.focus();
+    let quietly: boolean | undefined;
+    el.querySelector(".filled")!.addEventListener("focus", () => (quietly = isQuietFocus()));
+    focusFirstField(el);
+    expect(document.activeElement).toBe(el.querySelector(".filled"));
+    expect(quietly).toBe(true);
+  });
+
+  it("waits for one that is loading behind a picker that holds a value", async () => {
+    const el = dialog(`${FILLED}<p><span aria-busy=true></span></p><input>`);
+    focusFirstField(el);
+    expect(document.activeElement).toBe(el);
+    el.querySelector("p")!.innerHTML = "<input role=combobox class=picker>";
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(document.activeElement).toBe(el.querySelector(".picker"));
+  });
+
   const HIDDEN = '<div style="display:none">';
   // WHY: a picker that is hidden asks nothing, so it stays loading, and no field got the focus.
   it("passes over a picker that is hidden", () => {
