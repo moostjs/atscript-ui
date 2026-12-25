@@ -140,7 +140,7 @@ describe("the focus of an amount", () => {
       await nextTick();
     };
     const state = (el: HTMLInputElement) => [el.value, el.selectionStart, el.selectionEnd];
-    return { integer, decimals, press, state };
+    return { value, dual, integer, decimals, press, state };
   }
 
   // WHY: the render without the grouping dropped the selection, so a typed digit went behind it.
@@ -166,6 +166,18 @@ describe("the focus of an amount", () => {
       to.dispatchEvent(click);
       expect(click.defaultPrevented).toBe(true);
     }
+  });
+
+  // WHY: React removes the decimals of a yen amount without a blur; back in dinars, they showed
+  // what had been typed in euros next to another amount.
+  it("in the decimals does not hide a value written from outside", () => {
+    const { value, decimals, dual } = setup();
+    decimals.focus();
+    expect(dual.decimalDisplay.value).toBe("50");
+    value.value = "1234.00";
+    expect(dual.decimalDisplay.value).not.toBe("50");
+    value.value = "7.25";
+    expect(dual.decimalDisplay.value).toBe("25");
   });
 
   it("the arrow keys and Backspace place the caret in the other half", async () => {
