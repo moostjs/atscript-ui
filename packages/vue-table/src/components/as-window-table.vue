@@ -201,7 +201,7 @@ watch(
 </script>
 
 <template>
-  <div ref="containerRef" class="as-table-outer-wrap">
+  <div ref="containerRef" class="as-table-outer-wrap as-window-table-outer-wrap">
     <AsSelectionBanner ref="bannerRef" scope="loaded">
       <template v-if="$slots['selection-banner']" #default="bannerProps">
         <slot name="selection-banner" v-bind="bannerProps" />

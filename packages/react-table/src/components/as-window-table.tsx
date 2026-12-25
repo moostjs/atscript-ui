@@ -48,7 +48,10 @@ export function AsWindowTable<TRow extends Record<string, any> = AsRow>(
   } = props;
   const grid = useAsWindowTableGrid(options);
   return (
-    <div {...grid.outerProps} className={cx("as-table-outer-wrap", className)}>
+    <div
+      {...grid.outerProps}
+      className={cx("as-table-outer-wrap as-window-table-outer-wrap", className)}
+    >
       <SelectionBanner scope="loaded" measure={grid.aboveProps} render={renderSelectionBanner} />
       <div className="as-window-table-scroll-area">
         <div {...grid.containerProps} className="as-window-table-wrapper">
