@@ -41,7 +41,9 @@ export function AsStructure({
       isDirty={props.isDirty}
       titleExtras={
         variant &&
-        variant.variants.length > 1 && <AsVariantPicker variant={variant} disabled={locked} />
+        variant.variants.length > 1 && (
+          <AsVariantPicker variant={variant} path={props.path} disabled={locked} />
+        )
       }
     />
   );
