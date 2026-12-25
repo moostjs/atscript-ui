@@ -6,6 +6,7 @@ export {
   type ExportCellFormatter,
   type ExportProgress,
   type ExportResult,
+  type ExportResultBase,
   type ExportRowsOptions,
   type UseTableExportReturn,
 } from "@atscript/ui-core/table";

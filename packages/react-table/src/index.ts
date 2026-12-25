@@ -76,6 +76,7 @@ export type {
   ConfirmOptions,
   ConfirmRequest,
   DroppedFieldsReport,
+  EnterAction,
   ExportResultBase,
   FilterChip,
   FilterDialogChip,
