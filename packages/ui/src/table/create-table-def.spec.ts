@@ -73,6 +73,15 @@ describe("createTableDef", () => {
     expect(def.columns[0]!.label).toBe("First Name");
   });
 
+  it("@meta.description is the column's description, as the server serves it", async () => {
+    const { WithDescription } = await import(F);
+    const [iban, city] = createTableDef(
+      buildMeta(serializeMetaType(WithDescription), ["iban", "city"]),
+    ).columns;
+    expect(iban.description).toBe("As the bank knows it");
+    expect("description" in city).toBe(false);
+  });
+
   it("humanizes path when no @meta.label", async () => {
     const { WithoutLabel } = await import(F);
     const meta = buildMeta(serializeAnnotatedType(WithoutLabel), ["firstName"]);

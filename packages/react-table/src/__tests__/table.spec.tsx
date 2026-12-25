@@ -11,6 +11,8 @@ import {
   useTableSearch,
   useTableContext,
   useTableState,
+  AsWindowTable,
+  type AsHeaders,
   type AsSelectCellState,
   type AsTableHandle,
 } from "../index";
@@ -220,4 +222,21 @@ it("useTableState renders again only for what is selected", async () => {
   handle.set({ searchTerm: "x", filterFields: ["name"] });
   await settle();
   expect(renders).toBe(before);
+});
+
+it.each([
+  ["AsTable", AsTable],
+  ["AsWindowTable", AsWindowTable],
+])("the description of a column is the tooltip of its header's button in %s", async (_, Table) => {
+  const tooltips = async (headers?: AsHeaders) => {
+    const api = server();
+    const { container } = await render(
+      <AsTableRoot url={api.url} clientFactory={api.clientFactory}>
+        <Table headers={headers} />
+      </AsTableRoot>,
+    );
+    return [...container.querySelectorAll("th")].map((th) => th.querySelector("button")?.title);
+  };
+  expect(await tooltips()).toEqual(["", "Without tax", "", "", undefined]);
+  expect(await tooltips({ price: () => "Own" })).toEqual(["", undefined, "", "", undefined]);
 });

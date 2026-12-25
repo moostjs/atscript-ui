@@ -16,6 +16,7 @@ export function AsTableHeaderCell(props: AsTableHeaderCellProps) {
         <button
           type="button"
           className="as-th-btn"
+          title={column.description}
           tabIndex={hasMenu ? undefined : -1}
           onDragStart={(event) => event.stopPropagation()}
         >

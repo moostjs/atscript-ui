@@ -13,6 +13,7 @@ import { isIntegerNumber } from "../shared/integer-number";
 import {
   DB_HTTP_PATH,
   EXPECT_MAX_LENGTH,
+  META_DESCRIPTION,
   META_LABEL,
   UI_DICT_LABEL,
   UI_TABLE_COMPONENT,
@@ -157,6 +158,7 @@ function buildColumn(
   const tableType = getFieldMeta(prop, UI_TABLE_TYPE) as string | undefined;
   const sharedType = getFieldMeta(prop, UI_TYPE) as string | undefined;
   const tableComponent = getFieldMeta(prop, UI_TABLE_COMPONENT) as string | undefined;
+  const description = getFieldMeta(prop, META_DESCRIPTION) as string | undefined;
   const filterOps = fieldMeta.filterOps;
   const measurement = extractMeasurement(prop);
   const label = valueLabelOf(prop);
@@ -172,6 +174,7 @@ function buildColumn(
   return {
     path,
     label: (getFieldMeta(prop, META_LABEL) as string | undefined) ?? humanizePath(path),
+    ...(description && { description }),
     type: tableType ?? sharedType ?? (valueHelpInfo ? "ref" : inferDisplayType(prop, options)),
     valueKind: inferValueKind(prop),
     component: tableComponent,
