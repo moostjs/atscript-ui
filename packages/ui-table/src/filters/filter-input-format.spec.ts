@@ -341,6 +341,17 @@ describe("parseColumnFilterInput — storage-aware values (0.1.148)", () => {
     });
     expect(parseColumnFilterInput("12.5x", dec)).toBeUndefined();
   });
+
+  // WHY: Enter before the list of a reference had answered sent the typed name as its key: a 400.
+  it("a reference to a numeric key takes its numbers only, one to a text key any text", () => {
+    const ref = { type: "ref", nullable: true, filterable: true };
+    const int = { ...ref, valueKind: "integer" } as never;
+    expect(parseColumnFilterInput("Customer 008", int)).toBeUndefined();
+    expect(parseColumnFilterInput("!=8x", int)).toBeUndefined();
+    expect(parseColumnFilterInput("8", int)).toEqual({ type: "eq", value: [8] });
+    const text = { ...ref, valueKind: "string" } as never;
+    expect(parseColumnFilterInput("=8", text)).toEqual({ type: "eq", value: ["8"] });
+  });
 });
 
 describe("parseColumnFilterInput — an option's label stands for its value (0.1.165)", () => {
