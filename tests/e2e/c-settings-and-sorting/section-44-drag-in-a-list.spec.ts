@@ -246,4 +246,24 @@ test.describe("a finger", () => {
     list = await openList(page, "columns");
     expect(await list.labels()).toEqual(before);
   });
+
+  for (const tab of TABS) {
+    test(`44.9 ${tab}: a row shows two buttons to move it, and its label`, async ({ page }) => {
+      const list = await openList(page, tab);
+      const before = await list.labels();
+      const row = list.rows.nth(1);
+      const buttons = row.locator(".as-orderable-list-item-actions button:visible");
+      await expect(buttons).toHaveCount(2);
+      await expect(buttons.first()).toHaveAttribute("title", "Move up");
+      await expect(buttons.last()).toHaveAttribute("title", "Move down");
+      await buttons.first().tap();
+      await expect.poll(list.labels).toEqual(moved(before, 1, 0));
+      await list.rows.nth(1).getByTitle("Move down", { exact: true }).tap();
+      await expect.poll(list.labels).toEqual(moved(moved(before, 1, 0), 1, 2));
+      for (const label of await configListLabels(list.dialog).all()) {
+        const [shown, all] = await label.evaluate((el) => [el.clientWidth, el.scrollWidth]);
+        expect(shown, (await label.textContent())!).toBeGreaterThanOrEqual(all!);
+      }
+    });
+  }
 });

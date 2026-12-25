@@ -51,6 +51,11 @@ export const asOrderableListShortcuts = defineShortcuts({
     [`${whenCanHover}group-hover:`]: "opacity-100 pointer-events-auto",
     [`${whenCanHover}[&_button:hover:not(:disabled)]:`]: "bg-current-hl/10 text-current-hl",
     "[&_button:disabled]:": "opacity-35 cursor-not-allowed",
+    // Without hover they always show. "Top" and "Bottom" are left out for the label's sake.
+    [whenCoarse]: "opacity-100 pointer-events-auto gap-0 p-0 border-0 bg-transparent shadow-none",
+    [`dark:${whenCoarse}`]: "bg-transparent shadow-none",
+    [`${whenCoarse}[&>button]:`]: "size-fingertip-s",
+    [`${whenCoarse}[&>button:is(:first-child,:last-child)]:`]: "hidden",
   },
 
   "as-orderable-list-drop-indicator":

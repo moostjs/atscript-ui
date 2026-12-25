@@ -615,3 +615,11 @@ it("the grip of a list in the settings: the finger drags by it alone, and hits i
   });
   expect(allDeclarations(await parse("as-orderable-list-item"))["touch-action"]).toBeUndefined();
 });
+
+it("without hover a row of the settings shows its buttons, but for the first and the last", async () => {
+  const utils = await parse("as-orderable-list-item-actions");
+  const coarse = utils.filter((u) => String(u[3] ?? "").includes("pointer:coarse"));
+  expect(allDeclarations(coarse)).toMatchObject({ opacity: "1", "pointer-events": "auto" });
+  const hidden = coarse.filter((u) => u[1]?.includes(":is(:first-child,:last-child)"));
+  expect(allDeclarations(hidden).display).toBe("none");
+});
