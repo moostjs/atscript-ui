@@ -23,7 +23,7 @@ description: >-
 
 The app's own `package.json` decides (`vue` in the lockfile of a React app comes with `@atscript/react-form` and says nothing):
 
-- `@atscript/react-*` or `react` → **React**: the config files are in [react.md of `atscript-ui`](../atscript-ui/references/react.md) (`content.filesystem` for `.tsx`, no `AsResolver`, no `unplugin-vue-components`). Everything else here holds: the components of both frameworks have the same `as-*` classes, and the extractor finds imports by name, subpaths, tags and `createDefault…()` calls of `@atscript/react-*` too. A class goes into `className`.
+- `@atscript/react-*` or `react` → **React**: the config files are in [react.md of `atscript-ui`](../atscript-ui/references/react.md) (`content.pipeline.include` for `.tsx`, `.ts` and `.as`, no `AsResolver`, no `unplugin-vue-components`). Everything else here holds: the components of both frameworks have the same `as-*` classes, and the extractor finds imports by name, subpaths, tags and `createDefault…()` calls of `@atscript/react-*` too. A class goes into `className`.
 - `@atscript/vue-*` or `vue` → **Vue**: go on here.
 
 ## Install
