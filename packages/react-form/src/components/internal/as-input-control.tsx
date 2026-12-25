@@ -26,7 +26,13 @@ function PlainControl(props: AsComponentProps) {
     (typed) => onChange(typed === "" ? emptiedValue : type === "number" ? numberOf(typed) : typed),
     props,
   );
-  const shared = { ...controlProps(props), ...text.inputProps, placeholder, readOnly: readonly };
+  const shared = {
+    ...controlProps(props),
+    ...text.inputProps,
+    placeholder,
+    readOnly: readonly,
+    inputMode: props.inputmode,
+  };
   if (type === "textarea") return <textarea {...shared} maxLength={props.maxLength} />;
   // A number input would not show a text.
   const asText = readonly && type === "number" && shownText !== (codeOf(value) ?? "");

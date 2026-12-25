@@ -148,6 +148,13 @@ export interface NestedActionForm {
         @ui.form.action 'rowAction', 'Row'
         rowAction: ui.action
     }[]
+
+    contact?: {
+        phone: string
+
+        @ui.form.action 'variantAction', 'Variant'
+        variantAction: ui.action
+    } | string
 }
 
 export interface NormalizedForm {
@@ -197,6 +204,16 @@ export interface DraftForm {
     tags: string.required[]
 
     spot: [number, number]
+
+    @meta.required 'Accept the terms'
+    terms: boolean
+
+    @expect.minLength 2
+    phones: string[]
+
+    @expect.minLength 1
+    @expect.maxLength 3
+    links: string[] | null
 
     @wf.action.withData 'saveDraft'
     save: ui.action

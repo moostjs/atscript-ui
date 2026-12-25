@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import type { TAsComponentProps } from "../types";
+import type { TAsComponentProps, TAsInputmodeProps } from "../types";
 import AsFieldShell from "./as-field-shell.vue";
 import AsInputControl from "../internal/as-input-control.vue";
 import AsNumberText from "../internal/as-number-text.vue";
@@ -19,7 +19,7 @@ import AsNumberText from "../internal/as-number-text.vue";
  * `<input type="number">`, or a text input for a `decimal` or a `long`, whose
  * exact text a number input would round.
  */
-const props = defineProps<TAsComponentProps>();
+const props = defineProps<TAsComponentProps & TAsInputmodeProps>();
 
 const shellTitle = computed(() => props.currencyCode ?? props.unitCode ?? undefined);
 </script>

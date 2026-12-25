@@ -447,6 +447,18 @@ describe("@WfInput — policy matrix", () => {
     expect((metaStrict?.params || [])[0]?.optional).toBeFalsy();
   });
 
+  it.each([
+    ["rowAction", "in a row of a list or in a variant of a union"],
+    ["variantAction", "in a row of a list or in a variant of a union"],
+    ["bogus", "is not supported"],
+  ])("names the reason why %s is refused", async (action, reason) => {
+    const { NestedActionForm } = await import("./fixtures/wf-forms.as");
+    const cb = captureResolve(WfInput({ pass: true }), NestedActionForm);
+    const err = capture(() => runInWfContext({ action }, () => cb({})));
+    const errors = expectIR(err).context.errors as Record<string, string>;
+    expect(errors.__form.endsWith(reason)).toBe(true);
+  });
+
   it("throws with __form 'not supported' for an unknown action", async () => {
     const { ActionForm } = await import("./fixtures/wf-forms.as");
     const cb = captureResolve(WfInput(), ActionForm);

@@ -1,19 +1,8 @@
 import { createFormData } from "@atscript/ui";
-import {
-  EncapsulatedStateStrategy,
-  MoostWf,
-  Step,
-  Workflow,
-  WorkflowSchema,
-} from "@moostjs/event-wf";
-import { createHttpApp } from "@wooksjs/event-http";
-import { Controller, getMoostMate, Moost } from "moost";
-import { beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import { handleAsOutletRequest } from "../handle";
-import { createAsHttpOutlet } from "../outlet";
-import { WfInput } from "../wf-io/wf-input.decorator";
 import { DraftForm } from "./fixtures/wf-forms.as";
+import { stepApp } from "./step-app";
 
 /** What a new form sends when the user typed the street and added a row and a tag. */
 const halfFilled = {
@@ -27,75 +16,14 @@ const halfFilled = {
   rows: [{ title: "" }, { title: "Desk", amount: null }],
   tags: [""],
   spot: [null, null],
+  terms: false,
+  phones: ["1"],
+  links: [],
 };
 
+const { got, send } = await stepApp("draft", [{ form: DraftForm }]);
+
 describe("the draft of a half-filled form", () => {
-  const http = createHttpApp();
-  let got: unknown[] = [];
-
-  class DraftWorkflow {
-    flow() {}
-    ask(input: unknown) {
-      got.push(input);
-    }
-  }
-  // By hand: the test build has no decorators.
-  const proto = DraftWorkflow.prototype;
-  const decorate = (key: "flow" | "ask", ...decorators: MethodDecorator[]) => {
-    const descriptor = Object.getOwnPropertyDescriptor(proto, key)!;
-    for (const decorator of decorators) decorator(proto, key, descriptor);
-  };
-  decorate(
-    "flow",
-    WorkflowSchema(["ask"]) as MethodDecorator,
-    Workflow("draft") as MethodDecorator,
-  );
-  getMoostMate().set({ target: proto, propKey: "ask", index: 0 }, "type", DraftForm as never);
-  WfInput()(proto, "ask", 0);
-  decorate("ask", Step("ask") as MethodDecorator);
-  Controller()(DraftWorkflow);
-
-  beforeAll(async () => {
-    const app = new Moost();
-    const moostWf = new MoostWf();
-    app.adapter(moostWf);
-    app.registerControllers(DraftWorkflow);
-    await app.init();
-    const wf = moostWf.getWfApp();
-    http.post("/wf", () =>
-      handleAsOutletRequest(
-        {
-          state: new EncapsulatedStateStrategy({ secret: Buffer.alloc(32, 1) }),
-          outlets: [createAsHttpOutlet()],
-          token: { read: ["body"], write: "body", name: "wfs" },
-        },
-        {
-          start: (schemaId, context, opts) => wf.start(schemaId, context as never, opts as never),
-          resume: (s, opts) => wf.resume(s as never, opts as never),
-          resolveSchemaId: (id, opts) => wf.resolveSchemaId(id, opts as never),
-        },
-      ),
-    );
-  });
-
-  beforeEach(() => {
-    got = [];
-  });
-
-  async function post(body: Record<string, unknown>) {
-    const res = (await http.request("/wf", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }))!;
-    return (await res.json()) as Record<string, any>;
-  }
-
-  async function send(input: Record<string, unknown>) {
-    const { wfs } = await post({ wfid: "draft" });
-    return post({ wfs, input });
-  }
-
   it("the step gets it as it was sent", async () => {
     const answer = await send({ action: "saveDraft", formData: halfFilled });
     expect(answer.inputRequired?.context.errors).toBeUndefined();
@@ -121,23 +49,48 @@ describe("the draft of a half-filled form", () => {
         contact: { name: "Al" },
         rows: [{ title: 5 }],
         spot: ["", null],
+        terms: "",
+        phones: [5],
+        links: ["a", "b", "c", "d"],
       },
     });
     expect(Object.keys(answer.inputRequired.context.errors).toSorted()).toEqual([
       "contact.name",
+      "links",
       "nickname",
+      "phones.0",
       "rows.0.title",
       "spot.0",
+      "terms",
       "zip",
     ]);
     expect(got).toEqual([]);
   });
 
   it("a submit of the same data is refused", async () => {
-    const answer = await send({ formData: halfFilled });
-    expect(Object.keys(answer.inputRequired.context.errors)).toEqual(
+    const errorsOf = async (formData: object) =>
+      Object.keys((await send({ formData })).inputRequired.context.errors);
+    expect(await errorsOf(halfFilled)).toEqual(
       expect.arrayContaining(["city", "zip", "email", "nickname", "floor", "contact.name"]),
     );
+    const filled = {
+      street: "3 Park",
+      city: "Delft",
+      zip: "26111",
+      email: "a@b.nl",
+      nickname: null,
+      floor: 1,
+      rent: "10",
+      size: "s",
+      contact: { name: "Ann" },
+      rows: [],
+      tags: [],
+      spot: [1, 2],
+      terms: false,
+      phones: ["1"],
+      links: [],
+    };
+    expect(await errorsOf(filled)).toEqual(["terms", "phones", "links"]);
     expect(got).toEqual([]);
   });
 });

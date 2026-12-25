@@ -2,16 +2,17 @@
 import { numberStep } from "@atscript/ui";
 import { isSecretInput, selectOnFocus, storesNumberText } from "@atscript/ui-core/form";
 import { computed, inject, ssrContextKey } from "vue";
-import type { TAsComponentProps } from "../types";
+import type { TAsComponentProps, TAsInputmodeProps } from "../types";
 import AsNumberText from "./as-number-text.vue";
 
 // `inputId` is supplied per-mount by AsFieldShell's slot so the chrome and
 // the input share the same id. Other a11y wiring (`ariaDescribedBy`, etc.)
 // flows through `v-bind="$props"` from AsField — single source of truth.
 const props = defineProps<
-  TAsComponentProps & {
-    inputId: string;
-  }
+  TAsComponentProps &
+    TAsInputmodeProps & {
+      inputId: string;
+    }
 >();
 
 /** Vue writes the value of a `v-model` into the HTML a server renders; the browser sets it as a property. */
@@ -67,6 +68,7 @@ function onFocus(e: FocusEvent): void {
     @blur="onBlur"
     :placeholder="placeholder"
     :name="name"
+    :inputmode="inputmode"
     :disabled="disabled"
     :readonly="readonly"
     :maxlength="maxLength"
@@ -90,6 +92,7 @@ function onFocus(e: FocusEvent): void {
     :placeholder="placeholder"
     :autocomplete="autocomplete"
     :name="name"
+    :inputmode="inputmode"
     :type="inputType"
     :step="inputType === 'number' ? numberStep(field?.prop) : undefined"
     :disabled="disabled"

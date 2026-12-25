@@ -1,9 +1,18 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { isAnnotatedType } from "@atscript/typescript/utils";
 import { useWfState } from "@moostjs/event-wf";
-import { Optional, Resolve } from "moost";
+import { getMoostMate, Optional, Resolve } from "moost";
 import { getFormActions } from "./context";
 import { actionRefused, useAtscriptWf, type UseAtscriptWfOpts } from "./use-atscript-wf";
+
+/**
+ * Tells a global validation pipe (`validatorPipe` of `@atscript/moost-validator`) that the parameter
+ * is checked: it would refuse the draft of a half-filled form by the full type. So `@WfInput` lets
+ * nothing through that `resolveInput` has not checked and normalized.
+ */
+const Validated = (): ParameterDecorator =>
+  // `validated` is not in the metadata type of every moost this package takes.
+  getMoostMate<object, object, { validated?: boolean }>().decorate("validated", true);
 
 /**
  * Parameter decorator that resolves to the validated typed input for the
@@ -86,6 +95,7 @@ export function WfInput(opts?: UseAtscriptWfOpts & { pass?: boolean }): Paramete
       // no action → strict validation
       return wf.resolveInput();
     }, "WfInput")(target, key, index);
+    Validated()(target, key, index);
 
     // pass:true means the decorator can legitimately return undefined when a
     // no-data alt action fires. Mark the param as moost-optional so global

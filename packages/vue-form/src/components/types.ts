@@ -242,6 +242,15 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   isDirty?: boolean;
 }
 
+/** What the default inputs of texts and numbers take besides. */
+export interface TAsInputmodeProps {
+  /**
+   * The on-screen keyboard, from `@ui.form.attr 'inputmode', '...'` (attrs flow onto the component
+   * as props). It wins over the one the input has by itself: `'text'` for a price with a minus.
+   */
+  inputmode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search";
+}
+
 /**
  * What `AsRef`'s `trailing` slot (after the input) and `list-end` slot (after
  * the list) receive: enough for another picker of the same field — a dialog,

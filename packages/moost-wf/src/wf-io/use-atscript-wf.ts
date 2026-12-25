@@ -8,7 +8,7 @@ import { localizeErrors, normalizeForType } from "@atscript/typescript/utils";
 import { FORM_ERROR_KEY, validatorErrorsToMap } from "@atscript/ui";
 import { useWfState } from "@moostjs/event-wf";
 import { StepRetriableError } from "@wooksjs/event-wf";
-import { extractPassContext, getFormActions } from "./context";
+import { declaresAction, extractPassContext, getFormActions } from "./context";
 import { currentTranslation, translateText } from "./i18n";
 import { serializeFormSchema, type SerializeFormSchemaOpts } from "./serialize";
 import { DRAFT_OPTS, getCachedValidator, SUBMIT_OPTS, type ValidatorOpts } from "./validator-cache";
@@ -39,8 +39,9 @@ function isValidatorError(err: unknown): err is { errors: TError[] } {
  *   validates it against the type schema and returns it typed; throws
  *   `StepRetriableError` when input is missing or invalid. Does NOT look at the
  *   wf action. With `partial: "deep"` (the draft of a half-filled form) a field
- *   that is not filled in is no error: a missing one, an empty text `""` and an
- *   empty value `null`. They are returned as they were sent.
+ *   that is not filled in is no error: a missing one, an empty text `""`, an
+ *   empty value `null`, a checkbox not ticked, a list with too few rows. They are
+ *   returned as they were sent.
  * - `resolveAction()` returns the current wf action name (or `undefined`),
  *   throwing `StepRetriableError` when the action is unknown to the schema.
  *   Does NOT look at the wf input.
@@ -137,7 +138,14 @@ export function useAtscriptWf<T extends TAtscriptTypeDef>(
     if (action === undefined) return undefined;
     const { actions, actionsWithData } = getFormActions(type);
     if (!actions.includes(action) && !actionsWithData.includes(action)) {
-      throw actionRefused(type, opts, 'Action "{action}" is not supported', action);
+      throw actionRefused(
+        type,
+        opts,
+        declaresAction(type, action)
+          ? 'Action "{action}" is not supported in a row of a list or in a variant of a union'
+          : 'Action "{action}" is not supported',
+        action,
+      );
     }
     return action;
   }
