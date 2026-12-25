@@ -935,7 +935,7 @@ export function createFieldModel(
       isRoot && env.hideRootTitle
         ? undefined
         : isContainer
-          ? (shownText(META_LABEL, title) ?? props.field.name)
+          ? (shownText(META_LABEL, title ?? (isRoot ? undefined : label)) ?? props.field.name)
           : undefined;
     return {
       field: fieldNow(),
