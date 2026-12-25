@@ -35,7 +35,11 @@ export function coerceAmount(
   return whole === undefined ? undefined : storedWhole(whole, column.valueKind === "long");
 }
 
-/** A stored amount of `column` as it is typed; `undefined` for any other column and value. */
+/**
+ * A stored amount of `column` as it is typed; `undefined` for any other column and value.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
 export function amountText(column: Partial<AmountColumn>, value: unknown): string | undefined {
   const { minor, minorDigits } = column;
   return minor && minorDigits !== undefined ? toMainUnit(value, minorDigits) : undefined;
@@ -53,6 +57,8 @@ export interface AmountFilterScope {
  * The digits of the amounts of `column` in the rows a table shows: those the model settles, else
  * those of the currencies the rows can have, by the type of the currency field (`'EUR' | 'USD'`)
  * or a filter on it. `undefined` when they differ, or any currency can come.
+ *
+ * @internal Shared with `@atscript/ui-core`.
  */
 export function amountFilterDigits(
   column: ColumnDef,
