@@ -153,7 +153,8 @@ In a [workflow](/workflows/form-input#refuse-a-valid-answer) you do not need thi
 
 ## How long they stay
 
-- **A message goes away when the user changes its field**, or something inside it. The others stay.
+- **A message goes away when the user changes its field**, or something inside it. The others stay. A value that a function computes, or that your code writes, does not take it away.
+- If you load another record into the same form, empty `errors` as well.
 - When a row is removed from a list, the server's messages in this list go away, because the rows have moved.
 - **A new object shows all its messages again**, also those that were gone. So make a new one only when the server has answered again.
 - The message of `__form` has a button to close it.

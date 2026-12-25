@@ -74,6 +74,8 @@ interface ColumnDef extends MeasurementInfo {
   component?: string;
   /** What the column stores. It decides which filter fits. */
   valueKind?: ColumnValueKind;
+  /** Set for a UUID, a date, an IP address or an ObjectId: a filter compares only with a whole value. */
+  format?: { read: (text: string) => string | undefined; noPatterns?: boolean };
   sortable: boolean;
   /** The server compares the column with values. */
   filterable: boolean;

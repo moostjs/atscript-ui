@@ -116,7 +116,7 @@ function columnFilterKind(
 type ColumnFilterType = "text" | "number" | "date" | "datetime" | "boolean" | "enum" | "ref";
 type FilterableColumn = Pick<
   ColumnDef,
-  "type" | "nullable" | "filterable" | "filterOps" | "valueKind"
+  "type" | "nullable" | "filterable" | "filterOps" | "valueKind" | "format"
 >;
 ```
 
@@ -129,7 +129,7 @@ type FilterableColumn = Pick<
 | `"boolean"`                        | `eq` `ne` `null` `notNull`                                         |
 
 - A column that is never empty has no `null` and `notNull`.
-- A column that stores no text, such as a list of numbers with names, has none of the four for texts.
+- A column that stores no text, such as a list of numbers with names, or an ObjectId, has none of the four for texts.
 - What the server does not accept is left out, if its `/meta` says so.
 
 For a kind without a column: `conditionsForType()`, `defaultCondition()`, and `columnFilterType()`, which makes a kind from the `type` of a column.

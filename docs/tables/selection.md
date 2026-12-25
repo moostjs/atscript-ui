@@ -118,7 +118,7 @@ To pick all rows that match a filter, also those that were never loaded, see [Se
 
 :::
 
-The checkbox is pale, and the text is its tooltip and is read by screen readers. No click, no key and no box in the head picks such a row. A row that was picked before stays picked, and rows that your code writes into `selectedRows` are not checked. If the function reads a field that has no visible column, ask for it with [`alwaysSelected`](./extra-fields#alwaysselected).
+The checkbox is pale. The text is its tooltip, a tap or a click on it shows the text beside it, and screen readers read it. No click, no key and no box in the head picks such a row. A row that was picked before stays picked, and rows that your code writes into `selectedRows` are not checked. If the function reads a field that has no visible column, ask for it with [`alwaysSelected`](./extra-fields#alwaysselected).
 
 This is help for the user, not a rule. What an order allows is decided [on the server](./action-availability).
 

@@ -301,7 +301,7 @@ What a filter offers for a column: the rows of its dictionary, else its options,
 ```typescript
 function createDistinctPager(
   column: Pick<ColumnDef, "distinct" | "sortable" | "valueKind"> &
-    Partial<Pick<ColumnDef, "nullable" | "filterOps">>,
+    Partial<Pick<ColumnDef, "nullable" | "format" | "filterOps" | "minor" | "minorDigits">>,
   opts?: DistinctPagerOptions,
 ): DistinctPager;
 
@@ -313,7 +313,7 @@ type DistinctPager = (
 ) => Promise<PageResult<Record<string, unknown>>>;
 ```
 
-Reads the different values of a column with `@ui.valueHelp.distinct`, page by page. A text is searched by its beginning, a number exactly. A column that cannot be sorted has only one page. The first page without a search is kept for 30 seconds, or until [`invalidateValueHelpCache()`](#invalidatevaluehelpcache). It rejects when the server refuses.
+Reads the different values of a column with `@ui.valueHelp.distinct`, page by page. A text is searched by its beginning where the server takes `$regex`, else by its whole value. A number is searched exactly. A column that cannot be sorted has only one page. The first page without a search is kept for 30 seconds, or until [`invalidateValueHelpCache()`](#invalidatevaluehelpcache). It rejects when the server refuses.
 
 `count` in the answer is not the number of all values. It is one more than those loaded so far, as long as more follow.
 

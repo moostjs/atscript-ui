@@ -186,7 +186,7 @@ export function NewOrder() {
 
 - `loading` keeps a second Enter from making a second order.
 - **A `TransportError` means no answer**: nobody knows whether the record was saved. Say so.
-- A message goes away when its field is edited. **A new object shows all of them again**, so make one only for a new answer. `omitPaths(errors, new Set(["email"]))` of `@atscript/ui` takes entries out and keeps the object when there is nothing to take.
+- A message goes away when the user edits its field, not when a function or your code writes the value. If you load another record into the same form, empty `errors` too. **A new object shows all of them again**, so make one only for a new answer. `omitPaths(errors, new Set(["email"]))` of `@atscript/ui` takes entries out and keeps the object when there is nothing to take.
 - When a row is removed from a list, the server's messages in this list go.
 - The same without the prop: `setErrors({ … })` of the [form](forms.md#call-the-form-from-code).
 - The errors of a `Validator` of yours as such an object: `validatorErrorsToMap(validator.errors)`.

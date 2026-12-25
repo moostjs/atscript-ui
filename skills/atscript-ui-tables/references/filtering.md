@@ -25,7 +25,7 @@ The type gives the kind of input:
 
 ## What a user can type
 
-Enter makes a condition of the text, shown as a chip. A text that is no value for the column stays in the input and sends nothing.
+Enter makes a condition of the text, shown as a chip. A text that is no value for the column (also a part of a UUID, a date or an IP address where it is compared exactly) stays in the input and sends nothing.
 
 | Typed                                                                            | Finds                                                                       |
 | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
