@@ -41,8 +41,13 @@ jobs:
         include:
           - name: format
             run: pnpm exec vp fmt --check
-          - name: unit tests
-            run: pnpm test
+          # Three parts of similar length. One package at a time: each uses all cores.
+          - name: unit tests, Vue
+            run: pnpm exec vp run --filter './packages/vue-*' --concurrency-limit 1 --no-bail test
+          - name: unit tests, React tables
+            run: pnpm --filter @atscript/react-table test
+          - name: unit tests, all other packages
+            run: pnpm exec vp run --filter './packages/*' --filter '!./packages/vue-*' --filter '!@atscript/react-table' --concurrency-limit 1 --no-bail test
           # The types of the test models come from the tests of `ui-fns` and from `typecheck`; lint
           # reads them, too.
           - name: types and lint
