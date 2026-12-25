@@ -34,7 +34,7 @@ function meets(rule: string, password: string, t: UiT): boolean {
 
 /**
  * Each password policy with whether `password` meets it — what `AsPasswordRules`
- * shows. A `rule` is compiled with `compileFieldFn`
+ * shows. The text is the `description`, else the `errorMessage`. A `rule` is compiled with `compileFieldFn`
  * (`@atscript/ui-fns`) and called with the password first and `t` last (the
  * app's texts; the active UI texts when omitted). An empty password meets
  * none; a rule that throws is unmet, logged once per rule.
@@ -45,7 +45,7 @@ export function evaluatePasswordPolicies(
   t: UiT = getUiTexts().t,
 ): AsPasswordPolicyResult[] {
   return (policies ?? []).map((policy) => ({
-    description: policy.description ?? "",
+    description: policy.description || policy.errorMessage || "",
     passed: !!password && meets(policy.rule, password, t),
   }));
 }
