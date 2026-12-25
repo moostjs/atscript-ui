@@ -2,8 +2,14 @@
 import { ref } from "vue";
 import { useRoute } from "vue-router";
 import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
-import { AsConsentArray, AsPasswordRules, AsSsoProviders } from "@atscript/vue-aooth";
-import { ConsentReviewForm, SetPasswordForm, SsoLoginForm } from "./schemas/aooth-components.as";
+import { AsConsentArray, AsPasskey, AsPasswordRules, AsSsoProviders } from "@atscript/vue-aooth";
+import {
+  AddPasskeyForm,
+  ConsentReviewForm,
+  PasskeyLoginForm,
+  SetPasswordForm,
+  SsoLoginForm,
+} from "./schemas/aooth-components.as";
 import DarkToggle from "./_dark-toggle.vue";
 
 // ── Section A — Backend-driven consent checkboxes ────────────────
@@ -56,6 +62,21 @@ const typesC = createDefaultTypes();
 const componentsC = { AsSsoProviders };
 
 const lastActionC = ref<{ name: string; data: unknown } | undefined>();
+
+// ── Section D — Passkeys ─────────────────────────────────────────
+// `AsPasskey` is wired as `AsSsoProviders`: the browser's answer goes
+// into the field, then the field's action runs with it.
+const passkeyForms = [AddPasskeyForm, PasskeyLoginForm].map((type) => createAsFormDef(type));
+const typesD = createDefaultTypes();
+const componentsD = { AsPasskey };
+const actionsD = ref<unknown[]>([]);
+function onActionD(name: string, data: unknown) {
+  const { passkey } = data as { passkey: string };
+  actionsD.value.push([name, JSON.parse(passkey).response.clientDataJSON ? "answer" : "none"]);
+}
+function onSubmitD() {
+  actionsD.value.push("submit");
+}
 
 // Every change the form reports, for the e2e.
 const changesA = ref<unknown[]>([]);
@@ -242,6 +263,34 @@ function onSubmitC(data: unknown) {
             data-testid="aooth-components-section-c-preview"
             >{{ JSON.stringify(modelC, null, 2) }}</pre>
         </details>
+      </section>
+
+      <section class="flex flex-col gap-$m">
+        <div class="flex flex-col gap-$xxs">
+          <h2 class="text-h5 m-0">Section D — Passkeys</h2>
+          <p class="text-callout text-current-muted m-0">
+            <code>AsPasskey</code> asks the browser with the options of the server, writes the
+            answer into the <code>passkey?: string</code> field and fires the field's action. The
+            first form adds a passkey, the second one signs in, also from the autofill of the
+            username.
+          </p>
+        </div>
+        <AsForm
+          v-for="(form, i) of passkeyForms"
+          :key="i"
+          :def="form.def"
+          :form-data="form.formData"
+          :types="typesD"
+          :components="componentsD"
+          :data-testid="`aooth-components-section-d-form-${i}`"
+          @action="onActionD"
+          @submit="onSubmitD"
+        />
+        <output
+          class="layer-0 border-1 rounded-r2 p-$m text-callout"
+          data-testid="aooth-components-section-d-actions"
+          >{{ JSON.stringify(actionsD) }}</output
+        >
       </section>
     </div>
   </div>
