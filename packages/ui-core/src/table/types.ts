@@ -1235,7 +1235,10 @@ export interface PresetSurface {
    * `null`.
    */
   defaultId: ComputedRef<string | null>;
-  /** Server-issued capabilities (`canPublish`, `presetLimit`); null when unavailable. */
+  /**
+   * Server-issued capabilities (`canPublish`, `presetLimit`); null while they load and when the
+   * server refused them: publishing is not offered then.
+   */
   capabilities: Ref<PresetCapabilities | null>;
   /** Standard always at index 0; consumer-supplied named presets follow. */
   systemPresets: ComputedRef<SystemPreset[]>;

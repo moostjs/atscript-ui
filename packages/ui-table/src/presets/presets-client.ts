@@ -17,9 +17,8 @@ import { toWireSnapshot } from "./preset-wire";
 /**
  * Configuration for a `PresetsClient`. Either pass a pre-built `client`
  * (already wired with auth/fetch by the consumer's `ClientFactory`), or
- * pass `clientFactory + url` so the wrapper builds one. The capabilities
- * endpoint is fetched outside the standard CRUD path; if your app uses
- * non-cookie auth, supply `fetch` so headers/credentials propagate.
+ * pass `clientFactory + url` so the wrapper builds one. All requests go
+ * through it, with its headers.
  */
 export interface PresetsClientConfig {
   /** Controller mount URL, e.g. `"/db/_presets"`. Required. */
@@ -40,8 +39,9 @@ export interface PresetsClientConfig {
    */
   locale?: PresetsLocale;
   /**
-   * Fetch implementation for the `GET /capabilities` side-channel. Defaults
-   * to `globalThis.fetch`. Cookie-based auth needs no override.
+   * Fetch implementation for `GET /capabilities` alone, in place of the client's.
+   * Needed only with a client of your own that is no `Client` of
+   * `@atscript/db-client`: that one is asked by the `fetch` of the browser else.
    */
   fetch?: typeof globalThis.fetch;
 }
@@ -102,7 +102,7 @@ export class PresetsClient {
   private readonly tableKey: string;
   private readonly clientNow: () => ClientLike;
   private readonly locale?: PresetsLocale;
-  private readonly fetchImpl: typeof globalThis.fetch;
+  private readonly ownFetch?: typeof globalThis.fetch;
 
   constructor(cfg: PresetsClientConfig) {
     if (!cfg.url) throw new Error("[atscript-ui] PresetsClient: `url` is required");
@@ -113,7 +113,7 @@ export class PresetsClient {
     this.tableKey = cfg.tableKey;
     this.clientNow = clientPerLocale(cfg);
     this.locale = cfg.locale;
-    this.fetchImpl = cfg.fetch ?? globalThis.fetch.bind(globalThis);
+    this.ownFetch = cfg.fetch;
   }
 
   /** The db client for the current locale. */
@@ -169,21 +169,32 @@ export class PresetsClient {
     }
   }
 
-  /** GET `${url}/capabilities?app=…&tableKey=…`. Out-of-band of CRUD plumbing. */
+  /**
+   * GET `${url}/capabilities?app=…&tableKey=…`, by the app's client: with its headers, its `fetch`
+   * and its base URL.
+   */
   async loadCapabilities(): Promise<PresetCapabilities> {
     const params = new URLSearchParams({ app: this.app, tableKey: this.tableKey });
-    const target = `${this.url.replace(/\/+$/, "")}/capabilities?${params.toString()}`;
+    const endpoint = `capabilities?${params.toString()}`;
+    // `Client` has no public method for a path that is none of a table.
+    const client = this.client as { _request?: (method: string, path: string) => Promise<unknown> };
+    if (!this.ownFetch && typeof client._request === "function") {
+      try {
+        return (await client._request("GET", endpoint)) as PresetCapabilities;
+      } catch (error) {
+        throw error instanceof ClientError ? capabilitiesError(error.status) : error;
+      }
+    }
     const headers: Record<string, string> = { Accept: "application/json" };
     const locale = currentLocale(this.locale);
     if (locale) headers["Accept-Language"] = locale;
-    const res = await this.fetchImpl(target, {
+    const target = `${this.url.replace(/\/+$/, "")}/${endpoint}`;
+    const res = await (this.ownFetch ?? globalThis.fetch)(target, {
       method: "GET",
       credentials: "same-origin",
       headers,
     });
-    if (!res.ok) {
-      throw new PresetsHttpError(res.status, `Capabilities fetch failed (${res.status})`);
-    }
+    if (!res.ok) throw capabilitiesError(res.status);
     return (await res.json()) as PresetCapabilities;
   }
 
@@ -272,6 +283,9 @@ export class PresetsClient {
     await this.client.insert(payload as never);
   }
 }
+
+const capabilitiesError = (status: number) =>
+  new PresetsHttpError(status, `Capabilities fetch failed (${status})`);
 
 /**
  * Error raised for non-2xx responses on the capabilities side-channel.

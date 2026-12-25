@@ -198,10 +198,8 @@ export function createPresetPicker(state: ReactiveTableState, { t }: { t: UiT })
     ];
   });
 
-  const canPublish = computed(() => {
-    const capabilities = preset.capabilities.value;
-    return capabilities === null || capabilities.canPublish;
-  });
+  // Not while it is unknown: the server would refuse it to a user who may not.
+  const canPublish = computed(() => preset.capabilities.value?.canPublish === true);
   const canSave = computed(() => preset.isDirty.value && preset.canSaveActive.value);
 
   const units: Unit[] = [
