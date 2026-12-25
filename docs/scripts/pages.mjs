@@ -1,5 +1,5 @@
 // The pages of the docs and their code blocks, for the checks in this folder.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,11 +14,34 @@ export const byName = (a, b) => a.localeCompare(b);
  * Which pages the command line asks for, by a part of their address (`forms/arrays`, `docs/api/ui.md`):
  * all without an argument. A part that fits no page ends the check, which would find nothing in it.
  */
-export function chosen(pages, parts = process.argv.slice(2)) {
+export function chosen(
+  pages,
+  parts = process.argv.slice(2).filter((part) => !part.startsWith("--")),
+) {
   const wanted = parts.map((part) => part.replace(/^(\.\/)?docs\//, ""));
   const unknown = wanted.filter((part) => !pages.some((page) => page.includes(part)));
   if (unknown.length) throw new Error(`No page to check for: ${unknown.join(", ")}`);
   return (page) => !wanted.length || wanted.some((part) => page.includes(part));
+}
+
+/** Without the width of the tables. */
+const plain = (part) => part.replace(/[ -]*\|[ -]*/g, "|").trim();
+
+/**
+ * Puts `text` into the generated part of a page, between `<!-- generated -->` and `<!-- /generated -->`.
+ * With `check` nothing is written. Returns whether the page had it already; the width of its tables,
+ * which the formatter sets, does not count.
+ */
+export function generated(page, text, { check }) {
+  const file = join(docs, page);
+  const [, before, old, after] =
+    /^([^]*<!-- generated -->\n)([^]*)(<!-- \/generated -->[^]*)$/.exec(
+      readFileSync(file, "utf8"),
+    ) ?? [];
+  if (!after) throw new Error(`${page}: no <!-- generated --> … <!-- /generated -->`);
+  const isCurrent = plain(old) === plain(text);
+  if (!check && !isCurrent) writeFileSync(file, `${before}\n${text.trim()}\n\n${after}`);
+  return isCurrent;
 }
 
 /** @typedef {{ lang: string, words: string[], line: number, code: string, framework?: string, page: string, near: string }} Block */

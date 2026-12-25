@@ -1,24 +1,263 @@
+---
+description: The server side of workflows with forms, for Moost - step decorators, the endpoint, the answer at the end of a run, the annotations, and the store for a database table.
+outline: [2, 3]
+---
+
 # @atscript/moost-wf
 
-Server-side workflow runtime that pairs with [`@atscript/vue-wf`](/api/vue-wf). Decorators (`@WfInput`, `@WfAction`), a schema-aware composable (`useAtscriptWf`), helpers for context passing and action discovery, plus an opt-in store implementation backed by atscript-db. Atscript-typed forms are the contract — the client renders whatever schema the server returns.
+Workflows with forms on a [Moost](https://moost.org) server: a step asks for a form and gets the checked answer. The guide is [Workflows](/workflows/). The page in the browser is made with [`@atscript/vue-wf`](/api/vue-wf) or [`@atscript/react-wf`](/api/react-wf).
 
-## Contents
+```bash
+npm install @atscript/moost-wf @moostjs/event-wf @moostjs/event-http moost
+```
 
-- [Plugin](#plugin)
-- [Decorators](#decorators)
-- [Composables](#composables)
-- [Helpers](#helpers)
-- [Outlet helpers](#outlet-helpers)
-- [Finish-screen envelope](#finish-screen-envelope)
-- [Store subpath](#store-subpath)
+```ts fragment
+import { finishWf, WfAction, WfInput } from "@atscript/moost-wf";
+```
 
-## Plugin
+The [annotations](#annotations) come from `@atscript/moost-wf/plugin`, the [store](#aswfstore) from `@atscript/moost-wf/store`.
 
-### `@atscript/moost-wf/plugin`
+## In a step
 
-Registers the workflow-specific annotation keys at build time.
+### `@WfInput()` {#wfinput}
 
 ```typescript
+function WfInput(opts?: UseAtscriptWfOpts & { pass?: boolean }): ParameterDecorator;
+```
+
+Gives the step the answer of the user, checked with the type of the parameter. Without an answer the page gets the form, and the body of the step does not run.
+
+| Option      | Default | Meaning                                                                                                                         |
+| ----------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `pass`      | `false` | The step also runs for an [action](/workflows/actions) without data. The parameter is `undefined` then, so write `input?: Form` |
+| `translate` | `true`  | As in [`serializeFormSchema()`](#serializeformschema)                                                                           |
+
+What comes in, and what the step gets:
+
+| Request                                                    | Result                                                                                                                 |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| A submit                                                   | The data: normalized, checked, without properties that the type does not have. Or the form again, with the errors      |
+| No answer yet, or one without data                         | The form                                                                                                               |
+| An action with data (`@wf.action.withData`)                | The data as the user has filled it in so far. What is empty or missing is no error. What is filled in and wrong is one |
+| An action without data (`@ui.form.action`), with `pass`    | `undefined`                                                                                                            |
+| An action without data, without `pass`; or data next to it | The form again, with an error                                                                                          |
+| An action that the form does not declare                   | The form again, with an error                                                                                          |
+
+::: warning The draft of an action has the type of the full form
+For an action with data, texts can be `""`, numbers `null`, and any field can be missing, although TypeScript says otherwise. Check before you use a value.
+:::
+
+`@WfInput()` is the check of this parameter. A global `validatorPipe()` of `@atscript/moost-validator` leaves it alone. The type must be there at run time: import the form without `type`, and do not write `Form | undefined`. Guide: [Form Input & Errors](/workflows/form-input).
+
+### `@WfAction()` {#wfaction-form}
+
+```typescript
+function WfAction<T extends TAtscriptTypeDef>(
+  type: TAtscriptAnnotatedType<T>,
+  opts?: UseAtscriptWfOpts,
+): ParameterDecorator;
+```
+
+Gives the step the name of the [action](/workflows/actions), or `undefined` for a submit. `type` is the form of the step. An action that this form does not declare is refused, and the body does not run: so a step gets no name that somebody made up.
+
+### `useAtscriptWf()` {#useatscriptwf-type-opts}
+
+```typescript
+function useAtscriptWf<T extends TAtscriptTypeDef>(
+  type: TAtscriptAnnotatedType<T>,
+  opts?: UseAtscriptWfOpts,
+): {
+  resolveInput(opts?: { partial?: "deep" }): InferDataType<T>;
+  resolveAction(): string | undefined;
+  requireInput(opts?: {
+    errors?: Record<string, string>;
+    formMessage?: string;
+  }): StepRetriableError<{
+    outlet: "http";
+    payload: unknown;
+    context: Record<string, unknown>;
+  }>;
+};
+
+/** `{ translate?: boolean }`, see `serializeFormSchema()`. */
+type UseAtscriptWfOpts = SerializeFormSchemaOpts;
+```
+
+The parts of the two decorators, as functions. Call it in a step.
+
+| Function        | What it does                                                                                                                                                                                                                       |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolveInput`  | Returns the checked data, or throws `requireInput()` with the errors. `partial: "deep"` takes a half-filled form, as for an action with data. It does not look at the action                                                       |
+| `resolveAction` | Returns the name of the action, or `undefined`. Throws for one that the form does not declare. It does not look at the data                                                                                                        |
+| `requireInput`  | Makes the error that shows the form again: **throw it**. `errors` has a message for each path (`"address.zip"`), `formMessage` is one for the whole form. With a [translator](/guide/i18n-server) both are looked up by their text |
+
+```ts fragment
+throw useAtscriptWf(AddressForm).requireInput({ errors: { zip: "We do not deliver there yet" } });
+```
+
+Guide: [Refuse a valid answer](/workflows/form-input#refuse-a-valid-answer).
+
+## The endpoint
+
+### `handleAsOutletRequest()` {#handleasoutletrequest-opts-deps}
+
+```typescript
+function handleAsOutletRequest(
+  config: WfOutletTriggerConfig,
+  deps: WfOutletTriggerDeps,
+): Promise<unknown>;
+```
+
+Starts and resumes the runs of a route. `config` and `deps` are those of `handleWfOutletRequest()` of Moost: see [the trigger](https://moost.org/wf/outlets-api#the-trigger). `deps` is the `MoostWf` of your constructor, as it is. Guide: [The endpoint](/workflows/server-authoring#the-endpoint).
+
+What it adds is `finished: true` in the answer of a finished run, by which `<AsWfForm>` knows it. The answers:
+
+| Answer                                    | For the page                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `{ inputRequired: { payload, context } }` | A form: `payload` is the type, `context` the keys of `@wf.context.pass` and `errors`                |
+| `{ finished: true, … }`                   | The end                                                                                             |
+| `{ sent: true }`, `{ outlet: "…" }`       | The run waits elsewhere, for a link in an email for example                                         |
+| `{ waiting: true }`                       | The same, from an [outlet of your own](/workflows/outlets-resume#other-ways-out) without a response |
+| `{ error }`                               | A failure                                                                                           |
+
+Next to it stands the new token (`wfs`), if there is one. A list, a text or `null` as the result of a run goes out as it is, and `<AsWfForm>` does not take it for an end. For a client that is not ours, use `handleWfOutletRequest()` and `createHttpOutlet()` of Moost.
+
+### `createAsHttpOutlet()` {#createashttpoutlet}
+
+```typescript
+function createAsHttpOutlet(): WfOutlet;
+```
+
+The outlet that sends a form to `<AsWfForm>`. Put it into `outlets` of the endpoint. A payload with `finished`, `sent`, `outlet` or `error` goes out as it is. So a step can wait for a webhook with `outletHttp({ outlet: "awaiting-payment" })`: the page takes it as the end, and the answer still has the token.
+
+## The end of a run {#finish-screen-envelope}
+
+### `finishWf()`, `abortWf()` {#finishwf}
+
+```typescript
+function finishWf<T = unknown>(opts?: FinishWfOpts<T>): void;
+function abortWf(reason: string, opts?: FinishWfOpts): void;
+
+interface FinishWfOpts<T = unknown> {
+  /** Anything that your page wants to know. It is not shown. */
+  data?: T;
+  /** A text on the finish screen. */
+  message?: WfMessage;
+  /** What comes then: a redirect, a countdown, or buttons. */
+  next?: WfNext;
+}
+```
+
+::: warning The next steps still run
+They set the answer for the end of the run. Neither ends it: see [End a run early](/workflows/server-authoring#end-a-run-early).
+:::
+
+`abortWf()` adds `aborted: true` and your `reason`, which is for code and is never translated. The texts of the message and the buttons are, with a [translator](/guide/i18n-server). The last call wins. Neither can set a cookie: see [Set a cookie at the end](/workflows/finish-screens#set-a-cookie-at-the-end). Guide: [Finish Screens](/workflows/finish-screens).
+
+### `WfFinished` {#wffinished}
+
+```typescript
+interface WfFinished<TData = unknown> {
+  finished: true;
+  data?: TData;
+  message?: WfMessage;
+  next?: WfNext;
+  aborted?: boolean;
+  reason?: string;
+}
+
+interface WfMessage {
+  level: "info" | "success" | "warn" | "error";
+  text: string;
+}
+
+type WfNext =
+  | { trigger: "immediate"; action: WfActionRequest }
+  | {
+      trigger: "auto";
+      timeoutMs: number;
+      action: WfActionRequest;
+      /** `behavior` is `"now"` unless given. */
+      skipButton?: { label: string; behavior?: "now" | "cancel" };
+    }
+  | { trigger: "manual"; primary?: WfButton; options?: WfButton[] };
+
+interface WfButton {
+  label: string;
+  action: WfActionRequest;
+}
+
+type WfActionRequest =
+  | { type: "redirect"; target: string; reason?: string }
+  | { type: "reload" }
+  | { type: "dismiss" };
+```
+
+What goes out. The same types are in `@atscript/vue-wf` and `@atscript/react-wf`.
+
+### `isWfFinished()` {#iswffinished}
+
+```typescript
+function isWfFinished(v: unknown): v is WfFinished;
+```
+
+`true` for an object with `finished: true`. For an endpoint or an outlet of your own.
+
+## Send a form yourself
+
+For a step that returns `outletHttp()`, or an outlet of your own. A step with `@WfInput()` needs none of these.
+
+### `serializeFormSchema()` {#serializeformschema}
+
+```typescript
+function serializeFormSchema(type: TAtscriptAnnotatedType, opts?: SerializeFormSchemaOpts): unknown;
+
+interface SerializeFormSchemaOpts {
+  /** Default `true`: the texts are sent in the language of the request. `false`: as they are in the type. */
+  translate?: boolean;
+}
+```
+
+The type of a form as JSON, as the page needs it. The names in `@wf.context.pass` are not in it. Of a table that a field refers to, it has the name, the address and the other annotations of the table, but not its fields. Translating needs a [translator](/guide/i18n-server).
+
+::: warning Do not change the result
+All requests get the same object. A change in it reaches every user. Return a changed copy instead.
+:::
+
+### `extractPassContext()` {#extractpasscontext}
+
+```typescript
+function extractPassContext(
+  type: TAtscriptAnnotatedType,
+  wfContext: Record<string, unknown>,
+): Record<string, unknown>;
+```
+
+The part of the context that the form lets through with `@wf.context.pass`.
+
+```ts fragment
+return outletHttp(serializeFormSchema(AddressForm), extractPassContext(AddressForm, ctx));
+```
+
+### `getFormActions()` {#getformactions}
+
+```typescript
+function getFormActions(type: TAtscriptAnnotatedType): {
+  /** Those of `@ui.form.action`. */
+  actions: string[];
+  /** Those of `@wf.action.withData`. */
+  actionsWithData: string[];
+};
+```
+
+The ids of the actions that a form declares, also inside nested objects. A field with both annotations counts as one with data. Actions in the rows of a list or in a variant of a union are not among them, and are refused.
+
+## Annotations
+
+Plugin for the compiler, next to that of `@atscript/ui`:
+
+```js
+// atscript.config.js
 import ts from "@atscript/typescript";
 import uiPlugin from "@atscript/ui/plugin";
 import wfPlugin from "@atscript/moost-wf/plugin";
@@ -28,352 +267,81 @@ export default {
 };
 ```
 
-Annotations registered:
+| Annotation                        | On                 | What it does                                                                                                                                                                                                                                                 |
+| --------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@wf.context.pass 'total'`        | a form, repeatable | Sends this key of the context to the page. **Every other key stays on the server.** See [Pass Context to the Form](/workflows/context)                                                                                                                       |
+| `@wf.action.withData 'saveDraft'` | a field            | An action that sends the data of the form. A `@ui.form.action` on the same field gives it the text of its link, and needs the same id. See [Actions](/workflows/actions)                                                                                     |
+| `@wf.store.fromContext 'orderId'` | a column           | A copy of a value of the context, in the table of [`AsWfStore`](#aswfstore). The argument is a path with dots, without lists. The column is a `string`, a `number` or a `boolean`, optional or with a default. See [Find a run](/workflows/store#find-a-run) |
 
-- `@wf.context.pass 'key'` — whitelist a workflow context key for the `inputRequired` response. Only listed keys reach the client.
-- `@wf.action.withData 'id'` — form action that ships partial form data with deep-partial validation (e.g. "save draft").
-- `@wf.store.fromContext 'path'` — shadow-column copy from `state.context` into a top-level DB column (`AsWfStore` only). Path is dot-notation; field must be optional or have `@meta.default` / `@db.default`; primitive type only (`string` | `number` | `boolean`).
+## The store
 
-## Decorators
-
-### `@WfInput(opts?)`
-
-Parameter decorator that resolves to the validated, typed input for the current step. Built on top of `useAtscriptWf()` with the action-aware policy matrix baked in.
+### `AsWfStore` {#aswfstore}
 
 ```typescript
-function WfInput(opts?: { pass?: boolean; translate?: boolean }): ParameterDecorator;
-```
+import type { AtscriptDbTable } from "@atscript/db";
+import type { WfState, WfStateStore } from "@moostjs/event-wf";
 
-`translate: false` serves the form schema with its source texts (see [`serializeFormSchema`](#serializeformschema-type-opts)).
-
-```typescript
-import { WfInput } from "@atscript/moost-wf";
-import { Step } from "@moostjs/event-wf";
-import type { LoginForm } from "./LoginForm.as";
-
-class AuthFlow {
-  @Step("login")
-  async login(@WfInput() input: LoginForm) {
-    try {
-      return await this.auth.login(input.username, input.password);
-    } catch {
-      // requireInput() builds a StepRetriableError — throw it to re-pause.
-      throw useAtscriptWf(LoginForm).requireInput({
-        errors: { password: "Invalid credentials" },
-      });
-    }
-  }
-}
-```
-
-Policy matrix:
-
-| Situation                                          | Behaviour                                                                                                                                             |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No action fired                                    | Strict full validation against the schema. Missing input throws `StepRetriableError`.                                                                 |
-| Action declared in `@wf.action.withData`           | Deep-partial validation — present fields validated, missing fields OK.                                                                                |
-| Action declared in `@ui.form.action`               | Input must be absent. Without `pass: true`, the decorator throws (no-data actions exclude this step).                                                 |
-| Action declared in `@ui.form.action`, `pass: true` | The step opts in to handling the no-data action: parameter resolves to `undefined`, body still runs.                                                  |
-| Unknown action                                     | `StepRetriableError` propagates with `__form: 'Action "<name>" is not supported'`. Same guard fires from `@WfAction(Form)` before the step body runs. |
-
-Use `?:` syntax (`input?: Form`), not a union (`input: Form | undefined`) — TS emits `Object` for union-typed parameters in decorator metadata, which breaks atscript reflection. `@WfInput({ pass: true })` composes `@Optional()` internally so the parameter being `undefined` is fine for global validator pipes.
-
-### `@WfAction(Form)`
-
-Parameter decorator that resolves to the current workflow action name (or `undefined` for plain submits). The form type argument is **required** — the decorator validates the incoming action against the form's `@ui.form.action` / `@wf.action.withData` whitelist and throws `StepRetriableError` for unknown actions before the step body runs.
-
-```typescript
-function WfAction<T extends TAtscriptTypeDef>(
-  type: TAtscriptAnnotatedType<T>,
-  opts?: { translate?: boolean },
-): ParameterDecorator;
-```
-
-```typescript
-@Step("mfa-verify")
-async mfaVerify(
-  @WfAction(PincodeForm) action: string | undefined,
-  @WfInput() input: PincodeForm,
-) {
-  if (action === "resend") {
-    await this.sendOtp(this.ctx.email);
-    return;
-  }
-  await this.verifyCode(input.code);
-}
-```
-
-The form-argument whitelist is a security guard: step bodies never see an action that wasn't declared on the form. Use the same form type the step receives via `@WfInput`.
-
-## Composables
-
-### `useAtscriptWf(type, opts?)`
-
-Schema-driven workflow I/O primitives. Returns three pure, independent helpers — composable consumers can interleave their own logic between checking the action and validating the input.
-
-```typescript
-function useAtscriptWf<T extends TAtscriptTypeDef>(
-  type: TAtscriptAnnotatedType<T>,
-  opts?: UseAtscriptWfOpts, // { translate?: boolean } — see serializeFormSchema
-): {
-  resolveInput(opts?: { partial?: "deep" }): InferDataType<T>;
-  resolveAction(): string | undefined;
-  requireInput(opts?: {
-    errors?: Record<string, string>;
-    formMessage?: string;
-  }): StepRetriableError;
-};
-```
-
-| Method                | Purpose                                                                                                                                                                                                                                |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolveInput(opts?)` | Normalizes `state.input` (`@normalize.*`), validates it against the schema and returns it typed; `state.input` then holds that value too. Throws `StepRetriableError` if input is missing or invalid. **Does not consult the action.** |
-| `resolveAction()`     | Returns the action name (or `undefined`). Throws `StepRetriableError` if the action is not declared on the schema. **Does not consult the input.**                                                                                     |
-| `requireInput(opts?)` | Builder for `StepRetriableError`. `errors` is field-keyed; `formMessage` becomes the top-level `__form` error. Use it to bail out from custom branches.                                                                                |
-
-Validator instances are cached per `(type, opts)` pair.
-
-With moost's translator everything it serves is in the request's language:
-the form schema, validation errors (by their code, before the error map is
-built) and the `errors` / `formMessage` you pass to `requireInput` (by their
-text). See [Translations on the server](/guide/i18n-server).
-
-Validation errors are keyed by dotted field path, the same map the client-side form validator builds: the first error per path wins, and a root-level error (empty path, e.g. the input is not an object) is keyed `__form` so it shows in the form banner. Build the same map from your own `Validator` with [`validatorErrorsToMap`](/api/ui#error-map-utilities) from `@atscript/ui`.
-
-```typescript
-import { useAtscriptWf } from "@atscript/moost-wf";
-import { LoginForm } from "./LoginForm.as";
-
-@Step("login")
-async login() {
-  const wf = useAtscriptWf(LoginForm);
-  const action = wf.resolveAction();
-  if (action === "forgot") {
-    await this.sendPasswordReset();
-    return;
-  }
-  const input = wf.resolveInput();
-  // ... auth ...
-  if (failed) {
-    throw wf.requireInput({ errors: { password: "Invalid credentials" } });
-  }
-}
-```
-
-## Helpers
-
-### `serializeFormSchema(type, opts?)`
-
-Cached per-type serializer for `inputRequired.payload`. Drops `@wf.context.pass` from the output (server-only) and ships FK fields with shallow refs (`refDepth: 0.5`) so clients can resolve value-help without dragging full target trees onto the wire. The form itself ships without a ref, so a form declared as `annotate Original as Copy` carries only its own texts.
-
-```typescript
-function serializeFormSchema(type: TAtscriptAnnotatedType, opts?: SerializeFormSchemaOpts): unknown;
-
-interface SerializeFormSchemaOpts {
-  /** Serve the request's language (default `true`); `false` serves the source texts. */
-  translate?: boolean;
-}
-```
-
-With a translator registered (moost's `setTranslator`) and a locale picked for
-the request, the schema's texts are translated and it carries `$i18n`: one
-object per type and locale, so it is the same object for every request in that
-language. Without a translator the output is the untranslated schema,
-unchanged. A schema in which anything was translated always carries `$i18n`,
-even an empty `{}`: it is how the client knows not to translate the texts
-again. See [Translations on the server](/guide/i18n-server).
-
-Treat the result as read-only. It is one object shared by all requests, so a
-hook that receives it (`renderEnvelope`, `beforePersist`, a custom outlet)
-must return a changed copy: a change made in place reaches every client.
-
-### `extractPassContext(type, wfContext)`
-
-Extract whitelisted context keys (those marked `@wf.context.pass`) from workflow state.
-
-```typescript
-function extractPassContext(
-  type: TAtscriptAnnotatedType,
-  wfContext: Record<string, unknown>,
-): Record<string, unknown>;
-```
-
-### `getFormActions(type)`
-
-Inspects a form type's metadata and returns the declared `actions` and `actionsWithData` ids — used internally by `useAtscriptWf` to classify the incoming action.
-
-```typescript
-interface TFormActions {
-  actions: string[];
-  actionsWithData: string[];
-}
-
-function getFormActions(type: TAtscriptAnnotatedType): TFormActions;
-```
-
-Reads `@ui.form.action` and `@wf.action.withData`, on the form's fields and inside its nested objects (not in array items or navigation fields), one action per field: a field carrying both (the same id — its link label comes from `@ui.form.action`) is listed under `actionsWithData` only. Results are cached per type identity.
-
-## Outlet helpers
-
-### `createAsHttpOutlet()`
-
-Pre-configured HTTP outlet for `<AsWfForm>`. Wraps generic form payloads in `{ inputRequired: { payload, transport, context } }` while letting signal payloads (`finished` / `sent` / `outlet` / `error`) flow through unwrapped.
-
-### `handleAsOutletRequest(opts, runner)` {#handleasoutletrequest-opts-deps}
-
-Drop-in replacement for `handleWfOutletRequest` (from `@moostjs/event-wf`). Adds the `finished: true` marker that `<AsWfForm>` reads when a step calls `useWfFinished().set({ value })`.
-
-```typescript
-import { createAsHttpOutlet, handleAsOutletRequest } from "@atscript/moost-wf";
-
-// `wf`: the `MoostWf` of the constructor. It starts and resumes the runs.
-@Post("wf")
-handle() {
-  return handleAsOutletRequest(
-    {
-      allow: ["auth/login"],
-      state: new EncapsulatedStateStrategy({ secret: WF_SECRET }),
-      outlets: [createAsHttpOutlet()],
-      token: { read: ["body"], write: "body", name: "wfs" },
-    },
-    this.wf,
-  );
-}
-```
-
-## Finish-screen envelope
-
-Helpers for the unified `WfFinished` envelope rendered by `<AsWfFinish>` on the client. Reach for `finishWf` / `abortWf` instead of raw `useWfFinished()` unless you need to set HTTP-level cookies alongside the envelope.
-
-### `finishWf(opts?)`
-
-Builds and writes a `WfFinished` envelope to `useWfFinished()`.
-
-```typescript
-function finishWf(opts?: FinishWfOpts): void;
-
-interface FinishWfOpts {
-  data?: unknown;
-  message?: WfMessage;
-  next?: WfNext;
-}
-```
-
-### `abortWf(reason, opts?)`
-
-Same shape as `finishWf`, additionally sets `aborted: true` and the abort `reason`.
-
-```typescript
-function abortWf(reason: string, opts?: FinishWfOpts): void;
-```
-
-With moost's translator both send `message.text`, button labels and
-`skipButton.label` in the request's language (each text is its own id). The
-abort `reason` (a machine value), `data` and the workflow state are never
-translated.
-
-### `isWfFinished(value)`
-
-Type guard for `WfFinished` envelopes — useful in custom transports or outlet wrappers.
-
-```typescript
-function isWfFinished(value: unknown): value is WfFinished;
-```
-
-### Envelope types
-
-`WfFinished` carries `{ aborted?, reason?, data?, message?, next? }`. `WfNext` is the `{ trigger: 'immediate' | 'auto' | 'manual', ... }` discriminated union the client renders. `WfMessage`, `WfButton`, and `WfActionRequest` round out the schema. See [Finish Screens](/workflows/finish-screens) for the full surface.
-
-## Store subpath
-
-`@atscript/moost-wf/store` ships an opt-in `WfStateStore` implementation backed by an atscript-db table.
-
-### `AsWfStateRecord`
-
-The base atscript interface defining the columns the store reads/writes. Consumers extend it with their own `@meta.id`-bearing primary-key column.
-
-```atscript
-// In a .as file the import path has no `.as` extension: `/store` resolves to
-// the package's raw atscript model. In .ts the same `/store` is the runtime class.
-import { AsWfStateRecord } from '@atscript/moost-wf/store'
-
-@db.table 'wf_state'
-interface WfStateRow extends AsWfStateRecord {
-  @meta.id
-  @db.default.uuid
-  id: string
-
-  // Shadow columns — auto-populated from state.context on every set()
-  @wf.store.fromContext 'approval.approver'
-  approver?: string
-}
-```
-
-Columns provided by `AsWfStateRecord`: `handle`, `schemaId`, `state` (JSON), `expiresAt?`, `createdAt`, `updatedAt`, `createdBy?`, `lastUpdatedBy?`.
-
-### `AsWfStore`
-
-Persistent `WfStateStore` (from `@moostjs/event-wf`) backed by an `AtscriptDbTable`. Lifts `schemaId` out of the JSON blob into an indexed top-level column; populates `@wf.store.fromContext`-annotated shadow columns on every write.
-
-```typescript
 class AsWfStore implements WfStateStore {
   constructor(opts: AsWfStoreOptions);
 
   set(handle: string, state: WfState, expiresAt?: number): Promise<void>;
+  /** `null` for an unknown or expired run. */
   get(handle: string): Promise<{ state: WfState; expiresAt?: number } | null>;
   delete(handle: string): Promise<void>;
-  /** Race-safe single-use consume — `findRow` → `deleteMany` → `deletedCount === 1` gate. */
+  /** Of several calls at once, one gets the run, the others `null`. */
   getAndDelete(handle: string): Promise<{ state: WfState; expiresAt?: number } | null>;
-  /** Drop expired rows. `retention` extends the grace window; `Infinity` is a no-op. */
+  /** Deletes expired rows, and returns how many. */
   cleanup(opts?: { retention?: number }): Promise<number>;
-  /** Re-apply `@wf.store.fromContext` shadow columns to existing rows. */
+  /** Fills the columns of `@wf.store.fromContext` in old rows, and returns how many. */
   heal(opts?: { filter?: Record<string, unknown>; batchSize?: number }): Promise<number>;
 }
 
 interface AsWfStoreOptions {
   table: AtscriptDbTable<any>;
-  clock?: { now(): number };
   actor?: () => string | undefined;
+  clock?: { now(): number };
 }
 ```
 
-The `handle` argument is the store key the strategy passes in: with
-`new HandleStateStrategy({ store, hashHandles: true })` it is the hash of the
-handle (`wfh1_…`), never the handle the client holds. Expired rows are never
-deleted on their own — schedule `cleanup()`. See
-[State Persistence](/workflows/state-persistence#handles-hashed-at-rest).
+Keeps the waiting runs in a table of your [Atscript DB](https://db.atscript.dev). Give it to `HandleStateStrategy` of Moost. Guide, with the options: [Store Runs in Your Database](/workflows/store).
 
-### Shadow-column mechanism
+- `handle` is the text that the strategy passes in. With `hashHandles: true` it is a hash, so the table has [no working token](/workflows/state-persistence#handles-hashed-at-rest).
+- **`cleanup()` is your part**: nothing deletes all expired rows by itself. `retention` keeps them so many milliseconds longer, default `0`. `Infinity` deletes nothing.
+- `heal()` reads `batchSize` rows at a time, default `100`.
 
-When a field on the consumer's row schema carries `@wf.store.fromContext 'path'`:
+### `AsWfStateRecord` {#aswfstaterecord}
 
-1. On every `set()`, the store reads `state.context` along the dot-path.
-2. If the resolved value is `string` / `number` / `boolean`, it is written to the matching DB column.
-3. On miss (or type mismatch), **optional** fields get `null` (clears stale); non-optional default-bearing fields are omitted (DB default fires on insert, prior value sticks on update).
-4. Type mismatches emit a single console warning per field per store instance.
+```typescript
+class AsWfStateRecord {
+  handle: string;
+  /** The workflow, with a slash in front: `/orders/checkout`. */
+  schemaId: string;
+  expiresAt?: number;
+  createdAt: number;
+  updatedAt: number;
+  createdBy?: string;
+  lastUpdatedBy?: string;
+  // … `state`: the run as JSON. Its context is `state.context`.
+}
+```
 
-`heal()` re-applies shadows after you add a new annotation, so existing rows backfill without waiting for each workflow to next pause. Its `filter` may name the column being filled (`{ approver: null }`).
+The record that your table extends with a key of its own. `handle` is unique; `schemaId`, `expiresAt` and `updatedAt` have an index. `handle` and `schemaId` have at most 256 characters, `createdBy` and `lastUpdatedBy` 128. The import path is the same in a `.as` file: [the table](/workflows/store#the-table).
 
-### Subclassing
+### Extend the store {#subclassing}
 
-`AsWfStore` is subclass-friendly. Override:
+Protected methods of `AsWfStore`, for a class of your own:
 
-- `getActor()` — custom auth source.
-- `findRow(handle)` — sharded / multi-tenant lookup. Return the whole row: `getAndDelete` deletes exactly the row it returned.
-- `buildSetPayload(handle, state, opts)` — add custom columns alongside the base payload.
-- `applyShadows(payload, state)` — change how shadow values are resolved or coerced.
-- `scanShadowFields()` — read shadow specs from a different annotation key.
-- `resolvePath(obj, path)` / `coerceShadowValue(raw, spec)` — change traversal or type-coercion rules.
+| Method                                          | Override it to                                                                                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getActor()`                                    | Say who is at work, for `createdBy` and `lastUpdatedBy`. By default the option `actor`                                                                                    |
+| `findRow(handle)`                               | Look a run up another way, such as within one tenant. **Return the whole row**: its key, `createdAt` and `updatedAt` say which row is used up, or `getAndDelete()` throws |
+| `buildSetPayload(handle, state, opts)`          | Write columns of your own. `opts` has `expiresAt`, `existing` (the row until now, or `null`), `now` and `actor`                                                           |
+| `assembleResult(row)`                           | Make the state from a row                                                                                                                                                 |
+| `applyShadows(payload, state)`                  | Change what is written into the columns of `@wf.store.fromContext`                                                                                                        |
+| `scanShadowFields()`                            | Say which columns these are                                                                                                                                               |
+| `resolvePath(obj, path)`                        | Read a value from the context. A list on the way gives `undefined`                                                                                                        |
+| `coerceShadowValue(raw, spec)`                  | Convert a value. `undefined`: write none                                                                                                                                  |
+| `onShadowTypeMismatch(field, expected, actual)` | Report a value of the wrong type. By default a warning in the console, once for each column                                                                               |
+| `resolveFieldPrimitive(fieldType)`              | Say the type of such a column                                                                                                                                             |
 
-## Cross-links
-
-- [Workflows — Overview](/workflows/)
-- [Workflows — Server Authoring](/workflows/server-authoring)
-- [Workflows — Form Input](/workflows/form-input)
-- [Workflows — Actions](/workflows/actions)
-- [Workflows — Context Passing](/workflows/context)
-- [Workflows — State Persistence](/workflows/state-persistence)
-- [Workflows — Outlets & Resume](/workflows/outlets-resume)
-- [@atscript/vue-wf](/api/vue-wf) — client runtime
-- atscript.dev — `.as` syntax and serialization
-- atscript-db.dev — `AtscriptDbTable`, `@db.*` annotations
+`findRow()` and `buildSetPayload()` do not cover `delete()`, `cleanup()`, `heal()` and the replacing of a row in `set()`: see [Several customers in one table](/workflows/store#several-customers-in-one-table).

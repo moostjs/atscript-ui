@@ -117,6 +117,14 @@ So write an example that a reader can copy as a whole:
 - **Defaults** are written "Default `25`". They are compared with the props of the Vue components, and with the
   comments in the types where these say it in the same way.
 
+Two lists are made by scripts, between `<!-- generated -->` and `<!-- /generated -->`, and the check says when they
+are out of date. Text outside of these lines is yours to edit:
+
+- **All exports** on `api/index.md`: `pnpm docs:api --write`. Each links to the heading with the name of the export, else
+  to the heading above the signature or the text that names it. Headings need an `{#id}` for that. What stands below
+  "For adapters" is left out. So run it after an API page has changed.
+- **`api/ui-text-codes.md`**: `node docs/scripts/gen-text-codes.mjs`, from the built `@atscript/ui`.
+
 It does not read the prose, and it runs no example.
 
 ## Links

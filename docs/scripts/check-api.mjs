@@ -1,10 +1,12 @@
 // Compares the API reference with the types of the built packages: `pnpm docs:api`, after a build.
 // What it goes by, and how a page shows a part of something: `docs/README.md`.
+// `pnpm docs:api --write` writes the list of all exports on `api/index.md`.
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
-import { blocksOf, byName, chosen, docs } from "./pages.mjs";
+import { indexOf } from "./api-index.mjs";
+import { blocksOf, byName, chosen, docs, generated } from "./pages.mjs";
 
 const started = performance.now();
 const packagesDir = join(docs, "../packages");
@@ -920,6 +922,10 @@ for (const page of pages) {
   if (page.name) checkPage(page);
   checkImports(page);
 }
+
+const check = !process.argv.includes("--write");
+if (!generated("api/index.md", indexOf(pages, exported), { check }) && check)
+  report("api/index.md", 1, "its list of exports is out of date: run `pnpm docs:api --write`");
 
 const shown = problems
   .filter(({ page }) => asked(page))

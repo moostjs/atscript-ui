@@ -1,202 +1,111 @@
+---
+description: The controller and the table for saved views and settings of the user - methods to override, routes and their rules, all fields with their limits.
+outline: [2, 3]
+---
+
 # @atscript/moost-ui-presets
 
-Moost controller + atscript schema for table-preset persistence. Subclass `AsPresetsController` to wire the table to your auth layer; the rest (CRUD, dirty detection, public-label uniqueness, per-user quotas, capabilities endpoint) ships out of the box. Pair with `usePresets()` / `<AsPresetPicker>` of the [table package](/api/vue-table) to ship full preset UX.
+The endpoint for [saved views](/tables/presets) and the [settings of the user](/tables/app-prefs), for a [Moost](https://moost.org) server with [Atscript DB](https://db.atscript.dev): a controller and its table. How to set it up, with the complete code, is in [Saved Views on the Server](/tables/server-presets).
 
-## Contents
+```bash
+npm install @atscript/moost-ui-presets
+```
 
-- [Controller](#controller)
-- [Schema — AsPresetEntry](#schema-aspresetentry)
-- [Re-exports](#re-exports)
+```ts fragment
+import { AsPresetEntry, AsPresetsController } from "@atscript/moost-ui-presets";
+```
 
-## Controller
+## The controller
 
-### `AsPresetsController<T?>`
-
-Abstract base extending `AsDbController` from `@atscript/moost-db`. Inherits the standard CRUD endpoints (GET, POST, PATCH, DELETE) and adds:
-
-- `GET /capabilities?app=...&tableKey=...` — returns the user's preset capabilities (publish rights, quota).
-- Read gating — `transformFilter` injects an owner-aware filter so users only see their own private rows and everyone's public rows.
-- Write hooks — `onWrite` enforces label uniqueness, quota, and stamps `userLabel` / `publicLabel` / `aspects`.
-- Delete gating — `onRemove` only allows owners to delete.
+### `AsPresetsController` {#aspresetscontroller}
 
 ```typescript
-@Inherit()
+import type { AsDbController } from "@atscript/moost-db";
+
 abstract class AsPresetsController<
   T extends TAtscriptAnnotatedType = typeof AsPresetEntry,
 > extends AsDbController<T> {
-  protected maxPresetsPerUser: number; // 10
   protected abstract getCurrentUser(): Promise<string>;
-
-  protected getMaxPresetsPerUser(
-    app: string,
-    tableKey: string,
-    user: string,
-  ): Promise<number>;
-  protected canPublishPresets(
-    app: string,
-    tableKey: string,
-    user: string,
-  ): Promise<boolean>;
+  protected canPublishPresets(app: string, tableKey: string, user: string): Promise<boolean>;
   protected getUserLabel(user: string): Promise<string | undefined>;
-
-  @Get("capabilities")
-  getCapabilities(query: AsCapabilitiesQuery): Promise<PresetCapabilities>; // route: GET capabilities (not named `capabilities` — the base controller owns that property)
+  protected getMaxPresetsPerUser(app: string, tableKey: string, user: string): Promise<number>;
+  protected maxPresetsPerUser: number;
+  // … the methods of AsDbController that hold its rules
 }
 ```
 
-### Implementation example
+Extend it, with `@TableController(table, "presets")` above your class.
 
-```typescript
-import { Controller } from "moost";
-import { AsPresetsController } from "@atscript/moost-ui-presets";
+| Member                 | Default             | Meaning                                                                                                                                      |
+| ---------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getCurrentUser`       | required            | The id of the user, as a text. [Throw when nobody is signed in](/tables/server-presets#extending-the-controller)                             |
+| `canPublishPresets`    | everybody may       | Whether the user may [make a view public](/tables/server-presets#who-may-publish). Asked when a view becomes public, and for `/capabilities` |
+| `getUserLabel`         | none                | The name that others see next to a public view. Written into the record with every write                                                     |
+| `maxPresetsPerUser`    | `10`                | How many views a user can have for one app and table                                                                                         |
+| `getMaxPresetsPerUser` | `maxPresetsPerUser` | The same [for each case](/tables/server-presets#limit). Views that are there already stay when the limit goes down                           |
 
-@Controller("/presets")
-class PresetsController extends AsPresetsController {
-  constructor(private readonly auth: AuthService) {
-    super();
-  }
+::: warning `onWrite`, `onRemove`, `transformFilter` and `transformOne` hold the rules
+If your class overrides one of them, call `super`. Otherwise users read and change the records of others.
+:::
 
-  protected async getCurrentUser(): Promise<string> {
-    const user = await this.auth.currentUser();
-    if (!user) throw new HttpError(401, "Unauthorized");
-    return user.id;
-  }
+## Routes {#routes}
 
-  /** Free tier: 10 presets. Paid: 100. Admin: unlimited. */
-  protected async getMaxPresetsPerUser(app: string, _table: string, user: string) {
-    const tier = await this.auth.tierOf(user);
-    return tier === "admin" ? Number.MAX_SAFE_INTEGER : tier === "paid" ? 100 : 10;
-  }
+Those of every [table controller](https://db.atscript.dev/http/routes), with these rules. "Own" means: `getCurrentUser()` returns the `user` of the record. A record that the user may not see or change answers `404`, like one that does not exist.
 
-  protected async canPublishPresets(_app: string, _table: string, user: string) {
-    return (await this.auth.tierOf(user)) !== "free";
-  }
+| Request                              | Rule                                                                                                                                                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /capabilities?app=…&tableKey=…` | Answers `{ canPublish, presetLimit, userId }` for the current user (`PresetCapabilities`)                                                                                                              |
+| `GET /query`, `GET /pages`           | Own records and public views. The filter must have one value for `app` and one for `tableKey`, on the top level or in an `$and`. With `type=appConf`, `app` is enough. Otherwise `400 missing_scope`   |
+| `GET /one/:id`                       | An own record or a public view                                                                                                                                                                         |
+| `POST`, one record                   | The server sets `user`, `userLabel`, `label`, `publicLabel`, `aspects` and `updatedAt`, whatever was sent. For a `userConf` and an `appConf` it sets the `id` too, so a second one is a `409 CONFLICT` |
+| `PATCH`, one record                  | Only an own one. `data` is merged on its first level: a new `label` leaves the `content` as it is. `type`, `app`, `tableKey` and `user` cannot change                                                  |
+| `DELETE /:id`                        | Only an own one                                                                                                                                                                                        |
+| `PUT`; `POST` or `PATCH` with a list | `405 action_unsupported`                                                                                                                                                                               |
 
-  protected async getUserLabel(user: string) {
-    return (await this.auth.profileOf(user))?.displayName;
-  }
-}
-```
+A `userConf` whose `defaultPresetId` is a view that the user cannot read is saved without it, and without an error.
 
-### Extension points
+All codes, with what to do, are in [Messages & Error Codes](/api/errors#presets). `AsPresetsErrorCode` is the type of a code, `PresetLimitReachedBody` the body of `preset_limit_reached`.
 
-| Method                                      | Default                               | Override when                                        |
-| ------------------------------------------- | ------------------------------------- | ---------------------------------------------------- |
-| `getCurrentUser()`                          | abstract                              | Always — wire to your auth layer.                    |
-| `getMaxPresetsPerUser(app, tableKey, user)` | returns `this.maxPresetsPerUser` (10) | Tiered quotas (admin / paid / free).                 |
-| `canPublishPresets(app, tableKey, user)`    | returns `true`                        | Restrict public presets by tier or per-table policy. |
-| `getUserLabel(user)`                        | returns `undefined`                   | Surface display names on shared presets.             |
+## The table {#schema-aspresetentry}
 
-### REST endpoints
+### `AsPresetEntry` {#aspresetentry}
 
-All endpoints inherited from `AsDbController` work with `AsPresetEntry` rows. The controller adds:
+The model of the table `as_presets`. Give it to `db.getTable()` and to the schema sync.
 
-- `GET /capabilities?app=<app>&tableKey=<tableKey>` → `PresetCapabilities`.
+| Field                    | Type                                  | Length | Meaning                                                                                                                   |
+| ------------------------ | ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | `string`                              | 3–256  | The key. A UUID for a view, unless one is sent                                                                            |
+| `type`                   | `"preset" \| "userConf" \| "appConf"` |        | A saved view, the default view and favorites of a user for a table, or the settings of a user for an app                  |
+| `app`                    | `string`                              | 1–128  | The app                                                                                                                   |
+| `tableKey`               | `string?`                             | 1–64   | The table. Required, but for an `appConf`, which has none                                                                 |
+| `user`                   | `string`                              | 1–128  | The id of the owner                                                                                                       |
+| `userLabel`              | `string?`                             | 1–128  | The name of the owner, from `getUserLabel()`                                                                              |
+| `public`                 | `boolean?`                            |        | Others can read the view. Only for a `preset`                                                                             |
+| `label`                  | `string?`                             | 1–128  | A copy of `data.label`                                                                                                    |
+| `publicLabel`            | `string?`                             | 1–128  | The same for a public view, else `null`. A unique index over `app`, `tableKey` and `publicLabel` keeps public names apart |
+| `aspects`                | `PresetAspect[]?`                     |        | Which parts the view holds: the keys of `data.content`                                                                    |
+| `data`                   | by `type`, see below                  |        | The content, as JSON                                                                                                      |
+| `createdAt`, `updatedAt` | `number`                              |        | Milliseconds. `updatedAt` is set at every update, also at those of your own code                                          |
 
-The `@atscript/ui-table` [`PresetsClient`](/api/ui-table#presets-http-clients) targets this exact controller.
+Only another **public** view of the same app and table takes a name. Private views can share names.
 
-## Schema — AsPresetEntry {#schema-aspresetentry}
+What `data` holds. Only the `label` is required. In brackets: the allowed length, or the values:
 
-The atscript-db row shape. Stored in table `as_presets`.
+| Kind of record | Fields                                                                                                                                                                                                                                       | Type in TypeScript |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `preset`       | `label` (1–128), `content` with `columns`, `filters`, `filterOps`, `sorters`, `itemsPerPage`                                                                                                                                                 | `PresetData`       |
+| `userConf`     | `defaultPresetId`, `favPresetIds`                                                                                                                                                                                                            | `UserConfData`     |
+| `appConf`      | `appearance` (`"system"`, `"light"`, `"dark"`), `language` (2–5), `timezone` (3–64), `density` (`"compact"`, `"cozy"`, `"comfortable"`), `dateFormat` (`"iso"`, `"us"`, `"eu"`), `firstDayOfWeek` (`0`, `1`, `6`), `customJson` (up to 1024) | `AppConfData`      |
 
-```atscript
-@db.table 'as_presets'
-export interface AsPresetEntry {
-  @meta.id
-  @db.default.uuid
-  id: string
+Anything else answers `400` with the [codes of the validator](https://atscript.dev/packages/typescript/validation-reference#error-codes). A `content` has no maximum size: limit the size of a request in front of the server.
 
-  /** Row kind — drives the polymorphic `data` column. */
-  type: 'preset' | 'userConf' | 'appConf'
+## From `@atscript/ui-table` {#re-exports}
 
-  /** App scope. Required on every row. */
-  app: string
+These are exports of [`@atscript/ui-table`](/api/ui-table), so that a server needs no second import.
 
-  /** Per-table scope. Required for `preset` / `userConf`; absent for `appConf`. */
-  tableKey?: string
-
-  /** Owner user id. Stamped by the controller from session. */
-  user: string
-
-  /** Optional display name for shared presets. */
-  userLabel?: string
-
-  /** Visible to other users when true. Only meaningful for `type='preset'`. */
-  public?: boolean
-
-  /** Mirror of `data.label` — top-level for indexable lookups. `type='preset'` only. */
-  label?: string
-
-  /** Race-safe public-name uniqueness column. `type='preset' AND public=true` only. */
-  publicLabel?: string
-
-  /** Aspects this preset claims — derived by the controller on every write. */
-  aspects?: PresetAspect[]
-
-  @db.json
-  data: PresetData | UserConfData | AppConfData
-
-  @db.default.now
-  createdAt: number
-
-  updatedAt: number.timestamp.updated
-}
-```
-
-`updatedAt` is `number.timestamp.updated`: the controller stamps it on insert, and the db sets it on every update — including writes your own code makes through the table (`updateOne`, `replaceOne`, …). A sent value is ignored.
-
-### Polymorphic `data` shape
-
-- **`type='preset'`** → [`PresetData`](/api/ui-table#presets-application-types): `{ label, content?: PresetSnapshotWire }`. The snapshot blob carries `columns`, `filters`, `filterOps`, `sorters`, `itemsPerPage`.
-- **`type='userConf'`** → [`UserConfData`](/api/ui-table#presets-application-types): `{ defaultPresetId?, favPresetIds? }`. Per-table user preferences.
-- **`type='appConf'`** → [`AppConfData`](/api/ui-table#presets-application-types): `{ appearance?, language?, timezone?, density?, dateFormat?, firstDayOfWeek?, customJson? }`. App-wide per-user preferences (one row per `(user, app)`).
-
-### Validation rules enforced by the controller
-
-- `aspects[]` is rebuilt from `data.content` keys on every write — clients can't fake aspect claims.
-- `label` is mirrored from `data.label` on every `type='preset'` write.
-- `publicLabel` is stamped equal to `label` on `type='preset' AND public=true` writes, NULL otherwise. The composite unique index `preset_public_label_idx (app, tableKey, publicLabel)` relies on NULL ≠ NULL semantics so private / userConf / appConf rows never collide.
-- `user` is stamped from `getCurrentUser()` on every write — clients can't author rows under another user.
-- Per-user quota is checked on insert; exceeding it returns HTTP `409` with `code: "preset_limit_reached"` and `{ limit, count }` in the body.
-
-## Re-exports
-
-From [`@atscript/ui-table`](/api/ui-table) — re-exported so consumers can grab schema-relevant types from one import:
-
-```typescript
-export {
-  // Types
-  type AppConfData,
-  type AsPresetEntryData,
-  type AsPresetsErrorCode,
-  type FilterCondition,
-  type FilterConditionType,
-  type PresetAspect,
-  type PresetCapabilities,
-  type PresetData,
-  type PresetLimitReachedBody,
-  type PresetSnapshotWire,
-  type UserConfData,
-
-  // Constants
-  APP_CONF_PREFIX,
-  PRESET_ASPECTS,
-  RESERVED_ID_PREFIXES,
-  SYSTEM_PRESET_PREFIX,
-  USER_CONF_PREFIX,
-
-  // Helpers
-  appConfId,
-  userConfId,
-} from "@atscript/ui-table";
-```
-
-`appConfId(user, app)` and `userConfId(user, app, tableKey)` are the deterministic id builders the controller uses for the singleton `appConf` and per-table `userConf` rows.
-
-## Cross-links
-
-- [Tables — Presets](/tables/presets), [Server-Side Presets](/tables/server-presets)
-- [@atscript/ui-table](/api/ui-table) — wire types, draft helpers, `PresetsClient`
-- [The table package of your framework](/api/vue-table) — `usePresets()`, `<AsPresetPicker>`, `<AsPresetDialog>`
-- [db.atscript.dev — Tables](https://db.atscript.dev/api/tables) — base CRUD endpoints inherited from `AsDbController`
-- atscript.dev — `.as` syntax, `@db.*` annotations
+| Export                                                                                                                                                                                                                 | What it is                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `userConfId(user, app, tableKey)`, `appConfId(user, app)`                                                                                                                                                              | The ids of a `userConf` and an `appConf`: `uc:ann:shop:orders`, `ac:ann:shop`        |
+| `SYSTEM_PRESET_PREFIX`, `USER_CONF_PREFIX`, `APP_CONF_PREFIX`, `RESERVED_ID_PREFIXES`                                                                                                                                  | `"sys:"`, `"uc:"`, `"ac:"`, and the three as a list. No new view can have such an id |
+| `PRESET_ASPECTS`                                                                                                                                                                                                       | The five parts of a view as a list                                                   |
+| `AsPresetEntryData`, `PresetData`, `PresetSnapshotWire`, `UserConfData`, `AppConfData`, `PresetAspect`, `PresetCapabilities`, `AsPresetsErrorCode`, `PresetLimitReachedBody`, `FilterCondition`, `FilterConditionType` | Types                                                                                |
