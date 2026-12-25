@@ -9,7 +9,7 @@ export interface InvoiceForm {
 
     @meta.label 'Sum'
     @meta.readonly
-    @ui.form.fn.value '(v, data) => data.price * data.quantity'
+    @ui.form.fn.value '(v, data) => (data.price ?? 0) * (data.quantity ?? 0)'
     sum: number
 
     @meta.label 'Price'

@@ -49,8 +49,8 @@ describe.each(compiledAndServed(WlOrder))(
     // WHY: a required update-only field (no default) blocked a create form the insert leaves it out of.
     it("a new record starts without the update-only fields, which are never required nor validated", () => {
       const seed = createFormData(type).value as Record<string, unknown>;
-      expect(seed).toStrictEqual({ id: 0, title: "", orderType: "" });
-      expect(getFormValidator(create)({ data: seed })).toEqual({});
+      expect(seed).toStrictEqual({ title: "", orderType: "" });
+      expect(getFormValidator(create)({ data: { ...seed, id: 1 } })).toEqual({});
       const level = create.fields.find((f) => f.path === "approvalLevel")!;
       expect(isFieldRequired(level)).toBe(false);
       // on an edit form it is an ordinary field: marked and validated
@@ -61,7 +61,7 @@ describe.each(compiledAndServed(WlOrder))(
 
     // WHY: an update-only field's default (`@meta.default`, a resolver's value) seeded a new record, which a create then sent.
     it("no default seeds an update-only field of a new record", () => {
-      expect(createFormData(type, text).value).toStrictEqual({ id: 0, title: "x", orderType: "x" });
+      expect(createFormData(type, text).value).toStrictEqual({ title: "x", orderType: "x" });
     });
   },
 );

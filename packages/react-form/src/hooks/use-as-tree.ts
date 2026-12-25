@@ -102,7 +102,7 @@ export function useAsVisibleFields(fields: readonly FormFieldDef[] | undefined):
 export interface UseAsOptionalFieldReturn {
   /** Whether the field is optional at all (`name?: T`). */
   optional: boolean;
-  /** Whether it holds a value. */
+  /** Whether it holds a value, or was switched on and has none yet: a number starts empty. */
   enabled: boolean;
   /** Switches it on, with its default value, or off. Does nothing where the form is locked. */
   toggle: (enabled: boolean) => void;

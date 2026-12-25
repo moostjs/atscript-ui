@@ -39,6 +39,9 @@ export interface AsFormDefOf<T extends TAtscriptAnnotatedType> {
  * defaults of a new form. The form edits `formData` in place, so make both once, outside of the
  * component or in its state. In a component `useAsFormDef` does it.
  *
+ * The type of `formData` is that of the filled form: a required number, date or reference without
+ * a default is not there until the user has filled it.
+ *
  * `context`: what `@ui.form.fn.value` reads as its context while the defaults are made. `options`:
  * those of `createFormDef`, such as `mode: "edit"` for a form that edits a stored record.
  */

@@ -26,6 +26,7 @@ import {
   refText,
   EXPECT_MAX_LENGTH,
   logValueError,
+  withoutNaN,
   parentPrefix,
   META_DEFAULT,
   META_DESCRIPTION,
@@ -78,7 +79,7 @@ import { computedValueOf, isComputedField } from "./derived-values";
 import { createField, type FieldState } from "./field";
 import { createFieldAccess, isReportedWrite } from "./field-access";
 import { fieldDisplayText } from "./field-data";
-import { createOptionalField } from "./optional-field";
+import { createOptionalField, noteSwitch } from "./optional-field";
 import { isUnchangedField } from "./same-form";
 import { noteOwnWrite } from "./union-field";
 import type { ValueHelpEnvironment } from "./value-help";
@@ -158,6 +159,8 @@ export interface ShownFieldProps {
   optional: boolean;
   /** Switches the optional field on (its empty value) and off. */
   onToggleOptional?: (enabled: boolean) => void;
+  /** The user switched the optional field on, and it has no value yet. Until they leave it. */
+  switchedOn?: true;
   required: boolean;
   disabled: boolean;
   hidden: boolean;
@@ -456,7 +459,7 @@ export function createFieldModel(
   let unwritten: ComputedRef<unknown> | undefined;
   function getModel() {
     const value = unwritten?.value;
-    return value === undefined ? getByPath(absolutePath.value) : value;
+    return value === undefined ? getByPath(absolutePath.value) : withoutNaN(value);
   }
 
   function setModel(value: unknown) {
@@ -464,11 +467,11 @@ export function createFieldModel(
   }
 
   // ── Optional toggle ─────────────────────────────────────────
-  const { toggle } = createOptionalField(form, position, props.field);
+  const optional = createOptionalField(form, position, props.field);
   function toggleOptional(on: boolean) {
     // Switched off by the user, a union keeps what its variants held.
     if (isUnion && !on) noteOwnWrite(fixed.model, { value: undefined });
-    toggle(on);
+    optional.toggle(on);
   }
 
   // ── Optional mode + emptied value (static per mount) ──
@@ -696,7 +699,9 @@ export function createFieldModel(
         const stop = watch(
           [value, holder, () => stored() == null],
           ([newVal]) => {
-            if (newVal !== undefined) setByPath(absolutePath.value, newVal);
+            if (newVal === undefined) return;
+            const next = withoutNaN(newVal);
+            if (next !== undefined || stored() != null) setByPath(absolutePath.value, next);
           },
           { immediate: true },
         );
@@ -846,6 +851,7 @@ export function createFieldModel(
   }
   const onBlur = () => {
     field.onBlur();
+    optional.switchedOn.value = false;
     const current = model.value;
     if (takeEdited(current)) form.change("update", absolutePath.value, current);
   };
@@ -909,7 +915,10 @@ export function createFieldModel(
     emptiedValue: emptied,
   };
 
-  if (isUnion) noteOwnWrite(fixed.model, {});
+  if (isUnion) {
+    noteOwnWrite(fixed.model, {});
+    noteSwitch(fixed.model, optional);
+  }
 
   // For allStatic fields this computed reads only the app's texts (the locale, the
   // served dicts) and the form def — never the data.
@@ -932,6 +941,7 @@ export function createFieldModel(
       style: unref(styles),
       optional: prop.optional ?? false,
       onToggleOptional: prop.optional ? toggleOptional : undefined,
+      ...(optional.switchedOn.value && { switchedOn: true }),
       required: unref(shownRequired),
       disabled: unref(shownDisabled),
       hidden: unref(hidden),

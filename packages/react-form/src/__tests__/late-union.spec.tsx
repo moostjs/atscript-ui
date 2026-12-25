@@ -84,7 +84,7 @@ describe.each([false, true])("data that arrives after the form (trackChanges: %s
   });
 
   it("and is replaced, with nothing of the last record to switch back to", async () => {
-    const { container, names, load, last } = await mountPayment(tracked, RECORD());
+    const { container, inputs, names, load, last } = await mountPayment(tracked, RECORD());
     await pickVariant(container, "Card payment");
     await load({
       ...RECORD(),
@@ -94,7 +94,9 @@ describe.each([false, true])("data that arrives after the form (trackChanges: %s
     });
     expect(names()).toEqual(["card", "amount", "card", "reason"]);
     await pickVariant(container, "Cash payment");
-    expect((await last())?.payment?.cash).not.toBe(20);
+    expect(inputs("cash")[0]!.value).toBe("");
+    input(inputs("cash")[0]!, "4");
+    expect((await last())?.payment?.cash).toBe(4);
   });
 });
 

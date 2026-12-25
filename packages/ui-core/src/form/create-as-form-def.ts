@@ -18,6 +18,8 @@ import { defaultErrors } from "./derived-values";
  *   `versionColumn`, `metaFields`.
  * @returns `{ def, formData }` for `<AsForm>`: `formData` is the container `{ value }` with the
  *   defaults of a new form. The form edits it in place, and follows what you write into it.
+ *   Its type is that of the filled form: a required number, date or reference without a default is
+ *   not there until the user has filled it.
  */
 export function createAsFormDef<T extends TAtscriptAnnotatedType>(
   type: T,

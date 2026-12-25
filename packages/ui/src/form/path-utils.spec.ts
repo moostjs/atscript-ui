@@ -198,31 +198,49 @@ describe("detectUnionVariant", () => {
   });
 });
 
-describe("createFormData primitive-init fallback", () => {
-  // atscript's `finalDefault` table handles string/number/boolean/null but
-  // returns `undefined` for `decimal` (and any other primitive added later
-  // without a structural default). `createFormData` is the "make this
-  // value exist" boundary used by the optional-toggle, array-add,
-  // tuple-pad, and union-pick flows — returning `undefined` there leaves
-  // AsFieldShell stuck in the empty-state placeholder.
-  it("returns '0' for a bare decimal prop — the atscript runtime validator (≥ 0.1.54) rejects '' for decimal, so init must commit the canonical zero", () => {
-    const prop = defineAnnotatedType().designType("decimal").$type;
-    const result = createFormData(prop);
-    expect(result.value).toBe("0");
+// WHY: a new form held a 0 nobody typed: it showed as a value, passed as filled in, and was sent.
+describe("createFormData — a number starts unset", () => {
+  const scalar = (designType: "string" | "number" | "boolean" | "decimal" | "long") =>
+    defineAnnotatedType().designType(designType);
+
+  it.each(["number", "decimal", "long"] as const)(
+    "a required %s, alone, in an object, a tuple and as the first variant of a union",
+    (designType) => {
+      const number = scalar(designType).$type;
+      const either = defineAnnotatedType("union").item(number).item(stringProp()).$type;
+      const form = defineAnnotatedType("object")
+        .prop("name", stringProp())
+        .prop("count", number)
+        .prop("pair", defineAnnotatedType("tuple").item(number).item(stringProp()).$type)
+        .prop("either", either).$type;
+      expect(createFormData(number).value).toBeUndefined();
+      expect(createFormData(form).value).toStrictEqual({ name: "", pair: [undefined, ""] });
+      const errors = getFormValidator(createFormDef(form))({ data: { name: "" } });
+      expect(errors.count).toBe("Must not be empty");
+    },
+  );
+
+  it("one that takes `null` starts null", () => {
+    const nullable = defineAnnotatedType("union")
+      .item(numberProp())
+      .item(defineAnnotatedType().designType("null").$type).$type;
+    const form = defineAnnotatedType("object").prop("count", nullable).$type;
+    expect(createFormData(form).value).toStrictEqual({ count: null });
+    expect(createFormData(nullable).value).toBeNull();
   });
 
-  it("preserves atscript's existing finalDefault for handled primitive types", () => {
-    expect(createFormData(defineAnnotatedType().designType("string").$type).value).toBe("");
-    expect(createFormData(defineAnnotatedType().designType("number").$type).value).toBe(0);
-    expect(createFormData(defineAnnotatedType().designType("boolean").$type).value).toBe(false);
+  it("a default counts, also 0; one the type refuses is no 0 either", () => {
+    const withDefault = (value: string) => scalar("number").annotate("meta.default", value);
+    expect(createFormData(withDefault("42").$type).value).toBe(42);
+    expect(createFormData(withDefault("0").$type).value).toBe(0);
+    const refused = withDefault("0").annotate("expect.min", { minValue: 1 }).$type;
+    expect(createFormData(refused).value).toBeUndefined();
   });
 
-  it("resolver value wins over the fallback when @meta.default is set on a number", () => {
-    // The fallback only fires when the resolver returns undefined — a
-    // present default should always take precedence.
-    const prop = defineAnnotatedType().designType("number").annotate("meta.default", "42").$type;
-    const result = createFormData(prop);
-    expect(result.value).toBe(42);
+  it("a text, a checkbox and a number the type names keep their start value", () => {
+    expect(createFormData(scalar("string").$type).value).toBe("");
+    expect(createFormData(scalar("boolean").$type).value).toBe(false);
+    expect(createFormData(scalar("number").value(3).$type).value).toBe(3);
   });
 });
 
@@ -233,7 +251,6 @@ describe("createFormData — value-help fields start unset (since 0.1.197)", () 
   it("leaves number and string foreign keys and @ui.valueHelp bindings unset, nested ones too; plain fields and @meta.default keep their value", () => {
     expect(createFormData(NewBookForm).value).toStrictEqual({
       title: "",
-      pages: 0,
       categoryId: 7,
       shipping: { note: "" },
       lines: [],
@@ -248,25 +265,25 @@ describe("createFormData — value-help fields start unset (since 0.1.197)", () 
   });
 
   it("leaves the value-help field of an added array row unset", () => {
-    expect(createFormData(NewBookLine).value).toStrictEqual({ qty: 0 });
+    expect(createFormData(NewBookLine).value).toStrictEqual({});
   });
 
-  it("gives the field itself its value when it is the type created (an optional field switched on)", () => {
-    expect(createFormData(NewBookForm.type.props.get("authorId")!).value).toBe(0);
+  it("a number key is unset too when it is the type created (an optional field switched on)", () => {
+    expect(createFormData(NewBookForm.type.props.get("authorId")!).value).toBeUndefined();
   });
 
-  it("keeps the seed of a value-help field rendered without a picker: a union-typed field, a tuple position", () => {
+  it("keeps the text seed of a value-help field rendered without a picker: a union-typed field, a tuple position", () => {
     // A nullable FK, `string | null` and a literal union with a binding render as a
     // union or a select; a tuple position is no named property.
     expect(createFormData(PickerlessRefForm).value).toStrictEqual({
-      authorId: 0,
+      authorId: null,
       code: "",
       grade: "E1",
-      pair: [0, ""],
+      pair: [undefined, ""],
     });
   });
 
-  it("keeps the seed of a nullable FK served with its reference on the union", () => {
+  it("starts a nullable number FK served with its reference on the union as null", () => {
     const fk = defineAnnotatedType("union")
       .item(defineAnnotatedType().designType("number").$type)
       .item(defineAnnotatedType().designType("null").$type)
@@ -274,19 +291,17 @@ describe("createFormData — value-help fields start unset (since 0.1.197)", () 
     fk.ref = { type: () => Author, field: "id" };
     expect(extractValueHelp(fk)).toBeDefined();
     const form = defineAnnotatedType("object").prop("authorId", fk).$type;
-    expect(createFormData(form).value).toStrictEqual({ authorId: 0 });
+    expect(createFormData(form).value).toStrictEqual({ authorId: null });
   });
 });
 
 describe("createFormData — a number shown as a date or time input starts unset (since 0.1.209)", () => {
   // WHY: its structural `0` is 1 January 1970, which the date input shows as no date — yet a
   // required one passed validation and a submit sent it.
-  it("leaves number.timestamp and a number declared date / time unset, nested and in an added row; a default, a number typed another input and a plain number keep their value", () => {
+  it("leaves number.timestamp and a number declared date / time unset, nested and in an added row; a default is kept", () => {
     expect(createFormData(NewEventForm).value).toStrictEqual({
       remindAt: 1767225600000,
-      sequence: 0,
-      seats: 0,
-      slot: { count: 0 },
+      slot: {},
       sessions: [],
     });
     const row = (NewEventForm.type.props.get("sessions")!.type as TAtscriptTypeArray).of;
@@ -297,16 +312,24 @@ describe("createFormData — a number shown as a date or time input starts unset
   it("a required one left unset is refused and marked", () => {
     const def = createFormDef(NewEventForm);
     const errors = getFormValidator(def)({ data: { ...createFormData(NewEventForm).value } });
-    expect(Object.keys(errors).toSorted()).toEqual(["day", "opens", "slot.at", "startsAt"]);
+    expect(Object.keys(errors).toSorted()).toEqual([
+      "day",
+      "opens",
+      "seats",
+      "sequence",
+      "slot.at",
+      "slot.count",
+      "startsAt",
+    ]);
     expect(isFieldRequired(def.fields.find((f) => f.path === "startsAt")!)).toBe(true);
   });
 
   // WHY: a `number.timestamp | null` started at 0 too — and a submit sent 1 January 1970.
-  it("a nullable one starts null; optional, database-filled and plain nullable numbers do not", () => {
+  it("a nullable one starts null, a plain nullable number too; optional and database-filled ones do not", () => {
     expect(createFormData(NullableDateForm).value).toStrictEqual({
       startsAt: null,
       day: null,
-      seats: 0,
+      seats: null,
     });
     const def = createFormDef(NullableDateForm);
     expect(getFormValidator(def)({ data: { ...createFormData(NullableDateForm).value } })).toEqual(
@@ -328,20 +351,15 @@ describe("createFormData — a number shown as a date or time input starts unset
     expect(Object.keys(errors).toSorted()).toEqual(["code", "dueOn", "opens", "reviewedAt"]);
     expect(errors.dueOn).toBe(errors.reviewedAt);
     expect(errors.dueOn).not.toBe(errors.code);
-    const added = createFormData(NewTextDateForm.type.props.get("dueOn")!, undefined, {
-      added: true,
-    });
+    const added = createFormData(NewTextDateForm.type.props.get("dueOn")!);
     expect(added.value).toBeUndefined();
   });
 
   // WHY: a date a form added (an array item, a tuple position, a union variant) started at 0 too.
-  it("an added one (`added`) starts unset, its default kept; a plain number and one not added keep their value", () => {
+  it("an added one starts unset, its default kept", () => {
     const { props } = NewEventForm.type;
-    const added = { added: true };
-    expect(createFormData(props.get("startsAt")!, undefined, added).value).toBeUndefined();
-    expect(createFormData(props.get("remindAt")!, undefined, added).value).toBe(1767225600000);
-    expect(createFormData(props.get("seats")!, undefined, added).value).toBe(0);
-    expect(createFormData(props.get("startsAt")!).value).toBe(0);
+    expect(createFormData(props.get("startsAt")!).value).toBeUndefined();
+    expect(createFormData(props.get("remindAt")!).value).toBe(1767225600000);
   });
 });
 
@@ -350,9 +368,9 @@ describe("createFormData — a tuple of date inputs (since 0.1.211)", () => {
   // which the inputs show as empty — yet it passed validation and a new record sent it.
   it("starts its date positions unset (a nullable one null), keeps its length and its other positions, and is refused until filled", () => {
     const data = createFormData(NewRangeForm).value;
-    expect(data).toStrictEqual({ period: [undefined, undefined], window: [null, 0] });
+    expect(data).toStrictEqual({ period: [undefined, undefined], window: [null, undefined] });
     const errors = getFormValidator(createFormDef(NewRangeForm))({ data: { ...data } });
-    expect(Object.keys(errors)).toEqual(["period.0"]); // a tuple reports its first position
+    expect(Object.keys(errors)).toEqual(["period.0", "window.1"]); // a tuple reports its first position
     // An optional one switched on is built on its own: its positions start unset too.
     const pause = NewRangeForm.type.props.get("pause")!;
     expect(createFormData(pause).value).toStrictEqual([undefined, undefined]);

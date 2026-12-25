@@ -61,11 +61,17 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   /** Whether the field is optional (`name?: T`). Present in both optional modes (see `optionalMode`). */
   optional?: boolean | undefined;
   /**
-   * Toggle an optional field on/off. `true` sets default value; `false` sets `undefined`.
+   * Toggle an optional field on/off. `true` sets its default, else its empty value (`undefined` for
+   * a number, a date or a reference: see `switchedOn`); `false` sets `undefined`.
    * Only present when `optional` is true — in both optional modes; the default inputs
    * offer their unset control only when `optionalMode` is `"technical"`.
    */
   onToggleOptional?: (enabled: boolean) => void;
+  /**
+   * `true` once the optional field was switched on while it has no value yet (a number, a date or
+   * a reference starts empty), until its control calls `onBlur`: show the empty input, not "Not set".
+   */
+  switchedOn?: boolean;
   /**
    * How the form offers this optional field — set whenever `optional` is true
    * (`"technical"` for an object, array, tuple or union field). `"business"`: a

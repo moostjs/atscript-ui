@@ -3,6 +3,7 @@ import { deepEqual, detectUnionVariant, isUnionField, markUnionVariant } from "@
 import { computed, ref, toRaw, type ComputedRef, type Ref } from "../reactivity";
 import type { FieldScope, FormHandle } from "./context";
 import { createFieldAccess, isLocked, isMovingRows, writeReported } from "./field-access";
+import { switchOf } from "./optional-field";
 import type { TFormState } from "./types";
 
 export interface UseAsUnionReturn {
@@ -93,9 +94,12 @@ export function createUnionField(
     }
     const index =
       (isObject(value) ? known.get(value) : undefined) ??
+      (value == null ? unionField.value?.startVariant : undefined) ??
       detectUnionVariant(value, unionField.value?.unionVariants ?? []);
     return hold(value, index, new Map());
   }
+
+  const switchedOn = switchOf(props.model);
 
   let held: HeldVariant | undefined;
   /** Tells of a variant chosen while the value stays as it is. */
@@ -140,8 +144,8 @@ export function createUnionField(
     if (model?.value != null) left.set(last, model.value);
     const variant = unionField.value?.unionVariants[newIndex];
     if (variant && model) {
-      const value =
-        left.get(newIndex) ?? emptyValueOf(variant.type, pathPrefix.value, !!props.optional);
+      const value = left.get(newIndex) ?? emptyValueOf(variant.type, pathPrefix.value);
+      if (switchedOn) switchedOn.value = !!props.optional && value === undefined;
       markUnionVariant(value, newIndex);
       held = hold(toRaw(value), newIndex, left);
       writeReported(() => {
@@ -153,7 +157,8 @@ export function createUnionField(
   }
 
   // Treat both undefined and null as "unset" — DB-roundtripped null (SQL NULL) must render the empty-state placeholder, not the variant picker.
-  const optionalEnabled = computed(() => props.model?.value != null);
+  // A variant just added that starts without a value (a number) shows its empty input.
+  const optionalEnabled = computed(() => props.model?.value != null || !!switchedOn?.value);
 
   return {
     unionField,

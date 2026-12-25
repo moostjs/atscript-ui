@@ -106,7 +106,7 @@ const variations: Variation[] = [
     to: "/forms-demo/measurements-optional",
     title: "Optional numeric inputs",
     description:
-      "Same 10-case adornment matrix as Measurements, but every numeric field is optional — click the empty-state placeholder on each to verify the init flow (the decimal cases regressed without the createFormData primitive-init fallback).",
+      "Same 10-case adornment matrix as Measurements, but every numeric field is optional — click the empty-state placeholder on each to get its empty input.",
     status: "ready",
   },
   {

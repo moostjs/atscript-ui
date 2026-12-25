@@ -31,9 +31,7 @@ function onSubmit(data: unknown) {
         <p class="text-callout text-current-muted m-0 mt-$xxs">
           Same 10-case matrix as the standard numeric showcase, but every numeric field is marked
           optional. Each row starts with the AsFieldShell empty-state placeholder ("Not set" →
-          "Click to edit") — clicking it must reveal the input chrome. The decimal cases regress
-          without the
-          <code>createFormData</code> primitive-init fallback.
+          "Click to edit") — clicking it must reveal the input chrome, empty.
         </p>
         <RouterLink
           to="/forms-demo"

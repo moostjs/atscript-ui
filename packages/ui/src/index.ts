@@ -171,6 +171,7 @@ export {
   createFormData,
   // Internal: shared with `@atscript/ui-core`.
   logValueError,
+  withoutNaN,
   detectUnionVariant,
   // Internal: shared with `@atscript/vue-form`.
   markUnionVariant,

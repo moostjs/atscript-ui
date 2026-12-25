@@ -1,5 +1,5 @@
-@meta.label 'Optional numeric inputs — placeholder-init regression'
-@meta.description 'Every adornment shape from the measurements showcase, marked optional. Clicking the AsFieldShell empty-state placeholder must reveal an editable input chrome on every field — the regression cited the decimal cases.'
+@meta.label 'Optional numeric inputs — placeholder-init'
+@meta.description 'Every adornment shape from the measurements showcase, marked optional. Clicking the AsFieldShell empty-state placeholder must reveal an editable input chrome on every field.'
 @ui.form.submit.text 'Save'
 export interface MeasurementsOptionalForm {
     // ── Pickers for the dynamic-currency / dynamic-unit examples ──

@@ -317,7 +317,7 @@ describe("a custom tuple or union renderer is locked without passing anything", 
     unions.get("free.pick")!.changeVariant(1);
     await nextTick();
     expect(formData.value.free.opt).toBeUndefined();
-    expect(typeof formData.value.free.pick).toBe("number");
+    expect(formData.value.free.pick).toBeUndefined();
   });
 });
 
