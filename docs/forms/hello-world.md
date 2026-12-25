@@ -1,119 +1,55 @@
 ---
-outline: deep
+description: The parts of a form in Vue and React - the description made from the type, the data and the types map - with start values, the result of the submit, and a form for a stored record.
 ---
 
-# Hello World
+# Your First Form
 
-This page builds a full working form end-to-end. It is the canonical
-"prove the pipeline runs" example: a `.as` type, a component that shows
-it, a submit handler. To save what the form sends, see
-[A server for tables and forms](/guide/server).
-
-## Install
-
-::: vue
-
-```bash
-pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/vue-form @atscript/db-client
-```
-
-:::
-
-::: react
-
-```bash
-pnpm add @atscript/core @atscript/typescript @atscript/ui @atscript/react-form @atscript/db-client
-```
-
-:::
-
-Make sure your `atscript.config.*` enables the TypeScript plugin so
-`.as` imports compile to runtime metadata. See the
-[atscript docs](https://atscript.dev) for compiler setup.
-
-`@ui.form.validate` and the `@ui.form.fn.*` annotations need one call more,
-see [Dynamic Fields](/forms/dynamic-fields#install-the-resolver). This page
-uses neither.
-
-## 1. Write the type
-
-`src/forms/BasicForm.as` — the source of truth for both the data
-shape and the rendered form.
+The [Quick Start](/guide/quick-start) puts a form on the page. This page explains its parts and what you will need next: other start values, what you get when the user saves, and a form for a record that exists already.
 
 ```atscript
-@meta.label 'Basic Form'
-@ui.form.submit.text 'Submit'
-export interface BasicForm {
-    @meta.label 'First Name'
-    @meta.description 'Your given name'
-    @ui.form.placeholder 'John'
-    @ui.type 'text'
-    @meta.required 'First name is required'
-    @ui.form.order 1
-    firstName: string
+// src/order.as
+@meta.label 'New order'
+@ui.form.submit.text 'Place the order'
+export interface Order {
+    @meta.label 'Due'
+    @meta.required 'When is it due?'
+    due: string.date
 
-    @meta.label 'Last Name'
-    @ui.form.placeholder 'Doe'
-    @ui.type 'text'
-    @meta.required 'Last name is required'
-    @ui.form.order 2
-    lastName: string
+    @meta.label 'Pieces'
+    @expect.min 1, 'At least one'
+    @meta.default '1'
+    pieces: number.int
 
-    @meta.label 'Age'
-    @ui.type 'number'
-    @meta.default '25'
-    @ui.form.order 3
-    @expect.min 18, 'Must be 18 or older'
-    age: number
+    @meta.label 'Gift wrap'
+    gift: boolean
 
-    @meta.label 'Email'
-    @ui.type 'text'
-    @ui.form.placeholder 'john@example.com'
-    @ui.form.order 4
-    email?: string.email
-
-    @meta.label 'Password'
-    @ui.form.placeholder 'Enter password'
-    @ui.type 'password'
-    @meta.required 'Password is required'
-    @ui.form.order 5
-    password: string
+    @meta.label 'Note'
+    @ui.form.placeholder 'Ring twice'
+    note?: string
 }
 ```
 
-A few things to notice without diving in yet:
-
-- `@meta.label` at the top decorates the **type** itself — it becomes
-  the form title.
-- `@ui.form.submit.text` sets the submit-button text. The form
-  composable also accepts `@ui.form.fn.submit.text` (dynamic) — see
-  [Dynamic Fields](/forms/dynamic-fields).
-- `@ui.form.order` is sufficient to control field order; missing
-  fields fall through in declaration order.
-- `?: string.email` makes `email` optional and applies an `email`
-  format check via the atscript validator.
-
-## 2. Mount the form
-
 ::: vue
 
-`src/views/MyForm.vue` — the consumer side.
-
 ```vue
+<!-- src/OrderForm.vue -->
 <script setup lang="ts">
-import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
-import { BasicForm } from "../forms/BasicForm.as";
+import { AsForm, createAsFormDef, createDefaultTypes, type TAsFormError } from "@atscript/vue-form";
+import { Order } from "./order.as";
 
 const types = createDefaultTypes();
-const { def, formData } = createAsFormDef(BasicForm);
+const { def, formData } = createAsFormDef(Order);
 
-function onSubmit(data: unknown) {
-  console.log("BasicForm submitted:", data);
+function save(order: Order) {
+  console.log("send this", order);
+}
+function refused(errors: TAsFormError[]) {
+  console.log("not yet", errors);
 }
 </script>
 
 <template>
-  <AsForm :def="def" :form-data="formData" :types="types" @submit="onSubmit" />
+  <AsForm :def="def" :form-data="formData" :types="types" @submit="save" @error="refused" />
 </template>
 ```
 
@@ -121,23 +57,22 @@ function onSubmit(data: unknown) {
 
 ::: react
 
-`src/views/my-form.tsx`:
-
 ```tsx
+// src/order-form.tsx
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
-import { BasicForm } from "../forms/BasicForm.as";
+import { Order } from "./order.as";
 
-// One map for the whole app, made outside of the components.
-const types = createDefaultTypes();
+const types = createDefaultTypes(); // outside of the component
 
-export function MyForm() {
-  const { def, formData } = useAsFormDef(BasicForm);
+export function OrderForm() {
+  const { def, formData } = useAsFormDef(Order);
   return (
     <AsForm
       def={def}
       formData={formData}
       types={types}
-      onSubmit={(data) => console.log("BasicForm submitted:", data)}
+      onSubmit={(order) => console.log("send this", order)}
+      onError={(errors) => console.log("not yet", errors)}
     />
   );
 }
@@ -145,198 +80,107 @@ export function MyForm() {
 
 :::
 
-That is the entire form.
+`@meta.label` above the type is the title of the form, `@ui.form.submit.text` the text of its button. All other annotations belong to the field below them.
 
-## How the three pieces line up
+## The three parts {#how-the-three-pieces-line-up}
+
+| Part       | What it is                                                                                                                                           |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `def`      | the description of the form: its fields with their order, rules and layout. It does not change while the user types                                  |
+| `formData` | what the user types. It is a container with the order inside, `{ value: order }`, and the form writes into it                                        |
+| `types`    | which component shows which kind of field. `createDefaultTypes()` has [one for each](./field-types); put [your own](./customization) in place of any |
 
 ::: vue
 
-**`createAsFormDef(BasicForm)`** parses the imported type's runtime
-metadata into a `FormDef` (the framework-agnostic shape from
-`@atscript/ui`) and creates a reactive `formData` container with all
-declared defaults already applied — see
-[`createAsFormDef`](/api/vue-form#createasformdef-type-context-opts).
+`createAsFormDef()` makes the first two. `formData` is reactive, so you can show its values elsewhere on the page. Always pass it: without `form-data` the form works, but starts without the values of `@meta.default`.
 
 :::
 
 ::: react
 
-**`useAsFormDef(BasicForm)`** parses the imported type's runtime metadata
-into a `FormDef` (the framework-agnostic shape from `@atscript/ui`) and
-makes the `formData` container with all declared defaults already applied.
-It does so once for the component: both are the same objects at every
-render, which the form relies on. See
-[`useAsFormDef`](/api/react-form#useasformdef-type-options), and
-[What has to stay the same](/guide/react-renders) for the rule behind it.
+`useAsFormDef()` makes the first two, and gives the same objects at each render. Always pass `formData`: without it the form works, but starts without the values of `@meta.default`. To show a value of the form elsewhere on the page, see [What Stays the Same](/guide/react-renders).
 
 :::
 
-The returned `formData` is **wrapped**: `{ value: domainData }`. This
-wrapping lets `getByPath`/`setByPath` treat the root the same way as
-any other path. The callbacks of the form hand you the data without it.
+## Start values
 
-```ts
-formData.value ===
-  {
-    firstName: "",
-    lastName: "",
-    age: 25, // from @meta.default '25'
-    email: undefined, // optional → undefined
-    password: "",
-  };
+The form above starts with this data:
+
+```js
+{ value: { pieces: 1, gift: false } }
 ```
 
-**`createDefaultTypes()`** returns a fresh map of every built-in field
-type (`text`, `number`, `password`, `select`, `object`, `array`, …) to
-its default component. Spread it to override one type while
-keeping the rest:
-
-```ts
-const types = { ...createDefaultTypes(), text: MyDesignSystemInput };
-```
-
-See [Field Types](/forms/field-types) for the full map.
-
-**`<AsForm>`** renders it. Its main props:
+- A **text** starts as `""`, a checkbox as `false`, a list as `[]`, a [choice](./choices) with its first value.
+- A **number**, a **date** and a [picked record](./references) have no empty value. They are missing in the data until the user fills them, and a required one is refused with "Must not be empty".
+- An **optional** field is missing until the user fills it.
+- **`@meta.default`** gives another start value. It is always written as a text: `'1'`, `'true'`.
 
 ::: vue
 
-| Prop        | Type                | Why                                                         |
-| ----------- | ------------------- | ----------------------------------------------------------- |
-| `def`       | `FormDef`           | What to render — produced by `createAsFormDef`.             |
-| `types`     | `TAsTypeComponents` | Type-to-component map. Use `createDefaultTypes()` to start. |
-| `form-data` | reactive object     | Container `{ value: domainData }`. Recommended — see below. |
+For values that come from your page, write them into the data:
 
-If `form-data` is omitted, `useAsForm` falls back to a bare
-`ref<{}>` with **no `{ value }` wrapper and no `@meta.default`
-values applied**. For anything but the most trivial throwaway form,
-always pass `formData = createAsFormDef(MyType).formData` (or a
-manually-wrapped `ref({ value: { ... } })`). That keeps the wrapper
-invariant intact and ensures declared defaults are in place at first
-render.
-
-The full prop surface is in the [`AsForm` reference](/api/vue-form#asform)
-(e.g. `errors`, `firstValidation`, `loading`, `hideRootTitle`,
-`clientFactory`, `components`).
-
-:::
-
-::: react
-
-| Prop       | Type               | Why                                                         |
-| ---------- | ------------------ | ----------------------------------------------------------- |
-| `def`      | `FormDef`          | What to render — from `useAsFormDef`.                       |
-| `types`    | `AsTypeComponents` | Type-to-component map. Use `createDefaultTypes()` to start. |
-| `formData` | object             | Container `{ value: domainData }`, from `useAsFormDef`.     |
-
-Without `formData` the form starts empty: **no `@meta.default` values are
-applied**. Pass the one of `useAsFormDef`.
-
-Any other attribute (`id`, `className`, `data-…`) goes to the `<form>`
-element. The full prop surface is in the
-[`AsForm` reference](/api/react-form#asform).
-
-:::
-
-## Submit flow
-
-::: vue
-
-`@submit` fires with the **unwrapped domain data** (no `value`
-wrapper) once submit-time validation passes. If validation fails,
-`@error` fires instead with `{ path, message }[]`.
-
-```vue
-<AsForm :def="def" :form-data="formData" :types="types" @submit="onSubmit" @error="onErrors" />
-```
-
-```ts
-import type { TAsFormError } from "@atscript/vue-form";
-
-function onSubmit(data: BasicForm) {
-  // data: { firstName, lastName, age, email?, password }
-}
-
-function onErrors(errors: TAsFormError[]) {
-  console.warn("validation failed:", errors);
-}
+```ts fragment
+const { def, formData } = createAsFormDef(Order);
+formData.value.due = tomorrow;
 ```
 
 :::
 
 ::: react
 
-`onSubmit` is called with the **unwrapped domain data** (no `value`
-wrapper) once submit-time validation passes. If validation fails,
-`onError` is called instead, with `{ path, message }[]`. Like every
-callback of the form, they are always the ones of the last render: no
-`useCallback` is needed.
+For values that come from your page, pass the whole record as `data`. It replaces the start values from above:
 
-```tsx
-import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
-import { BasicForm } from "../forms/BasicForm.as";
-
-const types = createDefaultTypes();
-
-export function MyForm() {
-  const { def, formData } = useAsFormDef(BasicForm);
-  return (
-    <AsForm
-      def={def}
-      formData={formData}
-      types={types}
-      onSubmit={(data) => {
-        // data: { firstName, lastName, age, email?, password }
-      }}
-      onError={(errors) => console.warn("validation failed:", errors)}
-    />
-  );
-}
+```tsx fragment
+const { def, formData } = useAsFormDef(Order, { data: { due: tomorrow, pieces: 1, gift: false } });
 ```
 
 :::
 
-Validation runs through the atscript validator
-(`getFormValidator(def)`) so every `@expect.*`, `@meta.required` and
-`string.email` constraint baked into the type is enforced
-automatically. Add custom rules with `@ui.form.validate`; see
-[Validation](/forms/validation).
+## When the user saves
 
-:::: vue
+The button, or Enter in a field, submits the form. It checks all rules:
 
-::: info Where state lives
-`<AsForm>` calls [`useAsForm()`](/api/vue-form#useasform-options) under the
-hood. It owns the
-data container, validator, external-error dismissal, action dispatch
-and change-merging logic. You can call `useAsForm()` directly from a
-custom form root if you need a non-standard chrome.
+- **All right:** the submit callback gets the order itself, without the container. Texts are [normalized](./validation#normalized-before-validation) if the type asks for it.
+- **Something is wrong:** each field shows its message, and the error callback gets a list of `{ path, message }`. The submit callback does not run.
+
+The form does not send anything, and it stays as it is afterwards. To empty it for the next order, see [Submit, Reset and Load from Code](./form-control).
+
+::: warning
+The rules in the browser help the user. They do not protect your server: check the data there again. [Atscript DB](https://db.atscript.dev/api/validation) does it with the same type.
 :::
 
-::::
+## A form for a stored order
 
-:::: react
+A form that changes a record needs the record and `mode: "edit"`:
 
-::: info Where state lives
-`<AsForm>` calls [`useAsForm()`](/api/react-form#useasform-options) under the
-hood. Call it yourself to act on the form from around it (reset it, submit
-it from a toolbar), and hand the form over: `<AsForm form={form} types={types} />`.
-With your own markup instead of `<AsForm>`, see
-[Your own UI](/forms/own-ui-react).
+::: vue
+
+```ts fragment
+const { def, formData } = createAsFormDef(Order, undefined, { mode: "edit" });
+void loadOrder(1).then((order) => (formData.value = order));
+```
+
 :::
 
-::::
+::: react
+
+```tsx fragment
+// `order` is undefined until it is loaded
+const { def, formData } = useAsFormDef(Order, { data: order, mode: "edit" });
+```
+
+:::
+
+The mode changes what an [emptied field](./optional-fields) stores, and leaves out fields that only the server sets. The whole page, with saving and errors, is in [An Edit Page from Start to End](./canonical-example).
+
+## If something does not show
+
+- **"No component for type …"** in place of a field: `types` is missing, or has no entry for this kind.
+- **A function in an annotation does nothing**, such as `@ui.form.fn.hidden` or `@ui.form.validate`: [install the resolver](./dynamic-fields#install-the-resolver).
+- **TypeScript does not know a new field:** run `npx asc`.
 
 ## Next steps
 
-You now have a form rendering. The next thing you almost certainly
-want is more control over what each field looks like and how it
-validates — both live on the type, via annotations.
-
-- [Annotations](/forms/annotations) — the authoritative reference.
-- [Field Types](/forms/field-types) — the default type map.
-- [Validation](/forms/validation) — `@expect.*`, custom rules,
-  external errors.
-- [The canonical example](/forms/canonical-example) — the same pipeline
-  grown into a real edit form: PATCH + `$cas`, version-mismatch
-  recovery, server field errors and a custom control, in one
-  type-checked component.
+- [Field Types](./field-types): which type gets which input
+- [Validation](./validation): rules and their messages
+- [Grid Layout](./grid-layout): fields side by side

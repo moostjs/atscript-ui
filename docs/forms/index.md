@@ -1,46 +1,44 @@
 ---
-outline: deep
+description: Forms made from an annotated type, for Vue and React - what a form does by itself, and which page to read for which task.
 ---
 
 # Forms
 
-`@atscript/vue-form` and `@atscript/react-form` render forms directly from an annotated `.as`
-type. You write the type once — labels, defaults, validation, layout,
-field components and submit text all flow from the same source of truth.
-No render boilerplate, no field-by-field wiring, no schema duplication
-between the form and the API contract that consumes it.
+`<AsForm>` renders a whole form from a type in an `.as` file: inputs, sections, lists, rules, error messages and the submit button. You write annotations instead of markup, and replace any part with your own component where you need to.
 
-## Mental model
+```atscript
+// src/order.as
+@meta.label 'Order'
+@ui.form.submit.text 'Save'
+export interface Order {
+    @meta.label 'Due'
+    @meta.required 'When is it due?'
+    @ui.form.grid.colSpan 'half'
+    due: string.date
 
-The pipeline is three short steps:
+    @meta.label 'Status'
+    @ui.form.grid.colSpan 'half'
+    status: 'open' | 'paid' | 'shipped'
 
-```text
-.as type  →  FormDef  →  <AsForm>
- (source)    (parsed)    (rendered)
+    @meta.label 'Total'
+    @db.amount.currency 'EUR'
+    total: decimal
+}
 ```
-
-1. **`.as` type.** A normal atscript interface decorated with `@meta.*`,
-   `@expect.*`, `@ui.form.*` and optionally `@ui.form.fn.*` (dynamic).
-   See [atscript.dev](https://atscript.dev) for the language; see
-   [Annotations](/forms/annotations) for everything a form reads.
-
-2. **The form definition.** One call parses the type into a
-   framework-agnostic `FormDef` and makes the data of the form, a container
-   shaped as `{ value: domainData }`.
-
-3. **`<AsForm>`.** It walks the FormDef and renders each field with a
-   component from the `types` map (defaults + your overrides).
 
 ::: vue
 
 ```vue
 <script setup lang="ts">
 import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
-import { BasicForm } from "./BasicForm.as";
+import { Order } from "./order.as";
 
 const types = createDefaultTypes();
-const { def, formData } = createAsFormDef(BasicForm);
-const save = (data: BasicForm) => console.log(data);
+const { def, formData } = createAsFormDef(Order);
+
+function save(order: Order) {
+  console.log(order);
+}
 </script>
 
 <template>
@@ -54,109 +52,74 @@ const save = (data: BasicForm) => console.log(data);
 
 ```tsx
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
-import { BasicForm } from "./BasicForm.as";
+import { Order } from "./order.as";
 
 const types = createDefaultTypes();
 
-export function MyForm() {
-  const { def, formData } = useAsFormDef(BasicForm);
-  return (
-    <AsForm def={def} formData={formData} types={types} onSubmit={(data) => console.log(data)} />
-  );
+export function OrderForm({ save }: { save: (order: Order) => void }) {
+  const { def, formData } = useAsFormDef(Order);
+  return <AsForm def={def} formData={formData} types={types} onSubmit={save} />;
 }
 ```
 
 :::
 
-## The components
+No app yet? Start with the [Quick Start](/guide/quick-start).
 
-- **Primary**, the ones you write as tags: `AsForm`, `AsField`, `AsIterator`,
-  and `AsCollapsible` for sections of a layout of your own.
-- **Defaults**, one for each kind of field, which you can replace through the
-  `types` and `components` maps: `AsInput`, `AsNumber`, `AsDecimal`,
-  `AsSelect`, `AsMultiSelect`, `AsRadio`, `AsCheckbox`, `AsDate`,
-  `AsDatetime`, `AsTime`, `AsParagraph`, `AsAction`, `AsObject`, `AsArray`,
-  `AsUnion`, `AsTuple`, `AsRef`, and `AsFieldShell`, the frame around them.
+## Start
 
-::: vue
+- [Your First Form](./hello-world): the parts of a form, start values, what the submit gives you
+- [An Edit Page from Start to End](./canonical-example): load, save, conflicts and errors in one component
 
-The primary ones are imported by themselves with `AsResolver()`; the defaults are
-always explicit imports from `@atscript/vue-form`.
+## Fields
 
-:::
+- [Field Types](./field-types): which type gets which input
+- [Choices, Lists and Tags](./choices): dropdowns, radios, several values, tags
+- [Numbers, Currencies and Units](./locale): `€ 1,234.50`, `12 kg`, and the language of the user
+- [Grid Layout](./grid-layout): fields side by side
+- [Dynamic Fields](./dynamic-fields): show, fill or lock a field depending on others
+- [Actions](./actions): more buttons, and your own submit button
 
-::: react
+## Structure
 
-Below the components are the hooks they are made of, all of them public:
-`useAsForm`, `useAsField` and the rest. With these alone a form has
-[no markup but yours](/forms/own-ui-react).
+- [Nested Objects](./nested-objects): an address inside an order
+- [Open and Close Sections](./sections): which sections are open, and how many errors are inside
+- [Arrays](./arrays): lines that the user adds and removes
+- [Unions](./unions): one of several shapes, such as card or invoice
+- [Tuples](./tuples): a fixed number of values, such as length, width and height
 
-:::
+## Rules and errors
 
-You will spend most of your time with `<AsForm>` and annotations. Replace a
-default to change how a kind of field looks, and register a component by name for
-one field with a widget of its own: [Customization](/forms/customization).
+- [Validation](./validation): rules, messages, and when they run
+- [Optional and Empty Fields](./optional-fields): what an empty input stores
+- [Errors from the Server](./errors): messages at their fields
+- [Submit, Reset and Load from Code](./form-control): act on the form from around it
 
-## Where to go next
+## Records of other tables
 
-- [Hello World](/forms/hello-world) — a full working form in 25 lines.
-- [Annotations](/forms/annotations) — the authoritative reference for
-  every `@meta.*`, `@expect.*`, `@ui.form.*` and `@ui.form.fn.*` key
-  a form reads.
-- [Field Types](/forms/field-types) — the default type map and how
-  component resolution works.
-- [Validation](/forms/validation) — `@expect.*`, custom rules, external
-  errors, fresh-field strategies, and
-  [optional fields](/forms/validation#optional-fields): plain inputs by
-  default, the "Not set" tri-state on request, what an emptied input holds.
-- [Arrays](/forms/arrays), [Nested Objects](/forms/nested-objects),
-  [Unions](/forms/unions), [Tuples](/forms/tuples) — structured fields.
-- [Dynamic Fields](/forms/dynamic-fields) — `@ui.form.fn.*` JS
-  expressions (requires `@atscript/ui-fns`).
-- [Grid Layout](/forms/grid-layout), [Actions](/forms/actions),
-  [References](/forms/references) — layout, submit/server actions, FK
-  pickers.
-- [Change Tracking](/forms/change-tracking) — opt-in dirty state, a
-  changed-fields list, per-field dirty marking on edited inputs, and an
-  `@atscript/db` patch for edit flows (`getPatch()` → `table.updateOne()`),
-  with `$cas` optimistic concurrency and a 3-way `rebaseOnto()` that folds
-  fresh server data back into a form with unsaved edits.
+- [Pick a Record](./references): a field that takes a row of another table
+- [Pick from a Dictionary](./reference-bindings): the same without a foreign key; a pick fills other fields
+- [Dropdowns and Picker Dialogs](./reference-lists): other looks of the picker
+- [Codes with a Text](./reference-texts): `Berlin (BER)` in place of `BER`
 
-::: vue
+## Edit and save
 
-- [Customization](/forms/customization),
-  [Custom Components](/forms/custom-components),
-  [Your Own UI](/forms/own-ui),
-  [Locale](/forms/locale) — make it yours.
+- [Change Tracking](./change-tracking): what has changed, discard, an update with the changes only
+- [Save and Conflicts](./saving-edits): two people, one record
+- [Mark Changed Fields](./changed-marks): show what is not saved yet
+- [What the Patch Holds](./patch-rules): the exact rules
 
-:::
+## Your own components
+
+- [What You Can Replace](./customization): start here
+- [Your Own Field Component](./custom-components), [Components That Hold Fields](./container-components), [Your Own Array, Union or Tuple](./own-structures)
+- [Collapsible Sections](./collapsible-sections) and [A Form in Your Own Layout](./own-ui)
+- [Sign-In Components](./aooth-components): consents, password rules, QR codes
 
 ::: react
 
-- [Customization](/forms/customization),
-  [Custom Components](/forms/custom-components-react),
-  [Your Own UI](/forms/own-ui-react),
-  [Locale](/forms/locale) — make it yours.
+- [Hooks Only](./own-ui-react): a form with no markup but yours
 
 :::
 
-- [Collapsible Sections](/forms/collapsible-sections) — wrap a custom
-  component in `AsObject`'s section chrome with your own header actions, and
-  full-bleed section dividers to a padded card's edges (`--as-inset`).
-- [Aooth Components](/forms/aooth-components) — pre-built field
-  components for consent collection, password rules, QR-code enrolment,
-  one-shot copy values and SSO/social-login provider picking.
-
-::: tip A server to try it with
-Forms that load and save a row need one. [A server for tables and forms](/guide/server) is a
-complete small one: type, database, controller, start.
-:::
-
-::: tip Related ecosystem docs
-The `.as` language, `asc` CLI, `@meta.*`, `@expect.*` and validators
-live in the [atscript core docs](https://atscript.dev). The `@db.*`
-annotations (FK, currency, units, precision) are covered in the
-[atscript-db docs](https://db.atscript.dev). A form reads several
-of them too — see [References](/forms/references) and
-[Annotations](/forms/annotations#db-annotations-cross-cutting).
-:::
+[Form Annotations](./annotations) lists all annotations that a form reads.

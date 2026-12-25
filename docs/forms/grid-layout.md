@@ -1,217 +1,92 @@
+---
+description: Put the fields of a form side by side - column and row spans, another layout for narrow places, and why the width of the form counts, not that of the screen.
+---
+
 # Grid Layout
 
-Every `AsObject` is a 12-column CSS grid. By default every field takes the full
-row (`col-span-12`). Two annotations override that:
-
-- `@ui.form.grid.colSpan` — column footprint
-- `@ui.form.grid.rowSpan` — row footprint
-
-Layouts are container-query driven: the grid container declares
-`container-name: as-grid`, and a built-in `as-narrow:` variant kicks in when the
-container measures `<= 480px` wide. Fields collapse to full-width on a narrow
-container regardless of their desktop span.
-
-## Quick example
+A form has 12 columns, and each field takes all of them. `@ui.form.grid.colSpan` gives a field fewer, so that the next one fits beside it:
 
 ```atscript
-export interface AddressForm {
-    @meta.label 'First name'
-    @ui.form.grid.colSpan '6'
-    firstName: string
-
-    @meta.label 'Last name'
-    @ui.form.grid.colSpan '6'
-    lastName: string
-
-    @meta.label 'City'
-    @ui.form.grid.colSpan '4'
-    city: string
-
-    @meta.label 'State'
-    @ui.form.grid.colSpan '4'
-    state: string
-
-    @meta.label 'ZIP'
-    @ui.form.grid.colSpan '4'
-    zip: string
-}
-```
-
-Renders as two rows: half/half on the first, third/third/third on the second.
-Drop the container below 480px and every field stacks vertically.
-
-## Accepted values
-
-`colSpan` accepts numeric strings `'1'`..`'12'` plus three aliases:
-
-| Alias     | Columns |
-| --------- | ------- |
-| `'full'`  | 12      |
-| `'half'`  | 6       |
-| `'third'` | 4       |
-
-`rowSpan` accepts positive numeric strings (`'1'`, `'2'`, `'3'`, …). There are
-no aliases for rows.
-
-Invalid values (`'0'`, negatives, decimals, unknown aliases) silently fall back
-to the default.
-
-## Responsive override
-
-Both annotations take an optional second argument for the narrow breakpoint:
-
-```atscript
-@meta.label 'Discount %'
-@ui.form.grid.colSpan '4', '6'
-discount: number
-```
-
-- `'4'` = one-third on desktop (4 of 12 columns, so 3 fields per row).
-- `'6'` = half-width on narrow containers.
-
-If the narrow argument is omitted, narrow defaults to `'12'` (full-width). You
-do not need to write `'6', '12'` — the auto-stack already handles that case.
-
-## Row span
-
-Stretches a field across multiple grid rows so neighbours flow into the freed
-slots instead of wrapping below:
-
-```atscript
-@meta.label 'Bio'
-@ui.type 'textarea'
-@ui.form.grid.colSpan '6'
-@ui.form.grid.rowSpan '2'
-bio: string
-
-@meta.label 'Nickname'
-@ui.form.grid.colSpan '6'
-nickname: string
-
-@meta.label 'Website'
-@ui.form.grid.colSpan '6'
-website: string
-```
-
-`bio` occupies the left half over two rows; `nickname` and `website` stack into
-the right half of those rows.
-
-## Container queries, not viewport queries
-
-The `as-narrow:` variant compiles to:
-
-```css
-@container as-grid (max-width: 480px) { ... }
-```
-
-The grid container is registered via the `as-form-grid` shortcut. This means a
-nested `AsObject` inside a half-width parent re-checks its own width — an
-optional struct at `colSpan '6'` whose inner grid contains a `colSpan '6'`
-child will auto-stack on a desktop viewport, because its own container is
-narrower than 480px:
-
-```atscript
-@meta.label 'Address'
-@ui.form.grid.colSpan '6'
-address?: {
+// src/address.as
+export interface Address {
     @meta.label 'Street'
+    @ui.form.grid.colSpan '8'
     street: string
 
+    @meta.label 'Number'
+    @ui.form.grid.colSpan '4'
+    houseNumber: string
+
+    @meta.label 'Zip code'
+    @ui.form.grid.colSpan 'third'
+    zip: string
+
     @meta.label 'City'
-    @ui.form.grid.colSpan '6'
+    @ui.form.grid.colSpan 'third'
     city: string
 
-    @meta.label 'ZIP'
-    @ui.form.grid.colSpan '6'
-    zip: string
+    @meta.label 'Country'
+    @ui.form.grid.colSpan 'third'
+    country: string
 }
 ```
 
-The outer half is still side-by-side with another field; the inner `city/zip`
-pair stacks because their container is narrow enough.
+These are two rows: street and number, then three fields of the same width.
 
-## How spans translate to classes
+`colSpan` takes `'1'` to `'12'`, `'third'` (4), `'half'` (6) and `'full'` (12). When the next field does not fit into the rest of a row, that rest stays empty.
 
-[`buildGridClasses`](/api/ui#grid-layout) emits a UnoCSS class string per
-field:
+## Narrow places
 
-| Desktop span | Narrow span | Generated classes                                |
-| ------------ | ----------- | ------------------------------------------------ |
-| `'6'`        | (default)   | `col-span-6` (narrow falls back to full)         |
-| `'4'`        | `'6'`       | `col-span-4 as-narrow:col-span-6`                |
-| `'6'`        | `'12'`      | `col-span-6` (no narrow class — `12` is default) |
-
-`col-span-1`..`col-span-12` and `row-span-1`..`row-span-6` are pre-safelisted by
-`@atscript/ui-styles`, so adding arbitrary spans never requires preset edits.
-
-## Real-world annotations
-
-A typical `Product.as` table schema:
+Where the form is 480 px wide or less, each field takes the whole row again. You do not have to do anything for that. A second argument asks for another width there:
 
 ```atscript
-@db.table 'products'
-export interface ProductsTable {
-    @meta.label 'Name'
-    @ui.form.grid.colSpan 'half'
-    name: string
+@meta.label 'Pieces'
+@ui.form.grid.colSpan '3', '6'
+pieces: number.int
 
-    @meta.label 'SKU'
-    @ui.form.grid.colSpan 'half'
-    sku: string
-
-    @meta.label 'Category'
-    @db.rel.FK
-    @ui.form.grid.colSpan 'half'
-    categoryId: CategoriesTable.id
-
-    @meta.label 'Price'
-    @db.amount.currency 'USD'
-    @db.column.precision 10, 2
-    @ui.form.grid.colSpan 'half'
-    price: decimal
-}
+@meta.label 'Discount'
+@ui.form.grid.colSpan '3', '6'
+discount?: number
 ```
 
-And a nested-grid example from `Customer.as`:
+Each is a quarter of a wide form, and half of a narrow one.
+
+**The width of the form counts, not that of the screen.** So a form in a narrow side panel is stacked on a large screen too. It is the same for a [section](./nested-objects): it has 12 columns of its own, and stacks when the section itself is narrow.
+
+## Higher fields
+
+`@ui.form.grid.rowSpan` lets a field stand beside several others. It takes `'1'` to `'6'` rows:
 
 ```atscript
-@db.table 'customers'
-export interface CustomersTable {
-    @meta.label 'Address'
-    @db.json
-    address: {
-        street: string
+@meta.label 'Note'
+@ui.type 'textarea'
+@ui.form.grid.colSpan 'half'
+@ui.form.grid.rowSpan '2'
+note?: string
 
-        @ui.form.grid.colSpan 'third'
-        city: string
+@meta.label 'Due'
+@ui.form.grid.colSpan 'half'
+due: string.date
 
-        @ui.form.grid.colSpan 'third'
-        state: string
-
-        @ui.form.grid.colSpan 'third'
-        zip: string
-
-        country: string
-    }
-}
+@meta.label 'Status'
+@ui.form.grid.colSpan 'half'
+status: 'open' | 'paid'
 ```
 
-`street` and `country` get default full rows; `city`/`state`/`zip` form a
-three-column band in between.
+The note has the left half, due and status stand to its right. In a narrow place it is one row high again, unless a second argument says something else.
 
-## Combining with `@ui.form.hidden`
+## Order {#order}
 
-Hidden fields render with `display: none` — the grid cell is released and
-following fields reflow into the gap. The field stays mounted and keeps its
-value in the form data; hiding never clears anything.
+Fields stand in the order of the type. `@ui.form.order 1` moves one: fields with an order come first, the lowest number first, then all others. Fields that come from an extended type stand before the own ones.
 
-To swap fields in and out without disturbing a balanced band, toggle a pair of
-fields with matching spans via `@ui.form.fn.hidden` (see
-[Dynamic fields](/forms/dynamic-fields)) — one shows while the other hides, so
-the band's total span stays constant.
+## Hidden fields
+
+A field that is hidden gives its place to the next ones. To keep a row in balance, [hide one field and show another](./dynamic-fields#show-or-hide) of the same width.
+
+A hidden field [keeps its value](./dynamic-fields#show-or-hide), and the value is sent.
 
 ## Next steps
 
-- [Nested objects](/forms/nested-objects) — every nested struct is its own grid
-- [Arrays](/forms/arrays) — array items use the item's own field-level grid
-- [Dynamic fields](/forms/dynamic-fields) — combine grid with `@ui.form.fn.hidden`
+- [Nested Objects](./nested-objects): each section with a grid of its own
+- [Arrays](./arrays): the fields of a line side by side
+- [A Form in Your Own Layout](./own-ui): when annotations are not enough

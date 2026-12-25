@@ -1,375 +1,275 @@
+---
+description: Fields that depend on other fields - show, hide or lock a field, compute a value, offer other options - with small functions written into the type, and what they mean for security.
+---
+
 # Dynamic Fields
 
-Static `@ui.form.*` annotations describe a frozen form. Real apps need fields
-that react to other fields — hide a "plus-one name" until the "bringing a
-plus-one" checkbox is set, recompute a select's options from a sibling country
-code, swap a submit button's label based on the current draft.
+Show the gift message only for a gift, add up the lines, offer the cities of the chosen country: a field can depend on the rest of the form. You write a small function into the type, in an annotation that starts with `@ui.form.fn.`:
 
-`@atscript/ui-fns` adds a parallel `@ui.form.fn.*` family of annotations. Each
-takes a function body as a string. The body is compiled once with `new Function`
-and re-evaluated whenever form data changes.
+```atscript
+@meta.label 'Gift wrap'
+gift: boolean
 
-## Install the resolver
+@meta.label 'Message'
+@ui.form.fn.hidden '(v, data) => !data.gift'
+message?: string
+```
 
-`@atscript/ui` ships a static resolver that ignores every `*.fn.*` key. Install
-the dynamic resolver once at app startup — under SSR in both the client and the
-server entry. Forms render on the server too: without the resolver there, the
-server HTML carries the static values (a `@ui.form.fn.hidden` field shows, a
-computed label is missing) and differs from the markup the client hydrates.
+The function runs again whenever a value changes that it has read.
 
-```typescript
-// entry-client.ts / entry-server.ts
+::: danger These functions are code
+The browser turns the text of the annotation into code. Never put a text there that a user has written, and load types only from servers you trust. See [Security](#security).
+:::
+
+## Install the resolver {#install-the-resolver}
+
+The functions come with a package of their own:
+
+```bash
+npm install @atscript/ui-fns
+```
+
+Add its plugin to the compiler, so that it knows the annotations:
+
+```js
+// atscript.config.js
+import ts from "@atscript/typescript";
+import uiFnsPlugin from "@atscript/ui-fns/plugin";
+import uiPlugin from "@atscript/ui/plugin";
+
+export default {
+  rootDir: "src",
+  plugins: [ts(), uiPlugin(), uiFnsPlugin()],
+};
+```
+
+And call this once, in the file that starts your app, before the first form:
+
+```ts
+// src/main.ts
 import { installDynamicResolver } from "@atscript/ui-fns";
 
 installDynamicResolver();
 ```
 
-`installDynamicResolver()` swaps in `DynamicFieldResolver` and registers the
-ui-fns validator plugin so `@ui.form.validate '(v, data) => ...'` strings also
-compile.
-
-## Scope passed to every function
-
-Every compiled function body sees these variables in scope:
-
-| Variable  | What it is                                                                                |
-| --------- | ----------------------------------------------------------------------------------------- |
-| `v`       | Current value of the annotated field                                                      |
-| `data`    | Unwrapped domain data (`formData.value`)                                                  |
-| `context` | The form context passed to `<AsForm>` (`formContext`), or `{}`                            |
-| `entry`   | Per-field evaluated snapshot (name, type, disabled, options, …)                           |
-| `action`  | Dispatched action id when the evaluation was kicked off by an action click                |
-| `t`       | `t(text, params?)` — `text` in the app's language ([below](#texts-in-the-users-language)) |
-
-The full type is `TFnScope` ([@atscript/ui-fns reference](/api/ui-fns)).
-Functions are called as `(v, data, context, entry, t)`.
-
-Form-level functions — `@ui.form.fn.title`, `@ui.form.fn.description`,
-`@ui.form.fn.submit.text`, and `@ui.form.fn.submit.disabled` on the root
-`interface` — receive only `(data, context, t)`; there is no `v`, `entry`, or
-`action` at the form-level scope. The same `fn.title` / `fn.description`
-keys on a **nested object field** (its section header) are field-level and
-use the full `(v, data, context, entry, t)` signature.
-
-A function runs with the data as it is just then, which may not have everything
-yet: write `data.address?.city`. When the `@ui.form.fn.value` of a field throws,
-the rest of the form works, and the console names the field and the error, once:
-
-- A read-only field keeps the value it has, and gets the computed one as soon as
-  the data has what the function reads. That may be the value of another computed
-  field, in any order.
-- A field the user can edit takes its value from the function only when a form is
-  new or reset, and when a row, an optional object or a variant is added. If the
-  function throws then, the field starts empty.
-
-While the defaults of a new form are made, `data` is empty and there is no
-`entry`. A function that throws for want of data runs again once the other
-defaults are there, so `data.lines.length` is `0` in a new form.
-
-::: react
-
-Any other function that throws, such as a label, a hint or `fn.hidden`:
-
-- In the first render of its field it is an error of the page, for the error boundary around the form.
-- Later the field keeps what that function said last. All else goes on: what is typed shows, and so do the
-  error of the field and its other texts. The error goes to `reportError`, as that of an event handler
-  does, once for each field, and the function shows again as soon as it answers.
-
+::: warning Without this call the functions are ignored, without a message
+Hidden fields show, computed values stay empty, and rules in `@ui.form.validate` do not run. When you render on the server, call it in the entry file of the server too.
 :::
 
-::: vue
+## What a function gets {#scope-passed-to-every-function}
 
-With an `app.config.errorHandler`, the error goes there instead, except for the
-defaults `createAsFormDef` makes: they are no part of an app yet.
+It is called with `(v, data, context, entry, t)`. Leave out what you do not need at the end.
 
-:::
+| Argument  | What it is                                                                                                                                    |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v`       | the value of the field                                                                                                                        |
+| `data`    | the data of the whole form, also for a field inside a section or a list                                                                       |
+| `context` | what [your page gives to the form](#values-from-your-page), else `{}`                                                                         |
+| `entry`   | what the form knows about the field: `name`, `field` (its path), `type`, `component`, `optional`, `hidden`, `disabled`, `readonly`, `options` |
+| `t`       | [a text in the user's language](#texts-in-the-users-language)                                                                                 |
 
-The form's banner and the error counts of the sections go on for all other fields. While a label
-throws, the banner lists the error under the name of the field. While `fn.hidden` throws, it lists the
-error of that field, so that it is seen in any case.
+A function above the type itself, such as for the title, is called with `(data, context, t)`.
 
-## Texts in the user's language {#texts-in-the-users-language}
+**A value can be missing.** An empty number is `undefined`, and so is an optional object. Write `data.pieces ?? 0` and `data.shipTo?.city`. A `decimal` is a text: `Number(data.price ?? 0)`.
 
-A server that translates (moost's `setTranslator`, see
-[Translations on the server](/guide/i18n-server)) collects the string literals
-of every text-producing function — `fn.label`, `fn.description`, `fn.hint`,
-`fn.placeholder`, `fn.title`, `fn.submit.text`, `fn.options`, `fn.attr`,
-`fn.value`, `@ui.form.validate` — and serves the
-translations it has with the form. On the client:
-
-- a **result** that is exactly one of those texts is shown translated — labels,
-  descriptions, hints, placeholders, titles, submit texts, option labels (never
-  option keys) and validation messages;
-- **`t(text, params?)`** translates a text yourself, with `{name}`
-  placeholders filled from `params` (the text itself when there is no
-  translation):
+## Show or hide {#show-or-hide}
 
 ```atscript
-@ui.form.fn.hint '(v, data, ctx, entry, t) => t("{count} of 500 characters", { count: v ? v.length : 0 })'
-notes?: string
+// src/gift.as
+export interface Order {
+    @meta.label 'Gift wrap'
+    gift: boolean
 
-@ui.form.fn.label '(v) => v ? "Name (set)" : "Name"'
-name: string
-
-@ui.form.fn.value '(v, data, ctx, entry, t) => t("Code sent to {recipient}.", { recipient: ctx.recipient })'
-codeSent: ui.paragraph
-```
-
-Write texts as whole literals: `"Hello " + name` cannot match a translation,
-`t("Hello {name}", { name })` can.
-
-**Data in results.** The exact match does not know where a string came from:
-`(v, data) => data.name` shows "Administrator" for a user named "Admin" when
-the server translates "Admin". Return literals from text functions, put data
-in with `t("… {name}", { name: data.name })`, and wrap data itself in `t` only
-when you mean to translate it. Your own `translate` (`provideAsLocale`) is
-called with these results too. The results of `fn.value` and `fn.attr` are
-never matched against the served texts — a value is data — so wrap their texts
-in `t`, as `codeSent` above does. `fn.classes`, `fn.styles` and the boolean
-functions hold no texts. `t` uses the texts of `provideAsLocale`
-([Language & Translations](/guide/i18n)).
-
-## Every static prop has a dynamic counterpart
-
-Field-level keys:
-
-| Static                 | Dynamic                   |
-| ---------------------- | ------------------------- |
-| `@meta.label`          | `@ui.form.fn.label`       |
-| `@meta.description`    | `@ui.form.fn.description` |
-| `@ui.form.placeholder` | `@ui.form.fn.placeholder` |
-| `@ui.form.hint`        | `@ui.form.fn.hint`        |
-| `@ui.form.hidden`      | `@ui.form.fn.hidden`      |
-| `@ui.form.disabled`    | `@ui.form.fn.disabled`    |
-| `@meta.readonly`       | `@ui.form.fn.readonly`    |
-| `@ui.form.options`     | `@ui.form.fn.options`     |
-| `@meta.default`        | `@ui.form.fn.value`       |
-| `@ui.form.attr`        | `@ui.form.fn.attr`        |
-| `@ui.form.classes`     | `@ui.form.fn.classes`     |
-| `@ui.form.styles`      | `@ui.form.fn.styles`      |
-
-Form-level keys (on the root `interface`):
-
-| Static                 | Dynamic                       |
-| ---------------------- | ----------------------------- |
-| `@meta.label`          | `@ui.form.fn.title`           |
-| `@meta.description`    | `@ui.form.fn.description`     |
-| `@ui.form.submit.text` | `@ui.form.fn.submit.text`     |
-| —                      | `@ui.form.fn.submit.disabled` |
-
-When both static and dynamic are present, the dynamic one wins.
-
-A field with a `@ui.form.attr` or `@ui.form.fn.attr` of its own does not get those of its type:
-repeat the ones it needs. Only `@ui.form.classes` and `@ui.form.styles` add up.
-
-## Worked example
-
-A `DynamicForm.as` schema that exercises every dynamic key on one form:
-
-```atscript
-@meta.label 'Event Registration'
-
-@ui.form.fn.title '(data, ctx, t) => data.firstName ? t("Registration for {name}", { name: data.firstName }) : "Event Registration"'
-@ui.form.fn.submit.text '(data) => data.hasPlusOne ? "Register 2 attendees" : "Register"'
-@ui.form.fn.submit.disabled '(data) => !data.firstName || !data.email'
-export interface EventRegistration {
-    @meta.label 'First Name'
-    @ui.form.grid.colSpan '6'
-    firstName: string
-
-    @meta.label 'Email'
-    @ui.form.grid.colSpan '6'
-    @ui.form.fn.placeholder '(v, data, ctx, entry, t) => data.firstName ? t("Email for {name}", { name: data.firstName }) : "you@example.com"'
-    email: string
-
-    @meta.label 'Bringing a plus-one?'
-    hasPlusOne: boolean
-
-    @meta.label "Plus-one's name"
-    @ui.form.fn.hidden '(v, data) => !data.hasPlusOne'
-    plusOneName: string
-
-    @meta.label 'T-shirt size'
-    @ui.form.fn.options '(v, data) => data.hasPlusOne ? [{ key: "S", label: "Small" }, { key: "M", label: "Medium" }, { key: "L", label: "Large" }, { key: "XS-PLUS", label: "Plus-One Small" }] : [{ key: "S", label: "Small" }, { key: "M", label: "Medium" }, { key: "L", label: "Large" }]'
-    shirtSize: ui.select
-
-    @meta.label 'Notes'
-    @ui.form.fn.hint '(v, data, ctx, entry, t) => t("{count} / 500 chars", { count: v ? v.length : 0 })'
-    @ui.form.fn.classes '(v, data) => (v && v.length > 400) ? "as-notes-warn" : ""'
-    @ui.form.validate '(v, data) => !v || v.length <= 500 || "Notes must be 500 chars or fewer"'
-    notes: string
-
-    @meta.label 'Total attendees'
-    @ui.form.fn.value '(v, data) => data.hasPlusOne ? 2 : 1'
-    attendees: ui.paragraph
+    @meta.label 'Message'
+    @ui.form.fn.hidden '(v, data) => !data.gift'
+    @ui.form.validate '(v, data) => !data.gift || !!v || "Write a message"'
+    message: string
 }
 ```
 
-The page is a normal `<AsForm>`:
+- **A hidden field keeps its value, and the value is sent.** When the user writes a message and then unchecks the gift, the order still has the message. Ignore it on the server, where `gift` is `false`.
+- **A hidden field is still checked.** With `@meta.required` a hidden empty message would stop the submit, and the message would show above the button. So put the condition into [a rule](./validation), as above.
+
+`@ui.form.fn.disabled` and `@ui.form.fn.readonly` lock a field in the same way.
+
+## Compute a value {#computed-values}
+
+`@ui.form.fn.value` with `@meta.readonly` is a value that always follows the others:
+
+```atscript
+// src/totals.as
+export interface OrderLine {
+    @meta.label 'Pieces'
+    pieces: number.int
+
+    @meta.label 'Price'
+    price: decimal
+}
+
+export interface Order {
+    @meta.label 'Lines'
+    lines: OrderLine[]
+
+    @meta.label 'Total'
+    @meta.readonly
+    @db.amount.currency 'EUR'
+    @ui.form.fn.value '(v, data) => data.lines.reduce((sum, line) => sum + (line.pieces ?? 0) * Number(line.price ?? 0), 0).toFixed(2)'
+    total: decimal
+
+    @ui.form.fn.value '(v, data) => data.lines.length + " lines"'
+    summary: ui.paragraph
+}
+```
+
+`total` is sent with the order, `summary` only shows.
+
+::: warning Compute it again on the server
+The value comes from the browser, where a user can change anything. Do not charge a total that a form has sent.
+:::
+
+**Without `@meta.readonly`** the function only gives the start value: in a new form, after a reset, and in a line that the user adds. Then the field belongs to the user.
+
+## Other options {#options}
+
+```atscript
+// src/delivery.as
+export interface Delivery {
+    @meta.label 'Country'
+    country: 'NL' | 'DE'
+
+    @meta.label 'City'
+    @ui.form.fn.options '(v, data, context) => context.cities[data.country]'
+    @ui.form.validate '(v, data, context, entry) => entry.options.some((o) => o.key === v) || "Choose a city"'
+    city: ui.select
+}
+```
+
+The function returns a list of `{ key, label }`, or of texts that are both.
+
+::: warning The old choice stays in the data
+When the user picks a city and then another country, the dropdown is empty, but the data still has the old city and would be sent. The rule above refuses it. Your server should do the same.
+:::
+
+## Values from your page {#values-from-your-page}
+
+A function sees only its arguments, not the variables of your app. Give it what it needs as the context of the form. The cities from above:
 
 ::: vue
 
 ```vue
+<!-- src/DeliveryForm.vue -->
 <script setup lang="ts">
-import { AsForm, createDefaultTypes, createAsFormDef } from "@atscript/vue-form";
-import { EventRegistration } from "./schemas/EventRegistration.as";
+import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
+import { Delivery } from "./delivery.as";
 
-const { def, formData } = createAsFormDef(EventRegistration);
+const context = {
+  cities: {
+    NL: [{ key: "ams", label: "Amsterdam" }],
+    DE: [{ key: "ber", label: "Berlin" }],
+  },
+};
 const types = createDefaultTypes();
+const { def, formData } = createAsFormDef(Delivery, context);
+
+function save(delivery: Delivery) {
+  console.log(delivery);
+}
 </script>
 
 <template>
-  <AsForm :def="def" :form-data="formData" :types="types" />
+  <AsForm :def="def" :form-data="formData" :form-context="context" :types="types" @submit="save" />
 </template>
 ```
+
+`createAsFormDef()` gets the context too, for functions that make the start values.
 
 :::
 
 ::: react
 
 ```tsx
+// src/delivery-form.tsx
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
-import { EventRegistration } from "./schemas/EventRegistration.as";
+import { Delivery } from "./delivery.as";
 
 const types = createDefaultTypes();
+const context = {
+  cities: {
+    NL: [{ key: "ams", label: "Amsterdam" }],
+    DE: [{ key: "ber", label: "Berlin" }],
+  },
+};
 
-export function Registration() {
-  const { def, formData } = useAsFormDef(EventRegistration);
-  return <AsForm def={def} formData={formData} types={types} />;
+export function DeliveryForm({ save }: { save: (delivery: Delivery) => void }) {
+  const { def, formData } = useAsFormDef(Delivery, { context });
+  return (
+    <AsForm def={def} formData={formData} formContext={context} types={types} onSubmit={save} />
+  );
 }
 ```
 
+`useAsFormDef()` gets the context too, for functions that make the start values.
+
 :::
 
-No imperative wiring: whatever depends on another value of the form is
-evaluated again when that value changes.
+In a [workflow](/workflows/context), the server fills the context.
 
-## Common patterns
+## All functions {#all-functions}
 
-### Hide a field unless a sibling is set
+- **Above a field:** `hidden`, `disabled`, `readonly`, `value`, `options`, `label`, `description`, `hint`, `placeholder`, `classes`, `styles`, and `attr` with the name of the attribute first: `@ui.form.fn.attr 'data-state', '(v) => v'`.
+- **Above the type:** `title`, `description`, `submit.text` and `submit.disabled`.
+
+Each stands behind `@ui.form.fn.` and wins over the annotation with a fixed value. A field with an `attr` of its own does not get those of its type, so repeat them. Classes and styles add up. What each one takes is in [Form Annotations](./annotations).
+
+For the header of a [section](./nested-objects), write `@ui.form.fn.title` above the interface of that object. There it gets the five arguments of a field, and `v` is the object.
+
+## Texts in the user's language {#texts-in-the-users-language}
+
+A text that a function returns is translated when it is exactly one of [your translated texts](/guide/i18n). For a text with a value in it, use `t` with a placeholder:
 
 ```atscript
-@meta.label "Plus-one's name"
-@ui.form.fn.hidden '(v, data) => !data.hasPlusOne'
-plusOneName: string
+@meta.label 'Note'
+@ui.form.fn.hint '(v, data, context, entry, t) => t("{count} of 500 characters", { count: v ? v.length : 0 })'
+note?: string
 ```
 
-### Dynamic options list
+- **Write whole sentences.** `"Hello " + name` matches no translation, `t("Hello {name}", { name })` does.
+- **Do not return data as a text.** A function that returns the name of a customer shows the translation, if a customer has the name of one of your texts. Put it into a placeholder.
+- **Values and attributes are never translated**, as they are data. Use `t` in `fn.value` and `fn.attr`.
 
-```atscript
-@meta.label 'City'
-@ui.form.fn.options '(v, data) => citiesByCountry[data.country] ?? []'
-city: ui.select
-```
+Types that a server sends are translated there, see [Translations on the Server](/guide/i18n-server).
 
-`citiesByCountry` must be in scope. Functions only see `v`, `data`, `context`,
-`entry`. To inject an external lookup table, pass it as the form context
-to `<AsForm>` and read `context.citiesByCountry` instead.
+## When a function throws
+
+The rest of the form goes on working.
+
+- **`fn.value`:** a read-only field gets its value as soon as the function succeeds. An editable field starts empty. The console names the field.
+- **Any other function** keeps its last result, and works again as soon as it succeeds.
+- **In the first render** there is no last result.
 
 ::: vue
 
-```vue
-<AsForm :def="def" :form-data="formData" :form-context="{ citiesByCountry }" :types="types" />
-```
+The field is then left out of the form. If your app has an `app.config.errorHandler`, it gets all these errors.
 
 :::
 
 ::: react
 
-```tsx fragment
-<AsForm def={def} formData={formData} formContext={{ citiesByCountry }} types={types} />
-```
+Then the error goes to the error boundary around the form. See [Functions That Throw or Render Without End](/guide/react-errors#when-a-function-throws).
 
 :::
 
-```atscript
-@ui.form.fn.options '(v, data, ctx) => ctx.citiesByCountry[data.country] ?? []'
-city: ui.select
-```
+## Security {#security}
 
-### Computed label from form context
+The text of an annotation becomes code with `new Function`. In a type of your own project that is as safe as the rest of your code. But:
 
-```atscript
-@meta.label 'Welcome'
-@ui.form.fn.title '(data, ctx, t) => t("Welcome {name}", { name: ctx.userName })'
-export interface WelcomeForm {
-    @meta.label 'Company'
-    company: string
-}
-```
-
-### Disable submit until required fields are set
-
-```atscript
-@ui.form.fn.submit.disabled '(data) => !data.firstName || !data.email'
-export interface RegistrationForm {
-    firstName?: string
-    email?: string.email
-}
-```
-
-The form-level scope reuses the same compiler — `data` is the first argument.
-
-### Read-only depending on a sibling
-
-```atscript
-@meta.label 'Dietary preferences'
-@ui.form.fn.readonly '(v, data) => !data.email'
-@ui.form.fn.hint '(v, data) => !data.email ? "Enter your email first to enable this" : "Comma-separated"'
-dietary: string
-```
-
-### Custom validator string
-
-`@ui.form.validate` lives outside the `fn.*` namespace but uses the same
-compiler. Return `true` for pass, a string message for fail.
-
-```atscript
-@ui.form.validate '(v, data) => !v || v.length <= 500 || "Notes must be 500 chars or fewer"'
-notes: string
-```
-
-The validator runs alongside `@expect.*` rules and reports through the same
-error pipeline. See [Validation](/forms/validation).
-
-## Performance
-
-Compiled functions are cached by `@prostojs/deserialize-fn`'s `FNPool`, keyed on
-the function-body string. Two annotations with identical bodies share a single
-compiled function instance.
-
-The resolver is invoked per field per data change; bodies should stay cheap.
-Pull lookup tables through `context` instead of allocating new arrays inside the
-function body when possible.
-
-## Security
-
-`new Function` is real `eval`. The function strings ship in your `.as` files,
-which are compile-time artifacts you own — that's safe.
-
-::: info Content-Security-Policy
-The resolver compiles each function string — `@ui.form.fn.*`,
-`@ui.table.fn.*`, `@ui.form.validate` — in the browser with `new Function`. A
-page served with a Content-Security-Policy runs them only when its
-`script-src` allows `'unsafe-eval'`; otherwise the browser refuses to compile
-them. Under a policy without `'unsafe-eval'`, keep these annotations off the
-models that page renders.
-:::
-
-Two things to never do:
-
-::: warning
-
-- **Don't store user-authored expressions** in a database and feed them to
-  `ui-fns`. Anyone with write access to that store gets arbitrary code
-  execution in the browser.
-- **Don't disable `installDynamicResolver()` in production while keeping
-  `@ui.form.fn.*` in your `.as`** — the static resolver silently ignores
-  `*.fn.*` keys and your forms will appear broken with no error.
-:::
+- **A type that a server sends brings its functions along**, and your page runs them. This is so for tables, action forms and workflows. Connect them only to servers you trust.
+- **Never store functions that users write**, in a database or elsewhere, to put them into a type. Whoever writes there could run code in the browser of everybody else.
+- **A strict Content-Security-Policy blocks them.** `script-src` has to allow `'unsafe-eval'`. If your policy cannot, do without `@ui.form.fn.*`, `@ui.table.fn.*` and `@ui.form.validate` on that page.
+- **They do not protect anything.** A hidden or locked field can be changed by whoever knows how. What a user may write is for [your server](https://db.atscript.dev/http/field-access) to decide.
 
 ## Next steps
 
-- [Validation](/forms/validation) for `@ui.form.validate` and `@expect.*` rules
-- [Grid layout](/forms/grid-layout) for the `@ui.form.grid.*` annotations used above
-- [Actions](/forms/actions) for action buttons and dynamic submit text
+- [Validation](./validation): rules that compare fields
+- [Actions](./actions): the submit button and others
+- [Bundle Size](/guide/bundle-optimization): what the package adds
