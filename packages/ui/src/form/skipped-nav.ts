@@ -1,8 +1,9 @@
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { isNavRelation } from "@atscript/db/validator";
-import { UI_FORM_NS } from "../shared/annotation-keys";
+import { DB_REL_FK, DB_REL_TO, UI_FORM_NS } from "../shared/annotation-keys";
 import { deepClone } from "./clone";
-import { detectUnionVariant, getByPath, isPlainObject } from "./path-utils";
+import { soleValueMember } from "./db-column";
+import { detectUnionVariant, getByPath, isPlainObject, parentPrefix } from "./path-utils";
 import type { FormDef, FormFieldDef } from "./types";
 import { childFields, isArrayField, isObjectField, isTupleField, isUnionField } from "./types";
 
@@ -23,6 +24,45 @@ export function isSkippedNavField(prop: TAtscriptAnnotatedType): boolean {
     if (key.startsWith(UI_FORM_NS)) return false;
   }
   return true;
+}
+
+/**
+ * Whether `field` is one row of another table (`@db.rel.to`). An update of the
+ * record changes the fields of the row it has; it can neither add nor remove it.
+ *
+ * @internal Shared with `@atscript/ui-core`.
+ */
+export function isRelatedRow(field: FormFieldDef): boolean {
+  return isObjectField(field) && isNavRelation(field.prop);
+}
+
+/**
+ * The paths in `flatMap` of the foreign key (`@db.rel.FK`) of the `@db.rel.to` field at `path`, as
+ * the database pairs them: the fields with its alias, else the one that points to its type. None
+ * for a row that points to this one (`@db.rel.from`).
+ */
+export function foreignKeyPaths(
+  path: string,
+  prop: TAtscriptAnnotatedType,
+  flatMap: ReadonlyMap<string, TAtscriptAnnotatedType>,
+): string[] {
+  const relation = prop.metadata.get(DB_REL_TO) as string | true | undefined;
+  if (relation === undefined) return [];
+  const alias = relation === true ? undefined : relation;
+  const target = (soleValueMember(prop) ?? prop).id;
+  const siblings = parentPrefix(path);
+  const paths: string[] = [];
+  for (const [at, key] of flatMap) {
+    const fk = key.metadata.get(DB_REL_FK) as string | true | undefined;
+    if (fk === undefined || parentPrefix(at) !== siblings) continue;
+    if (alias !== undefined) {
+      if (fk === alias) paths.push(at);
+      continue;
+    }
+    const ref = key.ref ?? soleValueMember(key)?.ref;
+    if (target && ref?.type()?.id === target) return [at];
+  }
+  return paths;
 }
 
 /** Per def: the paths of its own skipped navigation fields. */

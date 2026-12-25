@@ -359,8 +359,13 @@ export interface AsTableHandle {
   readonly applyUrlQuery: (query: string, options?: ApplyUrlQueryOptions) => void;
   /** The query as the table sends it now. `columnPaths`: of these columns. */
   readonly buildQuery: (options?: { columnPaths?: string[]; includeActions?: boolean }) => Uniquery;
-  /** Asks for a page of rows, from 1, and leaves the table as it is. */
-  readonly fetchPage: (query: Uniquery, page: number, size: number) => Promise<AsRowsPage>;
+  /** Asks for a page of rows, from 1, and leaves the table as it is. `signal` cancels it. */
+  readonly fetchPage: (
+    query: Uniquery,
+    page: number,
+    size: number,
+    options?: { signal: AbortSignal },
+  ) => Promise<AsRowsPage>;
 
   readonly cellText: AsTableState["cellText"];
   readonly cellItems: AsTableState["cellItems"];

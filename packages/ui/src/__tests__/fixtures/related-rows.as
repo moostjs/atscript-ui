@@ -165,3 +165,41 @@ export interface RrSlot {
 
     holds?: string
 }
+
+/// Two rows of one table, told apart by the alias, and the row of a key of two fields.
+@db.table 'rr_invoices'
+export interface RrInvoice {
+    @meta.id
+    id: number
+
+    @db.rel.FK 'payer'
+    payerId: RrCustomer.id
+
+    @db.rel.FK 'receiver'
+    receiverId: RrCustomer.id | null
+
+    @db.rel.FK
+    orderId?: RrOrder.id
+
+    @db.rel.FK 'slot'
+    shelfId?: RrSlot.shelfId
+
+    @db.rel.FK 'slot'
+    slotPlace?: RrSlot.place
+
+    @db.rel.to 'receiver'
+    @ui.form.order 1
+    receiver?: RrCustomer
+
+    @db.rel.to 'payer'
+    @ui.form.order 2
+    payer?: RrCustomer
+
+    @db.rel.to
+    @ui.form.order 3
+    order?: RrOrder
+
+    @db.rel.to 'slot'
+    @ui.form.order 4
+    slot?: RrSlot
+}

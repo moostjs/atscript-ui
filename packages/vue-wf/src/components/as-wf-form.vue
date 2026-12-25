@@ -166,6 +166,7 @@ defineExpose({
         -->
         <AsWfFinish
           :payload="wf.finishedPayload.value"
+          :response="wf.response.value"
           :navigate="navigate"
           @dismiss="() => emit('dismiss')"
           @action="(a) => emit('action', a)"

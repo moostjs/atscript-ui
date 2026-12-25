@@ -45,3 +45,37 @@ export interface SsoLoginForm {
     @ui.form.grid.colSpan '12'
     ssoProvider?: string
 }
+
+// The options come from the server in an app, with a challenge of its own for each answer, and the
+// server checks what comes back. Here nobody does.
+@meta.label 'Add a passkey'
+@meta.description 'AsPasskey has the browser make a passkey. The form has nothing else to submit: @ui.form.submit.hidden leaves the submit button out.'
+@ui.form.submit.hidden
+export interface AddPasskeyForm {
+    @meta.label 'Name'
+    @ui.form.placeholder 'For example: my laptop'
+    @ui.form.grid.colSpan '12'
+    name?: string
+
+    @ui.form.component 'AsPasskey'
+    @ui.form.fn.attr 'request', '() => ({ kind: "add", options: { challenge: "ZGVtbw", rp: { name: "Demo" }, user: { id: "YW5u", name: "ann", displayName: "Ann" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "required" }, attestation: "none" } })'
+    @ui.form.action 'passkey', 'Create a passkey'
+    @ui.form.grid.colSpan '12'
+    passkey?: string
+}
+
+@meta.label 'Sign in with a passkey'
+@meta.description 'With the button, or in the autofill of the username.'
+export interface PasskeyLoginForm {
+    @meta.label 'Username'
+    @ui.form.autocomplete 'username webauthn'
+    @ui.form.grid.colSpan '12'
+    username: string
+
+    @ui.form.component 'AsPasskey'
+    @ui.form.fn.attr 'request', '() => ({ kind: "login", options: { challenge: "ZGVtbw", userVerification: "required" } })'
+    @ui.form.fn.attr 'autofill', '() => true'
+    @ui.form.action 'passkey', 'Sign in with a passkey'
+    @ui.form.grid.colSpan '12'
+    passkey?: string
+}

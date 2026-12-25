@@ -8,6 +8,7 @@ import {
   type Unit,
 } from "../reactivity";
 import { arraysEqual } from "@atscript/ui-table";
+import { createEdgeScroll, followPointerDrag } from "./pointer-drag";
 
 export interface OrderableListOptions<T> {
   items: () => readonly T[];
@@ -53,6 +54,13 @@ export interface OrderableList<T> extends Unit {
   dragIndex: Ref<number>;
   /** The place it would be dropped before. */
   dropIndex: Ref<number>;
+  /**
+   * The `pointerdown` of an item's grip: the mouse, a pen or a finger drags the item from there. The
+   * items are the elements with the role `option`, in the order of `shown`, inside of the one with
+   * the role `listbox`, which scrolls. The grip needs `touch-action: none`.
+   */
+  onGripDown: (index: number, event: PointerEvent) => void;
+  /** The drag and drop of the browser, for a list of your own. A finger cannot use it. */
   onDragStart: (index: number, event: DragEvent) => void;
   onDragOver: (index: number, event: DragEvent) => void;
   onDrop: () => void;
@@ -67,6 +75,7 @@ export function createOrderableList<T>(opts: OrderableListOptions<T>): Orderable
   const search = ref("");
   const dragIndex = ref(-1);
   const dropIndex = ref(-1);
+  let endDrag = () => {};
   const disabled = computed(() => new Set(opts.disabled()));
 
   const shown = computed(() => {
@@ -76,6 +85,8 @@ export function createOrderableList<T>(opts: OrderableListOptions<T>): Orderable
   });
 
   function build() {
+    // A drag knows its item by the place.
+    endDrag();
     const byValue = new Map(
       opts.items().map((data) => {
         const value = opts.valueOf(data);
@@ -134,9 +145,69 @@ export function createOrderableList<T>(opts: OrderableListOptions<T>): Orderable
     return at < 0 ? undefined : shown.value[at + step]?.index;
   }
 
+  /** The place to drop at with the pointer over the item at `index`: before or after it. */
+  function placeAt(index: number, y: number, { top, height }: DOMRect) {
+    return y - top < height / 2 ? index : (neighbour(index, 1) ?? index + 1);
+  }
+
+  function onDrop() {
+    const from = dragIndex.value;
+    const to = dropIndex.value;
+    // `-1`: from outside of the list, or to there.
+    if (from >= 0 && to >= 0) move(from, to > from ? to - 1 : to);
+    onDragEnd();
+  }
+
   function onDragEnd() {
     dragIndex.value = -1;
     dropIndex.value = -1;
+  }
+
+  function onGripDown(index: number, event: PointerEvent) {
+    const item = ordered.value[index];
+    if (!item || disabled.value.has(item.value) || event.button !== 0 || !event.isPrimary) return;
+    const box = (event.target as Element).closest<HTMLElement>("[role=listbox]");
+    if (!box) return;
+    const scroll = createEdgeScroll(box, event.clientY);
+    let x = 0;
+    let y = 0;
+
+    /** The place below the pointer; none outside of the list and on a locked item. */
+    function placeBelow() {
+      const area = box!.getBoundingClientRect();
+      if (x < area.left || x >= area.right || y < area.top || y >= area.bottom) return -1;
+      const rows = box!.querySelectorAll("[role=option]");
+      for (const [at, over] of shown.value.entries()) {
+        const rect = rows[at]?.getBoundingClientRect();
+        if (!rect || y < rect.top || y >= rect.bottom) continue;
+        return disabled.value.has(over.value) ? -1 : placeAt(over.index, y, rect);
+      }
+      return -1;
+    }
+    const place = () => {
+      dropIndex.value = placeBelow();
+    };
+
+    endDrag();
+    endDrag = followPointerDrag(event, {
+      onMove(toX, toY) {
+        if (dragIndex.value < 0) {
+          dragIndex.value = index;
+          // By itself at an edge, or by the wheel: other items come below the pointer.
+          box.addEventListener("scroll", place);
+        }
+        x = toX;
+        y = toY;
+        place();
+        scroll.moveTo(y);
+      },
+      onDrop,
+      onEnd() {
+        box.removeEventListener("scroll", place);
+        scroll.stop();
+        onDragEnd();
+      },
+    });
   }
 
   let seen: readonly T[] | undefined;
@@ -162,25 +233,19 @@ export function createOrderableList<T>(opts: OrderableListOptions<T>): Orderable
     },
     dragIndex,
     dropIndex,
+    onGripDown,
     onDragStart(index, event) {
       dragIndex.value = index;
       if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
     },
     onDragOver(index, event) {
-      const { y, height } = (event.target as HTMLElement).getBoundingClientRect();
-      const before = event.clientY - y < height / 2;
-      dropIndex.value = before ? index : (neighbour(index, 1) ?? index + 1);
+      const rect = (event.target as HTMLElement).getBoundingClientRect();
+      dropIndex.value = placeAt(index, event.clientY, rect);
     },
-    onDrop() {
-      const from = dragIndex.value;
-      const to = dropIndex.value;
-      // `-1`: something from outside the list was dropped.
-      if (from >= 0) move(from, to > from ? to - 1 : to);
-      onDragEnd();
-    },
+    onDrop,
     onDragEnd,
-    start: () =>
-      watch(
+    start() {
+      const stop = watch(
         [opts.items, () => [...(model.value ?? [])]] as const,
         ([items]) => {
           // The order the user made stays over a stop and start.
@@ -189,6 +254,11 @@ export function createOrderableList<T>(opts: OrderableListOptions<T>): Orderable
           seen = items;
         },
         { immediate: true },
-      ),
+      );
+      return () => {
+        stop();
+        endDrag();
+      };
+    },
   };
 }

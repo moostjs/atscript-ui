@@ -67,11 +67,64 @@ describe("createWindowViewport", () => {
     expect(state.viewportRowCount.value).toBe(10);
   });
 
+  it("measures once the rows, or the message in their place, are rendered", async () => {
+    const { wrapper, table, pool, state, viewport, onMetrics } = setup(undefined, 10);
+    viewport.start();
+    await nextTick();
+    frames.frame();
+    onMetrics.mockClear();
+    // More than fit either way: a box sized from its rows stays as it is.
+    state.totalCount.value = 200;
+    await nextTick();
+    frames.frame();
+    expect(onMetrics).not.toHaveBeenCalled();
+
+    const message = document.createElement("div");
+    sized(message, { offsetHeight: 90 });
+    state.totalCount.value = 0;
+    await nextTick();
+    pool.replaceChildren();
+    sized(pool, { offsetHeight: 0 });
+    sized(table, { offsetHeight: HEAD });
+    wrapper.append(message);
+    expect(onMetrics).not.toHaveBeenCalled();
+    frames.frame();
+    expect(onMetrics.mock.lastCall![0]).toMatchObject({ messagePx: 90, rowHeightPx: ROW });
+
+    // Another message, after a query that brought nothing either.
+    state.querying.value = true;
+    await nextTick();
+    sized(message, { offsetHeight: 120 });
+    state.querying.value = false;
+    await nextTick();
+    frames.frame();
+    expect(onMetrics.mock.lastCall![0]).toMatchObject({ messagePx: 120 });
+  });
+
+  // WHY: a table that got its first rows again had room for them as they are asked for, and they are
+  // higher: the last one did not fit.
+  it("without rows a row counts as high as they were rendered last", async () => {
+    const { table, pool, state, viewport, onMetrics } = setup(HEAD + 100, 2);
+    sized(pool, { offsetHeight: 100 });
+    sized(table, { offsetHeight: HEAD + 100 });
+    viewport.start();
+    expect(onMetrics.mock.lastCall![0]).toMatchObject({ rowHeightPx: 50 });
+    pool.replaceChildren();
+    sized(pool, { offsetHeight: 0 });
+    sized(table, { offsetHeight: HEAD });
+    state.totalCount.value = 0;
+    await nextTick();
+    frames.frame();
+    expect(onMetrics.mock.lastCall![0]).toMatchObject({ rowHeightPx: 50 });
+  });
+
   it("measures the rows that fit, and again after a resize or new columns", async () => {
     const { wrapper, viewport, onMetrics, columns } = setup();
     viewport.start();
     await nextTick();
-    expect(onMetrics.mock.calls).toEqual([[{ fits: 10, rowHeightPx: ROW, chromePx: HEAD }]]);
+    expect(onMetrics.mock.calls).toEqual([
+      [{ fits: 10, rowHeightPx: ROW, chromePx: HEAD, messagePx: 0 }],
+    ]);
     sized(wrapper, { clientHeight: HEAD + 5 * ROW });
     sizes.resize(wrapper);
     sizes.resize(wrapper);
@@ -81,6 +134,7 @@ describe("createWindowViewport", () => {
       fits: 5,
       rowHeightPx: ROW,
       chromePx: HEAD + 5 * ROW,
+      messagePx: 0,
     });
     columns.value = [];
     await nextTick();
@@ -94,7 +148,12 @@ describe("createWindowViewport", () => {
     sized(table, { offsetHeight: HEAD + 4 * 50 });
     viewport.start();
     await nextTick();
-    expect(onMetrics).toHaveBeenLastCalledWith({ fits: 6, rowHeightPx: 50, chromePx: HEAD });
+    expect(onMetrics).toHaveBeenLastCalledWith({
+      fits: 6,
+      rowHeightPx: 50,
+      chromePx: HEAD,
+      messagePx: 0,
+    });
     expect(viewport.peekRow.value).toBe(true);
   });
 

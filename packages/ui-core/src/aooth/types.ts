@@ -39,3 +39,13 @@ export interface AsSsoProvider {
   /** Shows a small button below the "or" line, not one of full width above it. */
   secondary?: boolean;
 }
+
+/**
+ * What the server asks a passkey for, the `request` of `AsPasskey`: to sign in with one
+ * (`"login"`), or to add one to the account (`"add"`). `options` are those of the WebAuthn API as
+ * JSON (binary values in base64url), and go to the browser as they are.
+ * The aooth server sends it: `@ui.form.fn.attr 'request', '(v, data, context) => context.public?.passkey'`.
+ */
+export type AsPasskeyRequest =
+  | { kind: "login"; options: PublicKeyCredentialRequestOptionsJSON }
+  | { kind: "add"; options: PublicKeyCredentialCreationOptionsJSON };

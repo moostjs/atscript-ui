@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Uniquery } from "@uniqu/core";
 import { createTableExport, downloadExport } from "./table-export";
-import { mockColumn, startTableState } from "../__tests__/table-helpers";
+import { mockColumn, startTableState, stubClient } from "../__tests__/table-helpers";
 
 interface Recorded {
   query: Uniquery;
@@ -126,6 +126,38 @@ describe("createTableExport", () => {
     expect(seen).toHaveLength(1);
     expect(exporting.value).toBe(false);
   });
+
+  it.each([
+    ["pages", undefined],
+    ["query", { query: [], one: [] }],
+  ] as const)(
+    "an abort cancels the request of the client (%s), and nothing is read for a late answer",
+    async (method, crud) => {
+      const signals: (AbortSignal | undefined)[] = [];
+      let answer!: (value: unknown) => void;
+      const { state } = startTableState({
+        columns: [mockColumn("id")],
+        client: stubClient({
+          [method]: (...args: { signal?: AbortSignal }[]) => {
+            signals.push(args.at(-1)?.signal);
+            return new Promise((resolve) => (answer = resolve));
+          },
+        }),
+      });
+      if (crud) state.tableDef.value = { ...state.tableDef.value!, crud } as never;
+      const { exportRows, exporting } = createTableExport(state);
+      const controller = new AbortController();
+      const run = exportRows({ signal: controller.signal });
+      expect(signals).toEqual([controller.signal]);
+
+      controller.abort();
+      await expect(run).rejects.toMatchObject({ name: "AbortError" });
+      expect(exporting.value).toBe(false);
+      answer(method === "query" ? [{ id: 1 }] : { data: [{ id: 1 }], count: 1 });
+      await Promise.resolve();
+      expect(signals).toHaveLength(1);
+    },
+  );
 
   it("writes RFC 4180 CSV with a normalised filename", async () => {
     const { state } = setup({ total: 2 });

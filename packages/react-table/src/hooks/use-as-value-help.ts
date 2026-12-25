@@ -48,7 +48,7 @@ interface Dictionary {
 
 /** The table of a dictionary. It asks for its rows when it is started first. */
 function createDictionaryTable({ info, live, env, host, selectedRows }: Dictionary) {
-  const { limit = 100, clientFactory } = live;
+  const { limit, clientFactory } = live;
   const scope = () => ({
     filter: live.filter ?? info.filter,
     pinned: live.pinned ?? info.pinned,

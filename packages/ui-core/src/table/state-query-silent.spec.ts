@@ -56,7 +56,7 @@ describe("state.query({ silent: true })", () => {
     expect(state.totalCount.value).toBe(10);
   });
 
-  it("leaves rows / cache / totalCount / errors untouched on failure", async () => {
+  it("leaves rows / cache / totalCount / queryError untouched on failure, and reports it", async () => {
     const failPages = vi.fn().mockRejectedValue(new Error("fail"));
     const { state } = setup({ pages: failPages });
     state.results.value = [{ id: 99 }];
@@ -70,8 +70,29 @@ describe("state.query({ silent: true })", () => {
     expect(state.windowCache.value.size).toBe(1);
     expect(state.totalCount.value).toBe(7);
     expect(state.queryError.value).toBeNull();
-    expect(state.lastError.value).toBeNull();
+    expect(state.lastError.value).toEqual({ error: new Error("fail"), kind: "refresh" });
     expect(state.querying.value).toBe(false);
+  });
+
+  it("reports the first of several failures, and again after rows came or a loud query", async () => {
+    const pages = vi.fn().mockRejectedValue(new Error("away"));
+    const { state } = setup({ pages });
+    const lastKind = () => state.lastError.value?.kind;
+    const reports = async (silent: boolean) => {
+      state.lastError.value = null;
+      await state.queryImmediate({ silent });
+      return lastKind();
+    };
+    const works = () => pages.mockResolvedValueOnce({ data: [{ id: 1 }], count: 1 });
+
+    expect(await reports(true)).toBe("refresh");
+    expect(await reports(true)).toBeUndefined();
+    works();
+    expect(await reports(true)).toBeUndefined();
+    expect(await reports(true)).toBe("refresh");
+    expect(await reports(true)).toBeUndefined();
+    expect(await reports(false)).toBe("query");
+    expect(await reports(true)).toBe("refresh");
   });
 
   it("loud wins when coalesced with a loud query in the same tick", async () => {

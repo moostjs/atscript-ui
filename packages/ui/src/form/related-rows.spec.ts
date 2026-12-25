@@ -1,9 +1,11 @@
 import { syncSchema } from "@atscript/db/sync";
+import { serializeMetaType } from "@atscript/db/meta";
 import { createAdapter } from "@atscript/db-sqlite";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   RrCustomer,
+  RrInvoice,
   RrLine,
   RrOrder,
   RrOrderTag,
@@ -14,6 +16,8 @@ import {
 } from "../__tests__/fixtures/related-rows.as";
 import { applyFormChanges } from "./apply";
 import { createFormDef } from "./create-form-def";
+import { deserializeServedType } from "../i18n/model-texts";
+import type { FormObjectFieldDef } from "./types";
 import { buildFormDiff } from "./diff";
 import { buildFormRebase, type FormRebaseOptions } from "./rebase";
 
@@ -25,6 +29,23 @@ const shelf = createFormDef(RrShelf as TAtscriptAnnotatedType, { mode: "edit" })
 
 const patch = (before: Row, after: Row, def = order) =>
   buildFormDiff(def, wrap(before), wrap(after), { cas: false }).patch;
+
+describe("the foreign key of a related row", () => {
+  it.each([
+    ["compiled", RrInvoice as TAtscriptAnnotatedType],
+    ["served", deserializeServedType(serializeMetaType(RrInvoice))],
+  ])("%s: by its alias, else by the table it points to", (_, type) => {
+    const keys = createFormDef(type).fields.flatMap(
+      ({ path, keyPaths }: Partial<FormObjectFieldDef>) => (keyPaths ? [[path, keyPaths]] : []),
+    );
+    expect(keys).toEqual([
+      ["receiver", ["receiverId"]],
+      ["payer", ["payerId"]],
+      ["order", ["orderId"]],
+      ["slot", ["shelfId", "slotPlace"]],
+    ]);
+  });
+});
 
 const jar = { id: 1, orderId: 5, product: "Jar", qty: 1, rev: 0 };
 const lid = { id: 2, orderId: 5, product: "Lid", rev: 0 };

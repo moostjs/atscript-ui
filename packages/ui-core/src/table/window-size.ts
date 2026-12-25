@@ -8,7 +8,9 @@ import { createWatcher } from "../units";
 export interface WindowRowLimits {
   /** Exactly this many; wins over the other two. */
   rows?: number;
+  /** At least this many, also when there are fewer rows. */
   minRows?: number;
+  /** At most this many: with fewer rows the table is as tall as they are. */
   maxRows?: number;
 }
 
@@ -29,6 +31,11 @@ export function createWindowSize(
   opts: WindowSizeOptions,
 ): Unit & { onMetrics: (metrics: WindowMetrics) => void } {
   let last: WindowMetrics | undefined;
+  /**
+   * The rows of the last answer: they stay while others are loaded, and so does the height. While
+   * the first is awaited: `undefined`, the room of `maxRows`.
+   */
+  let total: number | undefined;
 
   function limits(): { min?: number; max?: number } {
     const { rows, minRows, maxRows } = opts.limits();
@@ -38,15 +45,20 @@ export function createWindowSize(
   function applySize() {
     const container = opts.container.value;
     if (!container || !last) return;
-    const { rowHeightPx, chromePx } = last;
+    const { rowHeightPx, chromePx, messagePx } = last;
     const { min, max } = limits();
-    const px = (rows: number) => `${rows * rowHeightPx + chromePx + opts.extraHeight.value}px`;
+    const px = (body: number) => `${body + chromePx + opts.extraHeight.value}px`;
     const { style } = container;
-    style.minHeight = min === undefined ? "" : px(min);
-    // The height for all of `max`, so that a box without one of its own gets it: there the table is
-    // as tall as its rows, which it renders by its height. A lower box makes it lower.
-    style.height = style.flexBasis = max === undefined ? "" : px(max);
-    style.maxHeight = max === undefined ? "" : `min(${px(max)}, 100%)`;
+    style.minHeight = min === undefined ? "" : px(min * rowHeightPx);
+    // A height, as the table renders its rows by it, and a box without one of its own has none to
+    // give. A lower box makes it lower.
+    let height = "";
+    if (max !== undefined) {
+      const body = total === 0 ? messagePx : (total ?? max) * rowHeightPx;
+      height = px(Math.min(Math.max(body, (min ?? 0) * rowHeightPx), max * rowHeightPx));
+    }
+    style.height = style.flexBasis = height;
+    style.maxHeight = height && `min(${height}, 100%)`;
   }
 
   const heightWatcher = createWatcher(opts.extraHeight, applySize);
@@ -60,6 +72,7 @@ export function createWindowSize(
       const top = clampTopIndex(state.topIndex.value, state.totalCount.value, rows);
       if (top !== state.topIndex.value) state.topIndex.value = top;
       last = metrics;
+      if (!state.loading.value) total = state.totalCount.value;
       applySize();
     },
     start: () => heightWatcher.start(),

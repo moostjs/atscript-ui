@@ -10,6 +10,7 @@ import { buildFieldEntry, type TFnScope } from "@atscript/ui-fns";
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from "../reactivity";
 import type { FieldScope, FormHandle } from "./context";
 import { createFieldAccess } from "./field-access";
+import { isUnloadedRow } from "./optional-field";
 
 /**
  * Shared inert scope for static-only resolution — no reactive reads.
@@ -94,8 +95,9 @@ export function createChildFields(form: FormHandle, scope: FieldScope): UseAsFie
 /**
  * The currently visible ones of `fields`: static `@ui.form.hidden` presence
  * hides unconditionally; `@ui.form.fn.hidden` is resolved against the
- * field's live fn scope. Subscribes to form data only when some field
- * actually carries a `fn.hidden` key (via `resolveProp`'s presence gate).
+ * field's live fn scope; a related row that the form of a stored record was
+ * not given does not show either. Subscribes to form data only when some field
+ * is such a row or carries a `fn.hidden` key (`resolveProp`'s presence gate).
  */
 export function createVisibleFields(
   form: FormHandle,
@@ -103,14 +105,18 @@ export function createVisibleFields(
   fields: MaybeRefOrGetter<FormFieldDef[] | undefined>,
 ): ComputedRef<FormFieldDef[]> {
   const { resolveProp } = createChildFields(form, scope);
+  const { buildPath, getByPath } = createFieldAccess(form, scope);
+  const isUnloaded = (field: FormFieldDef) =>
+    form.optional.edit.value && isUnloadedRow(field, (path) => getByPath(buildPath(path)));
   return computed(() => {
     const list = toValue(fields);
     const visible: FormFieldDef[] = [];
     if (!list) return visible;
     for (const f of list) {
-      if (!resolveProp<boolean>(f, UI_FORM_FN_HIDDEN, UI_FORM_HIDDEN, { staticAsBoolean: true })) {
-        visible.push(f);
+      if (resolveProp<boolean>(f, UI_FORM_FN_HIDDEN, UI_FORM_HIDDEN, { staticAsBoolean: true })) {
+        continue;
       }
+      if (!isUnloaded(f)) visible.push(f);
     }
     return visible;
   });

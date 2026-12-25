@@ -51,7 +51,6 @@ function dictionaryState(binding: ValueHelpInfo): ReactiveTableState {
       pinned: props.pinned ?? binding.pinned,
     }),
     clientFactory: props.clientFactory,
-    limit: 100,
     provideContext: true,
     selectionPersistence: "persist",
     selectedRows: props.selection,

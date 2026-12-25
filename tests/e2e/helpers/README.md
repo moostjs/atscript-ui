@@ -73,6 +73,12 @@ Phone-portrait + desktop sizes. Section 18 mobile-fullscreen branch needs the mo
 
 ---
 
+## finger.ts — `newFinger(page)`
+
+A finger that moves (`down`, `moveTo`, `second`, `up`, `cancel`), sent through CDP: the browser scrolls and cancels as it does on a phone. Playwright itself only taps. For a context with `hasTouch`, in Chromium.
+
+---
+
 ## clipboard.ts — `installClipboardSink(page)`, `getClipboardWrites(page)`, `getLastClipboardWrite(page)`
 
 Patch `navigator.clipboard.writeText` so tests can assert what was copied without an OS prompt. Used by Scenario 8.3 (row action `copy`).

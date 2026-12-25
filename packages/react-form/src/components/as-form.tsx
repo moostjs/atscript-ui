@@ -42,7 +42,11 @@ interface AsFormViewProps<TFormData, TFormContext> extends Pick<
 > {
   /** The components of the fields, by field type: `createDefaultTypes()`, or some of your own. */
   types: NonNullable<AsFormRootProps["types"]>;
-  /** Leaves out the submit button, where one outside the form submits it (`<button form="id">`). */
+  /**
+   * Leaves out the submit button, where one outside the form submits it (`<button form="id">`).
+   * A form that has nothing to submit, whatever app shows it, says so in its model
+   * (`@ui.form.submit.hidden`, `@ui.form.fn.submit.hidden`); Enter in an input does not submit it then.
+   */
   hideSubmit?: boolean | undefined;
   /** At the top of the form. */
   renderHeader?: Render<TFormData, TFormContext> | undefined;
@@ -179,6 +183,7 @@ const formErrorOf = (state: AsFormState) => state.formError;
 const hiddenErrorsOf = (state: AsFormState) => state.hiddenErrors;
 const submitTextOf = (state: AsFormState) => state.submitText;
 const submitDisabledOf = (state: AsFormState) => state.submitDisabled;
+const submitHiddenOf = (state: AsFormState) => state.submitHidden;
 
 function FormElement<TFormData, TFormContext>({
   form,
@@ -318,6 +323,8 @@ interface SubmitState {
 function Submit({ render }: { render?: Render<unknown, unknown, SubmitState> }) {
   const text = useAsFormState(submitTextOf);
   const disabled = useAsFormState(submitDisabledOf);
+  const hidden = useAsFormState(submitHiddenOf);
+  if (hidden) return null;
   if (render) return <Rendered render={render} more={{ text }} />;
   return (
     <button type="submit" className="as-submit-btn" disabled={disabled}>

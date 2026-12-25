@@ -37,6 +37,7 @@ export const defaultAsIconAliases: Record<string, string> = {
   "check-circle": "ph:check-circle",
   "check-square": "ph:check-square",
   copy: "ph:copy",
+  passkey: "ph:fingerprint",
   sorters: "tabler:sort-ascending",
   refresh: "ph:arrows-clockwise",
   columns: "tabler:columns-3",

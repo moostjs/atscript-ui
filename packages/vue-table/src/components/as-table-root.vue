@@ -171,8 +171,15 @@ const props = withDefaults(
       query: Uniquery,
       page: number,
       size: number,
+      /** There when the request can be cancelled, as that of an export with a `signal`. */
+      options?: { signal: AbortSignal },
     ) => Promise<PageResult<Record<string, unknown>>>;
     blockQuery?: boolean;
+    /**
+     * The value a selected row is held as, e.g. its key. Default: the row itself, which is known by
+     * its key (`@meta.id`): it stays selected after a refresh. Rows of a type without a key are
+     * known as objects only.
+     */
     rowValueFn?: (row: Record<string, unknown>) => unknown;
     /**
      * Selection write policy applied on every results-replacement.
@@ -281,8 +288,10 @@ const emit = defineEmits<{
    */
   (e: "selection-reset", event: SelectionResetEvent): void;
   /**
-   * A request for rows failed: each failure once, also of a block a window table loads. With the
-   * kind `"dialog"`: the code of a dialog could not be loaded, so the dialog did not open; the next
+   * A request for rows failed: each failure once, also of a block a window table loads. The kind
+   * `"refresh"` is a silent refresh: the rows shown stay, and only the first of several that fail in
+   * a row is told. With
+   * the kind `"dialog"`: the code of a dialog could not be loaded, so the dialog did not open; the next
    * try asks for it again. Unbound → such a failure goes to the app's `errorHandler`, else the
    * console.
    */

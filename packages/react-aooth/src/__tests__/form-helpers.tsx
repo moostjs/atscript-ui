@@ -32,7 +32,12 @@ export async function renderForm(
         def={def}
         formData={formData as { value: unknown }}
         types={types}
-        components={{ consents: component, providers: component, text: component }}
+        components={{
+          consents: component,
+          providers: component,
+          text: component,
+          passkey: component,
+        }}
         {...props}
       />
     </AsLocaleProvider>

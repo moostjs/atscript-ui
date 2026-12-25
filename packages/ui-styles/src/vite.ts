@@ -18,7 +18,7 @@ const AS_TAG = /^As[A-Z]/;
  * - tables: `<AsTableRoot>`, `<AsTable>`, `<AsWindowTable>`, `<AsFilters>`, `<AsTableActions>`,
  *   `<AsPresetPicker>`
  * - workflows: `<AsWfForm>`
- * - accounts: `<AsConsentArray>`, `<AsCopy>`, `<AsPasswordRules>`, `<AsQrCode>`,
+ * - accounts: `<AsConsentArray>`, `<AsCopy>`, `<AsPasskey>`, `<AsPasswordRules>`, `<AsQrCode>`,
  *   `<AsSsoProviders>`
  *
  * The defaults that can be swapped (`AsInput`, `AsFilterDialog`, …) and the composables are

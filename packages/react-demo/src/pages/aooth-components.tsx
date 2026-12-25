@@ -7,9 +7,11 @@ import {
   type AsFieldComponents,
   type UseAsFormOptions,
 } from "@atscript/react-form";
-import { AsConsentArray, AsPasswordRules, AsSsoProviders } from "@atscript/react-aooth";
+import { AsConsentArray, AsPasskey, AsPasswordRules, AsSsoProviders } from "@atscript/react-aooth";
 import {
+  AddPasskeyForm,
   ConsentReviewForm,
+  PasskeyLoginForm,
   SetPasswordForm,
   SsoLoginForm,
 } from "@atscript/vue-demo/src/client/pages/forms-demo/schemas/aooth-components.as";
@@ -17,7 +19,12 @@ import type { PageProps } from "../app";
 import { DemoPage, FormPreview } from "../components/demo-page";
 import { types } from "../components/showcase";
 
-const components: AsFieldComponents = { AsConsentArray, AsPasswordRules, AsSsoProviders };
+const components: AsFieldComponents = {
+  AsConsentArray,
+  AsPasskey,
+  AsPasswordRules,
+  AsSsoProviders,
+};
 
 export default function Page({ search }: PageProps) {
   return (
@@ -43,6 +50,7 @@ export default function Page({ search }: PageProps) {
         }
       />
       <Providers />
+      <Passkeys />
     </DemoPage>
   );
 }
@@ -116,6 +124,45 @@ function Providers() {
         )}
       </div>
     </Section>
+  );
+}
+
+function Passkeys() {
+  const [actions, setActions] = useState<unknown[]>([]);
+  const onAction = (name: string, data: unknown) => {
+    const { passkey } = data as { passkey: string };
+    const answer = JSON.parse(passkey).response.clientDataJSON ? "answer" : "none";
+    setActions((all) => [...all, [name, answer]]);
+  };
+  const forms = [useAsFormDef(AddPasskeyForm), useAsFormDef(PasskeyLoginForm)];
+  return (
+    <section className="flex flex-col gap-$m">
+      <div className="flex flex-col gap-$xxs">
+        <h2 className="text-h5 m-0">Section D — Passkeys</h2>
+        <p className="text-callout text-current-muted m-0">
+          <code>AsPasskey</code> asks the browser with the options of the server, writes the answer
+          into the field and runs the field's action. The first form adds a passkey, the second one
+          signs in, also from the autofill of the username.
+        </p>
+      </div>
+      {forms.map((form, i) => (
+        <AsForm
+          key={i}
+          {...form}
+          types={types}
+          components={components}
+          data-testid={`aooth-components-section-d-form-${i}`}
+          onAction={onAction}
+          onSubmit={() => setActions((all) => [...all, "submit"])}
+        />
+      ))}
+      <output
+        className="layer-0 border-1 rounded-r2 p-$m text-callout"
+        data-testid="aooth-components-section-d-actions"
+      >
+        {JSON.stringify(actions)}
+      </output>
+    </section>
   );
 }
 

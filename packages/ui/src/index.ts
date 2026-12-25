@@ -18,6 +18,7 @@ export {
   UI_FORM_GRID_COL_SPAN,
   UI_FORM_GRID_ROW_SPAN,
   UI_FORM_SUBMIT_TEXT,
+  UI_FORM_SUBMIT_HIDDEN,
   UI_FORM_LABEL_SINGULAR,
   UI_FORM_ACTION,
   UI_FORM_PREFIX,
@@ -91,6 +92,7 @@ export {
   UI_FORM_FN_TITLE,
   UI_FORM_FN_SUBMIT_TEXT,
   UI_FORM_FN_SUBMIT_DISABLED,
+  UI_FORM_FN_SUBMIT_HIDDEN,
   // Table dynamic
   UI_TABLE_FN_PREFIX,
   UI_TABLE_FN_ATTR,
@@ -203,6 +205,8 @@ export type {
 // ── Form diff engine (framework-agnostic) ───────────────────
 export { buildFormDiff, deepEqual } from "./form/diff";
 export { omitSkippedNavFields } from "./form/skipped-nav";
+/** @internal Shared with `@atscript/ui-core`. */
+export { isRelatedRow } from "./form/skipped-nav";
 export { omitDerivedFields, formPayload } from "./form/omit-derived";
 export type { FormDiffResult, FormDiffOptions, FormFieldChange } from "./form/diff";
 

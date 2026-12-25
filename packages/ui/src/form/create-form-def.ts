@@ -41,7 +41,7 @@ import {
 } from "../shared/annotation-keys";
 import { isPureLiteralUnion } from "../value-help/extract-literals";
 import { extractValueHelp, isValueHelpPicker } from "../value-help/extract-ref";
-import { isSkippedNavField } from "./skipped-nav";
+import { foreignKeyPaths, isRelatedRow, isSkippedNavField } from "./skipped-nav";
 import { parentPrefix } from "./path-utils";
 import { scalarFieldType } from "./field-type";
 import { isDbDefaulted, soleValueMember, unwritable } from "./db-column";
@@ -319,6 +319,9 @@ function collectFields(
 
     const field = createFieldDef(path, originalProp, write);
     if (isValueHelpPicker(originalProp)) field.picker = true;
+    if (isRelatedRow(field)) {
+      (field as FormObjectFieldDef).keyPaths = foreignKeyPaths(path, originalProp, flatMap);
+    }
     for (const around of inline) {
       if (!path.startsWith(`${around.path}.`)) continue;
       if (getFieldMeta(around.prop, META_READONLY) !== undefined) field.inReadonly = true;

@@ -7,6 +7,12 @@ import { useAsTexts } from "@atscript/vue-form/locale";
 const props = defineProps<{
   payload: WfFinished | null;
   /**
+   * The answer itself (`response` of `useWfForm`). A run that waits elsewhere
+   * has no payload: the screen then shows the answer's `message`, else that a
+   * message was sent (`UI_WF_SENT`) or that it continues later (`UI_WF_WAITING`).
+   */
+  response?: unknown;
+  /**
    * Your router, for a redirect to a path (`/home`), which it gets as the
    * server sent it. The browser loads a full address, also one of the app's own
    * host, and a path this fails for. Mirrors the `navigate` option on
@@ -24,6 +30,8 @@ const emit = defineEmits<{
 const { t } = useAsTexts();
 const finish = createWfFinish({
   payload: () => props.payload,
+  response: () => props.response,
+  t,
   navigate: () => props.navigate,
   onAction: (action) => emit("action", action),
   onDismiss: () => emit("dismiss"),

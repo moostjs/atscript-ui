@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import AsWfForm from "../components/as-wf-form.vue";
 import { createDefaultTypes } from "@atscript/vue-form";
+import { AS_UI_MESSAGES } from "@atscript/ui/messages";
 import {
   mockFetch,
   mockInputRequired,
@@ -63,7 +64,7 @@ describe("AsWfForm", () => {
     expect(emitted![0]![0]).toMatchObject({ finished: true, userId: 42 });
   });
 
-  it("a run that waits elsewhere shows the same with and without a response of the outlet", async () => {
+  it("a run that waits elsewhere ends the form; the screen says how it goes on, or the outlet's own text", async () => {
     const { LoginForm } = await import("./fixtures/login-form.as");
     const shown = async (answer: Record<string, unknown>) => {
       mockFetch([mockInputRequired(LoginForm), answer]);
@@ -73,11 +74,18 @@ describe("AsWfForm", () => {
       await flushPromises();
       expect(wrapper.emitted("finished")).toEqual([[answer]]);
       expect(wrapper.emitted("error")).toBeUndefined();
-      return wrapper.html();
+      expect(wrapper.find("form").exists()).toBe(false);
+      return wrapper.find(".as-wf-finish").text();
     };
-    const sent = await shown({ sent: true });
-    expect(sent).not.toContain("<form");
-    expect(await shown({ waiting: true })).toBe(sent);
+    expect(await shown({ sent: true })).toBe(AS_UI_MESSAGES.UI_WF_SENT);
+    expect(await shown({ sent: true, message: "Look into your inbox" })).toBe(
+      "Look into your inbox",
+    );
+    expect(await shown({ waiting: true })).toBe(AS_UI_MESSAGES.UI_WF_WAITING);
+    expect(await shown({ outlet: "awaiting-payment" })).toBe(AS_UI_MESSAGES.UI_WF_WAITING);
+    expect(await shown({ outlet: "awaiting-payment", message: "Pay the invoice" })).toBe(
+      "Pay the invoice",
+    );
   });
 
   it("emits error on server error", async () => {

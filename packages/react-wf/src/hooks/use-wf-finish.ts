@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from "react";
+import type { UiT } from "@atscript/ui";
+import { useAsLocale } from "@atscript/react-form";
 import { useSame } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
 import { computed } from "@atscript/ui-core/reactivity";
@@ -15,6 +17,12 @@ import {
 export interface UseWfFinishOptions {
   /** `finishedPayload` of `useWfFormState`. */
   payload: WfFinished | null;
+  /**
+   * `response` of `useWfFormState`. A run that waits elsewhere has no payload: `message` is then
+   * the one of the answer, else that a message was sent (`UI_WF_SENT`) or that it continues later
+   * (`UI_WF_WAITING`).
+   */
+  response?: unknown;
   /**
    * Your router, for a redirect to a path: `navigate={(url) => navigate(url)}` gets `/home`, as the
    * server sent it. The browser loads a full address, also one of the app's own host, and a path
@@ -56,9 +64,12 @@ export interface UseWfFinishReturn {
  * the buttons. Each payload runs its action once.
  */
 export function useWfFinish({ payload, ...others }: UseWfFinishOptions): UseWfFinishReturn {
-  const create = (live: UseWfFinishOptions) => {
+  const { t } = useAsLocale();
+  const create = (live: UseWfFinishOptions & { t: UiT }) => {
     const finish = createWfFinish({
       payload: () => live.payload,
+      response: () => live.response,
+      t: (id, params) => live.t(id, params),
       navigate: () => live.navigate,
       onAction: (action) => live.onAction?.(action),
       onDismiss: () => live.onDismiss?.(),
@@ -79,7 +90,7 @@ export function useWfFinish({ payload, ...others }: UseWfFinishOptions): UseWfFi
     }));
     return { ...finish, shown };
   };
-  const finish = useUnit(create, { ...others, payload: useSame(payload) });
+  const finish = useUnit(create, { ...others, t, payload: useSame(payload) });
   const shown = useTracked(finish.shown);
   const actionsRef = useRef<HTMLDivElement>(null);
   // With the buttons of each payload: it may come later than the screen.

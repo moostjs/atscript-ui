@@ -477,7 +477,11 @@ export interface PresetConfig {
   draftScope?: MaybeRefOrGetter<string | undefined>;
 }
 
-export type QueryErrorKind = "initial" | "query" | "queryNext" | "loadRange";
+/**
+ * Which request for rows failed: the first one, a query, one for more rows (`"queryNext"`, or
+ * `"loadRange"` in a window table), or a silent refresh (`"refresh"`), which leaves the rows shown.
+ */
+export type QueryErrorKind = "initial" | "query" | "queryNext" | "loadRange" | "refresh";
 
 /** What failed: a request for rows, or `"dialog"`, the loading of a dialog's code. */
 export type AsTableErrorKind = QueryErrorKind | "dialog";
@@ -731,7 +735,8 @@ export interface ReactiveTableState extends TableStateMethods {
   /**
    * The last failed request, with its `kind`, for a message to the user: a new
    * object for each failure, also when the error is the same one. A later success
-   * does NOT clear it.
+   * does NOT clear it. Of silent refreshes that fail one after the other only the first is here,
+   * until rows load again or a query that is not silent runs.
    */
   lastError: Ref<{ error: Error; kind: QueryErrorKind } | null>;
   mustRefresh: Ref<boolean>;
@@ -748,10 +753,13 @@ export interface ReactiveTableState extends TableStateMethods {
   ignoreSortersWhenSearched: Ref<boolean>;
   configDialogOpen: Ref<boolean>;
   configTab: Ref<ConfigTab>;
-  /** Selected row values (PKs extracted via `rowValueFn`). */
+  /**
+   * The selected rows, each as `rowValueFn` gives it: the row itself without one. A refresh of the
+   * rows puts the new ones in, unless the selection persists.
+   */
   selectedRows: ShallowRef<unknown[]>;
   selectedCount: ComputedRef<number>;
-  /** Extract unique value from a row for selection tracking. */
+  /** The value a selected row is held as: the row itself, or what the app's function gives. */
   rowValueFn: (row: Record<string, unknown>) => unknown;
   /**
    * Every loaded row (`windowCache`) keyed by its `rowValueFn` value.
@@ -760,9 +768,10 @@ export interface ReactiveTableState extends TableStateMethods {
    */
   rowByValue: ComputedRef<ReadonlyMap<unknown, Record<string, unknown>>>;
   /**
-   * The row behind a selection value: an object value IS the row; a scalar
-   * (a `rowValueFn` returning the PK) is looked up in {@link rowByValue} —
-   * `undefined` when that row is not loaded.
+   * The row behind a selection value: for an object, the loaded row with the
+   * same key, else the object itself; a scalar (a `rowValueFn` returning the
+   * PK) is looked up in {@link rowByValue} — `undefined` when that row is not
+   * loaded.
    */
   rowOf: (value: unknown) => Record<string, unknown> | undefined;
   /**
@@ -1168,11 +1177,13 @@ export interface ReactiveTableState extends TableStateMethods {
   /**
    * Run one page through the table's configured query function (or its
    * client). The single fetch path — a custom `queryFn` is honoured here too.
+   * `signal` cancels the request.
    */
   fetchPage: (
     query: Uniquery,
     page: number,
     size: number,
+    options?: { signal: AbortSignal },
   ) => Promise<PageResult<Record<string, unknown>> & { more?: boolean }>;
   /**
    * Paths of the client-owned (`local`) columns — the ones no server field

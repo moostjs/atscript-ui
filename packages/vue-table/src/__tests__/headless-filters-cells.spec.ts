@@ -160,6 +160,18 @@ describe("headless value pickers: state.valuePickers", () => {
     expect(declined.state.valuePickers.mode(country)).toBeUndefined();
   });
 
+  it("useValueHelpTable asks for 100 rows at a time without a `limit`", async () => {
+    const dictionary = createMockClient({ meta: createMockMeta(["code", "name"]) });
+    setDefaultClientFactory(() => dictionary.client);
+    const { out } = customFilter([country], () =>
+      useValueHelpTable(countryInfo, { provideContext: false }),
+    );
+    await out.open();
+    out.state.query();
+    await flushPromises();
+    expect((dictionary.pagesFn.mock.calls[0] as unknown[])[2]).toBe(100);
+  });
+
   // WHY: a slow older search landed last and overwrote the newer one's rows, and the first
   // search to settle turned `querying` off while the newer one was still out.
   it("useValueHelpTable's search: the latest wins, querying until it settles", async () => {

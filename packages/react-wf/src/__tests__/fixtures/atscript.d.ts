@@ -59,6 +59,7 @@ declare global {
     "ui.form.grid.colSpan": { desktop: string, narrow?: string }
     "ui.form.grid.rowSpan": { desktop: string, narrow?: string }
     "ui.form.submit.text": string
+    "ui.form.submit.hidden": boolean
     "ui.form.label.singular": string
     "ui.form.pushDown": boolean
     "ui.form.action": { id: string, label?: string }

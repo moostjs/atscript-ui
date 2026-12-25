@@ -25,7 +25,10 @@ import type {
 type Row = Record<string, unknown>;
 
 export interface SelectionApiOptions {
-  /** Extract a unique value from a row for selection tracking. */
+  /**
+   * The value a selected row is held as. Default: the row itself, which is known by its key
+   * (`@meta.id`) when the type has one, else as an object.
+   */
   rowValueFn?: (row: Row) => unknown;
   /**
    * External ref to back `selectedRows`. When provided the framework reads
@@ -39,10 +42,9 @@ export interface SelectionApiOptions {
    */
   querySelection?: Ref<QuerySelection | null>;
   /**
-   * Stable identity of a selection value for a query selection's
-   * exclusions. A row object (the default `rowValueFn`) is a new object on
-   * every refetch, so exclusions compare by this key, not by reference.
-   * Default: the value itself.
+   * Stable identity of a selection value. A row object (the default
+   * `rowValueFn`) is a new object on every refetch, so selected and excluded
+   * rows compare by this key, not by reference. Default: the value itself.
    */
   identityOf?: (value: unknown) => unknown;
   /** Asks `rowValueFn` and `rowSelectable`. */
@@ -85,11 +87,15 @@ export interface SelectionApi {
    * (the rows matching the query minus the ones the user unticked).
    */
   selectedCount: ComputedRef<number>;
-  selectedSet: ComputedRef<ReadonlySet<unknown>>;
   rowValueFn: (row: Row) => unknown;
   /** Loaded rows keyed by `rowValueFn` value — lazy, memoised per cache instance. */
   rowByValue: ComputedRef<ReadonlyMap<unknown, Row>>;
-  /** The row behind a selection value (object → itself, scalar → {@link rowByValue}). */
+  /** Loaded rows keyed by their identity (`identityOf` of the row) — lazy, as {@link rowByValue}. */
+  rowByIdentity: ComputedRef<ReadonlyMap<unknown, Row>>;
+  /**
+   * The row behind a selection value: a scalar's by {@link rowByValue}, an object's as it is
+   * loaded now, else the object itself.
+   */
   rowOf: (value: unknown) => Row | undefined;
   /** The loaded rows of the selection, in selection order; unloaded values left out. */
   selectedRowObjects: ComputedRef<Row[]>;
@@ -222,15 +228,20 @@ export function createSelectionApi(
 
   // Every writer replaces `windowCache` wholesale, so this rebuilds once per
   // fetch — and only when a scalar selection value is actually resolved.
-  const rowByValue = computed<ReadonlyMap<unknown, Row>>(() => {
-    const map = new Map<unknown, Row>();
-    for (const row of windowCache.value.values()) map.set(rowValueFn(row), row);
-    return map;
-  });
+  const loadedRowsBy = (keyOf: (row: Row) => unknown) =>
+    computed<ReadonlyMap<unknown, Row>>(() => {
+      const map = new Map<unknown, Row>();
+      for (const row of windowCache.value.values()) map.set(keyOf(row), row);
+      return map;
+    });
+  const rowByValue = loadedRowsBy(rowValueFn);
+  const rowByIdentity = loadedRowsBy(identityOf);
 
   function rowOf(value: unknown): Row | undefined {
     if (value === undefined || value === null) return undefined;
-    if (typeof value === "object") return value as Row;
+    if (typeof value === "object") {
+      return rowByIdentity.value.get(identityOf(value)) ?? (value as Row);
+    }
     return rowByValue.value.get(value);
   }
 
@@ -250,16 +261,17 @@ export function createSelectionApi(
     return out;
   });
 
-  const selectedSet = computed<ReadonlySet<unknown>>(() => new Set(selectedRows.value));
-  /** Identity keys of the excluded values (see `identityOf`). */
+  /** Identity keys of the selected values, and of the excluded ones (see `identityOf`). */
+  const selectedSet = computed<ReadonlySet<unknown>>(
+    () => new Set(selectedRows.value.map(identityOf)),
+  );
   const excludedSet = computed<ReadonlySet<unknown>>(
     () => new Set((querySelection.value?.excluded ?? []).map(identityOf)),
   );
 
   function isPkSelected(pk: unknown): boolean {
-    return querySelection.value
-      ? !excludedSet.value.has(identityOf(pk))
-      : selectedSet.value.has(pk);
+    const key = identityOf(pk);
+    return querySelection.value ? !excludedSet.value.has(key) : selectedSet.value.has(key);
   }
 
   /** Replace the query selection's `excluded` list (a no-op when unchanged). */
@@ -309,6 +321,15 @@ export function createSelectionApi(
     return rowsToPks(eligible, rowValueFn);
   }
 
+  /** Those of `pks` that are not in `keys`, each once. */
+  function without(pks: readonly unknown[], keys: ReadonlySet<unknown>): unknown[] {
+    const seen = new Set(keys);
+    return pks.filter((pk) => {
+      const key = identityOf(pk);
+      return !seen.has(key) && seen.add(key);
+    });
+  }
+
   function addPks(pks: readonly unknown[]): void {
     if (querySelection.value) {
       // Selecting = taking the rows back out of `excluded`.
@@ -318,26 +339,18 @@ export function createSelectionApi(
       setExcluded(next.length === excluded.length ? excluded : next);
       return;
     }
-    const current = selectedSet.value;
-    const added = [...new Set(pks)].filter((pk) => !current.has(pk));
+    const added = without(pks, selectedSet.value);
     if (added.length > 0) selectedRows.value = [...selectedRows.value, ...added];
   }
 
   function removePks(pks: readonly unknown[]): void {
     if (querySelection.value) {
-      const seen = new Set(excludedSet.value);
-      const added: unknown[] = [];
-      for (const pk of pks) {
-        const key = identityOf(pk);
-        if (seen.has(key)) continue;
-        seen.add(key);
-        added.push(pk);
-      }
+      const added = without(pks, excludedSet.value);
       if (added.length > 0) setExcluded([...querySelection.value.excluded, ...added]);
       return;
     }
-    const drop = new Set(pks);
-    const next = selectedRows.value.filter((pk) => !drop.has(pk));
+    const drop = new Set(pks.map(identityOf));
+    const next = selectedRows.value.filter((pk) => !drop.has(identityOf(pk)));
     if (next.length !== selectedRows.value.length) selectedRows.value = next;
   }
 
@@ -404,7 +417,7 @@ export function createSelectionApi(
       setExcluded(togglePk(q.excluded, rowValueFn(row), "multi", identityOf));
       return;
     }
-    selectedRows.value = togglePk(selectedRows.value, rowValueFn(row), mode);
+    selectedRows.value = togglePk(selectedRows.value, rowValueFn(row), mode, identityOf);
   }
 
   function toggleActiveSelection(mode: SelectionMode): void {
@@ -418,9 +431,9 @@ export function createSelectionApi(
     selection,
     enterQuerySelection,
     selectedCount,
-    selectedSet,
     rowValueFn,
     rowByValue,
+    rowByIdentity,
     rowOf,
     selectedRowObjects,
     isPkSelected,

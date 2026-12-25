@@ -28,6 +28,9 @@ export {
   setMobileViewport,
 } from "./viewport";
 
+// A finger that moves: Playwright itself only taps.
+export { newFinger } from "./finger";
+
 // Clipboard sink — Scenario 8.3.
 export { getClipboardWrites, getLastClipboardWrite, installClipboardSink } from "./clipboard";
 

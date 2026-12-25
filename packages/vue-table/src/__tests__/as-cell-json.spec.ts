@@ -33,6 +33,12 @@ describe("AsCellJson", () => {
     expect(trigger.text()).toContain("{}");
   });
 
+  it("shows the number of items of a value that is a list", () => {
+    const wrapper = mountCell({ address: [{ street: "x" }, { street: "y" }] });
+    expect(wrapper.find(".as-cell-json-trigger").text()).toBe("{}[2]");
+    expect(wrapper.find(".as-cell-json-trigger").attributes("aria-label")).toBe("View 2 items");
+  });
+
   it("renders empty cell for null/undefined", () => {
     expect(mountCell({ address: null }).find(".as-cell-json-trigger").exists()).toBe(false);
     expect(mountCell({ address: undefined }).find(".as-cell-json-trigger").exists()).toBe(false);

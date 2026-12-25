@@ -2,26 +2,18 @@
 import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
 import { getCellValue } from "@atscript/ui-table";
-import AsCellJsonPopover from "../internal/as-cell-json-popover.vue";
-import { useAsTexts } from "@atscript/vue-form/locale";
+import AsCellUnion from "./as-cell-union.vue";
 
 const props = defineProps<{
   row: Record<string, unknown>;
   column: ColumnDef;
 }>();
 
+// The value may be a list all the same: the union cell shows each shape its way.
 const value = computed(() => getCellValue(props.row, props.column.path));
-const { t } = useAsTexts();
 </script>
 
 <template>
-  <td>
-    <AsCellJsonPopover v-if="value && typeof value === 'object'" :value="value">
-      <template #trigger>
-        <button type="button" class="as-cell-json-trigger" :aria-label="t('UI_TABLE_VIEW_OBJECT')">
-          <span class="as-cell-json-trigger-glyph">{}</span>
-        </button>
-      </template>
-    </AsCellJsonPopover>
-  </td>
+  <AsCellUnion v-if="value && typeof value === 'object'" :row="row" :column="column" />
+  <td v-else />
 </template>

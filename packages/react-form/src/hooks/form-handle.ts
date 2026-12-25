@@ -46,6 +46,12 @@ export interface AsFormState<TFormData = unknown, TFormContext = unknown> {
   readonly hiddenErrors: readonly TAsHiddenError[];
   /** Whether the submit button is disabled (`@ui.form.fn.submit.disabled`, or `loading`). */
   readonly submitDisabled: boolean;
+  /**
+   * Whether the form's model says that it has no submit button (`@ui.form.submit.hidden`,
+   * `@ui.form.fn.submit.hidden`): Enter in an input does not submit it then. Not `hideSubmit` of
+   * the app, which has a button of its own.
+   */
+  readonly submitHidden: boolean;
   readonly loading: boolean;
   readonly submitText: string;
   readonly formContext: TFormContext | undefined;
@@ -265,6 +271,9 @@ export function createFormHandle<TFormData, TFormContext>(
     get submitDisabled() {
       return form.submitDisabled.value;
     },
+    get submitHidden() {
+      return form.submitHidden.value;
+    },
     get loading() {
       return loading();
     },
@@ -299,7 +308,7 @@ export function createFormHandle<TFormData, TFormContext>(
   });
   let element: HTMLFormElement | null = null;
   let running = false;
-  function submit() {
+  function submit(event?: Event) {
     // The rules of the type are checked all the same, those of a `useAsField()` of the app are not:
     // it is not on the page.
     if (!running) {
@@ -308,10 +317,10 @@ export function createFormHandle<TFormData, TFormContext>(
           "or your fields inside <AsFormRoot form={form}>.",
       );
     }
-    return form.onSubmit();
+    return form.onSubmit(event);
   }
   return {
-    submit,
+    submit: () => submit(),
     action: form.invokeAction,
     // A reset gives the fields new inputs: the focus goes from the old one to the first of them.
     reset: () => resetKeepingFocus(() => writeAtOnce(form.reset), element),
@@ -336,7 +345,7 @@ export function createFormHandle<TFormData, TFormContext>(
         if (event.target !== event.currentTarget) return;
         event.preventDefault();
         event.stopPropagation();
-        submit();
+        submit(event.nativeEvent);
       },
     },
     [CORE]: {

@@ -27,8 +27,10 @@ import {
   UI_FORM_FN_HIDDEN,
   UI_FORM_FN_LABEL,
   UI_FORM_FN_SUBMIT_DISABLED,
+  UI_FORM_FN_SUBMIT_HIDDEN,
   UI_FORM_FN_SUBMIT_TEXT,
   UI_FORM_FN_TITLE,
+  UI_FORM_SUBMIT_HIDDEN,
   UI_FORM_SUBMIT_TEXT,
   type ClientFactory,
   type FormDef,
@@ -57,6 +59,7 @@ import { createExternalErrors } from "./external-errors";
 import { fieldDisplayText, type UseAsDataReturn } from "./field-data";
 import { createAsFormPatch, type AsFormPatchHandle } from "./form-patch";
 import { createFormState } from "./form-state";
+import { isUnloadedRow } from "./optional-field";
 import { isSameForm } from "./same-form";
 import { followPresses } from "./press";
 import { createNestedSectionsStore, type AsNestedSectionsStore } from "./sections-store";
@@ -217,12 +220,22 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
    * validates the result and emits it with `submit` on success, `error` on
    * validation failure. While the form is `loading` it does nothing. The form
    * data itself is left as typed. Returns the outcome ({@link TAsFormSubmitResult}).
+   *
+   * As the handler of a `<form>` it takes the `submit` event. While the model hides the submit
+   * button ({@link submitHidden}) an event without a button (`submitter: null`) does nothing: it
+   * is an Enter in an input, with which a browser submits a form that has one text input, button
+   * or not. A button that names the form (`<button form="id">`) and a call from code submit it.
    */
-  onSubmit: () => TAsFormSubmitResult<TFormData>;
+  onSubmit: (event?: Event) => TAsFormSubmitResult<TFormData>;
   /** Resolved submit-button text (`@ui.form.submit.text` / fn variant). */
   submitText: ComputedRef<string>;
   /** Resolved submit-button disabled state (`@ui.form.fn.submit.disabled`). */
   submitDisabled: ComputedRef<boolean>;
+  /**
+   * Whether the form's model says that it has no submit button (`@ui.form.submit.hidden`,
+   * `@ui.form.fn.submit.hidden`). Not `hideSubmit` of the app, which has a button of its own.
+   */
+  submitHidden: ComputedRef<boolean>;
   /** Resolved form-level title (`@ui.form.fn.title` / `@meta.label`); may be `undefined`. */
   title: ComputedRef<string | undefined>;
   /** Resolved form-level description (`@ui.form.fn.description` / `@meta.description`). */
@@ -239,6 +252,8 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
     disabled: boolean;
     loading: boolean;
     submitText: string;
+    /** The model says that the form has no submit button (`@ui.form.submit.hidden`). */
+    submitHidden: boolean;
     submit: () => TAsFormSubmitResult<TFormData>;
     /**
      * Fire a declared form action as its button does: emits `action` (or
@@ -684,6 +699,17 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
         false),
   );
 
+  const submitHidden = computed(
+    () =>
+      resolveFormProp<boolean>(
+        options.def().type,
+        UI_FORM_FN_SUBMIT_HIDDEN,
+        UI_FORM_SUBMIT_HIDDEN,
+        ctx.value,
+        { staticAsBoolean: true },
+      ) ?? false,
+  );
+
   // ── Form-level title / description (root interface, fn-aware) ──
   // Root `@ui.form.fn.title` / `@ui.form.fn.description` are FORM-level fns
   // `(data, context)` — resolved via `resolveFormProp` like submit.*, NOT
@@ -705,9 +731,10 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
 
   // The server raises them too, so a hidden field's errors are not dropped:
   // each error at a field hidden there — by its own `@ui.form.hidden` /
-  // `@ui.form.fn.hidden` or an enclosing field's, judged as `<AsField>` judges
-  // it — shows in the banner with the field's label. Read off the def, so a
-  // renderer that leaves a hidden field out (`useAsVisibleFields`) loses none.
+  // `@ui.form.fn.hidden`, as a related row that was not loaded, or by an
+  // enclosing field, judged as `<AsField>` judges it — shows in the banner with
+  // the field's label. Read off the def, so a renderer that leaves a hidden
+  // field out (`useAsVisibleFields`) loses none.
   // An unchanged list keeps its identity, so the slot props stay put.
   // A function that throws is asked for its field alone. One that does not say whether the field is
   // hidden counts as hidden: better an error shown twice than one that nobody sees.
@@ -718,6 +745,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
         const along = fieldsAlongPath(options.def(), path, data.value as Record<string, unknown>);
         if (
           isUnplaced(path) ||
+          along.some(isUnloadedAt) ||
           along.some((at) =>
             askField(
               UI_FORM_FN_HIDDEN,
@@ -734,6 +762,12 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     }
     return prev && deepEqual(prev, list) ? prev : list;
   });
+  function isUnloadedAt({ field, path }: { field: FormFieldDef; path: string }): boolean {
+    if (!options.def().edit) return false;
+    const around = path.slice(0, path.length - field.path.length);
+    const container = data.value as Record<string, unknown>;
+    return isUnloadedRow(field, (beside) => getByPath(container, around + beside));
+  }
   const askField = <T>(fnKey: string, at: { path: string }, read: () => T, otherwise: T): T =>
     ask(`@${fnKey} of the field "${at.path}"`, read, otherwise);
   // The fn scope of the field at `at.path`, built only when the field has
@@ -784,6 +818,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     disabled: submitDisabled.value,
     loading: options.loading?.() === true,
     submitText: submitText.value,
+    submitHidden: submitHidden.value,
     submit: onSubmit,
     action: invokeAction,
     reset,
@@ -847,9 +882,13 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
   }
 
   // ── Submit ────────────────────────────────────────────────
-  function onSubmit(): TAsFormSubmitResult<TFormData> {
+  function onSubmit(event?: Event): TAsFormSubmitResult<TFormData> {
     // A disabled button stops itself alone, not one outside the form, an Enter or a call.
     if (options.loading?.() === true) return { ok: false, errors: [] };
+    // `null` alone: a browser from before `submitter` does not tell.
+    if ((event as SubmitEvent | undefined)?.submitter === null && submitHidden.value) {
+      return { ok: false, errors: [] };
+    }
     bannerDismissed.value = false;
     setFormError.value = undefined;
     // `@normalize.*` (trim, case) applies to what is validated and submitted,
@@ -967,6 +1006,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     onSubmit,
     submitText,
     submitDisabled,
+    submitHidden,
     title,
     description,
     slotProps,

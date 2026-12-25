@@ -52,7 +52,9 @@ const props = withDefaults(
     minRows?: number;
     /**
      * Maximum row count. The table caps at this many rows tall even if the
-     * available area would fit more. Useful for value-help dialogs.
+     * available area would fit more; with fewer rows it is as tall as they are
+     * (`min-rows` still counts). While the first rows load it has the height of
+     * all of them. Useful for value-help dialogs.
      */
     maxRows?: number;
     columnMenu?: ColumnMenuConfig;
@@ -140,8 +142,8 @@ const emit = defineEmits<{
   (e: "row-dblclick", row: Row, event: MouseEvent): void;
   (e: "main-action", row: Row, absIndex: number, event: KeyboardEvent | MouseEvent): void;
   /**
-   * Fired whenever ANY fetch fails — initial load, refresh, load-more, or
-   * a per-block scroll fetch. The `kind` arg disambiguates so consumers
+   * Fired whenever ANY fetch fails — initial load, refresh (a silent one
+   * too), load-more, or a per-block scroll fetch. The `kind` arg disambiguates so consumers
    * can format toasts differently per source. Sourced from
    * `state.lastError`; one emit per new error.
    */

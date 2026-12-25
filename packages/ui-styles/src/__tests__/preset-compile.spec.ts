@@ -599,3 +599,27 @@ it("a touch on the handle that resizes a column does not scroll the table", asyn
   const decls = allDeclarations(await parse("as-th-resize-handle"));
   expect(decls["touch-action"]).toBe("none");
 });
+
+it("the grip of a list in the settings: the finger drags by it alone, and hits it", async () => {
+  const utils = await parse("as-orderable-list-grip");
+  const at = (coarse: boolean) =>
+    allDeclarations(utils.filter((u) => String(u[3] ?? "").includes("pointer:coarse") === coarse));
+  expect(at(false)).toMatchObject({
+    "touch-action": "none",
+    "user-select": "none",
+    width: "0.8em",
+  });
+  expect(at(true)).toMatchObject({
+    width: "var(--v-fingertip-s)",
+    height: "var(--v-fingertip-s)",
+  });
+  expect(allDeclarations(await parse("as-orderable-list-item"))["touch-action"]).toBeUndefined();
+});
+
+it("without hover a row of the settings shows its buttons, but for the first and the last", async () => {
+  const utils = await parse("as-orderable-list-item-actions");
+  const coarse = utils.filter((u) => String(u[3] ?? "").includes("pointer:coarse"));
+  expect(allDeclarations(coarse)).toMatchObject({ opacity: "1", "pointer-events": "auto" });
+  const hidden = coarse.filter((u) => u[1]?.includes(":is(:first-child,:last-child)"));
+  expect(allDeclarations(hidden).display).toBe("none");
+});

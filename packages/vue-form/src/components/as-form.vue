@@ -56,6 +56,10 @@ export interface Props<TF, TC> {
    * wired via HTML5 `<button form="...">`). Vue 3 treats an empty
    * `<template #form.submit />` as "slot not provided" and falls back to
    * the default button — this prop is the explicit way to skip it.
+   *
+   * For a form that has nothing to submit, whatever app shows it, the model says so
+   * (`@ui.form.submit.hidden`, `@ui.form.fn.submit.hidden`): it hides the button too, and Enter in
+   * an input then does not submit the form.
    */
   hideSubmit?: boolean;
   /**
@@ -216,7 +220,12 @@ const { t } = useAsTexts();
       </div>
     </slot>
 
-    <slot v-if="!hideSubmit" name="form.submit" v-bind="slotProps" :text="form.submitText.value">
+    <slot
+      v-if="!hideSubmit && !form.submitHidden.value"
+      name="form.submit"
+      v-bind="slotProps"
+      :text="form.submitText.value"
+    >
       <button type="submit" class="as-submit-btn" :disabled="form.submitDisabled.value">
         {{ form.submitText.value }}
       </button>

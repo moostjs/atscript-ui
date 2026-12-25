@@ -81,34 +81,20 @@ export function OrderableList<T>({ renderLabel, renderExtra, ...options }: Order
                 dragIndex === index && "as-orderable-list-item-dragging",
                 dragIndex >= 0 && disabled && "as-orderable-list-item-disabled",
               )}
-              onDragEnter={(event) => {
-                event.preventDefault();
-                list.onDragOver(index, event);
-              }}
-              onDragOver={(event) => {
-                event.preventDefault();
-                list.onDragOver(index, event);
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                list.onDrop();
-              }}
             >
               {dropIndex === index && <div className="as-orderable-list-drop-indicator" />}
               <div className="as-orderable-list-item-content">
                 <span
                   className={cx(
-                    "as-orderable-list-grip i-as-grip",
+                    "as-orderable-list-grip",
                     disabled && "as-orderable-list-grip-disabled",
                   )}
-                  draggable={!disabled}
                   aria-hidden="true"
-                  // The item would keep the press from starting a drag.
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onDragStart={(event) => list.onDragStart(index, event)}
-                  onDragEnd={list.onDragEnd}
+                  onPointerDown={(event) => list.onGripDown(index, event)}
                   onClick={(event) => event.stopPropagation()}
-                />
+                >
+                  <span className="as-orderable-list-grip-icon" />
+                </span>
                 <div
                   className={cx(
                     "as-orderable-list-checkbox",

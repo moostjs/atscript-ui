@@ -3,7 +3,7 @@ import { nextTick, ref, shallowRef } from "vue";
 import { createWindowSize, type WindowRowLimits } from "./window-size";
 import { startTableState } from "../__tests__/table-helpers";
 
-const metrics = { fits: 12, rowHeightPx: 30, chromePx: 40 };
+const metrics = { fits: 12, rowHeightPx: 30, chromePx: 40, messagePx: 0 };
 
 function setup(limits: WindowRowLimits = {}) {
   const { state } = startTableState({ blockQuery: true });
@@ -38,6 +38,55 @@ describe("createWindowSize", () => {
     expect([minHeight, container.style.height, flexBasis]).toEqual([min, height, height]);
     // Never taller than a box with a height.
     expect(maxHeight).toBe(height && `min(${height}, 100%)`);
+  });
+
+  it("`maxRows` is a maximum: with fewer rows it is as high as they are", () => {
+    const { state, container, size } = setup({ maxRows: 5 });
+    const heightWith = (count: number) => {
+      state.totalCount.value = count;
+      size.onMetrics(metrics);
+      return container.style.height;
+    };
+    expect([3, 4, 50].map(heightWith)).toEqual(["130px", "160px", "190px"]);
+    heightWith(3);
+    expect(container.style.maxHeight).toBe("min(130px, 100%)");
+  });
+
+  it.each<[WindowRowLimits, string]>([
+    [{ minRows: 2, maxRows: 5 }, "100px"],
+    [{ rows: 4 }, "160px"],
+  ])("%o with one row keeps the rows asked for", (limits, height) => {
+    const { state, container, size } = setup(limits);
+    state.totalCount.value = 1;
+    size.onMetrics(metrics);
+    expect(container.style.height).toBe(height);
+  });
+
+  it("without rows it is as high as the message in their place, up to the maximum", () => {
+    const { state, container, size } = setup({ maxRows: 5 });
+    state.totalCount.value = 0;
+    size.onMetrics({ ...metrics, messagePx: 100 });
+    expect(container.style.height).toBe("140px");
+    size.onMetrics({ ...metrics, messagePx: 900 });
+    expect(container.style.height).toBe("190px");
+  });
+
+  // WHY: a table that shrinks for the wait and grows with the answer moves the page twice.
+  it("has the height of all rows until the first answer, then that of the last one", () => {
+    const { state, container, size } = setup({ maxRows: 5 });
+    const heightNow = () => {
+      size.onMetrics(metrics);
+      return container.style.height;
+    };
+    state.totalCount.value = 0;
+    state.querying.value = true;
+    expect(heightNow()).toBe("190px");
+    state.totalCount.value = 2;
+    state.querying.value = false;
+    expect(heightNow()).toBe("100px");
+    state.totalCount.value = 0;
+    state.querying.value = true;
+    expect(heightNow()).toBe("100px");
   });
 
   it("moves the window back into the data when more rows fit", () => {

@@ -10,11 +10,15 @@ export interface ExportPage {
   count?: number;
 }
 
-/** Fetches one page of the export query. Mirrors `client.pages(query, page, size)`. */
+/**
+ * Fetches one page of the export query, as `client.pages(query, page, size, { signal })` does.
+ * `options` is there when the export has a `signal`: pass it on, and a cancel ends the request.
+ */
 export type ExportPageFetcher = (
   query: Uniquery,
   page: number,
   size: number,
+  options?: { signal: AbortSignal },
 ) => Promise<ExportPage>;
 
 /** Rejection raised when an export is cancelled through its `AbortSignal`. */
@@ -32,7 +36,10 @@ export interface CollectExportRowsOptions<T = Record<string, unknown>> {
   /** Rows per request. Default {@link DEFAULT_EXPORT_PAGE_SIZE}. */
   pageSize?: number;
   fetchPage: ExportPageFetcher;
-  /** Aborts between pages; the returned promise rejects with {@link ExportAbortError}. */
+  /**
+   * Aborts at once, also while a page is on its way; the returned promise rejects with
+   * {@link ExportAbortError}.
+   */
   signal?: AbortSignal;
   /** Called after every settled page. `total` comes from the first page's `count`. */
   onProgress?: (done: number, total?: number) => void;
@@ -70,23 +77,23 @@ export function withStableOrder(query: Uniquery, primaryKeys: readonly string[])
  * row into one array.
  *
  * Stops when a page comes back short (fewer rows than `pageSize`), when the
- * reported `count` is reached, or when `maxRows` is hit. Checks `signal`
- * before and after every request so a cancel lands between pages rather than
- * mid-flight.
+ * reported `count` is reached, or when `maxRows` is hit. An abort of `signal`
+ * ends it at once: the page on its way is not waited for.
  */
 export async function collectExportRows<T = Record<string, unknown>>(
   opts: CollectExportRowsOptions<T>,
 ): Promise<{ rows: T[]; total?: number }> {
   const pageSize = opts.pageSize && opts.pageSize > 0 ? opts.pageSize : DEFAULT_EXPORT_PAGE_SIZE;
   const mapRow = opts.mapRow ?? ((row: Record<string, unknown>) => row as unknown as T);
+  const { signal } = opts;
   const rows: T[] = [];
   let total: number | undefined;
   let page = 1;
 
   for (;;) {
-    throwIfAborted(opts.signal);
-    const result = await opts.fetchPage(opts.query, page, pageSize);
-    throwIfAborted(opts.signal);
+    const result = await (signal
+      ? untilAborted(signal, () => opts.fetchPage(opts.query, page, pageSize, { signal }))
+      : opts.fetchPage(opts.query, page, pageSize));
     if (page === 1 && typeof result.count === "number") total = result.count;
     const data = result.data ?? [];
     // Truncate once, before the push loop, so `maxRows` is never exceeded and
@@ -108,6 +115,17 @@ export async function collectExportRows<T = Record<string, unknown>>(
   return { rows, total };
 }
 
-function throwIfAborted(signal?: AbortSignal): void {
-  if (signal?.aborted) throw new ExportAbortError();
+/** What `run` gives, or the rejection of an abort, whichever comes first. */
+async function untilAborted<T>(signal: AbortSignal, run: () => Promise<T>): Promise<T> {
+  if (signal.aborted) throw new ExportAbortError();
+  let onAbort!: () => void;
+  const aborted = new Promise<never>((_, reject) => {
+    onAbort = () => reject(new ExportAbortError());
+    signal.addEventListener("abort", onAbort);
+  });
+  try {
+    return await Promise.race([aborted, run()]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
 }

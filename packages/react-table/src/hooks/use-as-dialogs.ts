@@ -1,4 +1,4 @@
-import { useMemo, type DragEvent, type KeyboardEvent } from "react";
+import { useMemo, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import type { ColumnDef, SortControl } from "@atscript/ui";
 import { useSame } from "@atscript/react-form/internal";
 import { useTracked, useUnit } from "@atscript/react-form/reactivity";
@@ -189,6 +189,13 @@ export interface UseAsOrderableListReturn<T> {
   /** Place of the item being dragged, and the one it would be dropped before; `-1`: none. */
   dragIndex: number;
   dropIndex: number;
+  /**
+   * `onPointerDown` of an item's grip: the mouse, a pen or a finger drags the item from there. The
+   * items are the elements with the role `option`, in the order of `shown`, inside of the one with
+   * the role `listbox`, which scrolls. The grip needs `touch-action: none`.
+   */
+  onGripDown: (index: number, event: PointerEvent) => void;
+  /** The drag and drop of the browser, for the items themselves. A finger cannot use it. */
   onDragStart: (index: number, event: DragEvent) => void;
   onDragOver: (index: number, event: DragEvent) => void;
   onDrop: () => void;

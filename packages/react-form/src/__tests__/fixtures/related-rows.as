@@ -33,3 +33,33 @@ export interface RelatedLine {
     @meta.label 'Product'
     product: string
 }
+
+/// An order with one row of another table in its form.
+@db.table 'billed_orders'
+export interface BilledOrder {
+    @meta.id
+    @ui.form.hidden
+    id: number
+
+    @meta.label 'Note'
+    note?: string
+
+    @db.rel.FK
+    @ui.form.hidden
+    customerId?: RelatedCustomer.id
+
+    @meta.label 'Customer'
+    @ui.form.order 2
+    @db.rel.to
+    customer?: RelatedCustomer
+}
+
+@db.table 'related_customers'
+export interface RelatedCustomer {
+    @meta.id
+    @ui.form.hidden
+    id: number
+
+    @meta.label 'Name'
+    name: string
+}
