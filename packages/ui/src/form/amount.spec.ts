@@ -375,8 +375,8 @@ describe("changes and conflicts", () => {
 });
 
 // WHY: 25.00 € went out as `{ total: 2500 }`, which are 2500 yen when somebody else has stored
-// another currency meanwhile.
-describe("the patch of a changed amount has its currency", () => {
+// another currency meanwhile. So are 25.00 of a `decimal`, and 5 kg were 5 g.
+describe("the patch of a changed number has its currency or unit", () => {
   AmtSale.type.props
     .get("pickedCurrency")!
     .metadata.set("ui.form.fn.readonly" as never, "() => true" as never);
@@ -400,11 +400,15 @@ describe("the patch of a changed amount has its currency", () => {
     pickedCurrency: "NOK",
     picked: 1,
     price: "1.50",
+    unit: "kg",
+    weight: 1,
+    volume: "1.5",
+    tare: 1,
     whole: { currency: "EUR", cost: 1, note: "a" },
     merged: { currency: "JPY", cost: 1, note: "a" },
     lines: [
       { id: 1, currency: "EUR", amount: 1, note: "a" },
-      { id: 2, currency: "JPY", amount: 2, note: "b" },
+      { id: 2, currency: "JPY", amount: 2, price: "2", unit: "g", weight: 2, note: "b" },
     ],
     refunds: [
       { id: 1, currency: "EUR", amount: 1 },
@@ -426,6 +430,10 @@ describe("the patch of a changed amount has its currency", () => {
 
   it.each<[string, Row, Row]>([
     ["a `long`", { paid: "501" }, { paid: "501", currency: "EUR" }],
+    ["a `decimal`", { price: "2.50" }, { price: "2.50", currency: "EUR" }],
+    ["a number with a unit", { weight: 5 }, { weight: 5, unit: "kg" }],
+    ["a `decimal` with a unit", { volume: "2" }, { volume: "2", unit: "kg" }],
+    ["a unit that changed too", { weight: 5, unit: "g" }, { weight: 5, unit: "g" }],
     ["a reference to a table of currencies", { booked: 2 }, { booked: 2, account: "USD" }],
     ["one the form hides", { hidden: 2 }, { hidden: 2, hiddenCurrency: "GBP" }],
     ["one the form only shows", { shown: 2 }, { shown: 2, shownCurrency: "CHF" }],
@@ -453,6 +461,12 @@ describe("the patch of a changed amount has its currency", () => {
     expect(patchOf({ lines: [first, { ...second, amount: 3 }] })).toEqual({
       lines: { $update: [{ id: 2, amount: 3, currency: "JPY" }] },
     });
+    expect(patchOf({ lines: [first, { ...second, price: "3" }] })).toEqual({
+      lines: { $update: [{ id: 2, price: "3", currency: "JPY" }] },
+    });
+    expect(patchOf({ lines: [first, { ...second, weight: 3 }] })).toEqual({
+      lines: { $update: [{ id: 2, weight: 3, unit: "g" }] },
+    });
     expect(patchOf({ lines: [first, { ...second, note: "c" }] })).toEqual({
       lines: { $update: [{ id: 2, note: "c" }] },
     });
@@ -465,7 +479,9 @@ describe("the patch of a changed amount has its currency", () => {
   it.each<[string, Row, Options?, Row?]>([
     ["an amount that was emptied", { total: null }],
     ["a fixed currency", { fee: 6 }],
-    ["a `decimal` amount", { price: "2.50" }],
+    ["a `decimal` that was emptied", { price: null }],
+    ["a fixed unit", { tare: 2 }],
+    ["a unit that was emptied", { weight: 5, unit: null }],
     ["a currency only an insert sets", { first: 2 }],
     [
       "one the server does not take",

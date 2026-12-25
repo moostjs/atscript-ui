@@ -152,10 +152,38 @@ it("an amount stays in its currency when another user changed that, without a ve
 
   await theirs.put("currency", "JPY");
   await save(theirs);
-  expect(await load()).toEqual({ id: 1, currency: "JPY", total: 19 });
+  expect(await load()).toMatchObject({ id: 1, currency: "JPY", total: 19 });
 
   await mine.put("total", "25");
   expect(mine.form.patch!.changes.value.map((change) => change.path)).toEqual(["total"]);
   await save(mine);
-  expect(await load()).toEqual({ id: 1, currency: "EUR", total: 2500 });
+  expect(await load()).toMatchObject({ id: 1, currency: "EUR", total: 2500 });
+});
+
+// WHY: 25 € went in as `{ price: "25" }` and 5 kg as `{ weight: 5 }`: ¥25 and 5 g.
+it.each<[string, Row, Row, [path: string, typed: unknown], Row]>([
+  [
+    "a `decimal` amount in its currency",
+    { currency: "EUR", price: "19.99" },
+    { currency: "JPY" },
+    ["price", "25.5"],
+    { currency: "EUR", price: "25.5" },
+  ],
+  [
+    "a number in its unit",
+    { unit: "kg", weight: 2 },
+    { unit: "g" },
+    ["weight", 5],
+    { unit: "kg", weight: 5 },
+  ],
+])("%s stays when another user changed that", async (_, stored, theirs, [path, typed], after) => {
+  const rows = await store(AmountUnversioned as unknown as typeof AmountRow);
+  await rows.insertOne({ id: 1, currency: "EUR", total: 0, ...stored } as never);
+  const load = async () => (await rows.findOne({ filter: { id: 1 } } as never)) as unknown as Row;
+  const mine = formOf(await load(), true, AmountUnversioned as unknown as TAtscriptAnnotatedType);
+  await rows.updateOne({ id: 1, ...theirs } as never);
+  await mine.put(path, typed);
+  expect(mine.form.patch!.changes.value.map((change) => change.path)).toEqual([path]);
+  await rows.updateOne({ id: 1, ...(mine.form.patch!.getPatch() as Row) } as never);
+  expect(await load()).toMatchObject(after);
 });

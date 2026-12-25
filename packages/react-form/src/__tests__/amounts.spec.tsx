@@ -158,7 +158,8 @@ describe("an amount in the smallest unit", () => {
 
   it("a changed amount is saved with its currency, and is the only change", async () => {
     const { def, formData } = createAsFormDef(AmountForm, undefined, { mode: "edit" });
-    Object.assign(formData.value as object, { tip: null, lines: [], currency: "EUR", total: 1999 });
+    const stored = { tip: null, lines: [], currency: "EUR", total: 1999, price: "1.50" };
+    Object.assign(formData.value as object, stored);
     let handle!: AsFormHandle<any>;
     function Page({ onForm }: { onForm: (own: AsFormHandle<any>) => void }) {
       const own = useAsForm<any>({ def, formData: formData as any, trackChanges: true });
@@ -171,5 +172,9 @@ describe("an amount in the smallest unit", () => {
     await settle();
     expect(handle.getPatch()).toEqual({ total: 2500, currency: "EUR" });
     expect(handle.getChanges().map((change) => change.path)).toEqual(["total"]);
+    input(field(container, "Total").querySelector("input")!, "19.99", { data: "19.99" });
+    input(field(container, "Price").querySelector("input")!, "25.00", { data: "25.00" });
+    await settle();
+    expect(handle.getPatch()).toEqual({ price: "25.00", currency: "EUR" });
   });
 });

@@ -137,7 +137,18 @@ export interface AmtSale {
     picked?: number.int
 
     @db.amount.currency.ref 'currency'
-    price?: decimal
+    price?: decimal | null
+
+    unit?: string
+
+    @db.unit.ref 'unit'
+    weight?: number
+
+    @db.unit.ref 'unit'
+    volume?: decimal
+
+    @db.unit 'kg'
+    tare?: number
 
     @meta.label 'Sent whole'
     whole?: {
@@ -169,6 +180,14 @@ export interface AmtSale {
 
         @db.amount.minor.ref 'currency'
         amount?: number.int
+
+        @db.amount.currency.ref 'currency'
+        price?: decimal
+
+        unit?: string
+
+        @db.unit.ref 'unit'
+        weight?: number
 
         note?: string
     }[]

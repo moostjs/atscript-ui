@@ -42,6 +42,14 @@ export interface AmountUnversioned {
 
     @db.amount.minor.ref 'currency'
     total: number.int
+
+    @db.amount.currency.ref 'currency'
+    price?: decimal
+
+    unit?: string
+
+    @db.unit.ref 'unit'
+    weight?: number
 }
 
 @db.table 'amounts_same'

@@ -28,6 +28,10 @@ export interface AmountForm {
     @db.amount.minor 'EUR'
     tip: number.int | null
 
+    @meta.label 'Price'
+    @db.amount.currency.ref 'currency'
+    price?: decimal
+
     @meta.label 'Lines'
     lines: {
         @meta.label 'Line currency'
