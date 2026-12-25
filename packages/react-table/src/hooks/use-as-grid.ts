@@ -102,7 +102,7 @@ export interface AsGridOptions {
   columns?: ColumnDef[] | undefined;
   /**
    * How rows are selected. `"multi"` adds a column with checkboxes, and a click on a row toggles
-   * it. `"none"` (default) has neither, and leaves the selection as it is.
+   * it. `"none"` (default) has neither; a switch to it clears the selection.
    */
   select?: SelectionMode | undefined;
   /** `"control"`: only the checkbox selects, not a click on the row. Default `"row"`. */

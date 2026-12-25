@@ -41,9 +41,9 @@ const props = withDefaults(
      * Selection mode — rendering concern owned by the renderer. `"multi"`
      * shows a leading checkbox column and turns row clicks into selection
      * toggles; `"none"` (default) hides the column and routes clicks
-     * through the main-action path. Independent of `state.selectedRows` —
-     * flipping `select` to `"none"` hides the checkbox UI but leaves the
-     * user's selected pks in place, surviving a future re-enable.
+     * through the main-action path. A switch to `"none"` clears the
+     * selection; a table that starts with `"none"` leaves the one it was
+     * given (`selectedRows`) as it is.
      */
     select?: SelectionMode;
     /** See {@link SelectOn}. */

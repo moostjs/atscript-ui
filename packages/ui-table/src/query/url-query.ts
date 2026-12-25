@@ -23,7 +23,10 @@ export interface UrlQueryStateLike {
   sorters: SortControl[];
   /** 1-based page number. `1` is the default and is omitted from the URL. */
   page?: number;
-  /** Per-page size. Omitted from the URL when equal to `defaultItemsPerPage`. */
+  /**
+   * Per-page size, `defaultItemsPerPage` when omitted. Turns `page` into the
+   * `$skip` of the URL; itself it is never written.
+   */
   itemsPerPage?: number;
   /** Full-text search term. Omitted from the URL when empty. */
   searchTerm?: string;
@@ -141,7 +144,11 @@ export interface UrlQuerySync {
 }
 
 export interface UrlQueryDefaults {
-  /** Consumer's `:limit` prop. Used to omit `$limit` from the URL when state matches it. */
+  /**
+   * The page size (`limit` of the table) that `$skip` is worked out with when
+   * the state names none. A URL never has a page size (`$limit`): that of the
+   * one who opens it counts.
+   */
   defaultItemsPerPage: number;
   /** Per-aspect sync gates. Omitted = full sync (existing behaviour). */
   sync?: UrlQuerySync;
