@@ -44,6 +44,7 @@ declare global {
     "db.table.filterable": string | true
     "db.table.sortable": string | true
     "db.table.renamed": string
+    "db.table.appendOnly": boolean
     "db.table.preferredId.uniqueIndex": string | true
     "db.schema": string
     "db.space": string
