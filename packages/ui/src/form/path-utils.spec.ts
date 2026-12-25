@@ -87,15 +87,20 @@ describe("detectUnionVariant", () => {
   // field starts unset (`{}`) matched no variant and was read as the first one.
   it("reads the variant recorded for a value first (`markUnionVariant`)", () => {
     const withAt = defineAnnotatedType("object").prop("at", stringProp()).$type;
-    const variants = [variant("text", stringProp()), variant("WithAt", withAt)];
+    const withBy = defineAnnotatedType("object").prop("by", stringProp()).$type;
+    const variants = [
+      variant("text", stringProp()),
+      variant("WithAt", withAt),
+      variant("WithBy", withBy),
+    ];
     const built = {};
-    expect(detectUnionVariant(built, variants)).toBe(0);
-    markUnionVariant(built, 1);
     expect(detectUnionVariant(built, variants)).toBe(1);
+    markUnionVariant(built, 2);
+    expect(detectUnionVariant(built, variants)).toBe(2);
     // read through a (reactive) proxy too; never one of the value's keys
-    expect(detectUnionVariant(new Proxy(built, {}), variants)).toBe(1);
+    expect(detectUnionVariant(new Proxy(built, {}), variants)).toBe(2);
     expect([Object.keys(built), JSON.stringify(built)]).toEqual([[], "{}"]);
-    expect(detectUnionVariant({}, variants)).toBe(0);
+    expect(detectUnionVariant({}, variants)).toBe(1);
     markUnionVariant("text", 1); // a primitive shows its variant itself: not recorded
     expect(detectUnionVariant("text", variants)).toBe(0);
   });
@@ -189,6 +194,45 @@ describe("detectUnionVariant", () => {
       const variants = [variant("String", stringProp()), variant("Number", numberProp())];
       // Boolean satisfies neither variant.
       expect(detectUnionVariant(true, variants)).toBe(0);
+    });
+
+    // WHY: such a row opened as variant 0: the user saw another variant than the stored one, and
+    // a save could lose its data.
+    describe("a value no variant takes is the one that fits best", () => {
+      const required = () =>
+        defineAnnotatedType().designType("string").annotate("meta.required", {}).$type;
+      const card = defineAnnotatedType("object").prop("card", required()).$type;
+      const cash = defineAnnotatedType("object")
+        .prop("cash", numberProp())
+        .prop("note", required()).$type;
+      const variants = [variant("Card", card), variant("Cash", cash)];
+
+      it.each([
+        ["a property more", { cash: 5, note: "x", old: 1 }, 1],
+        ["an empty required text", { cash: 5, note: "" }, 1],
+        ["both", { cash: 5, note: "", old: 1 }, 1],
+        ["a number that is empty", { note: "x" }, 1],
+        ["the first one", { card: "", old: 1 }, 0],
+        ["nothing of either", { old: 1 }, 0],
+      ])("%s", (_name, value, index) => {
+        expect(detectUnionVariant(value, variants)).toBe(index);
+      });
+
+      it("of the kind of the value: a text that breaks its rule is no number", () => {
+        const code = defineAnnotatedType()
+          .designType("string")
+          .annotate("expect.minLength", { length: 5 }).$type;
+        const list = defineAnnotatedType("array").of(code).$type;
+        const mixed = [
+          variant("Number", numberProp()),
+          variant("Card", card),
+          variant("Code", code),
+          variant("Codes", list),
+        ];
+        expect(detectUnionVariant("ab", mixed)).toBe(2);
+        expect(detectUnionVariant(["ab", "cd", "ef"], mixed)).toBe(3);
+        expect(detectUnionVariant({ card: "", a: 1, b: 2 }, mixed)).toBe(1);
+      });
     });
 
     it("returns 0 when no variant validates undefined", () => {

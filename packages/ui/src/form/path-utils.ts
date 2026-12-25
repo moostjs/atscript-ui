@@ -334,7 +334,8 @@ const variantValidatorCache = new WeakMap<
 function getVariantValidator(variant: FormUnionVariant) {
   let v = variantValidatorCache.get(variant.type);
   if (!v) {
-    v = variant.type.validator();
+    // Every error, as their number tells which variant fits best.
+    v = variant.type.validator({ errorLimit: Number.MAX_SAFE_INTEGER });
     variantValidatorCache.set(variant.type, v);
   }
   return v;
@@ -374,6 +375,36 @@ export function markUnionVariant(value: unknown, index: number): void {
   }
 }
 
+/** Whether `value` is of the kind `type` holds, whatever else its rules ask. */
+function isKindOf(prop: TAtscriptAnnotatedType, value: unknown): boolean {
+  const { type } = prop;
+  switch (type.kind) {
+    case "":
+      return typeof value === (isExactNumberText(prop) ? "string" : type.designType);
+    case "object":
+      return isPlainObject(value);
+    case "array":
+    case "tuple":
+      return Array.isArray(value);
+    case "union":
+      return type.items.some((item) => isKindOf(item, value));
+    default:
+      return (type as TAtscriptTypeComplex).items.every((item) => isKindOf(item, value));
+  }
+}
+
+/** How many properties of `value` an object variant has. */
+function knownKeys({ type }: TAtscriptAnnotatedType, value: unknown): number {
+  if (type.kind !== "object" || !isPlainObject(value)) return 0;
+  return Object.keys(value).filter((key) => type.props.has(key)).length;
+}
+
+/**
+ * The index of the variant `value` holds: the one the form recorded ({@link markUnionVariant}),
+ * the one its literal field names, else the first it is valid for. Where it is valid for none — a
+ * stored row with a property more, a required text still empty — the one that fits best: of its
+ * kind, with the fewest errors, then with the most of its properties. `0` for no value.
+ */
 export function detectUnionVariant(value: unknown, variants: FormUnionVariant[]): number {
   if (variants.length <= 1) return 0;
   const chosen =
@@ -397,13 +428,23 @@ export function detectUnionVariant(value: unknown, variants: FormUnionVariant[])
     }
   }
 
+  let best = 0;
+  let bestFit: number[] | undefined;
   for (let i = 0; i < variants.length; i++) {
+    const { type } = variants[i]!;
     try {
-      if (getVariantValidator(variants[i]!).validate(value, true)) return i;
+      const validator = getVariantValidator(variants[i]!);
+      if (validator.validate(value, true)) return i;
+      if (!isKindOf(type, value)) continue;
+      const fit = [-validator.errors.length, knownKeys(type, value)];
+      if (!bestFit || fit[0]! > bestFit[0]! || (fit[0] === bestFit[0] && fit[1]! > bestFit[1]!)) {
+        best = i;
+        bestFit = fit;
+      }
     } catch {}
   }
 
-  return 0;
+  return best;
 }
 
 // ── Fields along a data path ────────────────────────────────

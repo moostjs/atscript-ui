@@ -61,6 +61,17 @@ describe.each([false, true])("data that arrives after the form (trackChanges: %s
     expect(data.refund).toEqual({ via: { cash: 7, cashFee: "cash fee A" } });
   });
 
+  // WHY: a row with a column the model has not, or with a text still empty, opened as the first
+  // variant, and a save could lose what it holds.
+  it("shows the variant that fits best for a record none takes as it is", async () => {
+    const { formData, names, input } = mountPayment(tracked);
+    formData.value = { ...RECORD(), payment: { cash: 20, legacy: "k" }, rows: [{ card: "" }] };
+    await flushPromises();
+    expect(names()).toEqual(["cash", "amount", "card", "cash"]);
+    expect(input("cash").element.value).toBe("20");
+    expect(formData.value.payment.legacy).toBe("k");
+  });
+
   it("and is replaced, as a whole or in a part", async () => {
     const { formData, names } = mountPayment(tracked, RECORD());
     formData.value = {
