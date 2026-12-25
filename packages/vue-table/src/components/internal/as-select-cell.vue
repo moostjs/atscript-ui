@@ -52,6 +52,12 @@ function onKeydown(event: KeyboardEvent) {
   if (ctx) onSelectControlKeydown(event, props, props.select, ctx.state);
 }
 
+/** One that cannot be used takes the focus from a tap alone: its cell shows the reason then. */
+function tabindex(): number | undefined {
+  if (props.verdict.ok) return props.clipped ? -1 : 0;
+  return props.verdict.reason ? -1 : undefined;
+}
+
 /** Accessible name for the control, carrying the disabled reason. */
 function label(): string {
   if (props.verdict.ok) return t("UI_TABLE_SELECT_ROW");
@@ -62,7 +68,7 @@ function label(): string {
 </script>
 
 <template>
-  <td class="as-td-select" role="gridcell">
+  <td class="as-td-select" role="gridcell" :data-reason="verdict.reason">
     <slot
       :row="row"
       :index="index"
@@ -78,7 +84,7 @@ function label(): string {
           'as-table-checkbox-disabled': !verdict.ok,
         }"
         role="checkbox"
-        :tabindex="verdict.ok ? (clipped ? -1 : 0) : undefined"
+        :tabindex="tabindex()"
         :aria-checked="selected ? 'true' : 'false'"
         :aria-disabled="verdict.ok ? undefined : 'true'"
         :aria-label="label()"

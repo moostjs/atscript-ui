@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { serializeAnnotatedType } from "@atscript/typescript/utils";
+import { Device } from "../__tests__/fixtures/value-help-formats.as";
 import { resetDefaultClientFactory, setDefaultClientFactory } from "../client-factory";
 import { activateUiTexts, createUiTexts } from "../i18n/ui-texts";
 import { getMetaEntry, resetMetaCache } from "../shared/meta-cache";
+import { createTableDef } from "../table/create-table-def";
 import type { ColumnDef } from "../table/types";
 import { createDistinctPager, fetchDistinctValues, isPickerDeclined } from "./distinct-client";
 import { invalidateValueHelpCache } from "./value-help-client";
@@ -226,6 +229,44 @@ describe("createDistinctPager", () => {
       expect(aggregate.mock.calls[0]![0]).not.toHaveProperty("filter");
       resetMetaCache();
     }
+  });
+
+  // WHY: the search sent `$regex` whatever the server takes: it refused it, and the picker was gone.
+  describe("a search the server takes, by the `filterOps` of the column", () => {
+    const OWNER = "5a1ad000-0000-4000-8000-000000000001";
+    const EXACT = ["$eq", "$ne", "$exists"];
+
+    /** The filter `text` is searched with in the column; `undefined`: nothing was asked. */
+    async function searched(field: string, text: string, ops?: string[]) {
+      const served = { sortable: true, filterable: true, groupable: true };
+      const table = createTableDef({
+        type: serializeAnnotatedType(Device),
+        fields: { [field]: { ...served, ...(ops && { filterOps: ops }) } },
+        primaryKeys: [],
+      } as never);
+      const { fetch, aggregate } = pager(table.columns[0], []);
+      expect(await fetch(text, 1, 10)).toMatchObject({ data: [], count: 0 });
+      resetMetaCache();
+      return (aggregate.mock.calls[0]?.[0] as { filter: unknown } | undefined)?.filter;
+    }
+
+    it.each(["owner", "seen", "city"] as const)("`%s`: by the beginning", async (field) => {
+      expect(await searched(field, "20")).toEqual({ [field]: { $regex: "/^20/i" } });
+    });
+
+    it("without `$regex` by the whole value; a text that is none asks nothing", async () => {
+      expect(await searched("city", " Bonn ", EXACT)).toEqual({ city: "Bonn" });
+      expect(await searched("owner", OWNER, EXACT)).toEqual({ owner: OWNER });
+      expect(await searched("owner", "5a1a", EXACT)).toBeUndefined();
+      expect(await searched("seen", "2026-02-28", EXACT)).toEqual({ seen: "2026-02-28" });
+      expect(await searched("seen", "2026-02-30", EXACT)).toBeUndefined();
+    });
+
+    it("a number by its value; a column that compares nothing asks nothing", async () => {
+      expect(await searched("seats", "4", EXACT)).toEqual({ seats: 4 });
+      expect(await searched("seats", "4", ["$exists"])).toBeUndefined();
+      expect(await searched("city", "Bonn", ["$exists"])).toBeUndefined();
+    });
   });
 
   it("counts one past the loaded values while more follow", async () => {

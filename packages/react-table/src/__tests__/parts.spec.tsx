@@ -456,6 +456,35 @@ describe("an action that is not available", () => {
   });
 });
 
+// WHY: both stood only in a `title`, which a finger and most screen readers do not get.
+describe("what cannot be changed says so", () => {
+  it("a sorter of the page is marked as locked in the settings", async () => {
+    const { table } = await page(server(), <AsTable />, {
+      forceSorters: [{ field: "price", direction: "asc" }],
+    });
+    table.showConfigDialog("sorters");
+    const options = [...(await dialog()).querySelectorAll("[role=option]")];
+    const locked = options.filter((option) => option.textContent!.includes("Locked"));
+    expect(
+      locked.map((o) => o.querySelector(".as-orderable-list-item-label")!.textContent),
+    ).toEqual(["Price"]);
+  });
+
+  it("a row that cannot be selected has the reason for its cell, and its checkbox takes the focus", async () => {
+    const { container } = await page(
+      server(),
+      <AsTable select="multi" rowSelectable={(_, { index }) => (index ? "On sale" : true)} />,
+    );
+    const [free, blocked] = [...container.querySelectorAll<HTMLElement>("tbody .as-td-select")];
+    const [first, second] = [free!, blocked!].map((td) => td.querySelector("[role=checkbox]")!);
+    expect(free!.hasAttribute("data-reason")).toBe(false);
+    expect(first!.getAttribute("tabindex")).toBe("0");
+    expect(blocked!.dataset.reason).toBe("On sale");
+    expect(second!.getAttribute("tabindex")).toBe("-1");
+    expect(second!.getAttribute("aria-label")).toBe("Select row, On sale");
+  });
+});
+
 describe("the address", () => {
   it("restores the table, follows its changes and Back, and keeps the keys of the page", async () => {
     const api = server();

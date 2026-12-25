@@ -1,5 +1,6 @@
 import { defineAnnotatedType, serializeAnnotatedType } from "@atscript/typescript/utils";
 import {
+  createTableDef,
   getUiTexts,
   type ClientFactory,
   type ColumnDef,
@@ -12,6 +13,7 @@ import type { FilterExpr } from "@uniqu/core";
 import type { Client } from "@atscript/db-client";
 import { vi } from "vitest";
 import type { MaybeRefOrGetter, Ref } from "../reactivity";
+import { Device } from "./fixtures/formats.as";
 import {
   createStaticTableCore,
   createTableCore,
@@ -63,6 +65,14 @@ export function createMockMeta(
     searchIndexes: [],
     relations: [],
   };
+}
+
+/** The column of `Device` at `path`, from its compiled type. */
+export function formatColumn(path: string): ColumnDef {
+  const capable = { sortable: true, filterable: true };
+  const fields = { id: capable, address: capable, owner: capable, name: capable };
+  const meta = { ...createMockMeta([]), type: serializeAnnotatedType(Device), fields };
+  return createTableDef(meta).columns.find((column) => column.path === path)!;
 }
 
 /**

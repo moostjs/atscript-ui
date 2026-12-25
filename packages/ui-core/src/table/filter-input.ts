@@ -61,12 +61,12 @@ export function createFilterInput(opts: FilterInputOptions): FilterInput {
     change(next);
   }
 
-  /** The value typed text filters by; an empty box or no number: none, never `0`. */
+  /** The value typed text filters by; an empty box or no value of the column: none, never `0`. */
   function parse(text: string): FilterValue {
-    const typedAsKey = filterType() === "number" || filterType() === "ref";
-    return typedAsKey ? (columnFilter(column()).coerce(text) ?? "") : text;
+    const isTyped = filterType() === "number" || filterType() === "ref" || !!column().format;
+    return isTyped ? (columnFilter(column()).coerce(text, condition().type) ?? "") : text;
   }
-  // What was typed into each box. A partial number (`-` on the way to `-5`) filters by nothing but
+  // What was typed into each box. A partial number (`-` on the way to `-5`), or half a UUID, filters by nothing but
   // stays in the box, until the condition's value is another one: a reset, a preset.
   const typed: string[] = [];
 

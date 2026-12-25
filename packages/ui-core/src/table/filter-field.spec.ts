@@ -8,6 +8,7 @@ import {
   createMockClient,
   createMockMeta,
   flushPromises,
+  formatColumn,
   mockColumn,
   startTableState,
 } from "../__tests__/table-helpers";
@@ -68,6 +69,19 @@ describe("a field without a picker", () => {
     expect(filter()).toHaveLength(2);
     expect(field.chips.value.map((chip) => chip.condition.value[0])).toEqual(["abc", "def"]);
     expect(field.commitTyped()).toBe(false);
+  });
+
+  it("a text that is no value of the column's format stays in the input", () => {
+    const { field, filter } = setup({ ...formatColumn("id"), filterOps: ["$eq", "$ne"] });
+    for (const text of ["Ann", "!=5a1a"]) {
+      field.setSearch(text);
+      expect(field.commitTyped()).toBe(false);
+      expect([field.search.value, filter()]).toEqual([text, undefined]);
+    }
+    const id = "5a1ad000-0000-4000-8000-000000000001";
+    field.setSearch(id);
+    expect(field.commitTyped()).toBe(true);
+    expect(filter()).toEqual(eq(id));
   });
 
   it("removes a chip, the last one or all by Backspace in the empty input, or all", () => {

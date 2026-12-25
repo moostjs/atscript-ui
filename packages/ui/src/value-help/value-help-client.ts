@@ -1,13 +1,11 @@
 import type { ClientLike, FilterExpr } from "@atscript/db-client";
-import type { TAtscriptAnnotatedType, TAtscriptTypeFinal } from "@atscript/typescript/utils";
-import { soleValueMember } from "../form/db-column";
+import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { mergeFilters } from "../shared/merge-filters";
-import { escapeRegex, quoted } from "../shared/str";
-import { utcDay } from "../shared/to-date";
+import { quoted } from "../shared/str";
+import { formatOf } from "../shared/text-format";
 import { inferValueKind } from "../table/create-table-def";
-import type { ColumnValueKind } from "../table/types";
-import { coerceNumericText } from "../table/value-kind";
 import { DEV } from "../shared/dev";
+import { beginsWith, searchField, takesOp, TEXT_MATCHED } from "./field-search";
 import { readsField, type ResolvedValueHelp } from "./resolve";
 import { clientStore, now } from "./client-store";
 import { valueHelpDictPaths } from "./dict-paths";
@@ -263,11 +261,6 @@ function computeSelectFields(
   return [...new Set(fields)];
 }
 
-/** Storage kinds that are texts. */
-const TEXTS: readonly (ColumnValueKind | undefined)[] = ["string", "date", "isoDate"];
-/** Storage kinds the server matches text against (`$regex`): strings and whole numbers. */
-const TEXT_MATCHED: ReadonlySet<ColumnValueKind | undefined> = new Set([...TEXTS, "integer"]);
-
 /**
  * Build a Uniquery `$or` filter for value-help search across multiple fields:
  * a case-insensitive prefix `$regex` on each field the server matches text
@@ -287,82 +280,36 @@ function buildOrFilter(
 ): Record<string, unknown> | undefined {
   const props = (targetType?.type as { props?: Map<string, TAtscriptAnnotatedType> } | undefined)
     ?.props;
-  const escaped = escapeRegex(text);
-  const conditions: Record<string, unknown>[] = [];
-  const takes = (field: string, op: string) =>
-    (filterableFields.length === 0 || filterableFields.includes(field)) &&
-    (filterOps?.[field]?.includes(op) ?? true);
-
-  const beginsWith = (field: string) => ({ [field]: { $regex: `/^${escaped}/i` } });
+  const isFilterable = (field: string) =>
+    filterableFields.length === 0 || filterableFields.includes(field);
+  const conditions: FilterExpr[] = [];
 
   for (const field of fields) {
-    if (field === keyField || !takes(field, "$regex")) continue;
+    if (field === keyField || !isFilterable(field)) continue;
+    if (!takesOp(filterOps?.[field], "$regex")) continue;
     const prop = props?.get(field);
-    if (!prop || TEXT_MATCHED.has(inferValueKind(prop))) conditions.push(beginsWith(field));
+    if (!prop || TEXT_MATCHED.has(inferValueKind(prop))) conditions.push(beginsWith(field, text));
   }
 
-  const keyProp = props?.get(keyField);
-  if (
-    keyProp &&
-    TEXTS.includes(inferValueKind(keyProp)) &&
-    takes(keyField, "$regex") &&
-    // MongoDB matches no pattern against an ObjectId, and its `/meta` does not tell.
-    formatOf(keyProp) !== "objectId"
-  ) {
-    conditions.push(beginsWith(keyField));
-  } else {
-    const key = takes(keyField, "$eq") ? keyComparand(text, keyProp) : undefined;
-    if (key !== undefined) conditions.push({ [keyField]: key });
+  if (isFilterable(keyField)) {
+    const key = searchKey(text, keyField, props?.get(keyField), filterOps?.[keyField]);
+    if (key) conditions.push(key);
   }
 
   return conditions.length > 0 ? { $or: conditions } : undefined;
 }
 
-/** `text` as a value of the key field, or `undefined` when it is none. */
-function keyComparand(text: string, prop: TAtscriptAnnotatedType | undefined): unknown {
-  if (!prop) {
-    const n = Number(text);
-    return Number.isNaN(n) ? text : n;
-  }
-  const kind = inferValueKind(prop);
-  switch (kind) {
-    case "number":
-    case "integer":
-    case "decimal":
-    case "long":
-    case "timestamp":
-      return coerceNumericText(text, kind);
-    case "boolean":
-      return undefined;
-    default: {
-      const format = formatOf(prop);
-      return format ? formattedText(text, prop, format) : text;
-    }
-  }
-}
-
-/** The formats of a text for which databases have a type of their own (the tag of the primitive). */
-const TYPED_FORMATS = ["uuid", "date", "isoDate", "ipv4", "ipv6", "ip", "objectId"] as const;
-type TypedFormat = (typeof TYPED_FORMATS)[number];
-
-/** Such a format of a field; `undefined` for any other text, one with a pattern of the app included. */
-function formatOf(prop: TAtscriptAnnotatedType): TypedFormat | undefined {
-  const type = (soleValueMember(prop) ?? prop).type as Partial<TAtscriptTypeFinal>;
-  const tags = type.tags as ReadonlySet<string> | undefined;
-  return TYPED_FORMATS.find((format) => tags?.has(format));
-}
-
-/** `text` when it is a whole value of the format of `prop`: such a column refuses any other. */
-function formattedText(
+function searchKey(
   text: string,
-  prop: TAtscriptAnnotatedType,
-  format: TypedFormat,
-): string | undefined {
-  const value = text.trim();
-  if (!prop.validator().validate(value, true)) return undefined;
-  if (format !== "date" && format !== "isoDate") return value;
-  // The pattern of a date takes `2026-02-30`, and spellings only a text column holds.
-  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  const real = day && utcDay(+day[1]!, +day[2]!, +day[3]!) && !Number.isNaN(Date.parse(value));
-  return real ? value : undefined;
+  field: string,
+  prop: TAtscriptAnnotatedType | undefined,
+  filterOps: string[] | undefined,
+): FilterExpr | undefined {
+  if (prop) {
+    const [valueKind, format] = [inferValueKind(prop), formatOf(prop)];
+    return searchField(field, text, { valueKind, format, filterOps });
+  }
+  if (!takesOp(filterOps, "$eq")) return undefined;
+  const n = Number(text);
+  return { [field]: Number.isNaN(n) ? text : n } as FilterExpr;
 }

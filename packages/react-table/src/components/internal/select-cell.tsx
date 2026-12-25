@@ -15,7 +15,7 @@ export interface SelectCellProps {
 export function SelectCell({ grid, view, style, render }: SelectCellProps) {
   const { selected, selectable, reason } = view;
   return (
-    <td className="as-td-select" role="gridcell" style={style}>
+    <td className="as-td-select" role="gridcell" style={style} data-reason={reason}>
       {render ? (
         render({
           row: view.row!,

@@ -90,3 +90,30 @@ test("56.4 a filter: a tap picks a value, and a tap outside closes the list", as
   await page.touchscreen.tap(5, 5);
   await expect(list).toHaveCount(0);
 });
+
+for (const path of ["orders-selection", "orders-window"]) {
+  test(`56.5 a row of /${path} that cannot be selected: a tap on its checkbox shows why`, async ({
+    page,
+  }) => {
+    await gotoTable(page, path, { apiPath: "orders" });
+    const cell = page.locator("tr[data-selectable=false] .as-td-select").first();
+    const checkbox = cell.getByRole("checkbox");
+    const shown = () =>
+      cell.evaluate((td) => {
+        const { content, height } = getComputedStyle(td, "::after");
+        return content === "none" ? "" : `${content} ${parseFloat(height) > 10}`;
+      });
+    await checkbox.scrollIntoViewIfNeeded();
+    expect(await shown()).toBe("");
+    // `force`: Playwright waits for one with `aria-disabled` to be enabled.
+    await checkbox.tap({ force: true });
+    const reason = await cell.getAttribute("data-reason");
+    await expect.poll(shown).toBe(`"${reason}" true`);
+    await expect(checkbox).toHaveAttribute("aria-checked", "false");
+    await page
+      .locator("tr:not([data-selectable=false]) > .as-td-select [role=checkbox]")
+      .first()
+      .tap();
+    await expect.poll(shown).toBe("");
+  });
+}

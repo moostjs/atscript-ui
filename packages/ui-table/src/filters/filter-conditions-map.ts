@@ -58,7 +58,8 @@ const CONDITIONS_MAP: Record<ColumnFilterType, FilterConditionType[]> = {
   ref: TEXT_CONDITIONS,
 };
 
-const PATTERN_CONDITIONS: ReadonlySet<FilterConditionType> = new Set([
+/** The conditions whose value is a piece of the text or a pattern, no value of the column. */
+export const PATTERN_CONDITIONS: ReadonlySet<FilterConditionType> = new Set([
   "contains",
   "starts",
   "ends",
@@ -134,7 +135,7 @@ export function isTemporalKind(kind: ColumnFilterType): kind is "date" | "dateti
 /** The `ColumnDef` fields that decide which filter conditions a column offers. */
 export type FilterableColumn = Pick<
   ColumnDef,
-  "type" | "nullable" | "filterable" | "filterOps" | "valueKind"
+  "type" | "nullable" | "filterable" | "filterOps" | "valueKind" | "format"
 >;
 
 /**

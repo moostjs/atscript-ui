@@ -457,6 +457,15 @@ async function declsAt(token: string, selector: string): Promise<Record<string, 
   return Object.assign({}, ...at.map(([, d]) => d));
 }
 
+it("the cell of a row that cannot be selected shows the reason while its checkbox has the focus", async () => {
+  const focused = ".as-td-select:is([data-reason]):has(.as-table-checkbox:focus)";
+  expect(await declsAt("as-td-select", `${focused}::after`)).toMatchObject({
+    content: "attr(data-reason)",
+    position: "absolute",
+  });
+  expect((await declsAt("as-td-select", focused)).overflow).toBe("visible !important");
+});
+
 describe("tap targets follow the fingertip steps", () => {
   // Fine-pointer sizes equal today's; vunor 0.5.0 reads the xs / s / m steps
   // from `--v-fingertip-*`, so one coarse-pointer rule raises all of them.

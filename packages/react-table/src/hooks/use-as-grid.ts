@@ -528,7 +528,8 @@ export function createGrid(
       const { selected, selectable, reason, clipped } = view;
       return {
         role: "checkbox",
-        tabIndex: selectable ? (clipped ? -1 : 0) : undefined,
+        // One that cannot be used takes the focus from a tap alone: its cell shows the reason then.
+        tabIndex: selectable ? (clipped ? -1 : 0) : reason ? -1 : undefined,
         "aria-checked": selected,
         "aria-disabled": selectable ? undefined : true,
         title: reason,

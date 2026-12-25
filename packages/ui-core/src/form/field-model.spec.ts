@@ -116,6 +116,21 @@ describe("createFieldModel", () => {
     expect(form.errors.value).toEqual({ city: "Closed" });
   });
 
+  // WHY: a computed value that changed with the server's answer took the server's error along.
+  it("a change that is not the user's keeps the server's error: a computed value, new data", async () => {
+    const errors = ref({ title: "Taken", traveller: "Unknown" });
+    const options = { errors: () => errors.value };
+    const { form, data, field } = setup("title", { cityName: "Bonn", traveller: "Ada" }, options);
+    form.start();
+    field.start();
+    data.value.cityName = "Lyon";
+    data.value.traveller = "Bob";
+    await nextTick();
+    expect(data.value.title).toBe("To Lyon");
+    expect(field.error.value).toBe("Taken");
+    expect(form.errors.value).toEqual({ title: "Taken", traveller: "Unknown" });
+  });
+
   it("on blur it validates, and reports a changed value once", async () => {
     const change = vi.fn();
     const { form, field } = setup(

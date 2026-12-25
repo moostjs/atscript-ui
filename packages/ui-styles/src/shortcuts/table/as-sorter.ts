@@ -20,5 +20,6 @@ export const asSorterShortcuts = defineShortcuts({
   },
   "as-sorter-segment-btn-active": "layer-2 text-current",
   "as-sorter-direction-disabled": "opacity-50 cursor-not-allowed",
-  "as-sorter-lock": "text-callout opacity-50 flex-shrink-0",
+  "as-sorter-lock":
+    "inline-flex items-center gap-$xxs text-callout text-current/70 whitespace-nowrap flex-shrink-0",
 });

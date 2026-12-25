@@ -451,3 +451,30 @@ describe("parseColumnFilterInput — a column that takes only exact values", () 
     expect(parseColumnFilterInput("NL", text)).toEqual({ type: "contains", value: ["NL"] });
   });
 });
+
+describe("parseColumnFilterInput — a column with a format", () => {
+  const four = { read: (text: string) => (/^\d{4}$/.test(text) ? text : undefined) };
+  const c = { type: "text", valueKind: "string", filterable: true, format: four } as const;
+
+  it("compares with whole values alone, and finds by a piece of the text", () => {
+    expect(parseColumnFilterInput("=1234", c)).toEqual({ type: "eq", value: ["1234"] });
+    expect(parseColumnFilterInput("1000...2000", c)).toEqual({
+      type: "bw",
+      value: ["1000", "2000"],
+    });
+    for (const text of ["=12", "!=Ann", ">=12", "1000...20"]) {
+      expect(parseColumnFilterInput(text, c)).toBeUndefined();
+    }
+    expect(parseColumnFilterInput("12", c)).toEqual({ type: "contains", value: ["12"] });
+    expect(parseColumnFilterInput("12*", c)).toEqual({ type: "starts", value: ["12"] });
+  });
+
+  it("a text is an exact value where the server, or the format, takes no pattern", () => {
+    for (const over of [{ filterOps: ["$eq", "$ne"] }, { format: { ...four, noPatterns: true } }]) {
+      const exact = { ...c, ...over };
+      expect(parseColumnFilterInput("1234", exact)).toEqual({ type: "eq", value: ["1234"] });
+      expect(parseColumnFilterInput("12", exact)).toBeUndefined();
+      expect(parseColumnFilterInput("12*", exact)).toBeUndefined();
+    }
+  });
+});
