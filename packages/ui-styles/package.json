@@ -99,7 +99,7 @@
     "@atscript/vue-wf": "workspace:^",
     "@unocss/preset-icons": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
-    "rolldown": "1.0.0-rc.16",
+    "rolldown": "^1.5.1",
     "tinyglobby": "^0.2.15",
     "tsx": "^4.21.0",
     "unocss": "catalog:",
