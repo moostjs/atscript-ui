@@ -1,0 +1,24 @@
+name: install
+description: Node, pnpm and the packages; with `built`, also what the job `build` made.
+inputs:
+  built:
+    description: Whether to unpack the files of the job `build`.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - uses: actions/download-artifact@v4
+      if: inputs.built == 'true'
+      with:
+        name: built
+        path: /tmp/built
+    - run: tar -xzf /tmp/built/built.tgz
+      if: inputs.built == 'true'
+      shell: bash

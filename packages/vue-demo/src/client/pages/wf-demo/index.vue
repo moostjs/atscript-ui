@@ -79,6 +79,13 @@ const variations: Variation[] = [
       "Server pre-fills two phantom field values via @wf.context.pass + @ui.form.fn.value; AsQrCode renders an SVG QR for a TOTP URI, AsCopy renders a copyable input for a magic link.",
     badge: "components: qr+copy",
   },
+  {
+    to: "/wf-demo/passkey-refused",
+    title: "Passkey the server refuses",
+    description:
+      "Server refuses each passkey and sends a new challenge. After three from the autofill, AsPasskey leaves it to the button.",
+    badge: "components: passkey",
+  },
 ];
 </script>
 

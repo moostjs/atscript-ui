@@ -61,6 +61,7 @@ const pages: Record<string, Page> = {
   "/wf-demo/multi-step": () => import("./pages/wf-demo/multi-step"),
   "/wf-demo/outlet-pause": () => import("./pages/wf-demo/outlet-pause"),
   "/wf-demo/own-components": () => import("./pages/wf-demo/own-components"),
+  "/wf-demo/passkey-refused": () => import("./pages/wf-demo/passkey-refused"),
   "/wf-demo/qr-and-copy": () => import("./pages/wf-demo/qr-and-copy"),
   "/wf-demo/validation-errors": () => import("./pages/wf-demo/validation-errors"),
 };

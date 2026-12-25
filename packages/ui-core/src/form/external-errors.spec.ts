@@ -70,6 +70,22 @@ describe("createExternalErrors", () => {
     expect(errors.isFormDismissed.value).toBe(false);
   });
 
+  it("fresh errors count at once, and still after an edit made with them", async () => {
+    const { source, errors, stop } = startWithSource({ name: "bad" });
+    errors.dismissAt("name");
+    source.value = { name: "bad" };
+    expect(errors.effective.value).toEqual({ name: "bad" });
+    // What a field does as its data is replaced.
+    errors.dismissAt("name");
+    await nextTick();
+    expect(errors.effective.value).toEqual({ name: "bad" });
+    stop();
+    errors.dismissAt("name");
+    source.value = { name: "bad" };
+    await nextTick();
+    expect(errors.effective.value).toEqual({});
+  });
+
   it("in-place mutation of source does NOT reset dismissals", async () => {
     const errs = { name: "bad" } as Record<string, string | undefined>;
     const { errors } = startWithSource(errs);
