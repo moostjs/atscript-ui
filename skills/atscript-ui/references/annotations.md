@@ -121,21 +121,22 @@ export const modelRoutes = buildModelRoutes(atscriptModels).filter((route) => !r
 
 ## @db.\* that the UI reads
 
-| Annotation                                                                          | Form                                         | Table                               |
-| ----------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------- |
-| `@db.amount.currency 'EUR'`, `.currency.ref 'currency'`                             | sign and digits                              | amount                              |
-| `@db.unit 'kg'`, `.unit.ref 'unit'`                                                 | unit                                         | unit                                |
-| `@db.column.precision 10, 2`                                                        | second number: digits                        | digits                              |
-| `@db.default…`                                                                      | optional in a form for a new record          |                                     |
-| `@db.onUpdate.now`, `.inc`, `@db.writable.create`                                   | read-only with `mode: "edit"`                |                                     |
-| `@db.writable.update`                                                               | read-only in a new record                    |                                     |
-| `@db.column.derived`, `@db.compute`, `@db.compute.host`                             | read-only, never sent                        | `.host`: no filter, no sorting      |
-| `@db.column.version` (`.token`)                                                     | not shown, sent as `$cas`                    | no column, stays in the row         |
-| `@db.writeOnly`                                                                     | starts empty; left empty it keeps the secret | no column                           |
-| `@db.json`                                                                          | sent whole                                   | one column                          |
-| `@db.rel.to` / `.from` / `.via`                                                     | left out unless the field has a `@ui.form.*` |                                     |
-| `@db.index.fulltext 'name'`                                                         |                                              | the search box looks here           |
-| `@db.table.filterable 'manual'` + `@db.column.filterable`, the same with `sortable` |                                              | only these can be filtered / sorted |
+| Annotation                                                                          | Form                                                                                                                             | Table                               |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `@db.amount.currency 'EUR'`, `.currency.ref 'currency'`                             | sign and digits                                                                                                                  | amount                              |
+| `@db.amount.minor 'EUR'`, `.minor.ref 'currency'`, digits as a second argument      | stored cents: shows and takes `19.99`, holds `1999` ([fields.md](../../atscript-ui-forms/references/fields.md#amounts-in-cents)) | the same; filters by `19.99`        |
+| `@db.unit 'kg'`, `.unit.ref 'unit'`                                                 | unit                                                                                                                             | unit                                |
+| `@db.column.precision 10, 2`                                                        | second number: digits                                                                                                            | digits                              |
+| `@db.default…`                                                                      | optional in a form for a new record                                                                                              |                                     |
+| `@db.onUpdate.now`, `.inc`, `@db.writable.create`                                   | read-only with `mode: "edit"`                                                                                                    |                                     |
+| `@db.writable.update`                                                               | read-only in a new record                                                                                                        |                                     |
+| `@db.column.derived`, `@db.compute`, `@db.compute.host`                             | read-only, never sent                                                                                                            | `.host`: no filter, no sorting      |
+| `@db.column.version` (`.token`)                                                     | not shown, sent as `$cas`                                                                                                        | no column, stays in the row         |
+| `@db.writeOnly`                                                                     | starts empty; left empty it keeps the secret                                                                                     | no column                           |
+| `@db.json`                                                                          | sent whole                                                                                                                       | one column                          |
+| `@db.rel.to` / `.from` / `.via`                                                     | left out unless the field has a `@ui.form.*`                                                                                     |                                     |
+| `@db.index.fulltext 'name'`                                                         |                                                                                                                                  | the search box looks here           |
+| `@db.table.filterable 'manual'` + `@db.column.filterable`, the same with `sortable` |                                                                                                                                  | only these can be filtered / sorted |
 
 ## @wf.\*
 
@@ -143,4 +144,4 @@ export const modelRoutes = buildModelRoutes(atscriptModels).filter((route) => !r
 
 ## A field that refers to another one
 
-`email: Customer.email` takes over most annotations. **Not** taken over, so repeat them: `@meta.required`, `@meta.readonly`, `@meta.default`, `@ui.form.hidden` / `.disabled` / `.order` / `.optionalMode` / `.prefix.ref` / `.suffix.ref`, `@ui.valueHelp.fill`, `@ui.valueLabel`, `@ui.dict.*`, `@ui.table.order` / `.fill` / `.exclude` / `.selectWith`, and all `@db.*` except `@db.amount.currency` and `@db.unit`.
+`email: Customer.email` takes over most annotations. **Not** taken over, so repeat them: `@meta.required`, `@meta.readonly`, `@meta.default`, `@ui.form.hidden` / `.disabled` / `.order` / `.optionalMode` / `.prefix.ref` / `.suffix.ref`, `@ui.valueHelp.fill`, `@ui.valueLabel`, `@ui.dict.*`, `@ui.table.order` / `.fill` / `.exclude` / `.selectWith`, and all `@db.*` except `@db.amount.currency 'EUR'`, `@db.amount.minor 'EUR'` and `@db.unit 'kg'`. Their `.ref` forms are lost: repeat `@db.amount.minor.ref 'currency'`, else the form and the table show `1999` in place of €19.99.

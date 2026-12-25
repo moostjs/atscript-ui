@@ -8,21 +8,22 @@ The [type of a field](https://atscript.dev/packages/typescript/primitives) decid
 
 ## Single values
 
-| Type                            | Input                          | Stored value                                                                            |
-| ------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------- |
-| `string`                        | text                           | text                                                                                    |
-| `string.email`, `string.url`, … | text, checked for its format   | text                                                                                    |
-| `number`                        | number, any decimals           | a JavaScript number, exact to about 15 digits                                           |
-| `number.int`                    | number, counts in ones         | a whole number. A fraction is refused                                                   |
-| `decimal`                       | [amount](./locale), two parts  | text, [always exact](https://atscript.dev/packages/typescript/exact-numbers): `"12.50"` |
-| `long`                          | text                           | text of digits, always exact                                                            |
-| `boolean`                       | checkbox                       | `true` or `false`                                                                       |
-| `string.date`                   | date                           | `"2027-01-15"`                                                                          |
-| `string.isoDate`                | date and time                  | a moment as text: `"2027-01-15T09:30:00.000Z"`                                          |
-| `number.timestamp`              | date and time                  | a moment in milliseconds                                                                |
-| `'open' \| 'paid'`, `1 \| 2`    | [select](./choices)            | the chosen value                                                                        |
-| `Customer.id` with `@db.rel.FK` | [record picker](./references)  | the `id` of the picked record                                                           |
-| any type with `@ui.valueHelp`   | [picker](./reference-bindings) | the picked value                                                                        |
+| Type                                         | Input                               | Stored value                                                                            |
+| -------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `string`                                     | text                                | text                                                                                    |
+| `string.email`, `string.url`, …              | text, checked for its format        | text                                                                                    |
+| `number`                                     | number, any decimals                | a JavaScript number, exact to about 15 digits                                           |
+| `number.int`                                 | number, counts in ones              | a whole number. A fraction is refused                                                   |
+| `decimal`                                    | [amount](./locale), two parts       | text, [always exact](https://atscript.dev/packages/typescript/exact-numbers): `"12.50"` |
+| `long`                                       | text                                | text of digits, always exact                                                            |
+| `number.int`, `long` with `@db.amount.minor` | [amount](./locale#cents), two parts | cents: the user types `19.99`, stored is `1999`                                         |
+| `boolean`                                    | checkbox                            | `true` or `false`                                                                       |
+| `string.date`                                | date                                | `"2027-01-15"`                                                                          |
+| `string.isoDate`                             | date and time                       | a moment as text: `"2027-01-15T09:30:00.000Z"`                                          |
+| `number.timestamp`                           | date and time                       | a moment in milliseconds                                                                |
+| `'open' \| 'paid'`, `1 \| 2`                 | [select](./choices)                 | the chosen value                                                                        |
+| `Customer.id` with `@db.rel.FK`              | [record picker](./references)       | the `id` of the picked record                                                           |
+| any type with `@ui.valueHelp`                | [picker](./reference-bindings)      | the picked value                                                                        |
 
 A date with a time is entered in the time zone of the browser. A date alone has no time zone: everybody sees the same day. More about that is in [Numbers, Currencies and Units](./locale#dates).
 

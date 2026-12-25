@@ -27,8 +27,10 @@ export interface Order {
     @meta.label 'Email'
     email: string.email
 
-    @meta.label 'Note'
-    note?: string
+    @meta.label 'Deposit'
+    @db.amount.minor 'EUR'
+    @expect.min 500
+    deposit: number.int
 }
 ```
 
@@ -38,6 +40,7 @@ export interface Order {
 <!-- src/NewOrder.vue -->
 <script setup lang="ts">
 import { Client, ClientError } from "@atscript/db-client";
+import { amountErrors, validatorErrorsToMap } from "@atscript/ui";
 import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/vue-form";
 import { ref } from "vue";
 import { Order } from "./order.as";
@@ -54,17 +57,15 @@ async function save(order: Order) {
   try {
     await client.insert(order);
   } catch (error) {
-    errors.value = errorsOf(error); // [!code highlight]
+    errors.value = errorsOf(error, order); // [!code highlight]
   } finally {
     saving.value = false;
   }
 }
 
-function errorsOf(error: unknown) {
-  const found: Record<string, string> = {};
-  if (error instanceof ClientError) {
-    for (const { path, message } of error.errors) found[path || "__form"] = message;
-  }
+function errorsOf(error: unknown, data: Order) {
+  const refused = error instanceof ClientError ? error.errors : [];
+  const found = validatorErrorsToMap(amountErrors(refused, { type: Order, data }));
   if (Object.keys(found).length === 0) found.__form = "The order was not saved. Try again.";
   return found;
 }
@@ -89,6 +90,7 @@ function errorsOf(error: unknown) {
 ```tsx
 // src/new-order.tsx
 import { Client, ClientError } from "@atscript/db-client";
+import { amountErrors, validatorErrorsToMap } from "@atscript/ui";
 import { AsForm, createDefaultTypes, useAsFormDef } from "@atscript/react-form";
 import { useState } from "react";
 import { Order } from "./order.as";
@@ -107,7 +109,7 @@ export function NewOrder() {
     try {
       await client.insert(order);
     } catch (error) {
-      setErrors(errorsOf(error)); // [!code highlight]
+      setErrors(errorsOf(error, order)); // [!code highlight]
     } finally {
       setSaving(false);
     }
@@ -125,11 +127,9 @@ export function NewOrder() {
   );
 }
 
-function errorsOf(error: unknown) {
-  const found: Record<string, string> = {};
-  if (error instanceof ClientError) {
-    for (const { path, message } of error.errors) found[path || "__form"] = message;
-  }
+function errorsOf(error: unknown, data: Order) {
+  const refused = error instanceof ClientError ? error.errors : [];
+  const found = validatorErrorsToMap(amountErrors(refused, { type: Order, data }));
   if (Object.keys(found).length === 0) found.__form = "The order was not saved. Try again.";
   return found;
 }
@@ -138,11 +138,18 @@ function errorsOf(error: unknown) {
 :::
 
 - **`loading` locks the form** while the request runs. Without it, a second Enter makes a second order.
-- An entry without a path is about the whole record, so it goes to `__form`. If two entries have no path, join them.
+- **`validatorErrorsToMap()`** makes the object from the list of the server. An entry without a path is about the whole record, so it goes to `__form`. When a path is there twice, its first message counts.
 - When there was **no answer** at all, the client throws a [`TransportError`](https://db.atscript.dev/http/client#errors). Then nobody knows whether the order was saved: say so, and see [No answer](./saving-edits#no-answer).
 - Also a field that the user may not write comes back with its path.
 
 In a [workflow](/workflows/form-input#refuse-a-valid-answer) you do not need this: the errors arrive at the fields by themselves.
+
+### Amounts in cents {#amounts-in-cents}
+
+`amountErrors()` is for [amounts in cents](./locale#cents). The server counts in cents, so it answers "Expected minimum 500, got 50". The user has typed `0.50`, and should read "Expected minimum €5.00, got €0.50".
+
+- `data` is the record that was refused, with the currency in it. After a patch, pass the whole data of the form.
+- Texts of your own stay as they are, and so do all errors of other fields. In a form without amounts in cents you can leave it out.
 
 ## How long they stay
 

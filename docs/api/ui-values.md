@@ -86,7 +86,7 @@ function compareExact(a: unknown, b: unknown): number;
 
 `coerceNumericText()` goes by the [kind of the column](/api/ui-tables#columnvaluekind). An `"integer"` takes only whole numbers. A `"decimal"` stays a text, and so does a `"long"`: `" +007 "` becomes `"7"`, and a number beyond 64 bits is refused. For any other kind you get a number.
 
-## Decimals and money
+## Decimals and money {#decimals-and-money}
 
 ### `formatDecimalForDisplay()` {#formatdecimalfordisplay}
 
@@ -153,6 +153,24 @@ interface CurrencyDisplay {
 }
 ```
 
+### `toMainUnit()`, `toSmallestUnit()` {#tomainunit}
+
+```typescript
+function toMainUnit(stored: unknown, digits: number): string | undefined;
+function toSmallestUnit(
+  main: unknown,
+  digits: number,
+  opts?: { cut?: boolean },
+): string | undefined;
+/** The digits of a currency by ISO 4217, the same in every browser. `undefined` for an unknown code. */
+function currencyDigits(code: string): number | undefined;
+```
+
+For [amounts in cents](/forms/locale#cents): `toMainUnit(1999, 2)` is `"19.99"`, and `toSmallestUnit("19.99", 2)` is `"1999"`. They move the point in the text, so a `long` stays exact. `undefined` for what is no number.
+
+- `toSmallestUnit("19.999", 2)` is `undefined`: there is no such amount in euros. With `cut: true` it is `"1999"`.
+- Take the digits from `currencyDigits()`, not from `getCurrencyDecimals()`. That one asks the browser, and browsers do not agree about some currencies, such as `HUF`.
+
 ### `extractMeasurement()`, `resolveMeasurement()` {#extractmeasurement}
 
 ```typescript
@@ -167,10 +185,14 @@ function resolveMeasurement(
 ): Measurement;
 
 interface MeasurementInfo {
-  /** `@db.amount.currency 'EUR'`. */
+  /** `@db.amount.currency 'EUR'` or `@db.amount.minor 'EUR'`. */
   currencyCode?: string;
-  /** `@db.amount.currency.ref 'currency'`. */
+  /** `@db.amount.currency.ref 'currency'` or `@db.amount.minor.ref 'currency'`. */
   currencyRefField?: string;
+  /** The number is in cents: `@db.amount.minor`. */
+  minor?: true;
+  /** The digits of an amount in cents, if the type says them. Otherwise they are those of the currency in the row. */
+  minorDigits?: number;
   /** `@db.unit 'kg'`. */
   unitCode?: string;
   /** `@db.unit.ref 'weightUnit'`. */
@@ -181,7 +203,12 @@ interface MeasurementInfo {
 interface Measurement {
   currency?: string;
   unit?: string;
+  /** The digits to type. */
   scale?: number;
+  /** The digits to fill up to where the number is only shown. */
+  shownScale?: number;
+  /** The digits of an amount in cents. `undefined` while its currency is missing or unknown. */
+  minorDigits?: number;
 }
 ```
 
@@ -189,9 +216,11 @@ A column of a table already is a `MeasurementInfo`. `read` returns the value of 
 
 ```ts fragment
 const read = (path: string) => getByPath({ value: order }, path);
-const { currency, unit, scale } = resolveMeasurement(column, "total", read, locale);
-formatDecimalForDisplay({ value: order.total, locale, currency, unit, scale });
+const { currency, unit, shownScale } = resolveMeasurement(column, "total", read, locale);
+formatDecimalForDisplay({ value: order.total, locale, currency, unit, scale: shownScale });
 ```
+
+For an amount in cents, pass `toMainUnit(order.total, minorDigits)` as the `value`.
 
 Guide: [Numbers, Currencies and Units](/forms/locale).
 

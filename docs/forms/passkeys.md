@@ -158,6 +158,8 @@ With `autofill`, the browser also offers the passkeys when the user clicks into 
 
 Here, and wherever the question does not name the passkeys of the user in `allowCredentials`, the browser finds only passkeys that were made to be found, the "discoverable" ones. So let your server set `authenticatorSelection.residentKey` to `"required"` when it [adds one](#add).
 
+After three passkeys from the autofill that your server refused, the form stops offering them there until the page is opened again; the button keeps working.
+
 ## Add a passkey {#add}
 
 For a user who is signed in. `kind` is `"add"`, and the form has nothing else to submit, so it goes [without a submit button](./actions#no-submit-button):

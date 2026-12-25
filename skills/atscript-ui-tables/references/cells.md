@@ -19,7 +19,7 @@
 | an object without                       | –          | a column for each field: `shipTo.city`                                |
 | several types                           | `union`    | what fits the value                                                   |
 
-- **Numbers have no separators by themselves**, `1250`, so that an order number stays one. `@db.amount.currency 'EUR'` or `.currency.ref 'currency'`, `@db.unit 'kg'`, `@db.column.precision 10, 2` format them. The field with the currency is loaded with the column. Digits of an amount are never cut.
+- **Numbers have no separators by themselves**, `1250`, so that an order number stays one. `@db.amount.currency 'EUR'` or `.currency.ref 'currency'`, `@db.unit 'kg'`, `@db.column.precision 10, 2` format them. The field with the currency is loaded with the column. Digits of an amount are never cut. An amount in cents (`@db.amount.minor`) shows `€19.99` for `1999`; without a known currency the bare number.
 - Empty: `null`, `""`, an empty list; in a date column also `0` and what is no date. An empty column of dates often means seconds in place of milliseconds.
 - `@ui.table.type` changes the cell, and on a stored number or text the filter too.
 - Only some cells, for a small bundle: `{ number: AsCellNumber, date: AsCellDate }`, each imported from its own file.

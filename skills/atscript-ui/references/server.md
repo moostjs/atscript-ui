@@ -93,7 +93,7 @@ await app.init();
 await http.listen(3000);
 ```
 
-`npx asc`, `npm run dev`; then `/api/orders/meta` describes the table, `/api/orders/pages` has the rows, and in the browser `new Client<typeof Order>("/api/orders")` of `@atscript/db-client` writes: `insert(order)`, `update({ id, ...patch })`, `replace(order)`. A write that the server refuses rejects with a `ClientError`; its `errors` are `{ path, message }[]` for the fields of the form.
+`npx asc`, `npm run dev`; then `/api/orders/meta` describes the table, `/api/orders/pages` has the rows, and in the browser `new Client<typeof Order>("/api/orders")` of `@atscript/db-client` writes: `insert(order)`, `update({ id, ...patch })`, `replace(order)`. A write that the server refuses rejects with a `ClientError`; its `errors` are `{ path, message }[]` for the fields of the form. The API takes values as they are stored: a `decimal` as text, an amount in cents as `1999`.
 
 | Rule                                                                       | Why                                                          |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------ |

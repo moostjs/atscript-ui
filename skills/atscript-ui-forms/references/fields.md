@@ -2,22 +2,23 @@
 
 ## By type
 
-| Type                                                      | Input (key in `types`)                                                               | Stored value                               |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------ |
-| `string`; `string.email`, `.url`, `.uuid`, `.phone`       | `text`; the format is checked                                                        | text                                       |
-| `number`, `number.int`                                    | `number`                                                                             | a number; exact to about 15 digits         |
-| `decimal`                                                 | `decimal`, two parts                                                                 | text, exact: `"12.50"`                     |
-| `long`                                                    | `text`                                                                               | text of digits                             |
-| `boolean`                                                 | `checkbox`                                                                           | `true`, `false`                            |
-| `string.date`                                             | `date`                                                                               | `"2027-01-15"`, the same day for everybody |
-| `string.isoDate`, `number.timestamp`                      | `datetime`, in the zone of the user                                                  | `"2027-01-15T09:30:00.000Z"`, milliseconds |
-| `'open' \| 'paid'`, `1 \| 2`                              | `select`                                                                             | the value itself                           |
-| `('road' \| 'air')[]`, `string[]` with options            | `multiselect`                                                                        | list of the values                         |
-| `Customer.id` with `@db.rel.FK`, any with `@ui.valueHelp` | `ref`: [pickers.md](pickers.md)                                                      | the picked value                           |
-| object, `T[]`, `A \| B`, `[A, B]`                         | `object`, `array`, `union`, `tuple`: [structural-fields.md](structural-fields.md)    |                                            |
-| `ui.paragraph`                                            | `paragraph`: text of `@meta.default` or `@ui.form.fn.value`; its label does not show | nothing                                    |
-| `ui.action`                                               | `action`: [forms.md](forms.md#actions)                                               | nothing                                    |
-| `ui.select`, `ui.radio`, `ui.checkbox`                    | that input                                                                           | text, text, boolean                        |
+| Type                                                      | Input (key in `types`)                                                               | Stored value                                                   |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| `string`; `string.email`, `.url`, `.uuid`, `.phone`       | `text`; the format is checked                                                        | text                                                           |
+| `number`, `number.int`                                    | `number`                                                                             | a number; exact to about 15 digits                             |
+| `decimal`                                                 | `decimal`, two parts                                                                 | text, exact: `"12.50"`                                         |
+| `number.int`, `long` with `@db.amount.minor`              | `decimal`, two parts                                                                 | cents: `1999` for a typed `19.99` ([below](#amounts-in-cents)) |
+| `long`                                                    | `text`                                                                               | text of digits                                                 |
+| `boolean`                                                 | `checkbox`                                                                           | `true`, `false`                                                |
+| `string.date`                                             | `date`                                                                               | `"2027-01-15"`, the same day for everybody                     |
+| `string.isoDate`, `number.timestamp`                      | `datetime`, in the zone of the user                                                  | `"2027-01-15T09:30:00.000Z"`, milliseconds                     |
+| `'open' \| 'paid'`, `1 \| 2`                              | `select`                                                                             | the value itself                                               |
+| `('road' \| 'air')[]`, `string[]` with options            | `multiselect`                                                                        | list of the values                                             |
+| `Customer.id` with `@db.rel.FK`, any with `@ui.valueHelp` | `ref`: [pickers.md](pickers.md)                                                      | the picked value                                               |
+| object, `T[]`, `A \| B`, `[A, B]`                         | `object`, `array`, `union`, `tuple`: [structural-fields.md](structural-fields.md)    |                                                                |
+| `ui.paragraph`                                            | `paragraph`: text of `@meta.default` or `@ui.form.fn.value`; its label does not show | nothing                                                        |
+| `ui.action`                                               | `action`: [forms.md](forms.md#actions)                                               | nothing                                                        |
+| `ui.select`, `ui.radio`, `ui.checkbox`                    | that input                                                                           | text, text, boolean                                            |
 
 `@ui.form.type 'textarea'` takes another one: `text`, `textarea`, `password`, `number`, `decimal`, `select`, `radio`, `checkbox`, `multiselect`, `tags`, `date`, `datetime`, `time`, `paragraph`, `action`. The type of the data stays, so take one that can hold it.
 
@@ -95,7 +96,40 @@ export interface Invoice {
 - **A `decimal` takes two digits unless its currency or `@db.column.precision` says something else**; more are cut while typing. A rate needs `@db.column.precision 5, 4`. With a currency too, the smaller number counts.
 - Stored digits are not cut. Only a switch to a currency with fewer digits cuts the amount.
 - The number of digits in all is up to the database.
+- `@db.amount.currency` is for a `decimal` (`"19.99"`), `@db.amount.minor` for cents (`1999`). Take cents when the database or the payment service counts them, `decimal` when people read the stored data or the server computes parts of a cent.
 - Separators follow the browser, or the locale of the app ([getting-started.md](../../atscript-ui/references/getting-started.md#language-numbers-dates)). Date inputs always follow the browser. Name the locale when pages render on a server.
+
+## Amounts in cents
+
+The data holds `1999`, the user sees and types `€19.99`. For `number.int` and `long`:
+
+```atscript
+export interface Payment {
+    @meta.label 'Currency'
+    currency: 'EUR' | 'USD' | 'JPY'
+
+    // 1999 is €19.99 or ¥1,999
+    @meta.label 'Amount'
+    @db.amount.minor.ref 'currency'
+    amount: number.int
+
+    // at least one euro
+    @meta.label 'Fee'
+    @db.amount.minor 'EUR'
+    @expect.min 100
+    fee: number.int
+}
+```
+
+- **All code uses the stored number**: `@expect.min`, `@meta.default`, `@ui.form.validate`, functions, the data of the form, patches, filters from code, addresses, the API. Never divide or multiply by 100: the digits follow the currency (`JPY` 0, `KWD` 3). To show one yourself: `toMainUnit(1999, currencyDigits("EUR"))` → `"19.99"`, both of `@atscript/ui`.
+- Built-in messages say "Expected minimum €1.00, got €0.50"; your own text stays. Errors of a server need `amountErrors()`: [validation.md](validation.md#errors-of-the-server).
+- A code that ISO 4217 does not have needs its digits: `@db.amount.minor 'BTC', 8`, `.ref 'currency', 8`. `@db.column.precision` does not go with it.
+- **With `.ref`, another currency keeps the amount the user sees**: ¥1,999 → €1,999.00, stored `1999` → `199900`. Fewer digits cut it.
+- **Without a currency the input is locked** ("Choose a currency first"). Put the currency above the amount.
+- Load a record as a whole (`formData.value = row`). `Object.assign(formData.value, row)` counts as a user who changes the currency.
+- In a component of your own the value is the text `"19.99"`, and it writes the same.
+- A form type with `amount: Payment.amount` loses `.ref`: write `@db.amount.minor.ref 'currency'` again there, else the user sees `1999`.
+- A patch: [form-change-tracking.md](form-change-tracking.md#what-the-patch-holds). Tables: [filtering.md](../../atscript-ui-tables/references/filtering.md#amounts-in-cents).
 
 ## Columns
 

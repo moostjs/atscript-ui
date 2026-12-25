@@ -91,6 +91,7 @@ The list is read from this address. Without it there is no list. The console say
 - The bar shows the first 10 values, the dialog loads more while the user scrolls. If the server cannot sort by the column, the dialog has the first 100.
 - Typing finds the values that **begin** with the text. For numbers it finds the exact value.
 - The user sees only values of rows that they may see, inside your [forced filter](./forced-scope). The other filters of the user do not narrow the list. For the empty rows there is the condition "is empty".
+- An amount in cents has such a list only [when the table shows one currency](./filtering#amounts-in-cents).
 - It is for texts and numbers, not for a timestamp: that has a [date filter](./date-filters). It works with a type that has no other list yet, and in tables only.
 - On a table that says which columns can be grouped, with [`@db.column.dimension`](https://db.atscript.dev/api/dimensions), the column has to be one of them.
 

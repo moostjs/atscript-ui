@@ -107,12 +107,15 @@ Without the package, or for a text that is too long, an error shows in place of 
 
 A text that is only read, with a button that copies it.
 
-| Prop          | Default                              | Meaning                            |
-| ------------- | ------------------------------------ | ---------------------------------- |
-| `copyLabel`   | "Copy", in the language of the app   | The text of the button             |
-| `copiedLabel` | "Copied", in the language of the app | The same for a moment after a copy |
+| Prop          | Default                              | Meaning                                                                                                                               |
+| ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `multiline`   | `false`                              | Shows the text line by line, for example [recovery codes](/forms/aooth-components#recovery-codes), and copies it with its line breaks |
+| `copyLabel`   | "Copy", in the language of the app   | The text of the button                                                                                                                |
+| `copiedLabel` | "Copied", in the language of the app | The same for a moment after a copy                                                                                                    |
 
 When the browser refuses, as on every page without HTTPS, a message asks the user to copy the text by hand.
+
+With `multiline` the text is no input. It can be selected and printed, and a screen reader finds it by the label of the field. From a width of about 480 px on it has two columns.
 
 ### `<AsSsoProviders>` {#component-asssoproviders}
 

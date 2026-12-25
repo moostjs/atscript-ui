@@ -181,6 +181,7 @@ What `@ui.form.attr 'rows', '6'` names arrives as a prop too.
 :::
 
 - **Lists and objects:** write a new one, `[...tags, tag]`. A change inside the old one is not noticed.
+- **An amount in [cents](./locale#cents)** comes as a text in euros, `"19.99"`, and you write the same. The form stores `1999`.
 - **"Not set":** the frame shows it by itself where the form is in the [technical mode](./optional-fields#technical-mode-the-tri-state).
 - **The width:** one element in the frame fills the row. With several next to each other, set their widths yourself.
 

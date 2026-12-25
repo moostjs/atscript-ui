@@ -114,9 +114,26 @@ Do not log patches or lists of changes, and do not keep them in the browser. The
 The server leaves the whole list out of its answers. So the form starts with an empty one, and a save can replace the stored rows. Give the secret a field of its own.
 :::
 
-## Numbers
+## Numbers and amounts {#numbers}
 
 A `decimal` and a `long` are compared by their value: `"36"` and `"36.00"` are equal. Text is compared as text: in a `string` field the two differ.
+
+An amount in [cents](./locale#cents) goes out as it is stored, `{ amount: 2500 }`. If its currency stands in another field, **the currency goes along**, also when only the amount was changed:
+
+```js
+{ amount: 2500, currency: "EUR" }
+```
+
+So €25.00 cannot turn into ¥2,500 because somebody else has changed the currency in the meantime.
+
+- `changes` does not list the currency, as the user has not changed it.
+- It is not sent when the user has emptied the amount, or when the server takes no currency in an update, as with `@db.writable.create`.
+
+If the currency is a reference to a table, and your roles in Aooth [check references](https://aooth.moost.org/moost/db-relations#check-refs), a user who changes amounts must be allowed to read the currencies. Otherwise the save is refused with `403`.
+
+::: warning Several amounts with one currency need a version
+Somebody else has changed the row from euros to yen, and you save one amount in euros. This puts the currency back to euros, but the other amounts are yen by now: ¥1,999 becomes €19.99. With [a version](./saving-edits#optimistic-concurrency-cas) the server refuses such a save.
+:::
 
 ## A form type that refers to a table {#by-reference}
 
@@ -137,7 +154,7 @@ export interface ProductForm {
 | `@db.json` or `@db.encrypted` | the patch has list operators, and the save is refused with `ARRAY_OP_ON_JSON`          |
 | `@db.patch.strategy 'merge'`  | a field that the user has emptied is missing in the object, so the old value **stays** |
 
-The compiler warns about both.
+The compiler warns about both. A currency or a unit from another field is lost too: see [A field that refers to another one](./annotations#by-reference).
 
 ## Next steps
 

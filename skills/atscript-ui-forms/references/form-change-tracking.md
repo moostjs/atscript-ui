@@ -94,6 +94,7 @@ A list is one field here: one of the two wins as a whole. Rows of a related tabl
 
 - `merge` has no effect in rows of a list, variants of a union, tuples and JSON.
 - `null`, `undefined` and missing are the same; so is `""` in a field that was not stored. `decimal` and `long` are compared by value: `"36"` = `"36.00"`.
+- **An amount in cents with its currency in another field goes out with that currency**: `{ amount: 2500, currency: "EUR" }`. Not when the amount was emptied, or the server takes no currency in an update (`@db.writable.create`). With `checkRefs` of Aooth on a currency that is a foreign key, the user needs the right to read the currencies, else `403`. When several amounts share one currency, give the table `@db.column.version`, else a save can put the currency back under the other amounts.
 - Never in a patch: fields of the server, the version itself, actions, texts. The patch holds typed secrets: do not log it.
 - **A form type with fields that refer to the table** (`labels: Product.labels`) has to repeat `@db.json`, `@db.encrypted` and `@db.patch.strategy 'merge'` there, else the save is refused (`ARRAY_OP_ON_JSON`) or an emptied field keeps its old value. The compiler warns.
 

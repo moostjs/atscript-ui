@@ -65,14 +65,17 @@ Without `types` the values are written the same way, but every cell is a plain t
 
 ## Numbers
 
-| In the type                  | Shows                                                                                                                                                     |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| nothing                      | the digits without separators, `1250`, so that a number of an order stays one                                                                             |
-| `@db.amount.currency 'EUR'`  | an [amount in this currency](https://db.atscript.dev/api/quantities): `€1,250.00`. `@db.amount.currency.ref 'currency'` takes the code from another field |
-| `@db.unit 'kg'`              | the unit behind it: `1,250 kg`. `@db.unit.ref 'unit'` takes it from another field                                                                         |
-| `@db.column.precision 10, 2` | the second number is the number of digits after the point: `1,250.50`                                                                                     |
+| In the type                  | Shows                                                                                                                                                                             |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| nothing                      | the digits without separators, `1250`, so that a number of an order stays one                                                                                                     |
+| `@db.amount.currency 'EUR'`  | an [amount in this currency](https://db.atscript.dev/api/quantities): `€1,250.00`. `@db.amount.currency.ref 'currency'` takes the code from another field                         |
+| `@db.amount.minor 'EUR'`     | an [amount stored in cents](/forms/locale#cents): `€19.99` for `1999`. `@db.amount.minor.ref 'currency'` takes the code from another field, so `1999` is `¥1,999` in the next row |
+| `@db.unit 'kg'`              | the unit behind it: `1,250 kg`. `@db.unit.ref 'unit'` takes it from another field                                                                                                 |
+| `@db.column.precision 10, 2` | the second number is the number of digits after the point: `1,250.50`                                                                                                             |
 
 - Digits of an amount are never cut: `12.505` in dollars is `$12.505`. Other numbers are cut to their precision, not rounded.
+- While the currency of an amount in cents is missing or unknown, the cell shows the stored number, `1999`.
+- A [cell of your own](./custom-cells) gets an amount in cents as it is stored, `1999`. `useCellText()` gives the text `€19.99`.
 - [`decimal` and `long`](https://atscript.dev/packages/typescript/exact-numbers) are shown from their text, so no digit of a large number is lost.
 - The field with the currency or the unit is asked for with the column. Its own column can be hidden.
 

@@ -54,13 +54,13 @@ Hand the text over in the same call: an app that waits, with a debounce for exam
 ?status=open&total>'100'&$sort=-createdAt,id&$search=tea&$skip=50&$snapshot
 ```
 
-| Key                                                  |                                                                                                              |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `status=open`, `total>'100'`, `createdAt>='today-6'` | filters, in the query syntax of Atscript DB. A text that looks like a number has quotes, so does a `decimal` |
-| `$sort=-createdAt,id`                                | `-`: descending                                                                                              |
-| `$search`, `$relevance`                              | the text, and whether the best matches come first, when that differs from the option                         |
-| `$skip`                                              | rows before the page                                                                                         |
-| `$snapshot`                                          | the address is the whole view                                                                                |
+| Key                                                  |                                                                                                                                                                 |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status=open`, `total>'100'`, `createdAt>='today-6'` | filters, in the query syntax of Atscript DB. A text that looks like a number has quotes, so does a `decimal`. An amount in cents stands in cents: `total>=1999` |
+| `$sort=-createdAt,id`                                | `-`: descending                                                                                                                                                 |
+| `$search`, `$relevance`                              | the text, and whether the best matches come first, when that differs from the option                                                                            |
+| `$skip`                                              | rows before the page                                                                                                                                            |
+| `$snapshot`                                          | the address is the whole view                                                                                                                                   |
 
 **Not in it**: page size (`$limit` is neither written nor read), columns and widths, selection, `forceFilters`. For columns use [saved views](presets.md). What a user searches for is in the history and may get into logs: turn `search` off where that matters.
 
