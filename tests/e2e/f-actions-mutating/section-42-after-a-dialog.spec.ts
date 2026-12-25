@@ -88,8 +88,7 @@ test("42.5 the rows stay when they cannot be read again after an action", async 
   await gotoTable(page, "products");
   const rows = page.locator("table[data-as-main-table] tbody tr[id]");
   const count = await rows.count();
-  const first = await rows.first().getAttribute("id");
-  const second = await rows.nth(1).getAttribute("id");
+  const skus = (await rows.allInnerTexts()).slice(0, 2).map((text) => /SKU-\d+/.exec(text)![0]);
   const remove = async (index: number) => {
     await clickRowMenuItem(await openRowActionsMenu(page, rows.nth(index)), "Delete");
     const deleted = page.waitForResponse((answer) => answer.request().method() === "DELETE");
@@ -109,6 +108,6 @@ test("42.5 the rows stay when they cannot be read again after an action", async 
 
   await page.unroute("**/api/db/tables/products/pages**");
   await remove(1);
-  await expect(page.locator(`[id="${first}"], [id="${second}"]`)).toHaveCount(0);
-  await expect(rows.first()).toBeVisible();
+  for (const sku of skus) await expect(rows.filter({ hasText: sku })).toHaveCount(0);
+  await expect(rows).toHaveCount(count);
 });
