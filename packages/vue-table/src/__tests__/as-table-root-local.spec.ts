@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, ref } from "vue";
+import { defineComponent, h, reactive, ref } from "vue";
 import { mount, flushPromises } from "@vue/test-utils";
 import type { ColumnDef } from "@atscript/ui";
 import AsTableRoot from "../components/as-table-root.vue";
@@ -129,12 +129,24 @@ describe("<AsTableRoot> local mode", () => {
     expect(state.selectedRows.value).toEqual([1]);
   });
 
-  it("warns when a client-only feature is configured", () => {
+  it("warns of what does nothing with rows, once each, also when it comes later", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    mountLocal({ extraProps: { url: "/db/tables/x", preset: { url: "/p", tableKey: "t" } } });
-    const messages = warn.mock.calls.map((c) => String(c[0]));
-    expect(messages.some((m) => m.includes(":url is ignored"))).toBe(true);
-    expect(messages.some((m) => m.includes("presets"))).toBe(true);
+    const messages = () => warn.mock.calls.map((c) => String(c[0]));
+    const text = (name: string) =>
+      `[atscript-ui] <AsTableRoot>: ${name} does nothing in a table with :rows.`;
+    const extraProps = reactive<Record<string, unknown>>({
+      url: "/db/tables/x",
+      preset: { url: "/p", tableKey: "t" },
+      forceSorters: [{ field: "id", direction: "asc" }],
+      "onUpdate:urlQuery": () => {},
+    });
+    mountLocal({ extraProps });
+    expect(messages()).toEqual([":url", ":preset", ":forceSorters", "v-model:urlQuery"].map(text));
+    extraProps.forceFilters = { id: 1 };
+    await flushPromises();
+    extraProps.forceFilters = { id: 2 };
+    await flushPromises();
+    expect(messages().slice(4)).toEqual([text(":forceFilters")]);
     warn.mockRestore();
   });
 });

@@ -547,19 +547,29 @@ function useSetupOnlyCheck(options: UseTableOptions): void {
   });
 }
 
-const NEEDS_SERVER = ["url", "preset", "queryFn", "onUrlQueryChange"] as const;
+/** The rows of the app are not filtered: that is done where they come from. */
+const NEEDS_SERVER = [
+  "url",
+  "preset",
+  "queryFn",
+  "onUrlQueryChange",
+  "forceFilters",
+  "forceSorters",
+  "filters",
+  "defaultFilters",
+] as const;
 
 function createSetupOnlyCheck(first: UseTableOptions) {
   const warned = new Set<string>();
-  if (DEV && first.rows) {
-    for (const name of NEEDS_SERVER) {
-      if (first[name] === undefined) continue;
-      console.warn(`[atscript-ui] \`${name}\` does nothing in a table with \`rows\`.`);
-    }
-  } else if (DEV && first.urlQuery !== undefined && !first.onUrlQueryChange) {
+  if (DEV && !first.rows && first.urlQuery !== undefined && !first.onUrlQueryChange) {
     console.warn("[atscript-ui] `urlQuery` does nothing without `onUrlQueryChange`.");
   }
   return (now: UseTableOptions) => {
+    for (const name of first.rows ? NEEDS_SERVER : []) {
+      if (now[name] === undefined || warned.has(name)) continue;
+      warned.add(name);
+      console.warn(`[atscript-ui] \`${name}\` does nothing in a table with \`rows\`.`);
+    }
     for (const name of READ_ONCE) {
       if (now[name] === first[name] || warned.has(name)) continue;
       if (contentKey(now[name]) === contentKey(first[name])) continue;

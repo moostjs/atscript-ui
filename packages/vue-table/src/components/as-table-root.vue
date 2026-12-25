@@ -318,26 +318,8 @@ if (!localMode && !props.url) {
  * Build the local-mode state: a `createLocalTable` over the `:rows`
  * array, provided to the subtree exactly like the fetching path so cells,
  * keyboard nav, header slots, selection and the config dialog all work.
- * Features that need a client are inert here and warned about once.
  */
 function createLocalState(): ReactiveTableState {
-  // Dev-only: these are authoring mistakes, and the strings have no business
-  // in a production bundle.
-  if (DEV) {
-    if (props.url) {
-      console.warn("[atscript-ui] <AsTableRoot>: :rows is set, so :url is ignored (local mode).");
-    }
-    if (props.preset) {
-      console.warn("[atscript-ui] <AsTableRoot>: presets need a server and are off in local mode.");
-    }
-    if (urlQueryActive) {
-      console.warn("[atscript-ui] <AsTableRoot>: v-model:urlQuery is not wired in local mode.");
-    }
-    if (props.queryFn) {
-      console.warn("[atscript-ui] <AsTableRoot>: :queryFn is ignored in local mode.");
-    }
-  }
-
   const table = createLocalTable(
     {
       rows: () => props.rows ?? [],
@@ -443,6 +425,21 @@ provideCellLocale(() => ({
 
 /** A column's key in a `displayColumns` / `columns` list. */
 const listKey = (c: { key?: string; path?: string }) => c.key ?? c.path;
+
+// Dev-only: these are authoring mistakes, and the strings have no business in a production bundle.
+if (DEV && localMode) {
+  const saysNothing = (name: string) =>
+    console.warn(`[atscript-ui] <AsTableRoot>: ${name} does nothing in a table with :rows.`);
+  // The rows of the app are not filtered: that is done where they come from.
+  for (const name of ["url", "preset", "queryFn", "forceFilters", "forceSorters"] as const) {
+    watch(
+      () => props[name] !== undefined,
+      (given) => given && saysNothing(`:${name}`),
+      { immediate: true },
+    );
+  }
+  if (urlQueryActive) saysNothing("v-model:urlQuery");
+}
 
 // Setup-only props are read once; a change after mount does nothing. Say so
 // instead of failing silently — `:key` the component to switch one. (The
