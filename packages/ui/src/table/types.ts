@@ -227,6 +227,17 @@ export interface ColumnDef extends MeasurementInfo {
    * and to encode values the way the server's filter guard expects.
    */
   valueKind?: ColumnValueKind;
+  /**
+   * Set for a text with a format that databases have a type of their own for: a UUID, a date, an
+   * IP address, an ObjectId. Such a column compares only with a whole value, and may refuse any
+   * other text.
+   */
+  format?: {
+    /** The text when it is a whole value of the format, else `undefined`. */
+    read: (text: string) => string | undefined;
+    /** No pattern matches the stored value, and the server's `/meta` does not tell. */
+    noPatterns?: boolean;
+  };
   /** Named component override from @ui.table.component — looked up in the table components map. */
   component?: string;
   /**

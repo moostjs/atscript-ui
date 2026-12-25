@@ -3,7 +3,7 @@ import type { ColumnFilterType, FilterCondition } from "@atscript/ui-table";
 import { describe, expect, it } from "vitest";
 import { ref } from "vue";
 import { createFilterInput } from "./filter-input";
-import { mockColumn } from "../__tests__/table-helpers";
+import { formatColumn, mockColumn } from "../__tests__/table-helpers";
 
 function setup(
   filterType: ColumnFilterType,
@@ -41,6 +41,24 @@ describe("createFilterInput", () => {
     expect(input.boxText(0)).toBe("Customer 008");
     input.type(0, "8");
     expect(current.value.value).toEqual([8]);
+  });
+
+  // WHY: any text went to the server, which refuses `Ann` against a UUID, and the table was an error.
+  it.each([
+    ["id", "text", "5a1ad000-0000-4000-8000-000000000001"],
+    ["owner", "ref", "5a1ad000-0000-4000-8000-000000000001"],
+    ["address", "text", "10.0.0.1"],
+  ] as const)("`%s` (%s) filters by a whole value alone, and by any piece", (path, kind, whole) => {
+    const { format } = formatColumn(path);
+    const { input, current } = setup(kind, { type: "eq", value: [] }, { type: kind, format });
+    input.type(0, whole.slice(0, 6));
+    expect(current.value.value[0]).toBe("");
+    expect(input.boxText(0)).toBe(whole.slice(0, 6));
+    input.type(0, ` ${whole}`);
+    expect(current.value.value).toEqual([whole]);
+    current.value = { type: "contains", value: [] };
+    input.type(0, "Ann");
+    expect(current.value.value).toEqual(["Ann"]);
   });
 
   it("the time toggle pads days to midnight and cuts minutes back, and leaves tokens", () => {

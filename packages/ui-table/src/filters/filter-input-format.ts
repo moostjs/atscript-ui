@@ -5,10 +5,9 @@ import {
   columnFilter,
   defaultConditionOf,
   optionMatcher,
+  type ColumnFilter,
   type FilterColumnInput,
 } from "./column-filter";
-
-type Coerce = (raw: string) => string | number | boolean | undefined;
 
 /** Default condition type when no symbol matches the input. */
 export function defaultCondition(columnType: ColumnFilterType): FilterConditionType {
@@ -71,7 +70,8 @@ export function parseFilterInput(
  * `columnFilterConditions` — the ones the column's filter UI offers. The
  * values are checked against the column's storage (`valueKind`): a date column
  * takes the temporal grammar, a boolean column `true` / `false`, an integer
- * column integers; anything else returns `undefined`, so no request is sent.
+ * column integers, a column with a format (`format`: a UUID, an IP address) whole values of it;
+ * anything else returns `undefined`, so no request is sent.
  * Plain text is an exact value (`NL` as `=NL`) where the column offers no
  * `contains`.
  * On a column with `options` (a literal union or a boolean), text that is an
@@ -92,7 +92,7 @@ export function parseColumnFilterInput(
 
 function parseInput(
   text: string,
-  coerce: Coerce,
+  coerce: ColumnFilter["coerce"],
   fallback: FilterConditionType,
   available: readonly FilterConditionType[],
   matchOption?: (raw: string) => string | number | boolean | undefined,
@@ -158,7 +158,7 @@ function parseInput(
   }
 
   // 6. Default: no symbol matched
-  return build(fallback, [coerce(trimmed)]);
+  return build(fallback, [coerce(trimmed, fallback)]);
 }
 
 /**

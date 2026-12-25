@@ -1,9 +1,8 @@
 import type { ClientLike, FilterExpr } from "@atscript/db-client";
-import type { TAtscriptAnnotatedType, TAtscriptTypeFinal } from "@atscript/typescript/utils";
-import { soleValueMember } from "../form/db-column";
+import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import { mergeFilters } from "../shared/merge-filters";
 import { escapeRegex, quoted } from "../shared/str";
-import { utcDay } from "../shared/to-date";
+import { formatOf } from "../shared/text-format";
 import { inferValueKind } from "../table/create-table-def";
 import type { ColumnValueKind } from "../table/types";
 import { coerceNumericText } from "../table/value-kind";
@@ -306,8 +305,7 @@ function buildOrFilter(
     keyProp &&
     TEXTS.includes(inferValueKind(keyProp)) &&
     takes(keyField, "$regex") &&
-    // MongoDB matches no pattern against an ObjectId, and its `/meta` does not tell.
-    formatOf(keyProp) !== "objectId"
+    !formatOf(keyProp)?.noPatterns
   ) {
     conditions.push(beginsWith(keyField));
   } else {
@@ -336,33 +334,7 @@ function keyComparand(text: string, prop: TAtscriptAnnotatedType | undefined): u
       return undefined;
     default: {
       const format = formatOf(prop);
-      return format ? formattedText(text, prop, format) : text;
+      return format ? format.read(text) : text;
     }
   }
-}
-
-/** The formats of a text for which databases have a type of their own (the tag of the primitive). */
-const TYPED_FORMATS = ["uuid", "date", "isoDate", "ipv4", "ipv6", "ip", "objectId"] as const;
-type TypedFormat = (typeof TYPED_FORMATS)[number];
-
-/** Such a format of a field; `undefined` for any other text, one with a pattern of the app included. */
-function formatOf(prop: TAtscriptAnnotatedType): TypedFormat | undefined {
-  const type = (soleValueMember(prop) ?? prop).type as Partial<TAtscriptTypeFinal>;
-  const tags = type.tags as ReadonlySet<string> | undefined;
-  return TYPED_FORMATS.find((format) => tags?.has(format));
-}
-
-/** `text` when it is a whole value of the format of `prop`: such a column refuses any other. */
-function formattedText(
-  text: string,
-  prop: TAtscriptAnnotatedType,
-  format: TypedFormat,
-): string | undefined {
-  const value = text.trim();
-  if (!prop.validator().validate(value, true)) return undefined;
-  if (format !== "date" && format !== "isoDate") return value;
-  // The pattern of a date takes `2026-02-30`, and spellings only a text column holds.
-  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  const real = day && utcDay(+day[1]!, +day[2]!, +day[3]!) && !Number.isNaN(Date.parse(value));
-  return real ? value : undefined;
 }

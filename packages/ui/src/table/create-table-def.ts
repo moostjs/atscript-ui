@@ -33,6 +33,7 @@ import { extractMeasurement } from "../form/measurement";
 import { parentPrefix } from "../form/path-utils";
 import { valueLabelOf, type ValueLabel, type ValueLabelArrangement } from "../shared/value-label";
 import { humanizePath, quoted } from "../shared/str";
+import { formatOf } from "../shared/text-format";
 import {
   extractFieldLiteralOptions,
   isEmptyMember,
@@ -165,6 +166,7 @@ function buildColumn(
   const tableComponent = getFieldMeta(prop, UI_TABLE_COMPONENT) as string | undefined;
   const description = getFieldMeta(prop, META_DESCRIPTION) as string | undefined;
   const filterOps = fieldMeta.filterOps;
+  const format = formatOf(prop);
   const measurement = extractMeasurement(prop);
   const label = valueLabelOf(prop);
   // The siblings a cell reads — the `@ui.valueLabel` text, the currency / unit
@@ -182,6 +184,7 @@ function buildColumn(
     ...(description && { description }),
     type: tableType ?? sharedType ?? (valueHelpInfo ? "ref" : inferDisplayType(prop, options)),
     valueKind: inferValueKind(prop),
+    ...(format && { format }),
     component: tableComponent,
     selectWith,
     sortable: fieldMeta.sortable ?? false,

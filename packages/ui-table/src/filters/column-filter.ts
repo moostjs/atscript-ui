@@ -2,6 +2,7 @@ import { NUMERIC_VALUE_KINDS, optionValue, type ColumnDef } from "@atscript/ui";
 import {
   conditionsForType,
   isTemporalKind,
+  PATTERN_CONDITIONS,
   resolveFilterKind,
   type ColumnFilterType,
   type FilterableColumn,
@@ -42,9 +43,9 @@ export interface ColumnFilter {
   /**
    * The typed model value of typed-in text, or `undefined` when it is not a
    * value for this column (nothing should be sent). An empty string stays `""`
-   * for a number (an unfilled box).
+   * for a number (an unfilled box). The operand of a pattern condition (`contains`, …) is a text.
    */
-  coerce: (raw: string) => string | number | boolean | undefined;
+  coerce: (raw: string, condition?: FilterConditionType) => string | number | boolean | undefined;
   /**
    * The column holds amounts in the smallest unit (`@db.amount.minor.ref`) whose digits are not
    * known: its rows may be in any currency. It takes only "is empty" and "is not empty" until the
@@ -129,7 +130,8 @@ function encodingOf(
 
 function conditionsOf(column: FilterColumnInput, kind: ColumnFilterType) {
   if (column.filterable) {
-    const offered = conditionsForType(kind, column.nullable, column.valueKind);
+    let offered = conditionsForType(kind, column.nullable, column.valueKind);
+    if (column.format?.noPatterns) offered = offered.filter((c) => !PATTERN_CONDITIONS.has(c));
     const reported = column.filterOps;
     // The server's own list of accepted operators wins when it reports one;
     // the storage-kind rules above are the fallback.
@@ -146,6 +148,7 @@ function conditionsOf(column: FilterColumnInput, kind: ColumnFilterType) {
 export function coercerOf(
   kind: ColumnFilterType,
   valueKind: ColumnDef["valueKind"],
+  format?: ColumnDef["format"],
 ): ColumnFilter["coerce"] {
   switch (kind) {
     case "number":
@@ -161,7 +164,7 @@ export function coercerOf(
       if (valueKind === "boolean") return coerceBoolean;
       return valueKind && NUMERIC_VALUE_KINDS.has(valueKind)
         ? coercerOf("number", valueKind)
-        : (raw) => raw;
+        : (raw) => (format ? format.read(raw) : raw);
   }
 }
 
@@ -239,7 +242,7 @@ export function columnFilter(column: FilterColumnInput): ColumnFilter {
     const base = defaultConditionOf(kind);
     const coerce = column.minor
       ? (raw: string) => coerceAmount(raw, column)
-      : coercerOf(kind, column.valueKind);
+      : coercerOf(kind, column.valueKind, column.format);
     const matchOption = optionMatcher(column.options);
     spec = {
       kind,
@@ -248,7 +251,8 @@ export function columnFilter(column: FilterColumnInput): ColumnFilter {
       defaultCondition: conditions.length === 0 || conditions.includes(base) ? base : conditions[0],
       encoding: encodingOf(kind, column.valueKind),
       // An option's label (`Active`) is its value (`true`); other text is typed as the column's.
-      coerce: matchOption ? (raw) => matchOption(raw) ?? coerce(raw) : coerce,
+      coerce: (raw, condition) =>
+        condition && PATTERN_CONDITIONS.has(condition) ? raw : (matchOption?.(raw) ?? coerce(raw)),
       locked: locked && offered.length > 0,
     };
     cache.set(column, spec);
