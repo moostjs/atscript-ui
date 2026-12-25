@@ -628,7 +628,10 @@ export function useTableState(
     () => (own && rendered ? viewAhead(now, { own, rendered }) : now),
     [now, own, rendered],
   );
-  const read = useCallback(() => (select ? select(view) : { ...view }), [select, view]);
+  const read = useCallback(() => {
+    const said = select ? select(view) : view;
+    return said === view ? { ...view } : said;
+  }, [select, view]);
   return useTracked(useWhileShown(read));
 }
 

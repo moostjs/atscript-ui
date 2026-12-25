@@ -54,13 +54,13 @@ export function plainView<T extends object>(source: T): Plain<T> {
   return view as Plain<T>;
 }
 
-/** `more` with the properties of `source` that `names` has: each reads `source` when it is read. */
+/** `more`, getters too, with the properties of `source` that `names` has: each reads `source` when it is read. */
 export function pick<T extends object, K extends PropertyKey, M extends object>(
   source: T,
   names: Readonly<Record<K, true>>,
   more: M,
 ): Pick<T, K & keyof T> & M {
-  const target = { ...more };
+  const target = Object.defineProperties({} as M, Object.getOwnPropertyDescriptors(more));
   for (const name of Object.keys(names)) {
     Object.defineProperty(target, name, {
       enumerable: true,

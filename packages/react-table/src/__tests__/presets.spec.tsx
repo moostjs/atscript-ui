@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { ClientFactory } from "@atscript/ui";
 import type { AsPresetEntryRow } from "@atscript/ui-table";
 import { AsForm, createAsFormDef, createDefaultTypes } from "@atscript/react-form";
@@ -13,6 +13,7 @@ import {
   useAsPresetManager,
   usePresets,
   useTable,
+  useTableState,
   type AsTableHandle,
   type PresetManagerRow,
 } from "../index";
@@ -55,7 +56,7 @@ const found = (selector: string) =>
     return element;
   });
 
-async function tableWithPresets(rows: AsPresetEntryRow[]) {
+async function tableWithPresets(rows: AsPresetEntryRow[], children?: ReactNode) {
   const api = server();
   let nextId = 0;
   const presets = {
@@ -81,6 +82,7 @@ async function tableWithPresets(rows: AsPresetEntryRow[]) {
       <AsTableRoot table={own} types={types}>
         <AsPresetPicker />
         <AsTable />
+        {children}
       </AsTableRoot>
     );
   }
@@ -123,14 +125,38 @@ it("a list of one's own follows what the server lets the user do, and whose a pr
     </AsPresetsAppProvider>,
   );
   await settle();
-  expect(container.textContent).toMatch(/^true/);
-  const said = { canPublish: false, userId: "me", currentUser: "me" };
+  expect(container.textContent).toMatch(/^false/);
+  const said = { canPublish: true, userId: "me", currentUser: "me" };
   for (const answer of waiting) answer(Response.json(said));
   await settle();
-  expect(container.textContent).toBe("false true");
+  expect(container.textContent).toBe("true true");
 });
 
+/** The preset in use, by each way to ask for the whole object it is in. */
+function Active() {
+  const own = useTableState((state) => state.preset);
+  const { preset: inNew } = useTableState((state) => ({ preset: state.preset }));
+  const { preset: inAll } = useTableState((state) => state);
+  const { preset: unselected } = useTableState();
+  const said = [own, inNew, inAll, unselected].map(({ activeId, isDirty }) =>
+    [activeId, isDirty].join(" "),
+  );
+  return <output>{said.join(", ")}</output>;
+}
+
 describe("the presets of a table", () => {
+  it("render who selects the whole object of the preset, or the whole state", async () => {
+    const { table, container } = await tableWithPresets([preset("a", "Mine")], <Active />);
+    const shown = () => container.querySelector("output")!.textContent;
+    const four = (text: string) => Array(4).fill(text).join(", ");
+    table.preset.apply("a");
+    await settle();
+    expect(shown()).toBe(four("a false"));
+    table.set({ columnNames: ["name"] });
+    await settle();
+    expect(shown()).toBe(four("a true"));
+  });
+
   it("are applied from the menu, and a change of the table is marked", async () => {
     const { table, trigger, container } = await tableWithPresets([preset("a", "Prices first")]);
     await click(trigger);

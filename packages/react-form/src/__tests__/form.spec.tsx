@@ -215,6 +215,23 @@ describe("useAsForm", () => {
     expect(handles.size).toBe(1);
   });
 
+  it("useAsFormState renders who selects the whole state", async () => {
+    function Page() {
+      const { def, formData } = useAsFormDef(TwoFieldsForm, { data: { first: "a", second: "b" } });
+      const form = useAsForm({ def, formData, trackChanges: true });
+      const { isDirty } = useAsFormState((state) => state, form);
+      return (
+        <>
+          <AsForm form={form} types={types} />
+          <output>{String(isDirty)}</output>
+        </>
+      );
+    }
+    const { container } = await render(<Page />);
+    await type(control(container, "Second"), "c");
+    expect(container.querySelector("output")!.textContent).toBe("true");
+  });
+
   // WHY: only the form's own button was disabled; everything else sent the record a second time.
   it("sends one record while it is loading: a button outside, Enter, `submit()`", async () => {
     const sent = vi.fn();
