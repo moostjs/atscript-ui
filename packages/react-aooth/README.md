@@ -8,18 +8,19 @@
 
 📚 **Documentation:** [ui.atscript.dev](https://ui.atscript.dev)
 
-Form fields for React 19 that sign-up and sign-in pages need, made for [Aooth](https://aooth.moost.org): consents, password rules, QR codes, copying and sign-in providers.
+Form fields for React 19 that sign-up and sign-in pages need, made for [Aooth](https://aooth.moost.org): consents, password rules, QR codes, copying, sign-in providers and passkeys.
 
 Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo. The fields are used in forms of [`@atscript/react-form`](../react-form), often in the steps of [`@atscript/react-wf`](../react-wf).
 
 ## What it provides
 
 - `AsConsentArray`: consents to tick, with links in their texts; required ones have an error of their own
+- `AsPasskey`: a button to sign in with a passkey (WebAuthn) or to add one, also from the autofill of the username
 - `AsPasswordRules`: the rules of a password, checked while the user types
 - `AsQrCode`: a text as a QR code (install `qrcode` for it)
 - `AsCopy`: a value with a button that copies it
 - `AsSsoProviders`: a button for each sign-in provider
-- A hook behind each for markup of your own (`useAsConsentArray`, `useAsCopy`, `useAsQrCode`, `useAsSsoProviders`), and the rules themselves: `consentRule`, `evaluatePasswordPolicies`
+- A hook behind each for markup of your own (`useAsConsentArray`, `useAsCopy`, `useAsPasskey`, `useAsQrCode`, `useAsSsoProviders`), and the rules themselves: `consentRule`, `evaluatePasswordPolicies`
 
 ## Install
 

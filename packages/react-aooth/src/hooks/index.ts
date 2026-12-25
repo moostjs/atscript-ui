@@ -6,6 +6,7 @@ export {
   type UseAsConsentArrayReturn,
 } from "./use-as-consent-array";
 export { useAsCopy, type UseAsCopyReturn } from "./use-as-copy";
+export { useAsPasskey, type AsPasskeyProps, type UseAsPasskeyReturn } from "./use-as-passkey";
 export { useAsQrCode, type UseAsQrCodeOptions, type UseAsQrCodeReturn } from "./use-as-qr-code";
 export {
   useAsSsoProviders,

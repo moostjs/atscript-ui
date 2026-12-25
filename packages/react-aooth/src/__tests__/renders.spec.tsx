@@ -3,11 +3,12 @@ import { fieldOf } from "@atscript/ui";
 import { AsFormRoot, createAsFormDef, useAsField, useAsForm } from "@atscript/react-form";
 import * as aooth from "../index";
 import { sweep, type Counter } from "../../../react-form/src/__tests__/render-counts";
-import { ConsentsForm, SignInForm } from "./fixtures/aooth-forms.as";
+import { ConsentsForm, PasskeyForm, SignInForm } from "./fixtures/aooth-forms.as";
 
 /** The hook is called inside a form, by a component that renders with the page. */
 const inside =
-  (type: typeof ConsentsForm | typeof SignInForm, use: () => unknown) => (counter: Counter) => {
+  (type: typeof ConsentsForm | typeof SignInForm | typeof PasskeyForm, use: () => unknown) =>
+  (counter: Counter) => {
     const { def, formData } = createAsFormDef(type as typeof ConsentsForm);
     function Inside() {
       counter.one();
@@ -24,6 +25,7 @@ const inside =
   };
 
 const CONSENTS = fieldOf(createAsFormDef(ConsentsForm).def, "consents");
+const PASSKEY = fieldOf(createAsFormDef(PasskeyForm).def, "passkey");
 const PROVIDER = fieldOf(createAsFormDef(SignInForm).def, "provider");
 
 sweep(
@@ -44,6 +46,15 @@ sweep(
       return aooth.useAsSsoProviders({
         ...props,
         providers: [{ id: "a", label: "A" } as never],
+      });
+    }),
+    useAsPasskey: inside(PasskeyForm, () => {
+      const props = useAsField<string>(PASSKEY);
+      return aooth.useAsPasskey({
+        ...props,
+        onChange: () => {},
+        request: { kind: "login", options: { challenge: "AAAA" } },
+        autofill: true,
       });
     }),
     useAsCopy: inside(ConsentsForm, () => aooth.useAsCopy("a")),

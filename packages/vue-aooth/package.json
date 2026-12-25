@@ -60,6 +60,16 @@
         "default": "./dist/as-copy.cjs"
       }
     },
+    "./as-passkey": {
+      "import": {
+        "types": "./dist/as-passkey.d.mts",
+        "default": "./dist/as-passkey.mjs"
+      },
+      "require": {
+        "types": "./dist/as-passkey.d.cts",
+        "default": "./dist/as-passkey.cjs"
+      }
+    },
     "./as-password-rules": {
       "import": {
         "types": "./dist/as-password-rules.d.mts",

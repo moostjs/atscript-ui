@@ -307,6 +307,9 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_AOOTH_COPY_FAILED: "Copy failed — select and copy manually",
   UI_AOOTH_QR_FAILED: "Failed to render QR code.",
   UI_AOOTH_OR: "or",
+  UI_AOOTH_PASSKEY_EXISTS: "This device already has a passkey for this account.",
+  UI_AOOTH_PASSKEY_FAILED: "The passkey could not be used. Please try again.",
+  UI_AOOTH_PASSKEY_UNSUPPORTED: "This browser does not support passkeys.",
 
   // ── Workflows ─────────────────────────────────────────────
   UI_WF_STATUS_400: "The request was invalid. Please check your input and try again.",

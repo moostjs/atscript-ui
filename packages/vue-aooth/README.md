@@ -16,7 +16,8 @@ Part of the [atscript-ui](https://github.com/moostjs/atscript-ui) monorepo.
 
 - `AsConsentArray` — multi-consent checkbox group bound to a `string[]`. Items arrive via `@ui.form.fn.attr` as `{ id, text, required? }`. Markdown `[label](url)` links in consent text are sanitized to `http(s)://` / `mailto:` only.
 - `AsPasswordRules` — display-only readout of policy fulfilment. Each `{ rule, description? }` rule string is evaluated through `compileFieldFn` from `@atscript/ui-fns` against the live password.
-- Both implement the `TAsComponentProps` contract from `@atscript/vue-form` — wire via `<AsForm :components>` and `@ui.form.component`.
+- `AsPasskey` — a button that signs in with a passkey (WebAuthn) or adds one, also from the autofill of the username. The browser's answer goes into the field and out with the field's action.
+- All implement the `TAsComponentProps` contract from `@atscript/vue-form` — wire via `<AsForm :components>` and `@ui.form.component`.
 
 ## Install
 
