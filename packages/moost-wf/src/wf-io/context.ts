@@ -48,6 +48,42 @@ export function getFormActions(type: TAtscriptAnnotatedType): TFormActions {
   return result;
 }
 
+/** The action a field declares. */
+function actionOf({
+  metadata,
+}: TAtscriptAnnotatedType): { id: string; withData: boolean } | undefined {
+  const wfAction = metadata.get(WF_ACTION_WITH_DATA as never) as string | undefined;
+  if (wfAction) return { id: wfAction, withData: true };
+  const formAction = metadata.get(UI_FORM_ACTION as never) as
+    | { id: string; label?: string }
+    | string
+    | undefined;
+  if (!formAction) return undefined;
+  return { id: typeof formAction === "string" ? formAction : formAction.id, withData: false };
+}
+
+/**
+ * Whether `type` declares the action at any depth, in the rows of an array and in the variants of a
+ * union too. Those are no actions of the form ({@link getFormActions}): it could not tell the row.
+ */
+export function declaresAction(
+  { type }: TAtscriptAnnotatedType,
+  id: string,
+  seen = new Set<TAtscriptAnnotatedType["type"]>(),
+): boolean {
+  if (seen.has(type)) return false;
+  seen.add(type);
+  const inner =
+    type.kind === "object"
+      ? [...type.props.values()]
+      : type.kind === "array"
+        ? [type.of]
+        : "items" in type
+          ? type.items
+          : [];
+  return inner.some((prop) => actionOf(prop)?.id === id || declaresAction(prop, id, seen));
+}
+
 /** `seen`: the object types walked — a recursive one is walked once. */
 function collectActions(
   type: TAtscriptAnnotatedType,
@@ -57,17 +93,8 @@ function collectActions(
   if (type.type.kind !== "object" || seen.has(type.type)) return;
   seen.add(type.type);
   for (const fieldType of (type.type as TAtscriptTypeObject).props.values()) {
-    const wfAction = fieldType.metadata.get(WF_ACTION_WITH_DATA as never) as string | undefined;
-    if (wfAction) {
-      out.actionsWithData.push(wfAction);
-      continue;
-    }
-
-    const formAction = fieldType.metadata.get(UI_FORM_ACTION as never) as
-      | { id: string; label?: string }
-      | string
-      | undefined;
-    if (formAction) out.actions.push(typeof formAction === "string" ? formAction : formAction.id);
+    const action = actionOf(fieldType);
+    if (action) (action.withData ? out.actionsWithData : out.actions).push(action.id);
     // Related rows are not the form's own fields.
     else if (!NAV_PROP_ANNOTATIONS.some((key) => fieldType.metadata.has(key as never))) {
       collectActions(fieldType, out, seen);
