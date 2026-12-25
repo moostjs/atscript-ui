@@ -80,8 +80,6 @@ interface Thrown {
 export interface RenderedField {
   /** Follows the field's derived value and writes it now; returns the stop. */
   derive?: () => () => void;
-  /** Called for every edit of the value. */
-  onEdit?: () => void;
   /** That of the field it takes the place of. */
   state?: FieldState;
 }
@@ -134,7 +132,6 @@ export function createField<TValue = any, TFormData = any, TContext = any>(
     // Editing a fresh field promotes it: it now participates in live
     // validation like any field that existed at submit time.
     formState?.freshFields.delete(id);
-    rendered?.onEdit?.();
   });
 
   const isValidationActive = computed(() => {

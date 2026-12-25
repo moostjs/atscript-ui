@@ -75,7 +75,7 @@ describe("createExternalErrors", () => {
     errors.dismissAt("name");
     source.value = { name: "bad" };
     expect(errors.effective.value).toEqual({ name: "bad" });
-    // What a field does as its data is replaced.
+    // What a control does that empties its value for a new challenge.
     errors.dismissAt("name");
     await nextTick();
     expect(errors.effective.value).toEqual({ name: "bad" });

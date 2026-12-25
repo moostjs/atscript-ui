@@ -1384,6 +1384,9 @@ importers:
       '@atscript/typescript':
         specifier: 'catalog:'
         version: 0.2.61(@atscript/core@0.2.61)(@atscript/db@0.1.254)(@prostojs/logger@0.4.4)(@prostojs/router@0.3.9)(@wooksjs/event-core@0.8.29)(wooks@0.8.29)
+      '@atscript/ui-fns':
+        specifier: workspace:^
+        version: link:../ui-fns
       '@atscript/vue-form':
         specifier: workspace:^
         version: link:../vue-form

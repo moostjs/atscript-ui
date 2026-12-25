@@ -75,7 +75,7 @@ export function createExternalErrors(options: UseAsExternalErrorsOptions): Exter
       // At once: who hears of the same answer in another way (a new challenge in the form's
       // context) may empty its value, and reads the error before that.
       watch(() => options.source(), reset, { flush: "sync" }),
-      // And after the edits: data that came with the errors is an edit to its fields.
+      // And after that: emptied so, the field has hidden the new error.
       watch(() => options.source(), follow),
     ];
     return () => stops.forEach((stop) => stop());

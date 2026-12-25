@@ -521,7 +521,13 @@ export function createFieldModel(
   }
 
   function setModel(value: unknown) {
-    setByPath(absolutePath.value, value);
+    const path = absolutePath.value;
+    const before = getByPath(path);
+    setByPath(path, value);
+    // Controls write here, so this is an edit of the user. What the app, the server or a function
+    // writes into the data does not pass here, and keeps the server's error. A container's edits:
+    // `writeWhole`, and `form.change` for its rows and variants.
+    if (!isContainer && path && !Object.is(before, value)) form.dismissError?.(path);
   }
 
   // ── Optional toggle ─────────────────────────────────────────
@@ -875,12 +881,6 @@ export function createFieldModel(
     {
       derive,
       state: before,
-      // Per keystroke; a container's: `writeWhole`, and `form.change` for its rows and variants.
-      onEdit: isContainer
-        ? undefined
-        : () => {
-            if (absolutePath.value) form.dismissError?.(absolutePath.value);
-          },
     },
   );
   const { model, error: formError, isDirty } = field;
