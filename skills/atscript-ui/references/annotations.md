@@ -1,328 +1,145 @@
-Authoritative reference for every `@ui.*` and `@wf.*` annotation.
+# Annotations that forms and tables read
 
-## Contents
+"On": F = a field, T = a named type (`export type Status = …`: every field of it gets the annotation), I = an interface. An annotation of the field wins over that of its type, a function over the fixed value. "×n" can be repeated. All arguments are texts in quotes, except numbers of `order`, `@expect.*` and precision.
 
-- [Cross-surface: @ui.type](#cross-surface-uitype)
-- [@ui.form.\* (static)](#uiform-static)
-- [@ui.form.grid.\*](#uiformgrid)
-- [@ui.form.prefix._ / @ui.form.suffix._](#uiformprefix--uiformsuffix)
-- [@ui.form.fn.\* (dynamic — requires @atscript/ui-fns)](#uiformfn-dynamic--requires-atscriptui-fns)
-- [@ui.form.validate (dynamic)](#uiformvalidate-dynamic)
-- [@ui.table.\* (static)](#uitable-static)
-- [@ui.table.fn.\* (dynamic)](#uitablefn-dynamic)
-- [@ui.dict.\* (value-help target)](#uidict-value-help-target)
-- [@ui.valueHelp, @ui.valueHelp.distinct, @ui.literalLabel, @ui.valueLabel](#uivaluehelp-uivaluehelpdistinct-uiliterallabel-uivaluelabel)
-- [@ui.nav.\* (model-level navigation)](#uinav-model-level-navigation)
-- [@ui.array.\* (array control)](#uiarray-array-control)
-- [@wf.\* (workflow side)](#wf-workflow-side)
-- [@meta._ and @expect._ that forms and tables consume](#meta-and-expect-that-forms-and-tables-consume)
-- [@db.\* that forms and tables consume](#db-that-forms-and-tables-consume)
-- [Resolution precedence](#resolution-precedence)
+## Forms: texts, rules, state
 
-## Cross-surface: @ui.type
+| Annotation                                                                       | On    | Effect                                                                                                                           |
+| -------------------------------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `@meta.label 'Note'`                                                             | F T I | label, title of a section or the form, head of a column. Without it the name in words                                            |
+| `@meta.description '…'`                                                          | F T I | text below the label; tooltip of a column head                                                                                   |
+| `@ui.form.placeholder`, `@ui.form.hint`                                          | F T   | grey text in the input; text below it (an error takes its place)                                                                 |
+| `@ui.form.submit.text 'Save'`                                                    | I T   | submit button                                                                                                                    |
+| `@ui.form.label.singular 'line'`                                                 | F T   | "Add line" of a list                                                                                                             |
+| `@ui.array.add.label`, `@ui.array.remove.label`                                  | F     | the whole text of these buttons                                                                                                  |
+| `@meta.default 'open'`                                                           | F T   | start value, always written as a text; the text of a `ui.paragraph`                                                              |
+| `@meta.required 'Message'?`                                                      | F T   | only `string` (not empty) and `boolean` (must be `true`). Other required fields need nothing: their message is `@expect.message` |
+| `@expect.message 'When?'`                                                        | F T   | message for a missing or wrongly typed value                                                                                     |
+| `@expect.min 1, 'msg'?`, `.max`, `.exclusiveMin`, `.exclusiveMax`, `@expect.int` | F T   | `number` only, not `decimal` / `long`                                                                                            |
+| `@expect.minLength 1, 'msg'?`, `.maxLength`                                      | F T   | texts and lists; locks Remove / Add; `maxLength` sizes a column                                                                  |
+| `@expect.pattern '^[A-Z]{2}$', 'flags', 'msg'` ×n                                | F T   | the flags come second: `''` for none                                                                                             |
+| `@expect.array.uniqueItems`, `@expect.array.key`                                 | F     | no value twice; the key of a line, so that a save sends changed lines only                                                       |
+| `@normalize.trim`, `.lowercase`, `.uppercase`                                    | F T   | before the rules and the submit                                                                                                  |
+| `@ui.form.validate '(v, data, ctx, entry, t) => … \|\| "msg"'` ×n                | F I T | own rule: `true` or the message. On an I: rule of the whole object, error at its path (`__form` for the form). Browser only      |
+| `@meta.readonly`                                                                 | F T   | not editable, still checked and sent; also locks everything inside an object                                                     |
+| `@ui.form.disabled`                                                              | F T   | the same, greyed out; locks the button of an action                                                                              |
+| `@ui.form.hidden`                                                                | F T   | not shown, keeps its value, still checked                                                                                        |
+| `@ui.form.optionalMode 'technical'`                                              | F     | optional single value with "Not set"; default `'business'`, a plain input                                                        |
 
-`@ui.type "name"` — cell + input renderer type override, applied to whichever surface (form input OR table cell) lacks its own override. `@ui.form.type` / `@ui.table.type` wins per-surface.
+`@meta.sensitive` changes nothing in a form: take `@ui.form.type 'password'`.
 
-| Constant  | Key       | Argument       | nodeType       |
-| --------- | --------- | -------------- | -------------- |
-| `UI_TYPE` | `ui.type` | `type: string` | `prop`, `type` |
+## Forms: layout and inputs
 
-**Built-in renderer ids**:
+| Annotation                                           | On    | Effect                                                                                                                                                         |
+| ---------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ui.form.order 10`                                  | F T   | smaller first; fields without it last, in the order of the type                                                                                                |
+| `@ui.form.grid.colSpan 'half', '12'?`                | F T   | `'1'`–`'12'`, `'full'`, `'half'`, `'third'`; the second is for a narrow form (default full)                                                                    |
+| `@ui.form.grid.rowSpan '2', '1'?`                    | F T   | `'1'`–`'6'`                                                                                                                                                    |
+| `@ui.form.pushDown`                                  | F T   | below the submit button                                                                                                                                        |
+| `@ui.form.classes`, `@ui.form.styles` ×n             | F T I | CSS classes, inline CSS                                                                                                                                        |
+| `@ui.form.attr 'rows', '6'` ×n                       | F T   | one prop of the component; `'inputmode', 'text'` chooses the keyboard of a phone                                                                               |
+| `@ui.form.type 'textarea'`                           | F T   | built-in input: `text` `textarea` `password` `number` `decimal` `select` `radio` `checkbox` `multiselect` `tags` `date` `datetime` `time` `paragraph` `action` |
+| `@ui.type 'textarea'`                                | F T   | the same for forms and tables; the one of the surface wins                                                                                                     |
+| `@ui.form.component 'stars'`                         | F I T | own component, a name in the `components` map. Wins over every type                                                                                            |
+| `@ui.form.autocomplete 'email'`                      | F T   | `'one-time-code'` for codes                                                                                                                                    |
+| `@ui.form.prefix '+31'`, `@ui.form.suffix 'per box'` | F T   | text before / after the input; wins over currency and unit                                                                                                     |
+| `@ui.form.prefix.ref 'country'`, `.suffix.ref`       | F T   | the value of a sibling field                                                                                                                                   |
+| `@ui.form.prefix.icon 'i-as-search'`, `.suffix.icon` | F T   | a CSS class; UnoCSS has to find it (`content` includes `.as`, or `safelist`)                                                                                   |
+| `@ui.form.options 'Label', 'value'?` ×n              | F T   | options that are not in the type                                                                                                                               |
+| `@ui.form.action 'id', 'Text'?`                      | F T   | a button on a `ui.action`, a link below an input elsewhere. Not in rows of a list or variants of a union                                                       |
 
-`text`, `password`, `number`, `decimal`, `select`, `textarea`, `checkbox`, `radio`, `date`, `datetime`, `time`, `paragraph`, `action`.
+Types without data: `ui.paragraph` (text), `ui.action` (button). With data: `ui.select`, `ui.radio` (`string`), `ui.checkbox` (`boolean`).
 
-**Custom renderers use `@ui.form.component` / `@ui.table.component`, not `@ui.type`.** `@ui.type` is for the built-in id set; the type argument is "intentionally open-ended" only so consumer-defined renderer maps can extend the list.
+## Forms: functions
 
-```atscript
-@ui.type "decimal"
-amount: number
-```
+Need [`installDynamicResolver()`](getting-started.md#styles-and-start). On a field they get `(v, data, context, entry, t)`, on the interface of the form `(data, context, t)`. `data` is the whole form, `context` the `formContext` of your page or the keys passed by a workflow.
 
-## @ui.form.\* (static)
+| `@ui.form.fn.…`                                          | Returns                                                                      |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `hidden`, `disabled`, `readonly`                         | `true`                                                                       |
+| `value`                                                  | start value; with `@meta.readonly` it follows at each change                 |
+| `options`                                                | texts or `{ key, label }[]`                                                  |
+| `label`, `description`, `hint`, `placeholder`            | text                                                                         |
+| `classes`, `styles`                                      | text or object; **added** to the fixed ones                                  |
+| `attr 'name', '(v) => …'` ×n                             | value of one prop                                                            |
+| `title`, `description`, `submit.text`, `submit.disabled` | on the interface; `title` also on that of a section, with the five arguments |
 
-All `nodeType: ["prop", "type"]` unless noted. Static = no fn compilation — values are read directly off `prop.metadata`.
+- Values can be missing: `data.pieces ?? 0`, `data.shipTo?.city`, `Number(data.price ?? 0)`.
+- After a change of options the old value stays in the data: add a `@ui.form.validate` with `entry.options`.
+- A returned text is translated when it is exactly one of your texts. With a value in it: `t("Hello {name}", { name })`. `fn.value` and `fn.attr` are never translated.
+- A function that throws keeps its last result; `fn.value` leaves the field empty.
 
-| Annotation                           | Constant                 | Arguments                       | What it controls                                                                                                                                   |
-| ------------------------------------ | ------------------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ui.form.placeholder "text"`        | `UI_FORM_PLACEHOLDER`    | `text: string`                  | HTML placeholder.                                                                                                                                  |
-| `@ui.form.hint "text"`               | `UI_FORM_HINT`           | `text: string`                  | Help text / tooltip rendered near the field.                                                                                                       |
-| `@ui.form.classes "names"`           | `UI_FORM_CLASSES`        | `names: string`                 | CSS classes on the rendered field; **multiple, appended**. `nodeType` also `interface`.                                                            |
-| `@ui.form.styles "css"`              | `UI_FORM_STYLES`         | `css: string`                   | Inline styles; **multiple, appended**. `nodeType` also `interface`.                                                                                |
-| `@ui.form.autocomplete "value"`      | `UI_FORM_AUTOCOMPLETE`   | `value: string`                 | HTML `autocomplete` attribute. Every code sent by email / SMS / app: `'one-time-code'`; the browser offers it, and React keeps it out of the HTML. |
-| `@ui.form.disabled`                  | `UI_FORM_DISABLED`       | (none)                          | Statically disabled.                                                                                                                               |
-| `@ui.form.hidden`                    | `UI_FORM_HIDDEN`         | (none)                          | Statically hidden.                                                                                                                                 |
-| `@ui.form.optionalMode 'mode'`       | `UI_FORM_OPTIONAL_MODE`  | `mode: string`                  | `'business'` plain input / `'technical'` "Not set" tri-state, for an optional scalar. `prop`; error on required / structured.                      |
-| `@ui.form.options "label", "value"?` | `UI_FORM_OPTIONS`        | `label: string, value?: string` | Static select/radio option; **multiple, replace**. Value defaults to label.                                                                        |
-| `@ui.form.order n`                   | `UI_FORM_ORDER`          | `order: number`                 | Explicit ordering (lower first).                                                                                                                   |
-| `@ui.form.type "name"`               | `UI_FORM_TYPE`           | `type: string`                  | Form-side renderer-type override. Built-in ids only; see `@ui.type`.                                                                               |
-| `@ui.form.component "name"`          | `UI_FORM_COMPONENT`      | `name: string`                  | **Named component override** for custom renderers — looked up in the `components` map. `nodeType` adds `interface`. Wins over every `@ui.*.type`.  |
-| `@ui.form.attr "name", "value"`      | `UI_FORM_ATTR`           | `name: string, value: string`   | Custom attribute / prop on the input; **multiple, replace**. Passed via v-bind.                                                                    |
-| `@ui.form.submit.text "text"`        | `UI_FORM_SUBMIT_TEXT`    | `text: string`                  | Submit button label. `nodeType: ["interface", "type"]` (top-level only).                                                                           |
-| `@ui.form.label.singular "noun"`     | `UI_FORM_LABEL_SINGULAR` | `singular: string`              | Singular form for array fields — drives `Add <singular>` and the label of an item without one of its own. Defaults to `"item"`.                    |
-| `@ui.form.action "id", "label"?`     | `UI_FORM_ACTION`         | `id: string, label?: string`    | Form action button. Label falls back to `@meta.label`.                                                                                             |
+## Tables
 
-## @ui.form.grid.\*
+On the type of the **server**: the table reads them from `/meta`.
 
-| Annotation                                   | Constant                | Arguments                          | Notes                                                                                                                                           |
-| -------------------------------------------- | ----------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ui.form.grid.colSpan "desktop", "narrow"?` | `UI_FORM_GRID_COL_SPAN` | `desktop: string, narrow?: string` | Values: `"1"`..`"12"`, `"full"` (12), `"half"` (6), `"third"` (4). `narrow` applies to containers ≤480px and defaults to `"full"` when omitted. |
-| `@ui.form.grid.rowSpan "desktop", "narrow"?` | `UI_FORM_GRID_ROW_SPAN` | `desktop: string, narrow?: string` | Values: `"1"`..`"6"`. `narrow` defaults to `"1"`.                                                                                               |
-
-## @ui.form.prefix._ / @ui.form.suffix._
-
-Adornments rendered around the input value. Order is `[prefix-icon][prefix-text][input][suffix-text][suffix-icon]`.
-
-| Annotation                     | Constant              | Argument        | Notes                                                                                                     |
-| ------------------------------ | --------------------- | --------------- | --------------------------------------------------------------------------------------------------------- |
-| `@ui.form.prefix "text"`       | `UI_FORM_PREFIX`      | `value: string` | Literal prefix. Wins over currency from `@db.amount.currency*`.                                           |
-| `@ui.form.prefix.ref "field"`  | `UI_FORM_PREFIX_REF`  | `field: string` | Sibling-field path whose runtime value drives the prefix. Static `prefix` wins when both set.             |
-| `@ui.form.prefix.icon "class"` | `UI_FORM_PREFIX_ICON` | `class: string` | CSS class painting an icon glyph (typically a `i-mdi-*` preset-icons utility). Consumer manages safelist. |
-| `@ui.form.suffix "text"`       | `UI_FORM_SUFFIX`      | `value: string` | Literal suffix. Wins over unit from `@db.unit*`.                                                          |
-| `@ui.form.suffix.ref "field"`  | `UI_FORM_SUFFIX_REF`  | `field: string` | Sibling-field path whose runtime value drives the suffix.                                                 |
-| `@ui.form.suffix.icon "class"` | `UI_FORM_SUFFIX_ICON` | `class: string` | Icon glyph class.                                                                                         |
-
-## @ui.form.fn.\* (dynamic — requires @atscript/ui-fns)
-
-Computed at render time. Argument is a JS function string compiled with `new Function`. Field-level fn signature: `(value, data, context, entry) => result`. The `TFnScope` shape passed to compiled functions is `{ v, data, context, entry, action? }`.
-
-| Annotation                      | Constant                 | Return                              | What it controls                                                            |
-| ------------------------------- | ------------------------ | ----------------------------------- | --------------------------------------------------------------------------- |
-| `@ui.form.fn.label "fn"`        | `UI_FORM_FN_LABEL`       | `string`                            | Computed label.                                                             |
-| `@ui.form.fn.description "fn"`  | `UI_FORM_FN_DESCRIPTION` | `string`                            | Computed description.                                                       |
-| `@ui.form.fn.hint "fn"`         | `UI_FORM_FN_HINT`        | `string`                            | Computed hint.                                                              |
-| `@ui.form.fn.placeholder "fn"`  | `UI_FORM_FN_PLACEHOLDER` | `string`                            | Computed placeholder.                                                       |
-| `@ui.form.fn.disabled "fn"`     | `UI_FORM_FN_DISABLED`    | `boolean`                           | Computed disabled state.                                                    |
-| `@ui.form.fn.hidden "fn"`       | `UI_FORM_FN_HIDDEN`      | `boolean`                           | Computed hidden state.                                                      |
-| `@ui.form.fn.readonly "fn"`     | `UI_FORM_FN_READONLY`    | `boolean`                           | Computed readonly state.                                                    |
-| `@ui.form.fn.value "fn"`        | `UI_FORM_FN_VALUE`       | `any`                               | Computed default value.                                                     |
-| `@ui.form.fn.classes "fn"`      | `UI_FORM_FN_CLASSES`     | `string \| Record<string, boolean>` | Computed CSS classes.                                                       |
-| `@ui.form.fn.styles "fn"`       | `UI_FORM_FN_STYLES`      | `string \| Record<string, string>`  | Computed inline styles.                                                     |
-| `@ui.form.fn.options "fn"`      | `UI_FORM_FN_OPTIONS`     | `Array<TFormEntryOptions>`          | Computed select/radio options.                                              |
-| `@ui.form.fn.attr "name", "fn"` | `UI_FORM_FN_ATTR`        | per-attr `any`                      | Computed attribute/prop. **multiple, replace**. Stored as `[{ name, fn }]`. |
-
-**Form-level** (top scope `(data, context) => result`; `nodeType: ["interface", "type"]`):
-
-| Annotation                         | Constant                     | Return    |
-| ---------------------------------- | ---------------------------- | --------- |
-| `@ui.form.fn.title "fn"`           | `UI_FORM_FN_TITLE`           | `string`  |
-| `@ui.form.fn.description "fn"`     | `UI_FORM_FN_DESCRIPTION`     | `string`  |
-| `@ui.form.fn.submit.text "fn"`     | `UI_FORM_FN_SUBMIT_TEXT`     | `string`  |
-| `@ui.form.fn.submit.disabled "fn"` | `UI_FORM_FN_SUBMIT_DISABLED` | `boolean` |
-
-```atscript
-@ui.form.fn.disabled "(v, data) => !data.country"
-city: string
-```
-
-## @ui.form.validate (dynamic)
-
-`@ui.form.validate "fn"` — `UI_FORM_VALIDATE` — custom validator. Returns `true` for pass or an error message string. **Multiple, appended**. Runs before `@expect.*` validation; first non-`true` short-circuits.
-
-```atscript
-@ui.form.validate "(v) => v.includes('@') || 'must be an email'"
-email: string
-```
-
-Signature: `(value, data, context, entry) => true | string`. Validator plugin: `uiFnsValidatorPlugin()` from `@atscript/ui-fns`.
-
-`nodeType: ["prop", "interface", "type"]`. On an interface / object type / array / tuple it is a container rule: `value` is the whole container, the error is reported at the container's path and its children are still validated. On the form's root interface the error is form-level (`__form` banner); on a nested object prop it is at that prop's path.
-
-## @ui.table.\* (static)
-
-All `nodeType: ["prop", "type"]` unless noted.
-
-| Annotation                       | Constant               | Arguments                     | What it controls                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------- | ---------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ui.table.width "css"`          | `UI_TABLE_WIDTH`       | `width: string`               | Default column width (any CSS width: `120px`, `15em`, `20ch`). User resize survives; column-menu Reset returns here.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `@ui.table.fill`                 | `UI_TABLE_FILL`        | (none)                        | The column takes the spare width of a table wider than its columns, in place of the trailing filler column. Its width is its minimum; the table never shrinks below the sum of the column widths (scrolls sideways instead; widths must be CSS lengths, not keywords like `auto`). Resizing another column stays exact; dragging the fill column wider raises its minimum, narrower keeps it while it has spare width and lowers it below its minimum. First visible one in display order wins. `nodeType: ["prop"]`, not passed through prop references. Sets `ColumnDef.fill`. |
-| `@ui.table.selectWith "path"`    | `UI_TABLE_SELECT_WITH` | `path: string`                | Extra sibling leaf path added to `$select` when this column is displayed; never rendered as its own column / toggle / config row; **multiple, appended**. See the `atscript-ui-tables` skill (cells → fetching sibling fields).                                                                                                                                                                                                                                                                                                                                                  |
-| `@ui.table.exclude`              | `UI_TABLE_EXCLUDE`     | (none)                        | Completely removes the field from the table — never a column, not displayable/filterable/sortable, absent from the config dialog. Stays in the type and remains a valid `@ui.table.selectWith` target, so its data can still ride in the payload.                                                                                                                                                                                                                                                                                                                                |
-| `@ui.table.attr "name", "value"` | `UI_TABLE_ATTR`        | `name: string, value: string` | Custom attribute on the rendered `<td>`; **multiple, replace**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `@ui.table.classes "names"`      | `UI_TABLE_CLASSES`     | `names: string`               | Classes on the cell `<td>`; **multiple, appended**. `nodeType` also `interface`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `@ui.table.styles "css"`         | `UI_TABLE_STYLES`      | `css: string`                 | Inline styles on the cell `<td>`; **multiple, appended**. `nodeType` also `interface`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `@ui.table.type "name"`          | `UI_TABLE_TYPE`        | `type: string`                | Table-side renderer-type override (built-in ids only).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `@ui.table.component "name"`     | `UI_TABLE_COMPONENT`   | `name: string`                | **Named component override** — looked up in the table `components` map. `nodeType` adds `interface`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `@ui.table.order n`              | `UI_TABLE_ORDER`       | `order: number`               | Initial column ordering (lower first). User reorder still mutates `columnNames`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-
-## @ui.table.fn.\* (dynamic)
-
-Per-row functions called as `(row, ctx, t)` (write `(row) => …`, never a bare expression or `({ row })`) — `row` is the current row's data object, `ctx` carries table-level context with at minimum `searchTerm`, `filters`, `sorters`, `rowIndex`, `t(text, params?)` translates a text. Needs `installDynamicResolver()`. Per-row+cell scope only; no `hidden`/`width`/`type`/`component`/`order` (those are column-level decisions).
-
-| Annotation                       | Constant              | Return                                 |
-| -------------------------------- | --------------------- | -------------------------------------- |
-| `@ui.table.fn.attr "name", "fn"` | `UI_TABLE_FN_ATTR`    | per-attr `any`. **multiple, replace**. |
-| `@ui.table.fn.classes "fn"`      | `UI_TABLE_FN_CLASSES` | `string \| Record<string, boolean>`    |
-| `@ui.table.fn.styles "fn"`       | `UI_TABLE_FN_STYLES`  | `string \| Record<string, string>`     |
-
-```atscript
-@ui.table.fn.classes "(row) => row.amount < 0 ? 'text-error' : ''"
-amount: number
-```
-
-## @ui.dict.\* (value-help target)
-
-These live on the **target** type of a value-help reference (the dictionary/lookup table). `@db.rel.FK` on the source field points to a type whose props carry `@ui.dict.*`.
-
-Read server-side by `AsValueHelpController` (`@atscript/moost-db`) and surfaced into the `/meta` response — no extra client wiring needed. (Same pattern as `AsDbReadableController` for `@db.table.filterable/sortable` + `@db.column.filterable/sortable`.)
-
-| Annotation                        | Constant             | nodeType            | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| --------------------------------- | -------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@ui.dict.label` (`arrangement?`) | `UI_DICT_LABEL`      | `prop`              | The label of EVERY code bound to the dictionary (FK or `@ui.valueHelp`): cells, export, filter chips, read-only form fields, unfocused `AsRef` — `textKey` (default) / `keyText` / `text`; also the pickers' row text; also the dictionary's OWN table names a targeted row by it in the action dialog and a confirm's `$1` (`TableDef.label`, `state.identifierText(id)`: `Dune (3f2a9c1e-7b4d-4e2a-9f10-6c8b2d4e1a05)` under `textKey` — the FULL key; `'text'` → `Dune` alone; key alone when the loaded row's text is empty); the label field is always in `$select`. Metadata `true` or the arrangement string. Without it — or when the caller cannot read the field (not in `/meta` `fields`, or write-only) — codes show alone (no lookup); the picker falls back to the first non-key string field. |
-| `@ui.dict.descr`                  | `UI_DICT_DESCR`      | `prop`              | Secondary description in value-help picker.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `@ui.dict.attr`                   | `UI_DICT_ATTR`       | `prop`              | Additional attribute column in table-mode value help; **multiple, appended**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `@ui.dict.filterable`             | `UI_DICT_FILTERABLE` | `prop`              | Picker UI shows this column as filterable. Surfaces as `meta.fields[name].filterable`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `@ui.dict.sortable`               | `UI_DICT_SORTABLE`   | `prop`              | Picker UI shows this column as sortable. Surfaces as `meta.fields[name].sortable`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `@ui.dict.searchable`             | `UI_DICT_SEARCHABLE` | `prop`, `interface` | Participates in `$search`. On an interface, marks every `string` prop on the target as searchable. Surfaces as `meta.searchable`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Annotation                                                                   | On      | Effect                                                                                                                                                                 |
+| ---------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ui.table.order 1`                                                          | F T     | smaller first, the others after them                                                                                                                                   |
+| `@ui.table.width '12em'`                                                     | F T     | start width, a CSS length                                                                                                                                              |
+| `@ui.table.fill`                                                             | F       | takes the space that is left                                                                                                                                           |
+| `@ui.table.exclude`                                                          | F T     | no column, filter, sorting or setting. Not a protection: every reader can ask for the field                                                                            |
+| `@ui.table.type 'date'`                                                      | F T     | `text` `number` `boolean` `date` `datetime` `relative` `array` `object` `union` `enum` `ref`. On a stored number or text `'date'` / `'number'` also changes the filter |
+| `@ui.table.component 'status'`                                               | F T I   | own cell, a name in the `components` map                                                                                                                               |
+| `@ui.table.selectWith 'city'` ×n                                             | F T I   | also loads this field, for a cell or function that reads it: a row has only the fields of visible columns                                                              |
+| `@ui.table.classes`, `@ui.table.styles` ×n, `@ui.table.attr 'title', '…'` ×n | F T (I) | on each `<td>`                                                                                                                                                         |
+| `@ui.table.fn.classes '(row, ctx, t) => …'`, `.styles`, `.attr 'title', '…'` | F T     | per cell, needs `installDynamicResolver()`; `ctx` has `searchTerm`, `filters`, `sorters`, `rowIndex`. Classes and styles add up, an attribute replaces                 |
 
 ## @ui.valueHelp, @ui.valueHelp.distinct, @ui.literalLabel, @ui.valueLabel
 
-Declared by the `@atscript/ui` plugin (editor completion / hover / go-to-definition included). All `nodeType: ["prop", "type"]`, travel through chain refs and `extends` (`passedWhenReferred` default).
+| Annotation                                                | On  | Effect                                                                                                                                                               |
+| --------------------------------------------------------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@ui.literalLabel 'open', 'Open'` ×n                      | F T | label of one value of a union, in forms, cells, filters, export. `boolean`: `'true'`, `'false'`                                                                      |
+| `@db.rel.FK` on `customerId: Customer.id`                 | F   | picker in forms, filter and text in tables. Needs `@db.http.path` on `Customer`, else a plain input                                                                  |
+| ``@ui.valueHelp City, 'id', `active = true` ``            | F T | the same without a foreign key; wins over it. The third argument, a condition, can be left out. Nothing is enforced on the server                                    |
+| ``@ui.valueHelp City, 'id', `country = ShipTo.country` `` | F   | list follows the sibling `country` of `ShipTo`, the interface of the field: only `=`, joined by `and`; left out while empty. A value picked before stays. Forms only |
+| `@ui.valueHelp.fill 'zip', 'zip'` ×n                      | F   | a pick writes the field of the row (second) into the sibling (first), also a read-only one                                                                           |
+| `@ui.valueHelp.column 'name'` ×n                          | F   | the columns of the picker dialog, all of them, in order                                                                                                              |
+| `@ui.valueHelp.label 'name', 'text'?`                     | F   | another field as the text of the code                                                                                                                                |
+| `@ui.valueLabel 'cityName', 'keyText'?`                   | F   | the text stands in a sibling of the same row; wins over the dictionary. Add a fill that writes it                                                                    |
+| `@ui.valueHelp.distinct`                                  | F T | the filter of a table offers the stored values. `string` / `number`, on a type with `@db.http.path`. Not for forms                                                   |
 
-| Annotation                                           | Constant                 | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ---------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `@ui.valueHelp` (`Target, 'field', filter?`)         | `UI_VALUE_HELP`          | Binds the field to a dictionary **without a foreign key** (presentation only). `field`: top-level scalar of the target, same design type as the host. `filter` (optional): field-to-literal comparisons of the target, AND'd into every picker query; fields pinned by `=` are hidden in the picker. Beats `@db.rel.FK`; the target is served by a moost-db controller (a `@db.table` / `@db.view` needs no literal `@db.http.path`, the controller stamps it).                                                                                                                                                                                                                                                                                        |
-| `@ui.valueHelp.fill 'local', 'targetField'` (repeat) | `UI_VALUE_HELP_FILL`     | `prop` only, `passedWhenReferred: false`, replace-merge. In forms a pick writes `row[targetField]` into the sibling `local` (`useAsData().setSibling`, a committed edit). From the field's binding (`@ui.valueHelp`, else `@db.rel.FK` help; which one counts: the fill / column rules below). `createFormDef` drops fills whose sibling is absent, derived or a navigation (read-only kept). The × clears a fill target while it still holds what the last pick wrote, never a host-ref target. Metadata `{ local, targetField }[]` → `ValueHelpInfo.fill` `{ local, target }[]`.                                                                                                                                                                     |
-| `@ui.valueHelp.column 'field'` (repeat)              | `UI_VALUE_HELP_COLUMN`   | `prop` only, replace-merge, travels with the binding. The binding's picker tables (table filter dialog, form picker dialog, and the table's inline filter dropdown — `valueHelpColumns`) show exactly these target fields, in order; the form combobox / dropdown keep key + label + descr; the combobox adds listed key members to the key. Belongs to the binding as fills do. A key member listed satisfies VH6 (not on `select` / `radio`); VH6 reads the field's runtime set, so a column, write-back fill or `@ui.form.type` / `@ui.type` a mutating `annotate` block or the field's type gives counts, and a binding a later layer replaces or resets gets no VH6. A column the served dictionary lacks is left out. → `ValueHelpInfo.columns`. |
-| `@ui.valueHelp.label 'field', 'arrangement'?`        | `UI_VALUE_HELP_LABEL`    | `prop` only, travels with the binding. The binding's label instead of `@ui.dict.label` — one label per binding: codes AND its pickers' row text (`resolveValueHelp(url, { info })` → `label` / `labelField`). Arrangement default: the dictionary's, else `textKey`. A label the caller cannot read (not served, not in `/meta` `fields`, write-only) counts as ABSENT → the dictionary's `@ui.dict.label` applies. LB1: needs the field's binding, as FL1 reads it (`@ui.valueHelp` or `@db.rel.FK`); LB2: a top-level string field of the target. Editor: `fieldScope` of the binding target. → `ValueHelpInfo.label`.                                                                                                                               |
-| `@ui.valueHelp.distinct`                             | `UI_VALUE_HELP_DISTINCT` | Table filters offer the column's stored values via `/query?$groupBy=`. Needs `/meta` `filterable` **and** `groupable`, and no dictionary / FK / literal help. Not in forms. A 4xx shows as an error in the picker.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `@ui.literalLabel 'value', 'Label'` (repeat)         | `UI_LITERAL_LABEL`       | Label for one union literal (`'2'` for the number `2`); unlabelled literals keep the raw text. Read by `extractLiteralOptions` → form options, cells, filter options and chips, export. A prop's labels are added to the referenced type's; for the same literal the prop's label wins, also on an array of a union (form options and table cells). The editor completes the union's literals for `value` and go-to-definition on it jumps to the literal.                                                                                                                                                                                                                                                                                             |
-| `@ui.valueLabel 'field', 'arrangement'?`             | `UI_VALUE_LABEL`         | `prop` only, `passedWhenReferred: false`. The value is a code shown with the text of the string sibling `field`: `arrangement` `textKey` (default, `Berlin (BER)`) / `keyText` (`BER (Berlin)`) / `text` (`Berlin`); empty text → the code. Table cells + export (`ColumnDef.valueLabel`, the sibling joins `selectWith`), read-only form fields and the reference field while not focused (`TAsComponentProps.displayText()`). Wins over a dictionary label where the row is at hand; a filter chip (no row) shows the dictionary's label, if any. Sort / filter stay on the code. Render with `displayValue` (`siblingText`) / `arrangeText`; read with `valueLabelOf`. Metadata `{ field, arrangement? }`.                                          |
+Arrangement: `'textKey'` "Berlin (BER)" (default), `'keyText'` "BER (Berlin)", `'text'` "Berlin". Sorting and filtering stay on the code.
 
-**Host references.** In a `@ui.valueHelp` filter on a field, every right-hand field reference is a host reference: `targetField = Host.field` (`Host` = the interface declaring the field; in a mutating `annotate Host { … }` block, the annotated interface). Rule VH9: only as a top-level `and` conjunct with `=`, naming an existing top-level scalar field of the host (declared or inherited) of the same design type, not the bound field; anything else naming the host (under `or` / `not`, another operator, on the left, on a field of an inline structure or a nested entry, in an `annotate … as` copy) is a compile error; a type-level binding keeps literal-only comparisons. At run time `valueHelpFilter` lifts them into `ValueHelpInfo.hostFilter` (`filter` stays literal-only); a form adds `{ [target]: value }` while the sibling holds one non-empty value (`valueHelpScope`), else drops it. Forms only — table filters ignore them. They resolve by sibling name wherever the binding lands (extends, chain refs, served views). A host-pinned composite-key member is pinned only while the host field has a value, so VH6 still warns unless a fill writes the host field back from the picked row (`@ui.valueHelp.fill 'country', 'country'`) or the member is a `@ui.valueHelp.column` of the field (neither on a `select` / `radio`); while it has a value it is in `scope.pinned`, for custom pickers. Editor: the filter's `fieldScope` adds the host to `allowedTypes`; fill `local` scopes to the host, fill `targetField` / column `field` to the binding's target (read from the field's landed binding through atscript-db's `annotationTarget`, so inherited fields of generated table interfaces resolve; else the binding the field's mutating blocks give, as FL1 / CL1 read it; the editor looks the target up by name in the annotation's file, while the compiler resolves it in the file the binding is written in, so across files completion needs the target imported in the annotation's file too).
-
-Value-label rules: VL1 the sibling is missing, the field itself, or not a string (error, via db's `validateSiblingStringField`; dotted paths count as missing); VL2 next to `@ui.literalLabel`, own or from the type (error); VL3 on a bound field (the binding as FL1 reads it) whose `@ui.valueHelp.fill` does not write the sibling (warning — the text goes stale after a pick); a `@meta.readonly` field is never picked, so it gets no VL3 — a `@meta.readonly` a mutating `annotate` block gives the field included. Wherever the `@ui.valueLabel` is written, VL3 reads the fills as the runtime metadata holds them (every mutating block's; a block's fills replace the field's own and an earlier block's); a label in a block on a field the interface inherits, or in an `annotate … as` copy, still sees only the field's own fills plus that block's. Editor: `field`'s `valueScope` offers the string siblings (`siblingStringFields`, inherited included, never the field itself) with go-to-definition, inline and in an `annotate` entry; `arrangement` completes from `values`.
-
-Fill / column rules: FL1 / CL1 the field has no binding (error) — a fill / column belongs to the binding written with it (the field's own; in an entry that declares one, the entry's), else to the one the field's mutating `annotate` blocks give; a type-level or chain binding never counts; FL2 `local` missing, dotted, the bound field, or not scalar (error); FL3 / CL2 the target field missing, dotted or not scalar (error); FL4 design types differ (error); FL5 `local` is `@db.column.derived`, `@db.compute`, `@db.compute.host` or a navigation (warning — the write is skipped; a `@meta.readonly` `local` is written and draws no warning; the server-computed markers also count when a mutating `annotate` block gives them). Fills are refused on a field of an inline structure and in an `as` copy. An `annotate` entry that replaces `@ui.valueHelp` re-checks the surviving fills and columns written with the field's own binding against the new target; those of a field bound only by blocks are checked where written, against the blocks' binding, and reported once.
-
-The compiler reports a wrong target or field, a host / field type mismatch, a filter outside the target, repeating values (warning) and a target that is neither a `@db.table` / `@db.view` nor has `@db.http.path` (warning); `@ui.valueHelp.distinct` on a non-string / non-number field (a `number.timestamp` included), off a DB table, or on a non-dimension of a strict aggregate table; `@ui.literalLabel` on a host that is neither a literal union nor a boolean (or an array of one; `null` members are ignored), for a value that is not one of its literals (`'true'` / `'false'` on a boolean), or twice for one literal.
-
-**`@ui.literalLabel` on booleans.** On `boolean` (`boolean?`, `boolean | null`, `boolean[]`) the values are `'true'` / `'false'` only (the editor completes them); unlabelled values read `DEFAULT_BOOLEAN_LABELS` (`Yes` / `No`, exported from `@atscript/ui`). `extractLiteralOptions` answers a boolean with the options `true` / `false`, so a boolean table column behaves as a two-value enum (picker, cells, chips, export use the labels; filter values stay real booleans), and a form keeps the checkbox, showing the label only when the field is read-only (`boolean | null` variants and `boolean[]` items take the enclosing prop's labels via `FormFieldDef.labelsFrom` → `resolveOptions(prop, scope, labelsFrom)`; select / radio / multiselect bind `optionValue(opt)`, so they write typed `true` / `3`). `null` members of a union are skipped (`'a' | 'b' | null` keeps its options).
+On the table to pick from: `@ui.dict.label 'textKey'?` (without it codes stand alone), `@ui.dict.descr` (second text), `@ui.dict.attr` (more columns), `@ui.dict.searchable` (F, or I for all texts), `@ui.dict.filterable`, `@ui.dict.sortable`.
 
 ## @ui.nav.\* (model-level navigation)
 
-`nodeType: ["interface", "type"]` — these sit on the **model**, not on a prop, and are not inherited through references (`passedWhenReferred: false`). Read by `buildModelRoutes(models)` from `@atscript/ui`, which derives a sorted route registry (`TModelRoute[]`) from a model list — typically the `atscriptModels` manifest generated by `dbPlugin({ manifest: "src/models.gen.ts" })` in `atscript.config`. Consumers map the registry to their router + side-nav once; every new `@db.table` / `@db.view` model appears automatically.
+`@ui.nav.group 'Sales'`, `@ui.nav.order 1`, `@ui.nav.hidden` stand on the interface of a table. `dbPlugin({ manifest: "models.ts" })` writes `src/models.ts` with `atscriptModels` at each `npx asc`:
 
-| Annotation             | Constant        | Arguments       | What it controls                                                                                                                     |
-| ---------------------- | --------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `@ui.nav.group 'name'` | `UI_NAV_GROUP`  | `group: string` | Nav section (`route.group`). Models sharing a value belong to one section; grouping/rendering is the consumer's job.                 |
-| `@ui.nav.order n`      | `UI_NAV_ORDER`  | `order: number` | Sort position (`route.order`) — ascending, undefined last, stable ties.                                                              |
-| `@ui.nav.hidden`       | `UI_NAV_HIDDEN` | (none)          | Opt-out for API-only models. Route is **still returned** with `hidden: true` — the consumer filters (unfiltered `v-for` renders it). |
+```ts
+import { buildModelRoutes } from "@atscript/ui";
+import { atscriptModels } from "./models";
 
-`buildModelRoutes` contract: only `@db.table` / `@db.view` / `@db.view.for` models are included (others skipped silently); path precedence `@db.http.path` > string `@db.table`/`@db.view` name > type id as-is (mirrors moost-db's controller prefix resolution, so the path matches a token-bound `@TableController(Model)` mount), normalized without leading/trailing slashes (empty → omitted); label from `@meta.label` else humanized last path segment; `kind` is `'view'` for views, `'table'` otherwise. Don't re-sort the result — input already carries the stable order tiebreak.
-
-```atscript
-@db.table 'orders'
-@db.http.path '/api/orders'
-@ui.nav.group 'Sales'
-@ui.nav.order 1
-export interface OrdersTable {
-    @meta.id
-    id: number
-}
+export const modelRoutes = buildModelRoutes(atscriptModels).filter((route) => !route.hidden);
 ```
 
-Full pipeline + router/nav mapping examples: https://ui.atscript.dev/tables/model-routes
+- An entry has `path` (`"api/orders"`, no slashes around), `label`, `kind` (`table` / `view`), `group`, `order`, `hidden`, `model`, sorted already. Hidden ones are in the list: filter them yourself.
+- Path: `@db.http.path`, else the name in `@db.table` / `@db.view`, else the type id. Add a global prefix yourself.
+- Routes of the app need a prefix such as `/data/`: at the bare path a reload reaches the API. Give the table `url={"/" + route.path}` and `key={route.path}`.
 
-## @ui.array.\* (array control)
+## @db.\* that the UI reads
 
-`nodeType: ["prop"]` only.
+| Annotation                                                                          | Form                                         | Table                               |
+| ----------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------- |
+| `@db.amount.currency 'EUR'`, `.currency.ref 'currency'`                             | sign and digits                              | amount                              |
+| `@db.unit 'kg'`, `.unit.ref 'unit'`                                                 | unit                                         | unit                                |
+| `@db.column.precision 10, 2`                                                        | second number: digits                        | digits                              |
+| `@db.default…`                                                                      | optional in a form for a new record          |                                     |
+| `@db.onUpdate.now`, `.inc`, `@db.writable.create`                                   | read-only with `mode: "edit"`                |                                     |
+| `@db.writable.update`                                                               | read-only in a new record                    |                                     |
+| `@db.column.derived`, `@db.compute`, `@db.compute.host`                             | read-only, never sent                        | `.host`: no filter, no sorting      |
+| `@db.column.version` (`.token`)                                                     | not shown, sent as `$cas`                    | no column, stays in the row         |
+| `@db.writeOnly`                                                                     | starts empty; left empty it keeps the secret | no column                           |
+| `@db.json`                                                                          | sent whole                                   | one column                          |
+| `@db.rel.to` / `.from` / `.via`                                                     | left out unless the field has a `@ui.form.*` |                                     |
+| `@db.index.fulltext 'name'`                                                         |                                              | the search box looks here           |
+| `@db.table.filterable 'manual'` + `@db.column.filterable`, the same with `sortable` |                                              | only these can be filtered / sorted |
 
-| Annotation                      | Argument        | Default          | What it controls                                                   |
-| ------------------------------- | --------------- | ---------------- | ------------------------------------------------------------------ |
-| `@ui.array.add.label "text"`    | `label: string` | `Add <singular>` | Whole text of the add button; wins over `@ui.form.label.singular`. |
-| `@ui.array.remove.label "text"` | `label: string` | `Remove`         | Tooltip and accessible name of each remove button.                 |
+## @wf.\*
 
-## @wf.\* (workflow side)
+`@wf.context.pass`, `@wf.action.withData`, `@wf.store.fromContext`: [atscript-ui-wf](../../atscript-ui-wf/SKILL.md).
 
-Registered by `wfPlugin()` from `@atscript/moost-wf/plugin`. All require the workflow runtime — install the plugin in `atscript.config.ts` server-side.
+## A field that refers to another one
 
-| Annotation                     | Argument                            | nodeType            | Where it's read                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------ | ----------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@wf.context.pass "key"`       | `key: string`; **multiple, append** | `interface`, `type` | `serializeFormSchema` strips context.pass-listed keys from the wire payload. Whitelist of context keys to pass to the client form — only listed keys are extracted from workflow state and included in the `inputRequired` response. Prevents leaking internal state to the browser.                                                                                                                                                                                                                                 |
-| `@wf.action.withData "id"`     | `id: string`                        | `prop`, `type`      | Drives action validation with `deepPartial=true` — accepts partial form data. Use for "save draft" / soft-validated actions.                                                                                                                                                                                                                                                                                                                                                                                         |
-| `@wf.store.fromContext "path"` | `path: string`                      | `prop`              | At `AsWfStore.set()` the wf-state row gets a shadow top-level column whose value is copied from `state.context.<path>`. Path is plain dot-notation (`a.b`) — no array indices / wildcards / bracket access. PKs (`@meta.id`) are rejected. Field must be optional or carry `@meta.default` / `@db.default` (context shape varies between steps and path-misses write null). Field's resolved primitive must be `string \| number \| boolean` — no arrays, objects, decimal, or timestamp. Validated at compile time. |
-
-```atscript
-@wf.context.pass 'tenant'
-@wf.context.pass 'role'
-interface ApprovalFlow {
-  @meta.id
-  id: string
-
-  @wf.store.fromContext 'approval.approver'
-  approver?: string
-
-  @wf.action.withData 'saveDraft'
-  saveDraft: ui.action
-}
-```
-
-Constant: `WF_ACTION_WITH_DATA` (`wf.action.withData`). `wf.context.pass` and `wf.store.fromContext` have no exported constants in `@atscript/ui` — only `wf.action.withData` is referenced from form-side consumers.
-
-## @meta._ and @expect._ that forms and tables consume
-
-These come from `@atscript/core` — full reference in the `atscript` skill. Subset relevant to forms/tables:
-
-| Annotation                        | Constant in `@atscript/ui`  | Used by                                                                                                                                                                               |
-| --------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@meta.label "text"`              | `META_LABEL`                | Form label, table column header.                                                                                                                                                      |
-| `@meta.description "text"`        | `META_DESCRIPTION`          | Form field description, table column tooltip.                                                                                                                                         |
-| `@meta.required`                  | `META_REQUIRED`             | Validator (non-empty string / checked boolean). The `*` marker follows the validator (`isFieldRequired`), not this key alone.                                                         |
-| `@meta.default <value>`           | `META_DEFAULT`              | Form initial value, primitive init fallback.                                                                                                                                          |
-| `@meta.id`                        | `META_ID`                   | Primary-key marker. Rejected by `@wf.store.fromContext`.                                                                                                                              |
-| `@meta.readonly`                  | `META_READONLY`             | Form readonly; locks the fields inside an object / array / tuple / union too. A display flag: still validated + sent when changed (server-owned fields come from `/meta` `readOnly`). |
-| `@meta.sensitive`                 | `META_SENSITIVE`            | Marks values that must be masked (e.g. passwords).                                                                                                                                    |
-| `@expect.minLength n`             | (no const)                  | String/array min length.                                                                                                                                                              |
-| `@expect.maxLength n`             | `EXPECT_MAX_LENGTH`         | Used by `computeDefaultColumnWidth` to derive table column width.                                                                                                                     |
-| `@expect.array.uniqueItems`       | `EXPECT_ARRAY_UNIQUE_ITEMS` | Array items unique; the field's control gets `uniqueItems`; set-semantics diff.                                                                                                       |
-| `@expect.min n` / `@expect.max n` | (no const)                  | Numeric bounds.                                                                                                                                                                       |
-| `@expect.exclusiveMin/Max n`      | (no const)                  | Numeric bounds, `n` itself rejected.                                                                                                                                                  |
-| `@expect.pattern "re"`            | (no const)                  | Regex validation.                                                                                                                                                                     |
-| `?:` (optional prop syntax)       | —                           | Drives `ColumnDef.nullable` (drops `null` / `notNull` filter ops on non-nullable cols); form: plain input / toggle.                                                                   |
-
-See the `atscript` skill for the full list of `@meta.*` / `@expect.*` annotations.
-
-## @db.\* that forms and tables consume
-
-These come from `@atscript/db/plugin`. Subset that forms and tables read:
-
-| Annotation                              | Constant in `@atscript/ui`                         | Where it's read                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| --------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@db.rel.FK "TargetType"`               | `DB_REL_FK`                                        | Foreign-key marker. Drives `extractValueHelp(prop)` → `ValueHelpInfo`; the marker may sit anywhere along a reference chain (view field → source column → dictionary).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `@db.http.path "/route"`                | `DB_HTTP_PATH`                                     | HTTP path for the value-help target's `/meta` endpoint.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `@db.amount.currency "EUR"`             | `DB_AMOUNT_CURRENCY`                               | Literal ISO currency code. Mapped to `ColumnDef.currencyCode`; drives form `$` prefix and table cell formatting.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `@db.amount.currency.ref "field"`       | `DB_AMOUNT_CURRENCY_REF`                           | Sibling-field reference for currency code. Mapped to `ColumnDef.currencyRefField`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `@db.unit "kg"`                         | `DB_UNIT`                                          | Literal unit-of-measure. Mapped to `ColumnDef.unitCode`; drives suffix.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `@db.unit.ref "field"`                  | `DB_UNIT_REF`                                      | Sibling-field reference for unit. Mapped to `ColumnDef.unitRefField`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `@db.column.precision precision, scale` | `DB_COLUMN_PRECISION`                              | Decimal precision/scale; `scale` mapped to `ColumnDef.precisionScale` and used by decimal cell + input enforcement.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `@db.index.fulltext`                    | (no const — read by `MetaResponse.searchable`)     | Marks the table as searchable; surfaces as `meta.searchable=true`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `@db.column.version`                    | (no const — read via `MetaResponse.versionColumn`) | Marks one `number.int` field as the server-managed OCC version column. SQL adapter auto-creates with `NOT NULL DEFAULT 0` and auto-bumps on every update; the column name surfaces as `meta.versionColumn`. `createFormDef(type)` excludes the prop from `fields[]` (so renderers don't paint it; `versionColumn: false` shows it) while keeping a loaded value in `flatMap` + form data for the server's `$cas` lift. `createTableDef` skips it from `def.columns`; `resolveValueHelp` skips it from `primaryKeys` / `filterableFields` / `sortableFields` / `attrFields`. See the `atscript-db` skill (OCC reference) and the `atscript-ui-forms` skill's OCC edit pattern. |
-| `@db.onUpdate.now`                      | (no const)                                         | Server sets the field on every update/replace and ignores a sent value (`number.timestamp.updated` carries it with `@db.default.now`; `/meta` keeps it). `createFormDef(type, { mode: "edit" })` marks it `FormFieldDef.derived` (read-only, never validated, never in `buildFormDiff`); a create form keeps it editable.                                                                                                                                                                                                                                                                                                                                                     |
-| `@db.onUpdate.inc`                      | (no const)                                         | Change counter: server starts it at `0` on insert and increments it on every update/replace, ignoring a sent value (top-level integer). `createFormDef(type, { mode: "edit" })` marks it `FormFieldDef.derived` like `@db.onUpdate.now`; a create form keeps it editable and may leave it empty.                                                                                                                                                                                                                                                                                                                                                                              |
-| `@db.writable.create` / `.update`       | (no const — `writableIn` of `@atscript/db`)        | Written by one kind of write only: `.create` set by the insert, never changed after; `.update` never set by the insert. `createFormDef` marks it `FormFieldDef.derived` in the form whose write may not set it — `atscript-ui-forms` `customization.md`.                                                                                                                                                                                                                                                                                                                                                                                                                      |
-
-`@db.amount.*` and `@db.unit.*` only contribute a prefix/suffix when **no** explicit `@ui.form.prefix*` / `@ui.form.suffix*` is set on the prop.
-
-Full reference in the `atscript-db` skill.
-
-## Resolution precedence
-
-**Form component dispatch**:
-
-```text
-@ui.form.component (named in components map; FormFieldDef.component)
-  > @ui.form.type / @ui.type (structural-kind override stored as customType on FormFieldDef)
-  > FormFieldDef.type (the structural type — 'array', 'object', 'union', 'tuple', or a primitive)
-```
-
-For primitives, `customType` is undefined: any `@ui.form.type` value is folded into `FormFieldDef.type` directly at `createFormDef` time so the single-key lookup in the types map still matches. For structured kinds (array/object/union/tuple) the override goes into `customType` so the structural type guards (`isArrayField`, `isObjectField`, `isUnionField`, `isTupleField`) keep working downstream.
-
-**Table cell dispatch** mirrors this — `ColumnDef.component` (from `@ui.table.component`) wins, then `ColumnDef.type` (from `@ui.table.type` → `@ui.type` → inferred from `designType`).
-
-**Static vs dynamic resolution**:
-
-- `StaticFieldResolver` (default) reads only static metadata; ignores fn keys and returns `undefined`. `hasComputedAnnotations()` always `false`.
-- `DynamicFieldResolver` (from `@atscript/ui-fns`, activated via `installDynamicResolver()`) reads the fn key first; if a compiled fn returns a non-`undefined` value, use it; otherwise fall back to the static key.
-- Both resolvers honour `TResolveOptions`: `staticAsBoolean` coerces any non-`undefined` static value to `true`; `transform(raw)` lets the caller post-process the static value.
-
-**Prefix/suffix conflicts**: literal `@ui.form.prefix` wins over `@ui.form.prefix.ref` (both wins over `@db.amount.currency*`). Same for suffix vs `@db.unit*`.
+`email: Customer.email` takes over most annotations. **Not** taken over, so repeat them: `@meta.required`, `@meta.readonly`, `@meta.default`, `@ui.form.hidden` / `.disabled` / `.order` / `.optionalMode` / `.prefix.ref` / `.suffix.ref`, `@ui.valueHelp.fill`, `@ui.valueLabel`, `@ui.dict.*`, `@ui.table.order` / `.fill` / `.exclude` / `.selectWith`, and all `@db.*` except `@db.amount.currency` and `@db.unit`.

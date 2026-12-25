@@ -1,101 +1,179 @@
-# recipes
+# A whole checkout
 
-Production-shaped flows assembled from the primitives in the other references. Each recipe: step graph + the one or two wirings that are easy to get wrong. Full walkthroughs: https://ui.atscript.dev/workflows/recipes
-
-## Login + MFA (conditional branch)
-
-```ts
-@WorkflowSchema<LoginCtx>([
-  { id: "login-credentials" },
-  { id: "login-verify-otp", condition: (ctx) => !!ctx.mfaEnabled },
-  { id: "login-issue-session" },
-])
+```
+load-cart → address ⇄ payment (if the total is not 0) ⇄ confirm → place
+              └ Save for later: ends the run
 ```
 
-- One `condition` on the middle step changes the flow shape; the other steps don't know it exists.
-- Dispatch the OTP **inline** in the credentials step (email/SMS send), NOT via an outlet — an outlet pauses the workflow and the OTP form never ships in the same response.
-- Whitelist `@wf.context.pass 'email'` on the OTP form + `@ui.form.fn.title '(data, ctx) => \`Enter the code sent to ${ctx.email}\`'` for a personalized step title.
-- Field-level (`{ password: "Invalid credentials" }`) and form-level (`{ __form: "Account suspended" }`) errors via `requireInput({ errors })` re-render the same form without remount — user-typed values stick (SKILL invariant 4).
+It has what most workflows need: data taken from the server first, a condition, a way back, a draft, an early end, one effect for each cart. Set-up and `main.ts`: [getting-started.md](getting-started.md); store: [state.md](state.md#store-in-your-database-aswfstore); endpoint with `beforeResume`: [server.md](server.md#the-endpoint). The page is the one of [SKILL.md](../SKILL.md#smallest-workflow); the forms have functions, so the app calls `installDynamicResolver()`.
 
-## Sign-up with email verification (mid-handler validation)
+```atscript
+// src/orders/checkout.as
+@wf.context.pass 'address'
+@meta.label 'Where should it go?'
+@ui.form.submit.text 'Continue'
+export interface AddressForm {
+    @meta.label 'Street'
+    @meta.required 'Enter the street'
+    @ui.form.fn.value '(v, data, ctx) => ctx.address?.street'
+    street: string
 
-Linear: `register-details` → `verify-otp` → `create-user` → `finish`. No branch; two consecutive forms.
+    @meta.label 'City'
+    @meta.required 'Enter the city'
+    @ui.form.fn.value '(v, data, ctx) => ctx.address?.city'
+    city: string
 
-```ts
-const wf = useAtscriptWf(RegisterForm);
-if (await usersTable.findOne({ filter: { username: input.username } })) {
-  throw wf.requireInput({ errors: { username: "Username already taken" } });
+    @meta.label 'Zip code'
+    @expect.pattern '^[0-9]{5}$', '', 'Enter 5 digits'
+    @ui.form.fn.value '(v, data, ctx) => ctx.address?.zip'
+    zip: string
+
+    @meta.label 'Save for later'
+    @wf.action.withData 'saveDraft'
+    saveDraft: ui.action
+}
+
+@wf.context.pass 'total'
+@ui.form.fn.title '(data, ctx) => `How do you want to pay € ${ctx.total}?`'
+@ui.form.submit.text 'Continue'
+export interface PaymentForm {
+    @meta.label 'Pay by'
+    method: 'card' | 'invoice'
+}
+
+@wf.context.pass 'address'
+@wf.context.pass 'total'
+@meta.label 'Your order'
+@ui.form.submit.text 'Place the order'
+export interface ConfirmForm {
+    @ui.form.fn.value '(v, data, ctx) => `Goes to: ${ctx.address.street}, ${ctx.address.zip} ${ctx.address.city}`'
+    goesTo: ui.paragraph
+
+    @ui.form.fn.value '(v, data, ctx) => `Total: € ${ctx.total}`'
+    total: ui.paragraph
+
+    @meta.label 'I have checked the order'
+    @meta.required 'Please check the order'
+    checked: boolean
+
+    @meta.label 'Change the address'
+    @ui.form.action 'back'
+    back: ui.action
 }
 ```
 
-- Uniqueness checks happen **inside the handler** after `@WfInput()` passed schema validation — re-pause with field-specific errors via `throw wf.requireInput({ errors })`.
-- Hash the password in step 1, stash `ctx.passwordHash` / `ctx.passwordSalt`, persist in the later create-user step — never re-validated, never re-entered.
-- OTP dispatched inline (same reason as login).
-
-## Invite + register (email magic link, two browser sessions)
-
 ```ts
-@WorkflowSchema<InviteCtx>([
-  { id: "invite-start" },         // admin form
-  { id: "invite-send" },          // email outlet → pause
-  { id: "invite-accept" },        // invitee form (other browser)
-  { id: "invite-issue-session" },
-])
-```
+// src/server/checkout.workflow.ts
+import { finishWf, WfAction, WfInput } from "@atscript/moost-wf";
+import { Step, Workflow, WorkflowParam, WorkflowSchema } from "@moostjs/event-wf";
+import { Controller } from "moost";
+import { AddressForm, ConfirmForm, PaymentForm } from "../orders/checkout.as";
+import { type Address, cartOf, draftOf, placeOrder, saveDraft } from "./orders";
+import { currentCustomer } from "./session";
 
-```ts
-@Step("invite-send")
-@StepTTL(24 * 60 * 60 * 1000)
-sendInvite(@WorkflowParam("context") ctx: InviteCtx) {
-  if (ctx.inviteEmailSent) return;     // resume re-enters this step — flag makes it a no-op
-  ctx.inviteEmailSent = true;
-  return outletEmail(ctx.email!, "user-invite", { userId: ctx.userId, roleId: ctx.roleId });
+export interface CheckoutContext {
+  customerId: number;
+  total: string;
+  address?: Partial<Address>;
+  method?: PaymentForm["method"];
+  confirmed?: boolean;
+  stopped?: boolean;
 }
-```
 
-- Durable state: `HandleStateStrategy` + `AsWfStore` — the link may be clicked tomorrow. See [state.md](state.md).
-- Admin's browser sees `{ sent: true }` → `@finished`; the invitee opens `?wfs=<token>` and mounts `<AsWfForm :initial-token="wfs" name="users/invite">` — engine resumes at `invite-send`, the `ctx.inviteEmailSent` guard skips the re-send. Add `persist-token="session"` + `@link-used` (token in `sessionStorage`, never the URL) so a reload survives a rotated token — see [outlets.md](outlets.md#follow-the-token-across-reloads).
-- `@StepTTL` bounds the invite lifetime — the pages behind the link end with it too, unless the step that accepts the link calls `renewStateToken()`; `wfStore.cleanup()` on a timer reaps expired rows.
-- Shadow columns (`@wf.store.fromContext 'email'`, `'roleName'`) mirror context onto the state row so an admin UI can list pending invites without parsing JSON blobs.
-- Gate step 1 with an inline session check — auth interceptors don't auto-cover WF steps.
+@Controller("orders")
+export class CheckoutWorkflow {
+  @Workflow("checkout")
+  @WorkflowSchema<CheckoutContext>([
+    "load-cart",
+    { break: (ctx) => !!ctx.stopped },
+    {
+      while: (ctx) => !ctx.confirmed,
+      steps: [
+        "address",
+        { break: (ctx) => !!ctx.stopped },
+        { id: "payment", condition: (ctx) => Number(ctx.total) > 0 },
+        "confirm",
+      ],
+    },
+    { break: (ctx) => !!ctx.stopped }, // the one above leaves the loop only
+    "place",
+  ])
+  checkout() {}
 
-## Multi-step checkout (conditional + save-draft action)
-
-```ts
-@WorkflowSchema<CheckoutCtx>([
-  { id: "checkout-address" },
-  { id: "checkout-payment", condition: (ctx) => ctx.totalCents > 0 }, // skip free carts
-  { id: "checkout-confirm" },
-])
-```
-
-```ts
-@Step("checkout-address")
-async address(
-  @WorkflowParam("context") ctx: CheckoutCtx,
-  @WfAction(AddressForm) action: string | undefined,
-  @WfInput({ pass: true }) input?: AddressForm,
-) {
-  const wf = useAtscriptWf(AddressForm);
-  if (action === "saveDraft") {
-    ctx.draftAddress = input ?? {};
-    throw wf.requireInput();   // re-render same form, no errors
+  @Step("load-cart")
+  loadCart(@WorkflowParam("context") ctx: CheckoutContext) {
+    const customerId = currentCustomer();
+    const cart = cartOf(customerId);
+    if (!cart) {
+      ctx.stopped = true;
+      finishWf({ message: { level: "info", text: "Your cart is empty." } });
+      return;
+    }
+    ctx.customerId = customerId;
+    ctx.total = cart.total;
+    ctx.address = draftOf(customerId);
   }
-  ctx.address = input!;
+
+  @Step("address")
+  address(
+    @WorkflowParam("context") ctx: CheckoutContext,
+    @WfAction(AddressForm) action: string | undefined,
+    @WfInput() input: AddressForm,
+  ) {
+    if (action === "saveDraft") {
+      saveDraft(ctx.customerId, input);
+      ctx.stopped = true;
+      finishWf({ message: { level: "success", text: "Saved. Come back any time." } });
+      return;
+    }
+    ctx.address = input;
+  }
+
+  @Step("payment")
+  payment(@WfInput() input: PaymentForm, @WorkflowParam("context") ctx: CheckoutContext) {
+    ctx.method = input.method;
+  }
+
+  @Step("confirm")
+  confirm(
+    @WorkflowParam("context") ctx: CheckoutContext,
+    @WfAction(ConfirmForm) action: string | undefined,
+    @WfInput({ pass: true }) _input?: ConfirmForm,
+  ) {
+    if (action !== "back") ctx.confirmed = true;
+  }
+
+  @Step("place")
+  place(@WorkflowParam("context") ctx: CheckoutContext) {
+    const order = placeOrder(ctx.customerId, ctx.total, ctx.address as Address, ctx.method);
+    if (!order) {
+      finishWf({ message: { level: "warn", text: "This cart has been ordered already." } });
+      return;
+    }
+    finishWf({
+      data: { orderId: order.id },
+      message: { level: "success", text: `Thank you! Your order has the number ${order.id}.` },
+      next: {
+        trigger: "manual",
+        primary: {
+          label: "Show the order",
+          action: { type: "redirect", target: `/orders/${order.id}` },
+        },
+      },
+    });
+  }
 }
 ```
 
-- "Save Draft" is an action-with-data (`@wf.action.withData` on the form): deep-partial validated, lands in `input` next to the `action` name; `@WfInput({ pass: true })` keeps the handler alive for the no-full-data path.
-- Read-only confirm screen: pass `@wf.context.pass 'cartSummary'` / `'totalCents'` on a fields-less form; `@ui.form.submit.text 'Place Order'` + `@ui.form.fn.title` render the summary from context.
-- FK lookups on address fields (`@db.rel.FK`) work through the `clientFactory` prop on `<AsWfForm>` — drop in the same client your forms layer uses.
+`cartOf`, `draftOf`, `saveDraft` and `placeOrder` are functions of your data, `currentCustomer()` reads your session and throws a `401` without one.
 
-## Shared toolbox
+| Why it is written so                                                                                   |                                                                                                                |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `load-cart` comes first, without a form                                                                | start data of a request, or a context that a client sends, is not taken                                        |
+| `placeOrder()` removes the cart and creates the order in one go, and gives `undefined` the second time | two tabs are two runs; one order for each cart is a fact of the cart                                           |
+| the second `break` stands after the loop                                                               | the one inside leaves the loop only                                                                            |
+| `confirm` has the required `checked`                                                                   | the address sent twice does not count as a yes                                                                 |
+| `customerId` is compared in `beforeResume`                                                             | the token of another customer answers `410`, no step runs                                                      |
+| no card number is asked for                                                                            | it would stand in the context, and so in the database. Redirect to the page of the payment provider at the end |
 
-All four recipes compose: `.as` forms as SSOT → `@WorkflowSchema` (linear / `condition` branch) → `@WfInput` + `useAtscriptWf().requireInput()` (validate / re-render) → `@WfAction` (resend, forgot, save-draft) → `@wf.context.pass` (safe context exposure) → `AsWfStore` + shadow columns (durable state) → `outletEmail` / `outletHttp` (non-form pauses). Pick one recipe, copy its skeleton, swap the forms.
-
-## See also
-
-- [server.md](server.md) — decorator stack, conditions, action handlers, error mapping
-- [context.md](context.md) — `@wf.context.pass` whitelist + dynamic titles
-- [state.md](state.md) — `AsWfStore`, shadow columns, cleanup/heal
-- [outlets.md](outlets.md) — magic-link resume, token transports, `initialToken`
+Approval by a link in an email: [outlets.md](outlets.md#wait-for-a-link-in-an-email). Sign-in, second factor, sign-up, invitations: do not build them, take Aooth (https://aooth.moost.org/moost/login).

@@ -1,141 +1,100 @@
-Cross-cutting install + config for atscript-ui. Domain-specific topics (forms, tables, workflows, styling) live in the sibling skills — see [Reading list](#reading-list).
+# Install and configure
 
-## Contents
+Vue 3 and React 19 with Vite. Next.js: [react.md](react.md#nextjs-app-router). `<fw>` below is `vue` or `react`.
 
-- [Install matrix](#install-matrix)
-- [atscript.config.ts](#atscriptconfigts)
-- [vite.config.ts](#viteconfigts)
-- [installDynamicResolver](#installdynamicresolver)
-- [Locale providers (optional)](#locale-providers-optional)
-- [Reading list](#reading-list)
+## Packages
 
-## Install matrix
+| You want                                               | Install                                                                                                                     |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Every app                                              | `npm i @atscript/ui @atscript/ui-styles @unocss/reset` and `npm i -D @atscript/core @atscript/typescript unplugin-atscript` |
+| Forms                                                  | `@atscript/<fw>-form`                                                                                                       |
+| Tables                                                 | `@atscript/<fw>-form` `@atscript/<fw>-table`                                                                                |
+| Workflows                                              | `@atscript/<fw>-form` `@atscript/<fw>-wf`; on the server `@atscript/moost-wf`                                               |
+| Sign-in fields                                         | `@atscript/<fw>-form` `@atscript/<fw>-aooth`; `qrcode` for `AsQrCode`                                                       |
+| `@ui.form.fn.*`, `@ui.table.fn.*`, `@ui.form.validate` | `@atscript/ui-fns`                                                                                                          |
+| Saved views of tables on the server                    | `@atscript/moost-ui-presets`                                                                                                |
+| Colors, radius, icons of your own                      | `npm i -D unocss vunor`                                                                                                     |
 
-Pick the row that matches your goal — the additional packages on the right are layered on top of the shared base (`@atscript/core`, `@atscript/typescript`, `@atscript/ui`).
+- Install what your own files import. The rest (`reka-ui`, `vunor`, `@atscript/db-client`, …) are peers that npm and pnpm add by themselves. Add one to `package.json` only when you import it.
+- All `@atscript/*-form/-table/-wf/-aooth`, `ui*` and `moost-wf` packages have one version number: raise them together.
+- React: `vue` in the lockfile is right (reactivity of the form state). Don't import, add or remove it. There must be one copy (`npm ls vue`), else fields stop following each other.
 
-| Goal                                   | Install                                                                                                                                                |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Forms only (Vue)                       | `pnpm add @atscript/ui @atscript/vue-form @atscript/ui-styles @atscript/db-client`                                                                     |
-| Forms with dynamic `@ui.form.fn.*`     | `pnpm add @atscript/ui @atscript/ui-fns @atscript/vue-form @atscript/ui-styles @atscript/db-client`                                                    |
-| Forms + tables (Vue)                   | `pnpm add @atscript/ui @atscript/ui-table @atscript/vue-form @atscript/vue-table @atscript/ui-styles @atscript/db-client @uniqu/core`                  |
-| Forms + tables + workflow forms (Vue)  | `pnpm add @atscript/ui @atscript/ui-table @atscript/vue-form @atscript/vue-table @atscript/vue-wf @atscript/ui-styles @atscript/db-client @uniqu/core` |
-| Server-side preset persistence (Moost) | `pnpm add @atscript/moost-ui-presets` (in addition to the table client)                                                                                |
-| Server-side workflow runtime (Moost)   | `pnpm add @atscript/moost-wf`                                                                                                                          |
-| React 19                               | [react.md](react.md)                                                                                                                                   |
-| Another framework (Svelte, Solid)      | `pnpm add @atscript/ui @atscript/ui-table @atscript/ui-fns @atscript/db-client @uniqu/core` — framework-agnostic core only. Bring your own renderer.   |
+## Compiler
 
-**TypeScript: 6 in a Vue app** (`pnpm add -D typescript@6`; 5.9 works too), never 7: `vue-tsc` does not start with it, and `defineProps<TAsComponentProps<…>>()` stops the build with "No fs option provided to `compileScript`". It is a limit of Vue. React apps: 6 or 7.
-
-The atscript compiler (`asc`) and unplugin are required at build time — see the `atscript` skill for installing those.
-
-The ecosystem packages (`@atscript/*`, `unplugin-atscript`, `moost` / `@moostjs/*`, `@wooksjs/*`, `@uniqu/*`, `vunor`) are released as one aligned set — install their current versions together. `@atscript/ui-styles` peers `vunor` (`^0.5.7 || ^0.6.0`; vunor makes `unocss` its peer — the app provides it — and 0.5 also `vue` and `reka-ui`). Peers shared with the app (one copy — their classes / types cross the app↔package boundary): `@atscript/db-client` (of `@atscript/ui`, `@atscript/vue-form`, the table packages) and `@uniqu/core` (of `@atscript/ui-table` / `@atscript/vue-table`) — the app installs them (pnpm / npm 7+ auto-install missing peers). Regular dependencies (installed with the package): `@atscript/ui-core` of every `@atscript/vue-*` package (never import it), `@atscript/ui-fns` of `@atscript/vue-form` / `@atscript/vue-aooth` (add it yourself only when importing it, on the same version as `@atscript/vue-form`) and `@uniqu/url` of `@atscript/ui-table`. `@atscript/vue-form` peers `@atscript/typescript`.
-
-## atscript.config.ts
-
-`ts()` writes the code and the types: ALWAYS first in the list. Without it `asc -f dts` writes nothing and exits 0. The compiler must know about every annotation namespace you use. Register `uiPlugin()` to unlock `@ui.*`. Add `uiFnsPlugin()` only when consuming dynamic `@ui.form.fn.*` or `@ui.form.validate`. Add `wfPlugin()` on the server side when authoring workflow models that use `@wf.*`.
-
-```typescript
-import { defineConfig } from "@atscript/core";
+```js
+// atscript.config.js, next to package.json (.mjs without "type": "module")
+import dbPlugin from "@atscript/db/plugin"; // @db.*
+import wfPlugin from "@atscript/moost-wf/plugin"; // @wf.*
 import ts from "@atscript/typescript";
-import uiPlugin from "@atscript/ui/plugin";
-import uiFnsPlugin from "@atscript/ui-fns/plugin"; // optional — only when using ui.form.fn.* / ui.table.fn.*
-import wfPlugin from "@atscript/moost-wf/plugin"; // optional — server side only
-import dbPlugin from "@atscript/db/plugin"; // optional — when using @db.*
+import uiFnsPlugin from "@atscript/ui-fns/plugin"; // @ui.form.fn.*, @ui.table.fn.*, @ui.form.validate
+import uiPlugin from "@atscript/ui/plugin"; // @ui.*
 
-export default defineConfig({
+export default {
   rootDir: "src",
-  plugins: [ts(), uiPlugin(), uiFnsPlugin(), wfPlugin(), dbPlugin()],
-});
+  plugins: [ts(), uiPlugin(), uiFnsPlugin(), dbPlugin(), wfPlugin()],
+};
 ```
 
-`npx asc -f dts` writes a `.as.d.ts` next to each `.as` file. The app's `tsconfig.json` needs `"skipLibCheck": true`: the types of `@atscript/db` (they come with `@atscript/db-client`) use `Buffer` of Node.js and `AsyncDisposable`, which a browser project does not have. A complete server for a table and a form — type, SQLite, schema sync, controller, start: https://ui.atscript.dev/guide/server.
+Name only the plugins whose annotations you use, and install their packages. An annotation that no plugin declares is refused. `ts()` always stays: without it nothing is written, with exit code 0.
 
-`dbPlugin({ manifest: "src/models.gen.ts" })` additionally emits a generated model manifest module (exports `atscriptModels`, `dbTables`, `dbViews`, `modelsBySpace`) on every atscript build — feed `atscriptModels` to `buildModelRoutes` from `@atscript/ui` to derive router/nav entries from models. See [annotations.md](annotations.md#uinav-model-level-navigation).
+`npx asc` writes `order.as.d.ts` next to each `order.as` and one `atscript.d.ts` into `rootDir`. Run it after each change of a type and before the type check in CI.
 
-## vite.config.ts
+## Vite
 
-Add the atscript unplugin and (Vue only) the auto-import resolver from `@atscript/ui-styles/vite`. The resolver only auto-imports Tier-1 (`as-*` root) components; Tier-2 defaults stay explicit.
-
-```typescript
-import { defineConfig } from "vite";
+```ts
+// vite.config.ts: with React `react()` of "@vitejs/plugin-react" in place of `vue()`
 import vue from "@vitejs/plugin-vue";
 import atscript from "unplugin-atscript/vite";
-import Components from "unplugin-vue-components/vite";
-import { AsResolver } from "@atscript/ui-styles/vite";
+import { defineConfig } from "vite";
 
-export default defineConfig({
-  plugins: [
-    vue(),
-    atscript(),
-    Components({
-      resolvers: [AsResolver()],
-    }),
-  ],
-});
+export default defineConfig({ plugins: [atscript(), vue()] });
 ```
 
-`AsResolver()` ships from `@atscript/ui-styles/vite`.
+`unplugin-atscript` has entries for `webpack`, `rollup`, `rolldown` and `esbuild` too.
 
-`unplugin-atscript/vite` triggers `.as` recompilation on file change so updated annotations flow through to FormDef / TableDef without a manual rebuild step. If a `.as` edit isn't showing up at runtime, a stale Vite/rolldown cache or out-of-date `.as.d.ts` is the usual cause.
+Vue only, tags without imports: `npm i -D unplugin-vue-components`, then `Components({ resolvers: [AsResolver()] })` with `AsResolver` from `@atscript/ui-styles/vite`. It finds `AsForm`, `AsField`, `AsIterator`, `AsCollapsible`, `AsTableRoot`, `AsTable`, `AsWindowTable`, `AsFilters`, `AsTableActions`, `AsPresetPicker`, `AsWfForm`, `AsConsentArray`, `AsPasswordRules`, `AsQrCode`, `AsCopy`, `AsSsoProviders`. Everything else, such as `AsInput` or `useAsForm`, needs an import.
 
-## installDynamicResolver
+## Styles and start
 
-`@atscript/ui` ships with a `StaticFieldResolver` that ignores `@ui.form.fn.*` keys. Calling `installDynamicResolver()` swaps in `DynamicFieldResolver` (compiles fn strings via `new Function`) and registers `uiFnsValidatorPlugin()` as a default validator plugin so `@ui.form.validate` strings run automatically.
-
-Call exactly once at app startup, **before any `createFormDef` / `createTableDef` call**:
-
-```typescript
-// main.ts — under SSR: entry-client.ts AND entry-server.ts
-import { installDynamicResolver } from "@atscript/ui-fns";
+```ts
+// src/main.ts; React: the same imports in src/main.tsx
+import { installDynamicResolver } from "@atscript/ui-fns"; // only with functions in types
+import "@unocss/reset/tailwind.css"; // required, first
+import "@atscript/ui-styles/css/all"; // finished stylesheet; with UnoCSS: "virtual:uno.css"
+import { createApp } from "vue";
+import App from "./App.vue";
 
 installDynamicResolver();
+createApp(App).mount("#app");
 ```
 
-### SSR placement
+UnoCSS set-up (own colors, icons): [atscript-ui-styles](../../atscript-ui-styles/SKILL.md).
 
-Call it from **both** the client and the server entry (e.g. `entry-client.ts` + `entry-server.ts` for vite-ssr). Forms render on the server too: without the resolver there, the server HTML carries the static values (a `@ui.form.fn.hidden` field shows, a computed label is missing) and differs from the markup the client hydrates. The function strings then also run in the Node process — the trust rule below applies there as well.
+## TypeScript
 
-Security model: `DynamicFieldResolver` compiles annotation arguments with `new Function`. Only safe for schemas that are part of your build (validated by the atscript compiler at type-check time). Never feed user-controlled `.as` content into a runtime where `installDynamicResolver()` is active.
+| Rule                                                                                                                                                                                | Else                                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `include` of the `tsconfig` covers `atscript.d.ts` (in `rootDir`)                                                                                                                   | annotations have no types; without `skipLibCheck`: `Cannot find name 'AtscriptMetadata'` |
+| Vue: TypeScript 6 or 5.9, not 7                                                                                                                                                     | `vue-tsc` does not start; "No fs option provided to `compileScript`"                     |
+| React: 6 or 7                                                                                                                                                                       |                                                                                          |
+| Server files with decorators (Moost): `experimentalDecorators`, `emitDecoratorMetadata`; `erasableSyntaxOnly: false` for `constructor(private x: X)` (the Vite template has `true`) | no metadata; TS1294                                                                      |
 
-## Locale providers (optional)
+## Language, numbers, dates
 
-Localization is opt-in — defaults run unlocalized (en-US-ish, no timezone).
+Built-in texts are English, numbers and dates follow the browser. Name the locale once, in the root component:
 
-**Forms** — provide a single language tag for currency/decimal display:
+- Vue: `provideAsLocale(() => language.value)` of `@atscript/vue-form`; React: `<AsLocaleProvider locale={language}>` of `@atscript/react-form` around the app.
+- Cells of tables, with a time zone: Vue `provideCellLocale(() => ({ language, timezone }))` of `@atscript/vue-table`, React `<AsCellLocaleProvider locale timeZone>` of `@atscript/react-table`.
 
-```vue
-<script setup lang="ts">
-import { provideAsLocale } from "@atscript/vue-form";
+Translations: [i18n.md](i18n.md).
 
-provideAsLocale(() => navigator.language);
-</script>
-```
+## When it does not work
 
-**Tables** — provide language + timezone for date/datetime cells and decimal cells:
-
-```vue
-<script setup lang="ts">
-import { provideCellLocale } from "@atscript/vue-table";
-
-provideCellLocale(() => ({
-  language: navigator.language,
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-}));
-</script>
-```
-
-The same `provideAsLocale` sets the language of the built-in texts (optional 2nd arg = your translator; English fallback) — see [i18n.md](i18n.md).
-
-Currency comes from `@db.amount.currency` (literal) or `@db.amount.currency.ref` (sibling-field reference) on the prop. Units come from `@db.unit` / `@db.unit.ref`. See [annotations.md](annotations.md) and the `atscript-db` skill for `@db.amount.*` semantics.
-
-## Reading list
-
-| I want to build...                                        | Skill                | Reference file |
-| --------------------------------------------------------- | -------------------- | -------------- |
-| Forms (`<AsForm>`, `<AsField>`, custom inputs/components) | `atscript-ui-forms`  | `SKILL.md`     |
-| Tables (`<AsTable>`, filters, presets, virtualization)    | `atscript-ui-tables` | `SKILL.md`     |
-| Multi-step workflow forms over HTTP                       | `atscript-ui-wf`     | `SKILL.md`     |
-| Custom theming / `as-*` shortcuts / vunor integration     | `atscript-ui-styles` | `SKILL.md`     |
-| `.as` syntax, `@meta.*`, `@expect.*`                      | `atscript`           | (external)     |
-| `@db.*`, DbSpace, moost-db CRUD, Client                   | `atscript-db`        | (external)     |
-| Theme palette, c8-/i8-/layer-/scope- primitives           | `vunor`              | (external)     |
+| Symptom                                                              | Cause                                                                                                                                              |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "No component for type …" in place of an input                       | `types` is missing, or a map of your own lacks this type: `createDefaultTypes()` has all                                                           |
+| Inputs without styles                                                | with UnoCSS: `content.pipeline.include` misses the `.ts` file that calls `createDefaultTypes()`. Else: the stylesheet or the reset is not imported |
+| Hidden fields show, computed values stay empty, own rules do not run | `installDynamicResolver()` was not called before the first form                                                                                    |
+| A field for a reference is a plain input                             | the other type has no `@db.http.path`                                                                                                              |
+| TypeScript does not know a new field                                 | run `npx asc`                                                                                                                                      |
+| A native database driver breaks a server build                       | `ssr: { external: ["better-sqlite3"] }` in the Vite config                                                                                         |

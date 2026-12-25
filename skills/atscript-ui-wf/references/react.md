@@ -1,90 +1,62 @@
-Workflow forms with `@atscript/react-wf` (React 19). The server side is the same: [server.md](server.md), [context.md](context.md), [state.md](state.md), [outlets.md](outlets.md). Install, Next.js and the rules of rendering (R1–R8): [react.md of `atscript-ui`](../../atscript-ui/references/react.md). The step is a form: [react.md of the forms skill](../../atscript-ui-forms/references/react.md).
+# Workflows in React
 
-## Quick start
+`@atscript/react-wf`, React 19. Read [react.md of `atscript-ui`](../../atscript-ui/references/react.md) for the rules of rendering first. The server files hold as they are; options, events and requests are in [client.md](client.md), the smallest page in [SKILL.md](../SKILL.md#smallest-workflow).
 
-```tsx
-import { AsWfForm } from "@atscript/react-wf";
-import { createDefaultTypes } from "@atscript/react-form";
-import { useNavigate } from "react-router";
+| There (Vue)                                        | Here                                                                                                                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| slots `wf.loading`, `wf.error`, `wf.finished`      | `renderWfLoading()`, `renderWfError({ error, retry, restart, expired })`, `renderWfFinished({ response, payload })`                                       |
+| slots `form.*`                                     | `renderHeader`, `renderBefore`, `renderAfter`, `renderError`, `renderSubmit`, `renderFooter`, `renderLoading`                                             |
+| slots `wf.finish.*`                                | an `<AsWfFinish>` in `renderWfFinished`: [finish-screens.md](finish-screens.md#change-the-screen)                                                         |
+| `@action` of `<AsWfForm>`                          | `onFinishAction` (`onAction` on an `<AsWfFinish>` of yours)                                                                                               |
+| `ref.action("back")`, `ref.supportsAction("back")` | `const wf = useWfForm(options)`, `<AsWfForm wf={wf} types={types} />`, `wf.dispatchAction("back")`, `useWfFormState((s) => s.supportsAction("back"), wf)` |
+| `wf.loading.value`                                 | `useWfFormState((s) => s.loading, wf)`; in an event handler `wf.getState().loading`. `wf` has functions only                                              |
 
-const types = createDefaultTypes(); // outside, once
+| #   | Rule                                                                                                                                                                                      |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Options may be new objects at each render: the next request reads them, none starts another run. Read once: `tokenTransport`, `tokenName`, `wfidName`, `persistToken`, `persistTokenKey`. |
+| 2   | **It starts by itself**, once in Strict Mode too. No `start()` in an effect. For a button: `autoStart: false` and `onClick={wf.start}`.                                                   |
+| 3   | **`onFinished` also comes when the run goes on elsewhere** (an email was sent). Tell it apart before you leave the page.                                                                  |
+| 4   | **Redirects of the server go through `navigate`.** Do not navigate in `onFinished` as well.                                                                                               |
+| 5   | `renderWfFinished` replaces redirects and countdown too; the `<AsWfFinish>` in it needs its own `navigate`, `onAction`, `onDismiss`.                                                      |
+| 6   | `persistTokenKey` when the token is in the path, and with hash routing.                                                                                                                   |
+| 7   | Next.js: `"use client"`; `navigate={(url) => router.push(url)}`, and `router.replace("/approve")` in `onLinkUsed`.                                                                        |
 
-export function Login() {
-  const navigate = useNavigate();
-  return (
-    <AsWfForm
-      path="/api/wf"
-      name="auth/login"
-      types={types}
-      navigate={(url) => navigate(url)}
-      onFinished={(response) => console.log(response)}
-    />
-  );
-}
-```
-
-## What the other references are to you
-
-[client.md](client.md) (requests, errors, tokens, actions) and [finish-screens.md](finish-screens.md) apply; translate:
-
-| There                                                                                     | Here                                                                                                                             |
-| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `@finished`, `@error`, `@form`, `@loading`, `@token`, `@link-used`, `@dismiss`, `@submit` | `onFinished`, `onError`, `onForm`, `onLoading`, `onToken`, `onLinkUsed`, `onDismiss`, `onSubmit`                                 |
-| **`@action` of `<AsWfForm>`** (the finish screen runs an action)                          | **`onFinishAction`**. On an `<AsWfFinish>` of your own it is `onAction`                                                          |
-| slots `wf.loading`, `wf.error`, `wf.finished`                                             | `renderWfLoading()`, `renderWfError({ error, retry, restart, expired })`, `renderWfFinished({ response, payload })`              |
-| slots `form.*`                                                                            | `renderHeader`, `renderSubmit`, … as on `<AsForm>`                                                                               |
-| slots `wf.finish.*`                                                                       | `<AsWfFinish>` inside `renderWfFinished`, with `renderMessage`, `renderPrimary`, `renderOption`, `renderSkip`, `renderCountdown` |
-| `wf.loading.value`, `wf.formDef.value`                                                    | plain values of `useWfFormState((s) => s.loading, wf)`; `wf` itself has the functions only                                       |
-| template ref: `form.value.action("cancel")`                                               | `const wf = useWfForm(options)`, `<AsWfForm wf={wf} types={types} />`, `wf.dispatchAction("cancel")`                             |
-| `router.replace` in `@link-used`                                                          | `navigate(path, { replace: true })`; Next.js `router.replace(path)`                                                              |
-
-## Invariants
-
-| #   | Rule                                                                                                                                                                                                                                                                             |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | **One component runs one workflow.** Options may be new objects at every render: the next request reads them, none starts another run. Another workflow → another `key`. Read once: `tokenTransport`, `tokenName`, `wfidName`, `persistToken`, `persistTokenKey`.                |
-| 2   | **It starts by itself, in the browser only**, once in Strict Mode too. Don't call `start()` in an effect; for a button `autoStart: false` + `onClick={wf.start}`. A server render shows nothing of it; Next.js: `"use client"`.                                                  |
-| 3   | **`onFinished` also comes for a pause that goes on elsewhere** (an email was sent): `payload` is `null` then. Tell them apart before you navigate away.                                                                                                                          |
-| 4   | **A redirect of the server to a PATH (`/home`) goes through `navigate`**; without it, for a full address (SSO, also on the app's own host) and when it throws, the browser loads the target. No address check of your own, and don't navigate in `onFinished` as well.           |
-| 5   | **`renderWfFinished` replaces the whole end, redirects and countdown included.** To change a part render `<AsWfFinish payload={payload} navigate={…} renderPrimary={…} />` in it: it needs its own `navigate`, `onAction`, `onDismiss`.                                          |
-| 6   | **`input` = start data of a new run**; a start with a token (link, saved run, mid-run) goes out without it. Answer the waiting step from code: `await wf.start()`, then `if (wf.getState().formDef) await wf.submit(data)` ([client.md](client.md#start-data)).                  |
-| 7   | **A resumable page: `initialToken`, `persistToken="session"` and `onLinkUsed` together.** `onLinkUsed` takes the link out of the address with a REPLACE of your router. With the token in the path (`/invite/:token?`) also `persistTokenKey`, and one route for both addresses. |
-| 8   | **An own shell needs a branch for `error` and `expired`**, else it spins forever once a run is dead. `retry()` starts over when `expired`.                                                                                                                                       |
-| 9   | **`dispatchAction(name)`** sends the action as it is declared (with data for `@wf.action.withData`). Show a button of yours only when `useWfFormState((s) => s.supportsAction(name), wf)`: by the action's id, not the field's name.                                             |
-
-## Resume from an email link
+## Open a run from a link
 
 ```tsx
-import { AsWfForm } from "@atscript/react-wf";
 import { createDefaultTypes } from "@atscript/react-form";
-import { useNavigate, useParams } from "react-router";
+import { AsWfForm } from "@atscript/react-wf";
+import { useNavigate, useSearchParams } from "react-router";
 
 const types = createDefaultTypes();
 
-/** The page of `/invite/:token?`. */
-export function AcceptInvite() {
+/** The page of the link /approve?wfs=… */
+export function Approve() {
+  const [query] = useSearchParams();
   const navigate = useNavigate();
-  const { token } = useParams();
   return (
     <AsWfForm
       path="/api/wf"
-      name="users/invite"
+      name="orders/approve"
       types={types}
-      initialToken={token}
+      initialToken={query.get("wfs") ?? undefined}
       persistToken="session"
-      persistTokenKey="invite" // the token is a part of the path
-      onLinkUsed={() => navigate("/invite", { replace: true })}
-      navigate={(url) => navigate(url)}
+      onLinkUsed={() => navigate("/approve", { replace: true })}
+      renderWfError={({ expired }) => (
+        <p role="alert">
+          {expired ? "This link has expired or was used." : "That did not work. Try again."}
+        </p>
+      )}
     />
   );
 }
 ```
 
-`?wfs=…` in the query: `initialToken={query.get("wfs") ?? undefined}`, drop the parameter in `onLinkUsed`, no `persistTokenKey`.
+With the token in the path (`/approve/:token?`, one route with an optional parameter) also `persistTokenKey="approve"`. The rules, and what happens without a link: [outlets.md](outlets.md#wait-for-a-link-in-an-email).
 
 ## Own markup
 
-`<AsWfRoot>` runs the workflow without markup; inside, `useWfFormState(select?)` reads it (re-renders on the selected value only) and `useWfFormContext()` is its handle (functions, same object for good). Around it: `useWfFormState(select, wf)`. The handle has no values.
+`<AsWfRoot>` runs a workflow without markup. Inside, `useWfFormState(select?)` reads it and `useWfFormContext()` is the handle. The state has `formDef`, `formData`, `formContext`, `errors`, `formKey`, `loading`, `finished`, `finishedPayload`, `response`, `error`, `expired`, `token`, `supportsAction`.
 
 ```tsx
 import { AsForm, createDefaultTypes } from "@atscript/react-form";
@@ -92,7 +64,6 @@ import {
   AsWfFinish,
   AsWfRoot,
   useWfFocus,
-  useWfForm,
   useWfFormContext,
   useWfFormState,
 } from "@atscript/react-wf";
@@ -100,9 +71,8 @@ import {
 const types = createDefaultTypes();
 
 export function Checkout() {
-  const wf = useWfForm({ path: "/api/wf", name: "checkout" });
   return (
-    <AsWfRoot wf={wf}>
+    <AsWfRoot path="/api/wf" name="orders/checkout" persistToken="session">
       <Screen />
     </AsWfRoot>
   );
@@ -111,13 +81,10 @@ export function Checkout() {
 function Screen() {
   const wf = useWfFormContext();
   const state = useWfFormState();
-  const screen = useWfFocus(); // keeps the focus across steps
+  const screen = useWfFocus(); // a locked form loses the focus: this brings it back
   if (state.finished) {
-    return state.finishedPayload ? (
-      <AsWfFinish payload={state.finishedPayload} />
-    ) : (
-      <p>Check your email.</p>
-    );
+    if (!state.finishedPayload) return <p>We have sent an email.</p>;
+    return <AsWfFinish payload={state.finishedPayload} />;
   }
   if (!state.formDef && !state.error) return <p>One moment…</p>;
   return (
@@ -125,7 +92,7 @@ function Screen() {
       {state.error && <p role="alert">{state.error.message}</p>}
       {state.formDef ? (
         <AsForm
-          key={state.formKey} // a new step is a new form; the same step with errors keeps its input
+          key={state.formKey} // a new step is a new form, the same step keeps what was typed
           def={state.formDef}
           formData={state.formData!}
           formContext={state.formContext}
@@ -134,21 +101,16 @@ function Screen() {
           types={types}
           onSubmit={(data) => void wf.submit(data)}
           onAction={(name, data) => void wf.dispatchAction(name, data)}
+          onUnsupportedAction={(name, data) => void wf.dispatchAction(name, data)}
         />
       ) : (
-        <button onClick={wf.retry}>{state.expired ? "Start over" : "Try again"}</button>
+        <button type="button" onClick={() => wf.retry()}>
+          {state.expired ? "Start over" : "Try again"}
+        </button>
       )}
     </div>
   );
 }
 ```
 
-`<AsFormRoot>` in place of `<AsForm>` for own fields. A finish without our markup: `useWfFinish({ payload, navigate })`.
-
-## Requests
-
-`fetch={authedFetch}` (defined outside) for an Authorization header or a reaction to `401`; `fetchOptions={{ credentials: "include" }}`. `onError={({ status, code }) => …}`: `code` of the server tells refusals apart.
-
-## See also
-
-https://ui.atscript.dev/api/react-wf, https://ui.atscript.dev/workflows/client.
+`<AsFormRoot>` in place of `<AsForm>` for fields of your own. A finish without our markup: `useWfFinish({ payload, navigate })`.

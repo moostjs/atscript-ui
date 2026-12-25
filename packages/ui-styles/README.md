@@ -10,7 +10,7 @@
 
 Shared UnoCSS preset, shortcuts, icon loader, per-component class safelist, and pre-built CSS for [`@atscript/vue-form`](../vue-form), [`@atscript/vue-table`](../vue-table), and [`@atscript/vue-wf`](../vue-wf), and for the React packages with the same components ([`@atscript/react-form`](../react-form), [`@atscript/react-table`](../react-table), [`@atscript/react-wf`](../react-wf)).
 
-> **This README is contributor-oriented.** It covers what the package ships, why each piece exists, and the load-bearing decisions that shape the code. End-user installation and usage docs live at [`/docs/guide/styling.md`](../../docs/guide/styling.md).
+> **This README is contributor-oriented.** It covers what the package ships, why each piece exists, and the load-bearing decisions that shape the code. End-user installation and usage docs live at [ui.atscript.dev/styling](https://ui.atscript.dev/styling/).
 
 ## What this package ships
 
@@ -62,7 +62,7 @@ UnoCSS only generates CSS for class names it sees in the consumer's source tree.
 
 ## Load-bearing decisions
 
-The full design rationale lives in [`STYLES.md`](../../STYLES.md). Quick contributor cheat-sheet:
+The numbers are those of the design decisions; the code refers to them.
 
 ### Decision 6 — Custom UnoCSS Extractor with five match patterns
 

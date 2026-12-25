@@ -1,157 +1,55 @@
-Customize the bundled icon set. Two public extension points: `iconOverrides` for replacing existing aliases, and your own `presetIcons` collection (under a different prefix) for adding new icons.
+# Icons
 
-## Contents
+About forty icons, `i-as-search`, `i-as-close` and so on, are baked into the package. With UnoCSS ([set-up](../SKILL.md#unocss)) they work in your own markup too: `<span class="i-as-search" aria-hidden="true"></span>`.
 
-- [Default icon set](#default-icon-set)
-- [Reading the icon map programmatically](#reading-the-icon-map-programmatically)
-- [Overriding an icon — iconOverrides](#overriding-an-icon--iconoverrides)
-- [A new key adds an icon](#a-new-key-adds-an-icon)
-- [Adding brand-new icons](#adding-brand-new-icons)
-- [One presetIcons instance — icons: false](#one-preseticons-instance--icons-false)
-- [Em-based sizing rule](#em-based-sizing-rule)
-- [Reference grep — i-as-\* usage in shortcuts](#reference-grep--i-as--usage-in-shortcuts)
+Names: `arrow-{down,up}` `check` `check-circle` `check-square` `chevron-{down,left,right,up}` `chevron-double-{down,left,right,up}` `clock` `close` `columns` `copy` `ellipsis` `eye` `eye-off` `eye-slash` `field-empty` `field-fill` `filter` `filter-ops` `grip` `loading` `menu` `moon` `pin` `pin-filled` `plus` `refresh` `search` `settings` `sort-asc` `sorters` `star` `star-filled` `sun` `trash` `value-help` `warning`. `eye` and `eye-off` are drawn as people (a view that others can see).
 
-## Default icon set
+## One icon: `iconOverrides`
 
-Out-of-the-box icons live under the `as` collection — every glyph the library paints is `i-as-<name>`. Categories shipped:
-
-| Category          | Aliases                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------- |
-| Dialog / chrome   | `close`, `menu`, `ellipsis`, `settings`                                                  |
-| Table operations  | `filter`, `filter-ops`, `sort-asc`, `sorters`, `columns`, `refresh`                      |
-| Field markers     | `field-empty`, `field-fill`, `value-help`                                                |
-| Search            | `search`                                                                                 |
-| Inline controls   | `plus`, `check`, `check-square`, `trash`, `warning`                                      |
-| Pin / favorites   | `pin`, `pin-filled`, `star`, `star-filled`                                               |
-| Visibility        | `eye`, `eye-off`, `eye-slash`                                                            |
-| Chevrons / arrows | `chevron-{up,down,left,right}`, `chevron-double-{up,down,left,right}`, `arrow-{up,down}` |
-| Drag handle       | `grip`                                                                                   |
-| Theme toggle      | `sun`, `moon`                                                                            |
-| Loading           | `loading` (spinner)                                                                      |
-
-The complete read-only map is exported as `bakedIcons` (a `Record<string, string>` of alias → SVG markup). The specific Iconify IDs we resolve at our publish time are an internal detail — override by alias name, not by Iconify ID.
-
-## Reading the icon map programmatically
-
-```typescript
-import { bakedIcons } from "@atscript/ui-styles";
-
-// Aliases shipped in this version (sorted):
-console.log(Object.keys(bakedIcons).sort());
-
-// Raw SVG markup for an alias — useful for embedding in an offline doc:
-console.log(bakedIcons.search);
-```
-
-`bakedIcons` is effectively read-only. Mutating it after the fact has no effect — `asPresetVunor()` reads it once at preset construction. Use `iconOverrides` to change which SVG ships for an alias.
-
-## Overriding an icon — iconOverrides
-
-```typescript
+```ts fragment
 asPresetVunor({
   iconOverrides: {
-    // Replace `i-as-search` everywhere in the UI (search inputs, filters,
-    // value-help dialogs, …) with this SVG. The class name doesn't change —
-    // only the rendered glyph.
-    search: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-               <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
-               <line x1="16" y1="16" x2="21" y2="21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-             </svg>`,
-    // Multiple aliases at once:
-    close: '<svg viewBox="0 0 24 24"><path stroke="currentColor" d="..."/></svg>',
-    loading: '<svg viewBox="0 0 24 24">...</svg>',
+    // a name of ours: replaced everywhere. A new name: the class i-as-truck
+    truck:
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2 6h12v10H2zM15 9h4l3 4v3h-7z"/></svg>',
   },
 });
 ```
 
-Two things to know if you want overrides to behave like the bundled icons:
+- The value is an SVG as text. A name of Iconify such as `ph:truck` does not work here.
+- `currentColor`, a `viewBox`, no `width` and `height`: then the icon has the color and size of the text. Larger: `text-[1.25em]` on it.
+- A misspelled name gives no message: it adds an icon, and ours stays.
 
-1. **Use `currentColor` for `fill` / `stroke` to inherit text color.** Icons paint via vunor's `scope-*` / `layer-*` system through `currentColor`. A hardcoded `fill="#000"` will keep that exact color across dark mode and tinted scopes (`scope-error`, `scope-good`) — fine if that's what you want; use `currentColor` if you want `i-as-trash` to follow the surrounding scope (red inside `scope-error`, white inside `c8-filled`, etc.).
-2. **Set `viewBox`; let `width` / `height` default to `1em` for em-relative sizing.** `@unocss/preset-icons` injects `width: 1em; height: 1em` automatically. Pinning `width="24" height="24"` locks the icon to 24px and bypasses `text-[1.25em]` / `text-[3em]` sizing used by `as-overlay-icon` and similar — fine if you want a fixed pixel icon; use the em default if you want it to track the surrounding text size.
+## A collection, or a prefix of your own
 
-A minimal override SVG looks like:
-
-```xml
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <path fill="currentColor" d="..."/>
-</svg>
-```
-
-No `width`, no `height`, no hex colors.
-
-## A new key adds an icon
-
-```typescript
-asPresetVunor({
-  iconOverrides: {
-    brand: "<svg>...</svg>", // not a built-in alias: a new icon
-  },
-});
-```
-
-A new key adds an icon: `iconOverrides: { brand: "<svg…>" }` is the class `i-as-brand`. So a misspelled alias gives no error, it only leaves the built-in icon as it was.
-
-## Adding brand-new icons
-
-One or two icons: `iconOverrides` with a new key (above). A whole Iconify collection or a prefix of your own: ONE `presetIcons()` of your own, with ours switched off: [icons: false](#one-preseticons-instance--icons-false). A second `presetIcons()` next to ours generates nothing.
-
-Use the new icons in your `as-*` shortcut extensions or directly in templates:
-
-```vue
-<i class="i-lucide-search text-[1.25em]" />
-<i class="i-brand-logo text-[2em]" />
-```
-
-UnoCSS preset-icons docs: https://unocss.dev/presets/icons. Available collections: https://icones.js.org.
-
-## One presetIcons instance — icons: false
-
-Two `presetIcons()` instances in one config fight over the `i-` prefix and the second one never resolves. When the consumer already runs their own — a custom `cdn`, `unit`, `customizations`, `extraProperties` — switch ours off and register the `as` collection on theirs:
+There can be only one `presetIcons()`. Switch ours off and register our icons on yours:
 
 ```ts
-import { asPresetVunor, bakedIcons } from "@atscript/ui-styles";
+// uno.config.ts
+import { allShortcuts, asPresetVunor, bakedIcons } from "@atscript/ui-styles";
+import { defineConfig, presetIcons } from "unocss";
+import { vunorShortcuts } from "vunor/theme";
 
-presets: [
-  ...asPresetVunor({ icons: false }),
-  presetIcons({
-    unit: "rem",
-    collections: { as: (name) => bakedIcons[name] },
-  }),
-];
+const mine: Record<string, string> = {}; // in place of iconOverrides, which `icons: false` switches off too
+
+export default defineConfig({
+  content: { pipeline: { include: [/\.(vue|tsx?|as)($|\?)/] } },
+  presets: [
+    ...asPresetVunor({ icons: false }),
+    presetIcons({
+      collections: {
+        as: (name) => ({ ...bakedIcons, ...mine })[name],
+        // npm i -D @iconify-json/lucide
+        lucide: () => import("@iconify-json/lucide/icons.json").then((file) => file.default),
+      },
+    }),
+  ],
+  shortcuts: [vunorShortcuts(allShortcuts)],
+});
 ```
 
-| Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `icons: false` skips ONLY the baked-icons preset entry — shortcuts, the component extractor, keyframes and the form-grid variant/safelist are untouched.                                                                                                                                                                                                                                                                                              |
-| `iconOverrides` stops applying too. Merge them yourself: `{ ...bakedIcons, ...myOverrides }`.                                                                                                                                                                                                                                                                                                                                                         |
-| There is no `asIconsPreset` export. The baked collection lives inside `asPresetVunor()`.                                                                                                                                                                                                                                                                                                                                                              |
-| `createIconsLoader({ aliases: defaultAsIconAliases, iconsDir: ".icons" })` resolves the aliases from Iconify / local SVGs at build time instead of the baked map. Node-only — reads and writes an on-disk cache; never import it from browser code. Quiet except for failures; `logger: console` reports every load, `logger: false` nothing. The default `processLocalSvg` drops a pinned root `width` / `height` so local SVGs size from the class. |
+Now `i-lucide-truck` works next to `i-as-search`. SVG files of a folder, or icons loaded from Iconify by alias: `shop: createIconsLoader({ iconsDir: "icons", aliases: { truck: "ph:truck" } })` of `@atscript/ui-styles` as another collection. It needs Node.js: config files only. It keeps loaded icons in the folder, and gives files the color of the text unless they begin with `<!-- colored -->`.
 
-## Em-based sizing rule
+## Icons named in an `.as` file
 
-Every `as-*` shortcut that paints an icon sizes it with `em` units so the icon tracks the surrounding text size. Example sizings used across the shortcut tree:
-
-| Class           | Size                      | Used by                                  |
-| --------------- | ------------------------- | ---------------------------------------- |
-| `text-[1em]`    | matches surrounding text  | `as-field-remove-btn-icon`, dialog icons |
-| `text-[1.25em]` | slightly larger than text | `as-close-btn`                           |
-| `text-[3em]`    | hero overlay icon         | `as-overlay-icon`                        |
-| `text-[1.54em]` | "empty state" hero        | `as-vh-empty-icon`                       |
-
-For your own icons, prefer the same pattern:
-
-```vue
-<span class="i-lucide-bell text-[1.25em]" />
-```
-
-Pinning `w-[16px] h-[16px]` locks the icon to 16px regardless of surrounding text size. Use it when you want a fixed-size glyph; use the em-based form when you want the icon to grow with the text it sits beside.
-
-## Reference grep — i-as-\* usage in shortcuts
-
-To see exactly which alias a UI element paints, search the package's shortcut tree (e.g. inside `node_modules/@atscript/ui-styles/`) for `i-as-`. Example matches:
-
-- `as-overlay-icon: i-as-loading text-[3em]` — the spinner overlay.
-- `as-field-remove-btn-icon: i-as-close text-[1em]` — the remove / unset button (unset × only on technical optional fields).
-- `as-table-checkbox-tick: i-as-check size-[0.9em] text-white` — checkbox tick glyph.
-
-If you override `close`, you change the optional-field clear button glyph everywhere; if you override `loading`, you change every in-flight overlay. One alias, every consumer — that's the whole reason aliases exist instead of raw Iconify IDs in the shortcut bodies.
+`@ui.form.prefix.icon 'i-as-truck'`: UnoCSS makes an icon only when it finds its name in a file that it reads, so `include` needs `as`. A type that comes from a server is not among your files: `safelist: ["i-as-truck"]` in the config.
