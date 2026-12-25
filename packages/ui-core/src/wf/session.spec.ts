@@ -331,14 +331,18 @@ describe("createWfSession", () => {
     expect(result.finishedPayload.value!.data).toEqual({ userId: 42 });
   });
 
-  it("finishedPayload stays null on outlet-pause responses", async () => {
-    // WHY: outlet pause ≠ terminal envelope per Phase 2 contract.
-    mockFetch([{ sent: true, outlet: "email" }]);
-    const { result } = startSession({ path: "/api/wf", name: "test" });
-    await flushPromises();
-    expect(result.finished.value).toBe(true);
-    expect(result.finishedPayload.value).toBeNull();
-  });
+  it.each([[{ sent: true, outlet: "email" }], [{ waiting: true }]])(
+    "finishedPayload stays null on the outlet pause %j",
+    async (answer) => {
+      // WHY: outlet pause ≠ terminal envelope per Phase 2 contract.
+      mockFetch([answer]);
+      const { result } = startSession({ path: "/api/wf", name: "test" });
+      await flushPromises();
+      expect(result.error.value).toBeNull();
+      expect(result.finished.value).toBe(true);
+      expect(result.finishedPayload.value).toBeNull();
+    },
+  );
 
   it("finishedPayload stays null while form is rendered", async () => {
     // WHY: only a `finished: true` response should populate the typed accessor.
@@ -471,6 +475,7 @@ describe("createWfSession — token", () => {
       { sent: true, outlet: "email" },
       undefined,
     ],
+    ["whose outlet gave no response clears it", { waiting: true }, undefined],
     ["with a wfs (in band) keeps that one", { outlet: "awaiting-payment", wfs: "pay" }, "pay"],
   ])("an outlet pause %s", async (_, answer, expected) => {
     const { LoginForm } = await import("../__tests__/fixtures/login-form.as");

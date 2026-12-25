@@ -597,8 +597,9 @@ export function createWfSession(options: UseWfFormOptions, host: WfSessionHost):
     // From the current client's perspective their session is complete —
     // someone else will resume via the token. Treat it as finished so
     // consumers get a clean `@finished` signal instead of falling into the
-    // "Unexpected response format" branch and re-submitting.
-    if (data.sent === true || typeof data.outlet === "string") {
+    // "Unexpected response format" branch and re-submitting. `waiting` is the
+    // server's own answer when the outlet delivered no response.
+    if (data.sent === true || data.waiting === true || typeof data.outlet === "string") {
       // Outlet pause is conceptually finished-for-this-client but isn't a
       // terminal `WfFinished` envelope — keep finishedPayload null.
       endRun(data, null);

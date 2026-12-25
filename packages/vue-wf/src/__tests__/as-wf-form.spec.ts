@@ -63,6 +63,23 @@ describe("AsWfForm", () => {
     expect(emitted![0]![0]).toMatchObject({ finished: true, userId: 42 });
   });
 
+  it("a run that waits elsewhere shows the same with and without a response of the outlet", async () => {
+    const { LoginForm } = await import("./fixtures/login-form.as");
+    const shown = async (answer: Record<string, unknown>) => {
+      mockFetch([mockInputRequired(LoginForm), answer]);
+      const wrapper = mountAsWfForm();
+      await flushPromises();
+      await wrapper.find("form").trigger("submit");
+      await flushPromises();
+      expect(wrapper.emitted("finished")).toEqual([[answer]]);
+      expect(wrapper.emitted("error")).toBeUndefined();
+      return wrapper.html();
+    };
+    const sent = await shown({ sent: true });
+    expect(sent).not.toContain("<form");
+    expect(await shown({ waiting: true })).toBe(sent);
+  });
+
   it("emits error on server error", async () => {
     mockFetch([{ error: { message: "Not found", status: 404 } }]);
 

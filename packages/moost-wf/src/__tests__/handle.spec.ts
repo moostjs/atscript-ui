@@ -16,8 +16,18 @@ describe("wrapFinished", () => {
     ["error", { error: { message: "boom" } }],
     ["sent", { sent: true }],
     ["outlet", { outlet: "awaiting-payment" }],
+    ["waiting", { waiting: true }],
   ])("passes through a result already marked with `%s`", (_key, value) => {
     expect(wrapFinished(value)).toBe(value);
+  });
+
+  it("finishes a result that only has a `waiting` among its data", () => {
+    expect(wrapFinished({ waiting: 3 })).toEqual({ finished: true, waiting: 3 });
+    expect(wrapFinished({ waiting: true, place: 4 })).toEqual({
+      finished: true,
+      waiting: true,
+      place: 4,
+    });
   });
 
   it.each([
