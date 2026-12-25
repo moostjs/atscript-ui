@@ -6,6 +6,7 @@
  */
 export {
   computed,
+  customRef,
   effect,
   effectScope,
   isProxy,

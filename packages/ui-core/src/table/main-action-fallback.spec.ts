@@ -224,6 +224,31 @@ describe("main-action fallback", () => {
       expect(actionFn).not.toHaveBeenCalled();
     });
 
+    it("does not run, and says so, when nothing on the page can ask", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const inputForm = { ...block, name: "move", inputForm: "MoveInput" };
+      const { state, actionFn } = startState({ rowActions: [def, inputForm] });
+      const row = { id: "user-1" };
+      expect(await state.actions.trigger({ ...def, promptText: "Sure?" }, { row })).toBeUndefined();
+      expect(await state.actions.trigger(inputForm, { row })).toBeUndefined();
+      expect(await state.prompt("Discard?")).toBe(false);
+      expect(actionFn).not.toHaveBeenCalled();
+      expect(warn.mock.calls.map(([said]) => String(said).split(",")[0])).toEqual([
+        '[atscript-ui] The question "Sure?" is not shown',
+        '[atscript-ui] The form of the action "move" is not shown',
+        '[atscript-ui] The question "Discard?" is not shown',
+      ]);
+
+      // A dialog mounted for the question itself is one.
+      const answer = state.prompt("Discard?");
+      await Promise.resolve();
+      expect(state.confirmRequest.value?.message).toBe("Discard?");
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      state.acceptPrompt();
+      expect(await answer).toBe(true);
+      warn.mockRestore();
+    });
+
     it("a registered @main-action listener still receives the request (the app decides)", async () => {
       const { state, actionFn } = startState({
         rowActions: [def],

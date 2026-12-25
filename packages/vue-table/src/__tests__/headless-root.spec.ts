@@ -829,3 +829,22 @@ describe("headless: the preset surface type", () => {
     expect(ready).toBe(true);
   });
 });
+
+it.each([
+  [block, 'The question "Block u1?"'],
+  [reschedule, 'The form of the action "reschedule"'],
+])("without a dialog an action that asks does not run, and says so: %#", async (asking, what) => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const { state, action } = mountRoot({
+    url: `/users-no-dialog-${asking.name}`,
+    rootProps: { controls: { confirmDialog: null, actionFormDialog: null } },
+    slot: customRows,
+  });
+  await settle();
+  const result = await state().actions.trigger(asking as TVueTableActionInfo, { row: users[0]! });
+  expect(result).toBeUndefined();
+  expect(action).not.toHaveBeenCalled();
+  expect(warn.mock.calls.map(([said]) => String(said).split(",")[0])).toEqual([
+    `[atscript-ui] ${what} is not shown`,
+  ]);
+});

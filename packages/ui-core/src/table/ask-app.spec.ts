@@ -181,7 +181,7 @@ describe("a function of the app that throws for a row", () => {
     expect(resolved.value).toMatchObject({ defaultAction: undefined, defaultHref: undefined });
   });
 
-  it("a cell has no classes of `@ui.table.fn.classes` then", () => {
+  it("a cell has only the fixed classes then, none of `@ui.table.fn.classes`", () => {
     const { state } = table();
     const before = getResolver();
     const prop = defineAnnotatedType()
@@ -199,7 +199,11 @@ describe("a function of the app that throws for a row", () => {
       const type = defineAnnotatedType("object").prop("id", prop).$type;
       state.tableDef.value = { ...def, type, flatMap: new Map([["id", prop]]) } as never;
       const of = (id: number) => state.cellBindings({ id }, mockColumn("id"), 0);
-      expect([of(1), of(2), of(3)]).toEqual([{ class: "is-1" }, {}, { class: "is-3" }]);
+      expect([of(1), of(2), of(3)]).toEqual([
+        { class: ["x", "is-1"] },
+        { class: "x" },
+        { class: ["x", "is-3"] },
+      ]);
     } finally {
       setResolver(before);
     }

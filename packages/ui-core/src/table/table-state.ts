@@ -1,5 +1,6 @@
 import {
   computed,
+  customRef,
   nextTick,
   ref,
   shallowRef,
@@ -441,15 +442,21 @@ interface RequestSlot<TBody, TResolved> {
    * never wipe a request raised while the old surface was still leaving.
    */
   release: () => void;
+  /** `source` for a dialog: reading it tells the slot that there is one. */
+  shown: <T extends Ref<unknown>>(source: T) => T;
 }
 
 /**
  * Promise-based dialog slot. A second `request()` while one is open
  * auto-resolves the prior one with `cancelValue` (the user couldn't have
  * answered both). `dismiss()` is the same path; `accept(v)` resolves with `v`.
+ *
+ * A dialog has to read the request to open. When nobody ever has, a moment after it was raised,
+ * nothing can answer it: it is dismissed, and `unseen` is told.
  */
 function createRequestSlot<TBody, TResolved>(
   cancelValue: TResolved,
+  unseen: (body: TBody) => void,
 ): RequestSlot<TBody, TResolved> {
   type Req = TBody & { resolve: (value: TResolved) => void };
   // `shallowRef`: every writer replaces the value wholesale and the slot can
@@ -457,6 +464,17 @@ function createRequestSlot<TBody, TResolved>(
   // each identifier object would be wasted reactive overhead.
   const r = shallowRef<Req | null>(null) as Ref<Req | null>;
   const display = shallowRef<Req | null>(null) as Ref<Req | null>;
+  let isSeen = false;
+  const shown = <T extends Ref<unknown>>(source: T) =>
+    customRef(() => ({
+      get() {
+        isSeen = true;
+        return source.value;
+      },
+      set(value) {
+        source.value = value;
+      },
+    })) as T;
   function request(body: TBody): Promise<TResolved> {
     if (r.value) {
       r.value.resolve(cancelValue);
@@ -465,7 +483,17 @@ function createRequestSlot<TBody, TResolved>(
     const promise = new Promise<TResolved>((resolve) => {
       r.value = { ...body, resolve } as Req;
     });
-    display.value = r.value;
+    const raised = r.value;
+    display.value = raised;
+    if (!isSeen) {
+      // A dialog may be mounted for this very request.
+      setTimeout(() => {
+        if (isSeen || r.value !== raised) return;
+        dismiss();
+        release();
+        unseen(body);
+      });
+    }
     return promise;
   }
   function accept(value: TResolved) {
@@ -483,7 +511,16 @@ function createRequestSlot<TBody, TResolved>(
   function release() {
     if (r.value === null) display.value = null;
   }
-  return { ref: r, display, request, accept, dismiss, release };
+  return { ref: r, display, request, accept, dismiss, release, shown };
+}
+
+function warnUnseen(what: string, name: string, hook: string): void {
+  if (!DEV) return;
+  console.warn(
+    `[atscript-ui] ${what} is not shown, so it counts as cancelled: nothing reads \`${name}\` of ` +
+      `the table. <AsTableRoot> has a dialog for it; one of your own reads \`${name}\`, in React ` +
+      `with \`${hook}()\`.`,
+  );
 }
 
 // The URL baseline is copied in and out, so a caller that edits a model entry
@@ -679,7 +716,10 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   units.push(presetInternals);
 
   // ── Request slots: prompt + action-form dialogs ─────────────────────────
-  const promptSlot = createRequestSlot<Omit<ConfirmRequest, "resolve">, boolean>(false);
+  const promptSlot = createRequestSlot<Omit<ConfirmRequest, "resolve">, boolean>(
+    false,
+    ({ message }) => warnUnseen(`The question "${message}"`, "confirmRequest", "useAsConfirm"),
+  );
   const confirmRequest = promptSlot.ref;
   function promptFn(message: string, opts: ConfirmOptions = {}): Promise<boolean> {
     return promptSlot.request({ ...opts, message });
@@ -689,7 +729,11 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
   const dismissPrompt = promptSlot.dismiss;
   const releaseConfirm = promptSlot.release;
 
-  const formSlot = createRequestSlot<Omit<ActionFormRequest, "resolve">, unknown>(null);
+  const formSlot = createRequestSlot<Omit<ActionFormRequest, "resolve">, unknown>(
+    null,
+    ({ action }) =>
+      warnUnseen(`The form of the action "${action.name}"`, "actionForm", "useAsActionForm"),
+  );
   const actionFormRequest = formSlot.ref;
   const actionFormRun = shallowRef<ActionFormRun | null>(null);
   function requestActionInput(
@@ -1683,15 +1727,15 @@ export function createTableCore(opts: TableCoreOptions, env: TableEnv): TableCor
     handleNavKey,
     registerMainActionListener,
     actions,
-    confirmRequest,
-    confirmDisplay,
+    confirmRequest: promptSlot.shown(confirmRequest),
+    confirmDisplay: promptSlot.shown(confirmDisplay),
     prompt: promptFn,
     acceptPrompt,
     dismissPrompt,
     releaseConfirm,
-    actionFormRequest,
-    actionFormDisplay,
-    actionForm: actionForm.actionForm,
+    actionFormRequest: formSlot.shown(actionFormRequest),
+    actionFormDisplay: formSlot.shown(actionFormDisplay),
+    actionForm: formSlot.shown(actionForm.actionForm),
     identifierText,
     requestActionInput,
     acceptActionForm,

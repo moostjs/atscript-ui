@@ -1054,6 +1054,7 @@ export interface ReactiveTableState extends TableStateMethods {
    * `true` on accept, `false` on cancel/dismiss. Public — consumers can
    * reuse this for their own confirmation flows; the dialog is rendered
    * once by `<AsTableRoot>` (or a swap-in via `controls.confirmDialog`).
+   * Without a dialog (nothing reads `confirmRequest`) it resolves `false`.
    *
    * ```ts
    * const ok = await state.prompt("Discard changes?", { scope: "error" });

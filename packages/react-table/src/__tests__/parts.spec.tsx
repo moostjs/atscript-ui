@@ -28,13 +28,14 @@ async function page(
   api: ReturnType<typeof server>,
   children: AsTableRootProps["children"],
   options: UseTableOptions = {},
+  controls?: AsTableRootProps["controls"],
 ) {
   let table!: AsTableHandle;
   function Page() {
     const own = useTable({ url: api.url, clientFactory: api.clientFactory, limit: 5, ...options });
     table = own;
     return (
-      <AsTableRoot table={own} types={types}>
+      <AsTableRoot table={own} types={types} controls={controls}>
         {children}
       </AsTableRoot>
     );
@@ -290,6 +291,32 @@ describe("actions", () => {
     await vi.waitFor(() => expect(document.querySelector("[role=alertdialog]")).toBeNull());
     expect(onAction).not.toHaveBeenCalled();
     expect(coreOf(table).state.confirmDisplay.value).toBeNull();
+  });
+
+  it.each(["prompt", "form"])("do not run without a dialog, and say so: %s", async (kind) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const api = server(undefined, [
+      {
+        name: "retire",
+        label: "Retire",
+        level: "row",
+        processor: "backend",
+        value: "retire",
+        ...(kind === "form" ? { inputForm: "RetireInput" } : { promptText: "Retire?" }),
+      },
+    ] as never);
+    const onAction = vi.fn();
+    const none = { confirmDialog: null, actionFormDialog: null };
+    const { table } = await page(api, <AsTable />, { onAction }, none);
+    const [action] = table.getState().tableDef!.actions.row;
+    const row = table.getState().results[0]!;
+    expect(await table.actions.trigger(action!, { row })).toBeUndefined();
+    expect(onAction).not.toHaveBeenCalled();
+    expect(warn.mock.calls.map(([said]) => String(said).split(",")[0])).toEqual([
+      kind === "form"
+        ? '[atscript-ui] The form of the action "retire" is not shown'
+        : '[atscript-ui] The question "Retire?" is not shown',
+    ]);
   });
 });
 

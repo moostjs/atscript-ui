@@ -603,9 +603,14 @@ const hasInputFormActions = computed(() => {
   }
   return false;
 });
+// With `null` nobody shows the form unless the app does: reading the request would say otherwise.
 const everOpenedForm = latchOpened(
-  () => state.actionFormDisplay.value ?? hasInputFormActions.value,
+  () =>
+    props.controls?.actionFormDialog !== null &&
+    (state.actionFormDisplay.value ?? hasInputFormActions.value),
 );
+// The confirm dialog of an app may be loaded later than the first question.
+if (props.controls?.confirmDialog !== null) void state.confirmRequest.value;
 
 const hasErrorListener = useHasEmitListener("onError");
 const app = getCurrentInstance()!.appContext;

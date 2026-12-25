@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { useAsActionForm, useAsTableMaps, useTableState } from "../../hooks";
+import { useAsActionForm, useAsConfirm, useAsTableMaps, useTableState } from "../../hooks";
 import { AsConfirmDialog } from "../defaults/as-confirm-dialog";
 import type { AsTableControls } from "../types";
 import { lazyPart } from "./lazy-part";
@@ -38,7 +38,6 @@ export function TableDialogs({ onFailed }: TableDialogsProps) {
   const config = useTableState((state) => state.configDialogOpen);
   const hasPresets = useTableState((state) => state.preset.available);
   const preset = useTableState((state) => state.preset.dialogOpen);
-  const form = useAsActionForm().form !== null;
   const asksForInput = useTableState(({ tableDef }) =>
     [tableDef?.actions.table, tableDef?.actions.row, tableDef?.actions.rows].some((actions) =>
       actions?.some((action) => action.inputForm),
@@ -62,7 +61,7 @@ export function TableDialogs({ onFailed }: TableDialogsProps) {
         needed={config}
         onFailed={(error) => onFailed("config", error)}
       />
-      {Confirm && <Confirm />}
+      {Confirm && <Confirmation dialog={Confirm} />}
       {hasPresets && (
         <Dialog
           own={controls.presetDialog}
@@ -71,14 +70,26 @@ export function TableDialogs({ onFailed }: TableDialogsProps) {
           onFailed={(error) => onFailed("preset", error)}
         />
       )}
-      <Dialog
-        own={controls.actionFormDialog}
-        stock={ActionFormDialog}
-        needed={form}
-        onFailed={(error) => onFailed("actionForm", error)}
-      />
+      {controls.actionFormDialog !== null && (
+        <ActionForm
+          own={controls.actionFormDialog}
+          onFailed={(error) => onFailed("actionForm", error)}
+        />
+      )}
     </>
   );
+}
+
+// The table takes what reads a request for a dialog that can answer it. So these two read it, also
+// for a dialog of the app that is still loading, and they are only there when there is a dialog.
+
+function Confirmation({ dialog: Part }: { dialog: ComponentType }) {
+  useAsConfirm();
+  return <Part />;
+}
+
+function ActionForm(props: Pick<DialogProps, "own" | "onFailed">) {
+  return <Dialog {...props} stock={ActionFormDialog} needed={useAsActionForm().form !== null} />;
 }
 
 interface DialogProps {
