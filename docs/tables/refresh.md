@@ -184,7 +184,7 @@ It is called once for each failure. `kind` says what failed:
 
 - **The columns did not load:** `/meta` failed. There is no `kind` for it, and the listener is not called. `<AsTable>` shows the message, and the state has it as `metadataError`. Only a new table asks again: change the `key` of `<AsTableRoot>`.
 - **To show the errors yourself**, replace [what stands in place of the rows](./customization#around-the-rows). The state has the error as `queryError`.
-- An error of the server is a [`ClientError`](https://db.atscript.dev/http/client) with its `status` and `code`.
+- An error of the server is a [`ClientError`](https://db.atscript.dev/http/client) with its `status` and `body.code`.
 
 ### A dialog that does not open {#dialog-code}
 

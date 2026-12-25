@@ -1,105 +1,129 @@
-# edit-form-occ
+# Edit a row of a table in a form
 
-Edit forms with optimistic concurrency control (OCC): wire a row-edit `<AsForm>` against a moost-db table that carries a `@db.column.version` column, so concurrent edits surface as a typed conflict instead of silent last-write-wins.
+Cells of a table have no inputs: the table opens a form for one row, and loads its rows again after the save. For a single field, such as the status, an [action](actions.md) is enough, with `@InputForm()` when it needs a value. The form itself, with patch, conflict and errors of the server, is `OrderEditor` of [canonical-example.md](../../atscript-ui-forms/references/canonical-example.md): copy it from there. Two additions, after the save has worked: Vue `const emit = defineEmits<{ saved: [] }>()` and `emit("saved")`, React a prop `onSaved`.
 
-Three pieces:
-
-1. `.as` schema opts the table into OCC (`@db.column.version` on one `number.int` field).
-2. `createFormDef(type, { mode: "edit" })` leaves the version field out (so does a create form) and makes `@db.onUpdate.now` / `.inc` and `@db.writable.create` fields read-only; it also sets `FormDef.edit`, so an emptied optional field holds `""` / `null` (whole-record update clears it — `atscript-ui-forms` `forms.md` "Optional fields").
-3. Submit handler discriminates `VersionMismatchError` from `@atscript/db-client`.
-
-## Quick start
-
-```atscript
-@db.table 'products'
-export interface ProductsTable {
-    @meta.id
-    @db.default.increment
-    id: number
-
-    @meta.label 'Name'
-    name: string
-
-    @db.column.version
-    version: number.int
-}
-```
+Vue:
 
 ```vue
+<!-- src/OrdersPage.vue -->
 <script setup lang="ts">
-import { ref, shallowRef, watch } from "vue";
-import { AsForm, createDefaultTypes } from "@atscript/vue-form";
-import { createFormDef, deserializeServedType, type FormDef } from "@atscript/ui";
-import { VersionMismatchError, Client } from "@atscript/db-client";
+import { ref, useTemplateRef } from "vue";
+import { Client } from "@atscript/db-client";
+import { AsTable, AsTableRoot, type RowActionsConfig } from "@atscript/vue-table";
+import type { Order } from "./order.as";
+import OrderEditor from "./OrderEditor.vue";
+import TablePages from "./TablePages.vue";
 
-const props = defineProps<{ url: string; id: string | number }>();
-const client = new Client(props.url);
-const types = createDefaultTypes();
-const formDef = shallowRef<FormDef | null>(null);
-const formData = ref<{ value: Record<string, unknown> } | null>(null);
-const error = ref<string | null>(null);
+const client = new Client<typeof Order>("/api/orders");
+const root = useTemplateRef<InstanceType<typeof AsTableRoot>>("root");
+const editing = ref<number>();
 
-async function load() {
-  const meta = await client.meta(); // meta.versionColumn === 'version'
-  formDef.value = createFormDef(deserializeServedType(meta.type), {
-    mode: "edit",
-    metaFields: meta.fields,
-  });
-  formData.value = { value: (await client.one(props.id as never)) as Record<string, unknown> };
-}
-watch(() => [props.url, props.id], load, { immediate: true });
-
-async function onSubmit(data: unknown) {
-  try {
-    await client.update(data as never);
-  } catch (e) {
-    error.value =
-      e instanceof VersionMismatchError
-        ? `Row changed (current version: ${e.currentVersion}). Reload to continue.`
-        : (e as Error).message; // also when the server did not answer
-  }
-}
+const edit = (id: unknown) => (editing.value = id as number);
+const rowActions: RowActionsConfig = {
+  extra: [{ name: "edit", label: "Edit", onInvoke: (row) => void edit(row.id) }],
+};
 </script>
 
 <template>
-  <p v-if="error" class="scope-error">{{ error }}</p>
-  <AsForm
-    v-if="formDef && formData"
-    :def="formDef"
-    :form-data="formData"
-    :types="types"
-    @submit="onSubmit"
-  />
+  <!-- double click or Enter on a row does the same as the button -->
+  <AsTableRoot
+    ref="root"
+    url="/api/orders"
+    :row-value-fn="(row) => row.id"
+    :row-actions="rowActions"
+    @main-action="(row) => edit(row.id)"
+  >
+    <AsTable row-actions-column="last" />
+    <TablePages />
+  </AsTableRoot>
+  <section v-if="editing !== undefined" aria-label="Edit the order">
+    <OrderEditor
+      :id="editing"
+      :key="editing"
+      :client="client"
+      @saved="root?.state.query({ silent: true })"
+    />
+    <button type="button" @click="editing = undefined">Close</button>
+  </section>
 </template>
 ```
 
-## Invariants
+React:
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                           |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `/meta` carries `versionColumn` at the top level, but the version field still appears in `meta.fields` like any other — the server adds no hidden/readonly flag. Hiding it is the UI's job, and `createFormDef` does it.                                                                                                                                                                       |
-| 2   | `createFormDef(type)` excludes the `@db.column.version` field, or the one `versionColumn` names, from `fields[]` (nothing renders) but keeps it in `flatMap` and the form data — the PATCH body still carries the loaded version, which the server lifts into `$cas`. `versionColumn: false` shows it.                                                                                         |
-| 3   | The opt is a root-table concept — it is not propagated into nested recursive defs.                                                                                                                                                                                                                                                                                                             |
-| 3a  | `versionColumn` is the LOGICAL field name ([`MetaResponse`](https://ui.atscript.dev/api/ui#metaresponse)). `@db.column.derived` / `@db.compute` / `@db.compute.host` need no option; `metaFields` makes every field `/meta` marks `readOnly` (a writable view's join columns too) read-only and never sent, unless the form writes it — see `atscript-ui-forms` `references/customization.md`. |
-| 3b  | `mode: "edit"` marks `@db.onUpdate.now` / `.inc` fields (e.g. `number.timestamp.updated`) `derived`: read-only, never validated, never in the patch — the server sets them on every update and ignores sent values. So is a `@db.writable.create` field (an update never writes it — `atscript-ui-forms` `customization.md`). Omit it for an insert form.                                      |
-| 4   | `createTableDef` applies the same skip on the table side: the version column never appears as a column or in column-picker / filter / sort dialogs, and `TableDef.versionColumn` carries the name.                                                                                                                                                                                             |
-| 5   | `VersionMismatchError` (subclass of `ClientError`) is thrown by the client when the server response body has `kind: 'version_mismatch'`; its `currentVersion` getter exposes the row's current server-side version. Show every other error too, a `TransportError` (no answer) included: a rethrow in a submit handler reaches nobody.                                                         |
-| 6   | Simplest conflict UX wins: tell the user the row changed and ask them to reload. Auto-merge / retry-with-reapplied-edits flows are easy to get wrong — only build them with a specific reason.                                                                                                                                                                                                 |
-| 6a  | The quick start is done after its save: the form still holds the version it loaded, so a second save from it is a mismatch. A form that stays open: `track-changes` with `rebase(sent)` + `rebaseOnto({ value: fresh })` — `atscript-ui-forms` `references/canonical-example.md`.                                                                                                              |
-| 7   | DB-side mechanics (`$cas`, version increment, schema sync, `withOptimisticRetry`) live in the `atscript-db` skill — load it for server behavior.                                                                                                                                                                                                                                               |
+```tsx
+// src/orders-page.tsx
+import { useState } from "react";
+import { Client } from "@atscript/db-client";
+import { AsTable, AsTableRoot, useTable } from "@atscript/react-table";
+import type { Order } from "./order.as";
+import { OrderEditor } from "./order-editor";
+import { TablePages } from "./table-pages";
 
-## Key imports
+const client = new Client<typeof Order>("/api/orders");
 
-```ts
-import { createFormDef } from "@atscript/ui"; // opts: { mode?: "create" | "edit", versionColumn?: string | false, metaFields?: meta.fields (reads readOnly) }
-import { deserializeServedType } from "@atscript/ui"; // not deserializeAnnotatedType: marks a translated /meta type
-import { Client, VersionMismatchError } from "@atscript/db-client";
-import { AsForm } from "@atscript/vue-form";
+export function OrdersPage() {
+  const [editing, setEditing] = useState<number>();
+  const edit = (id: unknown) => setEditing(id as number);
+  const table = useTable({
+    url: "/api/orders",
+    rowValueFn: (row) => row.id,
+    rowActions: { extra: [{ name: "edit", label: "Edit", onInvoke: (row) => edit(row.id) }] },
+    onMainAction: (row) => edit(row.id), // double click or Enter on a row
+  });
+  return (
+    <>
+      <AsTableRoot table={table}>
+        <AsTable rowActionsColumn="last" />
+        <TablePages />
+      </AsTableRoot>
+      {editing !== undefined && (
+        <section aria-label="Edit the order">
+          <OrderEditor
+            key={editing}
+            id={editing}
+            client={client}
+            onSaved={() => table.query({ silent: true })}
+          />
+          <button type="button" onClick={() => setEditing(undefined)}>
+            Close
+          </button>
+        </section>
+      )}
+    </>
+  );
+}
 ```
 
-## See also
+- **Load the record in the form, never edit the row of the table**: the row has only the fields of the visible columns, and a save of it would lose the rest.
+- `key` = the id: another order is another form.
+- `query({ silent: true })` after the save: the user keeps page and place, and the selection thanks to `rowValueFn`.
+- A page of its own, `/orders/7`, in place of the panel: a link `extra: [{ name: "edit", label: "Edit", href: (row) => `/orders/${row.id}` }]` and the router in the client: [actions.md](actions.md#links).
+- A new order: the same form with `mode: "create"` and `client.insert(order)`, `loading` during the save. Or an action of the table with `@InputForm()`.
 
-- Docs (narrative SSOT): https://ui.atscript.dev/tables/edit-form-occ
-- `atscript-ui-forms` skill → references/customization.md (Level 4) — `createFormDef(type, { versionColumn })` in the custom-root context
-- `atscript-db` skill — `@db.column.version`, `$cas`, `withOptimisticRetry`, schema-sync behavior
-- [state-persistence.md](state-persistence.md) — config dialog the version column is excluded from
+## Two users, one order
+
+`@db.column.version` on a `number.int` of the type is all it takes: the database counts it up at each change, forms and tables do not show it, and it comes with each row.
+
+- The form sends the version it has loaded. When somebody else has saved meanwhile, the client throws `VersionMismatchError` of `@atscript/db-client`; `currentVersion` is that of the row now. `OrderEditor` then loads the row and keeps what the user has typed.
+- **A change without the version is always saved.** Send it from your own code too: `client.update({ id, note, version: row.version })`.
+- A second save from a form that has not taken over the new version is refused, as if somebody else had changed the row. So is the second request of a double click: one save at a time.
+- `update()` with the whole record counts up the version even when nothing has changed. A patch knows when there is nothing to save.
+
+## A form for any table
+
+Without the type in the page, or when the server hides fields from some users:
+
+```ts
+import type { Client } from "@atscript/db-client";
+import { createFormDef, deserializeServedType } from "@atscript/ui";
+
+export async function formOf(client: Client) {
+  const meta = await client.meta();
+  return createFormDef(deserializeServedType(meta.type), {
+    mode: "edit",
+    metaFields: meta.fields, // what this user may not write is read-only and not sent
+  });
+}
+```
+
+Only from a server you trust: a type can bring functions, which run in the browser.

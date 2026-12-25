@@ -1,383 +1,158 @@
-Built-in cells, custom cell dispatch, slot API, locale.
+# Cells
 
-## Contents
+`types={createDefaultCellTypes()}` on the root. Without it every cell is a plain text at the left.
 
-- [Default cell type map](#default-cell-type-map)
-- [Resolution order](#resolution-order)
-- [Built-in cell components](#built-in-cell-components)
-- [provideCellLocale and useCellLocale](#providecelllocale-and-usecelllocale)
-- [Custom cell renderer](#custom-cell-renderer)
-- [Per-column slot API on AsTable](#per-column-slot-api-on-astable)
-- [Per-cell styling annotations](#per-cell-styling-annotations)
-- [Fetching sibling fields](#fetching-sibling-fields)
+## Which cell a column gets
 
-## Default cell type map
+| Field                                   | Type       | Shows                                                                 |
+| --------------------------------------- | ---------- | --------------------------------------------------------------------- |
+| `string`                                | `text`     | the text; a line break is a space, HTML is text                       |
+| `number`, `decimal`, `long`             | `number`   | `1250`, `€1,250.00`, `12.5 kg`, at the right                          |
+| `boolean`                               | `boolean`  | Yes, No, or the labels                                                |
+| `string.date`                           | `date`     | `Oct 05, 2026`                                                        |
+| `number.timestamp`, `string.isoDate`    | `datetime` | `Oct 05, 2026, 02:30 PM`; tooltip in UTC                              |
+| a date with `@ui.table.type 'relative'` | `relative` | `3 days ago`, worked out once                                         |
+| `'open' \| 'paid'`                      | `enum`     | the `@ui.literalLabel`                                                |
+| a reference                             | `ref`      | `Ada Lovelace (7)`: the `@ui.dict.label` of the other row and the key |
+| a list                                  | `array`    | a chip for each value; objects as JSON                                |
+| an object with `@db.json`               | `object`   | a button that opens it as JSON                                        |
+| an object without                       | –          | a column for each field: `shipTo.city`                                |
+| several types                           | `union`    | what fits the value                                                   |
 
-| Cell type   | Default component  | Render                                                                                                       |
-| ----------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `text`      | `AsTableCellValue` | `state.cellText` (`formatCellText`).                                                                         |
-| `enum`      | `AsTableCellValue` | Enum label (lookup `column.options`).                                                                        |
-| `ref`       | `AsTableCellValue` | The key with its text: the dictionary's `@ui.dict.label` (looked up) or the row's `@ui.valueLabel` sibling.  |
-| `boolean`   | `AsTableCellValue` | Option label: `@ui.literalLabel` or `Yes` / `No` (a boolean reads `Yes` / `No` in ANY column).               |
-| `number`    | `AsCellNumber`     | Locale number with currency (`Intl.NumberFormat`), precision, unit (`12.5 kg`). Right-aligned, tabular-nums. |
-| `date`      | `AsCellDate`       | Date-only via `Intl.DateTimeFormat`. Default for `string.date`. Same day in any zone (`toDate`).             |
-| `datetime`  | `AsCellDate`       | Date + time-of-day. Default for `number.timestamp`, `string.isoDate`. Timezone from `useCellLocale`.         |
-| `relative`  | `AsCellDate`       | "3 hours ago" (largest unit reached, `Intl.RelativeTimeFormat`).                                             |
-| `array`     | `AsCellArray`      | Primitive arrays → chips from `state.cellItems` (item words); complex arrays → JSON popover.                 |
-| `object`    | `AsCellJson`       | JSON tree popover.                                                                                           |
-| `union`     | `AsCellUnion`      | Per-row dispatcher: primitive / array / object branches; switches subtree per row.                           |
-| `__actions` | `AsRowActions`     | Synthesized row-actions pseudo-column. See [actions-selection.md](actions-selection.md).                     |
+- **Numbers have no separators by themselves**, `1250`, so that an order number stays one. `@db.amount.currency 'EUR'` or `.currency.ref 'currency'`, `@db.unit 'kg'`, `@db.column.precision 10, 2` format them. The field with the currency is loaded with the column. Digits of an amount are never cut.
+- Empty: `null`, `""`, an empty list; in a date column also `0` and what is no date. An empty column of dates often means seconds in place of milliseconds.
+- `@ui.table.type` changes the cell, and on a stored number or text the filter too.
+- Only some cells, for a small bundle: `{ number: AsCellNumber, date: AsCellDate }`, each imported from its own file.
 
-**One cell text.** `AsTableCellValue` (also inlined by `AsTableRow`), `AsCellNumber`, `AsCellDate` (keeps its ISO `title`) and `AsCellUnion`'s primitive branch render `useCellText().cellText(row, column)` = the context's `state.cellText(row, column)` = `formatCellText(column, row, state.textOptions.value)` from `@atscript/ui-table` (`state.textOptions`: `{ locale: cell locale, timeZone: state.timeZone, t, valueText }` — the ONE options source of cells, filter chips, date pills and export, the cells' dictionary reads counted for the preload; also a root slot prop). `AsCellArray` and `AsCellUnion`'s array branch render one chip per `state.cellItems(row, column)` (`formatCellItems`: each item's words — option labels, `Yes`/`No`, codes with dictionary text; `undefined` unless a non-empty array of strings/numbers/booleans). `useCellText()` returns `{ cellText, cellItems }` (`CellTexts`) — destructure it. Outside a table context (bare `AsTableBase`) it writes the same rule in the cell locale and its zone, without dictionary texts (`@ui.valueLabel` siblings still show). `formatCellText(column, row, opts?)` is re-exported by vue-table. The stock cells work without a table context — they just get no dictionary texts; mount them under `AsTableRoot` / `provideTableContext` (in tests too) for dictionary texts.
+## Language and time zone
 
-**Time zone.** `state.timeZone` = the `timeZone` option, else the cell locale's zone — in EVERY table, a local-mode `<AsTableRoot :rows>` too. `weekStart` likewise defaults from the cell locale's language. Cells, chips and date inputs all read `state.timeZone`; `<AsTableRoot>` re-provides the cell locale to its subtree with the table's zone.
+Numbers and dates follow the browser. Say another choice once around the tables. Leave out what the browser should decide.
 
-**Code with its text.** `formatCellText` = core `displayValue` (option label → `Yes`/`No` → code with text) with the number/date text as the code's written form: the text is `ColumnDef.valueLabel`'s row text (`@ui.valueLabel` — `createTableDef` sets `{ path, arrangement }`, the sibling's full path, and appends it to `selectWith`; wins even when empty), else `opts.valueText(column, value)`. `state.valueText(column, value)` → `ValueText | undefined`: with `column.valueHelpInfo`, the dictionary label (`@ui.valueHelp.label`, else `@ui.dict.label`) via `valueHelpText` — one batched `$in` lookup per dictionary per tick, cached; the state preloads each landed page / window range (`loadValueTexts`, one request per labelled column per range — never per scroll step) for the stock cells' columns, and for a `@ui.table.component` column once its cell has read a text (non-`peek` `state.valueText` / `cellText` / `cellItems`; not `textOptions` — the chips, the export) — a custom cell that never reads one costs no request; `undefined` while loading / none → the code alone. `state.valueText(column, value, { peek: true })` reads only known texts (the filter dialog's draft chips — no lookup per keystroke). Reactive (renders re-run on arrival or cache drop). A custom cell: `useCellText()`, or `valueText` + `displayValue` / `arrangeText` from `@atscript/ui`. Failure / caching rules: [atscript-ui-forms actions-refs.md](../../atscript-ui-forms/references/actions-refs.md#code-with-its-text--dictionary-label--uivaluelabel).
-
-## Resolution order
-
-1. `@ui.table.component "name"` annotation on the field → `ctx.components[name]` (a name the map lacks falls through; a dev build warns once per name)
-2. `column.type` → `ctx.types[type]`
-3. Fallback → `AsTableCellValue`
-
-The same order as form fields — `resolveComponent(entry, maps)` in `@atscript/ui`. A custom table resolves a column's component with `resolveCellComponent(column, useTableContext())` from `@atscript/vue-table` (the `__actions` column included).
-
-```atscript
-@db.table 'orders'
-export interface Order {
-    @ui.table.component 'orderStatusBadge'  // resolves :components.orderStatusBadge
-    status: 'pending' | 'shipped' | 'cancelled'
-
-    // No @ui.table.component → resolves :types.number → AsCellNumber
-    total: number
-}
+```ts fragment
+// Vue, in the setup of a component above the tables; also a ref or a function
+provideCellLocale({ language: "de-DE", timezone: "Europe/Berlin" });
 ```
 
-Per invariant 4, `@ui.table.type` is **only** for swapping among built-in renderer ids (e.g. forcing a relative date on a `number` epoch column with `@ui.table.type 'relative'`). Custom cells always go through `@ui.table.component` + the `:components` map.
+React: `<AsCellLocaleProvider locale="de-DE" timeZone="Europe/Berlin">`. Mind the names: `language` / `timezone` in Vue, `locale` / `timeZone` in React. Date filters use the same zone; `timeZone` of the root sets it for one table. "Yes", "No" and the menus follow the language of the app ([i18n.md](../../atscript-ui/references/i18n.md)), not this.
 
-The stock renderers resolve once per column and reuse it for every row in that column.
+## A cell for one column of one table
 
-## Built-in cell components
-
-Every cell component accepts the same minimal contract:
-
-```typescript
-defineProps<{
-  row: Record<string, unknown>;
-  column: ColumnDef;
-}>();
-```
-
-### AsTableCellValue
-
-Writes `useCellText().cellText(row, column)`. Adds `as-cell-number` class for numeric columns so the alignment shortcut applies.
-
-### AsCellNumber
-
-Locale-aware decimal formatter. Reads:
-
-| Source                  | Annotation                                | Field on `ColumnDef`        |
-| ----------------------- | ----------------------------------------- | --------------------------- |
-| Locale                  | `useCellLocale().locale`                  | —                           |
-| Currency code (fixed)   | `@db.amount.currency 'USD'`               | `currencyCode`              |
-| Currency code (per-row) | `@db.amount.currency.ref 'currencyField'` | `currencyRefField`          |
-| Unit (fixed / per-row)  | `@db.unit 'kg'` / `@db.unit.ref 'unit'`   | `unitCode` / `unitRefField` |
-| Precision scale         | `@db.column.precision 2`                  | `precisionScale`            |
-
-Unit: the number in the cell locale, a space, the unit code as declared (`12.5 kg`) — never `Intl.NumberFormat`'s `style: "unit"` (a unit is a free code). Money: CLDR currency fraction digits, capped at `precisionScale` (a `USD` column of scale `0` shows `$12`); a value with more digits keeps them — never rounded. A `.ref` (currency / unit) is read next to the amount: `price.currency` for a `price.amount` column, and fetched with the column even when its own column is hidden (`createTableDef` appends it to `selectWith`). Same rule as a form field: `resolveMeasurement` (`@atscript/ui`). Non-finite raw values render the source string so malformed decimals stay visible. Internally delegates to `formatDecimalForDisplay` from `@atscript/ui`.
-
-`decimal` and `long` columns (`type: 'number'`) arrive as TEXT and display from that text, never through a JS number (here and in `AsTableCellValue`): no rounding (long > 2^53, decimal > 15 significant digits); without `@db.column.precision` a decimal keeps the served fraction digits (`"12.50"` from PostgreSQL / MySQL). A currency amount too (`"12.505"` USD → `$12.505`). A local sort orders them by value, not by text. A custom cell must not `Number()` them either.
-
-### AsCellDate
-
-Three sub-modes based on `column.type`:
-
-- `date` → `{ year: "numeric", month: "short", day: "2-digit" }`
-- `datetime` → adds `{ hour: "2-digit", minute: "2-digit" }`
-- `relative` → `formatTimeAgoIntl` from `@vueuse/core`
-
-Reads the zone from `state.timeZone` (the `timeZone` option, else `useCellLocale().timezone`; omitted → browser default). `title` attribute always carries the canonical ISO string for e2e tests.
-
-Renders blank for null-like values (`null` / `undefined` / `""` / unparseable) **and** for the Unix epoch sentinel — an instant at exactly `0` (the number, a `Date`, an ISO text). A backend that stores "no date" as epoch 0 gets an empty cell, not `Jan 01, 1970`; a form date input blanks it too (`toDate`'s rule). The calendar date `"1970-01-01"` is a real day and shows. `cellDate(value)` (`@atscript/ui-table`) is the `Date`: a date-only value is midnight UTC of its day — format it in UTC, or read `toDate(value).dateOnly`.
-
-### AsCellArray
-
-Branches on element type:
-
-- Empty array → empty cell.
-- All primitive elements → chip list `<span class="as-cell-chips">`, one chip per `state.cellItems(row, column)` text (option labels, `Yes`/`No`, dictionary texts).
-- Any complex element → `<AsCellJsonPopover>` with `[N]` count.
-
-### AsCellJson
-
-Object → JSON tree popover via `<AsCellJsonPopover>`. Non-object values render empty (use `AsTableCellValue` for those).
-
-### AsCellUnion
-
-Per-row dispatcher: inspects `getCellValue(row, column.path)`, picks one of `array-chips` / `array-json` / `array-empty` / `object` / `primitive`, and renders the matching sub-component. Its array chips are `state.cellItems` (option labels, like `AsCellArray`). Use for fields whose `.as` type is a union of disparate shapes.
-
-### AsRowActions
-
-Renders either:
-
-- 0 actions → empty `<td>` (placeholder for `table-layout: fixed`).
-- 1 action → single labelled / icon button.
-- ≥2 actions → `…` dropdown via `<AsActionMenuContent>`.
-
-Resolves the row's actions with `resolveRowActions(state, row)` — per-row `$actions` gate + `:row-actions` policy; a custom cell calls it too. See [actions-selection.md](actions-selection.md#asrowactions).
-
-## provideCellLocale and useCellLocale
-
-```typescript
-import { provideCellLocale } from "@atscript/vue-table";
-
-provideCellLocale(() => ({
-  language: "en-US", // BCP-47, drives Intl.* formatters
-  timezone: "America/New_York", // IANA, or undefined / "system" → browser TZ
-}));
-```
-
-Accepts `MaybeRefOrGetter<CellLocale | undefined>`. Reactive — flipping the source updates cell formatting live.
-
-```typescript
-import { useCellLocale } from "@atscript/vue-table";
-
-const { locale, timezone } = useCellLocale();
-// locale.value : ComputedRef<string>  (falls back to navigator.language → "en-US")
-// timezone.value : ComputedRef<string | undefined>
-```
-
-Fallback resolution when no provider:
-
-- `locale` → `navigator.language` → `"en-US"`.
-- `timezone` → `undefined` (Intl picks the browser TZ).
-- `"system"` is treated as `undefined` (avoids `Intl.DateTimeFormat` throw on a non-IANA name).
-
-Pair with `useAppPrefs` to wire from the user's `appConf`:
-
-```typescript
-const { prefs } = useAppPrefs({ url: "/api/db/_presets" });
-provideCellLocale(() => ({
-  language: prefs.value.language,
-  timezone: prefs.value.timezone,
-}));
-```
-
-Cross-link: [state-persistence.md](state-persistence.md) for `useAppPrefs`.
-
-## Custom cell renderer
-
-Component contract:
+It goes **into** the `<td>` the table makes. Never write a `<td>` here.
 
 ```vue
+<AsTable>
+  <template #cell-id="{ value, row }">
+    <RouterLink :to="`/orders/${value}`">{{ value }} ({{ row.status }})</RouterLink>
+  </template>
+  <template #header-due="{ column }">
+    <abbr title="The day the money should be here">{{ column.label }}</abbr>
+  </template>
+</AsTable>
+```
+
+`#cell-<path>` gets `value`, `row`, `column`; `#header-<path>` gets `column`. A path with a dot is written as it is: `#cell-shipTo.city`.
+
+```tsx
+import { AsTable, defineCells, type AsHeaders } from "@atscript/react-table";
+import { Link } from "react-router";
+import type { Order } from "./order.as";
+
+// both outside of the component, or in useMemo: new functions render all cells again
+const cells = defineCells<typeof Order>({
+  id: ({ value, row }) => (
+    <Link to={`/orders/${value}`}>
+      {value} ({row.status})
+    </Link>
+  ),
+});
+const headers: AsHeaders = {
+  due: ({ column }) => <abbr title="The day the money should be here">{column.label}</abbr>,
+};
+
+export const OrdersTable = () => <AsTable cells={cells} headers={headers} />;
+```
+
+An own header can still be dragged and resized; sort arrow and menu are then yours. `__actions` is the path of the actions column.
+
+## A cell component
+
+For a column in all tables, by a name in the type (`@ui.table.component 'status'`) and in the map `components`; for all columns of a type, in `types`: `{ ...createDefaultCellTypes(), date: DayCell, datetime: DayCell }`. The name wins. A table without the name shows its usual cell.
+
+**The component makes the `<td>`.**
+
+Vue: one `<td>` as the only root; role, classes, styles and attributes of the type land on it. Declare **both** props, else one ends up as text in the HTML.
+
+```vue
+<!-- src/StatusCell.vue: :components="{ status: StatusCell }" -->
 <script setup lang="ts">
 import { computed } from "vue";
 import type { ColumnDef } from "@atscript/ui";
-import { getCellValue } from "@atscript/vue-table";
+import { getCellValue, useCellText } from "@atscript/vue-table";
 
-const props = defineProps<{
-  row: Record<string, unknown>;
-  column: ColumnDef;
-}>();
+const props = defineProps<{ row: Record<string, unknown>; column: ColumnDef }>();
+const { cellText } = useCellText(); // also cellItems(row, column): one text for each value of a list
 
-const value = computed(() => getCellValue(props.row, props.column.path));
+const COLORS: Record<string, string> = { open: "#8a4b00", paid: "#1b6e3c" };
+const color = computed(() => COLORS[String(getCellValue(props.row, props.column.path))]);
 </script>
 
 <template>
-  <td :class="['as-cell-status', `status-${value}`]">{{ value }}</td>
-</template>
-```
-
-Wire via the `:components` map (named, per-field):
-
-```vue
-<script setup>
-import StatusBadgeCell from "./StatusBadgeCell.vue";
-
-const components = {
-  statusBadge: StatusBadgeCell,
-};
-</script>
-
-<template>
-  <AsTableRoot :components="components" ... />
-</template>
-```
-
-Annotate the field:
-
-```atscript
-@ui.table.component 'statusBadge'
-status: 'pending' | 'shipped' | 'cancelled'
-```
-
-Or wire via the `:types` map (cell-type-wide):
-
-```vue
-<script setup>
-import { createDefaultCellTypes } from "@atscript/vue-table";
-import MyEnumCell from "./MyEnumCell.vue";
-
-const types = { ...createDefaultCellTypes(), enum: MyEnumCell };
-</script>
-
-<template>
-  <AsTableRoot :types="types" ... />
-</template>
-```
-
-Use `getCellValue(row, column.path)` for nested-path support (`"address.city"` etc.). Use `const { cellText, cellItems } = useCellText()` (in setup) for the stock texts — labels, `Yes`/`No`, money, dates, a code with its dictionary text; `cellItems` for chips of an array.
-
-**State inside a cell** (an input, an open detail) stays with the row's PLACE, not with the row: the table shows other rows in the same elements after a sort, on another page, on a scroll. Key what holds the state by the row: `<td><NoteEditor :key="String(row.id)" :row="row" /></td>`.
-
-For numeric cells, write `cellText(row, column)` so currency / precision / unit annotations keep working.
-
-## Per-column slot API on AsTable
-
-`<AsTable>` / `<AsWindowTable>` forward named slots from the consumer through `<AsTableBase>`:
-
-| Slot name           | Slot props                                   | Replaces                                                           |
-| ------------------- | -------------------------------------------- | ------------------------------------------------------------------ |
-| `#header-<colPath>` | `{ column, sorters, multiIndex, direction }` | The default `<th>` content for that column.                        |
-| `#cell-<colPath>`   | `{ row, column, value, rowIndex }`           | The default `<td>` content for that column (one row).              |
-| `#empty`            | `{ filters, searchTerm, clearFilters }`      | Empty-state body when results are empty.                           |
-| `#query-loading`    | —                                            | Spinner / skeleton during fetch (default is a small icon overlay). |
-| `#error`            | `{ error, kind, retry }`                     | Error-state body.                                                  |
-| `#last-row`         | —                                            | Pseudo-row rendered after the last data row (footer / totals).     |
-
-Slot scope-name uses the column path verbatim (dots included): `<template #cell-address.city="...">`. Slots win over the cell-component dispatch for matched columns.
-
-An explicit `#header-<colPath>` slot also renders for a fixed (synthesised) column such as `__actions`; only its default header stays blank.
-
-Client-owned [display columns](customization.md#display-only-columns-displaycolumns) dispatch through the same three rules. Nothing on the server backs them, so `getCellValue(row, path)` is usually `undefined` and the default `AsTableCellValue` renders an empty cell — always give them a `#cell-<key>` slot, a `component`, or a `type`.
-
-### Interactive controls inside a cell
-
-Table keyboard nav leaves Enter and Space to an interactive element under the event target: `button`, `a[href]`, `input`, `select`, `textarea`, `summary`, `[contenteditable]` (not `="false"`), or `role` in `button` / `link` / `checkbox` / `menuitem` / `switch` / `tab` / `option`. No `preventDefault`, no row activation, no selection toggle. The walk stops at the `td` / `th` / `tr` / `tbody` boundary.
-
-Opt a control back OUT with `data-as-nav-keys` — Enter then reaches the row's default action as usual:
-
-```vue
-<template #cell-status="{ row }">
   <td>
-    <button type="button" data-as-nav-keys>{{ row.status }}</button>
+    <strong :style="{ color }">{{ cellText(row, column) }}</strong>
   </td>
 </template>
 ```
 
-Mechanism: `handleNavKey()` always applies the guard — there is no opt-out flag. The walk runs from `event.target` up to `event.currentTarget` (the element the handler is bound on), so `useTableNavBridge` on an external search input is immune by construction: its handler sits ON the input, target and boundary are the same element, and the walk never starts. Enter in the search box still fires the main action.
+React: spread `cellProps` on the `<td>`; a class of your own is joined with `cellProps.className`.
 
-## Per-cell styling annotations
+```tsx
+// src/status-cell.tsx: components={{ status: StatusCell }}, the map outside of the component
+import { useCellText, type AsCellComponentProps } from "@atscript/react-table";
 
-Static annotations (resolved once per column, cached):
+const COLORS: Record<string, string> = { open: "#8a4b00", paid: "#1b6e3c" };
 
-| Annotation                       | Effect                                                                                                                                                                     |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@ui.table.classes "name"`       | Add CSS class. Repeatable.                                                                                                                                                 |
-| `@ui.table.styles "color: red"`  | Inline style.                                                                                                                                                              |
-| `@ui.table.attr "title", "hint"` | HTML attribute. Repeatable; key/value pairs.                                                                                                                               |
-| `@ui.table.width "8em"`          | Default column width (rendered if not user-resized).                                                                                                                       |
-| `@ui.table.fill`                 | Column takes the spare width of a wide table (no filler column); its width is its minimum, the table scrolls sideways rather than squeeze columns. First visible one wins. |
-
-Without `@ui.table.width`, `computeDefaultColumnWidth` derives the default from the type (`@expect.maxLength` for text, the longest option label for booleans and enums, 160px for a number with a currency), widened to fit the header label (label length × 8px + 48px), clamped to 64–320px. A renderer's `columns` override (`<AsTable :columns>`, `useTableRenderer({ columns })`) counts: its `label` is the one measured and its `width` is the default; a resized width stays.
-
-Dynamic variants (per-cell, require `@atscript/ui-fns`):
-
-| Annotation                                                    | Type signature                                                |
-| ------------------------------------------------------------- | ------------------------------------------------------------- |
-| `@ui.table.fn.classes 'row.foo > 10 ? "hot" : "cold"'`        | `(row, ctx) => string \| string[] \| Record<string, boolean>` |
-| `@ui.table.fn.styles 'row.bg ? `background: ${row.bg}` : ""'` | `(row, ctx) => string \| Record<string, unknown>`             |
-| `@ui.table.fn.attr 'title', 'row.tooltip'`                    | `(row, ctx) => string`. Repeatable per attribute name.        |
-
-A column with its own `@ui.table.attr` / `@ui.table.fn.attr` does not get those of its type (same key replaces): repeat the ones it needs. Only `@ui.table.classes` and `@ui.table.styles` add up.
-
-Function expressions run with this scope (`state.cellBindings` builds it; `t` = the table's UI texts):
-
-```typescript
-{
-  row,
-  ctx: {
-    searchTerm,
-    filters,
-    sorters,
-    rowIndex,
-  },
+export function StatusCell({ row, value, column, cellProps }: AsCellComponentProps) {
+  const text = useCellText(row, column); // a list: useCellItems(row, column)
+  return (
+    <td {...cellProps}>
+      <strong style={{ color: COLORS[String(value)] }}>{text}</strong>
+    </td>
+  );
 }
 ```
 
-Available variables: `row.<field>` (current row), `ctx.searchTerm`, `ctx.filters`, `ctx.sorters`, `ctx.rowIndex`, `t`. A custom renderer binds them with `v-bind="state.cellBindings(row, column, index)"` (`index` = `ctx.rowIndex`) — a frozen empty object for a column with none. Static-only columns reuse a cached object.
+- `cellText` is the text of our own cell: labels, money, dates, the name for a code (asked for only by cells that use it).
+- The value can be missing. A `decimal` is a text: never put it through `Number()` to show it.
+- `@ui.table.attr 'max', '100'` arrives as a prop when the component declares it, else as an attribute.
+- The export does not run your cells.
+- **A button in a cell** stops the click (`@click.stop`, `event.stopPropagation()`), else it is a click on the row as well. Enter and Space stay with buttons, links, inputs and elements with such a role, not with a `<div>`. `data-as-nav-keys` on a button gives Enter back to the row. For something done with a row take an [action](actions.md).
+
+### A cell with a state of its own
+
+An open detail or a half-typed text belongs to one row, but the table shows other rows in the same place after sorting, paging, scrolling. Vue: give the part with the state the row as its key, `<td><NoteEditor :key="String(row.id)" :row="row" /></td>`. React: the state goes with its row when the table knows the row by `@meta.id` or `rowValueFn`. When the row leaves the page the state is gone.
+
+## Fields a cell needs
+
+The table asks for the visible columns and the key only.
 
 ```atscript
-@db.table 'orders'
-export interface Order {
-    @ui.table.fn.classes 'row.status === "cancelled" ? "as-row-cancelled" : ""'
-    status: string
-
-    @ui.table.fn.attr 'data-row-state', 'row.archived ? "archived" : "active"'
-    name: string
-}
-```
-
-`@ui.table.fn.*` requires installing `@atscript/ui-fns` and wiring it as the `FieldResolver` — see the atscript-ui-styles skill for the runtime setup. Without it, dynamic annotations are silently ignored.
-
-## Fetching sibling fields
-
-A custom cell only receives the row payload, and the payload carries **only the visible columns**. When a cell composites sibling leaves that aren't themselves columns (e.g. a `username` cell rendering `avatar` + `firstName` + `lastName`), declare those leaves so they ride into `$select` — they are fetched, never painted as columns.
-
-Two sources:
-
-- `@ui.table.selectWith 'path'` (constant `UI_TABLE_SELECT_WITH` from `@atscript/ui`) — co-locate on the owning column; **repeatable**, one leaf path each. Rides only while that column is displayed.
-- `alwaysSelected` prop on `<AsTableRoot>` (and `useTable` query options) — table-level `string[]`, always fetched regardless of visible columns. Use it for a fully renderless/custom renderer that drives `<AsTableRoot>`'s default slot with no `ColumnDef` to hang deps on.
-
-| #   | Invariant                                                                                                                                                                                                                             |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `@ui.table.selectWith 'f'` declares one sibling leaf to fetch when its column is displayed; repeat the annotation to add more (appended). `alwaysSelected` is the table-level unconditional set.                                      |
-| 2   | `selectWith` deps are harvested from **visible** columns → they ride only while the owning column is shown, and disappear when it's toggled off. `alwaysSelected` rides always.                                                       |
-| 3   | Extra fields are **never** rendered as their own column, never toggleable, never appear in the config dialog. They only ride along in the row payload.                                                                                |
-| 4   | Both sources are gated against the meta the (possibly access-narrowed) table actually exposes. A declared dep absent from meta (e.g. removed by server-side access control) is **silently dropped**, not requested — no error.        |
-| 5   | `alwaysSelected` is **additive only**: it unions into the projection. It does not AND-merge or restrict (contrast `forceFilters` / `forceSorters`, which are non-removable AND constraints).                                          |
-| 6   | **Not for currency/unit refs.** A number cell's `@db.amount.currency.ref` / `@db.unit.ref` sibling is auto-included server-side by moost-db whenever the amount is projected — it rides for free. Do **not** list it in `selectWith`. |
-
-Identity-cell example — `username` renders an avatar + `First Last`; the parts are not columns of their own:
-
-```atscript
-@db.table 'users'
-@db.http.path '/db/users'
-export interface User {
+// src/customer.as
+@db.table 'customers'
+export interface Customer {
     @meta.id
-    @db.default.increment
     id: number
 
-    @meta.label 'User'
-    @ui.table.component 'identityCell'
-    @ui.table.selectWith 'avatar'
-    @ui.table.selectWith 'firstName'
-    @ui.table.selectWith 'lastName'
-    username: string
+    @meta.label 'Customer'
+    @ui.table.component 'nameAndCity'
+    @ui.table.selectWith 'city' // loaded while this column is visible; one line for each field
+    name: string
 
-    @ui.table.exclude
-    avatar: string
-
-    @ui.table.exclude
-    firstName: string
-
-    @ui.table.exclude
-    lastName: string
+    @ui.table.exclude // no column of its own
+    city: string
 }
 ```
 
-`@ui.table.exclude` keeps `avatar` / `firstName` / `lastName` out of the table entirely — they never become columns, can't be added from the config dialog, and aren't filterable or sortable — while `@ui.table.selectWith` still pulls their data into `$select` whenever the `username` column is visible. The `identityCell` component reads them off `row` via `getCellValue(row, 'firstName')` etc. Toggle `username` off and the three deps stop being fetched.
-
-For a renderless renderer with no anchoring column, set the same leaves on the root instead:
-
-```vue
-<template>
-  <AsTableRoot url="/api/db/users" :always-selected="['avatar', 'firstName', 'lastName']">
-    <template #default="{ results }">
-      <!-- custom layout reading results[i].firstName etc. -->
-    </template>
-  </AsTableRoot>
-</template>
-```
-
-Cross-link: `@ui.table.selectWith` full row in the `atscript-ui` skill ([annotations.md](../../atscript-ui/references/annotations.md) → `@ui.table.*`); `alwaysSelected` prop in [getting-started.md](getting-started.md) (AsTableRoot props summary).
+- Cards, `rowClass`, display columns and actions of your page have no field for the annotation: `alwaysSelected={["city"]}` on the root loads it with every row.
+- The currency, the unit and the text of `@ui.valueLabel` come by themselves.
+- If the server hides the field from this user, it is missing in the row: write a cell that works without it.
+- `@ui.table.fn.classes`, `.styles`, `.attr` read the row too, and need `installDynamicResolver()`: [getting-started.md](../../atscript-ui/references/getting-started.md#styles-and-start).

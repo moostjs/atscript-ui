@@ -1,31 +1,24 @@
-A React table without `<AsTable>` (a "renderless" one): cards, a `<table>` of your own, own filters and dialogs. `<AsTableRoot>` keeps filters, sorting, paging, selection, actions, presets, the address. Start from [react.md](react.md).
+# Your own rows in React
 
-## Handle and state
+Rules, filters and the list of helpers: [own-ui.md](own-ui.md). Names: [react.md](react.md).
 
-- `useTableContext()` inside `<AsTableRoot>`, or `useTable(options)` around it: the handle, one object for good (that of `useTable` with `rows`: another one when the rows are others). It acts: `set`, `query`, `setFieldFilter`, `clearSelection`, `actions.trigger`, `preset.apply`, `showConfigDialog`, `prompt`.
-- `useTableState(select, table?)`: what shows. Select a part, one hook per part.
-- `table.set` writes `filters`, `residualFilters`, `filterFields`, `sorters`, `columnNames`, `columnWidths`, `pagination`, `searchTerm`, `selectedRows`, `querySelection`, `configDialogOpen`, … in one go; one request follows.
-
-## Cards, own search and filter
+## Cards and a filter
 
 ```tsx
-import { AsTableRoot, useTableContext, useTableSearch, useTableState } from "@atscript/react-table";
+// src/order-cards.tsx
+import { AsTableRoot, useTableContext, useTableState } from "@atscript/react-table";
+import { TablePages } from "./table-pages";
 
-const FIELDS = ["avatar", "name"]; // rows carry visible columns only
+const FIELDS = ["id", "status", "total", "due"]; // every field that is shown
 
-export function Users() {
+export function OrderCards() {
   return (
-    <AsTableRoot url="/api/db/tables/users" alwaysSelected={FIELDS} limit={12}>
-      <Search />
+    <AsTableRoot url="/api/orders" alwaysSelected={FIELDS} limit={12}>
       <StatusFilter />
       <Cards />
+      <TablePages />
     </AsTableRoot>
   );
-}
-
-function Search() {
-  const { inputProps } = useTableSearch();
-  return <input type="search" aria-label="Search" {...inputProps} />;
 }
 
 function StatusFilter() {
@@ -40,31 +33,47 @@ function StatusFilter() {
       }
     >
       <option value="">Any status</option>
-      <option value="active">Active</option>
+      <option value="open">Open</option>
+      <option value="paid">Paid</option>
     </select>
   );
 }
 
 function Cards() {
-  const users = useTableState((state) => state.results);
-  const querying = useTableState((state) => state.querying);
-  const error = useTableState((state) => state.queryError ?? state.metadataError);
-  if (error) return <p role="alert">{error.message}</p>;
+  const table = useTableContext();
+  const orders = useTableState((state) => state.results);
+  const loading = useTableState((state) => state.loading);
+  const noTable = useTableState((state) => state.metadataError);
+  const failed = useTableState((state) => state.queryError);
+
+  if (noTable) return <p role="alert">The orders did not load.</p>;
+  if (failed) {
+    return (
+      <p role="alert">
+        The orders did not load. <button onClick={() => table.query()}>Try again</button>
+      </p>
+    );
+  }
+  if (!loading && orders.length === 0) return <p>No orders here.</p>;
   return (
-    <section aria-busy={querying}>
-      {users.map((user) => (
-        <article key={String(user.id)}>{String(user.name)}</article>
+    <ul aria-busy={loading}>
+      {orders.map((order) => (
+        <li key={String(order.id)}>
+          Order {String(order.id)}: {String(order.status)}, {String(order.total)} EUR
+        </li>
       ))}
-    </section>
+    </ul>
   );
 }
 ```
 
 ## A `<table>` of your own
 
-`useAsTableGrid(options)` is `<AsTable>` without markup. It returns a grid, the same object at every render while `select` is the same (with `rows`, of its own or of `useTable`: while the rows are the same ones too); each part of it is read with a hook in the component that shows it.
+`useAsTableGrid(options)` is `<AsTable>` without markup: selection, keyboard, columns, widths, row actions. Its options are the props of `<AsTable>` that say how it behaves. Read each part in the component that shows it.
 
 ```tsx
+// src/orders-table.tsx, inside <AsTableRoot>
+import { memo } from "react";
 import {
   ROW_ACTIONS_PATH,
   useAsRowActions,
@@ -81,16 +90,14 @@ import {
   type AsRowView,
   type ColumnDef,
 } from "@atscript/react-table";
-import { memo } from "react";
 
-/** Inside `<AsTableRoot>`. */
-export function Grid() {
+export function OrdersTable() {
   const grid = useAsTableGrid({ select: "multi", rowActionsColumn: "last" });
   const { columns } = useAsTableLayout(grid);
   const { rows, bodyProps } = useAsTableRows(grid);
-  const { kind, error, retry, clearFilters } = useAsTableStatus(grid);
+  const { kind, error, clearFilters } = useAsTableStatus(grid);
   return (
-    <div {...grid.containerProps} className="scroll-box">
+    <div {...grid.containerProps} style={{ overflow: "auto" }}>
       <table {...useAsTableProps(grid)}>
         <Header grid={grid} />
         <tbody {...bodyProps}>
@@ -99,8 +106,8 @@ export function Grid() {
           ))}
         </tbody>
       </table>
-      {kind === "error" && <button onClick={retry}>{error?.message}</button>}
-      {kind === "empty" && <button onClick={clearFilters}>Nothing here. Show all</button>}
+      {kind === "error" && <p role="alert">{error?.message}</p>}
+      {kind === "empty" && <button onClick={clearFilters}>No orders here. Show all</button>}
     </div>
   );
 }
@@ -146,7 +153,7 @@ const Row = memo(function Row({ grid, view, columns }: RowProps) {
   return (
     <tr {...grid.getRowProps(view)}>
       <td>
-        <span {...grid.getSelectProps(view)} aria-label="Select row">
+        <span {...grid.getSelectProps(view)} aria-label={`Select order ${String(row.id)}`}>
           {view.selected ? "☑" : "☐"}
         </span>
       </td>
@@ -177,23 +184,20 @@ function RowActions({ row }: { row: AsRow }) {
 }
 ```
 
-| #   | Rule                                                                                                                                                                                                                                                                    |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Spread every props object of the grid (`containerProps`, `bodyProps`, `getRowProps`, `getHeaderProps`, `getSelectProps`): roles, keyboard, handlers. Your `className` after it.                                                                                         |
-| 2   | One `useAsTableGrid` per table. Without pages: `useAsWindowTableGrid`, rows with `key={view.slot}`, and a placeholder for a view without `row` (loading). A cell that keeps something (an input): `key={view.key}` in both, the row's own by `@meta.id` / `rowValueFn`. |
-| 3   | `memo` on the row: a `view` stays the same object while it says the same, so a selected row renders alone.                                                                                                                                                              |
-| 4   | Components in cells: `withText` says `false` for these columns, `useAsCellComponents(columns)` has the component by path.                                                                                                                                               |
-| 5   | Rows without `useAsTableGrid` (a list, a map) that offer selection or row actions: call `useTableRenderer({ select, rowActionsColumn })`, else per-row actions and "select all matching" don't work.                                                                    |
-| 6   | Run actions with `trigger` (asks, opens the input form, follows links, refuses a disabled one), never `invoke` from a button.                                                                                                                                           |
+- **Spread every props object of the grid**: roles, keyboard and clicks are in them. Your `className` stands after it.
+- `memo` on the row: its `view` is the same object while it says the same, so a click renders one row.
+- `key={view.key}` belongs to the row, by `@meta.id` or `rowValueFn`; without both, to the place.
+- A column shown with its component: return `false` for it in the last argument of `useAsRowCells`, and take the component from `useAsCellComponents(columns)`.
+- Many rows without pages: `useAsWindowTableGrid`, `key={view.slot}` (`view.key` when a cell keeps something), and an empty row of the same height for a view without `row`.
+- Rows without this hook (a list with checkboxes): call `useTableRenderer({ select: "multi", rowActionsColumn: "last" })` once, else there are no actions of a row and no "all matching rows".
 
-## Own dialogs
-
-One in `controls` takes the place of ours, `null` leaves it out. It is mounted all the time, gets no props, and asks a hook whether it is open:
+## A dialog
 
 ```tsx
-import { AsTable, AsTableRoot, useAsConfirm, type AsTableControls } from "@atscript/react-table";
+// src/confirm-dialog.tsx
+import { useAsConfirm, type AsTableControls } from "@atscript/react-table";
 
-/** Outside of the component, so that it runs once. */
+// outside of the component, so that it runs once
 const openModal = (dialog: HTMLDialogElement) => {
   dialog.showModal();
   return () => dialog.close(); // gives the focus back
@@ -207,7 +211,7 @@ function ConfirmDialog() {
     release(); // the dialog is off the page; after its fade-out, if it has one
   };
   return (
-    <dialog ref={openModal} onCancel={answer(dismiss)}>
+    <dialog ref={openModal} aria-label="Please confirm" onCancel={answer(dismiss)}>
       <p>{request.message}</p>
       <button onClick={answer(dismiss)}>No</button>
       <button onClick={answer(accept)}>Yes</button>
@@ -215,29 +219,11 @@ function ConfirmDialog() {
   );
 }
 
-const controls: AsTableControls = { confirmDialog: ConfirmDialog };
-
-export const Tasks = () => (
-  <AsTableRoot url="/api/db/tables/tasks" controls={controls}>
-    <AsTable rowActionsColumn="last" />
-  </AsTableRoot>
-);
+export const controls: AsTableControls = { confirmDialog: ConfirmDialog };
 ```
 
-| Control            | Hook                   | Open when                                           |
-| ------------------ | ---------------------- | --------------------------------------------------- |
-| `confirmDialog`    | `useAsConfirm()`       | `isOpen`                                            |
-| `actionFormDialog` | `useAsActionForm()`    | `isOpen`                                            |
-| `filterDialog`     | `useAsFilterDialog()`  | `useTableState((s) => s.filterDialogColumn)` is set |
-| `configDialog`     | `useAsConfigDialog()`  | `useTableState((s) => s.configDialogOpen)`          |
-| `presetDialog`     | `useAsPresetManager()` | `useTableState((s) => s.preset.dialogOpen)`         |
+The other dialogs and their hooks: [customization.md](customization.md#dialogs-menus-and-controls). A cell for the actions of a row (`controls.rowActions`) gets `{ row, pk, actions, cellProps }`: `useAsRowActions({ row, pk, actions })` has `view.menuGroups` and `trigger`; it makes the `<td {...cellProps}>` and stops the click.
 
-`useAsFilterDialog` and `useAsConfigDialog` copy what they edit when their component mounts: call them in a component rendered only while open.
+## Hooks for single parts
 
-## More hooks
-
-Toolbar: `useAsActionsToolbar()` (`resolved.defaultAction`, `resolved.otherActions`, `trigger`, `isRunning`). Filter bar: `useAsFilterBar()`, `useAsFilterField(column)`, `useTableFilter(column)` (a draft with `apply()`), `useConditionFormat()` (words of chips). Banner of select-all-matching: `useAsSelectionBanner("page")`. Presets: `useAsPresetPicker()`, `usePresets({ url, tableKey })` without a table. A dictionary as a table: `useValueHelpTable(info, { onPick })`, `<AsValueHelpDialog>`. Settings of the user: `useAppPrefs({ url })`.
-
-## See also
-
-https://ui.atscript.dev/tables/own-ui-react.
+Toolbar `useAsActionsToolbar()`; filter bar `useAsFilterBar()`, `useAsFilterField(column)`; a filter in a dialog `useTableFilter(column)`; words of a chip `useConditionFormat()`; menu of views `useAsPresetPicker()`; line for all matching rows `useAsSelectionBanner("page")`; a table to pick from `useValueHelpTable(info, { onPick })`. Each takes the handle as its last argument when used outside of the table, and its members are in the type `Use…Return`.

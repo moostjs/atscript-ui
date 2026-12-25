@@ -78,7 +78,7 @@ export async function loadOrders(
   if (sort.length) params.set("sort", sort.map(([f, dir]) => (dir === -1 ? `-${f}` : f)).join());
 
   const search = query.controls?.$search;
-  if (search) params.set("q", search);
+  if (search) params.set("q", String(search));
 
   const answer = await fetch(`/shop/orders?${params}`);
   // The table shows this message in place of the rows.

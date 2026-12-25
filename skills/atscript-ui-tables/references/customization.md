@@ -1,231 +1,145 @@
-# customization
+# Replace parts of a table
 
-Override layers for table rendering, coarse → fine. Pick the smallest one that does the job:
+| To change                                                             | Take                                                    |
+| --------------------------------------------------------------------- | ------------------------------------------------------- |
+| one column of one table, a column everywhere, all dates               | [cells.md](cells.md)                                    |
+| colors, spacing, icons, one detail of a class                         | [atscript-ui-styles](../../atscript-ui-styles/SKILL.md) |
+| texts for no rows, failures, loading; classes of rows; dialogs, menus | this file                                               |
+| everything: cards, a `<table>` of yours                               | [own-ui.md](own-ui.md)                                  |
 
-1. **Slot** — replace one cell / header / state body on one table.
-2. **`:types`** — replace every cell of one cell type for one table.
-3. **`:components`** + `@ui.table.component` — replace one named cell, reusable across tables.
-4. **`:controls`** — replace table chrome: dialogs, header cells, column menu, filter bar pieces, row-actions cell.
+## Around the rows
 
-## Slots
+On `<AsTable>` and `<AsWindowTable>`:
 
-`<AsTable>` / `<AsWindowTable>` (forwarded through `AsTableBase`):
+| Vue slot                                                  | React prop                                                        | Gets                                                                              |
+| --------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `#empty`                                                  | `renderEmpty`                                                     | `searchTerm`, `hasActiveFilters`, `onClearFilters` (Vue) / `clearFilters` (React) |
+| `#error`                                                  | `renderError`                                                     | `error`, `retry`: missing when `/meta` failed; then only a new table helps        |
+| `#query-loading`                                          | `loadingIndicator`, an element                                    | over the rows while new ones load                                                 |
+| `#last-row`                                               | `lastRow`, an element                                             | below the table, in the box that scrolls; `<AsTable>` only                        |
+| `#selection-banner`, `#cell-__select`, `#header-__select` | `renderSelectionBanner`, `renderSelectCell`, `renderSelectHeader` | [selection.md](selection.md)                                                      |
 
-| Slot                | Scope                    | Replaces                           |
-| ------------------- | ------------------------ | ---------------------------------- |
-| `#header-<colPath>` | `{ column }`             | `<th>` content for that column     |
-| `#cell-<colPath>`   | `{ value, row, column }` | `<td>` content for that column     |
-| `#empty`            | —                        | Body when results are empty        |
-| `#query-loading`    | —                        | Overlay while a query is in flight |
-| `#error`            | `{ error, retry }`       | Body when the last query failed    |
-| `#last-row`         | —                        | Pseudo-row after the last data row |
+`<AsTableActions>`: what stands in the button and in an entry of the menu: Vue `#button`, `#menu-item` with `action`, React `renderButton(action)`, `renderMenuItem(action)`.
 
-Slot name uses the column path verbatim, dots included: `<template #cell-address.city="...">`. Slots win over the cell-component dispatch for matched columns.
+## Functions for a row
 
-An explicit `#header-<colPath>` slot ALSO renders for a fixed (synthesised) column such as `__actions` — only that column's DEFAULT header stays blank, and it remains non-draggable / non-resizable.
-
-## Row hooks
-
-Props on both `<AsTable>` and `<AsWindowTable>`. Each hook receives `(row, { index, selected })`; `index` is the absolute row index in windowed mode. `selected` is a lazy getter, so a predicate that ignores it is not re-run on selection changes.
-
-| Prop              | Returns                                         | Effect                                                             |
-| ----------------- | ----------------------------------------------- | ------------------------------------------------------------------ |
-| `:row-selectable` | `boolean \| string`                             | `false`/string ⇒ row not selectable; string is the disabled reason |
-| `:row-class`      | `string \| string[] \| Record<string, boolean>` | Extra classes on `<tr>`                                            |
-| `:row-attrs`      | `Record<string, unknown>`                       | Extra attributes on `<tr>`                                         |
+`rowClass`, `rowAttrs` and `rowSelectable` get `(row, { index, selected })`:
 
 ```vue
 <AsTable
-  select="multi"
-  :row-selectable="(row) => (row.archived ? 'Archived rows cannot be picked' : true)"
-  :row-class="(row) => ({ 'opacity-60': row.archived })"
+  :row-class="(row) => ({ 'is-shipped': row.status === 'shipped' })"
   :row-attrs="(row) => ({ 'data-status': row.status })"
 />
 ```
 
-A row function that throws has no answer for THAT row only: `rowClass` / `rowAttrs` nothing extra, `rowSelectable` not selectable, `rowValueFn` the row itself, `sortValue` of a display column sorts the row as one without a value, `enabled` of an extra action hidden, `href` (also an empty or `javascript:` one) no link in the menu (the item runs `onInvoke`, or is left out without one) and no actions when it is the only one, `@ui.table.fn.*` nothing. All rows show; the last answer is never kept. Reported once per message: Vue `app.config.errorHandler` (else console), React `reportError`, no error boundary.
+React: `rowClass` returns a text or `undefined`; for the type of the row write `<AsTable<Order> …>`. Fields without a visible column need `alwaysSelected`. A function that throws costs only that row its answer (a row whose `rowSelectable` throws cannot be picked); the error goes to `app.config.errorHandler` or `reportError`.
 
-Precedence: framework `id` / `role` / `aria-*` / `data-*` / `class` / `style` always win over `:row-attrs`. Types: `RowSelectableHook`, `RowClassHook`, `RowAttrsHook`, `RowHookContext`, exported from `@atscript/vue-table`. Selection semantics: [actions-selection.md](actions-selection.md#per-row-selectability-row-selectable).
+## Dialogs, menus and controls
 
-`<AsTableRoot>`'s default `v-slot` exposes the full table-state surface for page chrome (toolbar, pagination, filter bar): `tableDef`, `loadingMetadata`, `metadataError`, `allColumns`, `columnNames`, `columnWidths`, `columns`, `filterFields`, `filters`, `residualFilters`, `sorters`, `results`, `loading`, `querying`, `queryingNext`, `totalCount`, `totalCountKnown`, `loadedCount`, `pagination`, `queryError`, `mustRefresh`, `searchTerm`, `selectedRows`, `selectedCount`, `navBridge`, `query`, `queryNext`, `resetFilters`, `showConfigDialog`, `openFilterDialog`, `closeFilterDialog`, `setFieldFilter`, `removeFieldFilter`, `setResidualFilters`, `removeResidualFilter`, `addFilterField`, `removeFilterField`, `actions`, `prompt`.
+`controls` of the root takes a component for each part. Name **only what you replace**; React: the map outside of the component. `null` leaves a dialog out; an action that asks then does nothing.
 
-## Display-only columns (`:displayColumns`)
+| Key                                                                                 | Gets in Vue (events)                                                                                                                                                         | Gets in React                                                                                                                         |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `confirmDialog`, `actionFormDialog`, `filterDialog`, `configDialog`, `presetDialog` | nothing, see below                                                                                                                                                           | nothing                                                                                                                               |
+| `rowActions`                                                                        | `row`, `column`, `pk`, `actions`; makes the `<td>`                                                                                                                           | the same and `cellProps`                                                                                                              |
+| `headerCell`                                                                        | `column`, `sortDirection`, `filters`, `columnMenu`, `widthEntry` (`sort(column, direction)`, `filter(column)`, `hide(column)`, `filters-off(column)`, `reset-width(column)`) | `column`, `sort`, `filters`, `columnMenu`, `width`, `onSort(direction)`, `onFilter()`, `onHide()`, `onFiltersOff()`, `onResetWidth()` |
+| `columnMenu`                                                                        | `column`, `order`, `filters`, `config`, `widthEntry` (as above without `column`); the slot is the button                                                                     | the props of `headerCell`, `children({ isOpen, hasMenu })`                                                                            |
+| `filterField`                                                                       | `column`                                                                                                                                                                     | `column`                                                                                                                              |
+| `filterInput`                                                                       | `column`, `condition`, `filterType` (`update:condition`)                                                                                                                     | the same, `onChange(condition)`                                                                                                       |
+| `filterValueHelp`                                                                   | `column`, `modelValue` (`update:modelValue`)                                                                                                                                 | `column`, `value`, `onChange`                                                                                                         |
+| `residualFilter`                                                                    | `expr`, `index`                                                                                                                                                              | the same                                                                                                                              |
+| `fieldsSelector`                                                                    | `columns`, `modelValue` (`update:modelValue`); slot `label`                                                                                                                  | `columns`, `value`, `onChange`, `renderLabel`                                                                                         |
+| `sortersConfig`                                                                     | `columns`, `forceSorters`, `modelValue` (`update:modelValue`)                                                                                                                | `columns`, `forceSorters`, `value`, `onChange`                                                                                        |
 
-Client-owned columns on top of the server's `/meta` columns — a derived value, a count, a link, a widget. They are real columns for visibility, reordering, the config dialog (badged `client`) and presets, and are NEVER sent to the server: excluded from `$select`, from server sorting and from filters.
+Types: `TAsTableControls` (Vue), `AsTableControls` and `As…Props` (React). Parts of ours can stand inside yours: `AsFilterInput`, `AsFilterField`, `AsColumnMenu`, `AsRowActions`.
 
-```ts
-interface DisplayColumnDef {
-  key: string; // becomes the column `path` → `cell-<key>` / `header-<key>` slots, `columnNames`, presets
-  label: string;
-  width?: string;
-  order?: number; // position among server columns; appended when omitted
-  sortable?: false | "local"; // 'local' = client-side; page-local, or whole-dataset in-memory
-  sortValue?: (row: Record<string, unknown>) => unknown; // what 'local' orders by; default row[key]
-  component?: string; // named component from `:components`
-  type?: string; // cell type for `:types`; default "text"
-}
-```
+**A dialog is on the page all the time, gets no props, and asks the table whether it is open:**
 
-```vue
-<AsTableRoot
-  url="/api/db/tables/orders"
-  :display-columns="[{ key: 'margin', label: 'Margin', width: '7em', order: 5 }]"
->
-  <AsTable>
-    <template #cell-margin="{ row }">{{ marginOf(row) }}</template>
-  </AsTable>
-</AsTableRoot>
-```
+| Key                | Vue: open while (functions of `state`)                                                                       | React                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `confirmDialog`    | `confirmRequest` is set (`acceptPrompt()`, `dismissPrompt()`, `releaseConfirm()`)                            | `useAsConfirm()`                                         |
+| `actionFormDialog` | `actionFormRequest` is set (`actionForm`, `acceptActionForm(input)`, `dismissActionForm()`)                  | `useAsActionForm()`                                      |
+| `filterDialog`     | `filterDialogColumn` is set (`useTableFilter(column, state)`, `closeFilterDialog()`)                         | `filterDialogColumn` of the state, `useAsFilterDialog()` |
+| `configDialog`     | `configDialogOpen` (copy `columnNames`, `filterFields`, `sorters` when it opens, write them back at the end) | `configDialogOpen` of the state, `useAsConfigDialog()`   |
+| `presetDialog`     | `preset.dialogOpen`                                                                                          | `preset.dialogOpen` of the state, `useAsPresetManager()` |
 
-Gotchas:
+React: `useAsFilterDialog` and `useAsConfigDialog` take a copy when their component comes onto the page: call them in a component that you render only while the dialog is open.
 
-- The column's value is not fetched. Render it from data already in the row, or pull the source field in with `:always-selected`.
-- `sortable: 'local'` orders the LOADED page. Give it `sortValue: (row) => …` when the value is computed in the slot; without one it reads `row[key]`, which only works when the key names a field in the payload.
-- The page is re-sorted by the WHOLE sorter list, so a server sorter before the local one keeps its ordering and the local sorter acts as a tiebreak.
-- An in-memory table (`<AsTableRoot :rows>`) sorts the whole dataset in its query function rather than one page, so a display column orders every row — in `<AsWindowTable>` too, since every absolute index the window asks for then arrives already in place (`state.localSortAvailable`). Behind a server fetcher the window withholds it; `state.sortableColumns` is the one list both the header and the config dialog read.
-- Behind a SERVER fetcher, `<AsWindowTable>` is the one place local sorting is unavailable: rows are cached by absolute index and dropped as the viewport moves, so the affordance is withheld in the header and the config dialog alike.
-- Exports leave display columns out of `columns: "visible"` unless `formatters[path]` fills them — see [export.md](export.md).
-- An unknown key in a stored preset is ignored, so removing a display column later does not break saved views.
-- Pure helper in `@atscript/ui-table`: `mergeDisplayColumns`; `ColumnDef.local` marks a client-owned column (a `local` column with `sortable: true` is ordered in memory).
-
-## Host-computed columns
-
-A value the server computes after the read is a `@db.compute.host` field of a view that extends the table; the view's controller fills it in `computeHost(rows, ctx)` — model and hook: `atscript-db` skill. Point the table at the view's route; nothing to configure client-side.
-
-| #   | Rule                                                                                                                                                                                                                                                                                                                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `/meta` serves the field in `type` (`db.compute.host: [inputs]`) and in `fields` as `{ sortable: false, filterable: false, hostComputed: true }` → `createTableDef` builds a normal column (label, `@ui.table.*`, display type, in `$select` / `selectWith` / `alwaysSelected` / CSV export) with no sort or filter affordance. |
-| 2   | A filter / sort on it answers 400 `FIELD_HOST_COMPUTED` — never add it to `forceFilters` / `forceSorters` / presets.                                                                                                                                                                                                            |
-| 3   | While one of its inputs is hidden from the caller the server leaves it out of `/meta` → no column.                                                                                                                                                                                                                              |
-| 4   | Type: `FieldMeta.hostComputed?: boolean`.                                                                                                                                                                                                                                                                                       |
-| 5   | Server owns the value → host-computed field; only this screen knows it → `:displayColumns` (not fetched).                                                                                                                                                                                                                       |
-
-## Cell maps — `:types` and `:components`
-
-```ts
-import { createDefaultCellTypes } from "@atscript/vue-table";
-import MyDateCell from "./MyDateCell.vue";
-
-const types = { ...createDefaultCellTypes(), date: MyDateCell, datetime: MyDateCell };
-const components = { statusBadge: StatusBadgeCell }; // ← @ui.table.component 'statusBadge'
-```
+The question before an action, in Vue (React: [react-own-ui.md](react-own-ui.md#a-dialog)):
 
 ```vue
-<AsTableRoot url="/db/orders" :types="types" :components="components" />
-```
-
-Resolution per column (cached once per column, reused per row): named `@ui.table.component` → `:components[name]`; else `column.type` → `:types[type]`; else `AsTableCellValue`. Cell contract + locale wiring: [cells.md](cells.md).
-
-## Controls map (`:controls`) — chrome swap
-
-Every key is dispatched at its mount site as `controls[key] ?? default`, so pass **only the entries you replace** — spreading `createDefaultControls()` is redundant and statically bundles + eager-mounts the lazy dialogs (invariant 1):
-
-| Key                | Default                                | Mounts                                                                  |
-| ------------------ | -------------------------------------- | ----------------------------------------------------------------------- |
-| `headerCell`       | `AsTableHeaderCell`                    | Inner-of-`<th>` content per column                                      |
-| `columnMenu`       | `AsColumnMenu`                         | Header dropdown (mounted by the default `headerCell`)                   |
-| `rowActions`       | `types.__actions`, then `AsRowActions` | Synthesized `__actions` cell (see invariant 3)                          |
-| `filterField`      | `AsFilterField`                        | One field per active filter in `<AsFilters>`                            |
-| `residualFilter`   | `AsResidualFilter`                     | One "Custom filter" chip per residual condition (props `expr`, `index`) |
-| `filterInput`      | `AsFilterInput`                        | Condition value input (filter dialog conditions tab)                    |
-| `filterValueHelp`  | internal, unexported                   | Value-help tab inside the filter dialog                                 |
-| `fieldsSelector`   | internal, unexported                   | Columns / Filters lists inside the config dialog                        |
-| `sortersConfig`    | internal, unexported                   | Sorters list inside the config dialog                                   |
-| `filterDialog`     | `AsFilterDialog`                       | Per-column filter dialog (lazy: first open)                             |
-| `configDialog`     | `AsConfigDialog`                       | Three-tab settings dialog (lazy: first open)                            |
-| `confirmDialog`    | `AsConfirmDialog`                      | `state.prompt()` dialog (always mounted)                                |
-| `presetDialog`     | `AsPresetDialog`                       | Preset manage dialog (lazy: first open; requires presets enabled)       |
-| `actionFormDialog` | lazy-loaded import                     | `@InputForm` action dialog (lazy: first input-form action)              |
-
-```ts
-const controls = { filterDialog: MyFilterDialog }; // overrides only — don't spread defaults
-```
-
-`AsActionFormDialog` lives on a dedicated subpath (`@atscript/vue-table/as-action-form-dialog`) — it pulls in the full `@atscript/vue-form` runtime, so the main entry doesn't export it. Assign it to `controls.actionFormDialog` to override or eager-load. Its embedded `<AsForm>` is customized via the separate `formTypes` / `formComponents` props on `<AsTableRoot>` (same shape as vue-form's `:types` / `:components`). A replacement renders `state.actionForm` (the table loads the form — `loading` / `error` / `def` / `data` / `title` / `submitText` / `scope` / `identifierTexts`) and answers `acceptActionForm(input)` / `dismissActionForm()`, then `releaseActionForm()` after its exit.
-
-## Headless — no header row
-
-`:headless` on `<AsTable>` / `<AsWindowTable>` renders the body without a header — omits `<thead>` entirely (not `display:none`). For compact, label-less, display-only grids (e.g. a read-only island inside a card).
-
-```vue
-<AsTable :headless="true" />
-<AsWindowTable :headless="true" />
-```
-
-- Column widths survive without a header: they are carried by a `<colgroup>`, not the header `<th>`. A `@ui.table.width "32ch"` column keeps its width with no header. (This is why hiding the header via `:deep(thead){display:none}` collapses columns — those widths only live on the `<th>`. Use `:headless`, not that CSS hack.)
-- No header ⇒ no sort/filter/reorder/resize UI or column menu. Drive sort/filter from a custom toolbar (write `state.sorters` / `state.filters`) or `<AsConfigDialog>`. Display-only, not interactive.
-- **Not** a _renderless_ table: `:headless` still renders `<AsTable>`. Renderless = drop `<AsTable>`, render your own markup from `<AsTableRoot>` state (`alwaysSelected` + default slot) — see [cells.md](cells.md).
-
-## Custom renderer on `<AsTableRoot>`
-
-The default slot passes `state` (the whole `ReactiveTableState`) — template-only chrome writes `state.searchTerm.value`, `state.pagination.value`, `state.sorters.value`, `state.columnNames.value`. A renderer component (injecting `useTableContext()`) wires itself with:
-
-```ts
-import { ROW_ACTIONS_PATH, useTableContext, useTableRenderer } from "@atscript/vue-table";
+<!-- src/ConfirmDialog.vue: :controls="{ confirmDialog: ConfirmDialog }" -->
+<script setup lang="ts">
+import { nextTick, ref, watch } from "vue";
+import { useTableContext } from "@atscript/vue-table";
 
 const { state } = useTableContext();
-const columns = useTableRenderer({
-  select: () => "multi", // → state.selectMode; "none" clears the selection
-  rowActionsColumn: () => "last", // adds the __actions column (ROW_ACTIONS_PATH) + asks for $actions
-  rowDelete: () => true, // → state.rowDelete (__remove when canRemove)
-  rowSelectable: () => (row) => !row.locked,
-  // columns: () => relabelled, // render these instead of state.columns; their label + width set the default widths
-  // window: true, // a windowed renderer → state.navMode = "window"
+const dialog = ref<HTMLDialogElement>();
+
+watch(state.confirmRequest, async (request) => {
+  await nextTick();
+  if (request) dialog.value?.showModal();
 });
-// rows: state.renderedResults (paginated) — the order getActiveRow() reads
-// row click / checkbox: state.toggleRow(row, index, mode)
-// header checkbox: state.selectAllState() + state.toggleAll() — the loaded rows
-// "Select all N matching" offer: state.selectAllOffer → state.selectAllMatching()
-// sort UI: state.sortableColumns
-// <td v-bind="state.cellBindings(row, col, i)">  — @ui.table.classes / styles / attr / fn.*
-// <component :is="resolveCellComponent(col, ctx)">  — the stock cell order, __actions included
+function answer(yes: boolean) {
+  dialog.value?.close(); // gives the focus back
+  if (yes) state.acceptPrompt();
+  else state.dismissPrompt();
+  state.releaseConfirm(); // the dialog is off the page; after its fade-out, if it has one
+}
+</script>
+
+<template>
+  <!-- cancel: Escape was pressed -->
+  <dialog ref="dialog" aria-label="Please confirm" @cancel.prevent="answer(false)">
+    <p>{{ state.confirmRequest.value?.message }}</p>
+    <button type="button" @click="answer(false)">No</button>
+    <button type="button" @click="answer(true)">Yes</button>
+  </dialog>
+</template>
 ```
 
-| #   | Rule                                                                                                                                                                                                                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1  | Skip `useTableRenderer` and `selectMode` stays `"none"` → select-all-matching is never offered; no `__actions` column → no `?$actions` → per-row action gates do nothing.                                                       |
-| R2  | Toggle by row (`toggleRow`), never `setActive(i)` + `toggleActiveSelection` from a click: a local sort reorders the rendered rows. `index` = the row's position as you render it (absolute in a windowed renderer).             |
-| R3  | A windowed renderer passes `window: true` (→ `state.navMode = "window"`; `sortableColumns` then drops client-owned columns); a paginated one renders `state.renderedResults`, never raw `results` (a local sort reorders them). |
-| R4  | One renderer per state: `useTableRenderer` restores `selectMode` / `rowDelete` / `rowSelectable` / `includeActions` / `navMode` and the default widths its `columns` set on unmount.                                            |
+- The request also has `confirmButton`, `cancelButton` (texts) and `scope` (`"error"` for a deletion).
+- **The form of an action**: show `actionForm` (React `form`) with `<AsForm>`: `def`, `:form-data="form.data"` (React `formData={form.formData}`), `errors`, `:loading="form.busy"`, `hide-root-title`, `@submit="state.acceptActionForm"` (React `onSubmit={submit}`). Above it `title`, `identifierTexts` (the rows) and `error` (the form did not load). It stays open until the server accepts.
 
-## Invariants
+**The actions of a row in your design.** The column is as wide as one button, so show several in a menu:
 
-| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Passing a custom component for `filterDialog` / `configDialog` / `presetDialog` / `actionFormDialog` disables the lazy-mount latch — the override mounts eagerly.                                                                                                                                                                                                                                                                                                                                         |
-| 2   | Every `TAsTableControls` key is dispatched at its mount site with the built-in as fallback (`controls[key] ?? default`). `presetPicker` is NOT a control key — `<AsPresetPicker>` is a Tier-1 component you mount yourself.                                                                                                                                                                                                                                                                               |
-| 3   | The synthesized `__actions` column resolves `controls.rowActions ?? types.__actions ?? AsRowActions`. `createDefaultControls()` does NOT seed `rowActions` — a `types.__actions` entry works on its own; set `controls.rowActions` only to override explicitly (it wins over the `types` entry). Custom cells: `resolveRowActions(state, row)` + `state.actions.trigger(action, { row })` (never `invoke` — it skips confirm / input form / disabled) — see [actions-selection.md](actions-selection.md). |
-| 4   | Header chrome is replaced per-column via `#header-<path>` slots, or wholesale via `controls.headerCell` / `controls.columnMenu`. `controls.filterField` / `controls.filterInput` swap the filter-bar chrome rendered by `<AsFilters>` and the filter dialog.                                                                                                                                                                                                                                              |
-| 5   | A replacement dialog writes the new model arrays (`state.filterFields` / `filters` / `sorters` / `columnNames`); the root watcher reconciles and re-queries. Never call `state.query()` to apply, never run cleanup loops mirroring display state into applied state.                                                                                                                                                                                                                                     |
-| 6   | `useTableComponent(key, fallback)` reads `controls[key] ?? fallback` from the injected context — the same helper the built-in chrome uses; reuse it in your own custom chrome built on `useTable`.                                                                                                                                                                                                                                                                                                        |
-| 7   | Replacing a default drops its `as-*` shortcut classes from the bundle automatically. Keep defaults whose chrome fits; compose narrower shortcut groups via `atscript-ui-styles` per-domain exports.                                                                                                                                                                                                                                                                                                       |
+```vue
+<!-- src/RowActions.vue: :controls="{ rowActions: RowActions }" -->
+<script setup lang="ts">
+import { computed } from "vue";
+import type { ColumnDef } from "@atscript/ui";
+import { resolveRowActions, useTableContext } from "@atscript/vue-table";
 
-## Key imports
+const props = defineProps<{ row: Record<string, unknown>; column: ColumnDef }>(); // name both
+const { state } = useTableContext();
+const actions = computed(() => {
+  const { default: main, others, rows, extra } = resolveRowActions(state, props.row);
+  return [...(main ? [main] : []), ...others, ...rows, ...extra];
+});
 
-```ts
-import {
-  AsTableRoot,
-  AsTable,
-  AsWindowTable, // Tier 1
-  AsConfigDialog,
-  AsFilterDialog,
-  AsPresetDialog,
-  AsConfirmDialog,
-  AsRowActions, // Tier 2 swap bases
-  createDefaultCellTypes,
-  createDefaultControls,
-  useTableContext,
-  useTableComponent,
-  resolveCellComponent, // a custom table's cell component
-  getCellValue,
-} from "@atscript/vue-table";
-import AsActionFormDialog from "@atscript/vue-table/as-action-form-dialog";
-import type { TAsTableControls, TAsCellTypeComponents } from "@atscript/vue-table";
+function run(event: Event) {
+  const select = event.target as HTMLSelectElement;
+  const action = actions.value.find(({ name }) => name === select.value);
+  select.value = "";
+  if (action) void state.actions.trigger(action, { row: props.row });
+}
+</script>
+
+<template>
+  <td>
+    <select v-if="actions.length" aria-label="Actions" @click.stop @change="run">
+      <option value="">…</option>
+      <option
+        v-for="action in actions"
+        :key="action.name"
+        :value="action.name"
+        :disabled="!!action.disabledReason"
+      >
+        {{ action.label }}
+      </option>
+    </select>
+  </td>
+</template>
 ```
 
-## See also
-
-- Docs (narrative SSOT): https://ui.atscript.dev/tables/customization
-- [cells.md](cells.md) — built-in cells, custom cell contract, `provideCellLocale`, per-cell styling annotations
-- [actions-selection.md](actions-selection.md) — `state.actions` API behind a custom row-actions cell
-- [getting-started.md](getting-started.md) — `<AsTableRoot>` props, Tier 1/2/3 map
+An action that is a link: `state.actions.href(action, { row })` is its address, `undefined` when it has to be a button; test `promptText` too, as a link cannot ask.
