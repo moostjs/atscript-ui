@@ -11,11 +11,9 @@ import tsPlugin from "@atscript/typescript";
 import { prepareFixtures } from "@atscript/typescript/test-utils";
 import uiFnsPlugin from "@atscript/ui-fns/plugin";
 import uiPlugin from "@atscript/ui/plugin";
-import { blocksOf, byName, docs, home } from "./pages.mjs";
+import { blocksOf, byName, chosen, docs, home } from "./pages.mjs";
 
 const out = join(docs, ".examples");
-const only = process.argv.slice(2);
-const asked = (page) => !only.length || only.some((part) => page.includes(part));
 const plugins = [dbPlugin(), uiPlugin(), uiFnsPlugin(), wfPlugin()];
 
 // ── The blocks of a page ────────────────────────────────────
@@ -39,6 +37,7 @@ const pages = [
   // What agents read.
   ...globSync("../skills/*/**/*.md", { cwd: docs }),
 ].toSorted(byName);
+const asked = chosen(pages);
 const all = pages.flatMap(blocksOf);
 // The Vue examples of the skills leave out what the page around them says.
 const examples = all.filter(

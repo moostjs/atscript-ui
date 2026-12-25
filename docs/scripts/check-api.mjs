@@ -4,11 +4,10 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
-import { blocksOf, byName, docs } from "./pages.mjs";
+import { blocksOf, byName, chosen, docs } from "./pages.mjs";
 
 const started = performance.now();
 const packagesDir = join(docs, "../packages");
-const only = process.argv.slice(2);
 const problems = [];
 const report = (page, line, text) => problems.push({ page, line, text });
 
@@ -26,6 +25,8 @@ const pages = globSync("api/*.md", { cwd: docs })
       [];
     return { page, lines, name, blocks: blocksOf(page) };
   });
+
+const asked = chosen(pages.map(({ page }) => page));
 
 /** The type files of a package, by what an app imports. */
 function entriesOf(name) {
@@ -921,7 +922,7 @@ for (const page of pages) {
 }
 
 const shown = problems
-  .filter(({ page }) => !only.length || only.some((part) => page.includes(part)))
+  .filter(({ page }) => asked(page))
   .toSorted((a, b) => byName(a.page, b.page) || a.line - b.line);
 for (const { page, line, text } of shown) console.log(`docs/${page}:${line} ${text}`);
 const counts = Map.groupBy(shown, ({ page }) => relative("api", page));

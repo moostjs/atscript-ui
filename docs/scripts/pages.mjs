@@ -10,6 +10,17 @@ export const home = ".vitepress/theme/home/snippets/";
 
 export const byName = (a, b) => a.localeCompare(b);
 
+/**
+ * Which pages the command line asks for, by a part of their address (`forms/arrays`, `docs/api/ui.md`):
+ * all without an argument. A part that fits no page ends the check, which would find nothing in it.
+ */
+export function chosen(pages, parts = process.argv.slice(2)) {
+  const wanted = parts.map((part) => part.replace(/^(\.\/)?docs\//, ""));
+  const unknown = wanted.filter((part) => !pages.some((page) => page.includes(part)));
+  if (unknown.length) throw new Error(`No page to check for: ${unknown.join(", ")}`);
+  return (page) => !wanted.length || wanted.some((part) => page.includes(part));
+}
+
 /** @typedef {{ lang: string, words: string[], line: number, code: string, framework?: string, page: string, near: string }} Block */
 
 /** @returns {Block[]} */
