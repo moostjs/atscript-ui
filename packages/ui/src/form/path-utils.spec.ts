@@ -12,6 +12,7 @@ import {
   NewTextDateForm,
   NullableDateForm,
 } from "../__tests__/fixtures/date-inputs.as";
+import { DefaultsForm } from "../__tests__/fixtures/choices.as";
 import { extractValueHelp } from "../value-help/extract-ref";
 import { createFormDef } from "./create-form-def";
 import { AlongForm } from "../__tests__/fixtures/fields-along.as";
@@ -279,6 +280,19 @@ describe("createFormData — a number starts unset", () => {
     expect(createFormData(withDefault("0").$type).value).toBe(0);
     const refused = withDefault("0").annotate("expect.min", { minValue: 1 }).$type;
     expect(createFormData(refused).value).toBeUndefined();
+  });
+
+  // WHY: `@meta.default 'paid'` was ignored without a message on a union of texts.
+  it("a default of a union is taken as it is written when it is no JSON the type takes", () => {
+    expect(createFormData(DefaultsForm).value).toStrictEqual({
+      plain: "paid",
+      quoted: "paid",
+      digit: "2",
+      level: 2,
+      mixed: "none",
+      nothing: null,
+      refused: "open",
+    });
   });
 
   it("a text, a checkbox and a number the type names keep their start value", () => {
