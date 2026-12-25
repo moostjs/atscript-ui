@@ -36,29 +36,38 @@ export function AsRowActions({ row, pk, actions, cellProps }: AsRowActionsProps)
   const className = cx("as-row-actions", cellProps?.className);
   // An empty cell keeps the widths of the columns.
   if (view.total === 0) return <td {...cellProps} className={className} />;
+  let button = (
+    <button
+      type="button"
+      className="as-row-actions-btn as-row-actions-more"
+      aria-label={t("UI_TABLE_ROW_ACTIONS")}
+      title={t("UI_TABLE_ROW_ACTIONS")}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <span className="as-row-actions-btn-icon i-as-menu" aria-hidden="true" />
+    </button>
+  );
   if (single && trigger) {
     const Element = trigger.tag;
     const { onClick, onAuxClick } = actionTriggerProps(own, single, singleHref);
-    return (
-      <td {...cellProps} className={className}>
-        <Element
-          {...(trigger.attrs as object)}
-          className={cx(
-            "as-row-actions-btn",
-            !single.icon && "as-row-actions-btn-labelled",
-            single.intent && CLASSES.intents[single.intent],
-          )}
-          data-default={single === view.default || undefined}
-          onClick={only(onClick)}
-          onAuxClick={only(onAuxClick)}
-        >
-          {single.icon ? (
-            <span className={cx("as-row-actions-btn-icon", single.icon)} aria-hidden="true" />
-          ) : (
-            <span className="as-row-actions-btn-label">{single.label || single.name}</span>
-          )}
-        </Element>
-      </td>
+    button = (
+      <Element
+        {...(trigger.attrs as object)}
+        className={cx(
+          "as-row-actions-btn",
+          !single.icon && "as-row-actions-btn-labelled",
+          single.intent && CLASSES.intents[single.intent],
+        )}
+        data-default={single === view.default || undefined}
+        onClick={only(onClick)}
+        onAuxClick={only(onAuxClick)}
+      >
+        {single.icon ? (
+          <span className={cx("as-row-actions-btn-icon", single.icon)} aria-hidden="true" />
+        ) : (
+          <span className="as-row-actions-btn-label">{single.label || single.name}</span>
+        )}
+      </Element>
     );
   }
   return (
@@ -68,21 +77,13 @@ export function AsRowActions({ row, pk, actions, cellProps }: AsRowActionsProps)
         onOpenChange={setOpen}
         className="as-row-actions-menu"
         align="end"
-        trigger={
-          <button
-            type="button"
-            className="as-row-actions-btn as-row-actions-more"
-            aria-label={t("UI_TABLE_ROW_ACTIONS")}
-            title={t("UI_TABLE_ROW_ACTIONS")}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <span className="as-row-actions-btn-icon i-as-menu" aria-hidden="true" />
-          </button>
-        }
+        trigger={button}
+        // The only action runs by its button. One that is not available says why in the menu.
+        off={single && !single.disabledReason}
       >
         <ActionItems
           groups={view.menuGroups}
-          defaultAction={view.default}
+          defaultAction={single ? undefined : view.default}
           classes={CLASSES}
           menuItems={own.menuItems}
           onSelect={(action, event) => void own.trigger(action, event)}

@@ -384,3 +384,75 @@ describe("lazy overlays", () => {
     expect(document.body.querySelector(".as-column-menu-content")).not.toBeNull();
   });
 });
+
+describe("the only action of a row, not available", () => {
+  const ROW_BUTTON = "tbody tr:first-child .as-row-actions-btn";
+  const menu = () => document.body.querySelector(".as-row-actions-menu");
+  const refused = (id = 1) => [
+    { ...rows[0], id, $actions: [], $disabledReasons: { block: "Blocked already" } },
+    rows[1]!,
+  ];
+
+  async function refusedRow() {
+    const table = setup();
+    table.state.results.value = refused();
+    await settle();
+    return { ...table, button: el(table.wrapper, ROW_BUTTON) };
+  }
+
+  it("says why in a menu at its button, which a click opens and closes", async () => {
+    const { wrapper, state, button } = await refusedRow();
+    expect(rekaTrees(wrapper)).toEqual(NONE);
+    expect(triggerAttrs(button)).toMatchObject({
+      "aria-disabled": "true",
+      "aria-haspopup": "menu",
+      "aria-expanded": "false",
+      "aria-label": "Block, Blocked already",
+    });
+    press(button);
+    await settle();
+    expect(menu()!.textContent).toBe("BlockBlocked already");
+    expect(menu()!.getAttribute("aria-labelledby")).toBe(button.id);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    press(button);
+    await settle();
+    expect(menu()).toBeNull();
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(state.selectedRows.value).toEqual([]);
+  });
+
+  it("a key focuses the reason, and Escape goes back to the button", async () => {
+    const { button } = await refusedRow();
+    button.focus();
+    // What a browser makes of Enter and Space on a button.
+    button.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
+    await settle();
+    expect(document.activeElement).toBe(firstItem(".as-row-actions-menu"));
+    key(document.activeElement!, "Escape");
+    await settle();
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("closes for another row; the button stays, with its focus, when the action is available", async () => {
+    const { wrapper, state, button } = await refusedRow();
+    press(button);
+    await settle();
+    state.results.value = refused(9);
+    await settle();
+    expect(menu()).toBeNull();
+    button.focus();
+    press(button);
+    await settle();
+    expect(menu()).not.toBeNull();
+    state.results.value = [{ ...rows[0], id: 9, $actions: ["block"] }, rows[1]!];
+    await settle();
+    expect(menu()).toBeNull();
+    expect(el(wrapper, ROW_BUTTON)).toBe(button);
+    expect(button.hasAttribute("aria-haspopup")).toBe(false);
+    state.results.value = refused(9);
+    await settle();
+    expect(menu()).toBeNull();
+    expect(el(wrapper, ROW_BUTTON)).toBe(button);
+  });
+});

@@ -337,6 +337,9 @@ describe("<AsTableActions>", () => {
       await btn.trigger("click");
       await flushPromises();
       expect(actionFn).not.toHaveBeenCalled();
+      const reason = document.body.querySelector(".as-table-actions-menu-item-reason")!;
+      expect(reason.textContent).toBe("Already locked; Archived");
+      wrapper.unmount();
     });
 
     it("level=rows: enabled when any selected row allows it, despite another row's reason", () => {
