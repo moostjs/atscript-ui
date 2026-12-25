@@ -74,7 +74,7 @@ export interface Payment {
 
 The user types `19.99`, and your submit function gets `{ amount: 1999 }`.
 
-The field is a `number.int` or a `long`. A `long` has no limit in size, holds the text `"1999"`, and takes no `@expect.min`.
+The field is a `number.int` or a `long`. A `long` is for very large sums: it holds the text `"1999"`, and takes no `@expect.min`.
 
 ::: warning Only the user sees euros. Everything you write is in cents
 `@expect.min 100` is **one euro**. The stored number also counts in `@meta.default`, `@ui.form.validate` and all [functions](./dynamic-fields), in the data of the form and in [patches](./patch-rules#numbers), in the address of a table, and in each request to the API.

@@ -305,7 +305,7 @@ These functions of `@atscript/ui-table` tell what our components offer for a col
 | `columnDefaultCondition(column)`       | the condition to start with                                                                                          |
 | `parseColumnFilterInput(text, column)` | the condition for [a typed text](./filtering#what-a-user-can-type), or `undefined` if it is none                     |
 
-For an amount in cents, do not pass the `column` itself, but the one that knows the digits of the currency: `state.valuePickers.filterColumn(column)` in Vue, `useTableFilter(column).column` in React. `parseColumnFilterInput("19.99", …)` then gives `1999`.
+For an amount in cents, do not pass the `column` itself, but the one that knows the digits of the currency: `state.valuePickers.filterColumn(column)` in Vue, `useTableFilter(column).column` in React. `parseColumnFilterInput("19.99", …)` then gives `{ type: "eq", value: [1999] }`.
 
 You need not turn values into the right form: write a text, and the table sends a number for a number column. Only a condition that the column offers is safe. Others are refused by the server.
 

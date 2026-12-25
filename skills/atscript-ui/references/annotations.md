@@ -144,4 +144,4 @@ export const modelRoutes = buildModelRoutes(atscriptModels).filter((route) => !r
 
 ## A field that refers to another one
 
-`email: Customer.email` takes over most annotations. **Not** taken over, so repeat them: `@meta.required`, `@meta.readonly`, `@meta.default`, `@ui.form.hidden` / `.disabled` / `.order` / `.optionalMode` / `.prefix.ref` / `.suffix.ref`, `@ui.valueHelp.fill`, `@ui.valueLabel`, `@ui.dict.*`, `@ui.table.order` / `.fill` / `.exclude` / `.selectWith`, and all `@db.*` except `@db.amount.currency`, `@db.amount.minor` and `@db.unit`.
+`email: Customer.email` takes over most annotations. **Not** taken over, so repeat them: `@meta.required`, `@meta.readonly`, `@meta.default`, `@ui.form.hidden` / `.disabled` / `.order` / `.optionalMode` / `.prefix.ref` / `.suffix.ref`, `@ui.valueHelp.fill`, `@ui.valueLabel`, `@ui.dict.*`, `@ui.table.order` / `.fill` / `.exclude` / `.selectWith`, and all `@db.*` except `@db.amount.currency 'EUR'`, `@db.amount.minor 'EUR'` and `@db.unit 'kg'`. Their `.ref` forms are lost: repeat `@db.amount.minor.ref 'currency'`, else the form and the table show `1999` in place of €19.99.

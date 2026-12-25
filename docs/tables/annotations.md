@@ -133,4 +133,5 @@ An [index](https://db.atscript.dev/api/indexes) (`@db.index.plain`) changes noth
 - `@meta.id`
 - `@ui.table.order`, `@ui.table.fill`, `@ui.table.exclude`, `@ui.table.selectWith`
 - `@ui.valueLabel`, all `@ui.dict.*`
-- all `@db.*` except `@db.amount.currency`, `@db.amount.minor` and `@db.unit`
+- all `@db.*` except `@db.amount.currency 'EUR'`, `@db.amount.minor 'EUR'` and `@db.unit 'kg'`
+- the `.ref` forms of these three, because the field that they name may be missing here. Without `@db.amount.minor.ref 'currency'` the table shows `1999` in place of €19.99, so write it again

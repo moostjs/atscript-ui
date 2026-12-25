@@ -203,4 +203,5 @@ A form on the type of a table reads these too. They belong to [Atscript DB](http
 - `@meta.required`, `@meta.readonly`, `@meta.default`
 - `@ui.form.hidden`, `@ui.form.disabled`, `@ui.form.order`, `@ui.form.optionalMode`
 - `@ui.form.prefix.ref`, `@ui.form.suffix.ref`, `@ui.valueHelp.fill`, `@ui.valueLabel`, all `@ui.dict.*`
-- all `@db.*` except `@db.amount.currency`, `@db.amount.minor` and `@db.unit`. What this means for a save is in [What the Patch Holds](./patch-rules#by-reference).
+- all `@db.*` except `@db.amount.currency 'EUR'`, `@db.amount.minor 'EUR'` and `@db.unit 'kg'`. What this means for a save is in [What the Patch Holds](./patch-rules#by-reference).
+- the `.ref` forms of these three, because the field that they name may be missing here. Without `@db.amount.minor.ref 'currency'` the form shows `1999` in place of €19.99, so write it again

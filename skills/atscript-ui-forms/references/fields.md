@@ -128,6 +128,7 @@ export interface Payment {
 - **Without a currency the input is locked** ("Choose a currency first"). Put the currency above the amount.
 - Load a record as a whole (`formData.value = row`). `Object.assign(formData.value, row)` counts as a user who changes the currency.
 - In a component of your own the value is the text `"19.99"`, and it writes the same.
+- A form type with `amount: Payment.amount` loses `.ref`: write `@db.amount.minor.ref 'currency'` again there, else the user sees `1999`.
 - A patch: [form-change-tracking.md](form-change-tracking.md#what-the-patch-holds). Tables: [filtering.md](../../atscript-ui-tables/references/filtering.md#amounts-in-cents).
 
 ## Columns

@@ -75,6 +75,7 @@ Without `types` the values are written the same way, but every cell is a plain t
 
 - Digits of an amount are never cut: `12.505` in dollars is `$12.505`. Other numbers are cut to their precision, not rounded.
 - While the currency of an amount in cents is missing or unknown, the cell shows the stored number, `1999`.
+- A [cell of your own](./custom-cells) gets an amount in cents as it is stored, `1999`. `useCellText()` gives the text `€19.99`.
 - [`decimal` and `long`](https://atscript.dev/packages/typescript/exact-numbers) are shown from their text, so no digit of a large number is lost.
 - The field with the currency or the unit is asked for with the column. Its own column can be hidden.
 
