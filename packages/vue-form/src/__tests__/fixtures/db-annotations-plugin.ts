@@ -1,5 +1,17 @@
 import { AnnotationSpec, type TAtscriptPlugin } from "@atscript/core";
 
+const amountSpec = (name: string, digits?: string) =>
+  new AnnotationSpec({
+    description: "Currency of an amount.",
+    nodeType: ["prop"],
+    argument: digits
+      ? [
+          { name, type: "string" },
+          { name: digits, type: "number", optional: true },
+        ]
+      : { name, type: "string" },
+  });
+
 /**
  * Minimal test-only ATScript plugin registering the `@db.*` annotations used by
  * the change-tracking fixtures (`patch-forms.as`) and the value-help
@@ -53,6 +65,17 @@ export function dbAnnotationsPlugin(): TAtscriptPlugin {
               nodeType: ["prop"],
               argument: { name: "unit", type: "string" },
             }),
+            // Amounts: `currency` is a code or, with `.ref`, the field that holds one.
+            amount: {
+              currency: {
+                $self: amountSpec("currency"),
+                ref: amountSpec("field"),
+              },
+              minor: {
+                $self: amountSpec("currency", "digits"),
+                ref: amountSpec("fieldName", "digits"),
+              },
+            },
             column: {
               version: new AnnotationSpec({
                 description: "Optimistic-concurrency version column.",

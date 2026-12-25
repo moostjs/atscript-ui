@@ -52,6 +52,7 @@ import {
   type Unit,
 } from "../reactivity";
 import { createWatcher } from "../units";
+import { createFormAmounts, type RescaledAmount } from "./amounts";
 import { emptyScope } from "./child-fields";
 import type { FormHandle } from "./context";
 import { defaultErrors, hasComputedFields, writeComputedValues } from "./derived-values";
@@ -417,6 +418,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
         data: submitting,
         context: (formContext.value ?? {}) as Record<string, unknown>,
         t,
+        locale: env.texts.locale(),
       }),
     hasFieldAt: (path) => {
       const container = data.value as Record<string, unknown>;
@@ -841,6 +843,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
 
   // ── Action handler (for the fields) ──────────────
   function invokeAction(name: string) {
+    reportRescaled(amounts.settle());
     // The data an action carries is what a submit would send, normalized (`@normalize.*`).
     // Not validated — an action is not a submit (a workflow validates a
     // `withData` action's data deep-partial on the server).
@@ -853,8 +856,21 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     }
   }
 
+  // ── Amounts in the smallest unit of a currency beside them ──
+  const amounts = createFormAmounts({
+    def: () => options.def(),
+    data: () => data.value as Record<string, unknown>,
+    scopeOf: (v) => ({ ...ctx.value, v }),
+    onRescaled: reportRescaled,
+  });
+  function reportRescaled(written: RescaledAmount[]) {
+    for (const { path, value } of written) handleChange("update", path, value);
+  }
+
   // ── Change handler — propagates dismissal + drops stale internal errors ──
   function handleChange(type: TAsChangeType, path: string, value: unknown) {
+    // Before the app hears of a new currency: it may save the data at once.
+    const rescaled = amounts.settle();
     // Covers programmatic value commits (union-switch, array-add) that
     // bypass the leaf model watcher's per-keystroke dismissal.
     dismissError(path);
@@ -879,6 +895,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
       if (below.length > 0) internalErrors.value = omitPaths(internalErrors.value, new Set(below));
     }
     options.emits?.change?.(type, path, value, domainData());
+    reportRescaled(rescaled);
   }
 
   // ── Submit ────────────────────────────────────────────────
@@ -889,6 +906,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
     if ((event as SubmitEvent | undefined)?.submitter === null && submitHidden.value) {
       return { ok: false, errors: [] };
     }
+    reportRescaled(amounts.settle());
     bannerDismissed.value = false;
     setFormError.value = undefined;
     // `@normalize.*` (trim, case) applies to what is validated and submitted,
@@ -952,6 +970,7 @@ export function createForm<TFormData = unknown, TFormContext = unknown>(
       watch(() => isRefused.value && normalizedData.value, judgeAgain, { deep: true }),
       watch([formContext, wording], judgeAgain),
     );
+    stops.push(amounts.start());
     if (tracker) stops.push(tracker.start());
     stops.push(ext.start(), followPresses());
     // A section the user closed over the same errors stays closed at a restart.

@@ -31,6 +31,9 @@ export interface AsComponentProps<V = unknown> {
    * The field's value; `undefined` while nothing is filled in. An object or an array is a copy, a
    * new one after each change inside it. For a field without data (a paragraph, an action):
    * what it shows, from `@meta.default` / `@ui.form.fn.value`.
+   *
+   * An amount stored in the smallest unit (`@db.amount.minor`) is here text in the main one,
+   * `"19.99"` for a stored `1999`; {@link onChange} takes the same.
    */
   value: V | undefined;
   /**
@@ -154,7 +157,7 @@ export interface AsComponentProps<V = unknown> {
   statusId?: string | undefined;
   /** The input's `aria-describedby`: the ids above of what shows now. */
   ariaDescribedBy?: string | undefined;
-  /** The currency of an amount (`@db.amount.currency`, or the field its `.ref` names). */
+  /** The currency of an amount (`@db.amount.currency`, `@db.amount.minor`, or the field its `.ref` names). */
   currencyCode?: string | undefined;
   /** The unit of a quantity (`@db.unit`, or the field its `.ref` names). */
   unitCode?: string | undefined;

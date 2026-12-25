@@ -104,13 +104,17 @@ export type ValuePickerMode = "dictionary" | "options" | "distinct";
  * `undefined` — no picker: the column takes typed conditions. Only a column
  * the server filters by value with `$eq` (what a pick sends; several picks are
  * an `$or` of them) has one: an existence-only (JSON-stored) column takes the
- * empty / not-empty conditions instead.
+ * empty / not-empty conditions instead, and so does one of amounts in the
+ * smallest unit (`minor`) without the digits to read them with (`minorDigits`).
  */
 export function valuePickerMode(
-  column: Pick<ColumnDef, "filterable" | "filterOps" | "valueHelpInfo" | "options" | "distinct">,
+  column: Pick<ColumnDef, "filterable" | "filterOps" | "valueHelpInfo" | "options" | "distinct"> &
+    Partial<Pick<ColumnDef, "minor" | "minorDigits">>,
   declined?: ReadonlySet<string>,
 ): ValuePickerMode | undefined {
   if (!column.filterable || (column.filterOps && !column.filterOps.includes("$eq"))) return;
+  // Amounts whose currency, and so their digits, may differ from row to row.
+  if (column.minor && column.minorDigits === undefined) return;
   const info = column.valueHelpInfo;
   if (info && !declined?.has(valueHelpKey(info))) return "dictionary";
   if (column.options?.length) return "options";

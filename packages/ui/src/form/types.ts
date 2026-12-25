@@ -105,6 +105,12 @@ export interface FormFieldDef<V = unknown> {
    * declares labels; pass it to `resolveOptions` as `labelsFrom`.
    */
   labelsFrom?: TAtscriptAnnotatedType;
+  /**
+   * The enclosing prop whose `@db.amount.minor` applies to this field's value:
+   * the array prop of an item field (`fees: number.int[]`) or the union prop of a
+   * variant (`total: number.int | null`). Set only when that prop declares one.
+   */
+  amountFrom?: TAtscriptAnnotatedType;
   /** Only a type, never set: carries `V`. */
   readonly __value?: V;
 }

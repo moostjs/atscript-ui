@@ -186,10 +186,13 @@ export function createFormState(opts: FormStateOptions): FormState {
   const { t } = opts.texts;
   const displayText: TFormState["displayText"] = (field, value, o) =>
     displayValue(o ?? {}, value, {
+      keyText: o?.keyText,
       siblingText: o?.siblingText,
       valueText: () => texts.text(field, value),
       t,
-    }) ?? plainText(value);
+    }) ??
+    o?.keyText ??
+    plainText(value);
 
   // Reactive object — properties are mutated in-place so Vue's fine-grained
   // reactivity only invalidates dependents that read the specific changed property

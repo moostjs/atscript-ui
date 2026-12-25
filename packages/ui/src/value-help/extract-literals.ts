@@ -8,6 +8,8 @@ import { UI_LITERAL_LABEL } from "../shared/annotation-keys";
 import { getUiTexts, type UiT } from "../i18n/ui-texts";
 import { userText, type UserTextT } from "../i18n/model-texts";
 import { AS_UI_MESSAGES } from "../messages";
+import { toMainUnit } from "../form/amount";
+import { amountInfo, minorAmountOf } from "../form/measurement";
 
 /**
  * One literal of a union: `key` / `label` are the string forms the UI keys
@@ -57,6 +59,11 @@ export function extractLiteralOptions(
         : undefined;
   const result = items && collectLiterals(items, new Set(), t);
   if (!result || result.length === 0) return undefined;
+  // Amounts in the smallest unit (`500 | 1000` cents) are chosen in the main one.
+  const digits = amountInfo(minorAmountOf(prop) ?? (outer && minorAmountOf(outer))).minorDigits;
+  if (digits !== undefined) {
+    for (const option of result) option.label = toMainUnit(option.value, digits) ?? option.label;
+  }
   // `@ui.literalLabel`: a label per literal, raw text otherwise.
   // `mergeStrategy: "append"` lists the referenced type's labels first, then the prop's own,
   // so the later entry of a Map wins: for the same literal the prop's label overrides the type's.

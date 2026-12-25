@@ -267,6 +267,23 @@ export { soleValueMember } from "./form/db-column";
 export { isExactNumberText } from "./shared/exact-number";
 export type { Measurement, MeasurementInfo } from "./form/measurement";
 
+// ── Amounts stored in the smallest unit (`@db.amount.minor`) ─
+export { amountErrors, toMainUnit, toSmallestUnit } from "./form/amount";
+export type { TErrorsOf } from "./form/amount";
+// Internal: shared with `@atscript/ui-table` and `@atscript/ui-core`.
+export {
+  amountError,
+  amountErrorIn,
+  amountPath,
+  fieldAmount,
+  isTypedAmount,
+  storedWhole,
+  typedAmount,
+  visitRefAmounts,
+  withDigits,
+} from "./form/amount";
+export type { RefAmount } from "./form/amount";
+
 // ── Decimal formatting + parsing (framework-agnostic) ───────
 // Shared by `@atscript/vue-table` cells and `@atscript/vue-form` composables;
 // the storage value path is string-only so DB-precision decimals don't bounce
@@ -318,8 +335,9 @@ export {
   isNumericText,
   optionValue,
 } from "./table/value-kind";
-// Orders two `decimal` / `long` values exactly.
-export { compareExact } from "@atscript/db/meta";
+// Orders two `decimal` / `long` values exactly; the digits of a currency by ISO 4217, the same
+// in every browser.
+export { compareExact, currencyDigits } from "@atscript/db/meta";
 
 // ── Value-help (unified options resolution) ─────────────────
 export {

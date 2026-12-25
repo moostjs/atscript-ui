@@ -66,6 +66,10 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_FORM_SWITCH: "Switch",
   UI_FORM_SWITCH_TYPE: "Switch type — current: {type}",
   UI_FORM_DECIMALS_OF: "decimals of {field}",
+  // An amount in cents, whose digits are those of its currency (`@db.amount.minor.ref`)
+  UI_FORM_CHOOSE_CURRENCY: "Choose a currency first",
+  UI_FORM_UNKNOWN_CURRENCY: "The currency {currency} is not known here",
+  UI_FORM_AMOUNT_TOO_LARGE: "This amount is too large",
   UI_FORM_HIDDEN_PLACEHOLDER: "(hidden — enter a value to replace)",
   // Union variants without a `@meta.label`, by type
   UI_FORM_TYPE_OBJECT: "Object",
@@ -159,6 +163,8 @@ export const AS_UI_MESSAGES = Object.freeze({
   UI_FILTER_HIDE_FILTERS: "Hide filters",
   UI_FILTER_CUSTOM: "Custom filter",
   UI_FILTER_REMOVE_CUSTOM: "Remove custom filter",
+  // An amount in cents, whose digits are those of the currency of each row
+  UI_FILTER_ONE_CURRENCY: "Filter by one currency first",
   // Condition names
   UI_FILTER_COND_EQ: "equals",
   UI_FILTER_COND_NE: "not equals",

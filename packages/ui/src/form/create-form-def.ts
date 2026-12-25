@@ -6,7 +6,7 @@ import type {
   TAtscriptTypeObject,
 } from "@atscript/typescript/utils";
 import { flattenAnnotatedType } from "@atscript/typescript/utils";
-import { writableViewReadOnlyFields } from "@atscript/db/meta";
+import { amountOf, writableViewReadOnlyFields } from "@atscript/db/meta";
 import { isNavRelation } from "@atscript/db/validator";
 import type {
   FormArrayFieldDef,
@@ -17,7 +17,7 @@ import type {
   FormUnionFieldDef,
   FormUnionVariant,
 } from "./types";
-import { isArrayField } from "./types";
+import { childFields, isArrayField, isUnionField } from "./types";
 import { declaredFieldType, getFieldMeta, hasComputedAnnotations } from "../shared/field-resolver";
 import {
   DB_COLUMN_DERIVED,
@@ -47,6 +47,8 @@ import { scalarFieldType } from "./field-type";
 import { isDbDefaulted, soleValueMember, unwritable } from "./db-column";
 import { AS_UI_MESSAGES, type AsUiMessageCode } from "../messages";
 import { isServedType } from "../i18n/model-texts";
+import { isNumberValue } from "../shared/exact-number";
+import { minorAmountOf } from "./measurement";
 
 /** Options for {@link createFormDef}. */
 export interface CreateFormDefOptions {
@@ -546,12 +548,14 @@ function buildFieldDef(
     const isTags = customType === "tags" || (customType === "multiselect" && !hasOptions);
     const isMultiselect = customType === "multiselect" || hasOptions;
     const item = arrayType.of.type;
+    // A tag is the stored value as it is: amounts in the smallest unit get their inputs.
+    const tagsType = minorAmountOf(prop) ? undefined : "tags";
     return {
       ...base,
       type: "array",
-      customType: isTags ? "tags" : isMultiselect ? "multiselect" : customType,
+      customType: isTags ? tagsType : isMultiselect ? "multiselect" : customType,
       itemType: arrayType.of,
-      itemField: labelledBy(createFieldDef("", arrayType.of, inner), prop),
+      itemField: amountsOf(labelledBy(createFieldDef("", arrayType.of, inner), prop), prop),
       uniqueItems: prop.metadata.has(EXPECT_ARRAY_UNIQUE_ITEMS),
       numericItems: item.kind === "" && item.designType === "number",
     } as FormArrayFieldDef;
@@ -732,6 +736,26 @@ function labelledBy(field: FormFieldDef, outer: TAtscriptAnnotatedType): FormFie
   return field;
 }
 
+/**
+ * `field`, inside `outer` (an array's items, a union's variants), takes the amounts `outer`
+ * declares with its `@db.amount.minor`: `fees: number.int[]`, `total: long | null`.
+ */
+function amountsOf(field: FormFieldDef, outer: TAtscriptAnnotatedType): FormFieldDef {
+  if (!amountOf(outer.metadata)?.minor) return field;
+  // The fields of a recursive type are a circle; one that is being built has no `prop` yet.
+  const seen = new Set([field]);
+  for (const at of seen) {
+    if (!at.prop || amountOf(at.prop.metadata)) continue;
+    if (isArrayField(at) || isUnionField(at)) {
+      for (const child of childFields(at)) if (child.path === "") seen.add(child);
+    } else if (isNumberValue(at.prop)) {
+      at.amountFrom = outer;
+      if (!at.valueHelpInfo && declaredFieldType(at.prop) === undefined) at.type = "decimal";
+    }
+  }
+  return field;
+}
+
 function createUnionVariants(typeDef: TAtscriptAnnotatedType, write: TWrite): FormUnionVariant[] {
   const complex = typeDef.type as TAtscriptTypeComplex;
   const items = complex.items ?? [typeDef];
@@ -739,7 +763,7 @@ function createUnionVariants(typeDef: TAtscriptAnnotatedType, write: TWrite): Fo
 
   for (const item of items) {
     const v = createVariant(item, write);
-    if (v.itemField) labelledBy(v.itemField, typeDef);
+    if (v.itemField) amountsOf(labelledBy(v.itemField, typeDef), typeDef);
     // The union's own constraints apply to its branches, as the validator applies them: an
     // `@expect.array.uniqueItems` nullable array (`T[] | null`) refuses a duplicate too.
     if (

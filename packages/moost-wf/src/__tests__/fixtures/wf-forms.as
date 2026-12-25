@@ -218,3 +218,16 @@ export interface DraftForm {
     @wf.action.withData 'saveDraft'
     save: ui.action
 }
+
+// Amounts stored in the smallest unit of their currency.
+export interface AmountForm {
+    currency: string
+
+    @expect.min 100
+    @db.amount.minor.ref 'currency'
+    total: number.int
+
+    @expect.max 100, 'At most one euro'
+    @db.amount.minor 'EUR'
+    fee?: number.int
+}

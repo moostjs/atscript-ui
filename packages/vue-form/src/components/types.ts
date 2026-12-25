@@ -38,7 +38,12 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   onBlur: () => void;
   /** Validation error message for this field, if any. */
   error?: string;
-  /** Reactive model wrapping the field value. Bind with `v-model="model.value"`. */
+  /**
+   * Reactive model wrapping the field value. Bind with `v-model="model.value"`.
+   *
+   * An amount stored in the smallest unit (`@db.amount.minor`) is here text in the main one,
+   * `"19.99"` for a stored `1999`; what you write is stored as `1999` again.
+   */
   model: { value: V };
   /** Phantom field display value from `@meta.default` / `@ui.form.fn.value` (paragraphs, actions). `undefined` for data fields. */
   value?: unknown;
@@ -171,7 +176,9 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
    * Resolved currency code (post-sibling resolution).
    *
    * Resolution chain at AsField: `@db.amount.currency 'EUR'` literal →
-   * `@db.amount.currency.ref 'fieldName'` sibling-field read → `undefined`.
+   * `@db.amount.currency.ref 'fieldName'` sibling-field read → `undefined`. The same with
+   * `@db.amount.minor` and `@db.amount.minor.ref`, where a currency whose digits are not known
+   * is `undefined` too.
    * Useful for tooltips/titles (e.g. hovering an AsDecimal shell shows
    * "USD"). Note: when `prefix` is also resolved from currency, the
    * `currencyCode` here is the symbolic identifier; `prefix` carries
@@ -221,7 +228,7 @@ export interface TAsComponentProps<V = unknown> extends TAsBaseComponentProps {
   scale?: number;
   /**
    * Whether AsField found at least one adornment-driving annotation on
-   * this field (`@db.amount.currency*`, `@db.unit*`, `@ui.form.prefix*`,
+   * this field (`@db.amount.*`, `@db.unit*`, `@ui.form.prefix*`,
    * `@ui.form.suffix*`). Used by AsNumber / AsDecimal to keep the
    * merged-chrome shell visible even when a sibling-ref source is
    * currently empty — without this flag, the shell would flicker as

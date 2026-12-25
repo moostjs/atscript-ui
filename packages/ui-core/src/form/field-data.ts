@@ -1,8 +1,12 @@
 import {
+  amountPath,
+  fieldAmount,
   getByPath,
   joinPath,
   parentPrefix,
+  resolveMeasurement,
   setByPath,
+  toMainUnit,
   valueLabelOf,
   type FormFieldDef,
   type TFormEntryOptions,
@@ -63,11 +67,13 @@ export interface UseAsDataReturn {
  * {@link UseAsDataReturn.displayText} over `formState`: the field's
  * `@ui.valueLabel` sibling is read through `read` (a data path below where the
  * field's def is rendered) — the one sibling read of a position's data
- * ({@link createFieldData}), a field and the form's own texts.
+ * ({@link createFieldData}), a field and the form's own texts. `keyText`: how an amount
+ * is written, for a field that knows it.
  */
 export function fieldDisplayText(
   formState: TFormState,
   read: (path: string) => unknown,
+  keyText: typeof amountText = amountText,
 ): UseAsDataReturn["displayText"] {
   return (field, value, options) => {
     const label = valueLabelOf(field.prop);
@@ -75,8 +81,24 @@ export function fieldDisplayText(
       text: read(parentPrefix(field.path) + label.field),
       arrangement: label.arrangement,
     };
-    return formState.displayText(field, value, { options, siblingText });
+    return formState.displayText(field, value, {
+      options,
+      siblingText,
+      keyText: keyText(field, value, read),
+    });
   };
+}
+
+/** An amount stored in the smallest unit in the main one, as the inputs show it: `19.99`. */
+function amountText(
+  field: Pick<FormFieldDef, "path" | "prop" | "amountFrom">,
+  value: unknown,
+  read: (path: string) => unknown,
+): string | undefined {
+  const amount = fieldAmount(field);
+  if (!amount.minor) return undefined;
+  const { minorDigits } = resolveMeasurement(amount, amountPath(field, field.path), read);
+  return minorDigits === undefined ? undefined : toMainUnit(value, minorDigits);
 }
 
 const EMPTY_DATA = computed<unknown>(() => undefined);

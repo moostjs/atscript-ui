@@ -1,4 +1,5 @@
 import type { ClientLike, FilterExpr, PageResult } from "@atscript/db-client";
+import { toMainUnit, toSmallestUnit } from "../form/amount";
 import { getByPath } from "../form/path-utils";
 import { clientStore, type ClientStore } from "./client-store";
 import { mergeFilters } from "../shared/merge-filters";
@@ -142,10 +143,12 @@ const PAGE1_TTL_MS = 30_000;
  */
 export function createDistinctPager(
   column: Pick<ColumnDef, "distinct" | "sortable" | "valueKind"> &
-    Partial<Pick<ColumnDef, "nullable" | "filterOps">>,
+    Partial<Pick<ColumnDef, "nullable" | "filterOps" | "minor" | "minorDigits">>,
   opts: DistinctPagerOptions = {},
 ): DistinctPager {
   const { url, field } = column.distinct!;
+  // An amount stored in the smallest unit is searched for and shown in the main one.
+  const digits = column.minor ? column.minorDigits : undefined;
   const paged = column.sortable;
   // Only where the server filters the column by emptiness: a refused `$exists` would decline the picker.
   const nullable = column.nullable && (column.filterOps?.includes("$exists") ?? true);
@@ -156,7 +159,8 @@ export function createDistinctPager(
   >();
 
   return async (searchTerm, page, size) => {
-    const text = searchTerm.trim();
+    const typed = searchTerm.trim();
+    const text = typed && digits !== undefined ? toSmallestUnit(typed, digits) : typed;
     const skip = paged ? (page - 1) * size : 0;
     const scope = opts.scope?.();
     const client = getMetaEntry(url, opts.clientFactory, { texts: opts.texts }).client;
@@ -172,7 +176,7 @@ export function createDistinctPager(
       });
 
     let result: DistinctValues;
-    if (!paged && page > 1) {
+    if (text === undefined || (!paged && page > 1)) {
       result = { items: [], hasMore: false };
     } else if (text || page > 1) {
       result = await load();
@@ -194,7 +198,10 @@ export function createDistinctPager(
     const hasMore = paged && result.hasMore;
     const count = skip + result.items.length + (hasMore ? 1 : 0);
     return {
-      data: result.items.map((v) => ({ __value: v, __label: String(v) })),
+      data: result.items.map((v) => ({
+        __value: v,
+        __label: (digits === undefined ? undefined : toMainUnit(v, digits)) ?? String(v),
+      })),
       count,
       page,
       itemsPerPage: size,

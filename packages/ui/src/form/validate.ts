@@ -29,6 +29,7 @@ import {
 } from "../shared/annotation-keys";
 import { isForeignKey, isValueHelpPicker } from "../value-help/extract-ref";
 import { isSkippedNavField } from "./skipped-nav";
+import { amountErrorIn } from "./amount";
 import { validatorErrorsToMap } from "./error-utils";
 import { isServerComputed, resolveOriginalProp } from "./create-form-def";
 import { emptiedValue, takesEmpty, type TOptionalMode } from "./optional-mode";
@@ -49,6 +50,11 @@ export interface TFormValidatorCallOptions {
    * (`/meta` `$i18n`). The active UI texts when omitted.
    */
   t?: UiT;
+  /**
+   * The language the numbers in the message of an amount in the smallest unit
+   * (`@db.amount.minor`) are written in. The runtime's when omitted.
+   */
+  locale?: string;
 }
 
 /** A form validator, see {@link getFormValidator}. */
@@ -341,7 +347,10 @@ export function getFormValidator(def: FormDef, opts?: Partial<TValidatorOptions>
 
     const t = callOpts.t ?? getUiTexts().t;
     return validatorErrorsToMap(
-      validator.errors.map((e) => ({ path: e.path, message: messageIn(e, t, served) })),
+      validator.errors.map((e) => ({
+        path: e.path,
+        message: messageIn(amountErrorIn(e, def.type, callOpts.data, callOpts.locale), t, served),
+      })),
     );
   };
   return Object.assign(validate, {
@@ -373,6 +382,13 @@ export interface TFieldValidatorOptions {
    * passes, as the form validator lets it.
    */
   kept?: boolean;
+  /**
+   * Says an error of the field's own value (`value`) in other words before it is translated:
+   * those of an amount in the smallest unit, in the main one.
+   *
+   * @internal Shared with `@atscript/ui-core`.
+   */
+  reword?: (error: TError, value: unknown) => TError;
 }
 
 /**
@@ -460,12 +476,14 @@ export function createFieldValidator(
     if (cached.validate(judged, true, externalCtx)) return true;
     const t = externalCtx?.t ?? opts?.t ?? getUiTexts().t;
     const served = opts?.served?.();
+    const say = (e: TError) =>
+      messageIn(e.path === "" && opts?.reword ? opts.reword(e, judged) : e, t, served);
     if (opts?.rootOnly) {
       const rootError = cached.errors?.find((e) => e.path === "");
-      return rootError ? messageIn(rootError, t, served) : true;
+      return rootError ? say(rootError) : true;
     }
     const error = cached.errors?.[0];
-    return (error && messageIn(error, t, served)) || t("UI_INVALID_VALUE");
+    return (error && say(error)) || t("UI_INVALID_VALUE");
   };
 }
 

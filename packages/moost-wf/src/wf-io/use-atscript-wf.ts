@@ -5,7 +5,7 @@ import type {
   TError,
 } from "@atscript/typescript/utils";
 import { localizeErrors, normalizeForType } from "@atscript/typescript/utils";
-import { FORM_ERROR_KEY, validatorErrorsToMap } from "@atscript/ui";
+import { amountErrorIn, FORM_ERROR_KEY, validatorErrorsToMap } from "@atscript/ui";
 import { useWfState } from "@moostjs/event-wf";
 import { StepRetriableError } from "@wooksjs/event-wf";
 import { declaresAction, extractPassContext, getFormActions } from "./context";
@@ -107,12 +107,14 @@ export function useAtscriptWf<T extends TAtscriptTypeDef>(
       if (isValidatorError(err)) {
         // Localized by code (params filled) before the map is built: the
         // same error map as the client-side validator (root error → `__form`).
+        // The numbers of an amount in the smallest unit are the ones the form shows.
         const translation = currentTranslation();
+        const said = err.errors.map((error) =>
+          amountErrorIn(error, type, normalized, translation?.locale ?? "en"),
+        );
         const errors = translation
-          ? localizeErrors(err.errors, (id, params, error) =>
-              translation.t(id, params, error.message),
-            )
-          : err.errors;
+          ? localizeErrors(said, (id, params, error) => translation.t(id, params, error.message))
+          : said;
         throw inputRequired(type, opts, validatorErrorsToMap(errors));
       }
       throw err;
