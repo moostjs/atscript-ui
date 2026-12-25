@@ -1,4 +1,4 @@
-import presetIcons from "@unocss/preset-icons";
+import { presetIcons } from "@unocss/preset-icons";
 import type { Preset } from "unocss";
 import { presetVunor, vunorShortcuts } from "vunor/theme";
 import { createAsExtractor } from "./extractor";
