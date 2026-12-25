@@ -1,18 +1,12 @@
----
-outline: deep
----
+# Workflows Quick Start
 
-# Hello World
+You build a checkout with two steps: the server asks for an address, then places the order. It takes about ten
+minutes.
 
-A two-step workflow end-to-end: the server asks for a name, then
-returns a greeting. Demonstrates the full round-trip without any of
-the production-flow noise (auth, DB, MFA).
+You need an app with Vite in which a form works. The [Quick Start](/guide/quick-start) gets you there. The server
+runs inside the dev server of that app, so there is one command and one port.
 
-## Install
-
-You need an app with Vite in which a form works already: the
-[Quick Start](/guide/quick-start) gets you there. The server runs inside its dev
-server, so there is one command to start and one port.
+## 1. Install
 
 ::: vue
 
@@ -32,36 +26,33 @@ pnpm add -D @moostjs/vite
 
 :::
 
-The `.as` compiler gets one more plugin, for the annotations of workflows
-(`@wf.*`):
+The compiler gets the plugins for `@wf.*` and for the functions in later examples (`@ui.form.fn.*`):
 
 ```js
 // atscript.config.js
 import dbPlugin from "@atscript/db/plugin";
 import wfPlugin from "@atscript/moost-wf/plugin";
 import ts from "@atscript/typescript";
-import uiPlugin from "@atscript/ui/plugin";
 import uiFnsPlugin from "@atscript/ui-fns/plugin";
+import uiPlugin from "@atscript/ui/plugin";
 
 export default {
   plugins: [ts(), dbPlugin(), uiPlugin(), uiFnsPlugin(), wfPlugin()],
 };
 ```
 
-`moostVite` runs the server in the dev server. What goes to `/wf` is for it, the
-rest is your app. Add it to the plugins you have:
+Add the server to the plugins in `vite.config.ts`. It answers everything below `/api`:
 
 ```ts fragment
-// vite.config.ts
 import { moostVite } from "@moostjs/vite";
 
 plugins: [
   // …
-  moostVite({ entry: "/src/server/main.ts", middleware: true, prefix: "/wf" }),
+  moostVite({ entry: "/src/server/main.ts", middleware: true, prefix: "/api" }),
 ];
 ```
 
-The server uses decorators, so the `tsconfig` that covers `src` turns them on:
+The server uses decorators. Turn them on in the `tsconfig` that covers `src`:
 
 ```json
 {
@@ -72,136 +63,127 @@ The server uses decorators, so the `tsconfig` that covers `src` turns them on:
 }
 ```
 
-## 1. Define the form types
+## 2. The form
 
-`src/hello.as` — shared between server and client; the
-server validates the input with it, the client renders it.
+The page shows it, and the server checks the answer with the same type:
 
 ```atscript
-@meta.label 'Hello'
-@ui.form.submit.text 'Say hi'
-export interface HelloForm {
-    @meta.label 'Your name'
-    @ui.form.placeholder 'World'
-    @meta.required 'Name is required'
-    @expect.minLength 1, 'At least 1 character'
-    name: string
+// src/orders/checkout.as
+@meta.label 'Where should it go?'
+@ui.form.submit.text 'Order'
+export interface AddressForm {
+    @meta.label 'Street'
+    @meta.required 'Enter the street'
+    street: string
+
+    @meta.label 'City'
+    @meta.required 'Enter the city'
+    city: string
+
+    @meta.label 'Zip code'
+    @expect.pattern '^[0-9]{5}$', '', 'Enter 5 digits'
+    zip: string
 }
 ```
 
-That is the entire schema. The submit button label, the field label,
-the placeholder, the required rule, the min-length validation — all
-declared once, lifted out by the build, consumed by both ends.
-
-## 2. Server: the workflow
-
-`src/server/hello.workflow.ts`:
+## 3. The workflow
 
 ```ts
-import { Controller } from "moost";
-import { Workflow, Step, WorkflowSchema, WorkflowParam } from "@moostjs/event-wf";
+// src/server/checkout.workflow.ts
 import { finishWf, WfInput } from "@atscript/moost-wf";
-import { HelloForm } from "../hello.as";
+import { Step, Workflow, WorkflowParam, WorkflowSchema } from "@moostjs/event-wf";
+import { Controller } from "moost";
+import { AddressForm } from "../orders/checkout.as";
 
-interface HelloCtx {
-  name?: string;
+interface CheckoutContext {
+  address?: AddressForm;
 }
 
-@Controller()
-export class HelloWorkflow {
-  @Workflow("hello")
-  @WorkflowSchema<HelloCtx>([{ id: "ask-name" }, { id: "greet" }])
-  flow() {}
+@Controller("orders")
+export class CheckoutWorkflow {
+  @Workflow("checkout")
+  @WorkflowSchema<CheckoutContext>(["address", "place"])
+  checkout() {}
 
-  @Step("ask-name")
-  ask(@WfInput() input: HelloForm, @WorkflowParam("context") ctx: HelloCtx) {
-    ctx.name = input.name;
+  @Step("address")
+  address(@WfInput() input: AddressForm, @WorkflowParam("context") ctx: CheckoutContext) {
+    ctx.address = input;
   }
 
-  @Step("greet")
-  greet(@WorkflowParam("context") ctx: HelloCtx) {
-    finishWf({ data: { message: `Hello, ${ctx.name}!` } });
+  @Step("place")
+  place(@WorkflowParam("context") ctx: CheckoutContext) {
+    finishWf({
+      message: { level: "success", text: `Thank you! It is on its way to ${ctx.address!.city}.` },
+    });
   }
 }
 ```
 
-`@WfInput()` asks for the form of its parameter's type. Without an input, or with
-one that is not valid, the workflow pauses there and the client gets the form; the
-body of the step runs with valid input only. The other ways to receive input are in
-[Form Input & Validation](/workflows/form-input).
+`@WfInput()` asks for the form of its type. The body of `address` runs only when a valid answer is there. What the
+next steps need goes into the context.
 
-### Mount the workflow on a Moost app
-
-`src/server/main.ts`:
+## 4. The endpoint
 
 ```ts
-import { Controller, Moost } from "moost";
-import { MoostHttp, Post } from "@moostjs/event-http";
-import { MoostWf, EncapsulatedStateStrategy } from "@moostjs/event-wf";
+// src/server/wf.controller.ts
 import { createAsHttpOutlet, handleAsOutletRequest } from "@atscript/moost-wf";
-import { HelloWorkflow } from "./hello.workflow";
+import { Post } from "@moostjs/event-http";
+import { HandleStateStrategy, MoostWf, WfStateStoreMemory } from "@moostjs/event-wf";
+import { Controller } from "moost";
 
-@Controller()
-class WfController {
-  constructor(private readonly wf: MoostWf) {}
+const wfState = new HandleStateStrategy({
+  store: new WfStateStoreMemory(), // for development: lost when the server restarts
+  defaultTtl: 60 * 60_000, // a run waits for an hour
+});
+
+@Controller("api")
+export class WfController {
+  constructor(private wf: MoostWf) {}
 
   @Post("wf")
   handle() {
     return handleAsOutletRequest(
-      {
-        allow: ["hello"],
-        state: new EncapsulatedStateStrategy({
-          secret: Buffer.from(process.env.WF_SECRET!, "hex"),
-        }),
-        outlets: [createAsHttpOutlet()],
-        token: { read: ["body"], write: "body", name: "wfs" },
-      },
+      { allow: ["orders/checkout"], state: wfState, outlets: [createAsHttpOutlet()] },
       this.wf,
     );
   }
 }
+```
+
+```ts
+// src/server/main.ts
+import { MoostHttp } from "@moostjs/event-http";
+import { MoostWf } from "@moostjs/event-wf";
+import { Moost } from "moost";
+import { CheckoutWorkflow } from "./checkout.workflow";
+import { WfController } from "./wf.controller";
 
 const app = new Moost();
 void app.adapter(new MoostHttp()).listen(3000);
 app.adapter(new MoostWf());
-app.registerControllers(WfController, HelloWorkflow);
-void app.init();
+app.registerControllers(WfController, CheckoutWorkflow);
+await app.init();
 ```
 
-The HTTP controller forwards every `POST /wf` to the workflow engine
-via `handleAsOutletRequest` — a thin wrapper around
-`handleWfOutletRequest` that supplies the `finished: true` marker
-`<AsWfForm>` reads, so step handlers can return plain domain data via
-`finishWf({ data })`. The wrapper reads the body, routes to start vs
-resume, runs the matched step, and serializes the outlet response. We use
-`EncapsulatedStateStrategy` here: the state token
-is an encrypted, self-contained blob; no DB needed. See
-[State Persistence](/workflows/state-persistence) for the durable
-option.
+Do you have a server already, with `globalPrefix: "api"`? Then write `@Controller()` in place of
+`@Controller("api")`, and the name of the workflow is
+[`api/orders/checkout`](/workflows/server-authoring#the-name-of-a-workflow).
 
-## 3. Client: mount the form
+## 5. The page
 
 ::: vue
 
-`src/hello-view.vue`, rendered anywhere in your app:
-
 ```vue
+<!-- src/pages/checkout.vue -->
 <script setup lang="ts">
-import { ref } from "vue";
-import { AsWfForm, type WfFinished } from "@atscript/vue-wf";
+import { AsWfForm } from "@atscript/vue-wf";
 import { createDefaultTypes } from "@atscript/vue-form";
 
 const types = createDefaultTypes();
-const greeting = ref<string | null>(null);
-
-function onFinished(response: unknown) {
-  greeting.value = (response as WfFinished<{ message: string }>).data!.message;
-}
 </script>
 
 <template>
-  <div v-if="greeting">{{ greeting }}</div>
-  <AsWfForm v-else path="/wf" name="hello" :types="types" @finished="onFinished" />
+  <AsWfForm path="/api/wf" name="orders/checkout" :types="types" />
 </template>
 ```
 
@@ -209,92 +191,37 @@ function onFinished(response: unknown) {
 
 ::: react
 
-`src/hello.tsx`, rendered anywhere in your app:
-
 ```tsx
-import { AsWfForm, type WfFinished } from "@atscript/react-wf";
+// src/pages/checkout.tsx
+import { AsWfForm } from "@atscript/react-wf";
 import { createDefaultTypes } from "@atscript/react-form";
-import { useState } from "react";
 
 const types = createDefaultTypes();
 
-export function Hello() {
-  const [greeting, setGreeting] = useState<string>();
-  if (greeting) return <p>{greeting}</p>;
-  return (
-    <AsWfForm
-      path="/wf"
-      name="hello"
-      types={types}
-      onFinished={(response) =>
-        setGreeting((response as WfFinished<{ message: string }>).data!.message)
-      }
-    />
-  );
+export function Checkout() {
+  return <AsWfForm path="/api/wf" name="orders/checkout" types={types} />;
 }
 ```
 
 :::
 
-The server needs a key of 32 bytes for the state token. Start both, and open the
-page:
+Render it in your app, start `npx vite` and open the page. A zip code of four digits is refused, by the page at
+once and by the server for a client that skips the page. A valid address ends with the message.
 
-```bash
-WF_SECRET=$(openssl rand -hex 32) npx vite
+## What goes over the wire
+
+```
+POST /api/wf   {"wfid":"orders/checkout"}
+201  {"inputRequired":{"payload":{…the form…},"transport":"http","context":{}},"wfs":"default.4f1c…"}
+
+POST /api/wf   {"wfs":"default.4f1c…","input":{"formData":{"street":"1 Main St","city":"Berlin","zip":"10115"}}}
+201  {"finished":true,"message":{"level":"success","text":"Thank you! It is on its way to Berlin."}}
 ```
 
-`<AsWfForm>` posts `{ wfid: "hello" }` when it appears, the server
-answers with `HelloForm`, the client renders it, the user submits,
-the server answers `{ finished: true, data }`, and the page gets that answer.
+`wfs` is the token of the waiting run. After the end it is worth nothing: the same request again answers `410`.
 
-## The round-trip, traced
+## Next
 
-The wire conversation, abbreviated:
-
-```http
-POST /wf
-{ "wfid": "hello" }
-```
-
-→
-
-```json
-{
-  "inputRequired": {
-    "payload": { "$v": 2, "id": "HelloForm", "type": "…the serialized HelloForm…" },
-    "transport": "http",
-    "context": {}
-  },
-  "wfs": "<state-token>"
-}
-```
-
-Client deserializes `payload` back into a runtime atscript type,
-builds a `FormDef`, renders the form. User types `World`, submits:
-
-```http
-POST /wf
-{ "wfs": "<state-token>", "input": { "formData": { "name": "World" } } }
-```
-
-→
-
-```json
-{
-  "finished": true,
-  "data": { "message": "Hello, World!" }
-}
-```
-
-The state token (`wfs`) is the entire workflow state in encrypted
-form. Lose it and the flow is gone — but with `EncapsulatedStateStrategy`
-there is no server-side row to clean up either.
-
-## Next steps
-
-- [Server-Side Authoring](/workflows/server-authoring) — the full
-  decorator stack, branching, error returns.
-- [Form Input & Validation](/workflows/form-input) — errors that re-render
-  the same form.
-- [Client: AsWfForm](/workflows/client) — its options, screens of
-  your own, a shell of your own.
+- [Write the Workflow](/workflows/server-authoring): branches, an early end, the options of the endpoint.
+- [Form Input & Errors](/workflows/form-input): refuse an answer that the type cannot judge.
+- [Choose Where the State Lives](/workflows/state-persistence): before you go live.

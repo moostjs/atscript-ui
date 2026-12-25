@@ -1,338 +1,157 @@
----
-outline: deep
----
+# Pass Context to the Form
 
-# Context Passing
+The context of a run stays on the server. A form names the keys it needs, and only these go to the page. There they
+fill titles, texts and fields.
 
-Every workflow has a **context** — a typed, mutable object that
-persists across steps. Steps mutate it; conditions read it; the
-state strategy serializes it between rounds. This page covers how it
-works and — importantly — how to expose select keys to the _client
-form_ without leaking the rest.
-
-## The context object
-
-Declared by the generic on `@WorkflowSchema<Ctx>`:
-
-```ts
-interface LoginCtx {
-  userId?: number;
-  username?: string;
-  email?: string;
-  roleId?: number;
-  roleName?: SessionPayload["roleName"];
-  mfaEnabled?: boolean;
-  otpCode?: string;
-}
-
-@Workflow("auth/login")
-@WorkflowSchema<LoginCtx>([
-  { id: "login-credentials" },
-  { id: "login-verify-otp", condition: (ctx) => !!ctx.mfaEnabled },
-  { id: "login-issue-session" },
-])
-flow() {}
-```
-
-Inject it with `@WorkflowParam("context")`:
-
-```ts
-import { randomInt } from "node:crypto";
-
-@Step("login-credentials")
-async enterCredentials(
-  @WfInput() input: LoginForm,
-  @WorkflowParam("context") ctx: LoginCtx,
-) {
-  const user = await usersTable.findOne({ filter: { username: input.username } });
-  // Mutations persist into the next step
-  ctx.userId = user!.id;
-  ctx.email = user!.email;
-  ctx.mfaEnabled = !!user!.mfaEnabled;
-  if (ctx.mfaEnabled) {
-    ctx.otpCode = String(randomInt(100000, 1000000));
-    await sendOtpEmail(ctx.email, ctx.otpCode);
-  }
-  return;
-}
-```
-
-Mutations are persisted by the state strategy between steps. With
-`EncapsulatedStateStrategy` the whole context is encrypted into the
-token; with `HandleStateStrategy` (`AsWfStore`) it lives in the
-`state` JSON column.
-
-**Keep it serializable.** No class instances, functions, blobs.
-Primitives, arrays, plain objects only.
-
-## Exposing context to the client form
-
-By default the client form sees **nothing** about the context. If
-your `@ui.form.fn.title` wants to read `ctx.email`, or your action
-button label wants `ctx.username`, you have to opt those keys in.
-
-### `@wf.context.pass 'key'`
-
-Decorate the **form type** (not the field) with one or more
-`@wf.context.pass` annotations:
+## Let a key through
 
 ```atscript
-@wf.context.pass 'email'
-@meta.label 'Verify Identity'
-@ui.form.submit.text 'Verify Code'
-@ui.form.fn.title '(data, ctx) => `Enter the code sent to ${ctx.email || "your email"}`'
-export interface MfaPincodeForm {
-    @meta.label 'Verification Code'
-    @ui.form.placeholder '000000'
-    @ui.form.autocomplete 'one-time-code'
-    @meta.required 'Code is required'
-    @expect.minLength 6, '6 digits expected'
-    @expect.maxLength 6, '6 digits expected'
-    code: string
+@wf.context.pass 'total'
+@ui.form.fn.title '(data, ctx) => `How do you want to pay € ${ctx.total}?`'
+@ui.form.submit.text 'Continue'
+export interface PaymentForm {
+    @meta.label 'Pay by'
+    method: 'card' | 'invoice'
 }
 ```
 
-The list works as a whitelist:
+- `@wf.context.pass` stands above the **form**, once for each key.
+- A key that is not named is never sent, not even in an error.
+- A key goes out as a whole: `@wf.context.pass 'address'` sends every field of the address. Put a secret next to it into
+  a key of its own.
 
-- Multiple `@wf.context.pass` annotations accumulate (merge strategy
-  `append`).
-- Only listed keys are extracted from the workflow context.
-- Keys present on the context but not listed are **never sent** to
-  the client.
+::: warning The page can read what you pass
+A value that goes to the form can be seen in the browser, also when the form does not show it. A code to compare, a
+password hash or the id of another user is never passed.
+:::
 
-### How it propagates
+The functions (`@ui.form.fn.*`) run in the browser. Call `installDynamicResolver()` once at the start of the app, see
+[Dynamic Fields](/forms/dynamic-fields#install-the-resolver).
 
-When a step's `@WfInput()` decorator (or a manual
-`useAtscriptWf(MfaPincodeForm).requireInput()` call) throws a
-`StepRetriableError`, the framework:
+## Use it in texts
 
-1. Calls `extractPassContext(MfaPincodeForm, ctx)` — reads
-   `wf.context.pass` annotations from the type's metadata, picks
-   only matching keys off the context object.
-2. Builds the response: `{ inputRequired: { payload, transport,
-   context: { email: ctx.email } } }`.
-3. The client form's `formContext` ends up as `{ email: "..." }`.
+Functions of the form get `(data, ctx)`: title, description, text of the submit button. Functions of a **field** get
+`(v, data, ctx)`, the value of the field first:
 
-Both `@WfInput()` and `useAtscriptWf().requireInput()` call
-`extractPassContext` under the hood, so the whitelist applies
-uniformly.
-
-If you re-pause with errors, errors merge into the context:
-
-```json
-"context": {
-  "email": "alice@example.com",
-  "errors": { "code": "Invalid code" }
+```atscript
+@wf.context.pass 'total'
+@wf.context.pass 'orderId'
+@ui.form.fn.title '(data, ctx) => `Approve order ${ctx.orderId}?`'
+@ui.form.fn.submit.text '(data, ctx) => `Approve € ${ctx.total}`'
+export interface DecideForm {
+    @ui.form.fn.label '(v, data, ctx) => `Comment for order ${ctx.orderId}`'
+    comment?: string
 }
 ```
 
-The client splits `errors` back off (they are the form's
-`errors`) and leaves the rest as `formContext`.
+::: warning The first argument of a field function
+With `'(data, ctx) => ctx.total'` on a field, `ctx` is the data of the form, and the function quietly gives nothing.
+:::
 
-## Reading context on the client
+A key can be missing, for example in a run that is a few steps younger. Write `ctx.address?.city`.
+
+## Show a value
+
+A `ui.paragraph` shows a text and is no part of the data. It does not go back to the server:
+
+```atscript
+@wf.context.pass 'address'
+@wf.context.pass 'total'
+@meta.label 'Your order'
+@ui.form.submit.text 'Place the order'
+export interface ConfirmForm {
+    @ui.form.fn.value '(v, data, ctx) => `Goes to: ${ctx.address.street}, ${ctx.address.zip} ${ctx.address.city}`'
+    goesTo: ui.paragraph
+
+    @ui.form.fn.value '(v, data, ctx) => `Total: € ${ctx.total}`'
+    total: ui.paragraph
+
+    @meta.label 'I have checked the order'
+    @meta.required 'Please check the order'
+    checked: boolean
+}
+```
+
+To show it as a QR code or with a copy button, add `@ui.form.component 'qr-code'` or `'copy'` and put a component with
+that name into `components`, for example one of the [Aooth components](/forms/aooth-components).
+
+If the value has to come back with the answer, take a normal field with `@meta.readonly` and `@ui.form.fn.value`. The
+server must not trust it: a client can change a read-only field. Use the value of the context.
+
+## Prefill an editable field from context {#prefill-an-editable-field-from-context}
+
+`@ui.form.fn.value` on a normal field gives it its first value:
+
+```atscript
+@wf.context.pass 'address'
+@meta.label 'Where should it go?'
+export interface AddressForm {
+    @meta.label 'City'
+    @meta.required 'Enter the city'
+    @ui.form.fn.value '(v, data, ctx) => ctx.address?.city'
+    city: string
+}
+```
+
+- The user can change it. The function does not run again, also when the same step comes back with an error.
+- When the function returns `undefined`, the field starts as in any new form.
+- With `@meta.readonly`, the field follows the context all the time.
+
+This is also the safe way to prefill a form from an address such as `/checkout?coupon=XMAS`. A step without a form puts
+the value into the context, and the next form shows it:
+
+```ts fragment
+@Step("load-cart")
+loadCart(
+  @WorkflowParam("context") ctx: CheckoutContext,
+  @WorkflowParam("input") input?: { formData?: { coupon?: unknown } },
+) {
+  const coupon = input?.formData?.coupon;
+  if (typeof coupon === "string") ctx.coupon = coupon.slice(0, 40);
+}
+```
+
+The page sends it as [`input`](/workflows/start-and-expire#what-start-sends). The value comes from a link that anybody
+can write, so the user sees it in a form before it has an effect.
+
+## Read it on the page
 
 ::: vue
 
-### From the `<AsWfForm>` slots
-
-The slot props expose `formContext`:
+The slots of `<AsWfForm>` around the fields get `formContext`:
 
 ```vue
-<AsWfForm path="/wf" name="auth/login" :types="types">
+<AsWfForm path="/api/wf" name="orders/checkout" :types="types">
   <template #form.header="{ formContext }">
-    <div v-if="formContext?.email">
-      We sent a code to {{ formContext.email }}.
-    </div>
+    <p v-if="formContext?.total">Total: € {{ formContext.total }}</p>
   </template>
 </AsWfForm>
 ```
 
-### From `useWfForm()`
-
-```ts
-const wf = useWfForm({ path: "/wf", name: "auth/login" });
-
-watch(wf.formContext, (ctx) => {
-  console.log("server context:", ctx); // { email: "alice@example.com" }
-});
-```
+With `useWfForm()` it is the ref `formContext`.
 
 :::
 
 ::: react
 
-### Around the step
-
-Everything `<AsWfForm>` lets you render around the fields gets `formContext`:
+The functions of `<AsWfForm>` around the fields get `formContext`:
 
 ```tsx fragment
 <AsWfForm
-  path="/wf"
-  name="auth/login"
+  path="/api/wf"
+  name="orders/checkout"
   types={types}
   renderHeader={({ formContext }) =>
-    typeof formContext?.email === "string" && <p>We sent a code to {formContext.email}.</p>
+    typeof formContext?.total === "string" && <p>Total: € {formContext.total}</p>
   }
 />
 ```
 
-### From `useWfForm()`
-
-It is `formContext` of `useWfFormState()`, and `onForm` is called with it for each new
-step:
-
-```tsx
-import { useWfForm, useWfFormState } from "@atscript/react-wf";
-
-export function useLoginFlow() {
-  const wf = useWfForm({
-    path: "/wf",
-    name: "auth/login",
-    onForm: (_def, context) => console.log("server context:", context),
-  });
-  const email = useWfFormState((state) => state.formContext.email as string | undefined, wf);
-  return { wf, email };
-}
-```
+With `useWfForm()` it is `useWfFormState((state) => state.formContext, wf)`.
 
 :::
 
-### From dynamic form annotations
+## Next
 
-The most common consumer is a `@ui.form.fn.*` expression on the form
-itself. The function receives `(data, ctx)`:
-
-```atscript
-@wf.context.pass 'email'
-@ui.form.fn.title '(data, ctx) => `Enter the code sent to ${ctx.email}`'
-export interface MfaPincodeForm { /* ... */ }
-```
-
-`data` is the current `formData.value`; `ctx` is the whitelisted
-context. The full set of dynamic field functions is documented at
-[Forms / Dynamic Fields](/forms/dynamic-fields).
-
-Use this for:
-
-- **Dynamic titles** — `"Welcome back, ${ctx.username}"`.
-- **Dynamic submit labels** — `"Pay $${ctx.total}"`.
-- **Conditional descriptions** — `"Sent to ${ctx.maskedPhone}"`.
-- **Action labels** — `"Resend to ${ctx.email}"`.
-
-## Display-only fields backed by context
-
-When a step needs to **show** something the server computed — a TOTP
-enrolment URI, a one-shot magic link, a masked phone number — without
-asking the user to edit it, combine context-pass with a phantom field
-typed as `ui.paragraph` and a `@ui.form.fn.value` resolver.
-
-```atscript
-@wf.context.pass 'totpUri'
-@wf.context.pass 'magicLink'
-@meta.label 'Activate TOTP & share invite link'
-@ui.form.submit.text 'Continue'
-export interface QrCopyDemoForm {
-    @meta.label 'Scan with your authenticator app'
-    @ui.form.fn.value '(v, data, ctx) => ctx.totpUri'
-    @ui.form.component 'qr-code'
-    totpUri: ui.paragraph
-
-    @meta.label 'Magic link'
-    @ui.form.fn.value '(v, data, ctx) => ctx.magicLink'
-    @ui.form.component 'copy'
-    magicLink: ui.paragraph
-}
-```
-
-What each piece does:
-
-- `@wf.context.pass 'totpUri' / 'magicLink'` whitelists the two keys
-  into `formContext`. Without them, `ctx.totpUri` / `ctx.magicLink`
-  would be `undefined` on the client.
-- `ui.paragraph` marks the field as **phantom**. The form treats it as
-  non-data chrome — no slot is allocated in `formData`, and the value
-  never crosses back to the server on submit.
-- `@ui.form.fn.value` resolves the displayed value from the context.
-  Combine with `@ui.form.component 'qr-code'` / `'copy'` of the
-  [Aooth components](/forms/aooth-components), which work for phantom and
-  data-bound fields.
-
-::: warning Field-level fn signature
-Field-level functions are `(v, data, ctx, entry)`. Writing
-`'(_, ctx) => ctx.totpUri'` silently routes `formData` into `ctx` and
-the real context goes unread. Only **form-level** keys
-(`@ui.form.fn.title`, `@ui.form.fn.description`,
-`@ui.form.fn.submit.text`, `@ui.form.fn.submit.disabled`) use the
-two-argument `(data, ctx)` shape. See [Dynamic Fields](/forms/dynamic-fields#scope-passed-to-every-function).
-:::
-
-When the resolved value should land in the bound data slot — because a
-downstream column, audit log, or schema expects it — use a data field
-with `@meta.readonly` + `@ui.form.fn.value` instead of a phantom one.
-The form writes the result of the function into the data. Phantom is the
-cleaner shape whenever the value is purely display.
-
-## Prefill an editable field from context
-
-A step's form starts the way a new form does, with `@ui.form.fn.value`
-evaluated against the step's context. To prefill a field the user can still change — an email the
-previous page carried, a suggested name — put `@ui.form.fn.value` on a data
-field:
-
-```atscript
-@wf.context.pass 'suggestedEmail'
-@meta.label 'Reset your password'
-export interface RecoverRequestForm {
-    @meta.label 'Email'
-    @ui.form.fn.value '(v, data, ctx) => ctx.suggestedEmail'
-    email: string
-}
-```
-
-- The result is the field's **initial value** only: the user's edits stay,
-  and the same step paused again with a server error keeps what they typed.
-- A new step's form starts again, from that step's context.
-- When the function returns `undefined`, the field starts as a new form's
-  field does (`""` for a required string).
-- To keep the field in step with the context instead, make it
-  `@meta.readonly`, as in the section above.
-
-The function needs the dynamic resolver of `@atscript/ui-fns`, like every
-`@ui.form.fn.*` key (see [Dynamic Fields](/forms/dynamic-fields)).
-
-## What stays server-side
-
-Anything **not** in `@wf.context.pass` never crosses the wire:
-
-```ts
-// Server-side context for the LoginCtx flow:
-ctx.userId = 42; // ← not in @wf.context.pass — NEVER sent
-ctx.otpCode = "123456"; // ← not in @wf.context.pass — NEVER sent
-ctx.email = "..."; // ← whitelisted — sent
-```
-
-The framework defaults to _whitelist_ not _blacklist_ for exactly
-this reason: forgetting to mark `otpCode` private would be a
-catastrophic bug; forgetting to mark `email` public is a harmless
-"the title shows 'your email'" fallback.
-
-## When context shape changes between steps
-
-A multi-step flow accumulates state — by step 3, `ctx.userId` exists;
-in step 1 it doesn't. That's fine: the form's dynamic functions
-should always be defensive about `ctx?.email`-style access.
-
-When you store a context value into a durable store **shadow column**
-(see [State Persistence](/workflows/state-persistence)) the same
-rule applies — the field is optional (`?:`) because mid-flow rows
-may not have the value yet.
-
-## Where to go next
-
-- [State Persistence](/workflows/state-persistence) — putting
-  `@wf.store.fromContext` on a row column so context values are
-  queryable from your admin UI.
-- [Forms / Dynamic Fields](/forms/dynamic-fields) — the full
-  `@ui.form.fn.*` toolbox that consumes `ctx`.
-- [Recipes](/workflows/recipes) — flows that lean on context-driven
-  dynamic UI.
+- [Dynamic Fields](/forms/dynamic-fields): everything a function can set, and what it gets.
+- [Store Runs in Your Database](/workflows/store#find-a-run): a value of the context as a column.
