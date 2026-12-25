@@ -131,17 +131,17 @@ Of the handle. After a change the table loads the rows by itself: **do not call 
 
 **Load.**
 
-| Function                                       | What it does                                                                                                                    |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `set(models)`                                  | Writes parts of the state. What you leave out stays                                                                             |
-| `getState()`                                   | The state at this moment, for an event                                                                                          |
-| `query(options?)`                              | [Loads the rows again](/tables/refresh). `{ silent: true }`: without a sign of loading, for a timer                             |
-| `queryImmediate(options?)`                     | The same, without waiting for other changes. The promise ends when the rows are there                                           |
-| `queryNext()`                                  | Loads more rows below the loaded ones                                                                                           |
-| `invalidate()`                                 | Forgets all loaded rows. An `<AsWindowTable>` then loads those in view. For an `<AsTable>` call `query()` too                   |
-| `buildQuery({ columnPaths, includeActions }?)` | The query that the table would send, without the page                                                                           |
-| `fetchPage(query, page, size)`                 | Loads a page of any query as the table does, `page` from 1, and changes nothing. Returns `{ data, count }` (type `AsRowsPage`)  |
-| `applyUrlQuery(text, { mode }?)`               | Applies the query of a link. `"merge"`, the default, adds to what is there. `"replace"` removes other filters and sorting first |
+| Function                                       | What it does                                                                                                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `set(models)`                                  | Writes parts of the state. What you leave out stays                                                                                                                             |
+| `getState()`                                   | The state at this moment, for an event                                                                                                                                          |
+| `query(options?)`                              | [Loads the rows again](/tables/refresh). `{ silent: true }`: without a sign of loading, for a timer                                                                             |
+| `queryImmediate(options?)`                     | The same, without waiting for other changes. The promise ends when the rows are there                                                                                           |
+| `queryNext()`                                  | Loads more rows below the loaded ones                                                                                                                                           |
+| `invalidate()`                                 | Forgets all loaded rows. An `<AsWindowTable>` then loads those in view. For an `<AsTable>` call `query()` too                                                                   |
+| `buildQuery({ columnPaths, includeActions }?)` | The query that the table would send, without the page                                                                                                                           |
+| `fetchPage(query, page, size)`                 | Loads a page of any query as the table does, `page` from 1, and changes nothing. Returns `{ data, count }` (type `AsRowsPage`)                                                  |
+| `applyUrlQuery(text, { mode }?)`               | Applies the query of a link. `"merge"` adds to what is there, `"replace"` removes other filters and sorting first. Without `mode` it adds, but a link with `$snapshot` replaces |
 
 **Filters and columns.**
 

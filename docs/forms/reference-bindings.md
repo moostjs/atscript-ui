@@ -133,12 +133,12 @@ The first name is the field of the form, the second the field of the picked row.
 - **Each pick overwrites** the fields, also a value that the user has typed there.
 - A filled field counts as edited: it is validated, marked as changed and saved.
 - **A read-only field is filled too.** So `@meta.readonly` is right for a price that the user may see but not change. But a client can still send another price: read it again on the server before you use it.
-- When the row does not have a field, its target keeps its value. A field that is there and empty empties the target.
+- When the row does not have a field, its target keeps its value, unless the pick before has filled it: then it is emptied. A field that is there and empty empties the target.
 - A field that is computed by the server is never filled.
 - A fill does not start the fills of another field.
 
 ::: warning When some users may not read a field
-The form asks for these fields together with the list. If the server [hides one of them](https://db.atscript.dev/http/field-access), also [take it out of `/meta`](https://db.atscript.dev/http/meta-hooks#applymetaoverlay): the form then does not ask for it, and a pick leaves its target as it is, with the value of the record that was picked before. Otherwise the server refuses the whole list to these users.
+The form asks for these fields together with the list. If the server [hides one of them](https://db.atscript.dev/http/field-access), also [take it out of `/meta`](https://db.atscript.dev/http/meta-hooks#applymetaoverlay): the form then does not ask for it, and a pick does not fill its target. The value of the record stays there, although it belongs to the reference that was picked before. Otherwise the server refuses the whole list to these users.
 
 A value that is filled into a hidden field of the form still arrives in the browser.
 :::
