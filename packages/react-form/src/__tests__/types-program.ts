@@ -16,8 +16,20 @@ export type Refused<T> = T extends unknown
     }[keyof T]
   : never;
 
+/** The parsed files: most are the same in every program, those of TypeScript and React above all. */
+const sources = new Map<string, ts.SourceFile | undefined>();
+const programs = new Map<string, ReturnType<typeof programOf>>();
+
+/** The program of files on the disk, made once for all checks. */
+function exportsOf(url: URL, more: URL[] = []) {
+  const key = [url, ...more].join(" ");
+  let made = programs.get(key);
+  if (!made) programs.set(key, (made = programOf(url, more)));
+  return made;
+}
+
 /** `text`: of a file at `url` that is not on the disk. */
-function exportsOf(url: URL, more: URL[] = [], text?: string) {
+function programOf(url: URL, more: URL[], text?: string) {
   const file = fileURLToPath(url);
   const { sys } = ts;
   const config = ts.findConfigFile(dirname(file), (path) => sys.fileExists(path))!;
@@ -27,14 +39,16 @@ function exportsOf(url: URL, more: URL[] = [], text?: string) {
     { ...sys, onUnRecoverableConfigFileDiagnostic: () => {} },
   )!;
   const host = ts.createCompilerHost(options, true);
+  const disk = { ...host };
+  host.getSourceFile = (path, ...rest) => {
+    if (text !== undefined && path === file)
+      return ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true);
+    if (!sources.has(path)) sources.set(path, disk.getSourceFile(path, ...rest));
+    return sources.get(path);
+  };
   if (text !== undefined) {
-    const disk = { ...host };
     host.fileExists = (path) => path === file || disk.fileExists(path);
     host.readFile = (path) => (path === file ? text : disk.readFile(path));
-    host.getSourceFile = (path, ...rest) =>
-      path === file
-        ? ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
-        : disk.getSourceFile(path, ...rest);
   }
   const files = [file, ...more.map((other) => fileURLToPath(other))];
   const program = ts.createProgram(files, options, host);
@@ -50,7 +64,7 @@ function exportsOf(url: URL, more: URL[] = [], text?: string) {
 
 /** What each type exported by the file at `url` is under `exactOptionalPropertyTypes`. */
 export function exactTypesOf(url: URL, text?: string): Record<string, string> {
-  const { checker, symbols } = exportsOf(url, [], text);
+  const { checker, symbols } = programOf(url, [], text);
   const flags = ts.TypeFormatFlags.InTypeAlias | ts.TypeFormatFlags.NoTruncation;
   return Object.fromEntries(
     symbols.map((type) => [
