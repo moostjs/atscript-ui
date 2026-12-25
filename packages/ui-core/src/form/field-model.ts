@@ -1,5 +1,9 @@
 import {
+  amountError,
+  amountPath,
   deepEqual,
+  fieldAmount,
+  isTypedAmount,
   isObjectField,
   isArrayField,
   isUnionField,
@@ -29,6 +33,8 @@ import {
   withoutNaN,
   parentPrefix,
   soleValueMember,
+  toMainUnit,
+  typedAmount,
   META_DEFAULT,
   META_DESCRIPTION,
   META_LABEL,
@@ -84,7 +90,7 @@ import { fieldDisplayText } from "./field-data";
 import { createOptionalField, isUnloadedRow, noteSwitch } from "./optional-field";
 import { afterPress } from "./press";
 import { isUnchangedField } from "./same-form";
-import { noteOwnWrite } from "./union-field";
+import { noteOwnWrite, noteStored } from "./union-field";
 import type { ValueHelpEnvironment } from "./value-help";
 import { createValueHelpOptions } from "./value-help-options";
 
@@ -116,7 +122,11 @@ export interface FieldModelEnvironment extends ValueHelpEnvironment {
 export interface FixedFieldProps {
   /** Validates the field; a leaf field also reports its value as changed when it is. */
   onBlur: () => void;
-  /** The value. A write is an edit; one of a dictionary's option goes through its pick. */
+  /**
+   * The value. A write is an edit; one of a dictionary's option goes through its pick. An amount
+   * stored in the smallest unit (`@db.amount.minor`) is here text in the main one: `"19.99"`
+   * for a stored `1999`.
+   */
   model: { value: unknown };
   type: string;
   name: string;
@@ -335,12 +345,17 @@ export function createFieldModel(
   // Currency, unit and storage scale: core `resolveMeasurement` resolves them —
   // the rule a table cell writes the number by too. Raw reads are one-shot
   // (static keys).
-  const measurement = extractMeasurement(prop);
+  const declared = { ...extractMeasurement(prop), ...fieldAmount(props.field) };
+  // An amount stored in the smallest unit: its input shows and takes the main one.
+  const isAmount = isTypedAmount(props.field);
+  // A union that is no amount shows its value as it is: a currency beside it would lie.
+  const measurement =
+    isUnion && declared.minor && !isAmount ? { precisionScale: declared.precisionScale } : declared;
 
   // Whether the field carries ANY adornment-driving annotation (`numberAdornment`, the key list a
   // form field's type follows too): the control's prefix / suffix chrome shows also while a
   // sibling-ref source is empty (else it would flicker on/off as the user selects the source value).
-  const hasAdornment = numberAdornment(prop) !== undefined;
+  const hasAdornment = numberAdornment(prop) !== undefined || isAmount;
 
   // A path below this field's position (`shipping.currency` next to
   // `shipping.amount`), read from the form data: the `.ref` siblings and the
@@ -354,7 +369,17 @@ export function createFieldModel(
   if (hasAdornment) {
     const prefixRefField = staticText(UI_FORM_PREFIX_REF);
     const suffixRefField = staticText(UI_FORM_SUFFIX_REF);
-    const m = computed(() => resolveMeasurement(measurement, props.field.path, read, env.locale()));
+    // The currency of a list's items stands next to the list.
+    const m = computed(() =>
+      props.field.amountFrom
+        ? resolveMeasurement(
+            measurement,
+            amountPath(props.field, absolutePath.value),
+            shownAt,
+            env.locale(),
+          )
+        : resolveMeasurement(measurement, props.field.path, read, env.locale()),
+    );
     measured = m;
 
     // An explicit adornment, else its `.ref` sibling's text.
@@ -374,6 +399,24 @@ export function createFieldModel(
       () => adornment(UI_FORM_SUFFIX, suffixRefField) ?? m.value.unit,
     );
   }
+  // ── Amounts in the smallest unit ─────────────────────────────
+  /** Where the decimal point stands; `undefined` while the currency is missing or unknown. */
+  const amountDigits = () => measured?.value.minorDigits;
+  /** Without its digits a number typed for an amount could mean anything. */
+  const amountLock = isAmount ? computed(() => amountDigits() === undefined) : undefined;
+  function amountHint(): string | undefined {
+    if (!amountLock?.value) return undefined;
+    const path = amountPath(props.field, absolutePath.value);
+    const currency =
+      measurement.currencyCode ?? refText(path, measurement.currencyRefField, shownAt);
+    if (currency) return t("UI_FORM_UNKNOWN_CURRENCY", { currency });
+    return unref(givenReadonly) || unref(shownDisabled) ? undefined : t("UI_FORM_CHOOSE_CURRENCY");
+  }
+  const mainUnit = (stored: unknown): string | undefined => {
+    const digits = amountDigits();
+    return digits === undefined ? undefined : toMainUnit(stored, digits);
+  };
+
   // `@ui.form.label.singular` lives on the array prop; fall back to the
   // item prop, then to "item" (`UI_ITEM`).
   const singularLabelOf = () =>
@@ -423,6 +466,16 @@ export function createFieldModel(
         served: () => modelT() === undefined,
         picker: props.field.picker,
         kept,
+        reword: (error, value) => {
+          const digits = amountDigits();
+          if (digits === undefined) return error;
+          return amountError(
+            error,
+            value,
+            { currency: measured!.value.currency, digits },
+            env.locale(),
+          );
+        },
       });
       validator = { prop: now, validate };
     }
@@ -726,7 +779,8 @@ export function createFieldModel(
   const shownDisabled = orFlag(disabled, parentLock?.disabled);
   // A related row that a stored record does not have cannot be filled in either.
   const absent = optional.given ? computed(() => !optional.enabled.value) : undefined;
-  const shownReadonly = orFlag(orFlag(readonly, parentLock?.readonly), absent);
+  const givenReadonly = orFlag(orFlag(readonly, parentLock?.readonly), absent);
+  const shownReadonly = orFlag(givenReadonly, amountLock);
 
   // ── Hidden: its own flag, a related row that was not loaded, or an enclosing field's ──
   // The rules a control registers under a hidden field never run. The field's own rule, the form
@@ -758,9 +812,9 @@ export function createFieldModel(
   const refusesEmptied = isFieldRequired(props.field, { ...emptyOpts, readonly: false });
   const shownRequired: Flag = !refusesEmptied
     ? false
-    : typeof shownReadonly === "boolean"
-      ? !shownReadonly
-      : computed(() => !shownReadonly.value);
+    : typeof givenReadonly === "boolean"
+      ? !givenReadonly
+      : computed(() => !givenReadonly.value);
 
   // A plain object unless a fn, the lock or the read-only state can change it.
   const staticClasses = namesOf(getFieldMeta(prop, UI_FORM_CLASSES));
@@ -880,7 +934,8 @@ export function createFieldModel(
   // options — not the dictionary rows a dropdown lists — and its `@ui.valueLabel` sibling. A
   // function the control calls where it shows the text, so the dictionary is read only then.
   const ownOptions = options;
-  const textOf = fieldDisplayText(form.state, read);
+  const amountText = isAmount ? (_: unknown, value: unknown) => mainUnit(value) : undefined;
+  const textOf = fieldDisplayText(form.state, read, amountText);
   const displayText = () => textOf(props.field, model.value, unref(ownOptions));
 
   // A `select` / `radio` field bound to a dictionary with no options of its own lists the
@@ -905,9 +960,14 @@ export function createFieldModel(
     onBlur,
     model: {
       get value() {
-        return model.value;
+        return (isAmount ? mainUnit(model.value) : undefined) ?? model.value;
       },
       set value(v: unknown) {
+        if (isAmount && v !== undefined && v !== null && v !== "") {
+          const digits = amountDigits();
+          if (digits === undefined) return;
+          v = typedAmount(props.field, v, digits);
+        }
         if (isUnion) noteOwnWrite(fixed.model, { value: v });
         if (boundOptions && !boundOptions.overflow.value) boundOptions.pick(v);
         else if (isContainer) writeWhole(v);
@@ -936,6 +996,17 @@ export function createFieldModel(
 
   if (isUnion) {
     noteOwnWrite(fixed.model, {});
+    if (isAmount) {
+      noteStored(fixed.model, {
+        get value() {
+          return model.value;
+        },
+        set value(v) {
+          noteOwnWrite(fixed.model, { value: v });
+          writeWhole(v);
+        },
+      });
+    }
     noteSwitch(fixed.model, optional);
   }
 
@@ -953,7 +1024,7 @@ export function createFieldModel(
       value: unref(phantomValue),
       label: shownText(META_LABEL, label) ?? props.field.name,
       description: shownText(META_DESCRIPTION, description),
-      hint: shownText(UI_FORM_HINT, hint),
+      hint: amountHint() ?? shownText(UI_FORM_HINT, hint),
       placeholder: shownText(UI_FORM_PLACEHOLDER, placeholder) ?? fallbackPlaceholder?.(),
       formAction: formActionOf(),
       singularLabel: singularLabelOf(),
@@ -988,7 +1059,7 @@ export function createFieldModel(
   const ariaDescribedBy = computed<string | undefined>(() => {
     // Not through `shown`, which has every function of the field in it.
     const dp = {
-      hint: shownText(UI_FORM_HINT, hint),
+      hint: amountHint() ?? shownText(UI_FORM_HINT, hint),
       description: shownText(META_DESCRIPTION, description),
       ...unref(attrs),
     };

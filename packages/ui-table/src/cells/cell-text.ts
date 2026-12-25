@@ -5,6 +5,7 @@ import {
   resolveMeasurement,
   str,
   toDate,
+  toMainUnit,
   type ColumnDef,
   type UiT,
   type ValueText,
@@ -40,7 +41,8 @@ export function getCellValue(row: Record<string, unknown>, path: string): unknow
  *
  * - an array → its items' texts ({@link formatCellItems}), comma-joined;
  * - a `number` column → in `locale`, with the currency, unit and scale
- *   `resolveMeasurement` resolves;
+ *   `resolveMeasurement` resolves, an amount stored in the smallest unit
+ *   (`@db.amount.minor`) in the main one: `1999` → `€19.99`;
  * - a `date` / `datetime` column → the date (and time) in `locale` and
  *   `timeZone`; `relative` → how long ago (`3 days ago`);
  * - anything else as text.
@@ -52,7 +54,9 @@ export function formatCellText(
 ): string {
   const value = getCellValue(row, column.path);
   if (value === null || value === undefined) return "";
-  if (Array.isArray(value)) return value.map((item) => itemText(column, item, opts)).join(", ");
+  if (Array.isArray(value)) {
+    return value.map((item) => itemText(column, item, row, opts)).join(", ");
+  }
   const key = plainText(column, value, row, opts);
   return valueWords(column, value, opts, row, key) ?? key;
 }
@@ -74,7 +78,7 @@ export function formatCellItems(
     const type = typeof item;
     if (type !== "string" && type !== "number" && type !== "boolean") return undefined;
   }
-  return value.map((item) => itemText(column, item, opts));
+  return value.map((item) => itemText(column, item, row, opts));
 }
 
 /** A table's cell texts: {@link formatCellText} and {@link formatCellItems}. */
@@ -111,8 +115,15 @@ export function cellCodes(column: ColumnDef, rows: readonly Record<string, unkno
   });
 }
 
-function itemText(column: ColumnDef, item: unknown, opts: CellTextOptions): string {
-  return valueWords(column, item, opts) ?? scalarText(item);
+function itemText(
+  column: ColumnDef,
+  item: unknown,
+  row: Record<string, unknown>,
+  opts: CellTextOptions,
+): string {
+  const words = valueWords(column, item, opts);
+  if (words !== undefined) return words;
+  return column.minor ? numberText(column, item, row, opts.locale) : scalarText(item);
 }
 
 /**
@@ -185,12 +196,37 @@ function numberText(
   const number = typeof value === "bigint" ? String(value) : value;
   if (typeof number !== "number" && typeof number !== "string") return scalarText(value);
   if (number === "") return "";
+  const measured = measure(column, row, locale);
+  const { currency, unit, shownScale: scale, minorDigits } = measured;
   const out = formatDecimalForDisplay({
-    value: number,
+    value: minorDigits === undefined ? number : (toMainUnit(number, minorDigits) ?? number),
     locale,
-    ...resolveMeasurement(column, column.path, (path) => getCellValue(row, path), locale),
+    currency,
+    unit,
+    // Without a currency an amount in the smallest unit is a number as it is stored.
+    scale: column.minor && minorDigits === undefined ? undefined : scale,
   });
   return out === "" ? String(number) : out;
+}
+
+const measure = (column: ColumnDef, row: Record<string, unknown>, locale?: string) =>
+  resolveMeasurement(column, column.path, (path) => getCellValue(row, path), locale);
+
+/**
+ * An amount stored in the smallest unit (`@db.amount.minor`), as `value` of `column` in `row`, in
+ * the main unit: `1999` → `"19.99"`. `undefined` for any other value, and while the currency of
+ * the row is missing or unknown.
+ *
+ * @internal Shared with the export.
+ */
+export function cellMainUnit(
+  column: ColumnDef,
+  row: Record<string, unknown>,
+  value: unknown,
+): string | undefined {
+  if (!column.minor) return undefined;
+  const { minorDigits } = measure(column, row);
+  return minorDigits === undefined ? undefined : toMainUnit(value, minorDigits);
 }
 
 // ── Dates ────────────────────────────────────────────────────

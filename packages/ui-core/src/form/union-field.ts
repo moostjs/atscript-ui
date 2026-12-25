@@ -30,6 +30,14 @@ export function noteOwnWrite(model: object, write: { value?: unknown }): void {
   ownWrites.set(model, write);
 }
 
+/** What the data holds behind the `model` of a union whose inputs show another text (an amount). */
+const storedModels = new WeakMap<object, { value: unknown }>();
+
+/** Tells the union of `model` where its stored value is read and written. */
+export function noteStored(model: object, stored: { value: unknown }): void {
+  storedModels.set(model, stored);
+}
+
 /**
  * The variants of the objects and arrays a form shows, so that one keeps its variant while its
  * fields are edited and fail their rules: in the next row of an array too, or mounted again.
@@ -99,6 +107,8 @@ export function createUnionField(
     return hold(value, index, new Map());
   }
 
+  const storedModel = () => props.model && (storedModels.get(toRaw(props.model)) ?? props.model);
+
   const switchedOn = switchOf(props.model);
 
   let held: HeldVariant | undefined;
@@ -108,12 +118,12 @@ export function createUnionField(
   const localUnionIndex = computed<number>({
     get() {
       void chosen.value;
-      const value = toRaw(props.model?.value);
+      const value = toRaw(storedModel()?.value);
       if (!held || !isMovingRows()) held = follow(value, held);
       return held.index;
     },
     set(index) {
-      held = hold(toRaw(props.model?.value), index, held?.left ?? new Map());
+      held = hold(toRaw(storedModel()?.value), index, held?.left ?? new Map());
       chosen.value++;
     },
   });
@@ -137,7 +147,7 @@ export function createUnionField(
 
   function changeVariant(newIndex: number) {
     if (locked.value) return;
-    const { model } = props;
+    const model = storedModel();
     const last = localUnionIndex.value;
     const left = new Map(held?.left);
     // Only what the user worked on: null/undefined would hide the variant's empty value later.

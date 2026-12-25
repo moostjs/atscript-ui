@@ -1,5 +1,6 @@
 import { defineAnnotatedType } from "@atscript/typescript/utils";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mockIntlDigits } from "../__tests__/other-intl";
 import { getByPath } from "./path-utils";
 import {
   DB_AMOUNT_CURRENCY,
@@ -10,6 +11,8 @@ import {
 } from "../shared/annotation-keys";
 import { numberAdornment } from "./field-type";
 import { extractMeasurement, resolveMeasurement } from "./measurement";
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("extractMeasurement", () => {
   it("returns an empty record when no annotations are present", () => {
@@ -94,6 +97,27 @@ describe("resolveMeasurement", () => {
     expect(scale({})).toBeUndefined();
     // an empty ref is no currency: the storage scale alone
     expect(scale({ currencyRefField: "nothing", precisionScale: 1 })).toBe(1);
+  });
+
+  // WHY: Chrome says 0 digits for HUF, Safari 2: an input dropped decimals in one of them.
+  it("typed with the digits of our table, shown with those of Intl", () => {
+    mockIntlDigits(1);
+    const measured = (currencyCode: string, precisionScale?: number) => {
+      // A locale of its own: the digits of Intl are kept per locale.
+      const { scale, shownScale } = resolveMeasurement(
+        { currencyCode, precisionScale },
+        "x",
+        read,
+        "hu",
+      );
+      return [scale, shownScale];
+    };
+    expect(measured("HUF")).toEqual([2, 1]);
+    expect(measured("KWD", 2)).toEqual([2, 1]);
+    expect(measured("JPY", 2)).toEqual([0, 1]);
+    // a code that is not in the table: what the column stores
+    expect(measured("BTC", 8)).toEqual([8, 1]);
+    expect(measured("BTC")).toEqual([undefined, 1]);
   });
 });
 

@@ -1,6 +1,7 @@
 import { computed, ref, type ComputedRef, type Ref } from "../reactivity";
 import { displayValue, type ColumnDef, type UiT } from "@atscript/ui";
 import {
+  amountText,
   columnFilter,
   hasSecondValue,
   isTemporalKind,
@@ -70,7 +71,7 @@ export function createFilterInput(opts: FilterInputOptions): FilterInput {
   const typed: string[] = [];
 
   return {
-    needsInput: computed(() => !NULL_OPS.has(condition().type)),
+    needsInput: computed(() => !NULL_OPS.has(condition().type) && !columnFilter(column()).locked),
     isBetween: computed(() => hasSecondValue(condition().type)),
     isTemporal: computed(() => isTemporalKind(filterType())),
     timeOn,
@@ -92,15 +93,18 @@ export function createFilterInput(opts: FilterInputOptions): FilterInput {
     // A long is a text box: a number box steps and validates in doubles, and a numeric keyboard
     // has no minus sign on some phones.
     inputAttrs: computed(() => {
-      const { valueKind } = column();
+      const { valueKind, minorDigits } = column();
       if (filterType() !== "number" || valueKind === "long") return { type: "text" };
-      const step = valueKind === "integer" ? "1" : valueKind === "decimal" ? "any" : undefined;
+      // An amount in the smallest unit is typed in the main one: 19.99.
+      const hasPoint = valueKind === "decimal" || !!minorDigits;
+      const step = hasPoint ? "any" : valueKind === "integer" ? "1" : undefined;
       return { type: "number", step };
     }),
     boxText(index) {
       const value = condition().value[index] ?? "";
       const text = typed[index];
-      return text !== undefined && parse(text) === value ? text : String(value);
+      if (text !== undefined && parse(text) === value) return text;
+      return amountText(column(), value) ?? String(value);
     },
     type(index, text) {
       typed[index] = text;

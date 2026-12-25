@@ -7,6 +7,7 @@ import {
   type FilterableColumn,
 } from "./filter-conditions-map";
 import type { FilterConditionType } from "./filter-types";
+import { coerceAmount, isAmountLocked } from "./amount-filter";
 import { parseTemporal } from "./temporal";
 import { coerceBoolean, coerceNumericText } from "./value-coerce";
 
@@ -44,6 +45,12 @@ export interface ColumnFilter {
    * for a number (an unfilled box).
    */
   coerce: (raw: string) => string | number | boolean | undefined;
+  /**
+   * The column holds amounts in the smallest unit (`@db.amount.minor.ref`) whose digits are not
+   * known: its rows may be in any currency. It takes only "is empty" and "is not empty" until the
+   * table is filtered by one currency.
+   */
+  locked: boolean;
 }
 
 const EXISTENCE_CONDITIONS: readonly FilterConditionType[] = ["null", "notNull"];
@@ -198,7 +205,7 @@ export function optionMatcher(options: ColumnDef["options"]): OptionMatcher | un
  */
 export type FilterColumnInput = Pick<FilterableColumn, "type" | "valueKind"> &
   Partial<FilterableColumn> &
-  Partial<Pick<ColumnDef, "options">>;
+  Partial<Pick<ColumnDef, "options" | "minor" | "minorDigits">>;
 
 const cache = new WeakMap<object, ColumnFilter>();
 
@@ -215,6 +222,9 @@ const cache = new WeakMap<object, ColumnFilter>();
  * numeric or boolean `valueKind` becomes `number` / `boolean`. `enum` and
  * `ref` keep their kind — they have a dropdown.
  *
+ * An amount in the smallest unit (`minor`) is typed in the main one, with the
+ * digits of the column (`minorDigits`), and is `locked` without them.
+ *
  * The column is treated as immutable.
  *
  * @internal Use `columnFilterKind` / `columnFilterConditions` / `columnDefaultCondition`.
@@ -223,9 +233,13 @@ export function columnFilter(column: FilterColumnInput): ColumnFilter {
   let spec = cache.get(column);
   if (!spec) {
     const kind = resolveFilterKind(column);
-    const conditions = conditionsOf(column, kind);
+    const locked = isAmountLocked(column);
+    const offered = conditionsOf(column, kind);
+    const conditions = locked ? offered.filter((c) => EXISTENCE_CONDITIONS.includes(c)) : offered;
     const base = defaultConditionOf(kind);
-    const coerce = coercerOf(kind, column.valueKind);
+    const coerce = column.minor
+      ? (raw: string) => coerceAmount(raw, column)
+      : coercerOf(kind, column.valueKind);
     const matchOption = optionMatcher(column.options);
     spec = {
       kind,
@@ -235,6 +249,7 @@ export function columnFilter(column: FilterColumnInput): ColumnFilter {
       encoding: encodingOf(kind, column.valueKind),
       // An option's label (`Active`) is its value (`true`); other text is typed as the column's.
       coerce: matchOption ? (raw) => matchOption(raw) ?? coerce(raw) : coerce,
+      locked: locked && offered.length > 0,
     };
     cache.set(column, spec);
   }
@@ -284,5 +299,6 @@ export function columnDefaultCondition(column: FilterableColumn): FilterConditio
  * show a column in a filter UI.
  */
 export function isColumnFilterable(column: FilterableColumn): boolean {
-  return columnFilter(column).conditions.length > 0;
+  const { conditions, locked } = columnFilter(column);
+  return conditions.length > 0 || locked;
 }

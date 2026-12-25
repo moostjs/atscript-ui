@@ -2,6 +2,7 @@ import { computed, ref, type ComputedRef, type Ref, type Unit } from "../reactiv
 import { matchingOptions, type ColumnDef } from "@atscript/ui";
 import {
   arraysEqual,
+  columnFilter,
   debounce,
   isFilled,
   isSimpleEq,
@@ -51,6 +52,13 @@ export interface FilterField extends Unit {
   pending: ComputedRef<boolean>;
   /** Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`); `false` when it is none. */
   commitTyped: () => boolean;
+  /**
+   * What to do before the column takes a value, else `undefined`: amounts stored in the smallest
+   * unit need one currency (`@db.amount.minor.ref`). For the placeholder of the input.
+   */
+  hint: ComputedRef<string | undefined>;
+  /** The column takes no condition now, as {@link hint} says. */
+  locked: ComputedRef<boolean>;
   removeChip: (chip: FilterChip) => void;
   /** Backspace in the empty input takes the last chip; with Ctrl or Cmd (`all`) every chip. */
   removeLast: (all?: boolean) => void;
@@ -98,9 +106,12 @@ export function createFilterField(
   const mode = state.valuePickers.mode(column());
   const info = mode === "dictionary" ? pickerColumn().valueHelpInfo : undefined;
   const dictionary = info && createValueHelpTable(info, { limit: SHOWN }, { ...env, host: state });
-  const distinct = mode === "distinct" ? createDistinctPicker(pickerColumn(), state) : undefined;
+  const distinct = mode === "distinct" ? createDistinctPicker(column(), state) : undefined;
   const options = mode === "options" ? computed(() => optionRows(pickerColumn())) : undefined;
   const serverSearch = !!info || !!distinct;
+
+  const spec = computed(() => columnFilter(pickerColumn()));
+  const hint = computed(() => (spec.value.locked ? t("UI_FILTER_ONE_CURRENCY") : undefined));
 
   // ── Chips and picked values ───────────────────────────────
   const chips = computed<FilterChip[]>(() =>
@@ -210,10 +221,16 @@ export function createFilterField(
     chips,
     search,
     setSearch,
+    hint,
+    locked: computed(() => spec.value.locked && spec.value.conditions.length === 0),
     pending: computed(() => serverSearch && listedFor() !== answeredText.value),
     commitTyped() {
       const parsed = parseColumnFilterInput(search.value, pickerColumn());
-      if (!parsed) return false;
+      if (!parsed) {
+        // The hint shows again in place of the text.
+        if (hint.value) setSearch("");
+        return false;
+      }
       const filled = conditions().filter(isFilled);
       // A value already picked stays one chip.
       const known = isSimpleEq(parsed) && picked(filled).includes(parsed.value[0]);

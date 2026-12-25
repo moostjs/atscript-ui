@@ -45,6 +45,7 @@ const DEMO_RESOURCES = [
   "customers",
   "orders",
   "offices",
+  "payments",
   "tasks",
   "audit_log",
   "wf_states",

@@ -7,11 +7,18 @@ import {
   type AsFieldComponents,
   type UseAsFormOptions,
 } from "@atscript/react-form";
-import { AsConsentArray, AsPasskey, AsPasswordRules, AsSsoProviders } from "@atscript/react-aooth";
+import {
+  AsConsentArray,
+  AsCopy,
+  AsPasskey,
+  AsPasswordRules,
+  AsSsoProviders,
+} from "@atscript/react-aooth";
 import {
   AddPasskeyForm,
   ConsentReviewForm,
   PasskeyLoginForm,
+  RecoveryCodesForm,
   SetPasswordForm,
   SsoLoginForm,
 } from "@atscript/vue-demo/src/client/pages/forms-demo/schemas/aooth-components.as";
@@ -21,6 +28,7 @@ import { types } from "../components/showcase";
 
 const components: AsFieldComponents = {
   AsConsentArray,
+  AsCopy,
   AsPasskey,
   AsPasswordRules,
   AsSsoProviders,
@@ -33,8 +41,8 @@ export default function Page({ search }: PageProps) {
       gap="gap-$xl"
       lead={
         <>
-          Three components of <code>@atscript/react-aooth</code>, named by{" "}
-          <code>@ui.form.component</code> and fed with <code>@ui.form.fn.attr</code>.
+          Components of <code>@atscript/react-aooth</code>, named by <code>@ui.form.component</code>{" "}
+          and fed with <code>@ui.form.fn.attr</code>.
         </>
       }
     >
@@ -51,6 +59,7 @@ export default function Page({ search }: PageProps) {
       />
       <Providers />
       <Passkeys />
+      <RecoveryCodes />
     </DemoPage>
   );
 }
@@ -161,6 +170,36 @@ function Passkeys() {
         data-testid="aooth-components-section-d-actions"
       >
         {JSON.stringify(actions)}
+      </output>
+    </section>
+  );
+}
+
+/** The user confirms with the submit button that the codes are saved. */
+function RecoveryCodes() {
+  const [saved, setSaved] = useState(false);
+  return (
+    <section className="flex flex-col gap-$m">
+      <div className="flex flex-col gap-$xxs">
+        <h2 className="text-h5 m-0">Section E — Recovery codes</h2>
+        <p className="text-callout text-current-muted m-0">
+          <code>AsCopy</code> with <code>multiline</code> shows a text line by line, in two columns
+          where there is room, and copies it with its line breaks. On paper it is black on white,
+          without the button.
+        </p>
+      </div>
+      <AsForm
+        {...useAsFormDef(RecoveryCodesForm)}
+        types={types}
+        components={components}
+        data-testid="aooth-components-section-e-form"
+        onSubmit={() => setSaved(true)}
+      />
+      <output
+        className="layer-0 border-1 rounded-r2 p-$m text-callout"
+        data-testid="aooth-components-section-e-saved"
+      >
+        {saved ? "saved" : "not saved yet"}
       </output>
     </section>
   );

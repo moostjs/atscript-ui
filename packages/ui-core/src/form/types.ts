@@ -90,6 +90,8 @@ export interface TFormDisplayTextOptions {
   options?: readonly TFormEntryOptions[];
   /** The field's `@ui.valueLabel` sibling: its text and arrangement. */
   siblingText?: DisplayValueOptions["siblingText"];
+  /** The value as the field writes it: an amount stored in cents as `19.99`. */
+  keyText?: string;
 }
 
 /**

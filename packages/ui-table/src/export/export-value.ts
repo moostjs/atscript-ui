@@ -1,5 +1,11 @@
 import type { ColumnDef } from "@atscript/ui";
-import { formatCellText, getCellValue, valueWords, type CellTextOptions } from "../cells/cell-text";
+import {
+  cellMainUnit,
+  formatCellText,
+  getCellValue,
+  valueWords,
+  type CellTextOptions,
+} from "../cells/cell-text";
 import type { ExportScalar } from "./csv";
 
 /**
@@ -17,6 +23,9 @@ import type { ExportScalar } from "./csv";
  *   objects → JSON.
  * - `Date` → ISO 8601 (spreadsheet- and re-import-friendly, unlike a
  *   locale-formatted date).
+ * - an amount stored in the smallest unit (`@db.amount.minor`) → the number in the
+ *   main unit, without its currency (`1999` → `19.99`); as it is stored while the
+ *   currency of the row is missing or unknown, as the cell shows it.
  * - numbers and strings otherwise pass through untouched, so a spreadsheet
  *   keeps them numeric.
  *
@@ -34,7 +43,7 @@ export function resolveExportValue(
   if (value === null || value === undefined) return null;
   if (value instanceof Date) return value.toISOString();
   if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") {
-    return valueWords(column, value, opts, row) ?? value;
+    return valueWords(column, value, opts, row) ?? cellMainUnit(column, row, value) ?? value;
   }
   return formatCellText(column, row, opts);
 }

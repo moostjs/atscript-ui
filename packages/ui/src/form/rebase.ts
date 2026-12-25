@@ -11,6 +11,7 @@ import {
   rowKey,
   rowKeyProps,
 } from "./diff";
+import { visitRefAmounts, withDigits } from "./amount";
 import { deepClone } from "./clone";
 import { isPathDirty } from "./dirty";
 import { resolveOriginalProp } from "./create-form-def";
@@ -78,6 +79,8 @@ export interface FormRebaseResult {
  * - Local edits survive (reapplied onto the upstream clone).
  * - Fields changed on BOTH sides to different values are conflicts, resolved by
  *   `opts.conflict` (`'ours'` keeps local, `'theirs'` takes upstream).
+ * - An amount stored in the smallest unit of a currency beside it (`@db.amount.minor.ref`)
+ *   stays that amount when the other side changed the currency: 25.00 € → 25 ¥.
  * - Related rows are merged row by row, by the primary key of their table. When the record
  *   points to another `@db.rel.to` row upstream, local edits of the old one are dropped and are
  *   a conflict in either mode: they were not meant for the new one.
@@ -116,6 +119,8 @@ export function buildFormRebase(
   // Collected WITH duplicates (one cleared ancestor is hit once per change beneath
   // it); de-duplicated in a single pass at the return (insertion order kept).
   const conflicts: string[] = [];
+  // What `next` has from the local side.
+  const ours: string[] = [];
 
   // d. Reapply each local change onto `next`, classifying conflicts.
   for (const change of local) {
@@ -153,6 +158,7 @@ export function buildFormRebase(
       conflicts.push(clearedUpstream);
       if (conflictMode === "ours") {
         // Restore the WHOLE local subtree (no partials).
+        ours.push(clearedUpstream);
         setByPath(next, clearedUpstream, deepClone(getByPath(current, clearedUpstream)));
       }
       // 'theirs' → leave upstream's null. Either way, skip the per-leaf reapply.
@@ -190,13 +196,18 @@ export function buildFormRebase(
     // Its `""` leaves are no change (`""` over unset), so the list lacks them.
     const added = findUnsetAncestor(lc.path, current, baseline, upstream);
     if (added !== undefined) {
+      ours.push(added);
       setByPath(next, added, deepClone(getByPath(current, added)));
       continue;
     }
 
     // Local-only change, or 'ours' — reapply onto `next`.
+    ours.push(lc.path);
     writeChange(next, { ...lc, after: deepClone(lc.after) });
   }
+  keepAmounts(def, next, (path) =>
+    ours.some((own) => path === own || path.startsWith(`${own}.`)) ? current : upstream,
+  );
 
   // (e) The surviving diff on top of the new baseline (== upstream). Diff against
   // a CLONE of `next` so `reapplied` never aliases the returned `next`: the caller
@@ -208,6 +219,39 @@ export function buildFormRebase(
   const reapplied = buildFormDiff(def, upstream, deepClone(next), diffOptions).changes;
 
   return { next, baseline: upstream, conflicts: [...new Set(conflicts)], reapplied };
+}
+
+/**
+ * An amount in the smallest unit and its currency may come from two sides of a merge: the stored
+ * number then gets the digits of the currency it has now. `sideOf` says where the value at a path
+ * is from. The rows of a list come from one side, or are merged one by one ({@link mergeRows}).
+ */
+function keepAmounts(
+  def: FormDef,
+  next: Record<string, unknown>,
+  sideOf: (path: string) => Record<string, unknown>,
+): void {
+  const digitsAt = new Map<Record<string, unknown>, Map<string, number>>();
+  const known = (side: Record<string, unknown>) => {
+    let digits = digitsAt.get(side);
+    if (!digits) {
+      digitsAt.set(side, (digits = new Map()));
+      visitRefAmounts(def, side, (a) => a.digits !== undefined && digits!.set(a.path, a.digits), {
+        lists: false,
+      });
+    }
+    return digits;
+  };
+  visitRefAmounts(
+    def,
+    next,
+    (amount) => {
+      const before = known(sideOf(amount.path)).get(amount.path);
+      if (before === undefined || amount.digits === undefined || before === amount.digits) return;
+      setByPath(next, amount.path, withDigits(amount, before, amount.digits));
+    },
+    { lists: false },
+  );
 }
 
 /** Writes one change onto form data; a value unset to `undefined` leaves no own key behind. */

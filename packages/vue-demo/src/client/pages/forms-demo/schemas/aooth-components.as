@@ -79,3 +79,17 @@ export interface PasskeyLoginForm {
     @ui.form.grid.colSpan '12'
     passkey?: string
 }
+
+// In an app the server makes the codes, stores only their hashes and shows them this one time.
+@meta.label 'Save your recovery codes'
+@meta.description 'With one of these codes you can sign in without your phone. They are shown only this once: save or print them now.'
+@ui.form.submit.text 'I have saved them'
+export interface RecoveryCodesForm {
+    @meta.label 'Recovery codes'
+    @meta.description 'Each code works once.'
+    @ui.form.component 'AsCopy'
+    @ui.form.fn.attr 'multiline', '() => true'
+    @ui.form.fn.value '() => ["7K2M-QX4T-9B0R-HZ5E", "3WPD-8NVC-J6YA-1TGK", "X4RF-20MS-KQ7B-VE9H", "9ZHJ-5TCW-PD3N-84XA", "B6YQ-RK1V-0GME-7SPF", "M8AT-W3XJ-E5HZ-2CND", "1VGS-DN9P-T4KR-YQ60", "H5EB-7JFM-X2WC-A8VT", "Q0NK-4PYH-6SZD-R3JG", "T9CX-M1BA-VF8E-5WQK"].join("\n")'
+    @ui.form.grid.colSpan '12'
+    codes: ui.paragraph
+}

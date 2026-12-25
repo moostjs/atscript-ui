@@ -34,13 +34,15 @@ export function createConditionFormat(state: ReactiveTableState, opts: { draft?:
     /** One condition on `column` as a chip label. */
     formatCondition(column: ColumnDef | null | undefined, cond: FilterCondition): string {
       return column
-        ? formatColumnCondition(column, cond, textOptions.value)
+        ? formatColumnCondition(state.valuePickers.filterColumn(column), cond, textOptions.value)
         : formatFilterCondition(cond);
     },
     /** One value on the field at `path` — a code with its text, dates in words; `undefined` keeps the plain rendering. */
     formatValue(path: string, value: unknown): string | undefined {
       const column = columns.value.get(path);
-      return column ? formatColumnValue(column, value, textOptions.value) : undefined;
+      return column
+        ? formatColumnValue(state.valuePickers.filterColumn(column), value, textOptions.value)
+        : undefined;
     },
     /** The display label of the field at `path`; `undefined` for an unknown one. */
     labelOf(path: string): string | undefined {

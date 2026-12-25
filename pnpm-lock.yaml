@@ -914,6 +914,12 @@ importers:
       '@atscript/db-client':
         specifier: 'catalog:'
         version: 0.1.253(@atscript/db@0.1.253)(@atscript/typescript@0.2.61)
+      '@atscript/db-sql-tools':
+        specifier: 'catalog:'
+        version: 0.1.253(@atscript/db@0.1.253)(@uniqu/core@0.6.1)
+      '@atscript/db-sqlite':
+        specifier: 'catalog:'
+        version: 0.1.253(@atscript/core@0.2.61)(@atscript/db@0.1.253)(@atscript/typescript@0.2.61)(@uniqu/core@0.6.1)(better-sqlite3@12.11.1)
       '@atscript/moost-wf':
         specifier: workspace:^
         version: link:../moost-wf
@@ -1302,6 +1308,9 @@ importers:
       '@atscript/core':
         specifier: 'catalog:'
         version: 0.2.61
+      '@atscript/db':
+        specifier: 'catalog:'
+        version: 0.1.253(@atscript/core@0.2.61)(@atscript/typescript@0.2.61)(@uniqu/core@0.6.1)
       '@atscript/db-client':
         specifier: 'catalog:'
         version: 0.1.253(@atscript/db@0.1.253)(@atscript/typescript@0.2.61)
@@ -1338,6 +1347,9 @@ importers:
       reka-ui:
         specifier: 'catalog:'
         version: 2.9.8(vue@3.5.30(typescript@5.9.3))
+      unplugin-atscript:
+        specifier: 'catalog:'
+        version: 0.2.61(@atscript/core@0.2.61)(@atscript/typescript@0.2.61)
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@24.12.0)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(vite@8.4.5(@types/node@24.12.0)(esbuild@0.27.7)(jiti@2.6.1)(tsx@4.21.0))

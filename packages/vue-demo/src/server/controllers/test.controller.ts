@@ -8,6 +8,7 @@ import {
   attributeValuesTable,
   citiesTable,
   officesTable,
+  paymentsTable,
   productsTable,
   customersTable,
   ordersTable,
@@ -30,6 +31,7 @@ import {
   seedAttributeValues,
   seedCities,
   seedOffices,
+  seedPayments,
 } from "../seed";
 
 /**
@@ -98,6 +100,7 @@ export class TestController {
       await rolesTable.deleteMany({});
       await attributeValuesTable.deleteMany({});
       await officesTable.deleteMany({});
+      await paymentsTable.deleteMany({});
       await citiesTable.deleteMany({});
 
       // Reset AUTOINCREMENT counters so the next inserts start at id=1 and
@@ -119,6 +122,7 @@ export class TestController {
       await attributeValuesTable.insertMany(seedAttributeValues() as Record<string, unknown>[]);
       await citiesTable.insertMany(seedCities() as Record<string, unknown>[]);
       await officesTable.insertMany(seedOffices() as Record<string, unknown>[]);
+      await paymentsTable.insertMany(seedPayments() as Record<string, unknown>[]);
     });
 
     return { ok: true, ms: Date.now() - started };

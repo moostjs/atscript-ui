@@ -26,6 +26,8 @@ export {
 } from "./filters/column-filter";
 // Internal: the per-column resolver the filter UIs of `@atscript/vue-table` read.
 export { columnFilter } from "./filters/column-filter";
+// Internal: shared with `@atscript/ui-core`.
+export { amountFilterDigits, amountText } from "./filters/amount-filter";
 export type { ColumnFilter, ValueEncoding } from "./filters/column-filter";
 export { isTemporalKind } from "./filters/filter-conditions-map";
 
@@ -321,6 +323,7 @@ export { reorderColumnNames } from "./utils/reorder-column-names";
 export type { CellTextOptions, CellTexts } from "./cells/cell-text";
 export {
   cellCodes,
+  cellMainUnit,
   cellDate,
   createCellTexts,
   formatCellItems,

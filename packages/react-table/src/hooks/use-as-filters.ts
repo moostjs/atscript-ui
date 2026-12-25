@@ -106,6 +106,13 @@ export interface UseAsFilterFieldReturn {
   setSearch: (text: string) => void;
   /** Adds the typed text as a condition (`!=Active`, `<empty>`, `>5`); `false`: it is none. */
   commitTyped: () => boolean;
+  /**
+   * What to do before the column takes a value: amounts stored in the smallest unit of a currency
+   * per row (`@db.amount.minor.ref`) need rows in one currency. For the placeholder of the input.
+   */
+  hint: string | undefined;
+  /** The column takes no condition now, as `hint` says. */
+  locked: boolean;
 
   /** There is a dropdown with the values of the column. */
   hasPicker: boolean;

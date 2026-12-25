@@ -1,7 +1,6 @@
+import { amountOf } from "@atscript/db/meta";
 import type { TAtscriptAnnotatedType } from "@atscript/typescript/utils";
 import {
-  DB_AMOUNT_CURRENCY,
-  DB_AMOUNT_CURRENCY_REF,
   DB_UNIT,
   DB_UNIT_REF,
   UI_FORM_PREFIX,
@@ -22,7 +21,6 @@ const UI_TAGS = new Set(["action", "paragraph", "select", "radio", "checkbox"]);
 /** The field types that edit a date or a time of day. */
 const DATE_INPUT_TYPES = new Set(["date", "datetime", "time"]);
 
-const CURRENCY_KEYS = [DB_AMOUNT_CURRENCY, DB_AMOUNT_CURRENCY_REF];
 const ADORNMENT_KEYS = [
   DB_UNIT,
   DB_UNIT_REF,
@@ -37,8 +35,8 @@ const hasAny = (prop: TAtscriptAnnotatedType, keys: readonly string[]) =>
   keys.some((key) => getFieldMeta(prop, key) !== undefined);
 
 /**
- * What adorns a number field: `"currency"` — `@db.amount.currency` or its
- * `.ref`; `"other"` — a unit (`@db.unit` or its `.ref`), a `@ui.form.prefix` or
+ * What adorns a number field: `"currency"` — `@db.amount.currency`,
+ * `@db.amount.minor` or the `.ref` of one; `"other"` — a unit (`@db.unit` or its `.ref`), a `@ui.form.prefix` or
  * `@ui.form.suffix` (text, `.ref` or icon); else `undefined`. The one key list
  * behind a form field's type (money is `decimal`, an adorned `number` is
  * `number`) and `AsField`'s `hasAdornment`.
@@ -46,14 +44,15 @@ const hasAny = (prop: TAtscriptAnnotatedType, keys: readonly string[]) =>
  * @internal Shared with `@atscript/vue-form`.
  */
 export function numberAdornment(prop: TAtscriptAnnotatedType): "currency" | "other" | undefined {
-  if (hasAny(prop, CURRENCY_KEYS)) return "currency";
+  if (amountOf(prop.metadata)) return "currency";
   return hasAny(prop, ADORNMENT_KEYS) ? "other" : undefined;
 }
 
 /**
  * The type of a field with no structure of its own (a primitive, an
  * intersection, …): its declared type; `ref` with a value help; a tag naming a
- * type (`select`, …); `decimal` for money (regardless of the design type) and a
+ * type (`select`, …); `decimal` for money (regardless of the design type: an
+ * amount in cents is typed as `19.99`) and a
  * native `decimal`; `number` for an adorned number (`numberAdornment`);
  * a date type by tag ({@link dateTypeOfTags}); else `number`, `checkbox` or
  * `text` by design type. A `long` (exact integer text) is

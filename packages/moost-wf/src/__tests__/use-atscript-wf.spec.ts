@@ -524,3 +524,34 @@ describe("@WfInput — built-in messages are translated once", () => {
     expect(seen.filter((id) => id.startsWith("Aktion"))).toEqual([]);
   });
 });
+
+describe("the errors of amounts stored in the smallest unit", () => {
+  const errorsOf = async (input: unknown, locale?: string) => {
+    const { AmountForm } = await import("./fixtures/wf-forms.as");
+    const err = capture(() =>
+      runInWfContext({ input }, () => {
+        if (locale) useLocale().set(locale);
+        return useAtscriptWf(AmountForm).resolveInput();
+      }),
+    );
+    return expectIR(err).context.errors;
+  };
+  afterEach(() => setTranslator(undefined));
+
+  // WHY: "Expected minimum 100, got 50" next to an input that shows 0.50.
+  it("say the numbers the form shows; a text of the app's own stays", async () => {
+    expect(await errorsOf({ currency: "EUR", total: 50, fee: 500 })).toEqual({
+      total: "Expected minimum €1.00, got €0.50",
+      fee: "At most one euro",
+    });
+    expect(await errorsOf({ currency: "JPY", total: 50 })).toEqual({
+      total: "Expected minimum ¥100, got ¥50",
+    });
+  });
+
+  it("in the request's language", async () => {
+    setTranslator({ de: { MIN: "Mindestens {min}, nicht {actual}" } });
+    const { total } = (await errorsOf({ currency: "EUR", total: 50 }, "de")) as { total: string };
+    expect(total.replaceAll(/\s/g, " ")).toBe("Mindestens 1,00 €, nicht 0,50 €");
+  });
+});

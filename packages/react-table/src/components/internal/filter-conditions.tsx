@@ -14,11 +14,14 @@ export interface FilterConditionsProps {
 export function FilterConditions({ column, filter, keys }: FilterConditionsProps) {
   const { t } = useAsLocale();
   const { filterInput: Input } = useAsControls({ filterInput: AsFilterInput });
-  const { conditions, availableConditions, filterType, shortcuts } = filter;
+  const { conditions, availableConditions, filterType, hint, shortcuts } = filter;
   if (!filterType) return null;
   const only = conditions.length <= 1;
+  const said = hint && <p className="as-filter-hint">{hint}</p>;
+  if (availableConditions.length === 0) return said;
   return (
     <>
+      {said}
       {conditions.map((condition, index) => (
         <div key={keys.keyOf(index)} className="as-filter-condition-row">
           <select
@@ -38,7 +41,7 @@ export function FilterConditions({ column, filter, keys }: FilterConditionsProps
             ))}
           </select>
           <Input
-            column={column}
+            column={filter.column ?? column}
             condition={condition}
             filterType={filterType}
             onChange={(next) => filter.updateCondition(index, next)}

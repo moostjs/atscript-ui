@@ -74,6 +74,9 @@ export interface UseAsDualInputReturn {
   onDecimalPaste: (e: ClipboardEvent) => void;
 }
 
+/** Decimals without the zeros at their end, which change no number. */
+const significant = (decimals: string) => digitsOnly(decimals).replace(/0+$/, "");
+
 function digitsOnly(s: string): string {
   return s.replace(/\D/g, "");
 }
@@ -136,10 +139,12 @@ export function createDualInput(opts: UseAsDualInputOptions): UseAsDualInputRetu
   });
 
   const decimalDisplay = computed(() => {
-    if (decimalEdit.value !== null) return decimalEdit.value;
     const raw = opts.rawValue();
-    if (raw === "") return "";
     const parts = opts.parts();
+    // Shown while the value has these decimals, so an outside change shows instead.
+    const edit = decimalEdit.value;
+    if (edit !== null && significant(edit) === significant(raw && parts.decimal)) return edit;
+    if (raw === "") return "";
     const d = parts.decimal;
     if (!/^0*$/.test(d)) return d;
     const isZeroShaped = /^-?0*$/.test(parts.integer);

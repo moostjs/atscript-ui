@@ -3,14 +3,18 @@ import {
   shallowReactive,
   shallowRef,
   type ComputedRef,
+  type Ref,
   type ShallowRef,
 } from "../reactivity";
 import type { FilterExpr } from "@uniqu/core";
+import { amountFilterDigits, filtersToUniqueryFilter, type FieldFilters } from "@atscript/ui-table";
 import {
   VALUE_HELP_OPTIONS_CAP,
   createDistinctPager,
   isPickerDeclined,
   listsDictionary,
+  mergeFilters,
+  parentPrefix,
   valueHelpDropdown,
   valueHelpKey,
   valueHelpSource,
@@ -34,6 +38,8 @@ interface PickerStore {
 export function createValuePickers(opts: {
   tableDef: ShallowRef<TableDef | null>;
   forceFilters: ComputedRef<FilterExpr | undefined>;
+  filters: Ref<FieldFilters>;
+  residualFilters: Ref<FilterExpr[]>;
   /** The table's UI texts and client factory: every read asks the way the table does. */
   source: ValueHelpSourceOptions;
 }): TableValuePickers {
@@ -42,7 +48,31 @@ export function createValuePickers(opts: {
     void opts.tableDef.value;
     return { declined: shallowReactive(new Set()), pagers: new WeakMap(), bound: new WeakMap() };
   });
-  const scope = () => opts.forceFilters.value;
+  // One column per number of digits, so that what is kept per column is kept.
+  const typed = new WeakMap<ColumnDef, Map<number, ColumnDef>>();
+  function filterColumn(column: ColumnDef): ColumnDef {
+    if (!column.minor || column.minorDigits !== undefined) return column;
+    const minorDigits = amountFilterDigits(column, {
+      tableDef: opts.tableDef.value,
+      filters: opts.filters.value,
+      exprs: [opts.forceFilters.value, ...opts.residualFilters.value],
+    });
+    if (minorDigits === undefined) return column;
+    let byDigits = typed.get(column);
+    if (!byDigits) typed.set(column, (byDigits = new Map()));
+    let own = byDigits.get(minorDigits);
+    if (!own) byDigits.set(minorDigits, (own = { ...column, minorDigits }));
+    return own;
+  }
+
+  // The amounts of the currencies the table shows: those of others would be read with wrong digits.
+  const scopeOf = (column: ColumnDef) => () => {
+    const { currencyRefField } = column;
+    const field = column.minor && currencyRefField && parentPrefix(column.path) + currencyRefField;
+    const conditions = field ? opts.filters.value[field] : undefined;
+    const currency = field && conditions && filtersToUniqueryFilter({ [field]: conditions });
+    return currency ? mergeFilters(opts.forceFilters.value, currency) : opts.forceFilters.value;
+  };
 
   function loadOptions(column: ColumnDef, into: ShallowRef<ColumnDef>): void {
     // read in the browser only: a server render asks nothing
@@ -65,7 +95,8 @@ export function createValuePickers(opts: {
     })();
   }
 
-  function boundColumn(column: ColumnDef): ColumnDef {
+  function boundColumn(given: ColumnDef): ColumnDef {
+    const column = filterColumn(given);
     if (!listsDictionary(column)) return column;
     const { bound } = store.value;
     let loaded = bound.get(column);
@@ -82,15 +113,17 @@ export function createValuePickers(opts: {
     decline(info, err) {
       if (isPickerDeclined(err)) store.value.declined.add(valueHelpKey(info));
     },
-    distinctPager(column) {
+    distinctPager(given) {
+      const column = filterColumn(given);
       const { pagers } = store.value;
       let pager = pagers.get(column);
       if (!pager) {
-        pager = createDistinctPager(column, { ...opts.source, scope });
+        pager = createDistinctPager(column, { ...opts.source, scope: scopeOf(column) });
         pagers.set(column, pager);
       }
       return pager;
     },
     boundColumn,
+    filterColumn,
   };
 }
