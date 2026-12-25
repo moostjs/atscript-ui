@@ -21,6 +21,7 @@
 //        default with the reason as title; union keeps it enabled when any
 //        selected row allows it
 //   8.D6 a tap, a click and a key on a disabled button show the reason in a menu
+//   8.D7 the reason is readable, light and dark, while icon and label are dimmed
 //   8.D5 409 — the gate's rejection carries `reason` / `reasons`
 
 import { type Locator, type Page, expect, test } from "../fixtures";
@@ -35,6 +36,7 @@ import {
   openRowActionsMenu,
   rowByCellText,
   selectRowByIndex,
+  textContrast,
   toggleSelectMode,
 } from "../helpers";
 
@@ -250,6 +252,43 @@ test.describe("Section 8.D — disabled actions with a reason", () => {
     await expect(menu).toHaveCount(0);
     await expect(cta).toBeFocused();
   });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`8.D7 ${theme} — the reason has a contrast of 4.5, name and icon are dimmed`, async ({
+      page,
+    }) => {
+      const { table, nameIdx } = await categoriesTable(page);
+      await page.evaluate(
+        (dark) => document.documentElement.classList.toggle("dark", dark),
+        theme === "dark",
+      );
+      const check = async (menu: Locator, prefix: string) => {
+        const item = menu.locator(`.${prefix}-menu-item`).filter({ hasText: "Show parent" });
+        const reason = item.locator(`.${prefix}-menu-item-reason`);
+        const label = item.locator(`.${prefix}-menu-item-label`);
+        // As it is, and with the highlight of the keyboard.
+        for (const highlighted of [false, true]) {
+          if (highlighted) await item.focus();
+          else await page.mouse.move(0, 0);
+          await expect(item).toHaveCSS("cursor", "not-allowed");
+          expect(await textContrast(reason)).toBeGreaterThanOrEqual(4.5);
+          expect(await textContrast(label)).toBeLessThan(4);
+          await expect(item.locator(`.${prefix}-menu-item-icon`)).toHaveCSS("opacity", "0.4");
+        }
+        await page.keyboard.press("Escape");
+        await expect(menu).toHaveCount(0);
+      };
+
+      const electronics = await rowNamed(table, nameIdx, "Electronics");
+      await check(await openRowActionsMenu(page, electronics), "as-row-actions");
+
+      await toggleSelectMode(page);
+      const at = await columnCellIndex(table, "name");
+      await (await rowNamed(table, at, "Electronics")).locator(".as-table-checkbox").click();
+      await page.locator(".as-table-actions-btn[data-default]").click({ force: true });
+      await check(page.locator(".as-table-actions-menu"), "as-table-actions");
+    });
+  }
 
   test.describe("a finger", () => {
     test.use({ hasTouch: true, isMobile: true, viewport: MOBILE_VIEWPORT });

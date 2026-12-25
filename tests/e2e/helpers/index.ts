@@ -31,6 +31,9 @@ export {
 // A finger that moves: Playwright itself only taps.
 export { newFinger } from "./finger";
 
+// How well a text can be read.
+export { textContrast } from "./contrast";
+
 // Clipboard sink — Scenario 8.3.
 export { getClipboardWrites, getLastClipboardWrite, installClipboardSink } from "./clipboard";
 

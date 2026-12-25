@@ -78,24 +78,31 @@ export function buildDialogConfirmVariants(
  * `[data-default]` items are bold so the level's default stands out.
  *
  * Disabled-with-reason items carry `aria-disabled="true"` (kept focusable so
- * the reason stays reachable): `disabled-soft` dims them; the neutral
- * hover / highlight stays as the keyboard focus indicator, and the intent tint
- * is withheld in {@link buildActionsIntentVariants}. The reason sits on its
+ * the reason stays reachable). Their icon and text are as pale as with
+ * `disabled-soft`, but by color: its `opacity` would make the reason, which is
+ * inside, pale too, and a child cannot undo it. The neutral hover / highlight
+ * stays as the keyboard focus indicator, and the intent tint is withheld in
+ * {@link buildActionsIntentVariants}. The reason is secondary text on its
  * own line under the label, wrapping (the menu is `whitespace-nowrap`) inside
  * a capped width so a long reason can't stretch the menu across the screen.
  */
 export function buildActionMenuItemShortcuts(
   prefix: string,
 ): Record<string, string | Record<string, string>> {
+  // With its own class in the selector it wins over the highlight, which paints the text too.
+  const disabled = `&.${prefix}-menu-item:is([aria-disabled=true])`;
   return {
     [`${prefix}-menu-item`]: {
-      "": `${menuItemBase} decoration-none disabled-soft`,
+      "": `${menuItemBase} decoration-none`,
       ...menuItemHighlight,
+      [`[${disabled}]:`]: "text-current/40 cursor-not-allowed",
+      [`[${disabled}_.${prefix}-menu-item-icon]:`]: "opacity-40",
       "[&[data-default]]:": "font-700",
     },
     [`${prefix}-menu-item-icon`]: "inline-flex text-[1.25em] text-current/65 shrink-0",
     [`${prefix}-menu-item-label`]: "flex-1 min-w-0 overflow-hidden text-ellipsis",
-    [`${prefix}-menu-item-reason`]: "block max-w-[20em] whitespace-normal text-caption",
+    [`${prefix}-menu-item-reason`]:
+      "block max-w-[20em] whitespace-normal text-caption text-current/65",
     [`${prefix}-menu-separator`]: "h-0 my-$xs border-t-1",
   };
 }
