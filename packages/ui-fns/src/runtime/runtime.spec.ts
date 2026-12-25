@@ -38,6 +38,18 @@ describe("fn-compiler", () => {
     expect(result).toBe("Alice admin");
   });
 
+  // WHY: a scope without `v` or `entry`, both optional in its type, threw "entry is not defined".
+  it.each([compileFieldFn, compileValidatorFn])(
+    "%o takes a scope without `v` and `entry`",
+    (compile) => {
+      const fn = compile("(v, data, ctx, entry) => `${v} ${entry} ${data.name}`");
+      expect(fn({ data: { name: "Ann" }, context: {} })).toBe("undefined undefined Ann");
+      expect(fn({ v: 1, data: { name: "Ann" }, context: {}, t: (id) => id })).toBe(
+        "1 undefined Ann",
+      );
+    },
+  );
+
   it("compileFieldFn caches compiled functions", () => {
     const fn1 = compileFieldFn("(v) => v");
     const fn2 = compileFieldFn("(v) => v");

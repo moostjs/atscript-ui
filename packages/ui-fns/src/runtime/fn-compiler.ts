@@ -14,22 +14,31 @@ export function scopeT(scope: { t?: UiT }): UiT {
  * A compiler calling the function string with `args`, `t` filled by
  * {@link scopeT}. Cached per annotation string, so a hot evaluation skips
  * building the wrapper code string and hashing it in the pool; one cache per
- * kind, since the same string compiles differently per kind.
+ * kind, since the same string compiles differently per kind. `optional`: the
+ * other arguments a scope may lack, `undefined` then.
  */
-function fnCompiler<S extends { t?: UiT }>(args: string): (fnStr: string) => (scope: S) => unknown {
+function fnCompiler<S extends { t?: UiT }>(
+  args: string,
+  optional: Partial<S> = {},
+): (fnStr: string) => (scope: S) => unknown {
+  const names = Object.keys(optional);
+  const isWhole = (scope: S) => !!scope.t && names.every((name) => name in scope);
   const cache = new Map<string, (scope: S) => unknown>();
   return (fnStr) => {
     let fn = cache.get(fnStr);
     if (!fn) {
       const run = pool.getFn(`return (${fnStr})(${args})`);
-      fn = (scope) => run(scope.t ? scope : { ...scope, t: scopeT(scope) });
+      fn = (scope) => run(isWhole(scope) ? scope : { ...optional, ...scope, t: scopeT(scope) });
       cache.set(fnStr, fn);
     }
     return fn;
   };
 }
 
-const fieldFn = fnCompiler<TFnScope>("v, data, context, entry, t");
+const fieldFn = fnCompiler<TFnScope>("v, data, context, entry, t", {
+  v: undefined,
+  entry: undefined,
+});
 const topFn = fnCompiler<TFnScope>("data, context, t");
 const tableFn = fnCompiler<TTableFnScope>("row, ctx, t");
 
