@@ -199,12 +199,14 @@ interface AsGrid {
   getHeaderProps: (view: AsHeaderCellView) => ComponentPropsWithoutRef<"th">;
   /** For the handle in the `<th>` that changes the width. */
   resizeProps: ComponentPropsWithoutRef<"div">;
-  /** `onSort`, `onHide`, `onFilter`, `onFiltersOff`, `onResetWidth`. */
+  /** `onSort`, `onHide`, `onFilter`, `onFiltersOff`, `onResetWidth`; `onFitWidth` where columns can be resized. */
   getColumnHandlers: (column: ColumnDef) => AsColumnHandlers;
 }
 ```
 
-`<AsTable>` without its markup, one for each table. The options are the props of [`<AsTable>`](/api/react-table#astable) that say how it behaves, from `select` to `virtualOverscan` (types `AsGridOptions` and `UseAsTableGridOptions`). The hooks below read what the grid shows:
+`<AsTable>` without its markup, one for each table. `onFitWidth` finds the header by `getHeaderProps`, inside the element with `containerProps`.
+
+The options are the props of [`<AsTable>`](/api/react-table#astable) that say how it behaves, from `select` to `virtualOverscan` (types `AsGridOptions` and `UseAsTableGridOptions`). The hooks below read what the grid shows:
 
 | Hook                                            | Returns                                                                                                                                                 |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -306,7 +308,7 @@ The same for `<AsWindowTable>`, with its props as options. `useAsWindowScrollbar
 function useAsColumnMenu(options: UseAsColumnMenuOptions): UseAsColumnMenuReturn;
 ```
 
-The menu of one column. It takes the [props of `columnMenu`](/api/react-table#astablecontrols), and has `isOpen` and `setOpen(open)`; `showSort`, `showFilters`, `showResetWidth` and `showHide`, the entries to show; `hasAnyItem`; `filledCount`, the number of conditions; `sort(direction)`.
+The menu of one column. It takes the [props of `columnMenu`](/api/react-table#astablecontrols), and has `isOpen` and `setOpen(open)`; `showSort`, `showFilters`, `showFitWidth`, `showResetWidth` and `showHide`, the entries to show; `hasAnyItem`; `filledCount`, the number of conditions; `sort(direction)`.
 
 ### `useTableNavBridge()` {#usetablenavbridge}
 

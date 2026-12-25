@@ -117,6 +117,7 @@ The built-in texts in English, by code. Translate them with [the function of you
 | `UI_TABLE_ASCENDING`             | `Ascending`                                                                                                 |
 | `UI_TABLE_DESCENDING`            | `Descending`                                                                                                |
 | `UI_TABLE_FILTER_MENU`           | `Filter...`                                                                                                 |
+| `UI_TABLE_FIT_WIDTH`             | `Fit width`                                                                                                 |
 | `UI_TABLE_RESET_WIDTH`           | `Reset width`                                                                                               |
 | `UI_TABLE_HIDE_COLUMN`           | `Hide column`                                                                                               |
 | `UI_TABLE_SETTINGS`              | `Table Settings`                                                                                            |

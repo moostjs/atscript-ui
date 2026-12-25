@@ -74,15 +74,15 @@ React: `onAction(action, ids, result)` of `<AsTableRoot>` or `useTable`, the sam
 | `kind: "custom"`                                         | **your listener does the work**, by `action.name` (`processor: "custom"` on the server), or an `onInvoke` has run |
 | `{ ok: false, kind: "error", error }`                    | refused, or no connection                                                                                         |
 
-`ids` are objects, `[{ id: 7 }]`. A "Cancel" is not reported. After an action that worked the table loads its rows again; `refreshOnAction={false}` leaves that to you.
+`ids` are objects, `[{ id: 7 }]`. A "Cancel" is not reported. After an action that worked the table loads its rows again as a [silent refresh](state.md#load-again): if that fails, the rows stay and the error listener gets `"refresh"`. `refreshOnAction={false}` leaves the loading to you.
 
 ## Disabled with a reason
 
-| The rule on the server                     | In the row                                                                                   |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| allows                                     | the button works                                                                             |
-| returns a text                             | disabled; the text is the tooltip and is read out. **It reaches everybody who sees the row** |
-| returns `true`, or the user may not run it | no button                                                                                    |
+| The rule on the server                     | In the row                                                                                                                       |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| allows                                     | the button works                                                                                                                 |
+| returns a text                             | disabled; the text is the tooltip, is read out, and shows in a menu on a click or tap. **It reaches everybody who sees the row** |
+| returns `true`, or the user may not run it | no button                                                                                                                        |
 
 - The table asks for these only while `rowActionsColumn` is set. **Without the column `<AsTableActions>` shows every action enabled**; the server still refuses.
 - Several rows: enabled as soon as one loaded row allows it. The server then refuses the whole request, or skips the others with `onDisabledRows: "skip"`: say so in your listener.

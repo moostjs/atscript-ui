@@ -68,7 +68,7 @@ One page of rows.
 | `rowActionsColumn`                      | `false`            | `"first"`, `"last"`, or `"merge-select"`: first, and only while `select` is `"none"`                                                                  |
 | `rowDelete`                             | `false`            | `true` or `{ label, icon, intent, confirm }`: an action that deletes the row                                                                          |
 | `enterAction`                           | `"main-action"`    | what Enter does: `"toggle-select"` always picks, `"passthrough"` nothing                                                                              |
-| `columnMenu`                            | all                | `{ sort: true }` leaves only the sorting. Entries: `sort`, `filters`, `hide`, `resetWidth`; `{}`: no menu                                             |
+| `columnMenu`                            | all                | `{ sort: true }` leaves only the sorting. Entries: `sort`, `filters`, `hide`, `resetWidth` ("Fit width" and "Reset width"); `{}`: no menu             |
 | `reorderable`, `resizable`              | `true`             | dragging heads and their edges                                                                                                                        |
 | `columnMinWidth`                        | `48`               | pixels                                                                                                                                                |
 | `stickyHeader`                          | `true`             |                                                                                                                                                       |

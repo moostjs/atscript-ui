@@ -85,8 +85,10 @@ For a key of several fields, return one text, such as `` `${row.year}/${row.numb
 | `"clear"`             | is emptied                                                           |
 
 ::: warning Rows that nobody sees
-With `"persist"`, rows are still selected that a filter has hidden or that somebody has deleted. Show the number near the button, with a way to empty the selection: `clearSelection()` of the table. The question of an action names the number too, if its text has a `$N`.
+With `"persist"`, rows are still selected that a filter has hidden, or that somebody else or an action of the server has deleted. Only a row deleted with the table's own [Delete](./actions#delete) is taken out. Show the number near the button, with a way to empty the selection: `clearSelection()` of the table. The question of an action names the number too, if its text has a `$N`.
 :::
+
+In a [window table](./window-table), `"trim"` keeps only the rows around the view after a refresh, also after an action. Take `"persist"` there if users collect rows.
 
 To pick all rows that match a filter, also those that were never loaded, see [Select All Matching Rows](./select-all-matching).
 

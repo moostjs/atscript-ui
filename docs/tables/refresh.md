@@ -46,7 +46,7 @@ export function RefreshButton() {
 
 :::
 
-It works inside `<AsTableRoot>`. A page that saves an order in a form next to the table calls it [from outside](./state#from-outside). After an [action](./actions) or a deleted row the table does it by itself.
+It works inside `<AsTableRoot>`. A page that saves an order in a form next to the table calls it [from outside](./state#from-outside). After an [action](./actions) or a deleted row the table does it by itself, as a [silent refresh](#silent-live-refresh).
 
 ## Refresh on a timer {#silent-live-refresh}
 
@@ -96,7 +96,8 @@ export function LiveRefresh() {
 :::
 
 - The page, the place in the table and the [selection](./selection) stay. Only rows without a key need a [`rowValueFn`](./selection#key) for that.
-- **If it fails, the old rows stay**, and `queryError` stays empty. [The listener for errors](#when-a-request-fails) is called with the kind `"refresh"`: tell the user there that the numbers are old. While a timer fails again and again, only the first failure is told, until rows have loaded or a request that is not silent was made.
+- **If it fails, the old rows stay**, and `queryError` stays empty. [The listener for errors](#when-a-request-fails) is called with the kind `"refresh"`: tell the user there that the numbers are old. While a timer fails again and again, only the first failure is told, until rows have loaded or a request that is not silent was made. After an action, each failure is told.
+- **With endless scrolling it costs one request for each loaded block.** If your table loads more rows with `queryNext()`, a silent refresh reads all of them again, so that the user keeps the rows and the place. Ten loaded blocks are ten requests, after each action and each time the timer runs: give such a table a long interval, or none. A [window table](./window-table#how-the-rows-are-loaded) reads only the blocks in view again.
 - It disturbs nobody who is typing: an open filter dialog keeps its input, and a filter that waits to be sent is sent with this request.
 
 `queryImmediate()` does the same as `query()`, and returns a promise that is done when the rows are there. It does not fail: look at `queryError` afterwards. A silent request leaves it empty.
@@ -115,7 +116,7 @@ export function LiveRefresh() {
 
 - Changes made together are one request. The order of columns, their width and the selection ask for nothing.
 - Only the last request counts. An older one that answers later is dropped.
-- **The old rows stay** until the new ones are there. `querying` is `true` meanwhile, and `mustRefresh` from the change on: use it to pale the rows, for example.
+- **The old rows stay** until the new ones are there. `querying` is `true` meanwhile, and `mustRefresh` from the change on: use it to pale the rows, for example. During a silent refresh, as after an action, both are `false`.
 
 ## When a request fails {#when-a-request-fails}
 
@@ -175,13 +176,13 @@ export function OrdersPage() {
 
 It is called once for each failure. `kind` says what failed:
 
-| `kind`                       | What failed                                                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `"initial"`                  | the first request for rows                                                                           |
-| `"query"`                    | a later one                                                                                          |
-| `"queryNext"`, `"loadRange"` | a block of a [window table](./window-table). The other rows stay                                     |
-| `"refresh"`                  | a [silent refresh](#silent-live-refresh). The rows stay. Of several in a row, only the first is told |
-| `"dialog"`                   | the code of a dialog did not load, see below                                                         |
+| `kind`                       | What failed                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| `"initial"`                  | the first request for rows                                                            |
+| `"query"`                    | a later one                                                                           |
+| `"queryNext"`, `"loadRange"` | a block of a [window table](./window-table). The other rows stay                      |
+| `"refresh"`                  | a [silent refresh](#silent-live-refresh), also the one after an action. The rows stay |
+| `"dialog"`                   | the code of a dialog did not load, see below                                          |
 
 - **The columns did not load:** `/meta` failed. There is no `kind` for it, and the listener is not called. `<AsTable>` shows the message, and the state has it as `metadataError`. Only a new table asks again: change the `key` of `<AsTableRoot>`.
 - **To show the errors yourself**, replace [what stands in place of the rows](./customization#around-the-rows). The state has the error as `queryError`.

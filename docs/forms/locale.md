@@ -120,7 +120,9 @@ When the user changes from euros to yen, `1,234.50` becomes `1,234`, and that is
 
 With the digits in the annotation, `@db.amount.minor.ref 'currency', 2`, they are the same for every currency. Then nothing is locked, and the stored number never changes with the currency.
 
-On the server, a currency or a unit from another field also keeps [totals](https://db.atscript.dev/api/quantities#totals) from adding euros to dollars. A table with several currencies [asks for one](/tables/filtering#amounts-in-cents) before it filters an amount in cents. If two people may edit the same row, [give it a version](./patch-rules#numbers).
+On the server, a currency or a unit from another field also keeps [totals](https://db.atscript.dev/api/quantities#totals) from adding euros to dollars. A table with several currencies [asks for one](/tables/filtering#amounts-in-cents) before it filters an amount in cents.
+
+In a patch, the currency [goes along with the amount](./patch-rules#numbers). If two people may edit the same row, give it a version.
 
 ## Units
 
@@ -134,6 +136,8 @@ weightUnit: 'kg' | 'lb'
 @db.unit.ref 'weightUnit'
 weight?: decimal
 ```
+
+In a patch, a unit from another field [goes along with the number](./patch-rules#numbers).
 
 A text that is no currency or unit goes in front with `@ui.form.prefix 'https://'` or behind with `@ui.form.suffix '%'`. Both work for texts and numbers, and win over the currency and the unit. With `.icon` they take the class of an [icon](/styling/icons).
 

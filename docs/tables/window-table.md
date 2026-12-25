@@ -84,7 +84,7 @@ Each block is a request of its own, and between two of them somebody may add a r
 | Space                | selects the row, with `select="multi"`                        |
 | Enter                | runs the main action of the row, or selects it                |
 
-On a touch screen, a drag up or down moves the rows, and a drag sideways scrolls a table that is wider than the screen. Whichever comes first counts until the finger is lifted.
+On a touch screen, a drag up or down moves the rows, and a drag sideways scrolls a table that is wider than the screen. Whichever comes first counts until the finger is lifted. The scrollbar can be dragged with a finger too.
 
 ## What is different from `<AsTable>` {#aswindowtable-—-virtualised}
 

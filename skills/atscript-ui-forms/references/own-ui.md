@@ -170,7 +170,8 @@ onBeforeUnmount(() => {
 
 React: the same calls in one `useLayoutEffect(() => { …; return () => { dialog.close(); giveBack(); }; }, [])`, and `onCancel={(event) => { event.preventDefault(); onClose(); }}`.
 
-- `focusFirstField()` does nothing while something else in the dialog has the focus. When the form comes later, call it again then.
+- `focusFirstField()` does nothing while something else in the dialog has the focus. When the form comes later, call it again then. It passes over a picker that holds a value, unless there is no other field.
+- A form that is on the page before the dialog opens: the browser focuses its first input itself, and a picker opens its list. Set `dialog.inert = true` before `showModal()` and `false` right after it.
 - Safari gives a clicked button no focus: `rememberFocus(event.currentTarget)` in the click handler.
 - **Reka UI:** in `open-auto-focus` call `event.preventDefault()`, focus the dialog, `focusFirstField()`. It gives the focus back itself.
 - **Radix:** the same in `onOpenAutoFocus`; for the way back `onCloseAutoFocus={useAsFocusReturn(open)}`, also for a dialog opened from a menu.
