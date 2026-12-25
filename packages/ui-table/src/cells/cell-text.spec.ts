@@ -63,6 +63,20 @@ describe("formatCellText", () => {
     expect(text(n, "n/a")).toBe("n/a");
   });
 
+  it("a value of another kind is a text in a number column, as in any other", () => {
+    const loop: Record<string, unknown> = {};
+    loop.a = loop;
+    const day = new Date("2026-10-05T10:00:00.000Z");
+    const values = [{ a: 1 }, [1, { a: 1 }], day, true, 10n, Number.NaN, loop, Symbol("s")];
+    const texts = ['{"a":1}', '1, {"a":1}', `"${day.toISOString()}"`, "Ja", "10", "NaN", "", ""];
+    for (const column of [col(), col({ type: "number" })]) {
+      expect(values.map((value) => text(column, value, { t: t as never }))).toEqual(texts);
+    }
+    const money = col({ type: "number", currencyCode: "EUR", unitRefField: "x" });
+    expect(text(money, { a: 1 })).toBe('{"a":1}');
+    expect(text(money, 10n, { locale: "en" })).toBe("€10.00");
+  });
+
   it("writes money, scale and unit in the locale; the currency may come from the row", () => {
     expect(text(col({ type: "number", currencyCode: "EUR" }), 1234.5, { locale: "en" })).toBe(
       "€1,234.50",
