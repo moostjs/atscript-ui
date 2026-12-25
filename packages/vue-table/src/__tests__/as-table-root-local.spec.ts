@@ -69,6 +69,9 @@ function renderedNames(wrapper: ReturnType<typeof mountLocal>["wrapper"]): strin
   return wrapper.findAll("tbody tr").map((tr) => tr.findAll("td")[1]!.text());
 }
 
+const text = (name: string) =>
+  `[atscript-ui] <AsTableRoot>: ${name} does nothing in a table with :rows.`;
+
 describe("<AsTableRoot> local mode", () => {
   it("renders the given rows without a client or a metadata fetch", async () => {
     const clientFactory = vi.fn(() => {
@@ -132,21 +135,22 @@ describe("<AsTableRoot> local mode", () => {
   it("warns of what does nothing with rows, once each, also when it comes later", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const messages = () => warn.mock.calls.map((c) => String(c[0]));
-    const text = (name: string) =>
-      `[atscript-ui] <AsTableRoot>: ${name} does nothing in a table with :rows.`;
     const extraProps = reactive<Record<string, unknown>>({
       url: "/db/tables/x",
       preset: { url: "/p", tableKey: "t" },
       forceSorters: [{ field: "id", direction: "asc" }],
+      filters: { id: [{ type: "eq", value: [1] }] },
       "onUpdate:urlQuery": () => {},
     });
     mountLocal({ extraProps });
-    expect(messages()).toEqual([":url", ":preset", ":forceSorters", "v-model:urlQuery"].map(text));
+    expect(messages()).toEqual(
+      [":url", ":preset", ":forceSorters", ":filters", "v-model:urlQuery"].map(text),
+    );
     extraProps.forceFilters = { id: 1 };
     await flushPromises();
     extraProps.forceFilters = { id: 2 };
     await flushPromises();
-    expect(messages().slice(4)).toEqual([text(":forceFilters")]);
+    expect(messages().slice(5)).toEqual([text(":forceFilters")]);
     warn.mockRestore();
   });
 });

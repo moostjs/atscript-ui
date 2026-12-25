@@ -10,6 +10,7 @@ export type {
   NavKeyOptions,
   TableNavBridge,
   MainActionRequest,
+  AsTableErrorKind,
   QueryErrorKind,
   TVueTableActionInfo,
   RowHookContext,

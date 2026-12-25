@@ -7,7 +7,7 @@ import type { FieldFilters } from "@atscript/ui-table";
 import AsTableRoot from "../components/as-table-root.vue";
 import { clearTableCache } from "../composables/use-table";
 import type { ReactiveTableState } from "../types";
-import { createMockClient, createMockMeta } from "./helpers";
+import { createMockClient, createMockMeta, mockColumn } from "./helpers";
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
 afterEach(() => {
@@ -150,4 +150,19 @@ describe("the models `filters`, `searchTerm` and `pagination` of <AsTableRoot>",
       urlQuery: "status=shipped&$snapshot",
     });
   });
+});
+
+it("`weekStart` moves what a `week` filter asks for, live", async () => {
+  const { own, state, asked } = await page({}, { weekStart: 1, timeZone: "UTC" });
+  state.allColumns.value = [mockColumn("createdAt", { type: "datetime", valueKind: "timestamp" })];
+  state.setFieldFilter("createdAt", [{ type: "eq", value: ["week"] }]);
+  await settle();
+  const firstDay = () => {
+    const { createdAt } = asked().at(-1)!.filter as { createdAt: { $gte: number } };
+    return new Date(createdAt.$gte).getUTCDay();
+  };
+  expect([asked().length, firstDay()]).toEqual([2, 1]);
+  own.weekStart = 7;
+  await settle();
+  expect([asked().length, firstDay()]).toEqual([3, 0]);
 });

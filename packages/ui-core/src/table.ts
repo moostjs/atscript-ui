@@ -243,6 +243,7 @@ export type {
   NavKeyOptions,
   PresetConfig,
   PresetSurface,
+  AsTableErrorKind,
   QueryErrorKind,
   QuerySelection,
   ReactiveTableState,

@@ -479,6 +479,9 @@ export interface PresetConfig {
 
 export type QueryErrorKind = "initial" | "query" | "queryNext" | "loadRange";
 
+/** What failed: a request for rows, or `"dialog"`, the loading of a dialog's code. */
+export type AsTableErrorKind = QueryErrorKind | "dialog";
+
 /**
  * Tri-state for the multi-select header checkbox, measured against the rows
  * the header acts on: the loaded rows in `<AsTable>`, every row in

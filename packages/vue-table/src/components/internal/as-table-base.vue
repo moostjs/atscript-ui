@@ -10,6 +10,7 @@ import {
 } from "@atscript/ui-table";
 import type {
   ColumnMenuConfig,
+  EnterAction,
   RowAttrsHook,
   RowClassHook,
   SelectAllState,
@@ -56,6 +57,8 @@ const props = withDefaults(
     select?: "none" | "single" | "multi";
     /** See {@link SelectOn}. Standalone only. */
     selectOn?: SelectOn;
+    /** What Enter does. Standalone only. */
+    enterAction?: EnterAction;
     /**
      * Row-rendering branch:
      * - `"standalone"` (default): plain `<tr>` driven by the custom keyboard
@@ -268,7 +271,8 @@ function onTbodyKeydown(event: KeyboardEvent) {
   // nav handler guards them against interactive targets (see
   // `isInteractiveKeyTarget`); this handler is bound on the `<tbody>`, which
   // is the boundary the guard walks up to.
-  ctx.state.handleNavKey(event, { mode: props.select, selectOn: props.selectOn });
+  const { select: mode, selectOn, enterAction } = props;
+  ctx.state.handleNavKey(event, { mode, selectOn, enterAction });
 }
 
 const scrollContainerRef = ref<HTMLElement | null>(null);

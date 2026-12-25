@@ -8,7 +8,7 @@ import type {
   ConfirmOptions,
   DroppedFieldsReport,
   InvokeOpts,
-  QueryErrorKind,
+  AsTableErrorKind,
   QuerySelection,
   RowSelectableVerdict,
   SelectAllState,
@@ -41,8 +41,7 @@ export const ROWS = Symbol("react-table.rows");
 /** A row of a table, as its source gives it. */
 export type AsRow = Record<string, unknown>;
 
-/** What failed: a request for rows, or `"dialog"`, the loading of a dialog's code. */
-export type AsTableErrorKind = QueryErrorKind | "dialog";
+export type { AsTableErrorKind };
 
 /** A page of rows, as a request gives it. */
 export interface AsRowsPage {
