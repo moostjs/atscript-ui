@@ -17,13 +17,19 @@ import { computed } from "@atscript/ui-core/reactivity";
 
 type Compare = (a: unknown, b: unknown) => boolean;
 
-/** Whether both are the same value, or lists or plain objects of the same ones. */
+/**
+ * Whether both are the same value, or lists or plain objects of the same ones.
+ *
+ * @internal
+ */
 export const sameParts: Compare = (a, b) => Object.is(a, b) || sameEntries(a, b, Object.is);
 
 /**
  * Whether they say the same, at any depth. For settings, never for rows and other objects an app
  * may tell by identity (`row === chosen`). A function says the same as itself alone: what it closes
  * over may be another.
+ *
+ * @internal
  */
 export function saysSame(a: unknown, b: unknown, depth = MAX_DEPTH): boolean {
   if (Object.is(a, b)) return true;
@@ -52,7 +58,11 @@ function isPlain(value: unknown): value is Record<string, unknown> {
   return proto === Object.prototype || proto === null;
 }
 
-/** `next`, or `before` when that says the same: for a computed, which gets what it said before. */
+/**
+ * `next`, or `before` when that says the same: for a computed, which gets what it said before.
+ *
+ * @internal
+ */
 export const keep = <T>(before: T | undefined, next: T, same: Compare = saysSame): T =>
   before !== undefined && same(before, next) && !isEdited(before) ? before : next;
 
@@ -61,7 +71,11 @@ const cameWith = new WeakMap<object, Map<object, object>>();
 /** So many of them, those further inside last: an app may pass in all it has (`formContext`). */
 const MAX_REMEMBERED = 1000;
 
-/** For a value of the app that is kept: {@link isEdited} finds out when the app edits it. */
+/**
+ * For a value of the app that is kept: {@link isEdited} finds out when the app edits it.
+ *
+ * @internal
+ */
 export function remember<T>(value: T): T {
   if (!isData(value) || cameWith.has(value)) return value;
   const inside = new Map<object, object>();
@@ -95,7 +109,11 @@ function dataOf(value: object): object {
   );
 }
 
-/** Another object of the same content, for one that has to stay as it is whatever the app does. */
+/**
+ * Another object of the same content, for one that has to stay as it is whatever the app does.
+ *
+ * @internal
+ */
 export function copyOf<T>(value: T): T {
   if (Array.isArray(value)) return value.map(copyOf) as T;
   if (!isPlain(value)) return value;
@@ -107,6 +125,8 @@ const isData = (value: unknown): value is object => Array.isArray(value) || isPl
 /**
  * `source` with each property read by itself: one that is the same as before changes nothing for
  * who reads it.
+ *
+ * @internal
  */
 export function keptParts<T extends object>(source: T, same?: Compare): T {
   const view = {} as T;
@@ -120,6 +140,8 @@ export function keptParts<T extends object>(source: T, same?: Compare): T {
 /**
  * `value`, or that of the last render on the page while it says the same ({@link saysSame}):
  * `columns={[…]}` is another array at every render.
+ *
+ * @internal
  */
 export const useSame = <T>(value: T): T => useKept(value, remember);
 

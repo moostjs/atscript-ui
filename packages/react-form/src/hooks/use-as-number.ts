@@ -69,7 +69,7 @@ export function useAsNumberInput<V = number | string | null>(
 }
 
 /** A value that is a text needs its `field`: without one a number would be written. */
-type FieldOfText<V> = [V] extends [string | null | undefined]
+export type FieldOfText<V> = [V] extends [string | null | undefined]
   ? [V] extends [null | undefined]
     ? unknown
     : Required<Pick<UseAsNumberInputOptions<V>, "field">>

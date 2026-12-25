@@ -94,6 +94,7 @@ export {
   type UseAsDateOptions,
   type UseAsDateReturn,
   type UseAsDecimalInputReturn,
+  type FieldOfText,
   type UseAsDecimalOptions,
   type UseAsDecimalReturn,
   type UseAsNumberInputOptions,

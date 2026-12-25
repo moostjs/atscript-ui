@@ -220,7 +220,7 @@ export interface UseAsFormReturn<TFormData = unknown, TFormContext = unknown> {
   onSubmit: () => TAsFormSubmitResult<TFormData>;
   /** Resolved submit-button text (`@ui.form.submit.text` / fn variant). */
   submitText: ComputedRef<string>;
-  /** Resolved submit-button disabled state (`@ui.form.fn.submitDisabled`). */
+  /** Resolved submit-button disabled state (`@ui.form.fn.submit.disabled`). */
   submitDisabled: ComputedRef<boolean>;
   /** Resolved form-level title (`@ui.form.fn.title` / `@meta.label`); may be `undefined`. */
   title: ComputedRef<string | undefined>;
